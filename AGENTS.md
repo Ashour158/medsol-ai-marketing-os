@@ -28,7 +28,7 @@ pnpm -r test
 - Testable web logic lives in `apps/web/src/lib/*.ts` (vitest cannot parse JSX in tests). Components live in `apps/web/src/app/**` or `apps/web/src/features/<feature>/**` (tsx).
 - Workspace feature components export a default component taking `{session}:{session:WorkspaceSession}` from `apps/web/src/lib/workspace-session.ts`, and call the API with `apiJson()` from the same file.
 - API input validation throws `BadRequestException` with a clear message; permission failures throw `ForbiddenException`.
-- New Prisma models are appended at the end of `prisma/schema.prisma` under a comment header naming the tranche. Migration folders use a unique timestamp prefix `YYYYMMDDHHMMSS_<tranche>_<name>`.
+- New Prisma models are appended at the end of `prisma/schema.prisma` under a comment header naming the tranche. Adding a back-relation line to `model Organization` is expected; on merge conflicts keep every side's lines. Migration folders use a unique timestamp prefix `YYYYMMDDHHMMSS_<tranche>_<name>`.
 
 ## Branches and PRs
 - One branch and one PR per tranche. Never force-push shared branches. When merging `main` into your branch, resolve route-count conflicts by **adding** both sides' new routes.

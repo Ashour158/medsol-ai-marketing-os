@@ -69,7 +69,9 @@ describe("R3-U authenticated web boundary contract across actual API inventory",
   // 145-route authenticated inventory. All routes must stay BFF-allowlisted.
   // Phase 5 adds exactly one read-only authenticated trial history route.
   // The marketing-moments calendar adds exactly three read-only GET routes.
-  expect(endpoints).toHaveLength(189);
+  // +2 K1 workspace layout routes.
+  expect(endpoints).toHaveLength(191);
+  for(const method of ["GET","POST"])expect(endpoints).toContainEqual({method,template:"/marketing/workspace/layout",path:"/marketing/workspace/layout"});
   for(const path of ["/marketing/calendar/observances","/marketing/calendar/observances/ics","/marketing/calendar/industry-packs"])
    expect(endpoints).toContainEqual({method:"GET",template:path,path});
   for(const action of ["rehearse","execute-rehearsal","execute-batch","allocation-preview","allocation-request"]){const path="/marketing/agents/specialists/"+action;expect(endpoints).toContainEqual({method:"POST",template:path,path});}

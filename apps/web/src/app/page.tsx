@@ -43,6 +43,11 @@ export default function Home() {
     if(!WORKSPACE_LINKS.some(x=>x.id===id))return;
     setFocused(id);setNavigationRevision(n=>n+1);
   }
+  // K1: the new /app shell links here as /#<panel>; open that panel on arrival.
+  useEffect(()=>{
+    const id=window.location.hash.slice(1);
+    if(/^[a-z][a-z0-9-]{1,40}$/.test(id)&&WORKSPACE_LINKS.some(x=>x.id===id)){setFocused(id);setNavigationRevision(n=>n+1);}
+  },[]);
   useEffect(()=>{
     if(!focused)return;
     const target=document.getElementById(focused);
@@ -177,7 +182,7 @@ export default function Home() {
       <div><div className="alpha-brand"><span className="alpha-brand-mark" aria-hidden="true">M</span>MEDSOL · AI MARKETING OS</div>
       <h1>Marketing Command Center</h1>
       <p>One workspace for campaign strategy, governed AI agents, creative production and operational intelligence.</p></div>
-      <div className="alpha-environment"><strong>Internal Alpha</strong><br/>Offline simulations · Human approval required</div>
+      <div className="alpha-environment"><strong>Internal Alpha</strong><br/>Offline simulations · Human approval required<br/><a href="/app" style={{color:"#fff"}}>Open the new workspace →</a></div>
     </header>
     <WorkspaceNavigation authenticated={Boolean(identity)} focused={focused} onNavigate={navigateWorkspace} onShowAll={()=>setFocused("")}/>
     <div className="alpha-content">

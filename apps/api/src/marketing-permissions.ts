@@ -108,6 +108,8 @@ export function permissionForMarketingRoute(method: string, path: string): Marke
   if(method==='GET'&&path==='/marketing/email/simulations')return 'READ_TENANCY';
   if(method==='POST'&&path==='/marketing/email/simulations')return 'MANAGE_TENANT';
   if(method==='GET'&&/^\/marketing\/calendar\/(observances|observances\/ics|industry-packs)$/.test(path))return 'READ_PORTFOLIO';
+  if(path==='/marketing/workspace/layout'&&method==='GET')return 'READ_PORTFOLIO';
+  if(path==='/marketing/workspace/layout'&&method==='POST')return 'MANAGE_TENANT';
   if(method==='GET'&&path==='/marketing/publications')return 'READ_PORTFOLIO';
   if(method==='GET'&&/^\/marketing\/publications\/[^/]+$/.test(path))return 'READ_AUDIT';
   if(method==='GET'&&/^\/marketing\/publications\/[^/]+\/(preflight|performance|reconciliation|release-readiness)$/.test(path))

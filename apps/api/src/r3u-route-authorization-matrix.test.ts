@@ -13,9 +13,12 @@ const actor=(role:string):VerifiedIdentity=>({
  email:"offline@example.invalid",subject:"oidc-offline",role
 });
 describe("R3-U exhaustive controller permission and danger-route matrix",()=>{
- it("T03-025 covers all 193 real API method/path decorators in the single permission registry",()=>{
+ it("T03-025 covers all 195 real API method/path decorators in the single permission registry",()=>{
   // +3 read-only marketing-moments calendar routes (observances, .ics export, industry packs).
-  expect(endpoints).toHaveLength(193);
+  // +2 K1 workspace layout routes.
+  expect(endpoints).toHaveLength(195);
+  expect(permissionForMarketingRoute('GET','/marketing/workspace/layout')).toBe('READ_PORTFOLIO');
+  expect(permissionForMarketingRoute('POST','/marketing/workspace/layout')).toBe('MANAGE_TENANT');
   for(const route of ['/marketing/calendar/observances','/marketing/calendar/observances/ics','/marketing/calendar/industry-packs']){
    expect(endpoints).toContainEqual({method:'GET',pattern:route,route});
    expect(permissionForMarketingRoute('GET',route)).toBe('READ_PORTFOLIO');

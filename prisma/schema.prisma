@@ -101,6 +101,7 @@ model Organization {
   brands Brand[]
   clientAgencyGrants AgencyGrant[] @relation("AgencyClientGrants")
   delegatedAgencyGrants AgencyGrant[] @relation("AgencyDelegateGrants")
+  workspaceLayouts WorkspaceLayout[]
 }
 model User {
   id String @id @default(cuid())
@@ -1263,4 +1264,19 @@ model MarketingConversionSubmission {
  @@unique([organizationId,requestKey])
  @@unique([organizationId,formId,contactId],map:"ConversionSubmission_form_contact_uq")
  @@index([organizationId,formId,createdAt],map:"ConversionSubmission_form_idx")
+}
+
+// ── K1 launch: managed workspace tabs ─────────────────────────────────────
+/** One versioned, audited tab layout per tenant (validated by validateTabLayout). */
+model WorkspaceLayout {
+  id String @id @default(cuid())
+  organizationId String
+  layout Json
+  version Int @default(1)
+  updatedBy String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId])
+  @@unique([organizationId,id])
 }
