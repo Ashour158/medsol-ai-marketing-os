@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { SESSION_COOKIE, sameOrigin, unseal, type Session } from "../../../../lib/marketing-auth";
 
-const routes = new Set(["admin", "agents", "requests", "workflows", "approvals", "overview", "campaigns", "objectives", "products", "me", "brain", "operations", "learning", "brand", "command-center", "performance", "architecture", "tenancy", "assets", "publications", "integrations", "media", "audience", "email", "tools", "journeys", "social", "calendar", "workspace", "notifications", "reports"]);
+const routes = new Set(["agents", "requests", "workflows", "approvals", "overview", "campaigns", "objectives", "products", "me", "brain", "operations", "learning", "brand", "command-center", "performance", "architecture", "tenancy", "assets", "publications", "integrations", "media", "audience", "email", "tools", "journeys", "social", "calendar", "workspace", "notifications", "reports", "ai", "brief", "drafts"]);
 const apiBase = process.env.MARKETING_API_INTERNAL_URL ?? "http://localhost:3001";
 
 async function forward(request: NextRequest, context: { params: Promise<{ path: string[] }> }) {
@@ -16,8 +16,7 @@ async function forward(request: NextRequest, context: { params: Promise<{ path: 
     return NextResponse.json({ error: "Query too long" }, { status: 414 });
   if (!resource || !routes.has(resource) || (path.length > 5 && !(resource==="tenancy" && request.method==="GET" &&
        [6,7].includes(path.length))) ||
-      (resource === "me" && !(request.method==="GET"&&(path.length===1||(path.length===2&&path[1]==="permissions")))) ||
-      (resource === "admin" && !((request.method==="GET"&&path.length===2&&["users","roles","rules"].includes(path[1]??""))||(request.method==="POST"&&((path.length===2&&["roles","rules"].includes(path[1]??""))||(path.length===3&&path[1]==="users"&&path[2]==="invite")||(path.length===4&&/^[A-Za-z0-9_-]{1,128}$/.test(path[2]??"")&&((path[1]==="users"&&["role","disable","enable"].includes(path[3]??""))||(path[1]==="roles"&&["update","disable"].includes(path[3]??""))||(path[1]==="rules"&&path[3]==="update"))))))) ||
+      (resource === "me" && (path.length !== 1 || request.method !== "GET")) ||
       (resource === "journeys" && !((path.length === 2 || (path.length === 3 && action === "dossier")) &&
         !!id && /^[A-Za-z0-9_-]{1,128}$/.test(id) && request.method === "GET")) ||
       (resource === "architecture" && !(
@@ -82,10 +81,16 @@ async function forward(request: NextRequest, context: { params: Promise<{ path: 
        (request.method==="POST" && ((path.length===2 && id==="schedules") || (path.length===4 && id==="schedules" && !!action && operation==="disable")))
       )) ||
       (resource === "workspace" && !(path.length===2 && id==="layout" && (request.method==="GET"||request.method==="POST"))) ||
-      (resource === "calendar" && !(request.method==="GET" && (
+      (resource === "calendar" && !((request.method==="GET" && (
        (path.length===2 && (id==="observances"||id==="industry-packs")) ||
        (path.length===3 && id==="observances" && action==="ics")
-      ))) ||
+      )) || (request.method==="POST" && path.length===2 && id==="plan-proposals"))) ||
+      (resource === "ai" && !(request.method==="GET" && path.length===2 && id==="status")) ||
+      (resource === "brief" && !(request.method==="GET" && path.length===2 && id==="daily")) ||
+      (resource === "drafts" && !(
+       (request.method==="GET" && (path.length===1 || (path.length===2 && !!id && /^[A-Za-z0-9_-]{1,128}$/.test(id)))) ||
+       (request.method==="POST" && ((path.length===2 && id==="generate") || (path.length===3 && !!id && (action==="revise"||action==="archive"))))
+      )) ||
       (resource === "publications" && !(
        (path.length===1&&(request.method==="GET"||request.method==="POST")) ||
        (path.length===2&&!!id&&request.method==="GET") ||
