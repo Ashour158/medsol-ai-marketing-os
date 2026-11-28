@@ -895,9 +895,10 @@ export class MarketingWorkflowService {
       evidenceCurrent=dagOutputPinMatches({organizationId,workflowExecutionId:wf.id,
        gateStepId:step.id,releaseDigest:approval.scopeDigest!},rows,approval.scope,step.output,(wf.input as {outputPinRequired?:boolean}).outputPinRequired===true);
      }
-     let assignmentCurrent=matchesAssignment({organizationId,workflowExecutionId:wf.id,gateStepId:step.id,stepKey:step.stepKey,releaseDigest:approval.scopeDigest!,requestedBy:approval.requestedBy??''},(wf.input as {workControl?:unknown}).workControl,approval.scope,step.output,approval.decidedBy);
+     let assignmentCurrent=matchesAssignment({organizationId,workflowExecutionId:wf.id,gateStepId:step.id,stepKey:step.stepKey,releaseDigest:approval.scopeDigest!,requestedBy:(wf.input as {requestedBy?:string}).requestedBy??''},(wf.input as {workControl?:unknown}).workControl,approval.scope,step.output,approval.decidedBy);
      if(assignmentCurrent&&decision==='APPROVED'&&(approval.scope as {assignmentPin?:unknown}|null)?.assignmentPin){
-      try{await assertAssignedReviewer(tx,organizationId,approval.requestedBy??'',approval.decidedBy??'');}catch{assignmentCurrent=false;}
+      if(approval.requestedBy!==(wf.input as {requestedBy?:string}).requestedBy)assignmentCurrent=false;
+      try{await assertAssignedReviewer(tx,organizationId,approval.requestedBy??'',approval.decidedBy??'');}catch(e){if(!(e instanceof ForbiddenException))throw e;assignmentCurrent=false;}
      }
      const permitted=decision==='APPROVED'&&releaseTrusted&&evidenceCurrent&&assignmentCurrent;
      await tx.workflowStepExecution.updateMany({where:{id:step.id,
