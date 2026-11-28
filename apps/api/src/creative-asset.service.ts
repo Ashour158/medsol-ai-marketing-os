@@ -1,4 +1,4 @@
-import {snapshotApprovalSteps} from './c1-approval-steps.js';
+import {snapshotApprovalSteps,approvalMetadataContext} from './c1-approval-steps.js';
 import {renderOfflineLayeredSpec} from './offline-layered-design.js';
 import {inspectLayeredDraftQuality} from './layered-draft-quality.js';
 import {BadRequestException,ConflictException,ForbiddenException,Injectable,NotFoundException} from '@nestjs/common';
@@ -490,7 +490,7 @@ export class CreativeAssetService{
    if(!asset||!brand||asset.version!==revision.version)
     throw new ConflictException('Current active brand/asset revision required');
    const brandMaster=await tx.brandMasterRevision.findFirst({where:{
-    organizationId,status:'APPROVED'},orderBy:{version:'desc'},select:{version:true}});
+    organizationId,status:'APPROVED'},orderBy:{version:'desc'},select:{version:true,rules:true}});
    if(!brandMaster||policyVersion!=='v'+brandMaster.version)
     throw new ConflictException('Current approved Brand Master version required');
    if(!revision.rightsReviewedAt||revision.rightsExpiresAt<=scheduledAt)
@@ -514,7 +514,7 @@ export class CreativeAssetService{
    const approval=await tx.approval.create({data:{
     id:randomUUID(),organizationId,objectType:'CreativeAssetRevision',objectId:revision.id,
     creativeAssetRevisionId:revision.id,requiredAuthority:'HUMAN_CREATIVE_RELEASE',
-    riskLevel:'R2',requestedBy:actorId,scopeDigest,scope,scopeExpiresAt:expiresAt,requiredSteps:await snapshotApprovalSteps(tx,organizationId,{objectType:'CREATIVE',risk:'R2',channel:scope.channel})
+    riskLevel:'R2',requestedBy:actorId,scopeDigest,scope,scopeExpiresAt:expiresAt,requiredSteps:await snapshotApprovalSteps(tx,organizationId,{objectType:'CREATIVE',risk:'R2',...approvalMetadataContext(brandMaster.rules),channel:scope.channel})
    }});
    await tx.auditEvent.create({data:{organizationId,actorType:'HUMAN',actorId,
     action:'CREATIVE_APPROVAL_REQUESTED',objectType:'CreativeAssetRevision',objectId:revision.id,
