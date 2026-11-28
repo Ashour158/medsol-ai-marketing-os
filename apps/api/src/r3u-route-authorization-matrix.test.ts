@@ -13,11 +13,18 @@ const actor=(role:string):VerifiedIdentity=>({
  email:"offline@example.invalid",subject:"oidc-offline",role
 });
 describe("R3-U exhaustive controller permission and danger-route matrix",()=>{
- it("T03-025 covers all 227 real API method/path decorators in the single permission registry",()=>{
+ it("T03-025 covers all 234 real API method/path decorators in the single permission registry",()=>{
   // +3 read-only marketing-moments calendar routes (observances, .ics export, industry packs).
   // +2 K1 workspace layout routes, +11 K2 notification and report routes.
   // +8 K3 drafting, daily brief and moment plan routes.
-  expect(endpoints).toHaveLength(227);
+  expect(endpoints).toHaveLength(234);
+  expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/admin/settings',route:'/marketing/admin/settings'});
+  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/admin/settings/update',route:'/marketing/admin/settings/update'});
+  expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/admin/settings/schema',route:'/marketing/admin/settings/schema'});
+  expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/admin/settings/claims-review',route:'/marketing/admin/settings/claims-review'});
+  expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/admin/integrations-overview',route:'/marketing/admin/integrations-overview'});
+  expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/admin/audit',route:'/marketing/admin/audit'});
+  expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/admin/audit/export',route:'/marketing/admin/audit/export'});
   expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/me/permissions',route:'/marketing/me/permissions'});
   expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/admin/users',route:'/marketing/admin/users'});
   expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/admin/users/invite',route:'/marketing/admin/users/invite'});
