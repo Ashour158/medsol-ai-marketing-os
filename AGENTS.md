@@ -14,7 +14,7 @@ pnpm -r test
 - Do not add runtime dependencies unless the task prompt explicitly allows a named package. Never edit `pnpm-lock.yaml` by hand.
 
 ## Blueprint is the reference
-- Scope comes only from the blueprint. Read it in the order given in `docs/blueprint-v2/README.md`: v2.1 consolidated, then the approved v2.2 and v2.3 amendments, then the registry `packages/contracts/src/blueprint-v2.ts`.
+- Scope comes only from the blueprint. Read it in the order given in `docs/blueprint-v2/README.md`: v2.1 consolidated, then the approved v2.2/v2.3 amendments and v2.4 scope revision once integrated, then the registry `packages/contracts/src/blueprint-v2.ts`.
 - Every tranche cites the engine and workflow IDs it delivers (e.g. `E41`, `WF46`). When it finishes, it updates their `state` and `blocker` in the registry, and the registry tests.
 - If a task needs a capability that is not in the registry, stop and propose an amendment. Do not build it unregistered.
 
