@@ -57,9 +57,9 @@ import {allocationInput,rankSpecialists,allocationRequestInput,allocationPreview
    return withMarketingTenant(this.db,org,async tx=>{
     await assertActorPermissionInTenantTransaction(tx,identity,'MANAGE_TENANT');
     await lockSpecialist(tx,org);
-    const id=disclosureApprovalId(org,cmd.outputReviewId,cmd.providerKey);
+    const id=disclosureApprovalId(org,cmd.outputReviewId,cmd.providerKey,cmd.scenario);
     const source=await currentDisclosureSource(tx,org,cmd.outputReviewId,new Date(),this.learning);
-    const scope=disclosureScope(org,identity.userId,cmd.providerKey,source),digest=specialistPlanDigest(scope);
+    const scope=disclosureScope(org,identity.userId,cmd.providerKey,cmd.scenario,source),digest=specialistPlanDigest(scope);
     if(cmd.action==='PREVIEW')return{approvalId:id,scopeDigest:digest,scope,fixtureOnly:true,externalDisclosureAuthorized:false};
     if(cmd.expectedDigest!==digest)throw new ConflictException('Reviewed disclosure preview changed');
     const prior=await tx.approval.findFirst({where:{organizationId:org,id,objectType:SPECIALIST_DISCLOSURE}});
@@ -122,6 +122,7 @@ import {allocationInput,rankSpecialists,allocationRequestInput,allocationPreview
   if('result' in initial)return initial.result;
   // The durable claim and capacity hold have committed before local execution.
   // A process crash or failed response leaves CLAIMED and never retries itself.
+  if(initial.claim.scenario==='INTERRUPTED_AFTER_CLAIM')return{...view({status:'CLAIMED',claim:initial.claim,outcome:null},false),interruptionFixture:true};
   if(!this.model)throw new ConflictException('Canonical model service unavailable');
   const response=await this.model.rehearseStructuredSpecialistDraft(initial.fixtureInput,initial.providerKey);
   const digest=specialistPlanDigest(response);
