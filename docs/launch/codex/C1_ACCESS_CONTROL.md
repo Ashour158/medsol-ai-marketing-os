@@ -7,7 +7,7 @@ Copy everything below the line into Codex.
 You are working in the repository `Ashour158/medsol-ai-marketing-os`. Read `AGENTS.md` first and follow it strictly. Then read `docs/launch/LAUNCH_PLAN.md` for context: we are launching a pilot in 5 days, and you own tranche **C1: users, roles, permissions and approval rules**. Another agent (Claude) is building the app shell, tabs, notifications and reports in parallel, so stay inside the files and routes listed here.
 
 ## Branch
-Create branch `codex/c1-access-control` from `main`. If `main` does not contain `packages/contracts/src/access-catalog.ts`, branch from `origin/claude/stoic-hawking-uj6x8o` instead.
+Use branch `codex/c1-access-control`. If it has no commits of yours yet, reset it to the latest `origin/claude/stoic-hawking-uj6x8o` (or `main` if PR #202 is merged). Note that Claude added `apps/api/src/effective-permissions.ts` (`fallbackFinePermissions`, `holdsFine`). Implement your DB-backed resolver and make those two functions delegate to it, keeping their signatures so K2 call sites work unchanged. Current route totals on the base branch are API 206 and BFF 202.
 
 ## Read before coding
 - `packages/contracts/src/access-catalog.ts` — `PERMISSION_CATALOG` (fine permissions `module:action`, each with a `legacy` coarse permission), `ROLE_TEMPLATES`, `validateRolePermissions`, `legacyRoleTemplate`, `LOCKOUT_GUARD_PERMISSIONS`.
@@ -87,4 +87,4 @@ Each default-exports a component `({session}:{session:WorkspaceSession})` using 
 ## Done when
 - `pnpm -r typecheck` and `pnpm -r test` pass locally.
 - CI is green on your PR (migrations, schema drift, FORCE RLS census).
-- PR `C1: users, roles, permissions and approval rules` is opened against `main`, describing routes, migrations, tests run and known limits.
+- **You commit, push `codex/c1-access-control` to GitHub, and open PR `C1: users, roles, permissions and approval rules` against `main`**, describing routes, migrations, tests run and known limits. Work that is not pushed cannot be reviewed or merged.
