@@ -123,14 +123,14 @@ export class GovernedModelService {
     return{schema:'medsol.specialist-provider-contracts.v1',decisionDigest:input.decisionDigest,results,providerRequestsMade:0,realModelInvocations:0,actualCostMicros:0,modelQualityEvaluated:false,externalEffectsAuthorized:false};
   }
   /** Reviewed nonbillable fixture only; cannot access the configured adapter. */
-  async rehearseStructuredSpecialistDraft(input:Parameters<typeof prepareStructuredDraftFixture>[0]){
+  async rehearseStructuredSpecialistDraft(input:Parameters<typeof prepareStructuredDraftFixture>[0],providerKey:ModelRoute['providerKey']='LOCAL'){
     if(process.env.MARKETING_AI_REASONING_ENABLED==='true')throw new Error('Structured specialist fixture requires offline reasoning');
     const prepared=prepareStructuredDraftFixture(input);
     const adapter:ModelAdapter={complete:async(request,signal)=>{
       if(signal.aborted||JSON.stringify(request)!==JSON.stringify(prepared.request))throw new Error('Unexpected structured fixture request');
       return structuredDraftFixture(prepared);
     }};
-    const gateway=new BoundedModelGateway(new GovernedModelRouter({scopeMode:'EXACT_TENANT',routes:[{organizationId:input.organizationId,agentId:input.templateAgentId,purpose:'INTERNAL_MARKETING_DRAFT',providerKey:'LOCAL'}],adapters:{LOCAL:adapter}}));
+    const gateway=new BoundedModelGateway(new GovernedModelRouter({scopeMode:'EXACT_TENANT',routes:[{organizationId:input.organizationId,agentId:input.templateAgentId,purpose:'INTERNAL_MARKETING_DRAFT',providerKey}],adapters:{[providerKey]:adapter}}));
     return structuredDraftFixtureReceipt(prepared,await gateway.complete(prepared.request));
   }
   /** Explicit reviewed capacity rehearsal. A real budget reservation is made

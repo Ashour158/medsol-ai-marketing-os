@@ -138,6 +138,10 @@ describe.skipIf(!enabled)('Phase 6B canonical offline specialist capacity rehear
    await expect(withMarketingTenant(db,a,tx=>verifySpecialistBudgetReceipt(tx,binding,{...result.budgetReceipt,actualCostMicros:1}))).rejects.toThrow('receipt mismatch');
    await expect(withMarketingTenant(db,b,tx=>verifySpecialistBudgetReceipt(tx,{...binding,organizationId:b},result.budgetReceipt))).rejects.toThrow('evidence missing');
    await expect(withMarketingTenant(db,a,tx=>models.rehearseBudgetedSpecialistDraft(tx,input))).rejects.toThrow('existing offline budget reservation');
+   const unbudgeted=org('no-capacity');
+   await db.organization.create({data:{id:unbudgeted,name:'Synthetic unbudgeted specialist tenant'}});
+   await expect(withMarketingTenant(db,unbudgeted,tx=>models.rehearseBudgetedSpecialistDraft(tx,{...input,organizationId:unbudgeted}))).rejects.toThrow('Model spending is disabled');
+   expect(await budget.summary(unbudgeted)).toEqual({enabled:false});
    const held=await budget.reserve({organizationId:a,requestId:'capacity-hold',agentId:input.templateAgentId,costMicros:99500});
    const denied={...input,approvalId:'specialist-run-'+'c'.repeat(64)};
    await expect(withMarketingTenant(db,a,tx=>models.rehearseBudgetedSpecialistDraft(tx,denied))).rejects.toThrow('Model budget exceeded');
