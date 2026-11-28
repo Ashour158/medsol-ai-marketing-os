@@ -1,6 +1,6 @@
 import {BadRequestException,ConflictException,ForbiddenException,Injectable,NotFoundException,Optional} from '@nestjs/common';
 import {PrismaService,withMarketingTenant} from './prisma.service.js';
-import {ApproveObjectCommand,type ApprovalStep} from '@medsol/contracts';
+import {ApproveObjectCommand,legacyRoleTemplate,type ApprovalStep} from '@medsol/contracts';
 import {Prisma} from '@prisma/client';
 import {resolveEffectivePermissions} from './effective-permissions.js';
 import {countApprovalVote,type CountedVote} from './c1-approval-steps.js';
@@ -270,11 +270,11 @@ import {EXACT_APPROVAL_EXECUTION_GRACE_MS,exactCreativeScopeHash,isExactCreative
      throw new ForbiddenException('Independent creative approval reviewer required');
    }
    if(cmd.decision==='APPROVED_WITH_CONDITIONS')throw new BadRequestException('Conditional approval requires a conditions enforcement workflow and is not yet supported');
-   if(a.requiredSteps!==null){
-    if(!['Campaign','CreativeAssetRevision'].includes(a.objectType)||!Array.isArray(a.requiredSteps)||!reviewer.oidcSubject||a.stepVotes!==null&&!Array.isArray(a.stepVotes))throw new ConflictException('Invalid persisted approval steps');
+   if(a.requiredSteps!=null){
+    if(!['Campaign','CreativeAssetRevision'].includes(a.objectType)||!Array.isArray(a.requiredSteps)||!reviewer.oidcSubject||a.stepVotes!=null&&!Array.isArray(a.stepVotes))throw new ConflictException('Invalid persisted approval steps');
     const effective=await resolveEffectivePermissions(tx,{organizationId:cmd.organizationId,userId:reviewer.id,email:reviewer.email,role:reviewer.role,subject:reviewer.oidcSubject});
     if(effective.brandScope!=='ALL')throw new ForbiddenException('Brand-scoped approval not supported on this route');
-    const vote=countApprovalVote(a.requiredSteps as unknown as ApprovalStep[],(a.stepVotes??[]) as unknown as CountedVote[],a.requestedBy,{id:reviewer.id,permissions:effective.permissions,roleKey:effective.roleKey});
+    const vote=countApprovalVote(a.requiredSteps as unknown as ApprovalStep[],(a.stepVotes??[]) as unknown as CountedVote[],a.requestedBy,{id:reviewer.id,permissions:effective.permissions,roleKey:effective.roleKey??legacyRoleTemplate(effective.role).key});
     if(cmd.decision==='APPROVED'){
      await tx.approval.update({where:{id:a.id},data:{stepVotes:vote.votes as unknown as Prisma.InputJsonValue}});
      await tx.auditEvent.create({data:{organizationId:cmd.organizationId,actorType:'HUMAN',actorId:reviewer.id,action:'APPROVAL_STEP_VOTED',objectType:a.objectType,objectId:a.objectId,correlationId:cmd.correlationId,after:{approvalId:a.id,ruleId:vote.stepId,complete:vote.complete}}});
