@@ -5,8 +5,7 @@ import {ContentDraftingService} from './content-drafting.service.js';
 import {DailyBriefService} from './daily-brief.service.js';
 import {ModelBudgetService} from './model-budget.service.js';
 import {GovernedModelService} from './governed-model.service.js';
-import {resolveEffectivePermissions} from './effective-permissions.js';
-import {withMarketingTenant} from './prisma.service.js';
+import {hydrateIdentityForTest} from './test-helpers/hydrate-identity.js';
 const enabled=process.env.MARKETING_DB_INTEGRATION==='1';
 const env={...process.env};
 afterEach(()=>{process.env={...env};});
@@ -19,7 +18,7 @@ describe.skipIf(!enabled)('K3 PostgreSQL governed drafting and daily brief',()=>
   try{
    await db.organization.createMany({data:[{id:a,name:'K3 A'},{id:b,name:'K3 B'}]});
    await db.user.createMany({data:[manager,viewer,other].map(u=>({id:u.userId,organizationId:u.organizationId,email:u.email,name:u.userId,role:u.role,oidcSubject:u.subject}))});
-   for(const actor of [manager,viewer,other])await withMarketingTenant(db,actor.organizationId,tx=>resolveEffectivePermissions(tx,actor));
+   for(const actor of [manager,viewer,other])await hydrateIdentityForTest(db,actor);
    let reply:()=>Promise<{text:string;inputTokens:number;outputTokens:number;actualCostMicros:number;model:string}>=async()=>{throw new Error('unused');};
    const calls:{requestId:string;input:string}[]=[];
    const fakeModels={complete:async(requestId:string,req:{input:string})=>{calls.push({requestId,input:req.input});return reply();}} as unknown as GovernedModelService;
@@ -92,7 +91,7 @@ describe.skipIf(!enabled)('K3 PostgreSQL governed drafting and daily brief',()=>
   try{
    await db.organization.create({data:{id:org,name:'K3 sim'}});
    await db.user.create({data:{id:u,organizationId:org,email:manager.email,name:'M',role:'MARKETING_MANAGER',oidcSubject:manager.subject}});
-   await withMarketingTenant(db,org,tx=>resolveEffectivePermissions(tx,manager));
+   await hydrateIdentityForTest(db,manager);
    const budgets=new ModelBudgetService(db as any);
    const svc=new ContentDraftingService(db as any,new GovernedModelService(budgets),budgets);
    const noBudget=await svc.generate(manager,{kind:'SOCIAL_POST',channel:'LINKEDIN',brief:'Simulated provider without any tenant budget set.'});
