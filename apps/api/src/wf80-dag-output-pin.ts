@@ -26,11 +26,11 @@ export function createDagOutputPin(gate:Gate,steps:readonly Step[]):OutputPin{
 function field(value:unknown,key:string):unknown{
  return value&&typeof value==='object'&&!Array.isArray(value)?(value as Record<string,unknown>)[key]:undefined;
 }
-export function dagOutputPinMatches(gate:Gate,steps:readonly Step[],scope:unknown,waitingOutput:unknown):boolean{
+export function dagOutputPinMatches(gate:Gate,steps:readonly Step[],scope:unknown,waitingOutput:unknown,required=false):boolean{
  const a=field(scope,'outputPin'),b=field(waitingOutput,'outputPin');
  // Historical gates created before WF80 retain their existing release-only
  // approval semantics. A one-sided or malformed pin never becomes legacy.
- if(a===undefined&&b===undefined)return true;
+ if(a===undefined&&b===undefined)return !required;
  try{
   const expected=createDagOutputPin(gate,steps);
   return canonical(a)===canonical(expected)&&canonical(b)===canonical(expected);
