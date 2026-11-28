@@ -18,7 +18,11 @@ This folder is the **single reference** for product scope. Read the documents in
    - marketing department operations, work management and commercial alignment;
    - WF54–WF68, 28 operational gap areas, extended existing owners;
    - dependency-first post-pilot delivery and measurable acceptance.
-5. **Machine-readable registry:** `packages/contracts/src/blueprint-v2.ts` (46 engines, 68 workflows, 13 studios, 10 brains, 12 personas). Tests pin its counts and IDs. The app shows it at `GET /marketing/architecture/blueprint`.
+5. **[MASTER_BLUEPRINT_V2_5_AMENDMENT.md](MASTER_BLUEPRINT_V2_5_AMENDMENT.md)** (product-owner-requested, pending integration):
+   - application management, functional/industry kits, SLA and user configurability;
+   - workforce teaching, conversations, acceptance and supervision, licensed creative resources, advertising and competitor intelligence;
+   - WF69–WF92 and the Advertising Manager persona alias; no new executing authority or pilot expansion.
+6. **Machine-readable registry:** `packages/contracts/src/blueprint-v2.ts` (46 engines, 92 workflows, 13 studios, 10 brains, 13 persona aliases). Tests pin its counts and IDs. The app shows it at `GET /marketing/architecture/blueprint`.
 
 The other documents in this folder are tranche evidence, such as Rx/Tx closure notes and phase reports. They record what was built and how it was verified. They do not change scope.
 
