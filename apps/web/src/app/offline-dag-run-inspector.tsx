@@ -1,8 +1,8 @@
 "use client";
 import {useCallback,useEffect,useState} from "react";
-import {readOfflineDagRun,readOutputPin,sameOutputPin,type OfflineRunView} from "../lib/offline-dag-run";
+import {readOfflineDagRun,readOutputPin,sameOutputPin,readAssignmentPin,sameAssignmentPin,type OfflineRunView} from "../lib/offline-dag-run";
 type Identity={userId:string;organizationId:string;email:string;role:string};
-type Approval={id:string;objectType:string;objectId:string;workflowExecutionId:string|null;outputPin?:unknown};
+type Approval={id:string;objectType:string;objectId:string;workflowExecutionId:string|null;outputPin?:unknown;assignmentPin?:unknown};
 const button={padding:"8px 12px",background:"#124d83",border:0,borderRadius:8,
  color:"#fff",cursor:"pointer",fontWeight:650} as const;
 export default function OfflineDagRunInspector({runId,identity,refreshKey}:{
@@ -33,7 +33,7 @@ export default function OfflineDagRunInspector({runId,identity,refreshKey}:{
     x.objectType==="BlueprintWorkflowStep"&&typeof x.objectId==="string";
   });
   if(projection.awaitingApprovalId&&!filtered.some(a=>
-    a.id===projection.awaitingApprovalId&&a.objectId===projection.currentStep&&sameOutputPin(projection.outputPin,readOutputPin(a.outputPin))))
+    a.id===projection.awaitingApprovalId&&a.objectId===projection.currentStep&&sameOutputPin(projection.outputPin,readOutputPin(a.outputPin))&&sameAssignmentPin(projection.assignmentPin,readAssignmentPin(a.assignmentPin))))
    throw Error("Pending Approval does not match canonical waiting DAG node");
   setPending(filtered);setRun(projection);setError("");
  },[runId,identity.organizationId]);
@@ -42,6 +42,7 @@ export default function OfflineDagRunInspector({runId,identity,refreshKey}:{
  });return()=>{active=false;};},[load,refreshKey]);
  async function decide(decision:"APPROVED"|"REJECTED"){
   if(!run||!run.awaitingApprovalId||run.requestedBy===identity.userId||
+    (run.assignmentPin!==null&&run.assignmentPin.reviewerUserId!==identity.userId)||
     !pending.some(a=>a.id===run.awaitingApprovalId&&a.objectId===run.currentStep)||
     reason.trim().length<12)return;
   setBusy(true);setError("");setNotice("");
@@ -68,6 +69,7 @@ export default function OfflineDagRunInspector({runId,identity,refreshKey}:{
   finally{setBusy(false);}
  }
  const canDecide=Boolean(run?.awaitingApprovalId&&run?.requestedBy!==identity.userId&&
+  (!run?.assignmentPin||run.assignmentPin.reviewerUserId===identity.userId)&&
   pending.some(a=>a.id===run?.awaitingApprovalId&&a.objectId===run?.currentStep));
  return <section aria-label="Canonical offline workflow run inspector" style={{
   background:"#f8fafc",border:"1px solid #cbd5e1",padding:14,
@@ -110,6 +112,7 @@ export default function OfflineDagRunInspector({runId,identity,refreshKey}:{
      <summary>Completed agent output: {s.key}</summary>
      <pre style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere",maxHeight:300,overflow:"auto",fontSize:12}}>{JSON.stringify(s.reviewOutput,null,2)}</pre>
     </details>)}
+    {run.assignmentPin&&<p style={{fontSize:12,overflowWrap:"anywhere"}}>Assigned reviewer: <strong>{run.assignmentPin.reviewerUserId===identity.userId?"You":run.assignmentPin.reviewerUserId}</strong> · Only this currently eligible independent reviewer may decide.</p>}
     <p style={{fontSize:13}}>Human decision needed for <strong>{run.currentStep}</strong>.
      {run.requestedBy===identity.userId?
       " The requesting operator cannot approve their own workflow.":
