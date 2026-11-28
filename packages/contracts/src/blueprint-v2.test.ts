@@ -1,6 +1,6 @@
 import {describe,expect,it} from 'vitest';
 import {TARGET_ENGINES,TARGET_WORKFLOWS,TARGET_STUDIOS,TARGET_BRAINS,TARGET_PERSONAS,
-  TARGET_COUNTS,RELEASE_GATES,getBlueprintV2Inventory} from './blueprint-v2.js';
+  TARGET_COUNTS,RELEASE_GATES,getBlueprintV2Inventory,type TargetDomain} from './blueprint-v2.js';
 
 describe('Master Blueprint v2.4 complete declarative coverage',()=>{
  it('keeps every unique blueprint identifier in one canonical target register',()=>{
@@ -82,9 +82,9 @@ describe('Master Blueprint v2.4 complete declarative coverage',()=>{
    ['WF66','MarketingPerformanceService','R2'],['WF67','Creative & DAM','R2'],
    ['WF68','Email & Messaging','R4']
   ];
-  const added=TARGET_WORKFLOWS.filter(x=>x.blocker?.startsWith('Product-owner-requested v2.4 target.'));
+  const added:readonly TargetDomain[]=TARGET_WORKFLOWS.filter(x=>x.blocker?.startsWith('Product-owner-requested v2.4 target.'));
   expect(added.map(x=>[x.id,x.owner,x.release])).toEqual(expected);
-  expect(added.every(x=>x.state==='NOT_IMPLEMENTED'&&x.goal.length>20&&x.blocker.length>30)).toBe(true);
+  expect(added.every(x=>x.state==='NOT_IMPLEMENTED'&&(x.goal?.length??0)>20&&(x.blocker?.length??0)>30)).toBe(true);
   expect(TARGET_COUNTS).toEqual({engines:46,workflows:68,studios:13,brains:10,personas:12});
   expect(TARGET_WORKFLOWS.find(x=>x.id==='WF34')?.release).toBe('R5');
   expect(TARGET_WORKFLOWS.find(x=>x.id==='WF35')?.release).toBe('R5');
