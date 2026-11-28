@@ -33,6 +33,7 @@ export default function OfflineDagStudio({identity,importedWorkflow}:{
  const [notBefore,setNotBefore]=useState("");
  const [expiresAt,setExpiresAt]=useState("");
  const [taskDeadlines,setTaskDeadlines]=useState("");
+ const [reviewerAssignments,setReviewerAssignments]=useState("");
  const [runKey,setRunKey]=useState("");
  const [runKeyScope,setRunKeyScope]=useState("");
  const [runId,setRunId]=useState("");
@@ -89,7 +90,7 @@ export default function OfflineDagStudio({identity,importedWorkflow}:{
  if(!identity||!["ADMIN","SUPER_ADMIN"].includes(identity.role.toUpperCase()))return null;
  const active=releases.find(r=>r.blueprintId===blueprintId&&r.status==="ACTIVE");
  const selected=releases.filter(r=>r.blueprintId===blueprintId);
- const currentRunScope=offlineDagRunScope({organizationId:identity.organizationId,blueprintId,activeReleaseId:active?.id??"",objective,market})+JSON.stringify([notBefore,expiresAt,taskDeadlines]);
+ const currentRunScope=offlineDagRunScope({organizationId:identity.organizationId,blueprintId,activeReleaseId:active?.id??"",objective,market})+JSON.stringify([notBefore,expiresAt,taskDeadlines,reviewerAssignments]);
  return <section aria-label="R3-G governed offline DAG console" style={{
   border:"1px solid #cbd5e1",background:"#fff",padding:18,borderRadius:12,
   marginTop:20}}>
@@ -190,6 +191,10 @@ export default function OfflineDagStudio({identity,importedWorkflow}:{
    <label style={{fontSize:12,display:"block",marginTop:8}}>Task deadline targets (one signed step ID and minutes per line, e.g. review:120)
     <textarea value={taskDeadlines} onChange={e=>setTaskDeadlines(e.target.value)} style={{...field,minHeight:60}}/>
    </label>
+   <label style={{fontSize:12,display:"block",marginTop:8}}>Independent reviewer assignments (one signed human step ID:tenant user ID per line)
+    <textarea aria-label="Independent reviewer assignments" value={reviewerAssignments} onChange={e=>setReviewerAssignments(e.target.value)} style={{...field,minHeight:60}}/>
+   </label>
+   <p style={{fontSize:12,color:"#475569"}}>Optional. Only a currently eligible independent tenant reviewer may decide an assigned step. Assignment does not grant approval permission and cannot be edited after launch.</p>
   </details>
   {runKey&&!mayReuseOfflineDagRequestKey(runKey,runKeyScope,currentRunScope)&&
    <p role="status" style={{fontSize:12,color:"#92400e"}}>
@@ -208,7 +213,12 @@ export default function OfflineDagStudio({identity,importedWorkflow}:{
       if(!m)throw Error("Use signed step ID:minutes for every deadline");
       return{stepKey:m[1],dueMinutes:Number(m[2])};
      });
-     const workControl=notBefore.trim()||deadlines.length?{schema:"medsol.wf54-work-control.v1",startWindow:notBefore.trim()?{notBefore:notBefore.trim(),expiresAt:expiresAt.trim()}:null,deadlines}:undefined;
+     const assignments=reviewerAssignments.split(/\r?\n/).map(line=>line.trim()).filter(Boolean).map(line=>{
+      const m=/^([a-zA-Z0-9_-]{1,80}):([a-zA-Z0-9_-]{1,160})$/.exec(line);
+      if(!m)throw Error("Use signed human step ID:tenant reviewer user ID for every assignment");
+      return{stepKey:m[1],reviewerUserId:m[2]};
+     });
+     const workControl=notBefore.trim()||deadlines.length||assignments.length?{schema:"medsol.wf54-work-control.v1",startWindow:notBefore.trim()?{notBefore:notBefore.trim(),expiresAt:expiresAt.trim()}:null,deadlines,...(assignments.length?{assignments}:{})}:undefined;
      const result=await call("runs",{blueprintId,requestKey:key,objective,market,...(workControl?{workControl}:{})}) as
       {workflowExecutionId:string|null;status:string};
      if(result.workflowExecutionId){setRunId(result.workflowExecutionId);setRunRefreshKey(k=>k+1);}
