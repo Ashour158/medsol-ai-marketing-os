@@ -1,0 +1,12 @@
+# Automatic HTTPS for the pilot domain; only the web app is exposed (the API stays private).
+{$PILOT_DOMAIN} {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		X-Frame-Options DENY
+		-Server
+	}
+	reverse_proxy web:3000
+}
