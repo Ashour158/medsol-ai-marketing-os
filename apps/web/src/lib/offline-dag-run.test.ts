@@ -1,5 +1,5 @@
 import {describe,it,expect} from "vitest";
-import {readOfflineDagRun,readOutputPin,sameOutputPin} from "./offline-dag-run";
+import {readOfflineDagRun,readOutputPin,sameOutputPin,readAssignmentPin,sameAssignmentPin} from "./offline-dag-run";
 const tenant="tenant-a",workId="workflow-a";
 const fixture=()=>({id:workId,organizationId:tenant,workflowType:"BLUEPRINT_OFFLINE_DAG",
  status:"WAITING_APPROVAL",currentStep:"review",
@@ -36,6 +36,17 @@ describe("T3C canonical offline workflow inspector, fail closed",()=>{
   expect(()=>readOfflineDagRun(x,workId,tenant)).toThrow('completed step count');
   Object.assign(waiting.output!,{outputPin:{...pin,digest:'forged'}});
   expect(()=>readOfflineDagRun(x,workId,tenant)).toThrow('Invalid exact output');
+ });
+ it("projects assignment identity and rejects mismatched or malformed inbox pins",()=>{
+  const x=fixture(),pin={schema:'medsol.wf54-assignment.v1',reviewerUserId:'reviewer-a',digest:'sha256:'+'a'.repeat(64)};
+  Object.assign(x.steps[1]!.output!,{assignmentPin:pin});
+  const view=readOfflineDagRun(x,workId,tenant);
+  expect(view.assignmentPin).toEqual(pin);
+  expect(sameAssignmentPin(view.assignmentPin,readAssignmentPin(pin))).toBe(true);
+  expect(sameAssignmentPin(view.assignmentPin,readAssignmentPin({...pin,reviewerUserId:'reviewer-b'}))).toBe(false);
+  expect(sameAssignmentPin(view.assignmentPin,null)).toBe(false);
+  Object.assign(x.steps[1]!.output!,{assignmentPin:{...pin,digest:'malformed'}});
+  expect(()=>readOfflineDagRun(x,workId,tenant)).toThrow('assignment pin');
  });
  it("projects approved run only after real ledger reconciles",()=>{
   const x=fixture();x.status="COMPLETED";x.currentStep="END";
