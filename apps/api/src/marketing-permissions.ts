@@ -34,6 +34,9 @@ export function assertMarketingPermission(identity: VerifiedIdentity | undefined
 }
 
 export function permissionForMarketingRoute(method: string, path: string): MarketingPermission | null {
+ if(method==='GET'&&path==='/marketing/dashboards/ai-usage')return 'READ_AUDIT';
+ if(method==='GET'&&/^\/marketing\/dashboards\/(executive|campaigns|approvals|workload|layouts)$/.test(path)||method==='POST'&&path==='/marketing/dashboards/layouts')return 'READ_PORTFOLIO';
+ if(method==='POST'&&path==='/marketing/dashboards/layouts/shared')return 'MANAGE_CAMPAIGN';
   if(method==='GET'&&/^\/marketing\/journeys\/[A-Za-z0-9_-]+$/.test(path))
    return 'READ_AUDIT';
   if(method==='GET'&&/^\/marketing\/journeys\/[A-Za-z0-9_-]+\/dossier$/.test(path))
