@@ -1,5 +1,5 @@
 /**
- * Read-only export of the canonical Blueprint v2.1 target inventory.
+ * Read-only export of the canonical Blueprint v2.3 target inventory.
  * The registry is planning evidence, NOT live feature detection or certification.
  * No new engine, workflow, approval or tenant data authority is created.
  */
@@ -9,10 +9,10 @@ export type GapInventory={version:string;targetStateOnly:boolean;
  counts:Record<string,number>;engines:GapEntry[];workflows:GapEntry[]};
 export const GAP_STATES=['NOT_IMPLEMENTED','DRAFT_ONLY','PARTIAL','VERIFIED_IMPLEMENTED'] as const;
 export function validateGapInventory(input:GapInventory){
- if(input?.version!=='2.1'||input.targetStateOnly!==true||
-  input.counts?.engines!==39||input.counts?.workflows!==43||
-  input.engines?.length!==39||input.workflows?.length!==43)
-  throw Error('Blueprint inventory must contain the canonical 39 engines and 43 workflows');
+ if(input?.version!=='2.3'||input.targetStateOnly!==true||
+  input.counts?.engines!==46||input.counts?.workflows!==53||
+  input.engines?.length!==46||input.workflows?.length!==53)
+  throw Error('Blueprint inventory must contain the canonical 46 engines and 53 workflows');
  const seen=new Set<string>();
  for(const [prefix,items] of [['E',input.engines],['WF',input.workflows]] as const){
   for(let i=0;i<items.length;i++){
@@ -46,7 +46,7 @@ export function gapInventoryCsv(input:GapInventory){
 }
 export function gapCounts(input:GapInventory){
  const {engines,workflows}=validateGapInventory(input);
- return {total:82,engines:39,workflows:43,
+ return {total:99,engines:46,workflows:53,
   byState:Object.fromEntries(GAP_STATES.map(s=>[s,[...engines,...workflows]
    .filter(x=>x.state===s).length])) as Record<string,number>};
 }

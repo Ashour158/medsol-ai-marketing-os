@@ -1,7 +1,7 @@
 # Master Blueprint v2.2 — proposed amendment: industry-neutral OS, marketing moments, gap register and OSS adoption
 
 **Date:** 28 November 2026
-**Status:** Part A is **implemented**. **28 Nov 2026: the product owner approved E37–E39 and WF42–WF43**; they are now in the canonical registry (`packages/contracts/src/blueprint-v2.ts`: 39 engines, 43 workflows, 13 studios) with state NOT_IMPLEMENTED until built. The remaining gap items in Part B are approved as backlog, and their delivery order is set by [the 5-day launch plan](../launch/LAUNCH_PLAN.md). Nothing here authorizes external effects, provider credentials or paid infrastructure.
+**Status:** Part A is **implemented**. **28 Nov 2026: the product owner approved E37–E39 and WF42–WF43**; they are now in the canonical registry (`packages/contracts/src/blueprint-v2.ts`; counts since extended by [v2.3](MASTER_BLUEPRINT_V2_3_AMENDMENT.md) to 46 engines and 53 workflows) with state NOT_IMPLEMENTED until built. The remaining gap items in Part B are approved as backlog, and their delivery order is set by [the 5-day launch plan](../launch/LAUNCH_PLAN.md). Nothing here authorizes external effects, provider credentials or paid infrastructure.
 
 ---
 

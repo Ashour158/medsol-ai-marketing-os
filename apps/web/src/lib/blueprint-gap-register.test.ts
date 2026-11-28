@@ -1,30 +1,30 @@
 import {describe,it,expect} from 'vitest';
 import {gapInventoryCsv,gapCounts,gapClosureStatus,type GapInventory} from './blueprint-gap-register';
 const fixture=():GapInventory=>({
- version:'2.1',targetStateOnly:true,counts:{engines:39,workflows:43},
- engines:Array.from({length:39},(_,i)=>({id:'E'+String(i+1).padStart(2,'0'),
+ version:'2.3',targetStateOnly:true,counts:{engines:46,workflows:53},
+ engines:Array.from({length:46},(_,i)=>({id:'E'+String(i+1).padStart(2,'0'),
   name:i===0?'=HYPERLINK("https://bad.invalid")':'Engine '+i,owner:'Canonical',
   release:'R2',state:'PARTIAL',blocker:'Requires independent acceptance'})),
- workflows:Array.from({length:43},(_,i)=>({id:'WF'+String(i+1).padStart(2,'0'),
+ workflows:Array.from({length:53},(_,i)=>({id:'WF'+String(i+1).padStart(2,'0'),
   name:'Workflow '+i,owner:'Canonical',release:'R3',state:'NOT_IMPLEMENTED',
   blocker:'No verified E2E'}))
 });
 describe('T8B blueprint gap export',()=>{
- it('retains exactly 39+43 target capabilities and does not claim certification',()=>{
+ it('retains exactly 46+53 target capabilities and does not claim certification',()=>{
   const csv=gapInventoryCsv(fixture());
-  expect(csv.split('\r\n').filter(Boolean)).toHaveLength(84);
+  expect(csv.split('\r\n').filter(Boolean)).toHaveLength(101);
   expect(csv).toContain('NOT_CERTIFIED');
   expect(csv).toContain('TARGET_REGISTER_NOT_RUNTIME_PROOF');
   expect(csv).toContain("'=HYPERLINK");
-  expect(gapCounts(fixture()).byState.PARTIAL).toBe(39);
-  expect(gapCounts(fixture()).byState.NOT_IMPLEMENTED).toBe(43);
+  expect(gapCounts(fixture()).byState.PARTIAL).toBe(46);
+  expect(gapCounts(fixture()).byState.NOT_IMPLEMENTED).toBe(53);
  });
  it('never closes a tranche from target labels alone',()=>{
   const input=fixture();
   const pending=gapClosureStatus(input);
   expect(pending).toMatchObject({registryGate:'REGISTRY_GAPS_REMAIN',closed:false,productionCertified:false,independentAcceptanceRequired:true});
-  expect(pending.unresolvedEngines).toHaveLength(39);
-  expect(pending.unresolvedWorkflows).toHaveLength(43);
+  expect(pending.unresolvedEngines).toHaveLength(46);
+  expect(pending.unresolvedWorkflows).toHaveLength(53);
   for(const row of [...input.engines,...input.workflows])row.state='VERIFIED_IMPLEMENTED';
   expect(gapClosureStatus(input)).toEqual({registryGate:'INDEPENDENT_ACCEPTANCE_REQUIRED',
    unresolvedEngines:[],unresolvedWorkflows:[],closed:false,productionCertified:false,independentAcceptanceRequired:true});

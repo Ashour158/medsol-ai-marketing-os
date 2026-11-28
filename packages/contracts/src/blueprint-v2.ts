@@ -1,5 +1,6 @@
 /**
- * Master Blueprint v2.1 target-state register (v2.0 plus approved capability amendment).
+ * Master Blueprint v2.3 target-state register (v2.1 consolidated + approved v2.2 and v2.3 amendments).
+ * This register is the canonical reference: new capabilities are added here first.
  * Declarative classification only: NOTHING here registers executable agents,
  * exposes external network connectors, approves actions, or creates database owners.
  * Scope revision 2026-11-26 reconciles merged T1 adoption and durable workflows.
@@ -14,7 +15,7 @@ export const TARGET_ENGINES = [
   {
     "id": "E01",
     "name": "Business Discovery",
-    "goal": "E01 Business profile intake",
+    "goal": "E01 Business profile intake; v2.3: guided company setup producing the versioned marketing context (WF44)",
     "release": "R1",
     "owner": "Business & Brand Knowledge",
     "state": "PARTIAL",
@@ -23,7 +24,7 @@ export const TARGET_ENGINES = [
   {
     "id": "E02",
     "name": "Brand Knowledge",
-    "goal": "Versioned brand definitions and governed claims",
+    "goal": "Versioned brand definitions and governed claims; v2.3: brand builder, structured voice/tone/character profile and voice scoring (WF50)",
     "release": "R1",
     "owner": "BrandMasterRevision",
     "state": "PARTIAL",
@@ -41,7 +42,7 @@ export const TARGET_ENGINES = [
   {
     "id": "E04",
     "name": "Audience Intelligence",
-    "goal": "Synthetic-to-real audience intelligence, scoped contact lifecycle, purpose and segment evidence",
+    "goal": "Synthetic-to-real audience intelligence, scoped contact lifecycle, purpose and segment evidence; v2.3: persona and customer-journey maps used by drafting agents",
     "release": "R2",
     "owner": "Audience & Consent",
     "state": "PARTIAL",
@@ -122,7 +123,7 @@ export const TARGET_ENGINES = [
   {
     "id": "E13",
     "name": "Content Quality",
-    "goal": "Factual, accessibility, rights and brand QA",
+    "goal": "Factual, accessibility, rights and brand QA; v2.3: brand-voice scoring and accessibility checks (contrast, alt text, captions)",
     "release": "R2",
     "owner": "BrandMasterService",
     "state": "PARTIAL",
@@ -185,7 +186,7 @@ export const TARGET_ENGINES = [
   {
     "id": "E20",
     "name": "Analytics",
-    "goal": "Source reconciled funnel and same-currency reported monetary metrics with exportable evidence",
+    "goal": "Source reconciled funnel and same-currency reported monetary metrics with exportable evidence; v2.3: KPI targets and plan-vs-actual (WF51)",
     "release": "R2",
     "owner": "MarketingPerformanceService",
     "state": "PARTIAL",
@@ -338,7 +339,7 @@ export const TARGET_ENGINES = [
   {
     "id": "E37",
     "name": "Marketing Work Management",
-    "goal": "Request intake, tasks, assignments, due dates, SLAs, capacity and a unified human work inbox built on canonical HUMAN_TASK and Approval owners",
+    "goal": "Request intake, tasks, assignments, due dates, SLAs, capacity and a unified human work inbox built on canonical HUMAN_TASK and Approval owners; v2.3: agency and freelancer briefs, ratings and event checklists",
     "release": "R1",
     "owner": "MarketingWorkflowService",
     "state": "NOT_IMPLEMENTED",
@@ -347,7 +348,7 @@ export const TARGET_ENGINES = [
   {
     "id": "E38",
     "name": "Marketing Planning & Budget",
-    "goal": "Annual/quarterly plans, budget by channel and campaign, committed vs actual marketing spend and vendor commitments, separate from model-cost FinOps",
+    "goal": "Annual/quarterly plans, budget by channel and campaign, committed vs actual marketing spend and vendor commitments, separate from model-cost FinOps; v2.3: goals/KPI targets, portfolio budget allocation, online+offline channel mix, agency invoices",
     "release": "R2",
     "owner": "CampaignService",
     "state": "NOT_IMPLEMENTED",
@@ -356,11 +357,74 @@ export const TARGET_ENGINES = [
   {
     "id": "E39",
     "name": "Events & Field Marketing",
-    "goal": "Event and webinar programs, registration, attendance, booth/lead capture and event ROI for the existing MKT-EVENT-001 agent",
+    "goal": "Event and webinar programs, registration, attendance, booth/lead capture and event ROI for the existing MKT-EVENT-001 agent; v2.3: purpose, budget lines, checklist/run-of-show, vendor selection and logistics (WF49)",
     "release": "R2",
     "owner": "CampaignService",
     "state": "NOT_IMPLEMENTED",
     "blocker": "Approved in v2.2 (28 Nov 2026). Gives the existing Events agent an engine owner; consent-gated lead capture via Audience & Consent."
+  },
+  {
+    "id": "E40",
+    "name": "Regulated Promotional Review & Claims",
+    "goal": "Jurisdiction- and audience-specific promotional rulebooks (e.g. FDA Rx/device, EU MDR/CE, EFPIA/IFPMA, local authority codes), claim-to-reference substantiation, fair-balance/safety-information checks, approval codes, expiry and withdrawal of regulated materials",
+    "release": "R2",
+    "owner": "ApprovalService",
+    "state": "NOT_IMPLEMENTED",
+    "blocker": "Approved in v2.3 (28 Nov 2026). Routes into the existing Approval & Policy owner (E25); no second approval engine. Flags and routes only, never certifies compliance; each market rulebook needs validation by a qualified regulatory reviewer before use."
+  },
+  {
+    "id": "E41",
+    "name": "Collateral & Presentation Studio",
+    "goal": "Brand-kit-bound templates for flyers, brochures, leaflets, posters, roll-ups and slide decks, audience-aware (professional, patient/consumer, distributor, tender), Arabic/English RTL layouts, print-ready PDF and editable PPTX export",
+    "release": "R2",
+    "owner": "CreativeProduction",
+    "state": "NOT_IMPLEMENTED",
+    "blocker": "Approved in v2.3 (28 Nov 2026). Extends E11/E32/E14 representations; exports are derivatives of a versioned source; regulated packs must pass E40 before release."
+  },
+  {
+    "id": "E42",
+    "name": "Media Editing",
+    "goal": "In-app light photo editing (crop, resize per placement, brand overlays, background removal) and template video editing (cuts, captions, subtitles, aspect-ratio variants, branded intro/outro) with hand-off to professional tools",
+    "release": "R3",
+    "owner": "DigitalAssetManagement",
+    "state": "NOT_IMPLEMENTED",
+    "blocker": "Approved in v2.3 (28 Nov 2026). Adopt licence-reviewed OSS (browser image editor, server-side FFmpeg) instead of building an editor; every edit is a new AssetVersion with provenance; edits re-open approval."
+  },
+  {
+    "id": "E43",
+    "name": "UGC, Advocacy & Content Rights",
+    "goal": "Discover and curate user-generated content, request and record reuse permission and model releases, employee-advocacy sharing of approved posts, and rights expiry",
+    "release": "R3",
+    "owner": "DigitalAssetManagement",
+    "state": "NOT_IMPLEMENTED",
+    "blocker": "Approved in v2.3 (28 Nov 2026). Rights and consent records extend E14 LicenseRight and E29 consent; no reuse without a recorded grant; outreach is human-sent until R5."
+  },
+  {
+    "id": "E44",
+    "name": "Trend & Competitive Intelligence",
+    "goal": "Trend radar (rising topic, velocity, brand relevance and safety, window to act) and competitor benchmarking (cadence, formats, engagement, share of voice, ad-library observations) feeding content proposals with deadlines",
+    "release": "R3",
+    "owner": "MarketingLearningService",
+    "state": "NOT_IMPLEMENTED",
+    "blocker": "Approved in v2.3 (28 Nov 2026). Builds on E03/E17/E33 governed acquisition; lawful sources and platform terms only; observations are labelled estimates, not competitor-confirmed data."
+  },
+  {
+    "id": "E45",
+    "name": "Offline, Trade & Field Marketing",
+    "goal": "Offline channel planning and execution (print, OOH, broadcast, sponsorships, direct mail), trade/retail and pharmacy marketing, field-rep materials, and inventory of printed materials and samples with distribution and recall",
+    "release": "R4",
+    "owner": "CampaignService",
+    "state": "NOT_IMPLEMENTED",
+    "blocker": "Approved in v2.3 (28 Nov 2026). Spend sits in E38, tasks in E37, measurement as manual observations in E20; sample handling follows the tenant industry pack rules."
+  },
+  {
+    "id": "E46",
+    "name": "Professional & Opinion-Leader Engagement",
+    "goal": "Advisory boards, speaker programmes, congress participation, professional (e.g. HCP) interaction records and transfer-of-value disclosure reporting for regulated industry packs",
+    "release": "R4",
+    "owner": "CampaignService",
+    "state": "NOT_IMPLEMENTED",
+    "blocker": "Approved in v2.3 (28 Nov 2026). Enabled only by regulated industry packs; disclosure exports are drafts for compliance review; no payments or contracts are executed by the OS."
   }
 ] as const satisfies readonly TargetDomain[];
 export const TARGET_WORKFLOWS = [
@@ -574,6 +638,7 @@ export const TARGET_WORKFLOWS = [
     "release": "R4",
     "owner": "MarketingProduct",
     "state": "PARTIAL",
+    "goal": "Product and portfolio lifecycle plus v2.3 portfolio strategy: lifecycle stage, investment and market priority per product, launch planning",
     "blocker": "Catalog authority and scoped product linking; complete portfolio lifecycle remains."
   },
   {
@@ -700,7 +765,7 @@ export const TARGET_WORKFLOWS = [
     "release": "R4",
     "owner": "MarketingProduct",
     "state": "PARTIAL",
-    "goal": "Partner/sales enablement with authoritative product, territory and approved material",
+    "goal": "Partner/sales enablement with authoritative product, territory and approved material; v2.3: distributor co-marketing funds and tender support",
     "blocker": "Persistent product/delegation/collateral-bound partner kit and independent approval/rehearsal; commercial entitlement, territory rights and distribution remain."
   },
   {
@@ -726,6 +791,96 @@ export const TARGET_WORKFLOWS = [
     "owner": "CampaignService",
     "state": "NOT_IMPLEMENTED",
     "blocker": "Approved in v2.2 (28 Nov 2026). Vetting, agreements, disclosure and usage rights under E36/E14; no unsanctioned outreach."
+  },
+  {
+    "id": "WF44",
+    "name": "Company setup and marketing context",
+    "release": "R1",
+    "owner": "Business & Brand Knowledge",
+    "state": "NOT_IMPLEMENTED",
+    "goal": "Guided first-run setup (industry pack, markets, products, audiences, competitors, goals, budget, channels, brand, regulatory regime, team) producing one versioned marketing context every agent reads before planning",
+    "blocker": "Approved in v2.3 (28 Nov 2026). Advisory and human-approved; no external effect until its release gate."
+  },
+  {
+    "id": "WF45",
+    "name": "Regulated material review and lifecycle",
+    "release": "R2",
+    "owner": "ApprovalService",
+    "state": "NOT_IMPLEMENTED",
+    "goal": "Claim referencing, rulebook checks, reviewer routing, approval code, expiry, periodic re-review and withdrawal/recall of regulated materials under E40",
+    "blocker": "Approved in v2.3 (28 Nov 2026). Advisory and human-approved; no external effect until its release gate."
+  },
+  {
+    "id": "WF46",
+    "name": "Collateral and presentation production",
+    "release": "R2",
+    "owner": "CreativeProduction",
+    "state": "NOT_IMPLEMENTED",
+    "goal": "Audience-aware brief to flyer, brochure or deck, brand-kit bound, reviewed and exported to print-ready PDF / editable PPTX under E41",
+    "blocker": "Approved in v2.3 (28 Nov 2026). Advisory and human-approved; no external effect until its release gate."
+  },
+  {
+    "id": "WF47",
+    "name": "Trend to content fast lane",
+    "release": "R3",
+    "owner": "MarketingLearningService",
+    "state": "NOT_IMPLEMENTED",
+    "goal": "Trend detected, relevance and safety triage, time-boxed content proposal and expedited human approval under E44",
+    "blocker": "Approved in v2.3 (28 Nov 2026). Advisory and human-approved; no external effect until its release gate."
+  },
+  {
+    "id": "WF48",
+    "name": "UGC request, rights and reuse",
+    "release": "R3",
+    "owner": "DigitalAssetManagement",
+    "state": "NOT_IMPLEMENTED",
+    "goal": "Discover, request permission, record grant/release, reuse and expire user-generated content under E43",
+    "blocker": "Approved in v2.3 (28 Nov 2026). Advisory and human-approved; no external effect until its release gate."
+  },
+  {
+    "id": "WF49",
+    "name": "Event planning, vendors and ROI",
+    "release": "R2",
+    "owner": "CampaignService",
+    "state": "NOT_IMPLEMENTED",
+    "goal": "Event purpose and goals, budget lines, checklist and run-of-show generation, vendor comparison and selection, logistics, post-event ROI report under E39/E38/E37",
+    "blocker": "Approved in v2.3 (28 Nov 2026). Advisory and human-approved; no external effect until its release gate."
+  },
+  {
+    "id": "WF50",
+    "name": "Brand building and voice calibration",
+    "release": "R1",
+    "owner": "BrandMasterRevision",
+    "state": "NOT_IMPLEMENTED",
+    "goal": "Positioning, personality, palette/typography and logo direction, guidelines document, structured voice profile and voice scoring calibrated from human edits under E02",
+    "blocker": "Approved in v2.3 (28 Nov 2026). Advisory and human-approved; no external effect until its release gate."
+  },
+  {
+    "id": "WF51",
+    "name": "Goals, KPI targets and plan-vs-actual review",
+    "release": "R2",
+    "owner": "CampaignService",
+    "state": "NOT_IMPLEMENTED",
+    "goal": "Strategy to measurable goals and KPI targets with monthly plan-vs-actual review and corrective proposals under E38/E20",
+    "blocker": "Approved in v2.3 (28 Nov 2026). Advisory and human-approved; no external effect until its release gate."
+  },
+  {
+    "id": "WF52",
+    "name": "Professional engagement and transparency",
+    "release": "R4",
+    "owner": "CampaignService",
+    "state": "NOT_IMPLEMENTED",
+    "goal": "Plan, approve, record and disclose professional/opinion-leader engagements under E46",
+    "blocker": "Approved in v2.3 (28 Nov 2026). Advisory and human-approved; no external effect until its release gate."
+  },
+  {
+    "id": "WF53",
+    "name": "Offline, trade and field materials",
+    "release": "R4",
+    "owner": "CampaignService",
+    "state": "NOT_IMPLEMENTED",
+    "goal": "Plan offline placements, produce field/trade materials, track printed stock and samples, distribute and recall under E45",
+    "blocker": "Approved in v2.3 (28 Nov 2026). Advisory and human-approved; no external effect until its release gate."
   }
 ] as const satisfies readonly TargetDomain[];
 export const TARGET_STUDIOS = [
@@ -961,7 +1116,7 @@ export const TARGET_PERSONAS = [
     "state": "PERSONA_ALIAS_TARGET"
   }
 ] as const satisfies readonly TargetAlias[];
-export const TARGET_COUNTS = {engines:39,workflows:43,studios:13,brains:10,personas:12} as const;
+export const TARGET_COUNTS = {engines:46,workflows:53,studios:13,brains:10,personas:12} as const;
 export const RELEASE_GATES = {
  R0:['Migration dry-run on existing data','Multi-process staging fault injection','Provider billing discrepancy governance','High vulnerability review','Restore drill'],
  R1:['Two tenants and agency grant isolation','PostgreSQL RLS on tenant tables','Scoped IAM/ABAC and entitlement checks','Exact content/audience approval binding','Versioned asset rights'],
@@ -971,13 +1126,13 @@ export const RELEASE_GATES = {
  R5:['Paid media provider permissions','Messaging opt-in and templates','Influencer and commerce legal review','Marketplace package security']
 } as const;
 export type BlueprintInventory={
- version:'2.1';asOfCommit:string;targetStateOnly:true;
+ version:'2.3';asOfCommit:string;targetStateOnly:true;
  counts:typeof TARGET_COUNTS;engines:typeof TARGET_ENGINES;workflows:typeof TARGET_WORKFLOWS;
  studios:typeof TARGET_STUDIOS;brains:typeof TARGET_BRAINS;personas:typeof TARGET_PERSONAS;
  releaseGates:typeof RELEASE_GATES;
 };
 export function getBlueprintV2Inventory():BlueprintInventory {
- return {version:'2.1',asOfCommit:'035d4d556a08eaa37ab75cf1c7446a91c99cb8db',
+ return {version:'2.3',asOfCommit:'035d4d556a08eaa37ab75cf1c7446a91c99cb8db',
   targetStateOnly:true,counts:TARGET_COUNTS,engines:TARGET_ENGINES,
   workflows:TARGET_WORKFLOWS,studios:TARGET_STUDIOS,
   brains:TARGET_BRAINS,personas:TARGET_PERSONAS,releaseGates:RELEASE_GATES};

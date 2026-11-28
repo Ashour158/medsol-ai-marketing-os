@@ -13,6 +13,11 @@ pnpm -r test
 - Postgres integration tests (`*.integration.test.ts`) are skipped locally without `DATABASE_URL`; CI runs them against a real database, applies every migration and fails on schema drift.
 - Do not add runtime dependencies unless the task prompt explicitly allows a named package. Never edit `pnpm-lock.yaml` by hand.
 
+## Blueprint is the reference
+- Scope comes only from the blueprint. Read it in the order given in `docs/blueprint-v2/README.md`: v2.1 consolidated, then the approved v2.2 and v2.3 amendments, then the registry `packages/contracts/src/blueprint-v2.ts`.
+- Every tranche cites the engine and workflow IDs it delivers (e.g. `E41`, `WF46`). When it finishes, it updates their `state` and `blocker` in the registry, and the registry tests.
+- If a task needs a capability that is not in the registry, stop and propose an amendment. Do not build it unregistered.
+
 ## Non-negotiable product rules
 1. **One business concept, one owner.** Extend existing services; never create a second approval engine, workflow engine, role system, audit log or notification queue.
 2. **Tenant isolation.** The tenant id comes only from the verified identity (`req.identity.organizationId`), never from the request body or query. Every tenant-owned table gets `organizationId`, a composite `@@unique([organizationId,id])`, and a migration that does `ENABLE` + `FORCE ROW LEVEL SECURITY` with policies on `current_setting('app.marketing_tenant_id',true)` (pattern: `prisma/migrations/20261126005000_t1_durable_conversion/migration.sql`). Services open tenant transactions with `SELECT set_config('app.marketing_tenant_id', $org, true)` (pattern: `apps/api/src/tenant-role-policy.service.ts`). CI fails if any tenant table lacks FORCE RLS.
