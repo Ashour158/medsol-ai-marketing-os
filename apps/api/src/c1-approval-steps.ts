@@ -3,6 +3,13 @@ import {Prisma} from '@prisma/client';
 import {requiredApprovalSteps,isPermissionId,type ApprovalContext,type ApprovalStep} from '@medsol/contracts';
 import {validateApprovalRuleInput} from './c1-rule-validation.js';
 
+/** Context comes from authoritative persisted metadata, not arbitrary route
+ * parameters. Missing context remains unknown rather than being invented. */
+export function approvalMetadataContext(raw:unknown):Pick<ApprovalContext,'budgetMinor'|'channel'|'country'|'regulatedClaims'>{
+ if(!raw||typeof raw!=='object'||Array.isArray(raw))return {};
+ const v=raw as Record<string,unknown>;
+ return{...(typeof v.budgetMinor==='number'&&Number.isSafeInteger(v.budgetMinor)&&v.budgetMinor>=0?{budgetMinor:v.budgetMinor}:{}),...(typeof v.channel==='string'&&/^[A-Za-z0-9_-]{1,60}$/.test(v.channel)?{channel:v.channel}:{}),...(typeof v.country==='string'&&/^[A-Z]{2}$/.test(v.country)?{country:v.country}:{}),...(typeof v.regulatedClaims==='boolean'?{regulatedClaims:v.regulatedClaims}:{})};
+}
 export async function snapshotApprovalSteps(tx:Prisma.TransactionClient,organizationId:string,context:ApprovalContext){
  const rows=await tx.approvalRuleDefinition.findMany({where:{organizationId,objectType:context.objectType,enabled:true},orderBy:{ruleId:'asc'}});
  const rules=rows.map(r=>validateApprovalRuleInput(r.ruleId,{name:r.name,objectType:r.objectType,enabled:r.enabled,when:r.when,require:r.require}));
