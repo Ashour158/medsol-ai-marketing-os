@@ -115,6 +115,9 @@ export function permissionForMarketingRoute(method: string, path: string): Marke
   if(/^\/marketing\/notifications\/(read|preferences)$/.test(path)&&method==='POST')return 'READ_PORTFOLIO';
   if(method==='GET'&&/^\/marketing\/reports(\/schedules|\/[a-z0-9-]{3,64}(\/csv)?)?$/.test(path))return 'READ_PORTFOLIO';
   if(method==='POST'&&/^\/marketing\/reports\/schedules(\/[A-Za-z0-9_-]{1,128}\/disable)?$/.test(path))return 'MANAGE_CAMPAIGN';
+  // K3: drafting runs an agent (EXECUTE_WORKFLOW); reading drafts, AI status and the brief is portfolio-level. Fine checks in services.
+  if(method==='GET'&&/^\/marketing\/(ai\/status|brief\/daily|drafts|drafts\/[A-Za-z0-9_-]{1,128})$/.test(path))return 'READ_PORTFOLIO';
+  if(method==='POST'&&/^\/marketing\/(drafts\/generate|drafts\/[A-Za-z0-9_-]{1,128}\/(revise|archive)|calendar\/plan-proposals)$/.test(path))return 'EXECUTE_WORKFLOW';
   if(method==='GET'&&path==='/marketing/publications')return 'READ_PORTFOLIO';
   if(method==='GET'&&/^\/marketing\/publications\/[^/]+$/.test(path))return 'READ_AUDIT';
   if(method==='GET'&&/^\/marketing\/publications\/[^/]+\/(preflight|performance|reconciliation|release-readiness)$/.test(path))

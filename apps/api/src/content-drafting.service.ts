@@ -1,0 +1,179 @@
+import {BadRequestException,ConflictException,ForbiddenException,Injectable,Logger,NotFoundException} from '@nestjs/common';
+import {Prisma} from '@prisma/client';
+import {randomUUID} from 'node:crypto';
+import {searchObservances,type ObservanceOccurrence} from '@medsol/contracts';
+import {PrismaService,withMarketingTenant} from './prisma.service.js';
+import {GovernedModelService} from './governed-model.service.js';
+import {ModelBudgetService} from './model-budget.service.js';
+import {holdsFine} from './effective-permissions.js';
+import {CHANNELS,buildDraftPrompt,evaluateDraft,momentTimeline,parseModelDraft,templateDraft,validateDraftInput,
+ type Channel,type DraftContent,type DraftInput,type DraftKind,type PlanContent,type QualityFlag,type SocialContent} from './marketing-drafting.js';
+import type {VerifiedIdentity} from './oidc-identity.js';
+
+/**
+ * K3 content drafting owner. Uses the canonical GovernedModelService (budget
+ * reservation + settlement) when a provider is configured; otherwise produces
+ * a clearly labelled deterministic template draft. Drafts are internal only:
+ * they never publish, send or approve anything.
+ */
+type Source='AI_MODEL'|'SIMULATED_MODEL'|'TEMPLATE';
+const CONTENT_AGENT='MKT-CONT-001';
+const MAX_MODEL_CALLS=5;
+export type AiMode='disabled'|'simulation'|'openai'|'anthropic'|'gemini';
+export function aiMode():AiMode{
+ const p=process.env.MARKETING_MODEL_PROVIDER??'disabled';
+ return (['disabled','simulation','openai','anthropic','gemini'] as const).includes(p as AiMode)?p as AiMode:'disabled';
+}
+const reserveMicros=()=>{const n=Number(process.env.MARKETING_DRAFT_RESERVE_MICROS??200000);return Number.isSafeInteger(n)&&n>0&&n<=5_000_000?n:200000;};
+const safeReason=(e:unknown)=>{
+ const m=e instanceof Error?e.message:'';
+ if(/budget exceeded/i.test(m))return 'AI budget for this month is used up.';
+ if(/spending is disabled/i.test(m))return 'No AI budget is set for your organization.';
+ if(/timed out/i.test(m))return 'The AI provider timed out.';
+ return 'The AI provider did not return a usable draft.';
+};
+
+@Injectable()
+export class ContentDraftingService{
+ private readonly log=new Logger('ContentDraftingService');
+ constructor(private readonly db:PrismaService,private readonly models:GovernedModelService,private readonly budgets:ModelBudgetService){}
+
+ async status(identity:VerifiedIdentity){
+  const mode=aiMode();
+  const budget=await this.budgets.summary(identity.organizationId);
+  return{organizationId:identity.organizationId,mode,realModel:mode==='openai'||mode==='anthropic'||mode==='gemini',
+   budget:budget.enabled?{limitUsd:Number(budget.limitMicros)/1e6,estimatedSpentUsd:Number(budget.estimatedSpentMicros)/1e6,reservedUsd:Number(budget.reservedMicros)/1e6}:null,
+   label:mode==='disabled'?'AI not connected — drafts use templates':mode==='simulation'?'Simulated AI — drafts use templates':budget.enabled?'AI drafting on':'AI connected but no budget set — drafts use templates',
+   draftsRequireHumanReview:true as const};
+ }
+ private moment(input:DraftInput):ObservanceOccurrence|null{
+  if(!input.observanceId||!input.observanceDate)return null;
+  const r=searchObservances({from:input.observanceDate,to:input.observanceDate});
+  const m=r.occurrences.find(o=>o.observanceId===input.observanceId&&o.startDate===input.observanceDate);
+  if(!m)throw new BadRequestException('Marketing moment not found on that date');
+  return m;
+ }
+ /** One governed model call; returns parsed content or a reason it could not be used. */
+ private async aiDraft(identity:VerifiedIdentity,input:DraftInput,moment:ObservanceOccurrence|null,correlationId:string):Promise<{content:DraftContent|null;source:Source;requestId:string|null;flag?:QualityFlag}>{
+  if(aiMode()==='disabled')return{content:null,source:'TEMPLATE',requestId:null};
+  const requestId='draft:'+randomUUID();
+  try{
+   const result=await this.models.complete(requestId,{organizationId:identity.organizationId,correlationId,agentId:CONTENT_AGENT,
+    purpose:'INTERNAL_MARKETING_DRAFT',input:buildDraftPrompt(input,moment),maxOutputTokens:1200,timeoutMs:25000,estimatedCostMicros:reserveMicros()});
+   if(result.text.startsWith('[SYNTHETIC'))return{content:null,source:'SIMULATED_MODEL',requestId};
+   const parsed=parseModelDraft(input.kind,result.text);
+   if(!parsed)return{content:null,source:'TEMPLATE',requestId,flag:{code:'MODEL_OUTPUT_UNPARSEABLE',severity:'WARNING',message:'The AI reply did not match the expected format; a template draft is shown instead.'}};
+   return{content:parsed,source:'AI_MODEL',requestId};
+  }catch(e){
+   this.log.warn('draft model call failed: '+(e instanceof Error?e.message:e));
+   return{content:null,source:'TEMPLATE',requestId:null,flag:{code:'AI_UNAVAILABLE',severity:'INFO',message:safeReason(e)+' A template draft is shown instead.'}};
+  }
+ }
+ async generate(identity:VerifiedIdentity,raw:unknown){
+  if(!holdsFine(identity,'agents:run'))throw new ForbiddenException('Marketing permission denied: agents:run');
+  const input=validateDraftInput(raw);
+  const moment=this.moment(input);
+  const correlationId=randomUUID();
+  let content:DraftContent,source:Source='TEMPLATE',requestId:string|null=null;const extra:QualityFlag[]=[];
+  if(input.kind==='MOMENT_PLAN'){
+   const posts:PlanContent['posts']=[];
+   for(const channel of input.channels.slice(0,MAX_MODEL_CALLS)){
+    const one={...input,kind:'SOCIAL_POST' as DraftKind,channel,brief:input.brief||moment!.name};
+    const ai=await this.aiDraft(identity,one,moment,correlationId);
+    if(ai.flag)extra.push(ai.flag);
+    if(ai.content&&ai.source==='AI_MODEL')source='AI_MODEL';else if(ai.source==='SIMULATED_MODEL'&&source==='TEMPLATE')source='SIMULATED_MODEL';
+    requestId??=ai.requestId;
+    posts.push({channel,...((ai.content as SocialContent|null)??templateDraft(one,moment,channel) as SocialContent)});
+   }
+   content={moment:{id:moment!.observanceId,name:moment!.name,startDate:moment!.startDate,endDate:moment!.endDate,sensitivity:moment!.sensitivity,dateCertainty:moment!.dateCertainty},
+    guidance:moment!.guidance+(moment!.note?' '+moment!.note:''),timeline:momentTimeline(moment!,input.language),posts};
+  }else{
+   const ai=await this.aiDraft(identity,input,moment,correlationId);
+   if(ai.flag)extra.push(ai.flag);
+   source=ai.content?'AI_MODEL':ai.source;requestId=ai.requestId;
+   content=ai.content??templateDraft(input,moment);
+  }
+  const flags=[...extra,...evaluateDraft(input,content,moment)];
+  if(source!=='AI_MODEL')flags.unshift({code:'TEMPLATE_DRAFT',severity:'INFO',message:source==='SIMULATED_MODEL'?'Simulated AI is configured: this is a template draft, not AI-written text.':'AI is not connected: this is a template draft to edit, not AI-written text.'});
+  const title=(input.kind==='MOMENT_PLAN'?moment!.name+' content plan':('headline' in content?content.headline:'subject' in content?content.subject:'title' in content?content.title:input.brief)).slice(0,200)||'Draft';
+  return withMarketingTenant(this.db,identity.organizationId,async tx=>{
+   const d=await tx.contentDraft.create({data:{organizationId:identity.organizationId,kind:input.kind,channel:input.channel,language:input.language,title,source,
+    content:content as unknown as Prisma.InputJsonValue,qualityFlags:flags as unknown as Prisma.InputJsonValue,brief:input.brief,brandId:null,
+    observanceId:input.observanceId,observanceDate:input.observanceDate,modelRequestId:requestId,createdBy:identity.userId,updatedBy:identity.userId}});
+   await tx.auditEvent.create({data:{organizationId:identity.organizationId,actorType:'HUMAN',actorId:identity.userId,action:'CONTENT_DRAFT_GENERATED',
+    objectType:'ContentDraft',objectId:d.id,correlationId,after:{kind:input.kind,source,flags:flags.map(f=>f.code),modelRequestId:requestId}}});
+   return this.view(d);
+  });
+ }
+ private view(d:{id:string;kind:string;channel:string|null;language:string;title:string;status:string;source:string;content:unknown;qualityFlags:unknown;brief:string;
+  observanceId:string|null;observanceDate:string|null;version:number;createdBy:string;updatedBy:string;createdAt:Date;updatedAt:Date}){
+  const flags=d.qualityFlags as QualityFlag[];
+  return{id:d.id,kind:d.kind,channel:d.channel,language:d.language,title:d.title,status:d.status,source:d.source,content:d.content,qualityFlags:flags,
+   blockers:flags.filter(f=>f.severity==='BLOCKER').length,brief:d.brief,observanceId:d.observanceId,observanceDate:d.observanceDate,version:d.version,
+   createdBy:d.createdBy,updatedBy:d.updatedBy,createdAt:d.createdAt.toISOString(),updatedAt:d.updatedAt.toISOString(),
+   requiresHumanReview:true as const,published:false as const};
+ }
+ async list(identity:VerifiedIdentity,query:Record<string,unknown>|undefined){
+  if(!holdsFine(identity,'agents:view'))throw new ForbiddenException('Marketing permission denied: agents:view');
+  const status=query?.status==='ARCHIVED'?'ARCHIVED':'DRAFT';
+  return withMarketingTenant(this.db,identity.organizationId,async tx=>({organizationId:identity.organizationId,
+   drafts:(await tx.contentDraft.findMany({where:{organizationId:identity.organizationId,status},orderBy:{updatedAt:'desc'},take:100})).map(d=>this.view(d))}));
+ }
+ async get(identity:VerifiedIdentity,id:string){
+  if(!holdsFine(identity,'agents:view'))throw new ForbiddenException('Marketing permission denied: agents:view');
+  if(!/^[A-Za-z0-9_-]{1,128}$/.test(id))throw new BadRequestException('Invalid draft');
+  return withMarketingTenant(this.db,identity.organizationId,async tx=>{
+   const d=await tx.contentDraft.findFirst({where:{organizationId:identity.organizationId,id}});
+   if(!d)throw new NotFoundException('Draft not found');
+   return this.view(d);
+  });
+ }
+ /** Saves a human edit as a new version and re-runs the quality gate. */
+ async revise(identity:VerifiedIdentity,id:string,body:unknown){
+  if(!holdsFine(identity,'agents:run'))throw new ForbiddenException('Marketing permission denied: agents:run');
+  const b=(body??{}) as {content?:unknown;expectedVersion?:unknown;title?:unknown};
+  if(!Number.isInteger(b.expectedVersion))throw new BadRequestException('expectedVersion required');
+  if(!/^[A-Za-z0-9_-]{1,128}$/.test(id))throw new BadRequestException('Invalid draft');
+  return withMarketingTenant(this.db,identity.organizationId,async tx=>{
+   const d=await tx.contentDraft.findFirst({where:{organizationId:identity.organizationId,id}});
+   if(!d)throw new NotFoundException('Draft not found');
+   if(d.status!=='DRAFT')throw new BadRequestException('Archived drafts cannot be edited');
+   if(d.version!==b.expectedVersion)throw new ConflictException('Draft changed; reload and retry');
+   const kind=d.kind as DraftKind;
+   let content:DraftContent|null;
+   if(kind==='MOMENT_PLAN'){
+    const stored=d.content as unknown as PlanContent;
+    const posts=(b.content as {posts?:unknown})?.posts;
+    if(!Array.isArray(posts)||posts.length!==stored.posts.length)throw new BadRequestException('Plan posts must match the plan channels');
+    const parsed=posts.map((p,i)=>{const c=parseModelDraft('SOCIAL_POST',JSON.stringify(p));return c?{channel:stored.posts[i]!.channel,...(c as SocialContent)}:null;});
+    if(parsed.some(p=>!p))throw new BadRequestException('Each post needs headline, body, cta and hashtags');
+    content={...stored,posts:parsed as PlanContent['posts']};
+   }else content=parseModelDraft(kind,JSON.stringify(b.content??null));
+   if(!content)throw new BadRequestException('Content does not match the '+kind+' format');
+   const input=validateDraftInput({kind,channel:kind==='MOMENT_PLAN'?undefined:d.channel??undefined,language:d.language,brief:d.brief,
+    observanceId:d.observanceId??undefined,observanceDate:d.observanceDate??undefined,channels:kind==='MOMENT_PLAN'?(content as PlanContent).posts.map(p=>p.channel):undefined});
+   const flags=evaluateDraft(input,content,this.moment(input));
+   const title=typeof b.title==='string'&&b.title.trim().length>0&&b.title.length<=200?b.title.trim():d.title;
+   const saved=await tx.contentDraft.update({where:{id},data:{content:content as unknown as Prisma.InputJsonValue,qualityFlags:flags as unknown as Prisma.InputJsonValue,
+    title,version:{increment:1},updatedBy:identity.userId}});
+   await tx.auditEvent.create({data:{organizationId:identity.organizationId,actorType:'HUMAN',actorId:identity.userId,action:'CONTENT_DRAFT_REVISED',
+    objectType:'ContentDraft',objectId:id,correlationId:randomUUID(),before:{version:d.version},after:{version:saved.version,flags:flags.map(f=>f.code)}}});
+   return this.view(saved);
+  });
+ }
+ async archive(identity:VerifiedIdentity,id:string){
+  if(!holdsFine(identity,'agents:run'))throw new ForbiddenException('Marketing permission denied: agents:run');
+  if(!/^[A-Za-z0-9_-]{1,128}$/.test(id))throw new BadRequestException('Invalid draft');
+  return withMarketingTenant(this.db,identity.organizationId,async tx=>{
+   const d=await tx.contentDraft.findFirst({where:{organizationId:identity.organizationId,id}});
+   if(!d)throw new NotFoundException('Draft not found');
+   if(d.status==='ARCHIVED')return{id,status:'ARCHIVED',replay:true};
+   await tx.contentDraft.update({where:{id},data:{status:'ARCHIVED',version:{increment:1},updatedBy:identity.userId}});
+   await tx.auditEvent.create({data:{organizationId:identity.organizationId,actorType:'HUMAN',actorId:identity.userId,action:'CONTENT_DRAFT_ARCHIVED',
+    objectType:'ContentDraft',objectId:id,correlationId:randomUUID(),before:{status:'DRAFT'},after:{status:'ARCHIVED'}}});
+   return{id,status:'ARCHIVED',replay:false};
+  });
+ }
+}
+export {CHANNELS};
+export type {Channel};

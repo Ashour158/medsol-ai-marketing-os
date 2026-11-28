@@ -111,6 +111,7 @@ export default function ObservanceCalendarStudio({identity}:{identity:Identity|n
      </div>
      <div style={{color:"#475569",fontSize:12}}>{o.countries==="GLOBAL"?"Global":o.countries.join(", ")} · {o.authority} · start preparing {o.prepStartDate} ({o.leadDays} days ahead)</div>
      <div style={{fontSize:12}}>{o.guidance}{o.certaintyNote?" "+o.certaintyNote:""}{o.note?" "+o.note:""}</div>
+     {o.sensitivity!=="SOMBER"&&<a href={"/app/content?plan="+encodeURIComponent(o.observanceId)+"&date="+o.startDate} style={{fontSize:12}}>Plan content for this moment →</a>}
     </article>)}
    </div>)}
    {!result.occurrences.length&&<p>No moments match these filters.</p>}
