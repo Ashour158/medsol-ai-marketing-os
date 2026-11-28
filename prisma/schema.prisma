@@ -107,6 +107,7 @@ model Organization {
   notificationPreferences NotificationPreference[]
   reportSchedules ReportSchedule[]
   contentDrafts ContentDraft[]
+  settingsDocuments SettingsDocument[]
 }
 model User {
   id String @id @default(cuid())
@@ -1391,4 +1392,19 @@ model ApprovalRuleDefinition {
   @@unique([organizationId,id])
   @@unique([organizationId,ruleId])
   @@index([organizationId,objectType,enabled])
+}
+
+ // C3 — versioned typed settings (no credentials).
+model SettingsDocument {
+ id String @id @default(cuid())
+ organizationId String
+ scope String
+ scopeRef String
+ values Json
+ version Int @default(1)
+ updatedBy String
+ updatedAt DateTime @updatedAt
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ @@unique([organizationId,id])
+ @@unique([organizationId,scope,scopeRef])
 }
