@@ -5,6 +5,7 @@ import {Prisma} from '@prisma/client';
 import {resolveEffectivePermissions} from './effective-permissions.js';
 import {countApprovalVote,type CountedVote} from './c1-approval-steps.js';
 import {dagOutputPinMatches} from './wf80-dag-output-pin.js';
+import {matchesAssignment,assertAssignedReviewer} from './wf54-assignment.js';
 import {assertCampaignTransition} from '@medsol/domain';
 import {randomUUID} from 'node:crypto';
 import {SYNTHETIC_LEAD_REVIEW,currentSyntheticLeadTarget,matchSyntheticQualification} from './synthetic-lead-qualification.js';
@@ -44,6 +45,7 @@ import {EXACT_APPROVAL_EXECUTION_GRACE_MS,exactCreativeScopeHash,isExactCreative
     const configuration=objectType===SPECIALIST_CONFIG?readConfig(a):undefined;
     return{id,objectType,objectId,requiredAuthority,riskLevel,workflowExecutionId,scopeDigest,scopeExpiresAt,createdAt,requiredSteps:a.requiredSteps,stepVotes:a.stepVotes,
      ...(objectType==='BlueprintWorkflowStep'&&a.scope&&typeof a.scope==='object'&&!Array.isArray(a.scope)&&'outputPin' in a.scope?{outputPin:a.scope.outputPin}:{}),
+     ...(objectType==='BlueprintWorkflowStep'&&a.scope&&typeof a.scope==='object'&&!Array.isArray(a.scope)&&'assignmentPin' in a.scope?{assignmentPin:a.scope.assignmentPin}:{}),
      ...(output?{specialistOutputReview:{sourceApprovalId:output.sourceApprovalId,sourceExecutionId:output.sourceExecutionId,agentId:output.agentId,requestedBy:output.requestedBy,structuredDraftDigest:output.structuredDraftDigest,draft:output.draft,fixtureOnly:true,scientificVerification:false,executionAuthorized:false,externalEffectsAuthorized:false}}:{}),
      ...(configuration?{specialistConfiguration:{agentId:configuration.input.agentId,mission:configuration.input.mission,evidenceRequired:configuration.input.evidenceRequired,maxObjectiveChars:configuration.input.maxObjectiveChars,version:configuration.version,reviewSkills:configuration.input.reviewSkills??null,skillEvaluation:configuration.skillEvaluation??null,learningEvidence:configuration.learningEvidence??null,requestedBy:configuration.requestedBy,externalEffectsAuthorized:false}}:{}),
      ...(retirement?{specialistRetirement:{agentId:retirement.input.agentId,reason:retirement.input.reason,requestedBy:retirement.requestedBy,expectedStatus:retirement.expectedStatus,targetStatus:retirement.targetStatus,externalEffectsAuthorized:false}}:{}),
@@ -102,6 +104,12 @@ import {EXACT_APPROVAL_EXECUTION_GRACE_MS,exactCreativeScopeHash,isExactCreative
        scope.externalEffectsAuthorized!==false||
        a.scopeDigest!==input?.releaseDigest)
       throw new ConflictException('Human review must match a pending pinned offline DAG step');
+    if(!matchesAssignment({organizationId:cmd.organizationId,workflowExecutionId:workflow.id,gateStepId:step.id,stepKey:step.stepKey,releaseDigest:a.scopeDigest!,requestedBy:(workflow.input as {requestedBy?:string}).requestedBy??''},(workflow.input as {workControl?:unknown}).workControl,a.scope,step.output,cmd.approverUserId))
+      throw new ForbiddenException('Decision must match exact independent assigned reviewer');
+    if((a.scope as {assignmentPin?:unknown}|null)?.assignmentPin){
+      if(a.requestedBy!==(workflow.input as {requestedBy?:string}).requestedBy)throw new ConflictException('Assigned review requester changed');
+      await assertAssignedReviewer(tx,cmd.organizationId,a.requestedBy??'',cmd.approverUserId);
+    }
     // R3-J: an approval must not launder a revoked or untrusted release back
     // into RUNNING. This transaction rechecks provenance at decision time.
     if(cmd.decision==='APPROVED'){
