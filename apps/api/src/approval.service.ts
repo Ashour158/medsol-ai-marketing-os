@@ -107,7 +107,7 @@ import {EXACT_APPROVAL_EXECUTION_GRACE_MS,exactCreativeScopeHash,isExactCreative
     if(cmd.decision==='APPROVED'){
      const rows=await tx.workflowStepExecution.findMany({where:{organizationId:cmd.organizationId,workflowExecutionId:workflow.id}});
      if(!dagOutputPinMatches({organizationId:cmd.organizationId,workflowExecutionId:workflow.id,
-      gateStepId:step.id,releaseDigest:a.scopeDigest!},rows,a.scope,step.output))
+      gateStepId:step.id,releaseDigest:a.scopeDigest!},rows,a.scope,step.output,(workflow.input as {outputPinRequired?:boolean}).outputPinRequired===true))
       throw new ConflictException('Completed DAG output changed since independent review was requested');
      const release=await tx.blueprintDeployment.findFirst({where:{
       id:input.deploymentId??'',organizationId:cmd.organizationId,
