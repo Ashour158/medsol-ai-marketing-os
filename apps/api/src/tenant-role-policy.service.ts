@@ -1,8 +1,9 @@
 import {BadRequestException,ConflictException,ForbiddenException,Injectable,NotFoundException} from '@nestjs/common';
 import {Prisma} from '@prisma/client';
-import {ROLE_TEMPLATES,validateRolePermissions,permissionDefinition,isPermissionId,LOCKOUT_GUARD_PERMISSIONS} from '@medsol/contracts';
+import {ROLE_TEMPLATES,validateRolePermissions,permissionDefinition,isPermissionId} from '@medsol/contracts';
 import {resolveEffectivePermissions,projectFinePermissions,assignedRole,verifiedSessionCreatedAt} from './effective-permissions.js';
 import {revokeUserSessionsInTransaction} from './auth-session.service.js';
+import {assertNoLockout,assertSelfProtection,assertFreshGrant} from './c1-access-guards.js';
 import {validateApprovalRuleInput} from './c1-rule-validation.js';
 import {randomUUID} from 'node:crypto';
 import {PrismaService} from './prisma.service.js';
@@ -35,14 +36,14 @@ export async function assertActorPermissionInTenantTransaction(tx:Prisma.Transac
   throw new ForbiddenException('OIDC user permissions changed or disabled');
  if(!user.tenantRoleDefinitionId){
   if(process.env.MARKETING_REQUIRE_TENANT_ROLE==='true'&&
-     !['ADMIN','SUPER_ADMIN'].includes(user.role.toUpperCase()))
+     !user.templateKey&&!['ADMIN','SUPER_ADMIN'].includes(user.role.toUpperCase()))
    throw new ForbiddenException('Explicit tenant role assignment required');
   if(user.templateKey&&!projectFinePermissions(actor,assignedRole(user)).some(p=>permissionDefinition(p).legacy===permission))throw new ForbiddenException('Tenant role policy denies: '+permission);
   return;
  }
  const role=await tx.tenantRoleDefinition.findFirst({where:{id:user.tenantRoleDefinitionId,
   organizationId:actor.organizationId,status:'ACTIVE'},select:{permissions:true}});
- if(!role||!Array.isArray(role.permissions)||!(role.permissions.includes(permission)||role.permissions.some(p=>isPermissionId(p)&&permissionDefinition(p).legacy===permission)))
+ if(!role||!Array.isArray(role.permissions)||!(role.permissions.every(isMarketingPermission)?role.permissions.includes(permission):role.permissions.every(isPermissionId)&&validateRolePermissions(role.permissions).ok&&role.permissions.some(p=>permissionDefinition(p).legacy===permission)))
   throw new ForbiddenException('Tenant role policy denies: '+permission);
 }
 
@@ -164,17 +165,12 @@ export class TenantRolePolicyService{
   if(effective.brandScope!=='ALL'||!effective.permissions.includes(permission))throw new ForbiddenException('Marketing permission denied: '+permission);
   return effective;
  }
- private fresh(actor:VerifiedIdentity,permissions:readonly unknown[]){
-  const validation=validateRolePermissions(permissions);
-  if(!validation.ok)throw new BadRequestException(validation.errors.join('; '));
-  const at=verifiedSessionCreatedAt(actor);
-  if(validation.requiresReauth&&(!at||at.getTime()>Date.now()||Date.now()-at.getTime()>=900000))throw new ForbiddenException('Re-authentication required');
- }
- private async guardLockout(tx:Prisma.TransactionClient,actor:VerifiedIdentity){
+ private fresh(actor:VerifiedIdentity,permissions:readonly unknown[]){assertFreshGrant(permissions,verifiedSessionCreatedAt(actor));}
+ private async guardLockout(tx:Prisma.TransactionClient,actor:VerifiedIdentity,protectSelf=true){
   const users=await tx.user.findMany({where:{organizationId:actor.organizationId,disabledAt:null,oidcSubject:{not:null}},include:{tenantRole:true}});
-  const candidates=users.map(u=>({id:u.id,permissions:u.brandIds===null?projectFinePermissions(u,assignedRole(u)):[]}));
-  if(!candidates.some(u=>LOCKOUT_GUARD_PERMISSIONS.every(p=>u.permissions.includes(p))))throw new ForbiddenException('At least one active administrator must retain all lockout guard permissions');
-  if(!candidates.some(u=>u.id===actor.userId&&u.permissions.includes('users:manage'))&&actor.role.toUpperCase()==='ADMIN')throw new ForbiddenException('Cannot disable yourself or remove your own users:manage permission');
+  const candidates=users.map(u=>({id:u.id,active:true,permissions:u.brandIds===null?projectFinePermissions(u,assignedRole(u)):[]}));
+  assertNoLockout(candidates);
+  if(protectSelf){const self=candidates.find(u=>u.id===actor.userId);assertSelfProtection(actor.userId,actor.userId,!!self,self?.permissions??[]);}
  }
  private async roleChanged(tx:Prisma.TransactionClient,actor:VerifiedIdentity,userId:string,action:string){
   const organizationId=actor.organizationId,correlationId=randomUUID();
@@ -229,7 +225,7 @@ export class TenantRolePolicyService{
   });
  }
  async adminUserStatus(actor:VerifiedIdentity,id:string,disabled:boolean){
-  if(disabled&&actor.userId===id)throw new ForbiddenException('Cannot disable yourself');
+  if(disabled&&actor.userId===id)assertSelfProtection(actor.userId,id,false,[]);
   return this.transaction(actor.organizationId,async tx=>{
    await this.assertFine(tx,actor,'users:manage');
    const u=await tx.user.findFirst({where:{organizationId:actor.organizationId,id}});if(!u)throw new NotFoundException('User not found in tenant');
@@ -259,10 +255,10 @@ export class TenantRolePolicyService{
   if(name.length<3||name.length>120||!Array.isArray(input.permissions)||typeof input.expectedVersion!=='number'||!Number.isInteger(input.expectedVersion))throw new BadRequestException('Name, permissions and expectedVersion required');
   const permissions=input.permissions,expectedVersion=input.expectedVersion;this.fresh(actor,permissions);
   return this.transaction(actor.organizationId,async tx=>{
-   await this.assertFine(tx,actor,'roles:manage');
+   const before=await this.assertFine(tx,actor,'roles:manage');
    const changed=await tx.tenantRoleDefinition.updateMany({where:{organizationId:actor.organizationId,id,status:'ACTIVE',version:expectedVersion},data:{name,permissions,version:{increment:1}}});
    if(changed.count!==1)throw new ConflictException('Role not found or version changed');
-   await this.guardLockout(tx,actor);
+   await this.guardLockout(tx,actor,before.permissions.includes('users:manage'));
    const users=await tx.user.findMany({where:{organizationId:actor.organizationId,tenantRoleDefinitionId:id},select:{id:true}});
    await this.revokeUsers(tx,actor.organizationId,users.map(u=>u.id));for(const u of users)await this.roleChanged(tx,actor,u.id,'ROLE_UPDATED');
    await tx.auditEvent.create({data:{organizationId:actor.organizationId,actorType:'HUMAN',actorId:actor.userId,action:'TENANT_ROLE_UPDATED',objectType:'TenantRoleDefinition',objectId:id,correlationId:randomUUID(),after:{name,permissions,version:expectedVersion+1}}});
