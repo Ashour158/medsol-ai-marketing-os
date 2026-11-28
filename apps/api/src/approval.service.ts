@@ -63,7 +63,6 @@ import {EXACT_APPROVAL_EXECUTION_GRACE_MS,exactCreativeScopeHash,isExactCreative
    const a=await tx.approval.findFirst({where:{id:cmd.approvalId,organizationId:cmd.organizationId}});if(!a)throw new NotFoundException('Approval not found in tenant');
    if(a.decision!=='PENDING')throw new BadRequestException('Approval is already decided');
    if(a.requiredAuthority==='AGENT')throw new ForbiddenException('Human authority is required for this approval');
-   if(a.requestedBy===cmd.approverUserId)throw new ForbiddenException('Independent approval reviewer required');
    const reviewer=await tx.user.findFirst({where:{id:cmd.approverUserId,organizationId:cmd.organizationId,disabledAt:null}});
    if(!reviewer || !['ADMIN','SUPER_ADMIN','MARKETING_DIRECTOR','CMO'].includes(reviewer.role.toUpperCase()))throw new ForbiddenException('Approver lacks authorized marketing approval role');
    if(a.objectType===COMMUNITY_REVIEW_OBJECT){
@@ -269,12 +268,19 @@ import {EXACT_APPROVAL_EXECUTION_GRACE_MS,exactCreativeScopeHash,isExactCreative
        asset.createdBy===cmd.approverUserId)
      throw new ForbiddenException('Independent creative approval reviewer required');
    }
+   if(a.requestedBy===cmd.approverUserId)throw new ForbiddenException('Requesters cannot approve their own work');
    if(cmd.decision==='APPROVED_WITH_CONDITIONS')throw new BadRequestException('Conditional approval requires a conditions enforcement workflow and is not yet supported');
    if(a.requiredSteps!=null){
-    if(!['Campaign','CreativeAssetRevision'].includes(a.objectType)||!Array.isArray(a.requiredSteps)||!reviewer.oidcSubject||a.stepVotes!=null&&!Array.isArray(a.stepVotes))throw new ConflictException('Invalid persisted approval steps');
+    if(!['Campaign','CreativeAssetRevision'].includes(a.objectType)||!Array.isArray(a.requiredSteps)||!a.requiredSteps.length||a.stepVotes!=null&&!Array.isArray(a.stepVotes))throw new ConflictException('Invalid persisted approval steps');
+    const steps=a.requiredSteps as unknown as ApprovalStep[];
+    const defaultSingle=steps.length===1&&['platform-floor','legacy-floor'].includes(steps[0]!.ruleId)&&steps[0]!.approvals===1;
+    // No configured rule: preserve the existing exact-scope single-decision
+    // contract, including legacy service callers and error messages.
+    if(!defaultSingle||reviewer.oidcSubject){
+    if(!reviewer.oidcSubject)throw new ForbiddenException('Verified independent approval reviewer required');
     const effective=await resolveEffectivePermissions(tx,{organizationId:cmd.organizationId,userId:reviewer.id,email:reviewer.email,role:reviewer.role,subject:reviewer.oidcSubject});
     if(effective.brandScope!=='ALL')throw new ForbiddenException('Brand-scoped approval not supported on this route');
-    const vote=countApprovalVote(a.requiredSteps as unknown as ApprovalStep[],(a.stepVotes??[]) as unknown as CountedVote[],a.requestedBy,{id:reviewer.id,permissions:effective.permissions,roleKey:effective.roleKey??legacyRoleTemplate(effective.role).key});
+    const vote=countApprovalVote(steps,(a.stepVotes??[]) as unknown as CountedVote[],a.requestedBy,{id:reviewer.id,permissions:effective.permissions,roleKey:effective.roleKey??legacyRoleTemplate(effective.role).key});
     if(cmd.decision==='APPROVED'){
      await tx.approval.update({where:{id:a.id},data:{stepVotes:vote.votes as unknown as Prisma.InputJsonValue}});
      await tx.auditEvent.create({data:{organizationId:cmd.organizationId,actorType:'HUMAN',actorId:reviewer.id,action:'APPROVAL_STEP_VOTED',objectType:a.objectType,objectId:a.objectId,correlationId:cmd.correlationId,after:{approvalId:a.id,ruleId:vote.stepId,complete:vote.complete}}});
@@ -283,6 +289,7 @@ import {EXACT_APPROVAL_EXECUTION_GRACE_MS,exactCreativeScopeHash,isExactCreative
       await tx.commandReceipt.create({data:{organizationId:cmd.organizationId,commandId:cmd.commandId,commandType:'ApproveObject',correlationId:cmd.correlationId,status:'COMPLETED',response}});
       return response;
      }
+    }
     }
    }
    const claimed=await tx.approval.updateMany({where:{id:a.id,organizationId:cmd.organizationId,decision:'PENDING'},data:{decision:cmd.decision,decidedBy:cmd.approverUserId,rationale:cmd.rationale,decidedAt:new Date()}});
