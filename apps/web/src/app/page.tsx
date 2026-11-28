@@ -375,7 +375,7 @@ export default function Home() {
         </div>}
       </div>
       <div style={{marginTop:20,padding:18,border:"1px solid #cbd5e1",borderRadius:12}}>
-        <h3 style={{marginTop:0}}>Blueprint v2.3 — development target register</h3>
+        <h3 style={{marginTop:0}}>Blueprint v2.4 — development target register</h3>
         <p style={{color:"#64748b",fontSize:13}}>Target-state concepts are NOT activated agents or functional external integrations. This register tracks planned scope separately from what has passed production acceptance.</p>
         <button style={buttonStyle} disabled={busy} onClick={()=>perform(async()=>{
           setBlueprintInventory(await call("architecture/blueprint") as NonNullable<typeof blueprintInventory>);
