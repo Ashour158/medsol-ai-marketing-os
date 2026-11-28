@@ -34,6 +34,13 @@ export default function OfflineDagStudio({identity,importedWorkflow}:{
  const [expiresAt,setExpiresAt]=useState("");
  const [taskDeadlines,setTaskDeadlines]=useState("");
  const [reviewerAssignments,setReviewerAssignments]=useState("");
+ const [recurring,setRecurring]=useState(false);
+ const [firstAt,setFirstAt]=useState("");
+ const [intervalDays,setIntervalDays]=useState("1");
+ const [occurrenceCount,setOccurrenceCount]=useState("3");
+ const [windowMinutes,setWindowMinutes]=useState("120");
+ const [seriesId,setSeriesId]=useState("");
+ const [seriesView,setSeriesView]=useState<{seriesId:string;status:string;occurrences:{id:string;index:number;status:string;currentStep:string;startWindow:{notBefore:string;expiresAt:string}}[]}|null>(null);
  const [runKey,setRunKey]=useState("");
  const [runKeyScope,setRunKeyScope]=useState("");
  const [runId,setRunId]=useState("");
@@ -90,7 +97,7 @@ export default function OfflineDagStudio({identity,importedWorkflow}:{
  if(!identity||!["ADMIN","SUPER_ADMIN"].includes(identity.role.toUpperCase()))return null;
  const active=releases.find(r=>r.blueprintId===blueprintId&&r.status==="ACTIVE");
  const selected=releases.filter(r=>r.blueprintId===blueprintId);
- const currentRunScope=offlineDagRunScope({organizationId:identity.organizationId,blueprintId,activeReleaseId:active?.id??"",objective,market})+JSON.stringify([notBefore,expiresAt,taskDeadlines,reviewerAssignments]);
+ const currentRunScope=offlineDagRunScope({organizationId:identity.organizationId,blueprintId,activeReleaseId:active?.id??"",objective,market})+JSON.stringify([notBefore,expiresAt,taskDeadlines,reviewerAssignments,recurring,firstAt,intervalDays,occurrenceCount,windowMinutes]);
  return <section aria-label="R3-G governed offline DAG console" style={{
   border:"1px solid #cbd5e1",background:"#fff",padding:18,borderRadius:12,
   marginTop:20}}>
@@ -196,6 +203,17 @@ export default function OfflineDagStudio({identity,importedWorkflow}:{
    </label>
    <p style={{fontSize:12,color:"#475569"}}>Optional. Only a currently eligible independent tenant reviewer may decide an assigned step. Assignment does not grant approval permission and cannot be edited after launch.</p>
   </details>
+  <details style={{marginTop:12,border:"1px solid #e2e8f0",padding:12,borderRadius:8}}>
+   <summary>Bounded recurring workflow series</summary>
+   <label style={{display:"block",fontSize:13,marginTop:8}}><input type="checkbox" checked={recurring} onChange={e=>setRecurring(e.target.checked)}/> Automatically dispatch a finite series (offline worker must be enabled)</label>
+   {recurring&&<div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(180px,1fr))",gap:8}}>
+    <label style={{fontSize:12}}>First occurrence UTC ISO instant<input value={firstAt} onChange={e=>setFirstAt(e.target.value)} placeholder="YYYY-MM-DDTHH:mm:ss.sssZ" style={field}/></label>
+    <label style={{fontSize:12}}>Interval in UTC days (1–7)<input type="number" min="1" max="7" value={intervalDays} onChange={e=>setIntervalDays(e.target.value)} style={field}/></label>
+    <label style={{fontSize:12}}>Occurrences (2–7)<input type="number" min="2" max="7" value={occurrenceCount} onChange={e=>setOccurrenceCount(e.target.value)} style={field}/></label>
+    <label style={{fontSize:12}}>Start window in minutes (5–720)<input type="number" min="5" max="720" value={windowMinutes} onChange={e=>setWindowMinutes(e.target.value)} style={field}/></label>
+   </div>}
+   <p style={{fontSize:12,color:"#475569"}}>Finite UTC cadence, no catch-up outside the allowed window, no automatic approval. Do not set a separate single-run window. Cancelling stops future starts; already-started work is handed back to an operator.</p>
+  </details>
   {runKey&&!mayReuseOfflineDagRequestKey(runKey,runKeyScope,currentRunScope)&&
    <p role="status" style={{fontSize:12,color:"#92400e"}}>
     Signed release or run inputs changed. A fresh idempotency key will be generated on launch.
@@ -219,8 +237,12 @@ export default function OfflineDagStudio({identity,importedWorkflow}:{
       return{stepKey:m[1],reviewerUserId:m[2]};
      });
      const workControl=notBefore.trim()||deadlines.length||assignments.length?{schema:"medsol.wf54-work-control.v1",startWindow:notBefore.trim()?{notBefore:notBefore.trim(),expiresAt:expiresAt.trim()}:null,deadlines,...(assignments.length?{assignments}:{})}:undefined;
-     const result=await call("runs",{blueprintId,requestKey:key,objective,market,...(workControl?{workControl}:{})}) as
-      {workflowExecutionId:string|null;status:string};
+     if(recurring&&(notBefore.trim()||expiresAt.trim()))throw Error("Recurring series owns its own start windows");
+     const recurrence=recurring?{firstAt:firstAt.trim(),intervalDays:Number(intervalDays),count:Number(occurrenceCount),windowMinutes:Number(windowMinutes)}:undefined;
+     const result=await call("runs",{blueprintId,requestKey:key,objective,market,...(workControl?{workControl}:{}),...(recurrence?{recurrence}:{})}) as
+      {workflowExecutionId:string|null;status:string;seriesId?:string;occurrences?:NonNullable<typeof seriesView>["occurrences"]};
+     if(result.seriesId&&result.occurrences){setSeriesId(result.seriesId);setSeriesView({seriesId:result.seriesId,status:result.status,occurrences:result.occurrences});}
+     else{setSeriesId("");setSeriesView(null);}
      if(result.workflowExecutionId){setRunId(result.workflowExecutionId);setRunRefreshKey(k=>k+1);}
      setRunState(result);
     })}>Launch canary-assigned run</button>
@@ -247,6 +269,14 @@ export default function OfflineDagStudio({identity,importedWorkflow}:{
     disabled={busy||!/^[a-zA-Z0-9_-]{1,160}$/.test(lookupRunId)}
     onClick={()=>{setRunId(lookupRunId);setRunRefreshKey(k=>k+1);}}>
     Open offline workflow timeline</button>
+  </div>
+  <div style={{marginTop:14,border:"1px solid #cbd5e1",padding:12,borderRadius:8}}>
+   <label style={{fontSize:12}}>Recurring series ID<input value={seriesId} onChange={e=>{setSeriesId(e.target.value.trim());setSeriesView(null);}} style={field}/></label>
+   <div style={{display:"flex",gap:8,flexWrap:"wrap",marginTop:8}}>
+    <button disabled={busy||!/^dag-series-[a-f0-9]{64}$/.test(seriesId)} style={button} onClick={()=>void task(async()=>{setSeriesView(await call("series/"+encodeURIComponent(seriesId)) as NonNullable<typeof seriesView>);})}>Inspect recurring series</button>
+    <button disabled={busy||seriesView?.status!=="ACTIVE"||seriesView.seriesId!==seriesId} style={{...button,background:"#b91c1c"}} onClick={()=>void task(async()=>{setSeriesView(await call("series/"+encodeURIComponent(seriesId)+"/cancel",{}) as NonNullable<typeof seriesView>);setRunRefreshKey(k=>k+1);})}>Cancel future occurrences</button>
+   </div>
+   {seriesView&&<><p role="status">Series status: {seriesView.status}</p><table style={{width:"100%",fontSize:12}}><thead><tr><th>Occurrence</th><th>Start UTC</th><th>Status</th><th>Inspect</th></tr></thead><tbody>{seriesView.occurrences.map(o=><tr key={o.id}><td>{o.index+1}</td><td>{o.startWindow.notBefore}</td><td>{o.status}</td><td><button style={button} disabled={busy} onClick={()=>{setRunId(o.id);setRunRefreshKey(k=>k+1);}}>Open run</button></td></tr>)}</tbody></table></>}
   </div>
   {runId&&<OfflineDagRunInspector runId={runId} identity={identity}
    refreshKey={runRefreshKey}/>}

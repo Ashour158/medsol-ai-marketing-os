@@ -28,6 +28,8 @@ async function forward(request: NextRequest, context: { params: Promise<{ path: 
         (path.length===2&&id==="deployments"&&["GET","POST"].includes(request.method))||
         (path.length===4&&id==="deployments"&&!!action&&
          ["approve","activate","revoke"].includes(operation??"")&&request.method==="POST")||
+        (path.length===3&&id==="series"&&!!action&&request.method==="GET")||
+        (path.length===4&&id==="series"&&!!action&&operation==="cancel"&&request.method==="POST")||
         (path.length===2&&id==="runs"&&request.method==="POST")||
         (path.length===4&&id==="runs"&&!!action&&operation==="tick"&&request.method==="POST")
       )) ||

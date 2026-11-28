@@ -10,6 +10,8 @@ import {MarketingLearningService,reviewedWatchWorkerConfigured} from './marketin
 import {SocialCommunityCaseService,crisisSlaWorkerConfigured} from './social-community-case.service.js';
 import {AgentService} from './agent.service.js';
 import {specialistScheduleConfigured} from './specialist-schedule.js';
+import {dagRecurringConfigured} from './wf54-recurring-dag.js';
+import {MarketingWorkflowService} from './marketing-workflow.service.js';
 
 /**
  * Optional polling scheduler. Run only on explicitly opted-in workers.
@@ -34,6 +36,8 @@ export class BrainDispatchWorker implements OnModuleInit, OnModuleDestroy {
  private crisisBusy=false;
  private specialistCursor:string|null=null;
  private specialistBusy=false;
+ private recurringCursor:string|null=null;
+ private recurringBusy=false;
  private busy = false;
  private stopping = false;
  constructor(private readonly db:PrismaService, private readonly executor:BrainRunExecutorService,
@@ -43,7 +47,8 @@ export class BrainDispatchWorker implements OnModuleInit, OnModuleDestroy {
   @Optional() private readonly incidentResponses?:MarketingIncidentResponseService,
   @Optional() private readonly learning?:MarketingLearningService,
   @Optional() private readonly community?:SocialCommunityCaseService,
-  @Optional() private readonly agents?:AgentService){}
+  @Optional() private readonly agents?:AgentService,
+  @Optional() private readonly workflows?:MarketingWorkflowService){}
  private async deliverBrainEvents():Promise<void>{
    if(this.outbox&&this.handoffs&&process.env.MARKETING_BRAIN_EVENT_DELIVERY_ENABLED!=='false')
      await this.outbox.publishBatch(this.handoffs,25,BRAIN_INTERNAL_EVENTS);
@@ -156,11 +161,29 @@ export class BrainDispatchWorker implements OnModuleInit, OnModuleDestroy {
    return{status:'OBSERVED',observed,failed};
   }finally{this.specialistBusy=false;}
  }
+ async pulseRecurringDag(){
+  if(this.stopping||!dagRecurringConfigured()||!this.workflows||this.recurringBusy)return{status:'DISABLED_OR_BUSY',observed:0,failed:0};
+  this.recurringBusy=true;
+  let observed=0,failed=0;
+  try{
+   const tenants=await this.db.organization.findMany({where:this.recurringCursor?{id:{gt:this.recurringCursor}}:{},orderBy:{id:'asc'},take:5,select:{id:true}});
+   if(!tenants.length)this.recurringCursor=null;
+   for(const tenant of tenants){
+    this.recurringCursor=tenant.id;
+    try{const result=await this.workflows.runDueRecurringDag(tenant.id);observed+=result.observed;}catch{failed++;}
+   }
+   return{status:'OBSERVED',observed,failed};
+  }finally{this.recurringBusy=false;}
+ }
  async tick():Promise<{claimed:boolean;runId?:string;status:string}>{
   if(this.stopping)return {claimed:false,status:'STOPPING'};
   if(this.busy)return {claimed:false,status:'BUSY'};
   this.busy=true;
   try{
+   if(dagRecurringConfigured()){
+    try{const pulse=await this.pulseRecurringDag();if(pulse.failed)this.log.warn('Recurring DAG dispatch intervention required: '+pulse.failed);}
+    catch{this.log.warn('Recurring DAG scan failed; brain work continues');}
+   }
    if(specialistScheduleConfigured()){
     try{const pulse=await this.pulseSpecialistSchedules();if(pulse.failed)this.log.warn('Specialist schedule intervention required: '+pulse.failed);}
     catch{this.log.warn('Specialist scheduler scan failed; brain work continues');}

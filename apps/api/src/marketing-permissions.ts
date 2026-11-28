@@ -208,6 +208,7 @@ export function permissionForMarketingRoute(method: string, path: string): Marke
   if(method==='POST'&&(path==='/marketing/architecture/deployments'||
     /^\/marketing\/architecture\/deployments\/[^/]+\/(approve|activate|revoke)$/.test(path)))
    return 'MANAGE_TENANT';
+  if((method==='GET'&&/^\/marketing\/architecture\/series\/[^/]+$/.test(path))||(method==='POST'&&/^\/marketing\/architecture\/series\/[^/]+\/cancel$/.test(path)))return 'MANAGE_TENANT';
   if(method==='POST'&&(path==='/marketing/architecture/runs'||
     /^\/marketing\/architecture\/runs\/[^/]+\/tick$/.test(path)))
    return 'EXECUTE_WORKFLOW';
