@@ -41,7 +41,19 @@ export class BootstrapAuthGuard implements CanActivate {
         issuer: process.env.MARKETING_OIDC_ISSUER ?? '',
         audience: process.env.MARKETING_OIDC_AUDIENCE ?? '',
         jwksUrl: process.env.MARKETING_OIDC_JWKS_URL ?? ''
-      }, async (subject, tenant) => withMarketingTenant(this.db,tenant,tx=>tx.user.findFirst({ where: { oidcSubject: subject, organizationId: tenant }, select: { id: true, email: true, role: true, oidcSubject: true, disabledAt: true } })));
+      }, async (subject, tenant, verifiedEmail) => withMarketingTenant(this.db,tenant,async tx=>{
+        const select={id:true,email:true,role:true,oidcSubject:true,disabledAt:true} as const;
+        const existing=await tx.user.findFirst({where:{oidcSubject:subject,organizationId:tenant},select});
+        if(existing||!verifiedEmail||req.method!=='POST'||req.url?.split('?')[0]!=='/marketing/sessions')return existing;
+        if((bodyTenant!==undefined&&bodyTenant!==tenant)||(headerTenant!==undefined&&headerTenant!==tenant))throw new ForbiddenException('Cross-tenant access denied');
+        const invited=await tx.user.findMany({where:{organizationId:tenant,email:{equals:verifiedEmail,mode:'insensitive'},oidcSubject:null,invitedAt:{not:null},disabledAt:null},take:2,select:{id:true}});
+        if(invited.length!==1)return null;
+        const id=invited[0]!.id;
+        const bound=await tx.user.updateMany({where:{organizationId:tenant,id,oidcSubject:null,disabledAt:null,invitedAt:{not:null}},data:{oidcSubject:subject}});
+        if(bound.count!==1)throw new ForbiddenException('Invitation changed; retry sign-in');
+        await tx.auditEvent.create({data:{organizationId:tenant,actorType:'HUMAN',actorId:id,action:'INVITATION_OIDC_BOUND',objectType:'User',objectId:id,correlationId:id,after:{verifiedEmailBound:true}}});
+        return tx.user.findFirst({where:{organizationId:tenant,id,oidcSubject:subject,disabledAt:null},select});
+      }));
       organizationId=identity.organizationId;
       if((bodyTenant!==undefined&&bodyTenant!==organizationId)||
          (headerTenant!==undefined&&headerTenant!==organizationId))
