@@ -1,6 +1,7 @@
 import {AGENT_ROSTER} from '@medsol/agent-runtime';
 import {parseWorkControl,validateNewWorkControl,startWindowState,assertWorkLedger,projectWorkControl,type WorkControl} from './wf54-work-control.js';
 import {assignmentPin,assertAssignedReviewer,matchesAssignment} from './wf54-assignment.js';
+import {DAG_SERIES,dagRecurringConfigured,parseRecurrence,recurrenceWindows,seriesIdFor,occurrenceKey,sealSeries,readSeries,occurrenceControl,matchesOccurrence,type Recurrence,type SeriesGrant} from './wf54-recurring-dag.js';
 import {createDagOutputPin,dagOutputPinMatches} from './wf80-dag-output-pin.js';
 import {parseOfflineDagManifest,offlineDagDigest,verifyOfflineDagSignature,
  offlineDagTrust,planOfflineDag,canaryAllows,SAFE_DAG_CAPABILITY}
@@ -342,7 +343,7 @@ export class MarketingWorkflowService {
   }
   /** Pinned immutable definition + all PENDING steps in canonical workflow ledger. */
   async dagLaunch(organizationId:string,identity:VerifiedIdentity,input:{
-   blueprintId?:unknown;requestKey?:unknown;objective?:unknown;market?:unknown;workControl?:unknown
+   blueprintId?:unknown;requestKey?:unknown;objective?:unknown;market?:unknown;workControl?:unknown;recurrence?:unknown
   }){
     this.dagEnabled();
     const blueprintId=this.dagId(input?.blueprintId);
@@ -355,14 +356,31 @@ export class MarketingWorkflowService {
      throw new BadRequestException('Bounded objective and market required');
     let workControl:WorkControl|null;
     try{workControl=parseWorkControl(input?.workControl);}catch(e){throw new BadRequestException(e instanceof Error?e.message:'Invalid work control');}
+    let recurrence:Recurrence|null;
+    try{recurrence=parseRecurrence(input?.recurrence);if(recurrence&&workControl?.startWindow)throw Error('A recurring series owns its occurrence start windows');}catch(e){throw new BadRequestException(e instanceof Error?e.message:'Invalid recurrence');}
+    const seriesId=seriesIdFor(organizationId,blueprintId,requestKey);
     const correlationId='r3g-'+createHash('sha256').update(JSON.stringify([
      'medsol-r3g-run-v1',organizationId,blueprintId,requestKey
     ])).digest('hex');
     return this.dagTransaction(organizationId,async tx=>{
      await this.dagAuthorize(tx,organizationId,identity,'EXECUTE_WORKFLOW');
+     const series=await tx.commandReceipt.findUnique({where:{organizationId_commandId:{organizationId,commandId:seriesId}}});
+     if(recurrence){
+      await this.dagAuthorize(tx,organizationId,identity,'MANAGE_TENANT');
+      await assertActorPermissionInTenantTransaction(tx,identity,'MANAGE_TENANT');
+      await assertActorPermissionInTenantTransaction(tx,identity,'EXECUTE_WORKFLOW');
+      if(series){
+       const g=readSeries(organizationId,series.response,seriesId);
+       if(series.commandType!==DAG_SERIES||g.ownerId!==identity.userId||g.objective!==objective||g.market!==market||JSON.stringify(parseRecurrence(g.recurrence))!==JSON.stringify(recurrence)||JSON.stringify(parseWorkControl(g.workControl??undefined))!==JSON.stringify(workControl))throw new ConflictException('Series key reused with different input');
+       return this.seriesReadback(tx,organizationId,g,series.status,true);
+      }
+      if(!dagRecurringConfigured())throw new ForbiddenException('Recurring offline workflow worker is disabled');
+      try{recurrenceWindows(recurrence,new Date());}catch(e){throw new BadRequestException(e instanceof Error?e.message:'Invalid recurrence window');}
+     }else if(series)throw new ConflictException('Workflow key already belongs to a recurring series');
      const existing=await tx.workflowExecution.findFirst({where:{
       organizationId,workflowType:'BLUEPRINT_OFFLINE_DAG',correlationId}});
      if(existing){
+      if(recurrence)throw new ConflictException('Workflow key already belongs to a single run');
       const previous=existing.input as {objective?:string;market?:string;requestedBy?:string;workControl?:unknown};
       if(previous?.objective!==objective||previous?.market!==market||
          JSON.stringify(parseWorkControl(previous?.workControl??undefined))!==JSON.stringify(workControl)||
@@ -379,6 +397,7 @@ export class MarketingWorkflowService {
       !verifyOfflineDagSignature(manifest,release.signature,
        release.signerKeyId,offlineDagTrust()))
       throw new ForbiddenException('Active blueprint signature untrusted');
+     if(recurrence&&manifest.canaryPercent!==100)throw new ForbiddenException('Recurring execution requires a fully activated 100% canary release');
      if(!canaryAllows(organizationId,blueprintId,requestKey,manifest.canaryPercent))
       return{workflowExecutionId:null,status:'CANARY_NOT_SELECTED' as const,
        replayed:false,externalEffectsAuthorized:false as const};
@@ -399,6 +418,19 @@ export class MarketingWorkflowService {
        throw new ForbiddenException('Referenced canonical agent is administratively disabled');
       return[id,row?.version??1];
      }));
+     if(recurrence){
+      const pending=await tx.workflowExecution.count({where:{organizationId,workflowType:'BLUEPRINT_OFFLINE_DAG',causationId:{startsWith:'dag-series-'},status:{in:['RUNNING','WAITING_APPROVAL']}}});
+      if(pending+recurrence.count>28)throw new ConflictException('Recurring workflow tenant capacity limit reached');
+      const g=sealSeries(organizationId,{schema:'medsol.wf54-recurring.v1',seriesId,ownerId:identity.userId,blueprintId,deploymentId:release.id,releaseDigest:release.digest,revision:release.revision,objective,market,agentPins,knowledgeMode:process.env.MARKETING_DAG_KNOWLEDGE_ENABLED==='true'?'CITATIONS_REQUIRED':'DISABLED',recurrence,workControl});
+      await tx.commandReceipt.create({data:{organizationId,commandId:seriesId,commandType:DAG_SERIES,correlationId:seriesId,status:'ACTIVE',response:g as unknown as Prisma.InputJsonValue}});
+      for(let index=0;index<recurrence.count;index++){
+       const key=occurrenceKey(seriesId,index),control=occurrenceControl(g,index);
+       const run=await tx.workflowExecution.create({data:{id:randomUUID(),organizationId,workflowType:'BLUEPRINT_OFFLINE_DAG',causationId:seriesId,correlationId:'r3g-'+createHash('sha256').update(JSON.stringify(['medsol-r3g-run-v1',organizationId,blueprintId,key])).digest('hex'),status:'RUNNING',currentStep:'QUEUED',input:{blueprintId,requestKey:key,objective,market,requestedBy:identity.userId,deploymentId:release.id,releaseDigest:release.digest,revision:release.revision,agentPins,workControl:control,recurrence:{schema:g.schema,seriesId,index,digest:g.digest},outputPinRequired:true,knowledgeMode:g.knowledgeMode,offlineOnly:true,externalEffectsAuthorized:false}}});
+       await tx.workflowStepExecution.createMany({data:plan.map(step=>({organizationId,workflowExecutionId:run.id,stepKey:step.id,status:'PENDING',input:{type:step.type,agentId:step.agentId,order:step.order,predecessorKeys:step.predecessors,externalEffectsAuthorized:false}}))});
+      }
+      await tx.auditEvent.create({data:{organizationId,actorType:'HUMAN',actorId:identity.userId,action:'DAG_RECURRING_SERIES_AUTHORIZED',objectType:'CommandReceipt',objectId:seriesId,correlationId:seriesId,after:{digest:g.digest,recurrence,releaseDigest:release.digest,externalEffectsAuthorized:false}}});
+      return this.seriesReadback(tx,organizationId,g,'ACTIVE',false);
+     }
      const row=await tx.workflowExecution.create({data:{
       id:randomUUID(),organizationId,workflowType:'BLUEPRINT_OFFLINE_DAG',
       correlationId,status:'RUNNING',currentStep:'QUEUED',
@@ -421,11 +453,54 @@ export class MarketingWorkflowService {
       replayed:false,externalEffectsAuthorized:false as const};
     });
   }
+  private async seriesReadback(tx:Prisma.TransactionClient,organizationId:string,g:SeriesGrant,status:string,replayed:boolean){
+    const runs=await tx.workflowExecution.findMany({where:{organizationId,workflowType:'BLUEPRINT_OFFLINE_DAG',causationId:g.seriesId},take:8});
+    if(runs.length!==g.recurrence.count||runs.some(r=>!matchesOccurrence(organizationId,g,r.input,r.correlationId,r.causationId)))throw new ConflictException('Recurring occurrence ledger integrity failed');
+    const occurrences=runs.map(r=>({id:r.id,index:(r.input as {recurrence:{index:number}}).recurrence.index,status:r.status,currentStep:r.currentStep,startWindow:(r.input as {workControl:WorkControl}).workControl.startWindow})).sort((a,b)=>a.index-b.index);
+    if(new Set(occurrences.map(r=>r.index)).size!==g.recurrence.count)throw new ConflictException('Duplicate recurring occurrence');
+    return{seriesId:g.seriesId,workflowExecutionId:occurrences[0]!.id,status,occurrences,replayed,externalEffectsAuthorized:false as const};
+  }
+  async dagSeries(organizationId:string,identity:VerifiedIdentity,idInput:unknown,cancel=false){
+    const id=this.dagId(idInput);
+    return this.dagTransaction(organizationId,async tx=>{
+     await this.dagAuthorize(tx,organizationId,identity,'MANAGE_TENANT');
+     await assertActorPermissionInTenantTransaction(tx,identity,'MANAGE_TENANT');
+     const receipt=await tx.commandReceipt.findUnique({where:{organizationId_commandId:{organizationId,commandId:id}}});
+     if(!receipt||receipt.commandType!==DAG_SERIES)throw new NotFoundException('Recurring series not found in tenant');
+     const g=readSeries(organizationId,receipt.response,id);
+     if(cancel&&receipt.status==='ACTIVE'){
+      await tx.commandReceipt.updateMany({where:{organizationId,commandId:id,commandType:DAG_SERIES,status:'ACTIVE'},data:{status:'CANCELLED'}});
+      await tx.workflowExecution.updateMany({where:{organizationId,workflowType:'BLUEPRINT_OFFLINE_DAG',causationId:id,status:'RUNNING',currentStep:'QUEUED',OR:[{leaseExpiresAt:null},{leaseExpiresAt:{lte:new Date()}}]},data:{status:'CANCELLED',currentStep:'SERIES_CANCELLED',completedAt:new Date(),version:{increment:1}}});
+      await tx.auditEvent.create({data:{organizationId,actorType:'HUMAN',actorId:identity.userId,action:'DAG_RECURRING_SERIES_CANCELLED',objectType:'CommandReceipt',objectId:id,correlationId:id,after:{digest:g.digest,externalEffectsAuthorized:false}}});
+     }
+     return this.seriesReadback(tx,organizationId,g,cancel?'CANCELLED':receipt.status,false);
+    });
+  }
   async dagTick(organizationId:string,identity:VerifiedIdentity,idInput:unknown){
     this.dagEnabled();
     const id=this.dagId(idInput);
     await this.dagTransaction(organizationId,tx=>
      this.dagAuthorize(tx,organizationId,identity,'EXECUTE_WORKFLOW'));
+    return this.dagAdvance(organizationId,id,false);
+  }
+  /** Called only from the opted-in existing nervous-system worker. No synthetic OIDC session. */
+  async runDueRecurringDag(organizationId:string){
+    if(!dagRecurringConfigured())return{status:'DISABLED',observed:0};
+    const now=new Date();
+    const rows=await withMarketingTenant(this.db,organizationId,tx=>tx.$queryRaw<Array<{id:string}>>`
+     SELECT w.id FROM "WorkflowExecution" w
+     WHERE w."organizationId"=${organizationId} AND w."workflowType"='BLUEPRINT_OFFLINE_DAG' AND w.status='RUNNING'
+      AND w."causationId" LIKE 'dag-series-%' AND (w."leaseExpiresAt" IS NULL OR w."leaseExpiresAt"<=${now})
+      AND COALESCE(w.input #>> '{workControl,startWindow,notBefore}','')<=${now.toISOString()}
+      AND NOT EXISTS (SELECT 1 FROM "WorkflowStepExecution" s WHERE s."organizationId"=w."organizationId" AND s."workflowExecutionId"=w.id AND s.status='COMPLETED' AND s.input->>'type' IN ('HUMAN_TASK','APPROVAL'))
+     ORDER BY w.input #>> '{workControl,startWindow,notBefore}',w.id LIMIT 1`);
+    if(!rows[0])return{status:'EMPTY',observed:0};
+    const result=await this.dagAdvance(organizationId,rows[0].id,true);
+    return{status:result.status,observed:1};
+  }
+  private async dagAdvance(organizationId:string,id:string,automatic:boolean){
+    this.dagEnabled();
+    if(automatic&&!dagRecurringConfigured())throw new ForbiddenException('Recurring offline worker disabled');
     const lease=await this.leases.claim(organizationId,id,300000);
     try{
       for(let iteration=0;iteration<20;iteration++){
@@ -468,7 +543,36 @@ export class MarketingWorkflowService {
            return{kind:'BLOCKED' as const};
           }
           const trigger=plan.find(p=>p.type==='TRIGGER')!;
-          const scheduleState=startWindowState(control,ledger.get(trigger.id)?.status==='COMPLETED',new Date());
+          const triggered=ledger.get(trigger.id)?.status==='COMPLETED';
+          const seriesId=wf.causationId;
+          if(automatic||seriesId?.startsWith('dag-series-')||(wf.input as {recurrence?:unknown}).recurrence!==undefined){
+           let allowed=false,manualHandoff=false;
+           try{
+            if(!seriesId||!seriesId.startsWith('dag-series-'))throw Error('Missing recurring series identity');
+            const receipt=await tx.commandReceipt.findUnique({where:{organizationId_commandId:{organizationId,commandId:seriesId}}});
+            if(!receipt||receipt.commandType!==DAG_SERIES)throw Error('Missing series grant');
+            const g=readSeries(organizationId,receipt.response,seriesId);
+            if(!matchesOccurrence(organizationId,g,wf.input,wf.correlationId,wf.causationId))throw Error('Occurrence pin invalid');
+            if(triggered&&!automatic)allowed=true;
+            else if(triggered&&automatic&&(receipt.status==='CANCELLED'||plan.some(p=>['APPROVAL','HUMAN_TASK'].includes(p.type)&&ledger.get(p.id)?.status==='COMPLETED')))manualHandoff=true;
+            else if(receipt.status==='ACTIVE'&&release.status==='ACTIVE'&&dagRecurringConfigured()){
+             const owner=await tx.user.findFirst({where:{organizationId,id:g.ownerId,disabledAt:null},select:{id:true,role:true,email:true,oidcSubject:true}});
+             if(owner?.oidcSubject){
+              const bound={organizationId,userId:owner.id,role:owner.role,email:owner.email,subject:owner.oidcSubject};
+              await assertActorPermissionInTenantTransaction(tx,bound,'MANAGE_TENANT');
+              await assertActorPermissionInTenantTransaction(tx,bound,'EXECUTE_WORKFLOW');
+              allowed=true;
+             }
+            }
+           }catch(e){if(e instanceof Prisma.PrismaClientKnownRequestError)throw e;}
+           if(manualHandoff)return{kind:'MANUAL_HANDOFF' as const};
+           if(!allowed){
+            await tx.workflowExecution.updateMany({where:{id,organizationId,leaseOwner:lease.owner,leaseGeneration:lease.generation,status:'RUNNING'},data:{status:'BLOCKED',currentStep:'RECURRING_GRANT_INVALID',error:{reason:'Recurring grant cancelled, invalid or no longer authorized',externalEffectsAuthorized:false},completedAt:new Date(),version:{increment:1}}});
+            await tx.auditEvent.create({data:{organizationId,actorType:'SYSTEM',actorId:'wf54-recurring-dispatch',action:'DAG_RECURRING_GRANT_BLOCKED',objectType:'WorkflowExecution',objectId:id,correlationId:wf.correlationId,after:{seriesId,externalEffectsAuthorized:false}}});
+            return{kind:'BLOCKED' as const};
+           }
+          }
+          const scheduleState=startWindowState(control,triggered,new Date());
           if(scheduleState==='NOT_DUE')return{kind:'SCHEDULED' as const};
           if(scheduleState==='EXPIRED'){
            await tx.workflowExecution.updateMany({where:{id,organizationId,leaseOwner:lease.owner,leaseGeneration:lease.generation,status:'RUNNING'},data:{status:'BLOCKED',currentStep:'START_WINDOW_EXPIRED',error:{reason:'Start window expired before trigger execution',externalEffectsAuthorized:false},completedAt:new Date(),version:{increment:1}}});
@@ -601,6 +705,7 @@ export class MarketingWorkflowService {
            data:{currentStep:ready.id,version:{increment:1}}});
           return{kind:'CONTINUE' as const};
         });
+        if(action.kind==='MANUAL_HANDOFF')return{workflowExecutionId:id,status:'RUNNING' as const,manualHandoff:true,externalEffectsAuthorized:false};
         if(action.kind==='SCHEDULED')return{workflowExecutionId:id,status:'RUNNING' as const,scheduleState:'NOT_DUE' as const,externalEffectsAuthorized:false};
         if(action.kind==='BLOCKED'||action.kind==='COMPLETED'||
            action.kind==='WAITING_APPROVAL')
