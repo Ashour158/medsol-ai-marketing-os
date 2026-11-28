@@ -29,6 +29,8 @@ describe.skipIf(!enabled)('R1B PostgreSQL tenant role authority and scoped RLS',
    const r=await roles.create(admin,{key:'content_team',name:'Content Team',
     permissions:['campaign:view']});
    expect(r.restrictiveOnly).toBe(true);
+   expect(r.permissions).toEqual(['campaign:view']);
+   await expect(roles.create(admin,{key:'legacy_new',name:'Legacy New',permissions:['READ_PORTFOLIO']})).rejects.toThrow('Unknown permission');
    expect((await roles.list(a,admin)).map(x=>x.key)).toEqual(['content_team']);
    await expect(roles.list(b,admin)).rejects.toThrow('Cross-tenant');
    await expect(roles.assign(admin,userId,'missing-from-tenant')).rejects.toThrow('not found');
@@ -45,6 +47,15 @@ describe.skipIf(!enabled)('R1B PostgreSQL tenant role authority and scoped RLS',
    expect((await roles.disable(admin,r.id,'Retire custom policy after approval review')).disabled).toBe(true);
    await expect(roles.assertActorPermission(operator,'READ_PORTFOLIO')).rejects.toThrow('Tenant role policy denies');
    expect((await roles.disable(admin,r.id,'Retire custom policy after approval review')).replay).toBe(true);
+   // A historical row is still an authoritative restrictive role. Seed it as
+   // migrated data, not through the new fine-only create endpoint.
+   const legacy=await withMarketingTenant(db,a,tx=>tx.tenantRoleDefinition.create({data:{organizationId:a,key:'historic_reader',name:'Historical reader',permissions:['READ_PORTFOLIO','ASSESS'],createdBy:adminId}}));
+   await withMarketingTenant(db,a,tx=>tx.user.update({where:{id:userId},data:{tenantRoleDefinitionId:legacy.id}}));
+   await expect(roles.assertActorPermission(operator,'READ_PORTFOLIO')).resolves.toBeUndefined();
+   await expect(roles.assertActorPermission(operator,'ASSESS')).resolves.toBeUndefined();
+   await expect(roles.assertActorPermission(operator,'EXECUTE_WORKFLOW')).rejects.toThrow('Tenant role policy denies');
+   expect((await roles.effective(operator)).permissions).toContain('campaign:view');
+   expect((await roles.effective(operator)).permissions).not.toContain('agents:run');
    expect(await db.auditEvent.count({where:{organizationId:a,
     action:{in:['TENANT_ROLE_CREATED','TENANT_ROLE_ASSIGNED','TENANT_ROLE_DISABLED']}}})).toBe(3);
   }finally{
