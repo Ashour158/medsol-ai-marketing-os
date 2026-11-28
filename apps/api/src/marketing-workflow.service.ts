@@ -1019,7 +1019,7 @@ export class MarketingWorkflowService {
      if(release&&release.digest===meta.releaseDigest){
       try{
        if(offlineDagDigest(release.manifest)===release.digest&&verifyOfflineDagSignature(release.manifest,release.signature,release.signerKeyId,offlineDagTrust()))
-        return{...workflow,workControlView:projectWorkControl(parseWorkControl(meta.workControl),planOfflineDag(release.manifest),workflow.steps,new Date())};
+        return{...workflow,workControlView:projectWorkControl(parseWorkControl(meta.workControl),planOfflineDag(release.manifest),workflow.steps,new Date(),workflow.status)};
       }catch{/* Legacy/inconsistent work records remain visible for investigation. */}
      }
     }
