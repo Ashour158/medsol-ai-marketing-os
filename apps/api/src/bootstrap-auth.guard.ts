@@ -4,6 +4,7 @@ import { verifyBootstrapRequest } from './bootstrap-auth.js';
 import { verifyOidcIdentity, type VerifiedIdentity } from './oidc-identity.js';
 import { assertMarketingPermission, permissionForMarketingRoute } from './marketing-permissions.js';
 import { PrismaService,withMarketingTenant } from './prisma.service.js';
+import {resolveEffectivePermissions,markVerifiedSession} from './effective-permissions.js';
 import {TenantRolePolicyService} from './tenant-role-policy.service.js';
 
 export type AuthenticatedRequest = {
@@ -54,7 +55,11 @@ export class BootstrapAuthGuard implements CanActivate {
           tx.authSession.findFirst({where:{id:sessionId,organizationId,
            userId:identity.userId,revokedAt:null,expiresAt:{gt:new Date()}}}));
         if (!session) throw new UnauthorizedException('Session expired or revoked');
+        markVerifiedSession(identity,session.createdAt);
       }
+      const effective=await withMarketingTenant(this.db,organizationId,tx=>resolveEffectivePermissions(tx,identity));
+      // Until legacy resource routes enforce brand scope individually, fail closed.
+      if(effective.brandScope!=='ALL'&&!['/marketing/me','/marketing/me/permissions','/marketing/sessions','/marketing/sessions/revoke'].includes(route??''))throw new ForbiddenException('Brand-scoped access requires a brand-aware route');
     } else if (authMode === 'bootstrap') {
       // Shared bootstrap tokens remain restricted to one explicitly configured org.
       if ((bodyTenant!==undefined&&bodyTenant!==organizationId)||
