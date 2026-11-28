@@ -39,7 +39,7 @@ export function parseWorkControl(raw:unknown):WorkControl|null{
   return{stepKey:d.stepKey,dueMinutes:d.dueMinutes};
  }).sort((a,b)=>a.stepKey<b.stepKey?-1:a.stepKey>b.stepKey?1:0);
  if(new Set(deadlines.map(d=>d.stepKey)).size!==deadlines.length)throw Error('Duplicate task deadline');
- const assignmentsRaw=v.assignments??[];
+ const assignmentsRaw=v.assignments===undefined?[]:v.assignments;
  if(!Array.isArray(assignmentsRaw)||assignmentsRaw.length>8)throw Error('Invalid human assignment inventory');
  const assignments=assignmentsRaw.map(raw=>{
   const a=record(raw);
