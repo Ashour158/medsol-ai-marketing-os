@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { SESSION_COOKIE, sameOrigin, unseal, type Session } from "../../../../lib/marketing-auth";
 
-const routes = new Set(["agents", "requests", "workflows", "approvals", "overview", "campaigns", "objectives", "products", "me", "brain", "operations", "learning", "brand", "command-center", "performance", "architecture", "tenancy", "assets", "publications", "integrations", "media", "audience", "email", "tools", "journeys", "social", "calendar", "workspace", "notifications", "reports"]);
+const routes = new Set(["agents", "requests", "workflows", "approvals", "overview", "campaigns", "objectives", "products", "me", "brain", "operations", "learning", "brand", "command-center", "performance", "architecture", "tenancy", "assets", "publications", "integrations", "media", "audience", "email", "tools", "journeys", "social", "calendar", "workspace", "notifications", "reports", "ai", "brief", "drafts"]);
 const apiBase = process.env.MARKETING_API_INTERNAL_URL ?? "http://localhost:3001";
 
 async function forward(request: NextRequest, context: { params: Promise<{ path: string[] }> }) {
@@ -81,10 +81,16 @@ async function forward(request: NextRequest, context: { params: Promise<{ path: 
        (request.method==="POST" && ((path.length===2 && id==="schedules") || (path.length===4 && id==="schedules" && !!action && operation==="disable")))
       )) ||
       (resource === "workspace" && !(path.length===2 && id==="layout" && (request.method==="GET"||request.method==="POST"))) ||
-      (resource === "calendar" && !(request.method==="GET" && (
+      (resource === "calendar" && !((request.method==="GET" && (
        (path.length===2 && (id==="observances"||id==="industry-packs")) ||
        (path.length===3 && id==="observances" && action==="ics")
-      ))) ||
+      )) || (request.method==="POST" && path.length===2 && id==="plan-proposals"))) ||
+      (resource === "ai" && !(request.method==="GET" && path.length===2 && id==="status")) ||
+      (resource === "brief" && !(request.method==="GET" && path.length===2 && id==="daily")) ||
+      (resource === "drafts" && !(
+       (request.method==="GET" && (path.length===1 || (path.length===2 && !!id && /^[A-Za-z0-9_-]{1,128}$/.test(id)))) ||
+       (request.method==="POST" && ((path.length===2 && id==="generate") || (path.length===3 && !!id && (action==="revise"||action==="archive"))))
+      )) ||
       (resource === "publications" && !(
        (path.length===1&&(request.method==="GET"||request.method==="POST")) ||
        (path.length===2&&!!id&&request.method==="GET") ||

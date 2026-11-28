@@ -31,6 +31,7 @@ export const WORKSPACE_TABS:readonly WorkspaceTab[]=[
  t('strategy','Strategy & briefs','Plan','campaign:edit','LIVE',130,{legacyPanelId:'strategy'}),
  t('budget','Plans & budget','Plan','budget:view','BETA',140),
  t('journey','Campaign journey','Create','campaign:view','SIMULATION',210,{legacyPanelId:'journey'}),
+ t('content','Content studio (AI drafts)','Create','agents:view','LIVE',215),
  t('creative','Creative studio','Create','creative:view','LIVE',220,{legacyPanelId:'creative'}),
  t('approvals','Approvals','Create','approvals:view','LIVE',230,{legacyPanelId:'approvals'}),
  t('social','Social publishing','Publish','social:view','SIMULATION',310,{legacyPanelId:'social'}),

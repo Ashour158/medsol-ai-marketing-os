@@ -70,7 +70,9 @@ describe("R3-U authenticated web boundary contract across actual API inventory",
   // Phase 5 adds exactly one read-only authenticated trial history route.
   // The marketing-moments calendar adds exactly three read-only GET routes.
   // +2 K1 workspace layout routes, +11 K2 notification and report routes.
-  expect(endpoints).toHaveLength(202);
+  // +8 K3 drafting, daily brief and moment plan routes.
+  expect(endpoints).toHaveLength(210);
+  for(const path of ["/marketing/drafts/generate","/marketing/calendar/plan-proposals"])expect(endpoints).toContainEqual({method:"POST",template:path,path});
   for(const path of ["/marketing/notifications","/marketing/notifications/unread-count","/marketing/notifications/preferences","/marketing/reports","/marketing/reports/schedules"])
    expect(endpoints).toContainEqual({method:"GET",template:path,path});
   for(const method of ["GET","POST"])expect(endpoints).toContainEqual({method,template:"/marketing/workspace/layout",path:"/marketing/workspace/layout"});

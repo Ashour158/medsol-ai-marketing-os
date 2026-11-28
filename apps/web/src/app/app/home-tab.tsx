@@ -1,6 +1,7 @@
 "use client";
 import {useEffect,useState} from "react";
 import {visibleTabs,type ObservanceOccurrence,type TabLayout} from "@medsol/contracts";
+import {safeAppLink} from "../../lib/notifications-reports";
 import type {ResolvedSession} from "../../lib/workspace-shell";
 
 /** K1 Home: quick access plus upcoming marketing moments. The AI daily brief (WF42) lands here in K3. */
@@ -8,6 +9,13 @@ const iso=(d:Date)=>d.toISOString().slice(0,10);
 export default function HomeTab({session,layout}:{session:ResolvedSession;layout:TabLayout}){
  const [moments,setMoments]=useState<ObservanceOccurrence[]|null>(null);
  const [error,setError]=useState("");
+ type Brief={organizationId:string;headline:string;date:string;sections:{id:string;title:string;count:number;items:{label:string;detail:string;link:string|null;severity:string}[]}[]};
+ const [brief,setBrief]=useState<Brief|null>(null),[briefError,setBriefError]=useState("");
+ useEffect(()=>{
+  fetch("/api/marketing/brief/daily",{cache:"no-store",credentials:"same-origin"})
+   .then(async r=>{const v=await r.json();if(!r.ok||v.organizationId!==session.organizationId)throw Error(v.message??"Brief unavailable");return v as Brief;})
+   .then(setBrief).catch(e=>setBriefError(e instanceof Error?e.message:"Brief unavailable"));
+ },[session.organizationId]);
  const canCalendar=session.permissions.includes("calendar:view");
  useEffect(()=>{
   if(!canCalendar)return;
@@ -23,7 +31,15 @@ export default function HomeTab({session,layout}:{session:ResolvedSession;layout
   <section className="alpha-card">
    <div className="alpha-kicker">{hour<12?"Good morning":hour<18?"Good afternoon":"Good evening"}</div>
    <h2>Welcome, {session.email.split("@")[0]}</h2>
-   <p className="alpha-subtle">Your daily AI operating brief appears here once AI drafting is enabled for your organization.</p>
+   <p style={{fontWeight:600,margin:"6px 0"}}>{brief?brief.headline:briefError?"":"Preparing your daily brief…"}</p>
+   {briefError&&<p role="alert" className="alpha-subtle">{briefError}</p>}
+   {brief&&<div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,260px),1fr))",gap:12,margin:"10px 0"}}>
+    {brief.sections.filter(s=>s.count>0).map(s=><div key={s.id} className="alpha-stage">
+     <strong>{s.title} <span className="alpha-pill">{s.count}</span></strong>
+     <ul style={{listStyle:"none",padding:0,margin:"6px 0 0",fontSize:".82rem"}}>{s.items.map((i,n)=>{const href=safeAppLink(i.link);return <li key={n} style={{padding:"3px 0"}}>
+      {href?<a href={href}>{i.label}</a>:<span>{i.label}</span>} <span className="alpha-subtle">{i.detail}</span></li>;})}</ul>
+    </div>)}
+   </div>}
    <div className="alpha-grid" style={{marginTop:12}}>
     {quick.map(t=><a key={t.id} href={t.path} className="alpha-stat" style={{textDecoration:"none",color:"inherit"}}><strong style={{fontSize:"1rem"}}>{t.label}</strong><span>{t.group}</span></a>)}
    </div>
