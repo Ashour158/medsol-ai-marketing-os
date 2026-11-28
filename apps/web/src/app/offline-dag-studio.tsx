@@ -30,6 +30,9 @@ export default function OfflineDagStudio({identity,importedWorkflow}:{
  const [blueprintId,setBlueprintId]=useState("offline-science-review");
  const [objective,setObjective]=useState("Evidence-based scientific education");
  const [market,setMarket]=useState("");
+ const [notBefore,setNotBefore]=useState("");
+ const [expiresAt,setExpiresAt]=useState("");
+ const [taskDeadlines,setTaskDeadlines]=useState("");
  const [runKey,setRunKey]=useState("");
  const [runKeyScope,setRunKeyScope]=useState("");
  const [runId,setRunId]=useState("");
@@ -86,7 +89,7 @@ export default function OfflineDagStudio({identity,importedWorkflow}:{
  if(!identity||!["ADMIN","SUPER_ADMIN"].includes(identity.role.toUpperCase()))return null;
  const active=releases.find(r=>r.blueprintId===blueprintId&&r.status==="ACTIVE");
  const selected=releases.filter(r=>r.blueprintId===blueprintId);
- const currentRunScope=offlineDagRunScope({organizationId:identity.organizationId,blueprintId,activeReleaseId:active?.id??"",objective,market});
+ const currentRunScope=offlineDagRunScope({organizationId:identity.organizationId,blueprintId,activeReleaseId:active?.id??"",objective,market})+JSON.stringify([notBefore,expiresAt,taskDeadlines]);
  return <section aria-label="R3-G governed offline DAG console" style={{
   border:"1px solid #cbd5e1",background:"#fff",padding:18,borderRadius:12,
   marginTop:20}}>
@@ -177,6 +180,17 @@ export default function OfflineDagStudio({identity,importedWorkflow}:{
     <input value={runKey} onChange={e=>{setRunKey(e.target.value);setRunKeyScope(currentRunScope);}}
      placeholder="Auto-created once" style={field}/></label>
   </div>
+  <details style={{marginTop:12,border:"1px solid #e2e8f0",padding:12,borderRadius:8}}>
+   <summary>Operational start window and task deadlines (optional)</summary>
+   <p style={{fontSize:12,color:"#475569"}}>A bounded start window prevents early execution. An authorized operator still advances the run manually; this does not enable automatic or recurring execution. Deadline targets are measured from the actual trigger, not the launch time.</p>
+   <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(220px,1fr))",gap:10}}>
+    <label style={{fontSize:12}}>Start not before (UTC ISO 8601)<input value={notBefore} onChange={e=>setNotBefore(e.target.value)} placeholder="YYYY-MM-DDTHH:mm:ss.sssZ" style={field}/></label>
+    <label style={{fontSize:12}}>Start window expiry (UTC ISO 8601)<input value={expiresAt} onChange={e=>setExpiresAt(e.target.value)} placeholder="YYYY-MM-DDTHH:mm:ss.sssZ" style={field}/></label>
+   </div>
+   <label style={{fontSize:12,display:"block",marginTop:8}}>Task deadline targets (one signed step ID and minutes per line, e.g. review:120)
+    <textarea value={taskDeadlines} onChange={e=>setTaskDeadlines(e.target.value)} style={{...field,minHeight:60}}/>
+   </label>
+  </details>
   {runKey&&!mayReuseOfflineDagRequestKey(runKey,runKeyScope,currentRunScope)&&
    <p role="status" style={{fontSize:12,color:"#92400e"}}>
     Signed release or run inputs changed. A fresh idempotency key will be generated on launch.
@@ -188,7 +202,14 @@ export default function OfflineDagStudio({identity,importedWorkflow}:{
       ?runKey:crypto.randomUUID();
      if(key!==runKey)setRunKey(key);
      setRunKeyScope(currentRunScope);
-     const result=await call("runs",{blueprintId,requestKey:key,objective,market}) as
+     if(Boolean(notBefore.trim())!==Boolean(expiresAt.trim()))throw Error("Both start-window instants are required");
+     const deadlines=taskDeadlines.split(/\r?\n/).map(line=>line.trim()).filter(Boolean).map(line=>{
+      const m=/^([a-zA-Z0-9_-]{1,80}):([1-9][0-9]{0,4})$/.exec(line);
+      if(!m)throw Error("Use signed step ID:minutes for every deadline");
+      return{stepKey:m[1],dueMinutes:Number(m[2])};
+     });
+     const workControl=notBefore.trim()||deadlines.length?{schema:"medsol.wf54-work-control.v1",startWindow:notBefore.trim()?{notBefore:notBefore.trim(),expiresAt:expiresAt.trim()}:null,deadlines}:undefined;
+     const result=await call("runs",{blueprintId,requestKey:key,objective,market,...(workControl?{workControl}:{})}) as
       {workflowExecutionId:string|null;status:string};
      if(result.workflowExecutionId){setRunId(result.workflowExecutionId);setRunRefreshKey(k=>k+1);}
      setRunState(result);
