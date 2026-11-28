@@ -17,6 +17,7 @@ import { CampaignService } from './campaign.service.js';
 import { WorkflowLeaseService, type WorkflowLease } from './workflow-lease.service.js';
 import {hasMarketingPermission} from './marketing-permissions.js';
 import type {VerifiedIdentity} from './oidc-identity.js';
+import {assertActorPermissionInTenantTransaction} from './tenant-role-policy.service.js';
 
 type WorkflowResult = { workflowExecutionId: string; status: string; currentStep: string; correlationId: string; output?: unknown };
 
@@ -385,6 +386,7 @@ export class MarketingWorkflowService {
      try{validateNewWorkControl(workControl,plan,new Date());}catch(e){throw new BadRequestException(e instanceof Error?e.message:'Invalid work control');}
      if(workControl?.assignments?.length){
       await this.dagAuthorize(tx,organizationId,identity,'MANAGE_TENANT');
+      await assertActorPermissionInTenantTransaction(tx,identity,'MANAGE_TENANT');
       for(const reviewer of new Set(workControl.assignments.map(a=>a.reviewerUserId)))
        await assertAssignedReviewer(tx,organizationId,identity.userId,reviewer);
      }
@@ -533,7 +535,15 @@ export class MarketingWorkflowService {
            const outputPin=createDagOutputPin({organizationId,workflowExecutionId:id,
             gateStepId:current.id,releaseDigest:release.digest},steps);
            const assigned=assignmentPin({organizationId,workflowExecutionId:id,gateStepId:current.id,stepKey:ready.id,releaseDigest:release.digest,requestedBy:meta.requestedBy??''},control);
-           if(assigned)await assertAssignedReviewer(tx,organizationId,meta.requestedBy??'',assigned.reviewerUserId);
+           if(assigned){
+            try{await assertAssignedReviewer(tx,organizationId,meta.requestedBy??'',assigned.reviewerUserId);}
+            catch(e){
+             if(!(e instanceof ForbiddenException))throw e;
+             await tx.workflowExecution.updateMany({where:{id,organizationId,leaseOwner:lease.owner,leaseGeneration:lease.generation,status:'RUNNING'},data:{status:'BLOCKED',currentStep:'ASSIGNED_REVIEWER_UNAVAILABLE',error:{reason:'Assigned reviewer is no longer eligible',automaticReplayAllowed:false,externalEffectsAuthorized:false},completedAt:new Date(),version:{increment:1}}});
+             await tx.auditEvent.create({data:{organizationId,actorType:'SYSTEM',actorId:'wf54-assignment-fence',action:'DAG_ASSIGNED_REVIEWER_UNAVAILABLE',objectType:'WorkflowExecution',objectId:id,correlationId:wf.correlationId,after:{stepKey:ready.id,assignmentPin:assigned,externalEffectsAuthorized:false}}});
+             return{kind:'BLOCKED' as const};
+            }
+           }
            const approval=await tx.approval.create({data:{
             organizationId,objectType:'BlueprintWorkflowStep',objectId:ready.id,
             requiredAuthority:'HUMAN',riskLevel:'R2',decision:'PENDING',
