@@ -500,7 +500,7 @@ export class MarketingWorkflowService {
       AND COALESCE(w.input #>> '{workControl,startWindow,notBefore}','')<=${now.toISOString()}
       AND (w."currentStep"='QUEUED' OR NOT EXISTS (SELECT 1 FROM "CommandReceipt" r WHERE r."organizationId"=w."organizationId" AND r."commandId"=w."causationId" AND r."commandType"='DAG_RECURRING_SERIES' AND r.status='CANCELLED'))
       AND NOT EXISTS (SELECT 1 FROM "WorkflowStepExecution" s WHERE s."organizationId"=w."organizationId" AND s."workflowExecutionId"=w.id AND s.status='COMPLETED' AND s.input->>'type' IN ('HUMAN_TASK','APPROVAL'))
-     ORDER BY w.input #>> '{workControl,startWindow,notBefore}',w.id LIMIT 1`);
+     ORDER BY w."updatedAt",w.id LIMIT 1`);
     if(!rows[0])return{status:'EMPTY',observed:0};
     const result=await this.dagAdvance(organizationId,rows[0].id,true);
     return{status:result.status,observed:1};
@@ -511,6 +511,7 @@ export class MarketingWorkflowService {
     const lease=await this.leases.claim(organizationId,id,300000);
     try{
       for(let iteration=0;iteration<20;iteration++){
+        if(automatic&&!dagRecurringConfigured())return{workflowExecutionId:id,status:'RUNNING' as const,manualHandoff:true,externalEffectsAuthorized:false};
         await this.leases.assertActive(lease);
         const action=await this.dagTransaction(organizationId,async tx=>{
           const wf=await tx.workflowExecution.findFirst({where:{
@@ -688,8 +689,12 @@ export class MarketingWorkflowService {
            const installed=await tx.agent.findFirst({where:{
             organizationId,id:agentId},select:{version:true,status:true}});
            if(!Number.isSafeInteger(pin)||(installed?.version??1)!==pin||
-              (installed&&installed.status!=='ACTIVE'))
-            throw new ConflictException('Pinned agent manifest version has changed');
+              (installed&&installed.status!=='ACTIVE')){
+            if(!automatic)throw new ConflictException('Pinned agent manifest version has changed');
+            await tx.workflowExecution.updateMany({where:{id,organizationId,leaseOwner:lease.owner,leaseGeneration:lease.generation,status:'RUNNING'},data:{status:'BLOCKED',currentStep:'RECURRING_AGENT_PIN_INVALID',error:{reason:'Pinned agent manifest version changed',externalEffectsAuthorized:false},completedAt:new Date(),version:{increment:1}}});
+            await tx.auditEvent.create({data:{organizationId,actorType:'SYSTEM',actorId:'wf54-recurring-dispatch',action:'DAG_RECURRING_AGENT_PIN_BLOCKED',objectType:'WorkflowExecution',objectId:id,correlationId:wf.correlationId,after:{seriesId,agentId,externalEffectsAuthorized:false}}});
+            return{kind:'BLOCKED' as const};
+           }
            const claimed=await tx.workflowStepExecution.updateMany({where:{
             id:current.id,organizationId,status:'PENDING'},data:{
             status:'RUNNING',startedAt:new Date()}});
