@@ -27,7 +27,7 @@ describe.skipIf(!enabled)('R1B PostgreSQL tenant role authority and scoped RLS',
     expiresAt:new Date(Date.now()+600000)}}));
    const roles=new TenantRolePolicyService(db as any);
    const r=await roles.create(admin,{key:'content_team',name:'Content Team',
-    permissions:['READ_PORTFOLIO','ASSESS']});
+    permissions:['campaign:view']});
    expect(r.restrictiveOnly).toBe(true);
    expect((await roles.list(a,admin)).map(x=>x.key)).toEqual(['content_team']);
    await expect(roles.list(b,admin)).rejects.toThrow('Cross-tenant');
@@ -48,6 +48,7 @@ describe.skipIf(!enabled)('R1B PostgreSQL tenant role authority and scoped RLS',
    expect(await db.auditEvent.count({where:{organizationId:a,
     action:{in:['TENANT_ROLE_CREATED','TENANT_ROLE_ASSIGNED','TENANT_ROLE_DISABLED']}}})).toBe(3);
   }finally{
+   await db.outboxEvent.deleteMany({where:{organizationId:{in:[a,b]}}});
    await db.auditEvent.deleteMany({where:{organizationId:{in:[a,b]}}});
    await withMarketingTenant(db,a,tx=>tx.authSession.deleteMany({
     where:{organizationId:a}}));
