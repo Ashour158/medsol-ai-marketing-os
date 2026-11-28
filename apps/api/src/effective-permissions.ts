@@ -1,4 +1,4 @@
-import {PERMISSION_CATALOG,legacyRoleTemplate,isPermissionId,permissionDefinition,validateRolePermissions,type PermissionId} from '@medsol/contracts';
+import {PERMISSION_CATALOG,ROLE_TEMPLATES,legacyRoleTemplate,isPermissionId,permissionDefinition,validateRolePermissions,type PermissionId} from '@medsol/contracts';
 import {ForbiddenException} from '@nestjs/common';
 import type {Prisma} from '@prisma/client';
 import {hasMarketingPermission,isMarketingPermission} from './marketing-permissions.js';
@@ -16,15 +16,23 @@ export function projectFinePermissions(identity:Pick<VerifiedIdentity,'role'>,as
  }
  return desired.filter(p=>hasMarketingPermission(identity as VerifiedIdentity,permissionDefinition(p).legacy));
 }
+export function assignedRole(user:{role:string;tenantRoleDefinitionId?:string|null;tenantRole?:AssignedRole|null;templateKey?:string|null}):AssignedRole|null{
+ if(user.tenantRoleDefinitionId)return user.tenantRole??{status:'DISABLED',permissions:[]};
+ if(user.templateKey){const t=ROLE_TEMPLATES.find(t=>t.key===user.templateKey);return t?{status:'ACTIVE',permissions:t.permissions,key:t.key}:{status:'DISABLED',permissions:[]};}
+ return null;
+}
+const sessionTimes=new WeakMap<object,Date>();
+export function markVerifiedSession(identity:VerifiedIdentity,createdAt:Date){sessionTimes.set(identity,createdAt);}
+export function verifiedSessionCreatedAt(identity:VerifiedIdentity){return sessionTimes.get(identity)??null;}
 export type EffectivePermissions={userId:string;organizationId:string;role:string;roleKey:string|null;permissions:PermissionId[];brandScope:'ALL'|string[]};
 // Object identity is request-local, never a cross-request or tenant cache.
 const resolved=new WeakMap<object,EffectivePermissions>();
 export async function resolveEffectivePermissions(tx:Prisma.TransactionClient,identity:VerifiedIdentity):Promise<EffectivePermissions>{
  const user=await tx.user.findFirst({where:{id:identity.userId,organizationId:identity.organizationId,disabledAt:null,oidcSubject:identity.subject},include:{tenantRole:true}});
  if(!user||user.role.toUpperCase()!==identity.role.toUpperCase())throw new ForbiddenException('OIDC user permissions changed or disabled');
- const assigned=user.tenantRoleDefinitionId?(user.tenantRole??{status:'DISABLED',permissions:[]}):null;
+ const assigned=assignedRole(user);
  const permissions=projectFinePermissions(identity,assigned);
- const result:EffectivePermissions={userId:user.id,organizationId:user.organizationId,role:user.role,roleKey:user.tenantRole?.key??null,permissions,brandScope:'ALL'};
+ const result:EffectivePermissions={userId:user.id,organizationId:user.organizationId,role:user.role,roleKey:user.tenantRole?.key??user.templateKey??null,permissions,brandScope:Array.isArray(user.brandIds)?user.brandIds.filter((x):x is string=>typeof x==='string'):'ALL'};
  resolved.set(identity,result);
  return result;
 }
@@ -34,8 +42,8 @@ export async function resolveEffectivePermissions(tx:Prisma.TransactionClient,id
 export function fallbackFinePermissions(identity:Pick<VerifiedIdentity,'role'>):PermissionId[]{
  const current=resolved.get(identity);if(current)return [...current.permissions];
  if('tenantRole' in identity){
-  const row=identity as {role:string;tenantRole:AssignedRole|null;tenantRoleDefinitionId?:string|null};
-  return projectFinePermissions(row,row.tenantRole??(row.tenantRoleDefinitionId?{status:'DISABLED',permissions:[]}:null));
+  const row=identity as {role:string;tenantRole:AssignedRole|null;tenantRoleDefinitionId?:string|null;templateKey?:string|null};
+  return projectFinePermissions(row,assignedRole(row));
  }
  if('userId' in identity||'id' in identity)return [];
  return projectFinePermissions(identity,null);
