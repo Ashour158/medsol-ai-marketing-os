@@ -53,13 +53,14 @@ import {allocationInput,rankSpecialists,allocationRequestInput,allocationPreview
  async specialistDisclosure(identity:VerifiedIdentity,raw:unknown){
   const cmd=disclosureInput(raw),org=identity.organizationId;
   if(process.env.MARKETING_AI_REASONING_ENABLED==='true')throw new ForbiddenException('Offline disclosure rehearsal requires disabled live inference');
-  if('outputReviewId' in cmd){
+  if(cmd.action==='PREVIEW'||cmd.action==='REQUEST'){
+   const {outputReviewId,providerKey,scenario}=cmd;
    return withMarketingTenant(this.db,org,async tx=>{
     await assertActorPermissionInTenantTransaction(tx,identity,'MANAGE_TENANT');
     await lockSpecialist(tx,org);
-    const id=disclosureApprovalId(org,cmd.outputReviewId,cmd.providerKey,cmd.scenario);
-    const source=await currentDisclosureSource(tx,org,cmd.outputReviewId,new Date(),this.learning);
-    const scope=disclosureScope(org,identity.userId,cmd.providerKey,cmd.scenario,source),digest=specialistPlanDigest(scope);
+    const id=disclosureApprovalId(org,outputReviewId,providerKey,scenario);
+    const source=await currentDisclosureSource(tx,org,outputReviewId,new Date(),this.learning);
+    const scope=disclosureScope(org,identity.userId,providerKey,scenario,source),digest=specialistPlanDigest(scope);
     if(cmd.action==='PREVIEW')return{approvalId:id,scopeDigest:digest,scope,fixtureOnly:true,externalDisclosureAuthorized:false};
     if(cmd.expectedDigest!==digest)throw new ConflictException('Reviewed disclosure preview changed');
     const prior=await tx.approval.findFirst({where:{organizationId:org,id,objectType:SPECIALIST_DISCLOSURE}});
