@@ -86,7 +86,7 @@ export function assertWorkLedger(plan:readonly PlannedDagStep[],steps:readonly S
  * trigger completion, and late completion is retained in the view.
  */
 export function projectWorkControl(control:WorkControl|null,plan:readonly PlannedDagStep[],
- steps:readonly Step[],now:Date){
+ steps:readonly Step[],now:Date,workflowStatus='RUNNING'){
  const ledger=assertWorkLedger(plan,steps);
  const trigger=plan.find(p=>p.type==='TRIGGER');
  if(!trigger)throw Error('Signed trigger missing');
@@ -100,10 +100,10 @@ export function projectWorkControl(control:WorkControl|null,plan:readonly Planne
   const observedAt=row.status==='COMPLETED'?row.completedAt:now;
   const timing=dueAt&&observedAt?(observedAt>dueAt?'LATE':'WITHIN_TARGET'):'NOT_MEASURED';
   return{stepKey:p.id,kind:p.type,agentId:p.agentId,status:row.status,
-   dependencies:p.predecessors,ready:row.status==='PENDING'&&state==='RELEASED'&&
+   dependencies:p.predecessors,ready:workflowStatus==='RUNNING'&&row.status==='PENDING'&&state==='RELEASED'&&
     p.predecessors.every(id=>ledger.get(id)?.status==='COMPLETED'),
    dueAt:dueAt?.toISOString()??null,timing};
  });
- return{scheduleState:state,startWindow:control?.startWindow??null,triggeredAt:startAt?.toISOString()??null,
+ return{scheduleState:state,workflowStatus,startWindow:control?.startWindow??null,triggeredAt:startAt?.toISOString()??null,
   tasks,readOnly:true as const,recurrenceAuthorized:false as const,externalEffectsAuthorized:false as const};
 }
