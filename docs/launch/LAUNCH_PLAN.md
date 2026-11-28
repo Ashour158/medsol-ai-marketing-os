@@ -3,7 +3,7 @@
 **Start:** 28 Nov 2026 · **Launch target:** Day 5 (go/no-go), with Day 4 as the earliest possible launch.
 **Engines approved:** E37 Marketing Work Management, E38 Marketing Planning & Budget, E39 Events & Field Marketing, WF42 Daily/weekly operating cadence, WF43 Creator partnerships (initial v2.2 scope: 39 engines / 43 workflows; later amendments expand post-pilot targets only).
 
-The v2.4 department-operations amendment is post-pilot planning only; it adds no Day 1–5 implementation or launch gate and grants no external-effect authority.
+The v2.4 department-operations and v2.5 application-management/AI-workforce amendments are post-pilot planning only; they add no Day 1–5 implementation or launch gate and grant no external-effect authority.
 
 ## What "launch" means in 5 days
 **v1.0-pilot:** real users from Medsol plus up to 2 design-partner tenants sign in with SSO on a persistent hosted environment and run marketing day to day. That covers:
