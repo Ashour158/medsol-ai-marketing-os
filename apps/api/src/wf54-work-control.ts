@@ -15,11 +15,12 @@ const iso=(raw:unknown):string=>{
 };
 export type StartWindow={notBefore:string;expiresAt:string};
 export type TaskDeadline={stepKey:string;dueMinutes:number};
-export type WorkControl={schema:'medsol.wf54-work-control.v1';startWindow:StartWindow|null;deadlines:TaskDeadline[]};
+export type HumanAssignment={stepKey:string;reviewerUserId:string};
+export type WorkControl={schema:'medsol.wf54-work-control.v1';startWindow:StartWindow|null;deadlines:TaskDeadline[];assignments?:HumanAssignment[]};
 export function parseWorkControl(raw:unknown):WorkControl|null{
  if(raw===undefined)return null;
  const v=record(raw);
- if(Object.keys(v).some(k=>!['schema','startWindow','deadlines'].includes(k))||v.schema!=='medsol.wf54-work-control.v1'||
+ if(Object.keys(v).some(k=>!['schema','startWindow','deadlines','assignments'].includes(k))||v.schema!=='medsol.wf54-work-control.v1'||
     !Array.isArray(v.deadlines)||v.deadlines.length>16)throw Error('Invalid work control schema');
  let startWindow:StartWindow|null=null;
  if(v.startWindow!==null){
@@ -38,7 +39,17 @@ export function parseWorkControl(raw:unknown):WorkControl|null{
   return{stepKey:d.stepKey,dueMinutes:d.dueMinutes};
  }).sort((a,b)=>a.stepKey<b.stepKey?-1:a.stepKey>b.stepKey?1:0);
  if(new Set(deadlines.map(d=>d.stepKey)).size!==deadlines.length)throw Error('Duplicate task deadline');
- return{schema:'medsol.wf54-work-control.v1',startWindow,deadlines};
+ const assignmentsRaw=v.assignments??[];
+ if(!Array.isArray(assignmentsRaw)||assignmentsRaw.length>8)throw Error('Invalid human assignment inventory');
+ const assignments=assignmentsRaw.map(raw=>{
+  const a=record(raw);
+  if(Object.keys(a).length!==2||typeof a.stepKey!=='string'||!/^[a-zA-Z0-9_-]{1,80}$/.test(a.stepKey)||
+     typeof a.reviewerUserId!=='string'||!/^[a-zA-Z0-9_-]{1,160}$/.test(a.reviewerUserId))
+   throw Error('Invalid human task assignment');
+  return{stepKey:a.stepKey,reviewerUserId:a.reviewerUserId};
+ }).sort((a,b)=>a.stepKey<b.stepKey?-1:a.stepKey>b.stepKey?1:0);
+ if(new Set(assignments.map(a=>a.stepKey)).size!==assignments.length)throw Error('Duplicate human task assignment');
+ return{schema:'medsol.wf54-work-control.v1',startWindow,deadlines,...(assignments.length?{assignments}:{})};
 }
 export function validateNewWorkControl(control:WorkControl|null,plan:readonly PlannedDagStep[],now:Date){
  if(!control)return;
@@ -49,6 +60,10 @@ export function validateNewWorkControl(control:WorkControl|null,plan:readonly Pl
   const step=plan.find(s=>s.id===d.stepKey);
   if(!step||!['AGENT_TASK','HUMAN_TASK','APPROVAL'].includes(step.type))
    throw Error('Deadline must reference a task in the exact signed graph');
+ }
+ for(const a of control.assignments??[]){
+  const step=plan.find(s=>s.id===a.stepKey);
+  if(!step||!['HUMAN_TASK','APPROVAL'].includes(step.type))throw Error('Assignment must reference a human task in the exact signed graph');
  }
 }
 export function startWindowState(control:WorkControl|null,triggerCompleted:boolean,now:Date){
@@ -100,6 +115,7 @@ export function projectWorkControl(control:WorkControl|null,plan:readonly Planne
   const observedAt=row.status==='COMPLETED'?row.completedAt:now;
   const timing=dueAt&&observedAt?(observedAt>dueAt?'LATE':'WITHIN_TARGET'):'NOT_MEASURED';
   return{stepKey:p.id,kind:p.type,agentId:p.agentId,status:row.status,
+   assignedReviewerUserId:control?.assignments?.find(a=>a.stepKey===p.id)?.reviewerUserId??null,
    dependencies:p.predecessors,ready:workflowStatus==='RUNNING'&&row.status==='PENDING'&&state==='RELEASED'&&
     p.predecessors.every(id=>ledger.get(id)?.status==='COMPLETED'),
    dueAt:dueAt?.toISOString()??null,timing};
