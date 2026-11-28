@@ -12,3 +12,14 @@
 @media(max-width:900px){.ws-menu-button{display:inline-block}.ws-nav{display:none}.ws-nav.ws-nav-open{display:block;max-height:none}}
 @media print{.ws-no-print{display:none!important}.alpha-shell{display:block;padding:0}.alpha-card{box-shadow:none;border:0}.ws-print-area table{font-size:10pt}}
 @media(max-width:720px){.ws-content-grid{grid-template-columns:minmax(0,1fr)!important}}
+/* Admin forms (C1 screens): consistent labelled fields, spacing and permission grid. */
+.ws-form>section,.ws-form>div>section{background:var(--surface,#fff);border:1px solid var(--line);border-radius:var(--radius,14px);padding:18px;box-shadow:var(--shadow)}
+.ws-form label{display:inline-flex;flex-direction:column;gap:4px;font-size:.82rem;font-weight:600;margin:6px 12px 6px 0;vertical-align:top;min-width:180px}
+.ws-form input:not([type=checkbox]),.ws-form select,.ws-form textarea{padding:8px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;font-weight:400;background:#fff}
+.ws-form label:has(>input[type=checkbox]){display:flex;flex-direction:row;align-items:center;gap:8px;font-weight:400;min-width:0;margin:3px 0}
+.ws-form fieldset{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:8px 0;display:inline-block;vertical-align:top;width:calc(50% - 12px);min-width:260px;box-sizing:border-box}
+.ws-form fieldset legend{font-weight:700;text-transform:capitalize;font-size:.82rem;padding:0 4px}
+.ws-form table{width:100%;border-collapse:collapse;font-size:.85rem}.ws-form th,.ws-form td{text-align:left;padding:8px;border-bottom:1px solid var(--line)}
+.ws-form button{padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:#fff;cursor:pointer;margin:4px 6px 4px 0}
+.ws-form button[type=submit],.ws-form button:first-of-type:not(td button){background:#124d83;color:#fff;border-color:#124d83}
+@media(max-width:720px){.ws-form fieldset{width:100%}.ws-form label{min-width:0;width:100%}}
