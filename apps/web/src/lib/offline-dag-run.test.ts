@@ -1,5 +1,5 @@
 import {describe,it,expect} from "vitest";
-import {readOfflineDagRun} from "./offline-dag-run";
+import {readOfflineDagRun,readOutputPin,sameOutputPin} from "./offline-dag-run";
 const tenant="tenant-a",workId="workflow-a";
 const fixture=()=>({id:workId,organizationId:tenant,workflowType:"BLUEPRINT_OFFLINE_DAG",
  status:"WAITING_APPROVAL",currentStep:"review",
@@ -22,6 +22,20 @@ describe("T3C canonical offline workflow inspector, fail closed",()=>{
   expect(s.awaitingApprovalId).toBe("approval-a");
   expect(s.completed).toBe(1);expect(s.total).toBe(3);
   expect(s.externalEffectsAuthorized).toBe(false);
+ });
+ it("projects pinned review evidence and distinguishes legacy from inconsistent inbox evidence",()=>{
+  const x=fixture(),pin={schema:'medsol.wf80-dag-output-pin.v1',digest:'sha256:'+'b'.repeat(64),completedCount:1};
+  const waiting=x.steps[1]!;
+  Object.assign(waiting.output!,{outputPin:pin});
+  const view=readOfflineDagRun(x,workId,tenant);
+  expect(view.outputPin).toEqual(pin);
+  expect(sameOutputPin(view.outputPin,readOutputPin(pin))).toBe(true);
+  expect(sameOutputPin(view.outputPin,null)).toBe(false);
+  expect(sameOutputPin(view.outputPin,readOutputPin({...pin,digest:'sha256:'+'c'.repeat(64)}))).toBe(false);
+  Object.assign(waiting.output!,{outputPin:{...pin,completedCount:2}});
+  expect(()=>readOfflineDagRun(x,workId,tenant)).toThrow('completed step count');
+  Object.assign(waiting.output!,{outputPin:{...pin,digest:'forged'}});
+  expect(()=>readOfflineDagRun(x,workId,tenant)).toThrow('Invalid exact output');
  });
  it("projects approved run only after real ledger reconciles",()=>{
   const x=fixture();x.status="COMPLETED";x.currentStep="END";
