@@ -1,5 +1,8 @@
 import {BadRequestException,ConflictException,ForbiddenException,Injectable,NotFoundException} from '@nestjs/common';
 import {Prisma} from '@prisma/client';
+import {ROLE_TEMPLATES,validateRolePermissions,permissionDefinition,isPermissionId,LOCKOUT_GUARD_PERMISSIONS} from '@medsol/contracts';
+import {resolveEffectivePermissions,projectFinePermissions,assignedRole,verifiedSessionCreatedAt} from './effective-permissions.js';
+import {validateApprovalRuleInput} from './c1-rule-validation.js';
 import {randomUUID} from 'node:crypto';
 import {PrismaService} from './prisma.service.js';
 import {hasMarketingPermission,isMarketingPermission,type MarketingPermission} from './marketing-permissions.js';
@@ -26,18 +29,19 @@ export async function assertActorPermissionInTenantTransaction(tx:Prisma.Transac
  // trusting a stale role in an otherwise valid JWT/session.
  const user=await tx.user.findFirst({where:{id:actor.userId,organizationId:actor.organizationId,
   disabledAt:null,oidcSubject:actor.subject},select:{
-   role:true,tenantRoleDefinitionId:true}});
+   role:true,tenantRoleDefinitionId:true,templateKey:true}});
  if(!user||user.role.toUpperCase()!==actor.role.toUpperCase())
   throw new ForbiddenException('OIDC user permissions changed or disabled');
  if(!user.tenantRoleDefinitionId){
   if(process.env.MARKETING_REQUIRE_TENANT_ROLE==='true'&&
      !['ADMIN','SUPER_ADMIN'].includes(user.role.toUpperCase()))
    throw new ForbiddenException('Explicit tenant role assignment required');
+  if(user.templateKey&&!projectFinePermissions(actor,assignedRole(user)).some(p=>permissionDefinition(p).legacy===permission))throw new ForbiddenException('Tenant role policy denies: '+permission);
   return;
  }
  const role=await tx.tenantRoleDefinition.findFirst({where:{id:user.tenantRoleDefinitionId,
   organizationId:actor.organizationId,status:'ACTIVE'},select:{permissions:true}});
- if(!role||!Array.isArray(role.permissions)||!role.permissions.includes(permission))
+ if(!role||!Array.isArray(role.permissions)||!(role.permissions.includes(permission)||role.permissions.some(p=>isPermissionId(p)&&permissionDefinition(p).legacy===permission)))
   throw new ForbiddenException('Tenant role policy denies: '+permission);
 }
 
@@ -56,6 +60,7 @@ export class TenantRolePolicyService{
   },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable});
  }
  private async assertAdmin(tx:Prisma.TransactionClient,actor:VerifiedIdentity){
+  await this.assertFine(tx,actor,'roles:manage');
   const actual=await tx.user.findFirst({where:{id:actor.userId,organizationId:actor.organizationId,
    disabledAt:null},select:{role:true,oidcSubject:true}});
   if(!actual||!['ADMIN','SUPER_ADMIN'].includes(actual.role.toUpperCase())||
@@ -108,20 +113,22 @@ export class TenantRolePolicyService{
    if(!user.oidcSubject)throw new ForbiddenException('User must have a provisioned OIDC binding');
    if(['ADMIN','SUPER_ADMIN'].includes(user.role.toUpperCase()))
     throw new ForbiddenException('Tenant administrators require separate privileged role governance');
-   const desired=rolePermissions(role.permissions);
+   const desired=Array.isArray(role.permissions)&&role.permissions.every(isPermissionId)?role.permissions:rolePermissions(role.permissions);
    const ceiling={userId,organizationId,role:user.role,email:'',subject:user.oidcSubject};
-   if(desired.some(p=>!hasMarketingPermission(ceiling,p)))
+   if(desired.some(p=>!hasMarketingPermission(ceiling,isPermissionId(p)?permissionDefinition(p).legacy:p as MarketingPermission)))
     throw new ForbiddenException('Custom role exceeds provisioned built-in user authority');
    if(user.tenantRoleDefinitionId===roleId)return{userId,roleId,replay:true,sessionsRevoked:0};
    const changed=await tx.user.updateMany({where:{id:userId,organizationId,
     tenantRoleDefinitionId:user.tenantRoleDefinitionId},data:{tenantRoleDefinitionId:roleId}});
    if(changed.count!==1)throw new ConflictException('Concurrent user role reassignment');
+   await this.guardLockout(tx,actor);
    const sessions=await tx.authSession.updateMany({where:{organizationId,userId,revokedAt:null},
     data:{revokedAt:new Date()}});
    await tx.auditEvent.create({data:{organizationId,actorType:'HUMAN',actorId:actor.userId,
     action:'TENANT_ROLE_ASSIGNED',objectType:'User',objectId:userId,correlationId:randomUUID(),
     before:{roleDefinitionId:user.tenantRoleDefinitionId},
     after:{roleDefinitionId:roleId,permissions:desired,sessionsRevoked:sessions.count}}});
+   await this.roleChanged(tx,actor,userId,'ROLE_ASSIGNED');
    return{userId,roleId,replay:false,sessionsRevoked:sessions.count};
   });
  }
@@ -138,9 +145,11 @@ export class TenantRolePolicyService{
    const changed=await tx.tenantRoleDefinition.updateMany({where:{id:roleId,organizationId,
     status:'ACTIVE',version:role.version},data:{status:'DISABLED',version:{increment:1}}});
    if(changed.count!==1)throw new ConflictException('Role changed concurrently');
+   await this.guardLockout(tx,actor);
    const assigned=await tx.user.findMany({where:{organizationId,tenantRoleDefinitionId:roleId},
     select:{id:true}});
    const userIds=assigned.map(x=>x.id);
+   for(const userId of userIds)await this.roleChanged(tx,actor,userId,'ROLE_DISABLED');
    if(userIds.length)await tx.authSession.updateMany({where:{organizationId,userId:{in:userIds},
     revokedAt:null},data:{revokedAt:new Date()}});
    await tx.auditEvent.create({data:{organizationId,actorType:'HUMAN',actorId:actor.userId,
@@ -148,6 +157,136 @@ export class TenantRolePolicyService{
     correlationId:randomUUID(),before:{status:'ACTIVE',version:role.version},
     after:{status:'DISABLED',version:role.version+1,reason,affectedUsers:userIds.length}}});
    return{roleId,disabled:true,replay:false,affectedUsers:userIds.length};
+  });
+ }
+ async effective(actor:VerifiedIdentity){return this.transaction(actor.organizationId,tx=>resolveEffectivePermissions(tx,actor));}
+ private async assertFine(tx:Prisma.TransactionClient,actor:VerifiedIdentity,permission:string){
+  const effective=await resolveEffectivePermissions(tx,actor);
+  if(effective.brandScope!=='ALL'||!effective.permissions.includes(permission))throw new ForbiddenException('Marketing permission denied: '+permission);
+  return effective;
+ }
+ private fresh(actor:VerifiedIdentity,permissions:readonly unknown[]){
+  const validation=validateRolePermissions(permissions);
+  if(!validation.ok)throw new BadRequestException(validation.errors.join('; '));
+  const at=verifiedSessionCreatedAt(actor);
+  if(validation.requiresReauth&&(!at||at.getTime()>Date.now()||Date.now()-at.getTime()>=900000))throw new ForbiddenException('Re-authentication required');
+ }
+ private async guardLockout(tx:Prisma.TransactionClient,actor:VerifiedIdentity){
+  const users=await tx.user.findMany({where:{organizationId:actor.organizationId,disabledAt:null,oidcSubject:{not:null}},include:{tenantRole:true}});
+  const candidates=users.map(u=>({id:u.id,permissions:u.brandIds===null?projectFinePermissions(u,assignedRole(u)):[]}));
+  if(!candidates.some(u=>LOCKOUT_GUARD_PERMISSIONS.every(p=>u.permissions.includes(p))))throw new ForbiddenException('At least one active administrator must retain all lockout guard permissions');
+  if(!candidates.some(u=>u.id===actor.userId&&u.permissions.includes('users:manage')))throw new ForbiddenException('Cannot disable yourself or remove your own users:manage permission');
+ }
+ private async roleChanged(tx:Prisma.TransactionClient,actor:VerifiedIdentity,userId:string,action:string){
+  const organizationId=actor.organizationId,correlationId=randomUUID();
+  await tx.auditEvent.create({data:{organizationId,actorType:'HUMAN',actorId:actor.userId,action:'SECURITY_ROLE_CHANGED',objectType:'User',objectId:userId,correlationId,after:{action}}});
+  await tx.outboxEvent.create({data:{organizationId,eventId:randomUUID(),eventType:'security.role_changed',aggregateType:'User',aggregateId:userId,correlationId,payload:{userId,action}}});
+ }
+ private async revokeUsers(tx:Prisma.TransactionClient,organizationId:string,ids:string[]){
+  if(ids.length)await tx.authSession.updateMany({where:{organizationId,userId:{in:ids},revokedAt:null},data:{revokedAt:new Date()}});
+ }
+ private async roleChoice(tx:Prisma.TransactionClient,actor:VerifiedIdentity,raw:unknown,existingRole?:string){
+  const key=identifier(raw,'role key',72),template=ROLE_TEMPLATES.find(t=>t.key===key);
+  if(template){this.fresh(actor,template.permissions);return{role:template.baseRole,templateKey:key,tenantRoleDefinitionId:null as string|null};}
+  const custom=await tx.tenantRoleDefinition.findFirst({where:{organizationId:actor.organizationId,key,status:'ACTIVE'}});
+  if(!custom||!Array.isArray(custom.permissions))throw new NotFoundException('Active role not found');
+  if(custom.permissions.every(isPermissionId))this.fresh(actor,custom.permissions);
+  else throw new BadRequestException('Legacy role requires conversion before new assignment');
+  const permissions=custom.permissions as string[];
+  const roles=existingRole?[existingRole]:['VIEWER','ANALYST','MARKETING_SPECIALIST','MARKETING_MANAGER','MARKETING_DIRECTOR','ADMIN'];
+  const role=roles.find(role=>permissions.every(p=>hasMarketingPermission({...actor,role},permissionDefinition(p).legacy)));
+  if(!role)throw new ForbiddenException('Custom role exceeds provisioned built-in user authority');
+  return{role,templateKey:null,tenantRoleDefinitionId:custom.id};
+ }
+ async adminUsers(actor:VerifiedIdentity){return this.transaction(actor.organizationId,async tx=>{
+  await this.assertFine(tx,actor,'users:view');
+  const users=await tx.user.findMany({where:{organizationId:actor.organizationId},include:{tenantRole:true,authSessions:{orderBy:{createdAt:'desc'},take:1}},orderBy:{email:'asc'}});
+  return users.map(u=>({id:u.id,email:u.email,role:u.role,roleKey:u.tenantRole?.key??u.templateKey??null,disabled:!!u.disabledAt,pending:!u.oidcSubject,lastSeen:u.authSessions[0]?.createdAt??null,brandScope:u.brandIds??'ALL'}));
+ });}
+ async inviteUser(actor:VerifiedIdentity,input:{email?:unknown;roleKey?:unknown;brandIds?:unknown}){
+  const email=typeof input?.email==='string'?input.email.trim().toLowerCase():'';
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>254)throw new BadRequestException('Valid email required');
+  return this.transaction(actor.organizationId,async tx=>{
+   await this.assertFine(tx,actor,'users:manage');
+   const role=await this.roleChoice(tx,actor,input.roleKey);
+   const brands=input.brandIds;
+   if(brands!==undefined&&(!Array.isArray(brands)||!brands.length||brands.length>100||brands.some(x=>typeof x!=='string')||new Set(brands).size!==brands.length))throw new BadRequestException('Valid distinct brand IDs required');
+   if(Array.isArray(brands)&&await tx.brand.count({where:{organizationId:actor.organizationId,id:{in:brands},status:'ACTIVE'}})!==brands.length)throw new BadRequestException('Unknown tenant brand');
+   if(await tx.user.findFirst({where:{organizationId:actor.organizationId,email:{equals:email,mode:'insensitive'}}}))throw new ConflictException('User already exists');
+   const user=await tx.user.create({data:{organizationId:actor.organizationId,email,name:email,...role,invitedAt:new Date(),...(Array.isArray(brands)?{brandIds:brands}:{})}});
+   await this.roleChanged(tx,actor,user.id,'INVITED');
+   return{id:user.id,email:user.email,pending:true};
+  });
+ }
+ async adminAssign(actor:VerifiedIdentity,id:string,input:{roleKey?:unknown}){
+  return this.transaction(actor.organizationId,async tx=>{
+   await this.assertFine(tx,actor,'users:manage');
+   const user=await tx.user.findFirst({where:{organizationId:actor.organizationId,id}});
+   if(!user)throw new NotFoundException('User not found in tenant');
+   const role=await this.roleChoice(tx,actor,input.roleKey,user.role);
+   await tx.user.update({where:{organizationId_id:{organizationId:actor.organizationId,id}},data:role});
+   await this.guardLockout(tx,actor);await this.revokeUsers(tx,actor.organizationId,[id]);await this.roleChanged(tx,actor,id,'ROLE_ASSIGNED');
+   return{id,roleKey:input.roleKey};
+  });
+ }
+ async adminUserStatus(actor:VerifiedIdentity,id:string,disabled:boolean){
+  if(disabled&&actor.userId===id)throw new ForbiddenException('Cannot disable yourself');
+  return this.transaction(actor.organizationId,async tx=>{
+   await this.assertFine(tx,actor,'users:manage');
+   const u=await tx.user.findFirst({where:{organizationId:actor.organizationId,id}});if(!u)throw new NotFoundException('User not found in tenant');
+   await tx.user.update({where:{organizationId_id:{organizationId:actor.organizationId,id}},data:{disabledAt:disabled?new Date():null}});
+   await this.guardLockout(tx,actor);await this.revokeUsers(tx,actor.organizationId,[id]);await this.roleChanged(tx,actor,id,disabled?'DISABLED':'ENABLED');
+   return{id,disabled};
+  });
+ }
+ async adminRoles(actor:VerifiedIdentity){return this.transaction(actor.organizationId,async tx=>{
+  await this.assertFine(tx,actor,'users:view');
+  return{templates:ROLE_TEMPLATES,customRoles:await tx.tenantRoleDefinition.findMany({where:{organizationId:actor.organizationId},orderBy:{key:'asc'}})};
+ });}
+ async adminCreateRole(actor:VerifiedIdentity,input:RoleInput){
+  const key=identifier(input?.key,'role key',72).toLowerCase(),name=typeof input?.name==='string'?input.name.trim():'';
+  if(!/^[a-z][a-z0-9_-]{2,71}$/.test(key)||ROLE_TEMPLATES.some(t=>t.key===key)||name.length<3||name.length>120||!Array.isArray(input.permissions))throw new BadRequestException('Valid custom role required');
+  const permissions=input.permissions;this.fresh(actor,permissions);
+  return this.transaction(actor.organizationId,async tx=>{
+   await this.assertFine(tx,actor,'roles:manage');
+   if(await tx.tenantRoleDefinition.findFirst({where:{organizationId:actor.organizationId,key}}))throw new ConflictException('Role key already exists');
+   const role=await tx.tenantRoleDefinition.create({data:{organizationId:actor.organizationId,key,name,permissions,createdBy:actor.userId}});
+   await tx.auditEvent.create({data:{organizationId:actor.organizationId,actorType:'HUMAN',actorId:actor.userId,action:'TENANT_ROLE_CREATED',objectType:'TenantRoleDefinition',objectId:role.id,correlationId:role.id,after:{key,permissions}}});
+   return role;
+  });
+ }
+ async adminUpdateRole(actor:VerifiedIdentity,id:string,input:{name?:unknown;permissions?:unknown;expectedVersion?:unknown}){
+  const name=typeof input?.name==='string'?input.name.trim():'';
+  if(name.length<3||name.length>120||!Array.isArray(input.permissions)||typeof input.expectedVersion!=='number'||!Number.isInteger(input.expectedVersion))throw new BadRequestException('Name, permissions and expectedVersion required');
+  const permissions=input.permissions,expectedVersion=input.expectedVersion;this.fresh(actor,permissions);
+  return this.transaction(actor.organizationId,async tx=>{
+   await this.assertFine(tx,actor,'roles:manage');
+   const changed=await tx.tenantRoleDefinition.updateMany({where:{organizationId:actor.organizationId,id,status:'ACTIVE',version:expectedVersion},data:{name,permissions,version:{increment:1}}});
+   if(changed.count!==1)throw new ConflictException('Role not found or version changed');
+   await this.guardLockout(tx,actor);
+   const users=await tx.user.findMany({where:{organizationId:actor.organizationId,tenantRoleDefinitionId:id},select:{id:true}});
+   await this.revokeUsers(tx,actor.organizationId,users.map(u=>u.id));for(const u of users)await this.roleChanged(tx,actor,u.id,'ROLE_UPDATED');
+   await tx.auditEvent.create({data:{organizationId:actor.organizationId,actorType:'HUMAN',actorId:actor.userId,action:'TENANT_ROLE_UPDATED',objectType:'TenantRoleDefinition',objectId:id,correlationId:randomUUID(),after:{name,permissions,version:expectedVersion+1}}});
+   return{id,version:expectedVersion+1};
+  });
+ }
+ async adminRules(actor:VerifiedIdentity){return this.transaction(actor.organizationId,async tx=>{
+  const e=await resolveEffectivePermissions(tx,actor);if(e.brandScope!=='ALL'||!e.permissions.some(p=>p==='rules:manage'||p==='approvals:view'))throw new ForbiddenException('Approval rules permission required');
+  return tx.approvalRuleDefinition.findMany({where:{organizationId:actor.organizationId},orderBy:{createdAt:'asc'}});
+ });}
+ async saveRule(actor:VerifiedIdentity,raw:unknown,id?:string){
+  return this.transaction(actor.organizationId,async tx=>{
+   await this.assertFine(tx,actor,'rules:manage');
+   const current=id?await tx.approvalRuleDefinition.findFirst({where:{organizationId:actor.organizationId,id}}):null;
+   if(id&&!current)throw new NotFoundException('Rule not found');
+   if(!raw||typeof raw!=='object'||Array.isArray(raw))throw new BadRequestException('Rule required');
+   const {expectedVersion,...body}=raw as Record<string,unknown>,rule=validateApprovalRuleInput(current?.ruleId??randomUUID(),body);
+   const data={name:rule.name,objectType:rule.objectType,enabled:rule.enabled,when:rule.when as Prisma.InputJsonValue,require:rule.require as Prisma.InputJsonValue};
+   const result=current?await tx.approvalRuleDefinition.updateMany({where:{id:current.id,organizationId:actor.organizationId,version:typeof expectedVersion==='number'?expectedVersion:-1},data:{...data,version:{increment:1}}}):null;
+   if(current&&result?.count!==1)throw new ConflictException('Rule version changed');
+   const saved=current?await tx.approvalRuleDefinition.findUniqueOrThrow({where:{id:current.id}}):await tx.approvalRuleDefinition.create({data:{...data,organizationId:actor.organizationId,ruleId:rule.id,createdBy:actor.userId}});
+   await tx.auditEvent.create({data:{organizationId:actor.organizationId,actorType:'HUMAN',actorId:actor.userId,action:current?'APPROVAL_RULE_UPDATED':'APPROVAL_RULE_CREATED',objectType:'ApprovalRuleDefinition',objectId:saved.id,correlationId:randomUUID(),after:{ruleId:saved.ruleId,version:saved.version}}});
+   return saved;
   });
  }
  async assertActorPermission(actor:VerifiedIdentity,permission:MarketingPermission):Promise<void>{
