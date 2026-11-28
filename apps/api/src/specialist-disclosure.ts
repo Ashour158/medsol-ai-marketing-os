@@ -18,7 +18,11 @@ const sha=(v:unknown):v is string=>typeof v==='string'&&/^sha256:[a-f0-9]{64}$/.
 const provider=(raw:unknown)=>{try{return assertModelProviderKey(raw);}catch{throw new BadRequestException('Known offline provider fixture required');}};
 const outputId=(v:unknown):v is string=>typeof v==='string'&&/^specialist-output-[a-f0-9]{64}$/.test(v);
 const disclosureId=(v:unknown):v is string=>typeof v==='string'&&/^specialist-disclosure-[a-f0-9]{64}$/.test(v);
-export function disclosureInput(raw:unknown){
+export type DisclosureCommand=
+ |{action:'PREVIEW';outputReviewId:string;providerKey:ModelProviderKey;scenario:DisclosureScenario}
+ |{action:'REQUEST';outputReviewId:string;providerKey:ModelProviderKey;scenario:DisclosureScenario;expectedDigest:string}
+ |{action:'EXECUTE'|'INSPECT'|'RECOVER';approvalId:string};
+export function disclosureInput(raw:unknown):DisclosureCommand{
  if(!raw||typeof raw!=='object'||Array.isArray(raw))throw new BadRequestException('Exact offline disclosure command required');
  const v=raw as Record<string,unknown>,keys=Object.keys(v).sort().join(',');
  if(v.fixtureOnly!==true)throw new BadRequestException('Offline fixture only');
