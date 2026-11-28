@@ -419,6 +419,8 @@ export class MarketingWorkflowService {
       return[id,row?.version??1];
      }));
      if(recurrence){
+      // Serializable transactions plus tenant lock protect the finite admission budget.
+      await tx.$queryRaw`SELECT id FROM "Organization" WHERE id=${organizationId} FOR UPDATE`;
       const pending=await tx.workflowExecution.count({where:{organizationId,workflowType:'BLUEPRINT_OFFLINE_DAG',causationId:{startsWith:'dag-series-'},status:{in:['RUNNING','WAITING_APPROVAL']}}});
       if(pending+recurrence.count>28)throw new ConflictException('Recurring workflow tenant capacity limit reached');
       const g=sealSeries(organizationId,{schema:'medsol.wf54-recurring.v1',seriesId,ownerId:identity.userId,blueprintId,deploymentId:release.id,releaseDigest:release.digest,revision:release.revision,objective,market,agentPins,knowledgeMode:process.env.MARKETING_DAG_KNOWLEDGE_ENABLED==='true'?'CITATIONS_REQUIRED':'DISABLED',recurrence,workControl});
@@ -469,7 +471,8 @@ export class MarketingWorkflowService {
      if(!receipt||receipt.commandType!==DAG_SERIES)throw new NotFoundException('Recurring series not found in tenant');
      const g=readSeries(organizationId,receipt.response,id);
      if(cancel&&receipt.status==='ACTIVE'){
-      await tx.commandReceipt.updateMany({where:{organizationId,commandId:id,commandType:DAG_SERIES,status:'ACTIVE'},data:{status:'CANCELLED'}});
+      const cancelled=await tx.commandReceipt.updateMany({where:{organizationId,commandId:id,commandType:DAG_SERIES,status:'ACTIVE'},data:{status:'CANCELLED'}});
+      if(cancelled.count!==1)throw new ConflictException('Recurring series cancellation raced');
       await tx.workflowExecution.updateMany({where:{organizationId,workflowType:'BLUEPRINT_OFFLINE_DAG',causationId:id,status:'RUNNING',currentStep:'QUEUED',OR:[{leaseExpiresAt:null},{leaseExpiresAt:{lte:new Date()}}]},data:{status:'CANCELLED',currentStep:'SERIES_CANCELLED',completedAt:new Date(),version:{increment:1}}});
       await tx.auditEvent.create({data:{organizationId,actorType:'HUMAN',actorId:identity.userId,action:'DAG_RECURRING_SERIES_CANCELLED',objectType:'CommandReceipt',objectId:id,correlationId:id,after:{digest:g.digest,externalEffectsAuthorized:false}}});
      }
@@ -492,6 +495,7 @@ export class MarketingWorkflowService {
      WHERE w."organizationId"=${organizationId} AND w."workflowType"='BLUEPRINT_OFFLINE_DAG' AND w.status='RUNNING'
       AND w."causationId" LIKE 'dag-series-%' AND (w."leaseExpiresAt" IS NULL OR w."leaseExpiresAt"<=${now})
       AND COALESCE(w.input #>> '{workControl,startWindow,notBefore}','')<=${now.toISOString()}
+      AND (w."currentStep"='QUEUED' OR NOT EXISTS (SELECT 1 FROM "CommandReceipt" r WHERE r."organizationId"=w."organizationId" AND r."commandId"=w."causationId" AND r."commandType"='DAG_RECURRING_SERIES' AND r.status='CANCELLED'))
       AND NOT EXISTS (SELECT 1 FROM "WorkflowStepExecution" s WHERE s."organizationId"=w."organizationId" AND s."workflowExecutionId"=w.id AND s.status='COMPLETED' AND s.input->>'type' IN ('HUMAN_TASK','APPROVAL'))
      ORDER BY w.input #>> '{workControl,startWindow,notBefore}',w.id LIMIT 1`);
     if(!rows[0])return{status:'EMPTY',observed:0};
@@ -564,7 +568,7 @@ export class MarketingWorkflowService {
               allowed=true;
              }
             }
-           }catch(e){if(e instanceof Prisma.PrismaClientKnownRequestError)throw e;}
+           }catch(e){if(!(e instanceof ForbiddenException)&&(!(e instanceof Error)||e.constructor!==Error))throw e;}
            if(manualHandoff)return{kind:'MANUAL_HANDOFF' as const};
            if(!allowed){
             await tx.workflowExecution.updateMany({where:{id,organizationId,leaseOwner:lease.owner,leaseGeneration:lease.generation,status:'RUNNING'},data:{status:'BLOCKED',currentStep:'RECURRING_GRANT_INVALID',error:{reason:'Recurring grant cancelled, invalid or no longer authorized',externalEffectsAuthorized:false},completedAt:new Date(),version:{increment:1}}});
