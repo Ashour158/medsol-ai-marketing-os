@@ -141,7 +141,7 @@ describe.skipIf(!enabled)('R3-M real Postgres tenant and agency cross-engine acc
    await db.user.create({data:{id:staffId,organizationId:agency,name:'Scoped agency reviewer',
     email:staff.email,role:staff.role,oidcSubject:staff.subject}});
    const roles=new TenantRolePolicyService(db as any);
-   const permitted=await roles.create(identity,{key:'reader-'+randomUUID(),name:'Campaign reader',permissions:['READ_PORTFOLIO']});
+   const permitted=await roles.create(identity,{key:'reader-'+randomUUID(),name:'Campaign reader',permissions:['campaign:view']});
    await roles.assign(identity,staffId,permitted.id);
    const session=await withMarketingTenant(db,agency,tx=>tx.authSession.create({data:{id:randomUUID(),organizationId:agency,userId:staffId,expiresAt:new Date(Date.now()+600000)}}));
    expect((await svc.delegatedCampaigns(staff,client,brand.id)).records.map(x=>x.id)).toEqual([a!.campaignId]);
