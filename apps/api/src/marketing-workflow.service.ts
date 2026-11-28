@@ -1,4 +1,5 @@
 import {AGENT_ROSTER} from '@medsol/agent-runtime';
+import {parseWorkControl,validateNewWorkControl,startWindowState,assertWorkLedger,projectWorkControl,type WorkControl} from './wf54-work-control.js';
 import {createDagOutputPin,dagOutputPinMatches} from './wf80-dag-output-pin.js';
 import {parseOfflineDagManifest,offlineDagDigest,verifyOfflineDagSignature,
  offlineDagTrust,planOfflineDag,canaryAllows,SAFE_DAG_CAPABILITY}
@@ -339,7 +340,7 @@ export class MarketingWorkflowService {
   }
   /** Pinned immutable definition + all PENDING steps in canonical workflow ledger. */
   async dagLaunch(organizationId:string,identity:VerifiedIdentity,input:{
-   blueprintId?:unknown;requestKey?:unknown;objective?:unknown;market?:unknown
+   blueprintId?:unknown;requestKey?:unknown;objective?:unknown;market?:unknown;workControl?:unknown
   }){
     this.dagEnabled();
     const blueprintId=this.dagId(input?.blueprintId);
@@ -350,6 +351,8 @@ export class MarketingWorkflowService {
     const market=typeof input?.market==='string'?input.market.trim():'';
     if(objective.length<3||objective.length>1000||market.length>120)
      throw new BadRequestException('Bounded objective and market required');
+    let workControl:WorkControl|null;
+    try{workControl=parseWorkControl(input?.workControl);}catch(e){throw new BadRequestException(e instanceof Error?e.message:'Invalid work control');}
     const correlationId='r3g-'+createHash('sha256').update(JSON.stringify([
      'medsol-r3g-run-v1',organizationId,blueprintId,requestKey
     ])).digest('hex');
@@ -358,8 +361,10 @@ export class MarketingWorkflowService {
      const existing=await tx.workflowExecution.findFirst({where:{
       organizationId,workflowType:'BLUEPRINT_OFFLINE_DAG',correlationId}});
      if(existing){
-      const previous=existing.input as {objective?:string;market?:string};
-      if(previous?.objective!==objective||previous?.market!==market)
+      const previous=existing.input as {objective?:string;market?:string;requestedBy?:string;workControl?:unknown};
+      if(previous?.objective!==objective||previous?.market!==market||
+         JSON.stringify(parseWorkControl(previous?.workControl??undefined))!==JSON.stringify(workControl)||
+         (workControl!==null&&previous.requestedBy!==identity.userId))
        throw new ConflictException('Workflow key reused with different input');
       return{workflowExecutionId:existing.id,status:existing.status,
        replayed:true,externalEffectsAuthorized:false as const};
@@ -376,6 +381,7 @@ export class MarketingWorkflowService {
       return{workflowExecutionId:null,status:'CANARY_NOT_SELECTED' as const,
        replayed:false,externalEffectsAuthorized:false as const};
      const plan=planOfflineDag(manifest);
+     try{validateNewWorkControl(workControl,plan,new Date());}catch(e){throw new BadRequestException(e instanceof Error?e.message:'Invalid work control');}
      const agentIds=[...new Set(plan.map(s=>s.agentId).filter((x):x is string=>!!x))];
      const installed=await tx.agent.findMany({where:{
       organizationId,id:{in:agentIds}},select:{id:true,version:true,status:true}});
@@ -390,7 +396,7 @@ export class MarketingWorkflowService {
       correlationId,status:'RUNNING',currentStep:'QUEUED',
       input:{blueprintId,requestKey,objective,market,requestedBy:identity.userId,
        deploymentId:release.id,releaseDigest:release.digest,revision:release.revision,
-       agentPins,outputPinRequired:true,knowledgeMode:process.env.MARKETING_DAG_KNOWLEDGE_ENABLED==='true'?
+       agentPins,...(workControl?{workControl}:{}),outputPinRequired:true,knowledgeMode:process.env.MARKETING_DAG_KNOWLEDGE_ENABLED==='true'?
         'CITATIONS_REQUIRED':'DISABLED',offlineOnly:true,externalEffectsAuthorized:false}
      }});
      await tx.workflowStepExecution.createMany({data:plan.map(step=>({
@@ -402,7 +408,7 @@ export class MarketingWorkflowService {
       actorId:identity.userId,action:'DAG_OFFLINE_RUN_LAUNCHED',
       objectType:'WorkflowExecution',objectId:row.id,correlationId,
       after:{blueprintId,revision:release.revision,steps:plan.length,
-       externalEffectsAuthorized:false}}});
+       ...(workControl?{workControl}:{}),externalEffectsAuthorized:false}}});
      return{workflowExecutionId:row.id,status:'RUNNING' as const,
       replayed:false,externalEffectsAuthorized:false as const};
     });
@@ -443,6 +449,24 @@ export class MarketingWorkflowService {
           const plan=planOfflineDag(release.manifest);
           const steps=await tx.workflowStepExecution.findMany({where:{
            workflowExecutionId:id,organizationId}});
+          let ledger:Map<string,typeof steps[number]>,control:WorkControl|null;
+          try{
+           ledger=assertWorkLedger(plan,steps) as Map<string,typeof steps[number]>;
+           control=parseWorkControl((wf.input as {workControl?:unknown}).workControl);
+           validateNewWorkControl(control&&{...control,startWindow:null},plan,new Date());
+          }catch{
+           await tx.workflowExecution.updateMany({where:{id,organizationId,leaseOwner:lease.owner,leaseGeneration:lease.generation,status:'RUNNING'},data:{status:'BLOCKED',currentStep:'WORK_LEDGER_INVALID',error:{reason:'Signed work control or ledger integrity failed',externalEffectsAuthorized:false},completedAt:new Date(),version:{increment:1}}});
+           await tx.auditEvent.create({data:{organizationId,actorType:'SYSTEM',actorId:'wf54-work-integrity',action:'DAG_WORK_LEDGER_INVALID',objectType:'WorkflowExecution',objectId:id,correlationId:wf.correlationId,after:{externalEffectsAuthorized:false}}});
+           return{kind:'BLOCKED' as const};
+          }
+          const trigger=plan.find(p=>p.type==='TRIGGER')!;
+          const scheduleState=startWindowState(control,ledger.get(trigger.id)?.status==='COMPLETED',new Date());
+          if(scheduleState==='NOT_DUE')return{kind:'SCHEDULED' as const};
+          if(scheduleState==='EXPIRED'){
+           await tx.workflowExecution.updateMany({where:{id,organizationId,leaseOwner:lease.owner,leaseGeneration:lease.generation,status:'RUNNING'},data:{status:'BLOCKED',currentStep:'START_WINDOW_EXPIRED',error:{reason:'Start window expired before trigger execution',externalEffectsAuthorized:false},completedAt:new Date(),version:{increment:1}}});
+           await tx.auditEvent.create({data:{organizationId,actorType:'SYSTEM',actorId:'wf54-start-window',action:'DAG_START_WINDOW_EXPIRED',objectType:'WorkflowExecution',objectId:id,correlationId:wf.correlationId,after:{startWindow:control!.startWindow!,externalEffectsAuthorized:false}}});
+           return{kind:'BLOCKED' as const};
+          }
           if(meta.knowledgeMode==='CITATIONS_REQUIRED'){
            // No source revocation may be bypassed by a later tick, even after
            // the human approval was granted. Recheck in the SAME tenant TX.
@@ -474,9 +498,7 @@ export class MarketingWorkflowService {
             return{kind:'BLOCKED' as const};
            }
           }
-          const ledger=new Map(steps.map(s=>[s.stepKey,s]));
-          if(steps.length!==plan.length||steps.some(s=>!plan.some(p=>p.id===s.stepKey)))
-           throw new ConflictException('Durable DAG step ledger differs from pinned graph');
+          // The ledger has already been checked against the signed definition.
           const ready=plan.find(step=>ledger.get(step.id)?.status!=='COMPLETED'&&
            step.predecessors.every(p=>ledger.get(p)?.status==='COMPLETED'));
           if(!ready){
@@ -555,11 +577,13 @@ export class MarketingWorkflowService {
            status:'COMPLETED',completedAt:new Date(),
            output:{controlNode:ready.type,offlineOnly:true,externalEffectsAuthorized:false}}});
           if(claimed.count!==1)throw new ConflictException('Concurrent control node');
+          if(ready.type==='TRIGGER'&&control?.startWindow)await tx.auditEvent.create({data:{organizationId,actorType:'SYSTEM',actorId:'wf54-start-window',action:'DAG_START_WINDOW_RELEASED',objectType:'WorkflowExecution',objectId:id,correlationId:wf.correlationId,after:{startWindow:control.startWindow,externalEffectsAuthorized:false}}});
           await tx.workflowExecution.updateMany({where:{id,organizationId,
            leaseOwner:lease.owner,leaseGeneration:lease.generation,status:'RUNNING'},
            data:{currentStep:ready.id,version:{increment:1}}});
           return{kind:'CONTINUE' as const};
         });
+        if(action.kind==='SCHEDULED')return{workflowExecutionId:id,status:'RUNNING' as const,scheduleState:'NOT_DUE' as const,externalEffectsAuthorized:false};
         if(action.kind==='BLOCKED'||action.kind==='COMPLETED'||
            action.kind==='WAITING_APPROVAL')
           return{workflowExecutionId:id,status:action.kind,
@@ -989,6 +1013,16 @@ export class MarketingWorkflowService {
   async get(id: string, organizationId: string): Promise<unknown> {
     const workflow = await withMarketingTenant(this.db,organizationId,tx=>tx.workflowExecution.findFirst({ where: { id, organizationId }, include: { steps: { orderBy: { startedAt: 'asc' } } } }));
     if (!workflow) throw new NotFoundException('Workflow execution not found in tenant');
+    if(workflow.workflowType==='BLUEPRINT_OFFLINE_DAG'){
+     const meta=workflow.input as {deploymentId?:string;releaseDigest?:string;workControl?:unknown};
+     const release=await withMarketingTenant(this.db,organizationId,tx=>tx.blueprintDeployment.findFirst({where:{organizationId,id:meta.deploymentId??''}}));
+     if(release&&release.digest===meta.releaseDigest){
+      try{
+       if(offlineDagDigest(release.manifest)===release.digest&&verifyOfflineDagSignature(release.manifest,release.signature,release.signerKeyId,offlineDagTrust()))
+        return{...workflow,workControlView:projectWorkControl(parseWorkControl(meta.workControl),planOfflineDag(release.manifest),workflow.steps,new Date())};
+      }catch{/* Legacy/inconsistent work records remain visible for investigation. */}
+     }
+    }
     return workflow;
   }
 
