@@ -2,7 +2,7 @@ import {describe,expect,it} from 'vitest';
 import {TARGET_ENGINES,TARGET_WORKFLOWS,TARGET_STUDIOS,TARGET_BRAINS,TARGET_PERSONAS,
   TARGET_COUNTS,RELEASE_GATES,getBlueprintV2Inventory} from './blueprint-v2.js';
 
-describe('Master Blueprint v2.3 complete declarative coverage',()=>{
+describe('Master Blueprint v2.4 complete declarative coverage',()=>{
  it('keeps every unique blueprint identifier in one canonical target register',()=>{
   const expectIds=(rows:readonly {id:string}[],expected:number,regex:RegExp)=>{
    expect(rows).toHaveLength(expected);
@@ -11,14 +11,14 @@ describe('Master Blueprint v2.3 complete declarative coverage',()=>{
    for(const id of ids)expect(id).toMatch(regex);
   };
   expectIds(TARGET_ENGINES,TARGET_COUNTS.engines,/^E(?:0[1-9]|[123][0-9]|4[0-6])$/);
-  expectIds(TARGET_WORKFLOWS,TARGET_COUNTS.workflows,/^WF(?:0[1-9]|[1-4][0-9]|5[0-3])$/);
+  expectIds(TARGET_WORKFLOWS,TARGET_COUNTS.workflows,/^WF(?:0[1-9]|[1-5][0-9]|6[0-8])$/);
   expectIds(TARGET_STUDIOS,TARGET_COUNTS.studios,/^S(?:0[1-9]|1[0-3])$/);
   expectIds(TARGET_BRAINS,TARGET_COUNTS.brains,/^B(?:0[1-9]|10)$/);
   expectIds(TARGET_PERSONAS,TARGET_COUNTS.personas,/^AG-[A-Z]+$/);
   expect(TARGET_ENGINES.map(x=>x.id)).toEqual(
    Array.from({length:46},(_,i)=>'E'+String(i+1).padStart(2,'0')));
   expect(TARGET_WORKFLOWS.map(x=>x.id)).toEqual(
-   Array.from({length:53},(_,i)=>'WF'+String(i+1).padStart(2,'0')));
+   Array.from({length:68},(_,i)=>'WF'+String(i+1).padStart(2,'0')));
  });
  it('never represents an unbuilt external effect as implemented or authorized',()=>{
   for(const id of ['E01','E03','E04','E07','E08','E09','E10','E11','E12','E13','E14','E15','E16','E17','E18','E19','E20','E21','E22','E28','E29','E30','E31','E32','E33','E34'])
@@ -64,12 +64,32 @@ describe('Master Blueprint v2.3 complete declarative coverage',()=>{
  });
  it('publishes a non-executable snapshot and does not grant external authority',()=>{
   const snapshot=getBlueprintV2Inventory();
-  expect(snapshot.version).toBe('2.3');
+  expect(snapshot.version).toBe('2.4');
   expect(snapshot.targetStateOnly).toBe(true);
   expect(Object.keys(snapshot).sort()).toEqual(['asOfCommit','brains','counts','engines','personas',
    'releaseGates','studios','targetStateOnly','version','workflows'].sort());
   expect(JSON.stringify(snapshot)).not.toContain('apiKey');
   expect(JSON.stringify(snapshot)).not.toContain('tokenSecret');
+ });
+ it('pins v2.4 operational workflows to existing owners and unimplemented targets',()=>{
+  const expected=[
+   ['WF54','MarketingWorkflowService','R1'],['WF55','CampaignService','R2'],
+   ['WF56','CampaignService','R2'],['WF57','Conversion & Growth','R4'],
+   ['WF58','MarketingLearningService','R4'],['WF59','MarketingPerformanceService','R3'],
+   ['WF60','Creative & DAM','R2'],['WF61','MarketingProduct','R4'],
+   ['WF62','CampaignService','R2'],['WF63','MarketingIncidentResponseService','R1'],
+   ['WF64','Social & Community','R2'],['WF65','CampaignService','R2'],
+   ['WF66','MarketingPerformanceService','R2'],['WF67','Creative & DAM','R2'],
+   ['WF68','Email & Messaging','R4']
+  ];
+  const added=TARGET_WORKFLOWS.filter(x=>x.blocker?.startsWith('Product-owner-requested v2.4 target.'));
+  expect(added.map(x=>[x.id,x.owner,x.release])).toEqual(expected);
+  expect(added.every(x=>x.state==='NOT_IMPLEMENTED'&&x.goal.length>20&&x.blocker.length>30)).toBe(true);
+  expect(TARGET_COUNTS).toEqual({engines:46,workflows:68,studios:13,brains:10,personas:12});
+  expect(TARGET_WORKFLOWS.find(x=>x.id==='WF34')?.release).toBe('R5');
+  expect(TARGET_WORKFLOWS.find(x=>x.id==='WF35')?.release).toBe('R5');
+  expect(TARGET_WORKFLOWS.find(x=>x.id==='WF59')?.blocker).toContain('WF34/R5');
+  expect(TARGET_WORKFLOWS.find(x=>x.id==='WF64')?.blocker).toContain('no clinical/legal assessment or automated regulatory reporting');
  });
  it('records the approved v2.3 amendment as unbuilt targets with existing owners',()=>{
   const v23=[...TARGET_ENGINES,...TARGET_WORKFLOWS].filter(x=>x.blocker?.startsWith('Approved in v2.3'));
