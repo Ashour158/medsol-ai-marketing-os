@@ -419,8 +419,7 @@ export class MarketingWorkflowService {
       return[id,row?.version??1];
      }));
      if(recurrence){
-      // Serializable transactions plus tenant lock protect the finite admission budget.
-      await tx.$queryRaw`SELECT id FROM "Organization" WHERE id=${organizationId} FOR UPDATE`;
+      // The serializable tenant transaction protects the finite admission budget.
       const pending=await tx.workflowExecution.count({where:{organizationId,workflowType:'BLUEPRINT_OFFLINE_DAG',causationId:{startsWith:'dag-series-'},status:{in:['RUNNING','WAITING_APPROVAL']}}});
       if(pending+recurrence.count>28)throw new ConflictException('Recurring workflow tenant capacity limit reached');
       const g=sealSeries(organizationId,{schema:'medsol.wf54-recurring.v1',seriesId,ownerId:identity.userId,ownerSubjectDigest:ownerSubjectDigest(organizationId,identity.subject),blueprintId,deploymentId:release.id,releaseDigest:release.digest,revision:release.revision,objective,market,agentPins,knowledgeMode:process.env.MARKETING_DAG_KNOWLEDGE_ENABLED==='true'?'CITATIONS_REQUIRED':'DISABLED',recurrence,workControl});
@@ -460,7 +459,8 @@ export class MarketingWorkflowService {
     if(runs.length!==g.recurrence.count||runs.some(r=>!matchesOccurrence(organizationId,g,r.input,r.correlationId,r.causationId)))throw new ConflictException('Recurring occurrence ledger integrity failed');
     const occurrences=runs.map(r=>({id:r.id,index:(r.input as {recurrence:{index:number}}).recurrence.index,status:r.status,currentStep:r.currentStep,startWindow:(r.input as {workControl:WorkControl}).workControl.startWindow})).sort((a,b)=>a.index-b.index);
     if(new Set(occurrences.map(r=>r.index)).size!==g.recurrence.count)throw new ConflictException('Duplicate recurring occurrence');
-    return{seriesId:g.seriesId,workflowExecutionId:occurrences[0]!.id,status,occurrences,replayed,externalEffectsAuthorized:false as const};
+    const displayStatus=status==='ACTIVE'&&occurrences.every(o=>['COMPLETED','BLOCKED','FAILED','CANCELLED'].includes(o.status))?'EXHAUSTED':status;
+    return{seriesId:g.seriesId,workflowExecutionId:occurrences[0]!.id,status:displayStatus,occurrences,replayed,externalEffectsAuthorized:false as const};
   }
   async dagSeries(organizationId:string,identity:VerifiedIdentity,idInput:unknown,cancel=false){
     const id=this.dagId(idInput);
@@ -482,8 +482,11 @@ export class MarketingWorkflowService {
   async dagTick(organizationId:string,identity:VerifiedIdentity,idInput:unknown){
     this.dagEnabled();
     const id=this.dagId(idInput);
-    await this.dagTransaction(organizationId,tx=>
-     this.dagAuthorize(tx,organizationId,identity,'EXECUTE_WORKFLOW'));
+    await this.dagTransaction(organizationId,async tx=>{
+     await this.dagAuthorize(tx,organizationId,identity,'EXECUTE_WORKFLOW');
+     const run=await tx.workflowExecution.findFirst({where:{organizationId,id,workflowType:'BLUEPRINT_OFFLINE_DAG'},select:{causationId:true}});
+     if(run?.causationId?.startsWith('dag-series-'))await assertActorPermissionInTenantTransaction(tx,identity,'EXECUTE_WORKFLOW');
+    });
     return this.dagAdvance(organizationId,id,false);
   }
   /** Called only from the opted-in existing nervous-system worker. No synthetic OIDC session. */
@@ -703,7 +706,7 @@ export class MarketingWorkflowService {
            status:'COMPLETED',completedAt:new Date(),
            output:{controlNode:ready.type,offlineOnly:true,externalEffectsAuthorized:false}}});
           if(claimed.count!==1)throw new ConflictException('Concurrent control node');
-          if(ready.type==='TRIGGER'&&control?.startWindow)await tx.auditEvent.create({data:{organizationId,actorType:'SYSTEM',actorId:'wf54-start-window',action:'DAG_START_WINDOW_RELEASED',objectType:'WorkflowExecution',objectId:id,correlationId:wf.correlationId,after:{startWindow:control.startWindow,externalEffectsAuthorized:false}}});
+          if(ready.type==='TRIGGER'&&control?.startWindow)await tx.auditEvent.create({data:{organizationId,actorType:'SYSTEM',actorId:'wf54-start-window',action:'DAG_START_WINDOW_RELEASED',objectType:'WorkflowExecution',objectId:id,correlationId:wf.correlationId,after:{startWindow:control.startWindow,...(seriesId?.startsWith('dag-series-')?{seriesId,automaticDispatch:automatic}:{}),externalEffectsAuthorized:false}}});
           await tx.workflowExecution.updateMany({where:{id,organizationId,
            leaseOwner:lease.owner,leaseGeneration:lease.generation,status:'RUNNING'},
            data:{currentStep:ready.id,version:{increment:1}}});
