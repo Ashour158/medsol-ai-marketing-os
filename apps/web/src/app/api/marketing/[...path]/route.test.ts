@@ -71,7 +71,15 @@ describe("R3-U authenticated web boundary contract across actual API inventory",
   // The marketing-moments calendar adds exactly three read-only GET routes.
   // +2 K1 workspace layout routes, +11 K2 notification and report routes.
   // +8 K3 drafting, daily brief and moment plan routes.
-  expect(endpoints).toHaveLength(223);
+  expect(endpoints).toHaveLength(231);
+  expect(endpoints).toContainEqual({method:'GET',template:'/marketing/dashboards/executive',path:'/marketing/dashboards/executive'});
+  expect(endpoints).toContainEqual({method:'GET',template:'/marketing/dashboards/campaigns',path:'/marketing/dashboards/campaigns'});
+  expect(endpoints).toContainEqual({method:'GET',template:'/marketing/dashboards/approvals',path:'/marketing/dashboards/approvals'});
+  expect(endpoints).toContainEqual({method:'GET',template:'/marketing/dashboards/workload',path:'/marketing/dashboards/workload'});
+  expect(endpoints).toContainEqual({method:'GET',template:'/marketing/dashboards/ai-usage',path:'/marketing/dashboards/ai-usage'});
+  expect(endpoints).toContainEqual({method:'GET',template:'/marketing/dashboards/layouts',path:'/marketing/dashboards/layouts'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/dashboards/layouts',path:'/marketing/dashboards/layouts'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/dashboards/layouts/shared',path:'/marketing/dashboards/layouts/shared'});
   expect(endpoints).toContainEqual({method:'GET',template:'/marketing/me/permissions',path:'/marketing/me/permissions'});
   expect(endpoints).toContainEqual({method:'GET',template:'/marketing/admin/users',path:'/marketing/admin/users'});
   expect(endpoints).toContainEqual({method:'POST',template:'/marketing/admin/users/invite',path:'/marketing/admin/users/invite'});
