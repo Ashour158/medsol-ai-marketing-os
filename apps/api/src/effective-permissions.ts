@@ -31,8 +31,8 @@ export async function resolveEffectivePermissions(tx:Prisma.TransactionClient,id
  const user=await tx.user.findFirst({where:{id:identity.userId,organizationId:identity.organizationId,disabledAt:null,oidcSubject:identity.subject},include:{tenantRole:true}});
  if(!user||user.role.toUpperCase()!==identity.role.toUpperCase())throw new ForbiddenException('OIDC user permissions changed or disabled');
  const assigned=assignedRole(user);
- const permissions=projectFinePermissions(identity,assigned);
- const result:EffectivePermissions={userId:user.id,organizationId:user.organizationId,role:user.role,roleKey:user.tenantRole?.key??user.templateKey??null,permissions,brandScope:Array.isArray(user.brandIds)?user.brandIds.filter((x):x is string=>typeof x==='string'):'ALL'};
+ const permissions=process.env.MARKETING_REQUIRE_TENANT_ROLE==='true'&&!assigned&&!['ADMIN','SUPER_ADMIN'].includes(identity.role.toUpperCase())?[]:projectFinePermissions(identity,assigned);
+ const result:EffectivePermissions={userId:user.id,organizationId:user.organizationId,role:user.role,roleKey:user.tenantRole?.key??user.templateKey??null,permissions,brandScope:user.brandIds===null?'ALL':Array.isArray(user.brandIds)&&user.brandIds.every(x=>typeof x==='string')?user.brandIds as string[]:[]};
  resolved.set(identity,result);
  return result;
 }
