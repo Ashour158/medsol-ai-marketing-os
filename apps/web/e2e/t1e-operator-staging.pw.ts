@@ -367,8 +367,8 @@ test('T1E-006 provisioned roles cannot impersonate a second tenant even with a s
  const decisionResult=await invoke(r,executePath,decisionCommand);
  expect(decisionResult).toMatchObject({status:201,data:{status:'COMPLETED',decision:{specialistDecision:{mode:'SPECIALIST_DECISION_V1',disposition:'DRAFT_FOR_REVIEW',draftEligible:true,semanticAlignmentVerified:false,scientificVerification:false,humanReviewRequired:true,externalEffectsAuthorized:false},specialistDecisionDigest:expect.stringMatching(/^sha256:[0-9a-f]{64}$/)}}});
  expect((await invoke(r,executePath,decisionCommand)).data.replayed).toBe(true);
- // Disposable signed operator tenant has no model budget: a reviewed capacity exercise must fail closed.
- expect((await invoke(r,'agents/budget')).data.enabled).toBe(false);
+ // Disposable CI-only tenant has explicitly seeded 1,000 micros of capacity; no provider is configured.
+ expect((await invoke(r,'agents/budget')).data).toMatchObject({enabled:true,limitMicros:'1000',spentMicros:'0',reservedMicros:'0'});
  const budgetTask={...decisionTask,requestKey:'fixture-'+randomUUID(),structuredDraftMode:'STRUCTURED_DRAFT_FIXTURE_V1',budgetRehearsalMode:'BUDGET_RESERVATION_FIXTURE_V1'};
  expect((await invoke(r,taskPath,{...decisionTask,requestKey:'fixture-'+randomUUID(),budgetRehearsalMode:'BUDGET_RESERVATION_FIXTURE_V1'})).status).toBe(400);
  expect((await invoke(r,taskPath,{...budgetTask,budgetRehearsalMode:'LIVE'})).status).toBe(400);
@@ -377,9 +377,10 @@ test('T1E-006 provisioned roles cannot impersonate a second tenant even with a s
  expect((await invoke(reviewer,'approvals/pending')).data).toContainEqual(expect.objectContaining({id:budgetApproval.data.approvalId,specialistReview:expect.objectContaining({budgetRehearsalMode:'BUDGET_RESERVATION_FIXTURE_V1',externalEffectsAuthorized:false})}));
  expect((await invoke(reviewer,'approvals/decide',decide(budgetApproval.data.approvalId,'reviewer'))).status).toBe(201);
  const budgetCommand={approvalId:budgetApproval.data.approvalId,fixtureOnly:true};
- expect((await invoke(r,executePath,budgetCommand)).status).toBe(403);
- expect((await invoke(r,executePath,budgetCommand)).status).toBe(403);
- expect((await invoke(r,'agents/budget')).data.enabled).toBe(false);
+ const budgetResult=await invoke(r,executePath,budgetCommand);
+ expect(budgetResult).toMatchObject({status:201,data:{status:'COMPLETED',decision:{budgetReceipt:{reservedMicros:1000,releasedMicros:1000,actualCostMicros:0,status:'RELEASED',invoiceVerified:false,externalDisclosureAuthorized:false}}}});
+ expect(await invoke(r,executePath,budgetCommand)).toMatchObject({status:201,data:{replayed:true,decision:{budgetReceipt:budgetResult.data.decision.budgetReceipt}}});
+ expect((await invoke(r,'agents/budget')).data).toMatchObject({enabled:true,spentMicros:'0',reservedMicros:'0'});
  const contractTask={...decisionTask,requestKey:'fixture-'+randomUUID(),simulationMode:'PROVIDER_CONTRACT_V1',evaluationMode:'DECISION_EVALUATION_V1',structuredDraftMode:'STRUCTURED_DRAFT_FIXTURE_V1'};
  const contractApproval=await invoke(r,taskPath,contractTask);
  expect(contractApproval).toMatchObject({status:201,data:{decision:'PENDING',input:{simulationMode:'PROVIDER_CONTRACT_V1',structuredDraftMode:'STRUCTURED_DRAFT_FIXTURE_V1'}}});
@@ -396,6 +397,34 @@ test('T1E-006 provisioned roles cannot impersonate a second tenant even with a s
  expect((await invoke(reviewer,'approvals/pending')).data).toContainEqual(expect.objectContaining({id:outputId,objectType:'OfflineSpecialistOutputReview',specialistOutputReview:expect.objectContaining({sourceApprovalId:contractApproval.data.approvalId,structuredDraftDigest:contractResult.data.decision.structuredDraftDigest,draft:contractResult.data.decision.structuredDraft.draft,externalEffectsAuthorized:false})}));
  expect((await invoke(r,'approvals/decide',decide(outputId,'admin'))).status).toBe(403);
  expect(await invoke(reviewer,'approvals/decide',decide(outputId,'reviewer'))).toMatchObject({status:201,data:{approvalId:outputId,decision:'APPROVED'}});
+ const disclosurePath=specialistPath+'/disclosure';
+ const disclosurePreview={action:'PREVIEW',outputReviewId:outputId,providerKey:'OPENAI',scenario:'SUCCESS',fixtureOnly:true};
+ const preview=await invoke(r,disclosurePath,disclosurePreview);
+ expect(preview).toMatchObject({status:201,data:{scope:{providerKey:'OPENAI',scenario:'SUCCESS',reserveMicros:1000,externalDisclosureAuthorized:false,liveModelAuthorized:false},scopeDigest:expect.stringMatching(/^sha256:/)}});
+ expect((await invoke(r,disclosurePath,{...disclosurePreview,action:'REQUEST',expectedDigest:'sha256:'+'0'.repeat(64)})).status).toBe(409);
+ const requestDisclosure={...disclosurePreview,action:'REQUEST',expectedDigest:preview.data.scopeDigest};
+ const disclosure=await invoke(r,disclosurePath,requestDisclosure);
+ expect(disclosure).toMatchObject({status:201,data:{decision:'PENDING',approvalId:preview.data.approvalId,externalDisclosureAuthorized:false}});
+ const call={action:'EXECUTE',approvalId:disclosure.data.approvalId,fixtureOnly:true};
+ expect((await invoke(r,disclosurePath,call)).status).toBe(409);
+ expect((await invoke(r,'approvals/decide',decide(disclosure.data.approvalId,'admin'))).status).toBe(403);
+ expect((await invoke(reviewer,'approvals/pending')).data).toContainEqual(expect.objectContaining({id:disclosure.data.approvalId,specialistDisclosureReview:expect.objectContaining({providerKey:'OPENAI',payloadDigest:preview.data.scope.payloadDigest,externalDisclosureAuthorized:false})}));
+ expect((await invoke(reviewer,'approvals/decide',decide(disclosure.data.approvalId,'reviewer'))).status).toBe(201);
+ const executedDisclosure=await invoke(r,disclosurePath,call);
+ expect(executedDisclosure).toMatchObject({status:201,data:{status:'COMPLETED',replayed:false,outcome:{actualCostMicros:0,providerRequestsMade:0,realModelInvocations:0,invoiceVerified:false},externalDisclosureAuthorized:false,automaticRetry:false}});
+ expect(await invoke(r,disclosurePath,call)).toMatchObject({status:201,data:{status:'COMPLETED',replayed:true,claim:executedDisclosure.data.claim,outcome:executedDisclosure.data.outcome}});
+ const interruptedPreview=await invoke(r,disclosurePath,{...disclosurePreview,scenario:'INTERRUPTED_AFTER_CLAIM'});
+ const interrupted=await invoke(r,disclosurePath,{...requestDisclosure,scenario:'INTERRUPTED_AFTER_CLAIM',expectedDigest:interruptedPreview.data.scopeDigest});
+ expect((await invoke(reviewer,'approvals/decide',decide(interrupted.data.approvalId,'reviewer'))).status).toBe(201);
+ const interruptedCall={...call,approvalId:interrupted.data.approvalId};
+ expect(await invoke(r,disclosurePath,interruptedCall)).toMatchObject({status:201,data:{status:'CLAIMED',interruptionFixture:true,automaticRetry:false}});
+ expect((await invoke(r,'agents/budget')).data).toMatchObject({spentMicros:'0',reservedMicros:'1000'});
+ expect(await invoke(r,disclosurePath,interruptedCall)).toMatchObject({status:201,data:{status:'CLAIMED',replayed:true,outcome:null}});
+ expect((await invoke(r,disclosurePath,{...interruptedCall,action:'RECOVER'})).status).toBe(403);
+ expect(await invoke(reviewer,disclosurePath,{...interruptedCall,action:'RECOVER'})).toMatchObject({status:201,data:{status:'RECOVERED_NO_CALL',outcome:{actualCostMicros:0,providerRequestsMade:0,invoiceVerified:false}}});
+ expect(await invoke(r,disclosurePath,interruptedCall)).toMatchObject({status:201,data:{status:'RECOVERED_NO_CALL',replayed:true}});
+ expect((await invoke(r,'agents/budget')).data).toMatchObject({spentMicros:'0',reservedMicros:'0'});
+
  expect(await invoke(r,executePath,contractCommand)).toMatchObject({status:201,data:{replayed:true,decision:{outputReviewId:outputId,outputHumanApproved:false,externalEffectsAuthorized:false}}});
  const staleOutputSource=await invoke(r,taskPath,{...contractTask,requestKey:'fixture-'+randomUUID()});
  expect(staleOutputSource.status).toBe(201);
@@ -635,7 +664,7 @@ test('T1E-007 signed staging operator drives real offline campaign workflow, no 
   workflow:{status:'WAITING_APPROVAL'}});
  const budget=await bff(page,'agents/budget');
  expect(budget.status).toBe(200);
- expect(budget.data.enabled).toBe(false);
+ expect(budget.data).toMatchObject({enabled:true,limitMicros:'1000',spentMicros:'0',reservedMicros:'0'});
  const queued=await bff(page,'brain/runs',{commandKey:'alpha-cancel-'+randomUUID(),requestedOutcome:'Obsolete internal rehearsal; cancel before dispatch'});
  expect(queued.status).toBe(201);
  const runId=queued.data.id;
