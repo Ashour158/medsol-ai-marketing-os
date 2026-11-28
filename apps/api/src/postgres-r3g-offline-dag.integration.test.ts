@@ -100,6 +100,7 @@ describe('R3-G signed offline DAG and canonical PostgreSQL workflow acceptance',
    expect(pending.scope).toMatchObject({outputPin:{
     schema:'medsol.wf80-dag-output-pin.v1',completedCount:5,
     digest:expect.stringMatching(/^sha256:[a-f0-9]{64}$/)}});
+   if(!started.workflowExecutionId)throw new Error('Expected workflow ID for exact evidence');
    const agentStep=await db.workflowStepExecution.findFirstOrThrow({where:{
     organizationId:org,workflowExecutionId:started.workflowExecutionId,stepKey:'science'}});
    await db.workflowStepExecution.updateMany({where:{organizationId:org,id:agentStep.id},
