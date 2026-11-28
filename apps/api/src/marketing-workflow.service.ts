@@ -390,7 +390,7 @@ export class MarketingWorkflowService {
       correlationId,status:'RUNNING',currentStep:'QUEUED',
       input:{blueprintId,requestKey,objective,market,requestedBy:identity.userId,
        deploymentId:release.id,releaseDigest:release.digest,revision:release.revision,
-       agentPins,knowledgeMode:process.env.MARKETING_DAG_KNOWLEDGE_ENABLED==='true'?
+       agentPins,outputPinRequired:true,knowledgeMode:process.env.MARKETING_DAG_KNOWLEDGE_ENABLED==='true'?
         'CITATIONS_REQUIRED':'DISABLED',offlineOnly:true,externalEffectsAuthorized:false}
      }});
      await tx.workflowStepExecution.createMany({data:plan.map(step=>({
@@ -851,7 +851,7 @@ export class MarketingWorkflowService {
      if(decision==='APPROVED'&&releaseTrusted){
       const rows=await tx.workflowStepExecution.findMany({where:{organizationId,workflowExecutionId:wf.id}});
       evidenceCurrent=dagOutputPinMatches({organizationId,workflowExecutionId:wf.id,
-       gateStepId:step.id,releaseDigest:approval.scopeDigest!},rows,approval.scope,step.output);
+       gateStepId:step.id,releaseDigest:approval.scopeDigest!},rows,approval.scope,step.output,(wf.input as {outputPinRequired?:boolean}).outputPinRequired===true);
      }
      const permitted=decision==='APPROVED'&&releaseTrusted&&evidenceCurrent;
      await tx.workflowStepExecution.updateMany({where:{id:step.id,
