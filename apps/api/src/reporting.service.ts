@@ -12,6 +12,7 @@ const MAX_ROWS=5000;
 const DAY=86400000;
 const range=(p:ReportParams)=>({gte:new Date(p.from+'T00:00:00Z'),lt:new Date(Date.parse(p.to+'T00:00:00Z')+DAY)});
 const micros=(v:bigint|null|undefined)=>v===null||v===undefined?0:Number(v);
+export const modelUsageEstimateMicros=(u:{status:string;actualMicros:bigint|null;reservedMicros:bigint})=>u.status==='RELEASED'?0:micros(u.actualMicros??u.reservedMicros);
 const usd=(m:number)=>Math.round(m/10_000)/100;
 
 @Injectable()
@@ -66,7 +67,7 @@ export class ReportingService{
     const by=new Map<string,{agent:string;requests:number;input:number;output:number;estimated:number;billed:number;unverified:number}>();
     for(const u of usage){
      const a=by.get(u.agentId)??{agent:u.agentId,requests:0,input:0,output:0,estimated:0,billed:0,unverified:0};
-     a.requests++;a.input+=u.inputTokens??0;a.output+=u.outputTokens??0;a.estimated+=micros(u.actualMicros??u.reservedMicros);
+     a.requests++;a.input+=u.inputTokens??0;a.output+=u.outputTokens??0;a.estimated+=modelUsageEstimateMicros(u);
      if(u.verifiedBilledMicros!==null)a.billed+=micros(u.verifiedBilledMicros);else a.unverified++;
      by.set(u.agentId,a);
     }
