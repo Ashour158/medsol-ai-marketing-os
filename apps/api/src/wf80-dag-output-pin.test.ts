@@ -31,6 +31,7 @@ describe('WF80 exact offline DAG output gate',()=>{
   expect(dagOutputPinMatches(gate,steps,{},evidence)).toBe(false);
   expect(dagOutputPinMatches(gate,steps,{outputPin:null},{outputPin:null})).toBe(false);
   expect(dagOutputPinMatches(gate,steps,{},{})).toBe(true);
+  expect(dagOutputPinMatches(gate,steps,{},{},true)).toBe(false);
  });
  it('rejects duplicate, missing, non-JSON and over-limit evidence',()=>{
   expect(()=>createDagOutputPin(gate,[...steps,steps[0]!])).toThrow();
