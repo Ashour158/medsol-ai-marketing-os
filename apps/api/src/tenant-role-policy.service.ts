@@ -2,6 +2,7 @@ import {BadRequestException,ConflictException,ForbiddenException,Injectable,NotF
 import {Prisma} from '@prisma/client';
 import {ROLE_TEMPLATES,validateRolePermissions,permissionDefinition,isPermissionId,LOCKOUT_GUARD_PERMISSIONS} from '@medsol/contracts';
 import {resolveEffectivePermissions,projectFinePermissions,assignedRole,verifiedSessionCreatedAt} from './effective-permissions.js';
+import {revokeUserSessionsInTransaction} from './auth-session.service.js';
 import {validateApprovalRuleInput} from './c1-rule-validation.js';
 import {randomUUID} from 'node:crypto';
 import {PrismaService} from './prisma.service.js';
@@ -122,8 +123,7 @@ export class TenantRolePolicyService{
     tenantRoleDefinitionId:user.tenantRoleDefinitionId},data:{tenantRoleDefinitionId:roleId}});
    if(changed.count!==1)throw new ConflictException('Concurrent user role reassignment');
    await this.guardLockout(tx,actor);
-   const sessions=await tx.authSession.updateMany({where:{organizationId,userId,revokedAt:null},
-    data:{revokedAt:new Date()}});
+   const sessions=await revokeUserSessionsInTransaction(tx,organizationId,[userId]);
    await tx.auditEvent.create({data:{organizationId,actorType:'HUMAN',actorId:actor.userId,
     action:'TENANT_ROLE_ASSIGNED',objectType:'User',objectId:userId,correlationId:randomUUID(),
     before:{roleDefinitionId:user.tenantRoleDefinitionId},
@@ -150,8 +150,7 @@ export class TenantRolePolicyService{
     select:{id:true}});
    const userIds=assigned.map(x=>x.id);
    for(const userId of userIds)await this.roleChanged(tx,actor,userId,'ROLE_DISABLED');
-   if(userIds.length)await tx.authSession.updateMany({where:{organizationId,userId:{in:userIds},
-    revokedAt:null},data:{revokedAt:new Date()}});
+   if(userIds.length)await revokeUserSessionsInTransaction(tx,organizationId,userIds);
    await tx.auditEvent.create({data:{organizationId,actorType:'HUMAN',actorId:actor.userId,
     action:'TENANT_ROLE_DISABLED',objectType:'TenantRoleDefinition',objectId:roleId,
     correlationId:randomUUID(),before:{status:'ACTIVE',version:role.version},
@@ -175,7 +174,7 @@ export class TenantRolePolicyService{
   const users=await tx.user.findMany({where:{organizationId:actor.organizationId,disabledAt:null,oidcSubject:{not:null}},include:{tenantRole:true}});
   const candidates=users.map(u=>({id:u.id,permissions:u.brandIds===null?projectFinePermissions(u,assignedRole(u)):[]}));
   if(!candidates.some(u=>LOCKOUT_GUARD_PERMISSIONS.every(p=>u.permissions.includes(p))))throw new ForbiddenException('At least one active administrator must retain all lockout guard permissions');
-  if(!candidates.some(u=>u.id===actor.userId&&u.permissions.includes('users:manage')))throw new ForbiddenException('Cannot disable yourself or remove your own users:manage permission');
+  if(!candidates.some(u=>u.id===actor.userId&&u.permissions.includes('users:manage'))&&actor.role.toUpperCase()==='ADMIN')throw new ForbiddenException('Cannot disable yourself or remove your own users:manage permission');
  }
  private async roleChanged(tx:Prisma.TransactionClient,actor:VerifiedIdentity,userId:string,action:string){
   const organizationId=actor.organizationId,correlationId=randomUUID();
@@ -183,7 +182,7 @@ export class TenantRolePolicyService{
   await tx.outboxEvent.create({data:{organizationId,eventId:randomUUID(),eventType:'security.role_changed',aggregateType:'User',aggregateId:userId,correlationId,payload:{userId,action}}});
  }
  private async revokeUsers(tx:Prisma.TransactionClient,organizationId:string,ids:string[]){
-  if(ids.length)await tx.authSession.updateMany({where:{organizationId,userId:{in:ids},revokedAt:null},data:{revokedAt:new Date()}});
+  if(ids.length)await revokeUserSessionsInTransaction(tx,organizationId,ids);
  }
  private async roleChoice(tx:Prisma.TransactionClient,actor:VerifiedIdentity,raw:unknown,existingRole?:string){
   const key=identifier(raw,'role key',72),template=ROLE_TEMPLATES.find(t=>t.key===key);
