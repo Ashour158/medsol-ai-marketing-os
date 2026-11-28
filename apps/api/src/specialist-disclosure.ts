@@ -12,6 +12,8 @@ export const SPECIALIST_DISCLOSURE='OfflineSpecialistDisclosure';
 export const CALL_CLAIM='SPECIALIST_DISCLOSURE_CALL_CLAIM';
 export const CALL_OUTCOME='SPECIALIST_DISCLOSURE_CALL_OUTCOME';
 export const DISCLOSURE_RESERVE_MICROS=1000;
+export type DisclosureScenario='SUCCESS'|'INTERRUPTED_AFTER_CLAIM';
+const scenario=(v:unknown):v is DisclosureScenario=>v==='SUCCESS'||v==='INTERRUPTED_AFTER_CLAIM';
 const sha=(v:unknown):v is string=>typeof v==='string'&&/^sha256:[a-f0-9]{64}$/.test(v);
 const provider=(raw:unknown)=>{try{return assertModelProviderKey(raw);}catch{throw new BadRequestException('Known offline provider fixture required');}};
 const outputId=(v:unknown):v is string=>typeof v==='string'&&/^specialist-output-[a-f0-9]{64}$/.test(v);
@@ -20,15 +22,15 @@ export function disclosureInput(raw:unknown){
  if(!raw||typeof raw!=='object'||Array.isArray(raw))throw new BadRequestException('Exact offline disclosure command required');
  const v=raw as Record<string,unknown>,keys=Object.keys(v).sort().join(',');
  if(v.fixtureOnly!==true)throw new BadRequestException('Offline fixture only');
- if(v.action==='PREVIEW'&&keys==='action,fixtureOnly,outputReviewId,providerKey'&&outputId(v.outputReviewId))
-  return{action:'PREVIEW' as const,outputReviewId:v.outputReviewId,providerKey:provider(v.providerKey)};
- if(v.action==='REQUEST'&&keys==='action,expectedDigest,fixtureOnly,outputReviewId,providerKey'&&outputId(v.outputReviewId)&&sha(v.expectedDigest))
-  return{action:'REQUEST' as const,outputReviewId:v.outputReviewId,providerKey:provider(v.providerKey),expectedDigest:v.expectedDigest};
+ if(v.action==='PREVIEW'&&keys==='action,fixtureOnly,outputReviewId,providerKey,scenario'&&outputId(v.outputReviewId)&&scenario(v.scenario))
+  return{action:'PREVIEW' as const,outputReviewId:v.outputReviewId,providerKey:provider(v.providerKey),scenario:v.scenario};
+ if(v.action==='REQUEST'&&keys==='action,expectedDigest,fixtureOnly,outputReviewId,providerKey,scenario'&&outputId(v.outputReviewId)&&sha(v.expectedDigest)&&scenario(v.scenario))
+  return{action:'REQUEST' as const,outputReviewId:v.outputReviewId,providerKey:provider(v.providerKey),scenario:v.scenario,expectedDigest:v.expectedDigest};
  if((v.action==='EXECUTE'||v.action==='INSPECT'||v.action==='RECOVER')&&keys==='action,approvalId,fixtureOnly'&&disclosureId(v.approvalId))
   return{action:v.action,approvalId:v.approvalId};
  throw new BadRequestException('Invalid exact disclosure command');
 }
-export const disclosureApprovalId=(org:string,source:string,provider:ModelProviderKey)=>'specialist-disclosure-'+specialistPlanDigest([SPECIALIST_DISCLOSURE,org,source,provider]).slice(7);
+export const disclosureApprovalId=(org:string,source:string,provider:ModelProviderKey,scenario:DisclosureScenario)=>'specialist-disclosure-'+specialistPlanDigest([SPECIALIST_DISCLOSURE,org,source,provider,scenario]).slice(7);
 export const disclosureClaimId=(id:string)=>id+':claim';
 export const disclosureOutcomeId=(id:string)=>id+':outcome';
 export async function currentDisclosureSource(tx:Prisma.TransactionClient,org:string,sourceId:string,now:Date,learning?:MarketingLearningService){
@@ -49,30 +51,30 @@ export async function currentDisclosureSource(tx:Prisma.TransactionClient,org:st
  const prepared=prepareStructuredDraftFixture(fixtureInput);
  return{output,s,prepared,fixtureInput};
 }
-export function disclosureScope(org:string,actor:string,providerKey:ModelProviderKey,source:Awaited<ReturnType<typeof currentDisclosureSource>>){
+export function disclosureScope(org:string,actor:string,providerKey:ModelProviderKey,scenario:DisclosureScenario,source:Awaited<ReturnType<typeof currentDisclosureSource>>){
  const {output,s,prepared}=source;
  if(s.requestedBy!==actor||!output.scopeDigest)throw new ForbiddenException('Original reviewed source operator required');
- return{schema:'medsol.specialist-disclosure-fixture.v1',organizationId:org,requestedBy:actor,agentId:s.agentId,outputReviewId:output.id,outputReviewDigest:output.scopeDigest,sourceApprovalId:s.sourceApprovalId,sourceScopeDigest:s.sourceScopeDigest,structuredDraftDigest:s.structuredDraftDigest,providerKey,model:'synthetic:local-structured-v1',templateAgentId:prepared.request.agentId,requestDigest:prepared.requestDigest,payloadDigest:specialistPlanDigest(prepared.request.input),payload:prepared.request.input,maxOutputTokens:prepared.request.maxOutputTokens,timeoutMs:prepared.request.timeoutMs,reserveMicros:DISCLOSURE_RESERVE_MICROS,expiresAt:s.expiresAt,fixtureOnly:true,externalDisclosureAuthorized:false,liveModelAuthorized:false,externalEffectsAuthorized:false};
+ return{schema:'medsol.specialist-disclosure-fixture.v1',organizationId:org,requestedBy:actor,agentId:s.agentId,outputReviewId:output.id,outputReviewDigest:output.scopeDigest,sourceApprovalId:s.sourceApprovalId,sourceScopeDigest:s.sourceScopeDigest,structuredDraftDigest:s.structuredDraftDigest,providerKey,scenario,model:'synthetic:local-structured-v1',templateAgentId:prepared.request.agentId,requestDigest:prepared.requestDigest,payloadDigest:specialistPlanDigest(prepared.request.input),payload:prepared.request.input,maxOutputTokens:prepared.request.maxOutputTokens,timeoutMs:prepared.request.timeoutMs,reserveMicros:DISCLOSURE_RESERVE_MICROS,expiresAt:s.expiresAt,fixtureOnly:true,externalDisclosureAuthorized:false,liveModelAuthorized:false,externalEffectsAuthorized:false};
 }
 type Scope=ReturnType<typeof disclosureScope>;
 export function readDisclosure(a:Approval):Scope{
  const s=a.scope as unknown as Scope;
- if(!s||s.schema!=='medsol.specialist-disclosure-fixture.v1'||a.objectType!==SPECIALIST_DISCLOSURE||a.requiredAuthority!=='HUMAN_MARKETING_AUTHORITY'||s.organizationId!==a.organizationId||s.requestedBy!==a.requestedBy||s.agentId!==a.objectId||!outputId(s.outputReviewId)||!sha(s.outputReviewDigest)||!sha(s.sourceScopeDigest)||!sha(s.structuredDraftDigest)||!sha(s.requestDigest)||!sha(s.payloadDigest)||!['OPENAI','ANTHROPIC','GEMINI','LOCAL'].includes(s.providerKey)||s.model!=='synthetic:local-structured-v1'||typeof s.payload!=='string'||s.payload.length>32000||specialistPlanDigest(s.payload)!==s.payloadDigest||s.reserveMicros!==DISCLOSURE_RESERVE_MICROS||s.fixtureOnly!==true||s.externalDisclosureAuthorized!==false||s.liveModelAuthorized!==false||s.externalEffectsAuthorized!==false||!a.scopeExpiresAt||a.scopeExpiresAt.toISOString()!==s.expiresAt||a.id!==disclosureApprovalId(a.organizationId,s.outputReviewId,s.providerKey)||specialistPlanDigest(s)!==a.scopeDigest)throw new ConflictException('Invalid exact disclosure fixture scope');
+ if(!s||s.schema!=='medsol.specialist-disclosure-fixture.v1'||a.objectType!==SPECIALIST_DISCLOSURE||a.requiredAuthority!=='HUMAN_MARKETING_AUTHORITY'||s.organizationId!==a.organizationId||s.requestedBy!==a.requestedBy||s.agentId!==a.objectId||!outputId(s.outputReviewId)||!sha(s.outputReviewDigest)||!sha(s.sourceScopeDigest)||!sha(s.structuredDraftDigest)||!sha(s.requestDigest)||!sha(s.payloadDigest)||!['OPENAI','ANTHROPIC','GEMINI','LOCAL'].includes(s.providerKey)||!scenario(s.scenario)||s.model!=='synthetic:local-structured-v1'||typeof s.payload!=='string'||s.payload.length>32000||specialistPlanDigest(s.payload)!==s.payloadDigest||s.reserveMicros!==DISCLOSURE_RESERVE_MICROS||s.fixtureOnly!==true||s.externalDisclosureAuthorized!==false||s.liveModelAuthorized!==false||s.externalEffectsAuthorized!==false||!a.scopeExpiresAt||a.scopeExpiresAt.toISOString()!==s.expiresAt||a.id!==disclosureApprovalId(a.organizationId,s.outputReviewId,s.providerKey,s.scenario)||specialistPlanDigest(s)!==a.scopeDigest)throw new ConflictException('Invalid exact disclosure fixture scope');
  return s;
 }
 export async function validateDisclosure(tx:Prisma.TransactionClient,a:Approval,now:Date,learning?:MarketingLearningService){
  const s=readDisclosure(a);
  if(!a.scopeExpiresAt||a.scopeExpiresAt<=now)throw new ConflictException('Disclosure fixture expired');
  const source=await currentDisclosureSource(tx,a.organizationId,s.outputReviewId,now,learning);
- if(specialistPlanDigest(disclosureScope(a.organizationId,s.requestedBy,s.providerKey,source))!==a.scopeDigest)throw new ConflictException('Disclosure payload or source changed');
+ if(specialistPlanDigest(disclosureScope(a.organizationId,s.requestedBy,s.providerKey,s.scenario,source))!==a.scopeDigest)throw new ConflictException('Disclosure payload or source changed');
  return{scope:s,prepared:source.prepared,fixtureInput:source.fixtureInput};
 }
 export function disclosureClaim(a:Approval,scope:Scope,usageId:string){
  if(!a.scopeDigest||!usageId)throw new ConflictException('Exact call claim required');
- return{schema:'medsol.specialist-call-claim.v1',approvalId:a.id,scopeDigest:a.scopeDigest,requestDigest:scope.requestDigest,providerKey:scope.providerKey,usageId,reserveMicros:scope.reserveMicros,fixtureOnly:true,externalDisclosureAuthorized:false,externalEffectsAuthorized:false};
+ return{schema:'medsol.specialist-call-claim.v1',approvalId:a.id,scopeDigest:a.scopeDigest,requestDigest:scope.requestDigest,providerKey:scope.providerKey,scenario:scope.scenario,usageId,reserveMicros:scope.reserveMicros,fixtureOnly:true,externalDisclosureAuthorized:false,externalEffectsAuthorized:false};
 }
 export function disclosureOutcome(claim:ReturnType<typeof disclosureClaim>,status:'COMPLETED'|'RECOVERED_NO_CALL',draftDigest:string|null){
- if(status==='COMPLETED'?!sha(draftDigest):draftDigest!==null)throw new ConflictException('Invalid disclosure fixture outcome');
+ if(status==='COMPLETED'?(!sha(draftDigest)||claim.scenario!=='SUCCESS'):draftDigest!==null)throw new ConflictException('Invalid disclosure fixture outcome');
  return{schema:'medsol.specialist-call-outcome.v1',claimDigest:specialistPlanDigest(claim),usageId:claim.usageId,status,draftDigest,actualCostMicros:0,providerRequestsMade:0,realModelInvocations:0,invoiceVerified:false,fixtureOnly:true,externalDisclosureAuthorized:false,externalEffectsAuthorized:false};
 }
 
