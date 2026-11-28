@@ -45,8 +45,9 @@ export async function currentDisclosureSource(tx:Prisma.TransactionClient,org:st
  const execution=await tx.agentExecution.findFirstOrThrow({where:{organizationId:org,id:s.sourceExecutionId,agentId:s.agentId,correlationId:s.sourceApprovalId,status:'COMPLETED'}});
  const d=execution.decision as Record<string,unknown>;
  if(!scope.contextPin||!d.missionPlan||!d.specialistDecision)throw new ConflictException('Current exact structured source required');
- const prepared=prepareStructuredDraftFixture({organizationId:org,approvalId:source.id,scopeDigest:s.sourceScopeDigest,templateAgentId:scope.templateId,plan:d.missionPlan as ReturnType<typeof specialistMissionPlan>,decision:d.specialistDecision as ReturnType<typeof specialistDecision>,contextPin:scope.contextPin});
- return{output,s,prepared};
+ const fixtureInput={organizationId:org,approvalId:source.id,scopeDigest:s.sourceScopeDigest,templateAgentId:scope.templateId,plan:d.missionPlan as ReturnType<typeof specialistMissionPlan>,decision:d.specialistDecision as ReturnType<typeof specialistDecision>,contextPin:scope.contextPin};
+ const prepared=prepareStructuredDraftFixture(fixtureInput);
+ return{output,s,prepared,fixtureInput};
 }
 export function disclosureScope(org:string,actor:string,providerKey:ModelProviderKey,source:Awaited<ReturnType<typeof currentDisclosureSource>>){
  const {output,s,prepared}=source;
@@ -64,7 +65,7 @@ export async function validateDisclosure(tx:Prisma.TransactionClient,a:Approval,
  if(!a.scopeExpiresAt||a.scopeExpiresAt<=now)throw new ConflictException('Disclosure fixture expired');
  const source=await currentDisclosureSource(tx,a.organizationId,s.outputReviewId,now,learning);
  if(specialistPlanDigest(disclosureScope(a.organizationId,s.requestedBy,s.providerKey,source))!==a.scopeDigest)throw new ConflictException('Disclosure payload or source changed');
- return{scope:s,prepared:source.prepared};
+ return{scope:s,prepared:source.prepared,fixtureInput:source.fixtureInput};
 }
 export function disclosureClaim(a:Approval,scope:Scope,usageId:string){
  if(!a.scopeDigest||!usageId)throw new ConflictException('Exact call claim required');
