@@ -649,6 +649,8 @@ export class MarketingLearningService {
     throw new ConflictException('Only proposed graph edges may be reviewed');
    if(edge.createdBy===identity.userId)
     throw new ForbiddenException('Independent graph edge reviewer required');
+   if(edge.relationType==='REPORTS_CONFLICT')
+    await assertActorPermissionInTenantTransaction(tx,identity,'MANAGE_TENANT');
    const now=new Date();
    if(decision==='APPROVE'){
     const docs=await tx.knowledgeDocument.count({where:{
@@ -682,6 +684,12 @@ export class MarketingLearningService {
    const edge=await tx.knowledgeRelation.findFirst({where:{organizationId:org,id}});
    if(!edge)throw new NotFoundException('Knowledge relation not found');
    if(edge.status==='REVOKED')return{edgeId:id,status:'REVOKED',replayed:true};
+   const withdrawsConflict=edge.status==='REVIEWED'&&edge.relationType==='REPORTS_CONFLICT';
+   if(withdrawsConflict){
+    if(edge.createdBy===identity.userId)
+     throw new ForbiddenException('Independent reviewer required to withdraw a reviewed knowledge conflict');
+    await assertActorPermissionInTenantTransaction(tx,identity,'MANAGE_TENANT');
+   }
    const now=new Date();
    const changed=await tx.knowledgeRelation.updateMany({where:{
     organizationId:org,id,status:edge.status},data:{
@@ -691,7 +699,7 @@ export class MarketingLearningService {
    await tx.auditEvent.create({data:{organizationId:org,actorType:'HUMAN',
     actorId:identity.userId,action:'KNOWLEDGE_GRAPH_EDGE_REVOKED',
     objectType:'KnowledgeRelation',objectId:id,correlationId:id,
-    after:{reason,sourceRevocation:false,noteScrubbed:true}}});
+    after:{reason,sourceRevocation:false,noteScrubbed:true,conflictHoldWithdrawn:withdrawsConflict,scientificTruthVerified:false}}});
    return{edgeId:id,status:'REVOKED' as const,replayed:false};
   });
  }
