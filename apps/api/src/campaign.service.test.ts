@@ -20,6 +20,7 @@ function fixture(status: string, version = 4) {
       updateMany: vi.fn().mockResolvedValue({ count: 1 }),
       findUniqueOrThrow: vi.fn().mockResolvedValue({ ...campaign, status: 'PROPOSED', version: version + 1 })
     },
+    approvalRuleDefinition:{findMany:vi.fn().mockResolvedValue([])},
     approval: { findFirst: vi.fn().mockResolvedValue(null), create: vi.fn() },
     commandReceipt: { create: vi.fn(),findUnique: vi.fn().mockResolvedValue(null) },
     auditEvent: { create: vi.fn() }
