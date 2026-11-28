@@ -34,6 +34,9 @@ export function assertMarketingPermission(identity: VerifiedIdentity | undefined
 }
 
 export function permissionForMarketingRoute(method: string, path: string): MarketingPermission | null {
+ if(method==='GET'&&['/marketing/admin/settings','/marketing/admin/settings/schema'].includes(path)||method==='POST'&&path==='/marketing/admin/settings/update')return 'READ_PORTFOLIO';
+ if(method==='GET'&&['/marketing/admin/settings/claims-review','/marketing/admin/integrations-overview'].includes(path))return 'READ_TENANCY';
+ if(method==='GET'&&['/marketing/admin/audit','/marketing/admin/audit/export'].includes(path))return 'READ_AUDIT';
   if(method==='GET'&&/^\/marketing\/journeys\/[A-Za-z0-9_-]+$/.test(path))
    return 'READ_AUDIT';
   if(method==='GET'&&/^\/marketing\/journeys\/[A-Za-z0-9_-]+\/dossier$/.test(path))
