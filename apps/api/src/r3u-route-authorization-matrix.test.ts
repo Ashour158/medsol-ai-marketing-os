@@ -13,10 +13,23 @@ const actor=(role:string):VerifiedIdentity=>({
  email:"offline@example.invalid",subject:"oidc-offline",role
 });
 describe("R3-U exhaustive controller permission and danger-route matrix",()=>{
- it("T03-025 covers all 206 real API method/path decorators in the single permission registry",()=>{
+ it("T03-025 covers all 219 real API method/path decorators in the single permission registry",()=>{
   // +3 read-only marketing-moments calendar routes (observances, .ics export, industry packs).
   // +2 K1 workspace layout routes, +11 K2 notification and report routes.
-  expect(endpoints).toHaveLength(206);
+  expect(endpoints).toHaveLength(219);
+  expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/me/permissions',route:'/marketing/me/permissions'});
+  expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/admin/users',route:'/marketing/admin/users'});
+  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/admin/users/invite',route:'/marketing/admin/users/invite'});
+  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/admin/users/:id/role',route:'/marketing/admin/users/id-acceptance/role'});
+  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/admin/users/:id/disable',route:'/marketing/admin/users/id-acceptance/disable'});
+  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/admin/users/:id/enable',route:'/marketing/admin/users/id-acceptance/enable'});
+  expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/admin/roles',route:'/marketing/admin/roles'});
+  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/admin/roles',route:'/marketing/admin/roles'});
+  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/admin/roles/:id/update',route:'/marketing/admin/roles/id-acceptance/update'});
+  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/admin/roles/:id/disable',route:'/marketing/admin/roles/id-acceptance/disable'});
+  expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/admin/rules',route:'/marketing/admin/rules'});
+  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/admin/rules',route:'/marketing/admin/rules'});
+  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/admin/rules/:id/update',route:'/marketing/admin/rules/id-acceptance/update'});
   for(const r of ['/marketing/notifications','/marketing/notifications/unread-count','/marketing/notifications/preferences','/marketing/reports','/marketing/reports/schedules','/marketing/reports/approvals-sla','/marketing/reports/approvals-sla/csv'])
    expect(permissionForMarketingRoute('GET',r)).toBe('READ_PORTFOLIO');
   expect(permissionForMarketingRoute('POST','/marketing/notifications/read')).toBe('READ_PORTFOLIO');
@@ -70,7 +83,7 @@ describe("R3-U exhaustive controller permission and danger-route matrix",()=>{
   for(const e of endpoints){
    if(e.route==="/health"||e.route==="/readyz")continue;
    const permission=permissionForMarketingRoute(e.method,e.route);
-   if(["/marketing/me","/marketing/sessions","/marketing/sessions/revoke"].includes(e.route)){
+   if(["/marketing/me","/marketing/me/permissions","/marketing/sessions","/marketing/sessions/revoke"].includes(e.route)){
     expect(permission,e.pattern).toBeNull();
    }else expect(permission,e.method+" "+e.pattern).not.toBeNull();
   }
