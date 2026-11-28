@@ -11,7 +11,6 @@ import {hasMarketingPermission,isMarketingPermission,type MarketingPermission} f
 import type {VerifiedIdentity} from './oidc-identity.js';
 
 type RoleInput={key?:unknown;name?:unknown;permissions?:unknown};
-const MAX_NAME=120;
 const identifier=(v:unknown,name:string,max=128):string=>{
  if(typeof v!=='string'||v.length>max||!/^[A-Za-z0-9_-]{1,128}$/.test(v))
   throw new BadRequestException('Invalid '+name);
@@ -77,34 +76,14 @@ export class TenantRolePolicyService{
     select:{id:true,key:true,name:true,permissions:true,status:true,version:true,createdAt:true}});
   });
  }
- async create(actor:VerifiedIdentity,input:RoleInput){
-  const organizationId=identifier(actor.organizationId,'organization');
-  const key=identifier(input?.key,'role key',72).toLowerCase();
-  if(!/^[a-z][a-z0-9_-]{2,71}$/.test(key))throw new BadRequestException('Role key must be URL-safe');
-  const name=typeof input?.name==='string'?input.name.trim():'';
-  if(name.length<3||name.length>MAX_NAME)throw new BadRequestException('Role name must be 3–120 characters');
-  const permissions=rolePermissions(input?.permissions);
-  try{
-   return await this.transaction(organizationId,async tx=>{
-    await this.assertAdmin(tx,actor);
-    const role=await tx.tenantRoleDefinition.create({data:{id:randomUUID(),organizationId,
-     key,name,permissions,createdBy:actor.userId}});
-    await tx.auditEvent.create({data:{organizationId,actorType:'HUMAN',actorId:actor.userId,
-     action:'TENANT_ROLE_CREATED',objectType:'TenantRoleDefinition',objectId:role.id,
-     correlationId:role.id,after:{key,permissions,version:1,restrictiveOnly:true}}});
-    return{id:role.id,key,name,permissions,status:'ACTIVE',restrictiveOnly:true};
-   });
-  }catch(e){
-   if((e as {code?:string}).code==='P2002')throw new ConflictException('Role key already exists');
-   throw e;
-  }
- }
+ async create(actor:VerifiedIdentity,input:RoleInput){return{...await this.adminCreateRole(actor,input),restrictiveOnly:true};}
  async assign(actor:VerifiedIdentity,userIdInput:unknown,roleIdInput:unknown){
   const organizationId=identifier(actor.organizationId,'organization');
   const userId=identifier(userIdInput,'user'),roleId=identifier(roleIdInput,'role');
   if(actor.userId===userId)throw new ForbiddenException('Self-assignment is not permitted');
   return this.transaction(organizationId,async tx=>{
    await this.assertAdmin(tx,actor);
+   await this.assertFine(tx,actor,'users:manage');
    const [user,role]=await Promise.all([
     tx.user.findFirst({where:{id:userId,organizationId,disabledAt:null},
      select:{id:true,role:true,tenantRoleDefinitionId:true,oidcSubject:true}}),
@@ -117,6 +96,7 @@ export class TenantRolePolicyService{
     throw new ForbiddenException('Tenant administrators require separate privileged role governance');
    const desired=Array.isArray(role.permissions)&&role.permissions.every(isPermissionId)?role.permissions:rolePermissions(role.permissions);
    const ceiling={userId,organizationId,role:user.role,email:'',subject:user.oidcSubject};
+   if(desired.every(isPermissionId))this.fresh(actor,desired);
    if(desired.some(p=>!hasMarketingPermission(ceiling,isPermissionId(p)?permissionDefinition(p).legacy:p as MarketingPermission)))
     throw new ForbiddenException('Custom role exceeds provisioned built-in user authority');
    if(user.tenantRoleDefinitionId===roleId)return{userId,roleId,replay:true,sessionsRevoked:0};
@@ -139,6 +119,7 @@ export class TenantRolePolicyService{
   if(reason.length<12||reason.length>500)throw new BadRequestException('Valid 12–500 character reason required');
   return this.transaction(organizationId,async tx=>{
    await this.assertAdmin(tx,actor);
+   const before=await resolveEffectivePermissions(tx,actor);
    const role=await tx.tenantRoleDefinition.findFirst({where:{id:roleId,organizationId},
     select:{id:true,status:true,version:true}});
    if(!role)throw new NotFoundException('Role not found in tenant');
@@ -146,7 +127,7 @@ export class TenantRolePolicyService{
    const changed=await tx.tenantRoleDefinition.updateMany({where:{id:roleId,organizationId,
     status:'ACTIVE',version:role.version},data:{status:'DISABLED',version:{increment:1}}});
    if(changed.count!==1)throw new ConflictException('Role changed concurrently');
-   await this.guardLockout(tx,actor);
+   await this.guardLockout(tx,actor,before.permissions.includes('users:manage'));
    const assigned=await tx.user.findMany({where:{organizationId,tenantRoleDefinitionId:roleId},
     select:{id:true}});
    const userIds=assigned.map(x=>x.id);
