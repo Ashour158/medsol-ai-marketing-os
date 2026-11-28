@@ -33,8 +33,6 @@ const PENDING:Record<string,{tranche:string;what:string}>={
  rules:{tranche:"C1 (Day 1)",what:"Approval rules by budget, risk, channel, country and regulated claims"},
  settings:{tranche:"C3 (Day 3)",what:"Organization, brand, AI, approval, notification and safety settings"},
  audit:{tranche:"C3 (Day 3)",what:"Searchable audit trail with CSV export"},
- inbox:{tranche:"K2 (Day 2)",what:"Notification inbox, preferences and alerts"},
- reports:{tranche:"K2 (Day 2)",what:"Report catalog, exports and scheduled reports"},
  tasks:{tranche:"E37 (after launch core)",what:"Team requests, tasks, assignments and SLAs"},
  budget:{tranche:"E38 (after launch core)",what:"Marketing plans, budgets and spend tracking"}
 };

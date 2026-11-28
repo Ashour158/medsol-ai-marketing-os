@@ -10,3 +10,4 @@
 .ws-menu-button{display:none;background:transparent;color:#fff;border:1px solid #92bacb;border-radius:8px;padding:8px 12px;min-height:40px}
 .ws-nav a{min-height:32px}
 @media(max-width:900px){.ws-menu-button{display:inline-block}.ws-nav{display:none}.ws-nav.ws-nav-open{display:block;max-height:none}}
+@media print{.ws-no-print{display:none!important}.alpha-shell{display:block;padding:0}.alpha-card{box-shadow:none;border:0}.ws-print-area table{font-size:10pt}}

@@ -110,6 +110,11 @@ export function permissionForMarketingRoute(method: string, path: string): Marke
   if(method==='GET'&&/^\/marketing\/calendar\/(observances|observances\/ics|industry-packs)$/.test(path))return 'READ_PORTFOLIO';
   if(path==='/marketing/workspace/layout'&&method==='GET')return 'READ_PORTFOLIO';
   if(path==='/marketing/workspace/layout'&&method==='POST')return 'MANAGE_TENANT';
+  // K2: personal inbox and read-only reports; fine permissions are re-checked per report in ReportingService.
+  if(/^\/marketing\/notifications(\/unread-count|\/preferences)?$/.test(path)&&method==='GET')return 'READ_PORTFOLIO';
+  if(/^\/marketing\/notifications\/(read|preferences)$/.test(path)&&method==='POST')return 'READ_PORTFOLIO';
+  if(method==='GET'&&/^\/marketing\/reports(\/schedules|\/[a-z0-9-]{3,64}(\/csv)?)?$/.test(path))return 'READ_PORTFOLIO';
+  if(method==='POST'&&/^\/marketing\/reports\/schedules(\/[A-Za-z0-9_-]{1,128}\/disable)?$/.test(path))return 'MANAGE_CAMPAIGN';
   if(method==='GET'&&path==='/marketing/publications')return 'READ_PORTFOLIO';
   if(method==='GET'&&/^\/marketing\/publications\/[^/]+$/.test(path))return 'READ_AUDIT';
   if(method==='GET'&&/^\/marketing\/publications\/[^/]+\/(preflight|performance|reconciliation|release-readiness)$/.test(path))

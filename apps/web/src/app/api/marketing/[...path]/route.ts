@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { SESSION_COOKIE, sameOrigin, unseal, type Session } from "../../../../lib/marketing-auth";
 
-const routes = new Set(["agents", "requests", "workflows", "approvals", "overview", "campaigns", "objectives", "products", "me", "brain", "operations", "learning", "brand", "command-center", "performance", "architecture", "tenancy", "assets", "publications", "integrations", "media", "audience", "email", "tools", "journeys", "social", "calendar", "workspace"]);
+const routes = new Set(["agents", "requests", "workflows", "approvals", "overview", "campaigns", "objectives", "products", "me", "brain", "operations", "learning", "brand", "command-center", "performance", "architecture", "tenancy", "assets", "publications", "integrations", "media", "audience", "email", "tools", "journeys", "social", "calendar", "workspace", "notifications", "reports"]);
 const apiBase = process.env.MARKETING_API_INTERNAL_URL ?? "http://localhost:3001";
 
 async function forward(request: NextRequest, context: { params: Promise<{ path: string[] }> }) {
@@ -71,6 +71,14 @@ async function forward(request: NextRequest, context: { params: Promise<{ path: 
         (path.length===4&&id==="evidence"&&!!action&&
           ["revoke","verify-offline"].includes(operation??"")&&
           request.method==="POST")
+      )) ||
+      (resource === "notifications" && !(
+       (request.method==="GET" && (path.length===1 || (path.length===2 && (id==="unread-count"||id==="preferences")))) ||
+       (request.method==="POST" && path.length===2 && (id==="read"||id==="preferences"))
+      )) ||
+      (resource === "reports" && !(
+       (request.method==="GET" && (path.length===1 || (path.length===2 && !!id && /^[a-z0-9-]{3,64}$/.test(id)) || (path.length===3 && !!id && /^[a-z0-9-]{3,64}$/.test(id) && action==="csv"))) ||
+       (request.method==="POST" && ((path.length===2 && id==="schedules") || (path.length===4 && id==="schedules" && !!action && operation==="disable")))
       )) ||
       (resource === "workspace" && !(path.length===2 && id==="layout" && (request.method==="GET"||request.method==="POST"))) ||
       (resource === "calendar" && !(request.method==="GET" && (

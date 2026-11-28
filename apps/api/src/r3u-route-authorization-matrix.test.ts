@@ -13,10 +13,15 @@ const actor=(role:string):VerifiedIdentity=>({
  email:"offline@example.invalid",subject:"oidc-offline",role
 });
 describe("R3-U exhaustive controller permission and danger-route matrix",()=>{
- it("T03-025 covers all 195 real API method/path decorators in the single permission registry",()=>{
+ it("T03-025 covers all 206 real API method/path decorators in the single permission registry",()=>{
   // +3 read-only marketing-moments calendar routes (observances, .ics export, industry packs).
-  // +2 K1 workspace layout routes.
-  expect(endpoints).toHaveLength(195);
+  // +2 K1 workspace layout routes, +11 K2 notification and report routes.
+  expect(endpoints).toHaveLength(206);
+  for(const r of ['/marketing/notifications','/marketing/notifications/unread-count','/marketing/notifications/preferences','/marketing/reports','/marketing/reports/schedules','/marketing/reports/approvals-sla','/marketing/reports/approvals-sla/csv'])
+   expect(permissionForMarketingRoute('GET',r)).toBe('READ_PORTFOLIO');
+  expect(permissionForMarketingRoute('POST','/marketing/notifications/read')).toBe('READ_PORTFOLIO');
+  expect(permissionForMarketingRoute('POST','/marketing/reports/schedules')).toBe('MANAGE_CAMPAIGN');
+  expect(permissionForMarketingRoute('POST','/marketing/reports/schedules/id-acceptance/disable')).toBe('MANAGE_CAMPAIGN');
   expect(permissionForMarketingRoute('GET','/marketing/workspace/layout')).toBe('READ_PORTFOLIO');
   expect(permissionForMarketingRoute('POST','/marketing/workspace/layout')).toBe('MANAGE_TENANT');
   for(const route of ['/marketing/calendar/observances','/marketing/calendar/observances/ics','/marketing/calendar/industry-packs']){

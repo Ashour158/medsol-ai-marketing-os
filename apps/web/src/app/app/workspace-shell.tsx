@@ -29,6 +29,17 @@ export default function WorkspaceShell({tabId}:{tabId:string}){
  useEffect(()=>{void refresh();},[refresh]);
  const tabs=useMemo(()=>load.state==="ready"?visibleTabs(load.session.permissions,load.layout,load.session.roleKey):[],[load]);
  useEffect(()=>{setNavOpen(false);},[tabId]);
+ const [unread,setUnread]=useState<number|null>(null);
+ useEffect(()=>{
+  if(load.state!=="ready")return;
+  const refreshUnread=()=>fetch("/api/marketing/notifications/unread-count",{cache:"no-store",credentials:"same-origin"})
+   .then(r=>r.ok?r.json():null).then(v=>{if(v&&v.organizationId===load.session.organizationId&&Number.isInteger(v.unreadCount))setUnread(v.unreadCount);}).catch(()=>undefined);
+  void refreshUnread();
+  const timer=setInterval(refreshUnread,120_000);
+  const onEvent=(e:Event)=>{const n=(e as CustomEvent<number>).detail;if(Number.isInteger(n))setUnread(n);};
+  window.addEventListener("marketing-unread",onEvent);
+  return()=>{clearInterval(timer);window.removeEventListener("marketing-unread",onEvent);};
+ },[load]);
 
  if(load.state==="loading")return <main className="alpha-shell"><p role="status">Loading your workspace…</p></main>;
  if(load.state==="signed-out")return <main className="alpha-shell" style={{gridTemplateColumns:"minmax(0,1fr)"}}>
@@ -48,17 +59,17 @@ export default function WorkspaceShell({tabId}:{tabId:string}){
   window.location.href="/app";
  }
  return <main className="alpha-shell">
-  <header className="alpha-header" style={{padding:"16px 22px"}}>
+  <header className="alpha-header ws-no-print" style={{padding:"16px 22px"}}>
    <div><div className="alpha-brand"><span className="alpha-brand-mark" aria-hidden="true">M</span>AI MARKETING OS</div>
     <h1 style={{fontSize:"1.4rem",margin:"6px 0 0"}}>{current?.label??"Workspace"}</h1></div>
    <div style={{display:"flex",gap:10,alignItems:"center",flexWrap:"wrap"}}>
     <button type="button" className="ws-menu-button" aria-expanded={navOpen} aria-controls="ws-nav" onClick={()=>setNavOpen(o=>!o)}>Menu</button>
-    <a href="/app/inbox" className="alpha-environment" style={{color:"#fff",textDecoration:"none"}} aria-label="Open inbox and notifications">Inbox</a>
+    <a href="/app/inbox" className="alpha-environment" style={{color:"#fff",textDecoration:"none"}} aria-label={"Open inbox"+(unread?", "+unread+" unread":"")}>Inbox{unread?<span style={{marginLeft:6,background:"#f59e0b",color:"#1f2937",borderRadius:999,padding:"0 7px",fontWeight:800,fontSize:".75rem"}}>{unread>99?"99+":unread}</span>:null}</a>
     <div className="alpha-environment"><strong>{session.email}</strong><br/>{session.roleKey??session.role}{session.permissionSource==="ROLE_TEMPLATE_FALLBACK"?" · default role":""}</div>
     <button type="button" onClick={()=>void signOut()} style={{background:"transparent",color:"#fff",border:"1px solid #92bacb",borderRadius:8,padding:"8px 12px",cursor:"pointer"}}>Sign out</button>
    </div>
   </header>
-  <nav id="ws-nav" aria-label="Workspaces" className={"alpha-sidebar ws-nav"+(navOpen?" ws-nav-open":"")}>
+  <nav id="ws-nav" aria-label="Workspaces" className={"alpha-sidebar ws-nav ws-no-print"+(navOpen?" ws-nav-open":"")}>
    {groupTabs(tabs).map(g=><div key={g.group}>
     <div className="alpha-nav-group">{g.group}</div>
     {g.tabs.map(t=><a key={t.id} href={t.path} aria-current={t.id===tabId?"page":undefined}

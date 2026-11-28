@@ -102,6 +102,9 @@ model Organization {
   clientAgencyGrants AgencyGrant[] @relation("AgencyClientGrants")
   delegatedAgencyGrants AgencyGrant[] @relation("AgencyDelegateGrants")
   workspaceLayouts WorkspaceLayout[]
+  notifications Notification[]
+  notificationPreferences NotificationPreference[]
+  reportSchedules ReportSchedule[]
 }
 model User {
   id String @id @default(cuid())
@@ -1279,4 +1282,57 @@ model WorkspaceLayout {
   organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
   @@unique([organizationId])
   @@unique([organizationId,id])
+}
+
+// ── K2 launch: notifications and reporting ────────────────────────────────
+/** In-app notification for one recipient. Derived from canonical owners; never an action authority. */
+model Notification {
+  id String @id @default(cuid())
+  organizationId String
+  userId String
+  type String
+  severity String
+  title String
+  body String
+  link String?
+  sourceType String
+  sourceId String
+  dedupeKey String
+  readAt DateTime?
+  createdAt DateTime @default(now())
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@unique([organizationId,userId,dedupeKey])
+  @@index([organizationId,userId,readAt,createdAt])
+}
+/** Per-user channel preferences (validated by effectiveChannels; critical events cannot be muted). */
+model NotificationPreference {
+  id String @id @default(cuid())
+  organizationId String
+  userId String
+  preferences Json
+  version Int @default(1)
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@unique([organizationId,userId])
+}
+/** Scheduled report delivery; each run re-checks the recipients' permission to the report. */
+model ReportSchedule {
+  id String @id @default(cuid())
+  organizationId String
+  reportId String
+  cadence String
+  params Json
+  recipients Json
+  enabled Boolean @default(true)
+  nextRunAt DateTime
+  lastRunAt DateTime?
+  version Int @default(1)
+  createdBy String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@index([organizationId,enabled,nextRunAt])
 }
