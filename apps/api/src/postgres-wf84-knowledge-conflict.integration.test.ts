@@ -49,6 +49,9 @@ describe('WF84 reviewed knowledge conflict runtime gate',()=>{
    expect((await svc.contextForAgent(foreign,agent,query)).results).toHaveLength(0);
    const graph=await svc.graphForReviewer(org,reviewer,a.id);
    expect(graph.edges).toMatchObject([{edgeId:edge.edgeId,relationType:'REPORTS_CONFLICT'}]);
+   await expect(svc.revokeKnowledgeRelation(org,author,edge.edgeId,'Trying to withdraw own reviewed conflict'))
+    .rejects.toThrow('Independent reviewer');
+   await expect(svc.contextForAgent(org,agent,query)).rejects.toThrow('qualified human resolution');
    await svc.revokeKnowledgeRelation(org,reviewer,edge.edgeId,'Independent reviewer withdraws the erroneous fixture conflict');
    expect((await svc.contextForAgent(org,agent,query)).results.length).toBeGreaterThan(0);
    await expect(withMarketingTenant(db as any,org,tx=>assertDagEvidenceCurrent(tx,org,pin.refs))).resolves.toBeUndefined();
