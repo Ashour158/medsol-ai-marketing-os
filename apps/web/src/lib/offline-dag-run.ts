@@ -20,15 +20,26 @@ export function readOutputPin(raw:unknown):OutputPin|null{
 export function sameOutputPin(a:OutputPin|null,b:OutputPin|null):boolean{
  return a===null||b===null?a===b:a.digest===b.digest&&a.completedCount===b.completedCount;
 }
+export type AssignmentPin={schema:'medsol.wf54-assignment.v1';reviewerUserId:string;digest:string};
+export function readAssignmentPin(raw:unknown):AssignmentPin|null{
+ if(raw===undefined)return null;
+ const v=rec(raw);
+ if(Object.keys(v).length!==3||v.schema!=='medsol.wf54-assignment.v1'||!id(v.reviewerUserId)||typeof v.digest!=='string'||!/^sha256:[a-f0-9]{64}$/.test(v.digest))
+  throw Error('Invalid independent reviewer assignment pin');
+ return{schema:v.schema,reviewerUserId:v.reviewerUserId as string,digest:v.digest};
+}
+export function sameAssignmentPin(a:AssignmentPin|null,b:AssignmentPin|null):boolean{
+ return a===null||b===null?a===b:a.digest===b.digest&&a.reviewerUserId===b.reviewerUserId;
+}
 export type OfflineRunStep={
  id:string;key:string;kind:string;status:string;order:number;
  predecessors:string[];approvalId:string|null;agentId:string|null;
- outputPin:OutputPin|null;reviewOutput:Record<string,unknown>|null;
+ outputPin:OutputPin|null;assignmentPin:AssignmentPin|null;reviewOutput:Record<string,unknown>|null;
 };
 export type OfflineRunView={
  id:string;status:string;currentStep:string;requestedBy:string;
  releaseDigest:string;revision:number;steps:OfflineRunStep[];
- awaitingApprovalId:string|null;outputPin:OutputPin|null;completed:number;total:number;
+ awaitingApprovalId:string|null;outputPin:OutputPin|null;assignmentPin:AssignmentPin|null;completed:number;total:number;
  externalEffectsAuthorized:false;
 };
 const workflowStatuses=new Set(["RUNNING","WAITING_APPROVAL","COMPLETED","BLOCKED","FAILED","CANCELLED"]);
@@ -65,7 +76,7 @@ export function readOfflineDagRun(raw:unknown,expectedId:string,expectedTenant:s
    predecessors:data.predecessorKeys as string[],
    agentId:typeof data.agentId==="string"?data.agentId:null,
    approvalId:typeof approvalId==="string"?approvalId:null,
-   outputPin:readOutputPin(out.outputPin),
+   outputPin:readOutputPin(out.outputPin),assignmentPin:readAssignmentPin(out.assignmentPin),
    reviewOutput:s.status==="COMPLETED"&&data.type==="AGENT_TASK"?out:null};
  });
  if(new Set(steps.map(s=>s.key)).size!==steps.length||
@@ -86,7 +97,7 @@ export function readOfflineDagRun(raw:unknown,expectedId:string,expectedTenant:s
   currentStep:typeof w.currentStep==="string"?w.currentStep:"",
   requestedBy:input.requestedBy as string,
   releaseDigest:input.releaseDigest as string,revision:input.revision as number,
-  steps,awaitingApprovalId:waiting[0]?.approvalId??null,outputPin:waiting[0]?.outputPin??null,
+  steps,awaitingApprovalId:waiting[0]?.approvalId??null,outputPin:waiting[0]?.outputPin??null,assignmentPin:waiting[0]?.assignmentPin??null,
   completed:steps.filter(s=>s.status==="COMPLETED").length,total:steps.length,
   externalEffectsAuthorized:false};
 }
