@@ -31,13 +31,14 @@ export function recurrenceWindows(r:Recurrence,now?:Date){
  return windows;
 }
 export const seriesIdFor=(org:string,blueprintId:string,key:string)=>'dag-series-'+hash(['wf54-series-v1',org,blueprintId,key]);
+export const ownerSubjectDigest=(org:string,subject:string)=>'sha256:'+hash(['wf54-owner-binding-v1',org,subject]);
 export const occurrenceKey=(seriesId:string,index:number)=>'dag-occ-'+hash([seriesId,index]);
-export type SeriesGrant={schema:'medsol.wf54-recurring.v1';seriesId:string;ownerId:string;blueprintId:string;deploymentId:string;releaseDigest:string;revision:number;objective:string;market:string;knowledgeMode:string;agentPins:Record<string,number>;recurrence:Recurrence;workControl:WorkControl|null;digest:string};
-const canonical=(g:Omit<SeriesGrant,'digest'>,org:string)=>[g.schema,org,g.seriesId,g.ownerId,g.blueprintId,g.deploymentId,g.releaseDigest,g.revision,g.objective,g.market,g.knowledgeMode,Object.entries(g.agentPins).sort(([a],[b])=>a<b?-1:a>b?1:0),parseRecurrence(g.recurrence),parseWorkControl(g.workControl??undefined)];
+export type SeriesGrant={schema:'medsol.wf54-recurring.v1';seriesId:string;ownerId:string;ownerSubjectDigest:string;blueprintId:string;deploymentId:string;releaseDigest:string;revision:number;objective:string;market:string;knowledgeMode:string;agentPins:Record<string,number>;recurrence:Recurrence;workControl:WorkControl|null;digest:string};
+const canonical=(g:Omit<SeriesGrant,'digest'>,org:string)=>[g.schema,org,g.seriesId,g.ownerId,g.ownerSubjectDigest,g.blueprintId,g.deploymentId,g.releaseDigest,g.revision,g.objective,g.market,g.knowledgeMode,Object.entries(g.agentPins).sort(([a],[b])=>a<b?-1:a>b?1:0),parseRecurrence(g.recurrence),parseWorkControl(g.workControl??undefined)];
 export function sealSeries(org:string,g:Omit<SeriesGrant,'digest'>):SeriesGrant{return{...g,digest:'sha256:'+hash(canonical(g,org))};}
 export function readSeries(org:string,raw:unknown,id:string):SeriesGrant{
  const g=rec(raw) as unknown as SeriesGrant;
- if(g.schema!=='medsol.wf54-recurring.v1'||g.seriesId!==id||!g.ownerId||!g.blueprintId||!g.deploymentId||!/^sha256:[a-f0-9]{64}$/.test(g.releaseDigest)||!Number.isSafeInteger(g.revision)||g.revision<1||
+ if(g.schema!=='medsol.wf54-recurring.v1'||g.seriesId!==id||!g.ownerId||!/^sha256:[a-f0-9]{64}$/.test(g.ownerSubjectDigest)||!g.blueprintId||!g.deploymentId||!/^sha256:[a-f0-9]{64}$/.test(g.releaseDigest)||!Number.isSafeInteger(g.revision)||g.revision<1||
     typeof g.objective!=='string'||typeof g.market!=='string'||!['DISABLED','CITATIONS_REQUIRED'].includes(g.knowledgeMode)||
     !g.agentPins||Object.values(g.agentPins).some(v=>!Number.isSafeInteger(v)||v<1)||g.digest!==sealSeries(org,g).digest)throw Error('Invalid recurring series evidence');
  return g;
@@ -45,7 +46,7 @@ export function readSeries(org:string,raw:unknown,id:string):SeriesGrant{
 export function occurrenceControl(g:SeriesGrant,index:number):WorkControl{
  const w=recurrenceWindows(g.recurrence)[index];
  if(!w)throw Error('Invalid recurring occurrence index');
- return{schema:'medsol.wf54-work-control.v1',startWindow:w,deadlines:g.workControl?.deadlines??[],...(g.workControl?.assignments?.length?{assignments:g.workControl.assignments}:{})};
+ return parseWorkControl({schema:'medsol.wf54-work-control.v1',startWindow:w,deadlines:g.workControl?.deadlines??[],...(g.workControl?.assignments?.length?{assignments:g.workControl.assignments}:{})})!;
 }
 export function matchesOccurrence(org:string,g:SeriesGrant,raw:unknown,correlationId:string,causationId:string|null){
  try{
