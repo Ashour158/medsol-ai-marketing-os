@@ -71,7 +71,9 @@ describe("R3-U authenticated web boundary contract across actual API inventory",
   // The marketing-moments calendar adds exactly three read-only GET routes.
   // +2 K1 workspace layout routes, +11 K2 notification and report routes.
   // +8 K3 drafting, daily brief and moment plan routes.
-  expect(endpoints).toHaveLength(223);
+  expect(endpoints).toHaveLength(225);
+  expect(endpoints).toContainEqual({method:'GET',template:'/marketing/architecture/series/:id',path:'/marketing/architecture/series/id-acceptance'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/architecture/series/:id/cancel',path:'/marketing/architecture/series/id-acceptance/cancel'});
   expect(endpoints).toContainEqual({method:'GET',template:'/marketing/me/permissions',path:'/marketing/me/permissions'});
   expect(endpoints).toContainEqual({method:'GET',template:'/marketing/admin/users',path:'/marketing/admin/users'});
   expect(endpoints).toContainEqual({method:'POST',template:'/marketing/admin/users/invite',path:'/marketing/admin/users/invite'});
