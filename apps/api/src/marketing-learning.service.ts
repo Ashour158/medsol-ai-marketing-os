@@ -38,6 +38,7 @@ import { PrismaService } from './prisma.service.js';
 import { AGENT_ROSTER } from '@medsol/agent-runtime';
 import {isSpecialistId,assertReviewedSpecialist} from './offline-specialist.js';
 import {reviewedMarketSignals} from './market-signal-diagnostics.js';
+import {findReviewedKnowledgeConflict} from './wf84-knowledge-conflict.js';
 
 type SignalInput={topic:string;sector:string;sourceUrl:string;sourceTitle:string;observedAt:string;sourcePublishedAt?:string;evidence:{summary:string;excerpt?:string}};
 function required(value:unknown,name:string,max=1000):string {
@@ -473,6 +474,10 @@ export class MarketingLearningService {
     select:{id:true,documentId:true,content:true,contentDigest:true,
      expiresAt:true,sourceDocument:{select:{contentDigest:true,sourceKey:true}}}
    });
+   const eligibleMemories=memories.filter(m=>safeForAgentEvidence(m.content));
+   const conflict=await findReviewedKnowledgeConflict(tx,org,agentId,
+    [...base.results.map(x=>x.documentId),...eligibleMemories.map(x=>x.documentId)],now);
+   if(conflict)throw new ConflictException('Reviewed knowledge conflict requires qualified human resolution before agent use');
    const sourceIds=[...new Set(base.results.map(x=>x.documentId))];
    const relations=sourceIds.length?await tx.knowledgeRelation.findMany({
     where:{organizationId:org,status:'REVIEWED',
@@ -486,7 +491,7 @@ export class MarketingLearningService {
      relationType:true,noteDigest:true,
      toDocument:{select:{title:true,contentDigest:true,sourceKey:true}}}
    }):[];
-   return{...base,memories:memories.filter(m=>safeForAgentEvidence(m.content)).map(m=>({
+   return{...base,memories:eligibleMemories.map(m=>({
     memoryId:m.id,documentId:m.documentId,
     citationRef:'km:'+m.id+':'+m.contentDigest.slice(7,19),
     text:m.content,contentDigest:m.contentDigest,
@@ -644,6 +649,8 @@ export class MarketingLearningService {
     throw new ConflictException('Only proposed graph edges may be reviewed');
    if(edge.createdBy===identity.userId)
     throw new ForbiddenException('Independent graph edge reviewer required');
+   if(edge.relationType==='REPORTS_CONFLICT')
+    await assertActorPermissionInTenantTransaction(tx,identity,'MANAGE_TENANT');
    const now=new Date();
    if(decision==='APPROVE'){
     const docs=await tx.knowledgeDocument.count({where:{
@@ -677,6 +684,12 @@ export class MarketingLearningService {
    const edge=await tx.knowledgeRelation.findFirst({where:{organizationId:org,id}});
    if(!edge)throw new NotFoundException('Knowledge relation not found');
    if(edge.status==='REVOKED')return{edgeId:id,status:'REVOKED',replayed:true};
+   const withdrawsConflict=edge.status==='REVIEWED'&&edge.relationType==='REPORTS_CONFLICT';
+   if(withdrawsConflict){
+    if(edge.createdBy===identity.userId)
+     throw new ForbiddenException('Independent reviewer required to withdraw a reviewed knowledge conflict');
+    await assertActorPermissionInTenantTransaction(tx,identity,'MANAGE_TENANT');
+   }
    const now=new Date();
    const changed=await tx.knowledgeRelation.updateMany({where:{
     organizationId:org,id,status:edge.status},data:{
@@ -686,7 +699,7 @@ export class MarketingLearningService {
    await tx.auditEvent.create({data:{organizationId:org,actorType:'HUMAN',
     actorId:identity.userId,action:'KNOWLEDGE_GRAPH_EDGE_REVOKED',
     objectType:'KnowledgeRelation',objectId:id,correlationId:id,
-    after:{reason,sourceRevocation:false,noteScrubbed:true}}});
+    after:{reason,sourceRevocation:false,noteScrubbed:true,conflictHoldWithdrawn:withdrawsConflict,scientificTruthVerified:false}}});
    return{edgeId:id,status:'REVOKED' as const,replayed:false};
   });
  }

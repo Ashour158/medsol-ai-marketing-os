@@ -40,7 +40,8 @@ describe("T3D signed DAG governed knowledge packet",()=>{
   const packet=curateDagEvidence(good(),agent);
   const tx={knowledgeDocument:{findFirst:vi.fn().mockResolvedValue({id:"document-123"})},
    knowledgeChunk:{findFirst:vi.fn().mockResolvedValue({id:"chunk-123"})},
-   agentKnowledgeMemory:{findFirst:vi.fn().mockResolvedValue({id:"memory-123"})}};
+   agentKnowledgeMemory:{findFirst:vi.fn().mockResolvedValue({id:"memory-123"})},
+   knowledgeRelation:{findFirst:vi.fn().mockResolvedValue(null)}};
   await expect(assertDagEvidenceCurrent(tx as any,"tenant-a",packet.refs))
    .resolves.toBeUndefined();
   expect(tx.knowledgeDocument.findFirst).toHaveBeenCalledWith(expect.objectContaining({
@@ -56,6 +57,16 @@ describe("T3D signed DAG governed knowledge packet",()=>{
   tx.agentKnowledgeMemory.findFirst.mockResolvedValueOnce(null);
   await expect(assertDagEvidenceCurrent(tx as any,"tenant-a",packet.refs))
    .rejects.toThrow("memory revoked");
+  tx.knowledgeRelation.findFirst.mockResolvedValueOnce({id:'conflict-1',fromDocumentId:'document-123',toDocumentId:'other-source',
+   noteDigest:sha,fromDocument:{contentDigest:sha},toDocument:{contentDigest:sha}});
+  await expect(assertDagEvidenceCurrent(tx as any,"tenant-a",packet.refs))
+   .rejects.toThrow("human conflict resolution");
+  expect(tx.knowledgeRelation.findFirst).toHaveBeenCalledWith(expect.objectContaining({
+   where:expect.objectContaining({organizationId:"tenant-a",status:'REVIEWED',relationType:'REPORTS_CONFLICT',
+    OR:[{fromDocumentId:{in:['document-123']}},{toDocumentId:{in:['document-123']}}],
+    fromDocument:expect.objectContaining({organizationId:'tenant-a',agentScope:{has:agent}}),
+    toDocument:expect.objectContaining({organizationId:'tenant-a',agentScope:{has:agent}})})
+  }));
  });
  it("denies malformed references, mismatched evidence grammar and oversized inputs",async()=>{
   const tx={} as any;
