@@ -1,4 +1,5 @@
 import {AGENT_ROSTER} from '@medsol/agent-runtime';
+import {createDagOutputPin,dagOutputPinMatches} from './wf80-dag-output-pin.js';
 import {parseOfflineDagManifest,offlineDagDigest,verifyOfflineDagSignature,
  offlineDagTrust,planOfflineDag,canaryAllows,SAFE_DAG_CAPABILITY}
  from './r3g-offline-dag.js';
@@ -389,7 +390,7 @@ export class MarketingWorkflowService {
       correlationId,status:'RUNNING',currentStep:'QUEUED',
       input:{blueprintId,requestKey,objective,market,requestedBy:identity.userId,
        deploymentId:release.id,releaseDigest:release.digest,revision:release.revision,
-       agentPins,knowledgeMode:process.env.MARKETING_DAG_KNOWLEDGE_ENABLED==='true'?
+       agentPins,outputPinRequired:true,knowledgeMode:process.env.MARKETING_DAG_KNOWLEDGE_ENABLED==='true'?
         'CITATIONS_REQUIRED':'DISABLED',offlineOnly:true,externalEffectsAuthorized:false}
      }});
      await tx.workflowStepExecution.createMany({data:plan.map(step=>({
@@ -501,18 +502,20 @@ export class MarketingWorkflowService {
            return{kind:'BLOCKED' as const};
           }
           if(ready.type==='HUMAN_TASK'||ready.type==='APPROVAL'){
+           const outputPin=createDagOutputPin({organizationId,workflowExecutionId:id,
+            gateStepId:current.id,releaseDigest:release.digest},steps);
            const approval=await tx.approval.create({data:{
             organizationId,objectType:'BlueprintWorkflowStep',objectId:ready.id,
             requiredAuthority:'HUMAN',riskLevel:'R2',decision:'PENDING',
             requestedBy:meta.requestedBy??null,workflowExecutionId:id,
             scopeDigest:release.digest,
             scope:{deploymentId:release.id,releaseDigest:release.digest,
-             stepId:current.id,nodeId:ready.id,
+             stepId:current.id,nodeId:ready.id,outputPin,
              externalEffectsAuthorized:false}
            }});
            await tx.workflowStepExecution.updateMany({where:{
             id:current.id,organizationId,status:'PENDING'},data:{
-            status:'WAITING_APPROVAL',output:{approvalId:approval.id},
+            status:'WAITING_APPROVAL',output:{approvalId:approval.id,outputPin},
             completedAt:null}});
            await tx.workflowExecution.updateMany({where:{id,organizationId,
             leaseOwner:lease.owner,leaseGeneration:lease.generation,status:'RUNNING'},
@@ -521,7 +524,7 @@ export class MarketingWorkflowService {
            await tx.auditEvent.create({data:{organizationId,actorType:'SYSTEM',
             actorId:'r3g-canonical-workflow',action:'DAG_WAITING_INDEPENDENT_HUMAN',
             objectType:'WorkflowExecution',objectId:id,correlationId:wf.correlationId,
-            after:{stepKey:ready.id,approvalId:approval.id,
+            after:{stepKey:ready.id,approvalId:approval.id,outputPin,
              externalEffectsAuthorized:false}}});
            return{kind:'WAITING_APPROVAL' as const,approvalId:approval.id,
             stepKey:ready.id};
@@ -842,27 +845,39 @@ export class MarketingWorkflowService {
          release.signerKeyId,offlineDagTrust());
       }catch{releaseTrusted=false;}
      }
-     const permitted=decision==='APPROVED'&&releaseTrusted;
+     // Reconcile the exact reviewed evidence after a crash or delayed receipt.
+     // Historical release-only approvals keep their original semantics.
+     let evidenceCurrent=true;
+     if(decision==='APPROVED'&&releaseTrusted){
+      const rows=await tx.workflowStepExecution.findMany({where:{organizationId,workflowExecutionId:wf.id}});
+      evidenceCurrent=dagOutputPinMatches({organizationId,workflowExecutionId:wf.id,
+       gateStepId:step.id,releaseDigest:approval.scopeDigest!},rows,approval.scope,step.output,(wf.input as {outputPinRequired?:boolean}).outputPinRequired===true);
+     }
+     const permitted=decision==='APPROVED'&&releaseTrusted&&evidenceCurrent;
      await tx.workflowStepExecution.updateMany({where:{id:step.id,
       organizationId,status:'WAITING_APPROVAL'},data:{
       status:permitted?'COMPLETED':'BLOCKED',
       completedAt:new Date(),
       output:{approvalId,decision,
+       ...((approval.scope as {outputPin?:Prisma.InputJsonValue}|null)?.outputPin!==undefined?
+        {outputPin:(approval.scope as {outputPin:Prisma.InputJsonValue}).outputPin}:{}),
+       evidenceChangedAfterHumanDecision:!evidenceCurrent,
        revokedAfterHumanDecision:decision==='APPROVED'&&!releaseTrusted,
        externalEffectsAuthorized:false}}});
      await tx.workflowExecution.updateMany({where:{id:wf.id,organizationId,
       status:'WAITING_APPROVAL'},data:{
       status:permitted?'RUNNING':'BLOCKED',
-      currentStep:permitted?approval.objectId:'REVOKED_RELEASE_APPROVAL_RECONCILIATION',
+      currentStep:permitted?approval.objectId:!evidenceCurrent?'CHANGED_OUTPUT_APPROVAL_RECONCILIATION':'REVOKED_RELEASE_APPROVAL_RECONCILIATION',
       ...(!permitted?{completedAt:new Date()}:{}),
       version:{increment:1}}});
-     if(decision==='APPROVED'&&!releaseTrusted)
+     if(decision==='APPROVED'&&(!releaseTrusted||!evidenceCurrent))
       await tx.auditEvent.create({data:{organizationId,actorType:'SYSTEM',
        actorId:'r3j-fenced-approval-reconciliation',
        action:'DAG_APPROVAL_RECEIPT_QUARANTINED',
        objectType:'WorkflowExecution',objectId:wf.id,
        correlationId:wf.correlationId,
-       after:{approvalId,revokedAfterHumanDecision:true,
+       after:{approvalId,revokedAfterHumanDecision:!releaseTrusted,
+        evidenceChangedAfterHumanDecision:!evidenceCurrent,
         automaticReplayAllowed:false,externalEffectsAuthorized:false}}});
     });
   }
