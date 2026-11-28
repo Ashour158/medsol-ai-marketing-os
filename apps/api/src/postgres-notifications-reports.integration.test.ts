@@ -3,8 +3,7 @@ import {PrismaClient} from '@prisma/client';
 import {randomUUID} from 'node:crypto';
 import {NotificationService} from './notification.service.js';
 import {ReportingService} from './reporting.service.js';
-import {resolveEffectivePermissions} from './effective-permissions.js';
-import {withMarketingTenant} from './prisma.service.js';
+import {hydrateIdentityForTest} from './test-helpers/hydrate-identity.js';
 const enabled=process.env.MARKETING_DB_INTEGRATION==='1';
 describe.skipIf(!enabled)('K2 PostgreSQL derived notifications and reporting',()=>{
  it('derives idempotent, permission-targeted notifications and tenant-scoped reports and schedules',async()=>{
@@ -20,7 +19,7 @@ describe.skipIf(!enabled)('K2 PostgreSQL derived notifications and reporting',()
     {id:ids.maker,organizationId:a,email:maker.email,name:'Maker',role:'MARKETING_MANAGER',oidcSubject:maker.subject},
     {id:ids.viewer,organizationId:a,email:viewer.email,name:'Viewer',role:'VIEWER',oidcSubject:viewer.subject},
     {id:ids.other,organizationId:b,email:other.email,name:'Other',role:'ADMIN',oidcSubject:other.subject}]});
-   for(const actor of [admin,maker,viewer,other])await withMarketingTenant(db,actor.organizationId,tx=>resolveEffectivePermissions(tx,actor));
+   for(const actor of [admin,maker,viewer,other])await hydrateIdentityForTest(db,actor);
    const approval=await db.approval.create({data:{organizationId:a,objectType:'Campaign',objectId:'c-'+randomUUID(),requiredAuthority:'HUMAN_MARKETING_AUTHORITY',
     riskLevel:'R2',requestedBy:ids.maker,scopeExpiresAt:new Date(Date.now()+3600_000)}});
    await db.incidentResponse.create({data:{organizationId:a,kind:'OUTBOX_DEAD_LETTER',sourceId:'src-'+randomUUID(),occurrenceAt:new Date()}});
