@@ -71,7 +71,7 @@ export class SettingsService{
   return withMarketingTenant(this.db,organizationId,async tx=>{
    const permissions=await this.allowed(tx,actor,scope,scopeRef,scope==='USER'?'notifications:view':'settings:view');
    const patch=validateSettingsPatch(scope,raw.patch,permissions);
-   await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${'settings:'+organizationId+':'+scope+':'+scopeRef}))`;
+   await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${'settings:'+organizationId+':'+scope+':'+scopeRef}))::text`;
    const prior=await tx.settingsDocument.findUnique({where:{organizationId_scope_scopeRef:{organizationId,scope,scopeRef}}});
    if((prior?.version??0)!==raw.expectedVersion)throw new ConflictException('Settings version changed');
    const current=mergeSettings(scope,prior?.values),before:Record<string,unknown>={},after:Record<string,unknown>={};
