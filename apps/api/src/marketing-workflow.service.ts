@@ -1,5 +1,6 @@
 import {AGENT_ROSTER} from '@medsol/agent-runtime';
 import {parseWorkControl,validateNewWorkControl,startWindowState,assertWorkLedger,projectWorkControl,type WorkControl} from './wf54-work-control.js';
+import {assignmentPin,assertAssignedReviewer,matchesAssignment} from './wf54-assignment.js';
 import {createDagOutputPin,dagOutputPinMatches} from './wf80-dag-output-pin.js';
 import {parseOfflineDagManifest,offlineDagDigest,verifyOfflineDagSignature,
  offlineDagTrust,planOfflineDag,canaryAllows,SAFE_DAG_CAPABILITY}
@@ -382,6 +383,11 @@ export class MarketingWorkflowService {
        replayed:false,externalEffectsAuthorized:false as const};
      const plan=planOfflineDag(manifest);
      try{validateNewWorkControl(workControl,plan,new Date());}catch(e){throw new BadRequestException(e instanceof Error?e.message:'Invalid work control');}
+     if(workControl?.assignments?.length){
+      await this.dagAuthorize(tx,organizationId,identity,'MANAGE_TENANT');
+      for(const reviewer of new Set(workControl.assignments.map(a=>a.reviewerUserId)))
+       await assertAssignedReviewer(tx,organizationId,identity.userId,reviewer);
+     }
      const agentIds=[...new Set(plan.map(s=>s.agentId).filter((x):x is string=>!!x))];
      const installed=await tx.agent.findMany({where:{
       organizationId,id:{in:agentIds}},select:{id:true,version:true,status:true}});
@@ -526,18 +532,20 @@ export class MarketingWorkflowService {
           if(ready.type==='HUMAN_TASK'||ready.type==='APPROVAL'){
            const outputPin=createDagOutputPin({organizationId,workflowExecutionId:id,
             gateStepId:current.id,releaseDigest:release.digest},steps);
+           const assigned=assignmentPin({organizationId,workflowExecutionId:id,gateStepId:current.id,stepKey:ready.id,releaseDigest:release.digest,requestedBy:meta.requestedBy??''},control);
+           if(assigned)await assertAssignedReviewer(tx,organizationId,meta.requestedBy??'',assigned.reviewerUserId);
            const approval=await tx.approval.create({data:{
             organizationId,objectType:'BlueprintWorkflowStep',objectId:ready.id,
             requiredAuthority:'HUMAN',riskLevel:'R2',decision:'PENDING',
             requestedBy:meta.requestedBy??null,workflowExecutionId:id,
             scopeDigest:release.digest,
             scope:{deploymentId:release.id,releaseDigest:release.digest,
-             stepId:current.id,nodeId:ready.id,outputPin,
+             stepId:current.id,nodeId:ready.id,outputPin,...(assigned?{assignmentPin:assigned}:{}),
              externalEffectsAuthorized:false}
            }});
            await tx.workflowStepExecution.updateMany({where:{
             id:current.id,organizationId,status:'PENDING'},data:{
-            status:'WAITING_APPROVAL',output:{approvalId:approval.id,outputPin},
+            status:'WAITING_APPROVAL',output:{approvalId:approval.id,outputPin,...(assigned?{assignmentPin:assigned}:{})},
             completedAt:null}});
            await tx.workflowExecution.updateMany({where:{id,organizationId,
             leaseOwner:lease.owner,leaseGeneration:lease.generation,status:'RUNNING'},
@@ -546,7 +554,7 @@ export class MarketingWorkflowService {
            await tx.auditEvent.create({data:{organizationId,actorType:'SYSTEM',
             actorId:'r3g-canonical-workflow',action:'DAG_WAITING_INDEPENDENT_HUMAN',
             objectType:'WorkflowExecution',objectId:id,correlationId:wf.correlationId,
-            after:{stepKey:ready.id,approvalId:approval.id,outputPin,
+            after:{stepKey:ready.id,approvalId:approval.id,outputPin,...(assigned?{assignmentPin:assigned}:{}),
              externalEffectsAuthorized:false}}});
            return{kind:'WAITING_APPROVAL' as const,approvalId:approval.id,
             stepKey:ready.id};
@@ -877,7 +885,11 @@ export class MarketingWorkflowService {
       evidenceCurrent=dagOutputPinMatches({organizationId,workflowExecutionId:wf.id,
        gateStepId:step.id,releaseDigest:approval.scopeDigest!},rows,approval.scope,step.output,(wf.input as {outputPinRequired?:boolean}).outputPinRequired===true);
      }
-     const permitted=decision==='APPROVED'&&releaseTrusted&&evidenceCurrent;
+     let assignmentCurrent=matchesAssignment({organizationId,workflowExecutionId:wf.id,gateStepId:step.id,stepKey:step.stepKey,releaseDigest:approval.scopeDigest!,requestedBy:approval.requestedBy??''},(wf.input as {workControl?:unknown}).workControl,approval.scope,step.output,approval.decidedBy);
+     if(assignmentCurrent&&decision==='APPROVED'&&(approval.scope as {assignmentPin?:unknown}|null)?.assignmentPin){
+      try{await assertAssignedReviewer(tx,organizationId,approval.requestedBy??'',approval.decidedBy??'');}catch{assignmentCurrent=false;}
+     }
+     const permitted=decision==='APPROVED'&&releaseTrusted&&evidenceCurrent&&assignmentCurrent;
      await tx.workflowStepExecution.updateMany({where:{id:step.id,
       organizationId,status:'WAITING_APPROVAL'},data:{
       status:permitted?'COMPLETED':'BLOCKED',
@@ -885,23 +897,25 @@ export class MarketingWorkflowService {
       output:{approvalId,decision,
        ...((approval.scope as {outputPin?:Prisma.InputJsonValue}|null)?.outputPin!==undefined?
         {outputPin:(approval.scope as {outputPin:Prisma.InputJsonValue}).outputPin}:{}),
+       ...((approval.scope as {assignmentPin?:Prisma.InputJsonValue}|null)?.assignmentPin!==undefined?{assignmentPin:(approval.scope as {assignmentPin:Prisma.InputJsonValue}).assignmentPin}:{}),
+       assignmentChangedAfterHumanDecision:!assignmentCurrent,
        evidenceChangedAfterHumanDecision:!evidenceCurrent,
        revokedAfterHumanDecision:decision==='APPROVED'&&!releaseTrusted,
        externalEffectsAuthorized:false}}});
      await tx.workflowExecution.updateMany({where:{id:wf.id,organizationId,
       status:'WAITING_APPROVAL'},data:{
       status:permitted?'RUNNING':'BLOCKED',
-      currentStep:permitted?approval.objectId:!evidenceCurrent?'CHANGED_OUTPUT_APPROVAL_RECONCILIATION':'REVOKED_RELEASE_APPROVAL_RECONCILIATION',
+      currentStep:permitted?approval.objectId:!assignmentCurrent?'CHANGED_ASSIGNMENT_APPROVAL_RECONCILIATION':!evidenceCurrent?'CHANGED_OUTPUT_APPROVAL_RECONCILIATION':'REVOKED_RELEASE_APPROVAL_RECONCILIATION',
       ...(!permitted?{completedAt:new Date()}:{}),
       version:{increment:1}}});
-     if(decision==='APPROVED'&&(!releaseTrusted||!evidenceCurrent))
+     if(decision==='APPROVED'&&(!releaseTrusted||!evidenceCurrent||!assignmentCurrent))
       await tx.auditEvent.create({data:{organizationId,actorType:'SYSTEM',
        actorId:'r3j-fenced-approval-reconciliation',
        action:'DAG_APPROVAL_RECEIPT_QUARANTINED',
        objectType:'WorkflowExecution',objectId:wf.id,
        correlationId:wf.correlationId,
        after:{approvalId,revokedAfterHumanDecision:!releaseTrusted,
-        evidenceChangedAfterHumanDecision:!evidenceCurrent,
+        evidenceChangedAfterHumanDecision:!evidenceCurrent,assignmentChangedAfterHumanDecision:!assignmentCurrent,
         automaticReplayAllowed:false,externalEffectsAuthorized:false}}});
     });
   }
