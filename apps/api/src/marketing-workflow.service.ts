@@ -1,7 +1,7 @@
 import {AGENT_ROSTER} from '@medsol/agent-runtime';
 import {parseWorkControl,validateNewWorkControl,startWindowState,assertWorkLedger,projectWorkControl,type WorkControl} from './wf54-work-control.js';
 import {assignmentPin,assertAssignedReviewer,matchesAssignment} from './wf54-assignment.js';
-import {DAG_SERIES,dagRecurringConfigured,parseRecurrence,recurrenceWindows,seriesIdFor,occurrenceKey,sealSeries,readSeries,occurrenceControl,matchesOccurrence,type Recurrence,type SeriesGrant} from './wf54-recurring-dag.js';
+import {DAG_SERIES,dagRecurringConfigured,parseRecurrence,recurrenceWindows,seriesIdFor,occurrenceKey,ownerSubjectDigest,sealSeries,readSeries,occurrenceControl,matchesOccurrence,type Recurrence,type SeriesGrant} from './wf54-recurring-dag.js';
 import {createDagOutputPin,dagOutputPinMatches} from './wf80-dag-output-pin.js';
 import {parseOfflineDagManifest,offlineDagDigest,verifyOfflineDagSignature,
  offlineDagTrust,planOfflineDag,canaryAllows,SAFE_DAG_CAPABILITY}
@@ -371,7 +371,7 @@ export class MarketingWorkflowService {
       await assertActorPermissionInTenantTransaction(tx,identity,'EXECUTE_WORKFLOW');
       if(series){
        const g=readSeries(organizationId,series.response,seriesId);
-       if(series.commandType!==DAG_SERIES||g.ownerId!==identity.userId||g.objective!==objective||g.market!==market||JSON.stringify(parseRecurrence(g.recurrence))!==JSON.stringify(recurrence)||JSON.stringify(parseWorkControl(g.workControl??undefined))!==JSON.stringify(workControl))throw new ConflictException('Series key reused with different input');
+       if(series.commandType!==DAG_SERIES||g.ownerId!==identity.userId||g.ownerSubjectDigest!==ownerSubjectDigest(organizationId,identity.subject)||g.objective!==objective||g.market!==market||JSON.stringify(parseRecurrence(g.recurrence))!==JSON.stringify(recurrence)||JSON.stringify(parseWorkControl(g.workControl??undefined))!==JSON.stringify(workControl))throw new ConflictException('Series key reused with different input');
        return this.seriesReadback(tx,organizationId,g,series.status,true);
       }
       if(!dagRecurringConfigured())throw new ForbiddenException('Recurring offline workflow worker is disabled');
@@ -380,7 +380,7 @@ export class MarketingWorkflowService {
      const existing=await tx.workflowExecution.findFirst({where:{
       organizationId,workflowType:'BLUEPRINT_OFFLINE_DAG',correlationId}});
      if(existing){
-      if(recurrence)throw new ConflictException('Workflow key already belongs to a single run');
+      if(recurrence||existing.causationId?.startsWith('dag-series-'))throw new ConflictException('Workflow key belongs to a different launch authority');
       const previous=existing.input as {objective?:string;market?:string;requestedBy?:string;workControl?:unknown};
       if(previous?.objective!==objective||previous?.market!==market||
          JSON.stringify(parseWorkControl(previous?.workControl??undefined))!==JSON.stringify(workControl)||
@@ -423,7 +423,7 @@ export class MarketingWorkflowService {
       await tx.$queryRaw`SELECT id FROM "Organization" WHERE id=${organizationId} FOR UPDATE`;
       const pending=await tx.workflowExecution.count({where:{organizationId,workflowType:'BLUEPRINT_OFFLINE_DAG',causationId:{startsWith:'dag-series-'},status:{in:['RUNNING','WAITING_APPROVAL']}}});
       if(pending+recurrence.count>28)throw new ConflictException('Recurring workflow tenant capacity limit reached');
-      const g=sealSeries(organizationId,{schema:'medsol.wf54-recurring.v1',seriesId,ownerId:identity.userId,blueprintId,deploymentId:release.id,releaseDigest:release.digest,revision:release.revision,objective,market,agentPins,knowledgeMode:process.env.MARKETING_DAG_KNOWLEDGE_ENABLED==='true'?'CITATIONS_REQUIRED':'DISABLED',recurrence,workControl});
+      const g=sealSeries(organizationId,{schema:'medsol.wf54-recurring.v1',seriesId,ownerId:identity.userId,ownerSubjectDigest:ownerSubjectDigest(organizationId,identity.subject),blueprintId,deploymentId:release.id,releaseDigest:release.digest,revision:release.revision,objective,market,agentPins,knowledgeMode:process.env.MARKETING_DAG_KNOWLEDGE_ENABLED==='true'?'CITATIONS_REQUIRED':'DISABLED',recurrence,workControl});
       await tx.commandReceipt.create({data:{organizationId,commandId:seriesId,commandType:DAG_SERIES,correlationId:seriesId,status:'ACTIVE',response:g as unknown as Prisma.InputJsonValue}});
       for(let index=0;index<recurrence.count;index++){
        const key=occurrenceKey(seriesId,index),control=occurrenceControl(g,index);
@@ -561,7 +561,7 @@ export class MarketingWorkflowService {
             else if(triggered&&automatic&&(receipt.status==='CANCELLED'||plan.some(p=>['APPROVAL','HUMAN_TASK'].includes(p.type)&&ledger.get(p.id)?.status==='COMPLETED')))manualHandoff=true;
             else if(receipt.status==='ACTIVE'&&release.status==='ACTIVE'&&dagRecurringConfigured()){
              const owner=await tx.user.findFirst({where:{organizationId,id:g.ownerId,disabledAt:null},select:{id:true,role:true,email:true,oidcSubject:true}});
-             if(owner?.oidcSubject){
+             if(owner?.oidcSubject&&g.ownerSubjectDigest===ownerSubjectDigest(organizationId,owner.oidcSubject)){
               const bound={organizationId,userId:owner.id,role:owner.role,email:owner.email,subject:owner.oidcSubject};
               await assertActorPermissionInTenantTransaction(tx,bound,'MANAGE_TENANT');
               await assertActorPermissionInTenantTransaction(tx,bound,'EXECUTE_WORKFLOW');
