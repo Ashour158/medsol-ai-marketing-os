@@ -395,12 +395,12 @@ export default function Home() {
               }catch(e){setError(e instanceof Error?e.message:"Gap register export denied");}
             }} style={{padding:"8px 12px",borderRadius:8,border:"1px solid #94a3b8",
               background:"#fff",cursor:"pointer"}}>
-              Export 36-engine + 41-workflow gaps (unsigned CSV)
+              Export 39-engine + 43-workflow gaps (unsigned CSV)
             </button>
           </div>
           <section aria-label="Tranche closure gate" style={{padding:12,border:"1px solid #cbd5e1",borderRadius:8,marginBottom:12}}>
             <strong>Tranche 1 · NOT CLOSED</strong>
-            <p style={{fontSize:12}}>{gapClosureStatus(blueprintInventory).unresolvedEngines.length}/36 engine targets and {gapClosureStatus(blueprintInventory).unresolvedWorkflows.length}/41 workflow targets lack verified implementation classification. Independent acceptance is required even if all planning classifications are later updated.</p>
+            <p style={{fontSize:12}}>{gapClosureStatus(blueprintInventory).unresolvedEngines.length}/39 engine targets and {gapClosureStatus(blueprintInventory).unresolvedWorkflows.length}/43 workflow targets lack verified implementation classification. Independent acceptance is required even if all planning classifications are later updated.</p>
             <details><summary>Unresolved target identifiers</summary>
              <p style={{fontSize:12,overflowWrap:"anywhere"}}>Engines: {gapClosureStatus(blueprintInventory).unresolvedEngines.join(", ")||"None in registry"}</p>
              <p style={{fontSize:12,overflowWrap:"anywhere"}}>Workflows: {gapClosureStatus(blueprintInventory).unresolvedWorkflows.join(", ")||"None in registry"}</p>

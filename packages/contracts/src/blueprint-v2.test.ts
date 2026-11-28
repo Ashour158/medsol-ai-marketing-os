@@ -10,15 +10,15 @@ describe('Master Blueprint v2.1 complete declarative coverage',()=>{
    expect(new Set(ids).size).toBe(expected);
    for(const id of ids)expect(id).toMatch(regex);
   };
-  expectIds(TARGET_ENGINES,TARGET_COUNTS.engines,/^E(?:0[1-9]|[12][0-9]|3[0-6])$/);
-  expectIds(TARGET_WORKFLOWS,TARGET_COUNTS.workflows,/^WF(?:0[1-9]|[12][0-9]|3[0-9]|4[01])$/);
+  expectIds(TARGET_ENGINES,TARGET_COUNTS.engines,/^E(?:0[1-9]|[12][0-9]|3[0-9])$/);
+  expectIds(TARGET_WORKFLOWS,TARGET_COUNTS.workflows,/^WF(?:0[1-9]|[12][0-9]|3[0-9]|4[0-3])$/);
   expectIds(TARGET_STUDIOS,TARGET_COUNTS.studios,/^S(?:0[1-9]|1[0-3])$/);
   expectIds(TARGET_BRAINS,TARGET_COUNTS.brains,/^B(?:0[1-9]|10)$/);
   expectIds(TARGET_PERSONAS,TARGET_COUNTS.personas,/^AG-[A-Z]+$/);
   expect(TARGET_ENGINES.map(x=>x.id)).toEqual(
-   Array.from({length:36},(_,i)=>'E'+String(i+1).padStart(2,'0')));
+   Array.from({length:39},(_,i)=>'E'+String(i+1).padStart(2,'0')));
   expect(TARGET_WORKFLOWS.map(x=>x.id)).toEqual(
-   Array.from({length:41},(_,i)=>'WF'+String(i+1).padStart(2,'0')));
+   Array.from({length:43},(_,i)=>'WF'+String(i+1).padStart(2,'0')));
  });
  it('never represents an unbuilt external effect as implemented or authorized',()=>{
   for(const id of ['E01','E03','E04','E07','E08','E09','E10','E11','E12','E13','E14','E15','E16','E17','E18','E19','E20','E21','E22','E28','E29','E30','E31','E32','E33','E34'])

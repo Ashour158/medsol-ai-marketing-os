@@ -10,9 +10,9 @@ export type GapInventory={version:string;targetStateOnly:boolean;
 export const GAP_STATES=['NOT_IMPLEMENTED','DRAFT_ONLY','PARTIAL','VERIFIED_IMPLEMENTED'] as const;
 export function validateGapInventory(input:GapInventory){
  if(input?.version!=='2.1'||input.targetStateOnly!==true||
-  input.counts?.engines!==36||input.counts?.workflows!==41||
-  input.engines?.length!==36||input.workflows?.length!==41)
-  throw Error('Blueprint inventory must contain the canonical 36 engines and 41 workflows');
+  input.counts?.engines!==39||input.counts?.workflows!==43||
+  input.engines?.length!==39||input.workflows?.length!==43)
+  throw Error('Blueprint inventory must contain the canonical 39 engines and 43 workflows');
  const seen=new Set<string>();
  for(const [prefix,items] of [['E',input.engines],['WF',input.workflows]] as const){
   for(let i=0;i<items.length;i++){
@@ -46,7 +46,7 @@ export function gapInventoryCsv(input:GapInventory){
 }
 export function gapCounts(input:GapInventory){
  const {engines,workflows}=validateGapInventory(input);
- return {total:77,engines:36,workflows:41,
+ return {total:82,engines:39,workflows:43,
   byState:Object.fromEntries(GAP_STATES.map(s=>[s,[...engines,...workflows]
    .filter(x=>x.state===s).length])) as Record<string,number>};
 }

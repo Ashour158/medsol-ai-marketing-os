@@ -334,6 +334,33 @@ export const TARGET_ENGINES = [
     "owner": "CampaignService",
     "state": "PARTIAL",
     "blocker": "Persistent exact-scope internal communication plans and mock distribution; earned-media monitoring, professional claim verification and public statement authority remain."
+  },
+  {
+    "id": "E37",
+    "name": "Marketing Work Management",
+    "goal": "Request intake, tasks, assignments, due dates, SLAs, capacity and a unified human work inbox built on canonical HUMAN_TASK and Approval owners",
+    "release": "R1",
+    "owner": "MarketingWorkflowService",
+    "state": "NOT_IMPLEMENTED",
+    "blocker": "Approved in v2.2 (28 Nov 2026). Must extend WorkflowExecution HUMAN_TASK and ApprovalService; no second workflow or approval engine."
+  },
+  {
+    "id": "E38",
+    "name": "Marketing Planning & Budget",
+    "goal": "Annual/quarterly plans, budget by channel and campaign, committed vs actual marketing spend and vendor commitments, separate from model-cost FinOps",
+    "release": "R2",
+    "owner": "CampaignService",
+    "state": "NOT_IMPLEMENTED",
+    "blocker": "Approved in v2.2 (28 Nov 2026). Spend records must stay separate from model billing (I10); finance approval for commitments; ERP remains authoritative for invoices."
+  },
+  {
+    "id": "E39",
+    "name": "Events & Field Marketing",
+    "goal": "Event and webinar programs, registration, attendance, booth/lead capture and event ROI for the existing MKT-EVENT-001 agent",
+    "release": "R2",
+    "owner": "CampaignService",
+    "state": "NOT_IMPLEMENTED",
+    "blocker": "Approved in v2.2 (28 Nov 2026). Gives the existing Events agent an engine owner; consent-gated lead capture via Audience & Consent."
   }
 ] as const satisfies readonly TargetDomain[];
 export const TARGET_WORKFLOWS = [
@@ -683,6 +710,22 @@ export const TARGET_WORKFLOWS = [
     "owner": "Tenancy & Commercial",
     "state": "PARTIAL",
     "blocker": "Persistent internal onboarding/value target review bound to reviewed profile and campaign evidence, with independent approval; customer activation, billing, real value and pilot acceptance remain."
+  },
+  {
+    "id": "WF42",
+    "name": "Daily and weekly operating cadence",
+    "release": "R2",
+    "owner": "MarketingWorkflowService",
+    "state": "NOT_IMPLEMENTED",
+    "blocker": "Approved in v2.2 (28 Nov 2026). Daily brief, weekly plan proposal and anomaly alerts are advisory; humans approve resulting work."
+  },
+  {
+    "id": "WF43",
+    "name": "Creator and influencer partnerships",
+    "release": "R4",
+    "owner": "CampaignService",
+    "state": "NOT_IMPLEMENTED",
+    "blocker": "Approved in v2.2 (28 Nov 2026). Vetting, agreements, disclosure and usage rights under E36/E14; no unsanctioned outreach."
   }
 ] as const satisfies readonly TargetDomain[];
 export const TARGET_STUDIOS = [
@@ -918,7 +961,7 @@ export const TARGET_PERSONAS = [
     "state": "PERSONA_ALIAS_TARGET"
   }
 ] as const satisfies readonly TargetAlias[];
-export const TARGET_COUNTS = {engines:36,workflows:41,studios:13,brains:10,personas:12} as const;
+export const TARGET_COUNTS = {engines:39,workflows:43,studios:13,brains:10,personas:12} as const;
 export const RELEASE_GATES = {
  R0:['Migration dry-run on existing data','Multi-process staging fault injection','Provider billing discrepancy governance','High vulnerability review','Restore drill'],
  R1:['Two tenants and agency grant isolation','PostgreSQL RLS on tenant tables','Scoped IAM/ABAC and entitlement checks','Exact content/audience approval binding','Versioned asset rights'],
