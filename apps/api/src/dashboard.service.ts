@@ -9,7 +9,7 @@ import {ReportingService,modelUsageEstimateMicros} from './reporting.service.js'
 import {readOfflineJourneyInTransaction} from './marketing-read.service.js';
 import {MarketingCommandCenterService} from './marketing-command-center.service.js';
 import {parseLayout,WIDGET_CATALOG,type DashboardSource} from './dashboard-widgets.js';
-import {SYNTHETIC_CAMPAIGN_PLAN} from './synthetic-campaign-plan.js';
+import {SYNTHETIC_CAMPAIGN_PLAN} from './synthetic-campaign-channel-plan.js';
 const DAY=86400000,SHARED='__tenant_default__';
 const iso=(d:Date)=>d.toISOString().slice(0,10);
 export function dashboardFilters(q:Record<string,unknown>={},now=new Date()){
@@ -34,7 +34,8 @@ export class DashboardService{
   const result=await withMarketingTenant(this.db,organizationId,async tx=>{
    if(f.brandId&&!await tx.brand.findFirst({where:{organizationId,id:f.brandId},select:{id:true}}))throw new BadRequestException('Unknown tenant brand');
    const brand=f.brandId?{brandId:f.brandId}:{},period={organizationId,createdAt:f.range},widgets:Record<string,WidgetData>={};
-   const approvalWhere={organizationId,...(f.brandId?{objectType:'Campaign',objectId:{in:(await tx.campaign.findMany({where:{organizationId,...brand},select:{id:true}})).map(c=>c.id)}}:{})};
+   const brandCampaignIds=f.brandId?(await tx.campaign.findMany({where:{organizationId,...brand},select:{id:true}})).map(c=>c.id):undefined;
+   const approvalWhere:Prisma.ApprovalWhereInput={organizationId,...(brandCampaignIds?{objectType:'Campaign',objectId:{in:brandCampaignIds}}:{})};
    const old=new Date(now.getTime()-72*3600000);
    if(source==='executive'||source==='campaigns'){
     const portfolio=await this.reports.build(tx,organizationId,'campaign-portfolio',{from:f.from,to:f.to,...brand});
@@ -73,7 +74,7 @@ export class DashboardService{
     const pending={...approvalWhere,decision:'PENDING' as const};
     for(const r of await tx.approval.groupBy({by:['requestedBy'],where:pending,_count:{_all:true}}))get(r.requestedBy??'UNASSIGNED').pending=r._count._all;
     for(const r of await tx.approval.groupBy({by:['requestedBy'],where:{...pending,createdAt:{lt:old}},_count:{_all:true}}))get(r.requestedBy??'UNASSIGNED').overdue=r._count._all;
-    for(const r of await tx.auditEvent.groupBy({by:['actorId'],where:{organizationId,action:'CAMPAIGN_CREATED',occurredAt:f.range,...(f.brandId?{objectId:approvalWhere.objectId!}:{})},_count:{_all:true}}))get(r.actorId).campaignsCreated=r._count._all;
+    for(const r of await tx.auditEvent.groupBy({by:['actorId'],where:{organizationId,action:'CAMPAIGN_CREATED',occurredAt:f.range,...(brandCampaignIds?{objectId:{in:brandCampaignIds}}:{})},_count:{_all:true}}))get(r.actorId).campaignsCreated=r._count._all;
     widgets.rows=widget('ApprovalService / CampaignService audit',[...rows.values()]);
    }
    if(source==='executive'){
