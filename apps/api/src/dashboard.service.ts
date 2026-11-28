@@ -112,7 +112,7 @@ export class DashboardService{
   if(userId===SHARED&&!shared)throw new ForbiddenException('Reserved layout identity');
   if(input.widgets.some(w=>w.source==='ai-usage'||w.source==='executive'&&w.field==='cost'))this.authorize(actor,'budget:view');
   return withMarketingTenant(this.db,organizationId,async tx=>{
-   await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${'dashboard:'+organizationId+':'+userId+':'+input.dashboardId}))`;
+   await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${'dashboard:'+organizationId+':'+userId+':'+input.dashboardId}))::text`;
    const prior=await tx.dashboardLayout.findUnique({where:{organizationId_userId_dashboardId:{organizationId,userId,dashboardId:input.dashboardId}}});
    if((prior?.version??0)!==input.expectedVersion)throw new ConflictException('Dashboard layout version changed');
    const widgets=input.widgets as unknown as Prisma.InputJsonValue;
