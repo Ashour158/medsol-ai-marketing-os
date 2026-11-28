@@ -13,8 +13,13 @@ const actor=(role:string):VerifiedIdentity=>({
  email:"offline@example.invalid",subject:"oidc-offline",role
 });
 describe("R3-U exhaustive controller permission and danger-route matrix",()=>{
- it("T03-025 covers all 190 real API method/path decorators in the single permission registry",()=>{
-  expect(endpoints).toHaveLength(190);
+ it("T03-025 covers all 193 real API method/path decorators in the single permission registry",()=>{
+  // +3 read-only marketing-moments calendar routes (observances, .ics export, industry packs).
+  expect(endpoints).toHaveLength(193);
+  for(const route of ['/marketing/calendar/observances','/marketing/calendar/observances/ics','/marketing/calendar/industry-packs']){
+   expect(endpoints).toContainEqual({method:'GET',pattern:route,route});
+   expect(permissionForMarketingRoute('GET',route)).toBe('READ_PORTFOLIO');
+  }
   for(const action of ['rehearse','execute-rehearsal','execute-batch','allocation-preview','allocation-request'])expect(permissionForMarketingRoute('POST','/marketing/agents/specialists/'+action)).toBe('MANAGE_TENANT');
   expect(permissionForMarketingRoute('GET','/marketing/agents/specialists')).toBe('READ_TENANCY');
   expect(permissionForMarketingRoute('POST','/marketing/agents/specialists')).toBe('MANAGE_TENANT');

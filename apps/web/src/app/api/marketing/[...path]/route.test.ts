@@ -68,7 +68,10 @@ describe("R3-U authenticated web boundary contract across actual API inventory",
   // The single added T5B audited context-preview route extends the original
   // 145-route authenticated inventory. All routes must stay BFF-allowlisted.
   // Phase 5 adds exactly one read-only authenticated trial history route.
-  expect(endpoints).toHaveLength(186);
+  // The marketing-moments calendar adds exactly three read-only GET routes.
+  expect(endpoints).toHaveLength(189);
+  for(const path of ["/marketing/calendar/observances","/marketing/calendar/observances/ics","/marketing/calendar/industry-packs"])
+   expect(endpoints).toContainEqual({method:"GET",template:path,path});
   for(const action of ["rehearse","execute-rehearsal","execute-batch","allocation-preview","allocation-request"]){const path="/marketing/agents/specialists/"+action;expect(endpoints).toContainEqual({method:"POST",template:path,path});}
   for(const method of ["GET","POST"])expect(endpoints).toContainEqual({method,template:"/marketing/agents/specialists",path:"/marketing/agents/specialists"});
   expect(endpoints).toContainEqual({method:"POST",template:"/marketing/agents/team-preview",path:"/marketing/agents/team-preview"});

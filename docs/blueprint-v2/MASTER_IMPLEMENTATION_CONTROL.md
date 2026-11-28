@@ -9,6 +9,10 @@
 
 The product owner approved prioritizing a working internal Alpha over further feature expansion. [Alpha-first release plan](ALPHA_FIRST_RELEASE_PLAN.md) governs engineering order and the scoped go/no-go gates. The full R0–R5 target below remains intact, including all commercial/security/provider acceptance requirements; its order is historical target sequencing, not a requirement to finish all commercial features before Alpha. The original Tranche 1 full-scope acceptance remains open. No current implementation or release status is promoted by this decision.
 
+## v2.2 proposed amendment — industry-neutral OS and marketing moments (28 November 2026)
+
+[Industry packs, marketing moments calendar (implemented), gap register and license-screened OSS adoption plan](MASTER_BLUEPRINT_V2_2_PROPOSED_AMENDMENT.md). The product is industry-neutral; industry specifics are packs, never agent identities. Proposed E37–E39 / WF42–WF43 do not change the canonical registry counts until approved.
+
 ## What has actually been added in this tranche
 
 - `packages/contracts/src/blueprint-v2.ts` — stable, typed **target-state inventory** for E01–E36, WF01–WF41, 13 studios, B01–B10 cognitive roles, and 12 product personas; phased ownership and honest states.

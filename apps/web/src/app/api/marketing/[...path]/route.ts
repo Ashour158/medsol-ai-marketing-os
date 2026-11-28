@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { SESSION_COOKIE, sameOrigin, unseal, type Session } from "../../../../lib/marketing-auth";
 
-const routes = new Set(["agents", "requests", "workflows", "approvals", "overview", "campaigns", "objectives", "products", "me", "brain", "operations", "learning", "brand", "command-center", "performance", "architecture", "tenancy", "assets", "publications", "integrations", "media", "audience", "email", "tools", "journeys", "social"]);
+const routes = new Set(["agents", "requests", "workflows", "approvals", "overview", "campaigns", "objectives", "products", "me", "brain", "operations", "learning", "brand", "command-center", "performance", "architecture", "tenancy", "assets", "publications", "integrations", "media", "audience", "email", "tools", "journeys", "social", "calendar"]);
 const apiBase = process.env.MARKETING_API_INTERNAL_URL ?? "http://localhost:3001";
 
 async function forward(request: NextRequest, context: { params: Promise<{ path: string[] }> }) {
@@ -72,6 +72,10 @@ async function forward(request: NextRequest, context: { params: Promise<{ path: 
           ["revoke","verify-offline"].includes(operation??"")&&
           request.method==="POST")
       )) ||
+      (resource === "calendar" && !(request.method==="GET" && (
+       (path.length===2 && (id==="observances"||id==="industry-packs")) ||
+       (path.length===3 && id==="observances" && action==="ics")
+      ))) ||
       (resource === "publications" && !(
        (path.length===1&&(request.method==="GET"||request.method==="POST")) ||
        (path.length===2&&!!id&&request.method==="GET") ||

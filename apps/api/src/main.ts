@@ -3,6 +3,7 @@ import {SocialCommunityCaseService} from './social-community-case.service.js';
 import {buildCustomerDeliveryDossier} from './customer-delivery-dossier.js';
 import {triageSocialDiscussion} from '@medsol/agent-runtime';
 import {BadRequestException} from '@nestjs/common';
+import {observanceSearchFromQuery,observanceIcsFromQuery,industryPackList} from './observance-calendar-api.js';
 import {assertStartupAuthConfiguration} from './runtime-auth-configuration.js';
 import {AgentManifestReleaseService} from './agent-manifest-release.service.js';
 import {ensureRuntimeReady,type RuntimeRole} from './deployment-readiness.js';
@@ -118,6 +119,11 @@ import {SyntheticAudienceEmailService} from './synthetic-audience-email.service.
  @Post('marketing/email/simulations') simulateEmailJourney(@Req() req:any,@Body() b:any){return this.syntheticEmail.simulateEmailJourney(req.identity.organizationId,req.identity,b)}
  @Get('marketing/publications') listPublicationIntents(@Req() req:any){return this.publications.list(req.identity.organizationId,req.query?.campaignId)}
  @Post('marketing/publications') createPublicationIntent(@Req() req:any,@Body() b:any){return this.publications.prepare(req.identity.organizationId,req.identity.userId,b)}
+ /** Marketing-moments calendar: national, religious, commercial and industry
+  * awareness observances. Read-only reference data, never a schedule write. */
+ @Get('marketing/calendar/observances') observances(@Req() req:any){return observanceSearchFromQuery(req.identity.organizationId,req.query)}
+ @Get('marketing/calendar/observances/ics') observancesIcs(@Req() req:any){return observanceIcsFromQuery(req.identity.organizationId,req.query)}
+ @Get('marketing/calendar/industry-packs') industryPacks(){return industryPackList()}
  @Get('marketing/publications/editorial-calendar') editorialCalendar(@Req() req:any){
   return this.publications.calendar(req.identity.organizationId,req.identity,req.query);
  }

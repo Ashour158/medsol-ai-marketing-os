@@ -23,6 +23,7 @@ import ProviderContractTrialStudio from "./provider-contract-trial-studio";
 import OfflineSubscriptionStudio from "./offline-subscription-studio";
 import OfflineCampaignJourneyStudio from "./offline-campaign-journey-studio";
 import CampaignReadinessBoard from "./campaign-readiness-board";
+import ObservanceCalendarStudio from "./observance-calendar-studio";
 import CustomerDeliveryDossierStudio from "./customer-delivery-dossier-studio";
 import {gapCounts,gapInventoryCsv,gapClosureStatus} from "../lib/blueprint-gap-register";
 
@@ -204,6 +205,7 @@ export default function Home() {
     <div data-workspace-panel hidden={isHidden("readiness-board")}><CampaignReadinessBoard key={identity?identity.organizationId+":"+identity.userId:"signed-out"} identity={identity} onNavigate={navigateWorkspace} onOpenCampaign={openCampaign}/></div>
     <div data-workspace-panel hidden={isHidden("delivery-dossier")}><CustomerDeliveryDossierStudio key={identity?identity.organizationId+":"+identity.userId:"signed-out"} identity={identity}/></div>
     <div id="journey" data-workspace-panel hidden={isHidden("journey")} style={{scrollMarginTop:120}}><OfflineCampaignJourneyStudio key={identity?identity.organizationId+":"+identity.userId+":"+(campaignHandoff?.organizationId===identity.organizationId&&campaignHandoff?.userId===identity.userId?campaignHandoff.revision:0):"signed-out"} identity={identity} campaigns={identity?campaigns:[]} products={identity?products:[]} campaignHandoff={campaignHandoff}/></div>
+    <div id="moments-calendar" data-workspace-panel hidden={isHidden("moments-calendar")} style={{scrollMarginTop:120}}><ObservanceCalendarStudio key={identity?identity.organizationId+":"+identity.userId:"signed-out"} identity={identity}/></div>
     <div id="creative" data-workspace-panel hidden={isHidden("creative")} style={{scrollMarginTop:120}}><CreativeGovernanceStudio key={identity?identity.organizationId+":"+identity.userId:"signed-out"} identity={identity} /></div>
     <div id="social" data-workspace-panel hidden={isHidden("social")} style={{scrollMarginTop:120}}><CampaignPublicationStudio key={identity?identity.organizationId+":"+identity.userId:"signed-out"} identity={identity}/></div>
     <div id="email" data-workspace-panel hidden={isHidden("email")} style={{scrollMarginTop:120}}><SyntheticEmailStudio key={identity?identity.organizationId+":"+identity.userId:"signed-out"} identity={identity}/></div>
