@@ -68,7 +68,37 @@ describe("R3-U authenticated web boundary contract across actual API inventory",
   // The single added T5B audited context-preview route extends the original
   // 145-route authenticated inventory. All routes must stay BFF-allowlisted.
   // Phase 5 adds exactly one read-only authenticated trial history route.
-  expect(endpoints).toHaveLength(186);
+  // The marketing-moments calendar adds exactly three read-only GET routes.
+  // +2 K1 workspace layout routes, +11 K2 notification and report routes.
+  // +8 K3 drafting, daily brief and moment plan routes.
+  expect(endpoints).toHaveLength(223);
+  expect(endpoints).toContainEqual({method:'GET',template:'/marketing/me/permissions',path:'/marketing/me/permissions'});
+  expect(endpoints).toContainEqual({method:'GET',template:'/marketing/admin/users',path:'/marketing/admin/users'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/admin/users/invite',path:'/marketing/admin/users/invite'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/admin/users/:id/role',path:'/marketing/admin/users/id-acceptance/role'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/admin/users/:id/disable',path:'/marketing/admin/users/id-acceptance/disable'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/admin/users/:id/enable',path:'/marketing/admin/users/id-acceptance/enable'});
+  expect(endpoints).toContainEqual({method:'GET',template:'/marketing/admin/roles',path:'/marketing/admin/roles'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/admin/roles',path:'/marketing/admin/roles'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/admin/roles/:id/update',path:'/marketing/admin/roles/id-acceptance/update'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/admin/roles/:id/disable',path:'/marketing/admin/roles/id-acceptance/disable'});
+  expect(endpoints).toContainEqual({method:'GET',template:'/marketing/admin/rules',path:'/marketing/admin/rules'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/admin/rules',path:'/marketing/admin/rules'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/admin/rules/:id/update',path:'/marketing/admin/rules/id-acceptance/update'});
+  expect(endpoints).toContainEqual({method:'GET',template:'/marketing/ai/status',path:'/marketing/ai/status'});
+  expect(endpoints).toContainEqual({method:'GET',template:'/marketing/brief/daily',path:'/marketing/brief/daily'});
+  expect(endpoints).toContainEqual({method:'GET',template:'/marketing/drafts',path:'/marketing/drafts'});
+  expect(endpoints).toContainEqual({method:'GET',template:'/marketing/drafts/:id',path:'/marketing/drafts/id-acceptance'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/drafts/generate',path:'/marketing/drafts/generate'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/drafts/:id/revise',path:'/marketing/drafts/id-acceptance/revise'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/drafts/:id/archive',path:'/marketing/drafts/id-acceptance/archive'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/calendar/plan-proposals',path:'/marketing/calendar/plan-proposals'});
+  for(const path of ["/marketing/drafts/generate","/marketing/calendar/plan-proposals"])expect(endpoints).toContainEqual({method:"POST",template:path,path});
+  for(const path of ["/marketing/notifications","/marketing/notifications/unread-count","/marketing/notifications/preferences","/marketing/reports","/marketing/reports/schedules"])
+   expect(endpoints).toContainEqual({method:"GET",template:path,path});
+  for(const method of ["GET","POST"])expect(endpoints).toContainEqual({method,template:"/marketing/workspace/layout",path:"/marketing/workspace/layout"});
+  for(const path of ["/marketing/calendar/observances","/marketing/calendar/observances/ics","/marketing/calendar/industry-packs"])
+   expect(endpoints).toContainEqual({method:"GET",template:path,path});
   for(const action of ["rehearse","execute-rehearsal","execute-batch","allocation-preview","allocation-request"]){const path="/marketing/agents/specialists/"+action;expect(endpoints).toContainEqual({method:"POST",template:path,path});}
   for(const method of ["GET","POST"])expect(endpoints).toContainEqual({method,template:"/marketing/agents/specialists",path:"/marketing/agents/specialists"});
   expect(endpoints).toContainEqual({method:"POST",template:"/marketing/agents/team-preview",path:"/marketing/agents/team-preview"});

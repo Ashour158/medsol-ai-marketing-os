@@ -1,0 +1,143 @@
+import {BadRequestException,ForbiddenException,Injectable,NotFoundException} from '@nestjs/common';
+import {Prisma} from '@prisma/client';
+import {randomUUID} from 'node:crypto';
+import {searchObservances} from '@medsol/contracts';
+import {PrismaService,withMarketingTenant} from './prisma.service.js';
+import {fallbackFinePermissions,holdsFine} from './effective-permissions.js';
+import {REPORT_CATALOG,nextRunAt,parseReportParams,reportDefinition,type Cadence,type ReportParams,type ReportResult} from './report-catalog.js';
+import type {VerifiedIdentity} from './oidc-identity.js';
+
+/** K2 reporting owner: read-only reports over canonical owners plus audited schedules. */
+const MAX_ROWS=5000;
+const DAY=86400000;
+const range=(p:ReportParams)=>({gte:new Date(p.from+'T00:00:00Z'),lt:new Date(Date.parse(p.to+'T00:00:00Z')+DAY)});
+const micros=(v:bigint|null|undefined)=>v===null||v===undefined?0:Number(v);
+const usd=(m:number)=>Math.round(m/10_000)/100;
+
+@Injectable()
+export class ReportingService{
+ constructor(private readonly db:PrismaService){}
+ catalog(identity:VerifiedIdentity){
+  const fine=fallbackFinePermissions(identity);
+  return{organizationId:identity.organizationId,reports:REPORT_CATALOG.filter(r=>fine.includes(r.permission)),mutatesState:false as const};
+ }
+ async run(identity:VerifiedIdentity,reportId:string,query:Record<string,unknown>|undefined):Promise<ReportResult>{
+  const def=reportDefinition(reportId);
+  if(!holdsFine(identity,def.permission))throw new ForbiddenException('Marketing permission denied: '+def.permission);
+  const p=parseReportParams(def,query);
+  return withMarketingTenant(this.db,identity.organizationId,tx=>this.build(tx,identity.organizationId,def.id,p));
+ }
+ /** Builds a report inside an existing tenant transaction (also used by scheduled delivery). */
+ async build(tx:Prisma.TransactionClient,organizationId:string,reportId:string,p:ReportParams):Promise<ReportResult>{
+  const def=reportDefinition(reportId);
+  const base={reportId,title:def.title,organizationId,generatedAt:new Date().toISOString(),from:p.from,to:p.to,simulated:def.simulated,mutatesState:false as const};
+  switch(reportId){
+   case 'campaign-portfolio':{
+    const rows=await tx.campaign.findMany({where:{organizationId,updatedAt:range(p),...(p.status?{status:p.status as never}:{}),...(p.brandId?{brandId:p.brandId}:{})},
+     orderBy:{updatedAt:'desc'},take:MAX_ROWS+1,select:{code:true,name:true,status:true,riskLevel:true,brandId:true,updatedAt:true}});
+    const byStatus:Record<string,number>={};
+    for(const r of rows.slice(0,MAX_ROWS))byStatus[r.status]=(byStatus[r.status]??0)+1;
+    return{...base,columns:[{key:'code',label:'Code'},{key:'name',label:'Campaign'},{key:'status',label:'Status'},{key:'risk',label:'Risk'},{key:'brandId',label:'Brand'},{key:'updatedAt',label:'Updated'}],
+     rows:rows.slice(0,MAX_ROWS).map(r=>({code:r.code,name:r.name,status:r.status,risk:r.riskLevel,brandId:r.brandId,updatedAt:r.updatedAt.toISOString()})),
+     summary:{campaigns:Math.min(rows.length,MAX_ROWS),...byStatus},notes:[],truncated:rows.length>MAX_ROWS};
+   }
+   case 'approvals-sla':{
+    const rows=await tx.approval.findMany({where:{organizationId,createdAt:range(p)},orderBy:{createdAt:'desc'},take:MAX_ROWS+1,
+     select:{objectType:true,objectId:true,riskLevel:true,decision:true,requestedBy:true,decidedBy:true,createdAt:true,decidedAt:true}});
+    const hours=rows.filter(r=>r.decidedAt).map(r=>(r.decidedAt!.getTime()-r.createdAt.getTime())/3600000).sort((a,b)=>a-b);
+    const median=hours.length?hours[Math.floor(hours.length/2)]!:null;
+    return{...base,columns:[{key:'objectType',label:'Object'},{key:'objectId',label:'Object id'},{key:'risk',label:'Risk'},{key:'decision',label:'Decision'},{key:'requestedAt',label:'Requested'},{key:'decidedAt',label:'Decided'},{key:'hours',label:'Hours to decision'}],
+     rows:rows.slice(0,MAX_ROWS).map(r=>({objectType:r.objectType,objectId:r.objectId,risk:r.riskLevel,decision:r.decision,requestedAt:r.createdAt.toISOString(),
+      decidedAt:r.decidedAt?.toISOString()??null,hours:r.decidedAt?Math.round((r.decidedAt.getTime()-r.createdAt.getTime())/360000)/10:null})),
+     summary:{requested:Math.min(rows.length,MAX_ROWS),pending:rows.filter(r=>r.decision==='PENDING').length,
+      approved:rows.filter(r=>r.decision==='APPROVED'||r.decision==='APPROVED_WITH_CONDITIONS').length,rejected:rows.filter(r=>r.decision==='REJECTED').length,
+      medianHoursToDecision:median===null?'n/a':Math.round(median*10)/10},notes:[],truncated:rows.length>MAX_ROWS};
+   }
+   case 'marketing-moments':{
+    const r=searchObservances({from:p.from,to:p.to,countries:p.countries??[],industries:p.industries??[],limit:1000});
+    return{...base,columns:[{key:'start',label:'Start'},{key:'end',label:'End'},{key:'name',label:'Moment'},{key:'category',label:'Type'},{key:'countries',label:'Countries'},{key:'sensitivity',label:'Tone'},{key:'certainty',label:'Date certainty'},{key:'prepFrom',label:'Prepare from'}],
+     rows:r.occurrences.map(o=>({start:o.startDate,end:o.endDate,name:o.name,category:o.category,countries:o.countries==='GLOBAL'?'GLOBAL':o.countries.join(' '),
+      sensitivity:o.sensitivity,certainty:o.dateCertainty,prepFrom:o.prepStartDate})),
+     summary:{moments:r.occurrences.length,undated:r.undated.length},notes:r.undated.map(u=>u.name+': '+u.reason),truncated:r.truncated};
+   }
+   case 'ai-usage':{
+    const usage=await tx.modelUsage.findMany({where:{organizationId,createdAt:range(p)},take:50000,
+     select:{agentId:true,status:true,inputTokens:true,outputTokens:true,reservedMicros:true,actualMicros:true,verifiedBilledMicros:true,billingStatus:true}});
+    const by=new Map<string,{agent:string;requests:number;input:number;output:number;estimated:number;billed:number;unverified:number}>();
+    for(const u of usage){
+     const a=by.get(u.agentId)??{agent:u.agentId,requests:0,input:0,output:0,estimated:0,billed:0,unverified:0};
+     a.requests++;a.input+=u.inputTokens??0;a.output+=u.outputTokens??0;a.estimated+=micros(u.actualMicros??u.reservedMicros);
+     if(u.verifiedBilledMicros!==null)a.billed+=micros(u.verifiedBilledMicros);else a.unverified++;
+     by.set(u.agentId,a);
+    }
+    const rows=[...by.values()].sort((a,b)=>b.estimated-a.estimated);
+    const runs=await tx.brainRun.groupBy({by:['status'],where:{organizationId,createdAt:range(p)},_count:{_all:true}});
+    return{...base,columns:[{key:'agent',label:'Agent'},{key:'requests',label:'Requests'},{key:'input',label:'Input tokens'},{key:'output',label:'Output tokens'},{key:'estimatedUsd',label:'Estimated cost (USD)'},{key:'billedUsd',label:'Verified billed (USD)'},{key:'unverified',label:'Unverified requests'}],
+     rows:rows.map(a=>({agent:a.agent,requests:a.requests,input:a.input,output:a.output,estimatedUsd:usd(a.estimated),billedUsd:usd(a.billed),unverified:a.unverified})),
+     summary:{requests:usage.length,estimatedUsd:usd(rows.reduce((s,a)=>s+a.estimated,0)),verifiedBilledUsd:usd(rows.reduce((s,a)=>s+a.billed,0)),
+      ...Object.fromEntries(runs.map(r=>['brainRuns'+r.status,r._count._all]))},
+     notes:['Estimated cost is a usage-price estimate for budgeting, not an invoice. Verified billed cost appears only after provider reconciliation.'],truncated:usage.length>=50000};
+   }
+   case 'audit-activity':{
+    const rows=await tx.auditEvent.groupBy({by:['action','actorType'],where:{organizationId,occurredAt:range(p)},_count:{_all:true},orderBy:{_count:{action:'desc'}},take:500});
+    const actors=await tx.auditEvent.groupBy({by:['actorId'],where:{organizationId,occurredAt:range(p)},_count:{_all:true},orderBy:{_count:{actorId:'desc'}},take:10});
+    return{...base,columns:[{key:'action',label:'Action'},{key:'actorType',label:'Actor type'},{key:'count',label:'Events'}],
+     rows:rows.map(r=>({action:r.action,actorType:r.actorType,count:r._count._all})),
+     summary:{events:rows.reduce((s,r)=>s+r._count._all,0),distinctActions:rows.length,mostActiveActor:actors[0]?.actorId??'n/a'},notes:[],truncated:rows.length>=500};
+   }
+   case 'publication-simulations':{
+    const rows=await tx.campaignPublication.groupBy({by:['status'],where:{organizationId,createdAt:range(p)},_count:{_all:true}});
+    return{...base,columns:[{key:'status',label:'Status'},{key:'count',label:'Publication intents'}],
+     rows:rows.map(r=>({status:r.status,count:r._count._all})),summary:{intents:rows.reduce((s,r)=>s+r._count._all,0)},
+     notes:['Sandbox only: no post is published to a real network at launch.'],truncated:false};
+   }
+  }
+  throw new BadRequestException('Unknown report');
+ }
+
+ async listSchedules(identity:VerifiedIdentity){
+  if(!holdsFine(identity,'reports:view'))throw new ForbiddenException('Marketing permission denied: reports:view');
+  return withMarketingTenant(this.db,identity.organizationId,async tx=>({organizationId:identity.organizationId,
+   schedules:(await tx.reportSchedule.findMany({where:{organizationId:identity.organizationId},orderBy:{createdAt:'desc'},take:200}))
+    .map(s=>({id:s.id,reportId:s.reportId,cadence:s.cadence,params:s.params,recipients:s.recipients,enabled:s.enabled,
+     nextRunAt:s.nextRunAt.toISOString(),lastRunAt:s.lastRunAt?.toISOString()??null,version:s.version,createdBy:s.createdBy}))}));
+ }
+ async createSchedule(identity:VerifiedIdentity,body:unknown){
+  if(!holdsFine(identity,'reports:manage'))throw new ForbiddenException('Marketing permission denied: reports:manage');
+  const b=(body??{}) as {reportId?:unknown;cadence?:unknown;params?:unknown;recipients?:unknown};
+  if(typeof b.reportId!=='string')throw new BadRequestException('reportId required');
+  const def=reportDefinition(b.reportId);
+  if(!holdsFine(identity,def.permission))throw new ForbiddenException('Marketing permission denied: '+def.permission);
+  if(!['DAILY','WEEKLY','MONTHLY'].includes(b.cadence as string))throw new BadRequestException('cadence must be DAILY, WEEKLY or MONTHLY');
+  const raw=(b.params&&typeof b.params==='object'?b.params:{}) as Record<string,unknown>;
+  const today=new Date().toISOString().slice(0,10);
+  const checked=parseReportParams(def,{...raw,from:today,to:today});
+  const {from:_f,to:_t,...params}=checked;
+  const recipients=Array.isArray(b.recipients)&&b.recipients.length?b.recipients:[identity.userId];
+  if(recipients.length>50||recipients.some(r=>typeof r!=='string'||!/^[A-Za-z0-9_-]{1,128}$/.test(r)))throw new BadRequestException('Invalid recipients');
+  return withMarketingTenant(this.db,identity.organizationId,async tx=>{
+   const found=await tx.user.findMany({where:{organizationId:identity.organizationId,id:{in:recipients as string[]},disabledAt:null},select:{id:true,role:true,tenantRoleDefinitionId:true,templateKey:true,tenantRole:{select:{status:true,permissions:true}}}});
+   if(found.length!==new Set(recipients).size)throw new BadRequestException('Recipients must be active users of your organization');
+   const blocked=found.filter(u=>!fallbackFinePermissions(u).includes(def.permission));
+   if(blocked.length)throw new BadRequestException('Some recipients cannot view this report ('+def.permission+'); remove them or change their role');
+   const s=await tx.reportSchedule.create({data:{organizationId:identity.organizationId,reportId:def.id,cadence:b.cadence as Cadence,
+    params:params as Prisma.InputJsonValue,recipients:[...new Set(recipients)] as Prisma.InputJsonValue,nextRunAt:nextRunAt(b.cadence as Cadence,new Date()),createdBy:identity.userId}});
+   await tx.auditEvent.create({data:{organizationId:identity.organizationId,actorType:'HUMAN',actorId:identity.userId,action:'REPORT_SCHEDULE_CREATED',
+    objectType:'ReportSchedule',objectId:s.id,correlationId:randomUUID(),after:{reportId:def.id,cadence:s.cadence,recipients:recipients.length}}});
+   return{id:s.id,reportId:s.reportId,cadence:s.cadence,nextRunAt:s.nextRunAt.toISOString(),enabled:true,version:1};
+  });
+ }
+ async disableSchedule(identity:VerifiedIdentity,id:string){
+  if(!holdsFine(identity,'reports:manage'))throw new ForbiddenException('Marketing permission denied: reports:manage');
+  if(!/^[A-Za-z0-9_-]{1,128}$/.test(id))throw new BadRequestException('Invalid schedule');
+  return withMarketingTenant(this.db,identity.organizationId,async tx=>{
+   const s=await tx.reportSchedule.findFirst({where:{organizationId:identity.organizationId,id}});
+   if(!s)throw new NotFoundException('Schedule not found');
+   if(!s.enabled)return{id,enabled:false,replay:true};
+   await tx.reportSchedule.update({where:{id},data:{enabled:false,version:{increment:1}}});
+   await tx.auditEvent.create({data:{organizationId:identity.organizationId,actorType:'HUMAN',actorId:identity.userId,action:'REPORT_SCHEDULE_DISABLED',
+    objectType:'ReportSchedule',objectId:id,correlationId:randomUUID(),before:{enabled:true},after:{enabled:false}}});
+   return{id,enabled:false,replay:false};
+  });
+ }
+}

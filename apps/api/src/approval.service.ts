@@ -1,6 +1,9 @@
 import {BadRequestException,ConflictException,ForbiddenException,Injectable,NotFoundException,Optional} from '@nestjs/common';
 import {PrismaService,withMarketingTenant} from './prisma.service.js';
-import {ApproveObjectCommand} from '@medsol/contracts';
+import {ApproveObjectCommand,legacyRoleTemplate,type ApprovalStep} from '@medsol/contracts';
+import {Prisma} from '@prisma/client';
+import {resolveEffectivePermissions} from './effective-permissions.js';
+import {countApprovalVote,type CountedVote} from './c1-approval-steps.js';
 import {assertCampaignTransition} from '@medsol/domain';
 import {randomUUID} from 'node:crypto';
 import {SYNTHETIC_LEAD_REVIEW,currentSyntheticLeadTarget,matchSyntheticQualification} from './synthetic-lead-qualification.js';
@@ -38,7 +41,7 @@ import {EXACT_APPROVAL_EXECUTION_GRACE_MS,exactCreativeScopeHash,isExactCreative
     const output=objectType===SPECIALIST_OUTPUT_REVIEW?readOutputReview(a):undefined;
     const retirement=objectType===SPECIALIST_RETIREMENT?readRetirement(a):undefined;
     const configuration=objectType===SPECIALIST_CONFIG?readConfig(a):undefined;
-    return{id,objectType,objectId,requiredAuthority,riskLevel,workflowExecutionId,scopeDigest,scopeExpiresAt,createdAt,
+    return{id,objectType,objectId,requiredAuthority,riskLevel,workflowExecutionId,scopeDigest,scopeExpiresAt,createdAt,requiredSteps:a.requiredSteps,stepVotes:a.stepVotes,
      ...(output?{specialistOutputReview:{sourceApprovalId:output.sourceApprovalId,sourceExecutionId:output.sourceExecutionId,agentId:output.agentId,requestedBy:output.requestedBy,structuredDraftDigest:output.structuredDraftDigest,draft:output.draft,fixtureOnly:true,scientificVerification:false,executionAuthorized:false,externalEffectsAuthorized:false}}:{}),
      ...(configuration?{specialistConfiguration:{agentId:configuration.input.agentId,mission:configuration.input.mission,evidenceRequired:configuration.input.evidenceRequired,maxObjectiveChars:configuration.input.maxObjectiveChars,version:configuration.version,reviewSkills:configuration.input.reviewSkills??null,skillEvaluation:configuration.skillEvaluation??null,learningEvidence:configuration.learningEvidence??null,requestedBy:configuration.requestedBy,externalEffectsAuthorized:false}}:{}),
      ...(retirement?{specialistRetirement:{agentId:retirement.input.agentId,reason:retirement.input.reason,requestedBy:retirement.requestedBy,expectedStatus:retirement.expectedStatus,targetStatus:retirement.targetStatus,externalEffectsAuthorized:false}}:{}),
@@ -56,6 +59,7 @@ import {EXACT_APPROVAL_EXECUTION_GRACE_MS,exactCreativeScopeHash,isExactCreative
    // Creative DAM tables are FORCE-RLS; trusted tenant context must be
    // transaction-local and cannot survive pool reuse between requests.
    await tx.$queryRaw`SELECT set_config('app.marketing_tenant_id', ${cmd.organizationId}, true)`;
+   await tx.$queryRaw`SELECT "id" FROM "Approval" WHERE "organizationId"=${cmd.organizationId} AND "id"=${cmd.approvalId} FOR UPDATE`;
    const a=await tx.approval.findFirst({where:{id:cmd.approvalId,organizationId:cmd.organizationId}});if(!a)throw new NotFoundException('Approval not found in tenant');
    if(a.decision!=='PENDING')throw new BadRequestException('Approval is already decided');
    if(a.requiredAuthority==='AGENT')throw new ForbiddenException('Human authority is required for this approval');
@@ -264,7 +268,37 @@ import {EXACT_APPROVAL_EXECUTION_GRACE_MS,exactCreativeScopeHash,isExactCreative
        asset.createdBy===cmd.approverUserId)
      throw new ForbiddenException('Independent creative approval reviewer required');
    }
+   if(a.requestedBy===cmd.approverUserId)throw new ForbiddenException('Requesters cannot approve their own work');
    if(cmd.decision==='APPROVED_WITH_CONDITIONS')throw new BadRequestException('Conditional approval requires a conditions enforcement workflow and is not yet supported');
+   if(a.requiredSteps!=null){
+    if(!['Campaign','CreativeAssetRevision'].includes(a.objectType)||!Array.isArray(a.requiredSteps)||!a.requiredSteps.length||a.stepVotes!=null&&!Array.isArray(a.stepVotes))throw new ConflictException('Invalid persisted approval steps');
+    const steps=a.requiredSteps as unknown as ApprovalStep[];
+    const defaultSingle=steps.length===1&&['platform-floor','legacy-floor'].includes(steps[0]!.ruleId)&&steps[0]!.approvals===1;
+    // No configured rule: preserve the existing exact-scope single-decision
+    // contract, including legacy service callers and error messages.
+    if(!defaultSingle){
+    if(!reviewer.oidcSubject)throw new ForbiddenException('Verified independent approval reviewer required');
+    const effective=await resolveEffectivePermissions(tx,{organizationId:cmd.organizationId,userId:reviewer.id,email:reviewer.email,role:reviewer.role,subject:reviewer.oidcSubject});
+    if(effective.brandScope!=='ALL')throw new ForbiddenException('Brand-scoped approval not supported on this route');
+    const roleKey=effective.roleKey??legacyRoleTemplate(effective.role).key;
+    const multiStep=steps.length>1||steps[0]!.approvals>1;
+    if(!multiStep){
+     const step=steps[0]!;
+     if(!effective.permissions.includes(step.permission)||(step.roleKeys.length&&!step.roleKeys.includes(roleKey)))throw new ForbiddenException('No outstanding approval step for this reviewer');
+    }else{
+    const vote=countApprovalVote(steps,(a.stepVotes??[]) as unknown as CountedVote[],a.requestedBy,{id:reviewer.id,permissions:effective.permissions,roleKey});
+    if(cmd.decision==='APPROVED'){
+     await tx.approval.update({where:{id:a.id},data:{stepVotes:vote.votes as unknown as Prisma.InputJsonValue}});
+     await tx.auditEvent.create({data:{organizationId:cmd.organizationId,actorType:'HUMAN',actorId:reviewer.id,action:'APPROVAL_STEP_VOTED',objectType:a.objectType,objectId:a.objectId,correlationId:cmd.correlationId,after:{approvalId:a.id,ruleId:vote.stepId,complete:vote.complete}}});
+     if(!vote.complete){
+      const response={approvalId:a.id,decision:'PENDING',workflowExecutionId:a.workflowExecutionId};
+      await tx.commandReceipt.create({data:{organizationId:cmd.organizationId,commandId:cmd.commandId,commandType:'ApproveObject',correlationId:cmd.correlationId,status:'COMPLETED',response}});
+      return response;
+     }
+    }
+    }
+    }
+   }
    const claimed=await tx.approval.updateMany({where:{id:a.id,organizationId:cmd.organizationId,decision:'PENDING'},data:{decision:cmd.decision,decidedBy:cmd.approverUserId,rationale:cmd.rationale,decidedAt:new Date()}});
    if(claimed.count!==1)throw new ConflictException('Approval was decided concurrently');
    const next=await tx.approval.findUniqueOrThrow({where:{id:a.id}});

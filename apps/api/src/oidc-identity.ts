@@ -12,7 +12,7 @@ export async function verifyOidcIdentity(
   authorization: unknown,
   organizationId: string,
   config: { issuer: string; audience: string; jwksUrl: string },
-  lookup: (subject: string, organizationId: string) => Promise<{ id: string; email: string; role: string; oidcSubject: string | null; disabledAt: Date | null } | null>
+  lookup: (subject: string, organizationId: string, verifiedEmail?:string) => Promise<{ id: string; email: string; role: string; oidcSubject: string | null; disabledAt: Date | null } | null>
 ): Promise<VerifiedIdentity> {
   if (typeof authorization !== 'string' || !authorization.startsWith('Bearer ')) throw new UnauthorizedException('Bearer authentication required');
   if (!config.issuer || !config.audience || !config.jwksUrl) throw new Error('Incomplete OIDC configuration');
@@ -56,7 +56,8 @@ export async function verifyOidcIdentity(
   try{verifiedOrganizationId=resolveMarketingOrganizationId(payload,organizationId,
    marketingTenantResolutionMode(process.env.MARKETING_TENANT_RESOLUTION_MODE));}
   catch{throw new UnauthorizedException('Verified OIDC organization context required');}
-  const user = await lookup(subject, verifiedOrganizationId);
+  const verifiedEmail=payload.email_verified===true&&typeof payload.email==='string'&&payload.email.length<=254?payload.email.trim().toLowerCase():undefined;
+  const user = verifiedEmail?await lookup(subject, verifiedOrganizationId,verifiedEmail):await lookup(subject, verifiedOrganizationId);
   if (!user || user.disabledAt) throw new ForbiddenException('User is not active in this organization');
   if (!user.oidcSubject || user.oidcSubject !== subject) throw new ForbiddenException('OIDC subject is not bound to the provisioned user');
   return { userId: user.id, organizationId:verifiedOrganizationId, email: user.email, role: user.role, subject };

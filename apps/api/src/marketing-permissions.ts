@@ -107,6 +107,17 @@ export function permissionForMarketingRoute(method: string, path: string): Marke
    return 'MANAGE_TENANT';
   if(method==='GET'&&path==='/marketing/email/simulations')return 'READ_TENANCY';
   if(method==='POST'&&path==='/marketing/email/simulations')return 'MANAGE_TENANT';
+  if(method==='GET'&&/^\/marketing\/calendar\/(observances|observances\/ics|industry-packs)$/.test(path))return 'READ_PORTFOLIO';
+  if(path==='/marketing/workspace/layout'&&method==='GET')return 'READ_PORTFOLIO';
+  if(path==='/marketing/workspace/layout'&&method==='POST')return 'MANAGE_TENANT';
+  // K2: personal inbox and read-only reports; fine permissions are re-checked per report in ReportingService.
+  if(/^\/marketing\/notifications(\/unread-count|\/preferences)?$/.test(path)&&method==='GET')return 'READ_PORTFOLIO';
+  if(/^\/marketing\/notifications\/(read|preferences)$/.test(path)&&method==='POST')return 'READ_PORTFOLIO';
+  if(method==='GET'&&/^\/marketing\/reports(\/schedules|\/[a-z0-9-]{3,64}(\/csv)?)?$/.test(path))return 'READ_PORTFOLIO';
+  if(method==='POST'&&/^\/marketing\/reports\/schedules(\/[A-Za-z0-9_-]{1,128}\/disable)?$/.test(path))return 'MANAGE_CAMPAIGN';
+  // K3: drafting runs an agent (EXECUTE_WORKFLOW); reading drafts, AI status and the brief is portfolio-level. Fine checks in services.
+  if(method==='GET'&&/^\/marketing\/(ai\/status|brief\/daily|drafts|drafts\/[A-Za-z0-9_-]{1,128})$/.test(path))return 'READ_PORTFOLIO';
+  if(method==='POST'&&/^\/marketing\/(drafts\/generate|drafts\/[A-Za-z0-9_-]{1,128}\/(revise|archive)|calendar\/plan-proposals)$/.test(path))return 'EXECUTE_WORKFLOW';
   if(method==='GET'&&path==='/marketing/publications')return 'READ_PORTFOLIO';
   if(method==='GET'&&/^\/marketing\/publications\/[^/]+$/.test(path))return 'READ_AUDIT';
   if(method==='GET'&&/^\/marketing\/publications\/[^/]+\/(preflight|performance|reconciliation|release-readiness)$/.test(path))
@@ -158,7 +169,10 @@ export function permissionForMarketingRoute(method: string, path: string): Marke
   if(method==='POST'&&/^\/marketing\/command-center\/incidents\/(BRAIN_STALE|BRAIN_NEEDS_INTERVENTION|OUTBOX_DEAD_LETTER)\/[^/]+\/acknowledge$/.test(path))return 'DECIDE_APPROVAL';
   if(method==='GET'&&(path==='/marketing/brand/active'||path==='/marketing/brand/revisions'))return 'READ_AUDIT';
   if(method==='POST'&&(path==='/marketing/brand/propose'||path==='/marketing/brand/decide'))return 'DECIDE_APPROVAL';
-  if (method === 'GET' && path === '/marketing/me') return null;
+  if (method === 'GET' && ['/marketing/me','/marketing/me/permissions'].includes(path)) return null;
+  if(method==='GET'&&['/marketing/admin/users','/marketing/admin/roles'].includes(path))return 'READ_TENANCY';
+  if(method==='GET'&&path==='/marketing/admin/rules')return 'READ_APPROVALS';
+  if(method==='POST'&&(['/marketing/admin/users/invite','/marketing/admin/roles','/marketing/admin/rules'].includes(path)||/^\/marketing\/admin\/users\/[A-Za-z0-9_-]+\/(role|disable|enable)$/.test(path)||/^\/marketing\/admin\/roles\/[A-Za-z0-9_-]+\/(update|disable)$/.test(path)||/^\/marketing\/admin\/rules\/[A-Za-z0-9_-]+\/update$/.test(path)))return 'MANAGE_TENANT';
   if (method === 'POST' && (path === '/marketing/sessions' || path === '/marketing/sessions/revoke')) return null;
   if(method==='GET'&&(
    path==='/marketing/learning/memories'||

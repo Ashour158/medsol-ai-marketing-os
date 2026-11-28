@@ -1,0 +1,32 @@
+import type { PermissionId } from "@medsol/contracts";
+
+/**
+ * Launch contract L4 — the session object every workspace tab component receives.
+ * Feature components (dashboards, admin, reports, ...) export a default React
+ * component `({session}:{session:WorkspaceSession})=>JSX` and never read cookies,
+ * tokens or tenant ids from anywhere else. The API re-checks every request.
+ */
+export interface WorkspaceSession{
+ userId:string;organizationId:string;email:string;
+ /** Legacy coarse role from the verified OIDC identity. */
+ role:string;
+ /** Effective fine-grained permissions from GET /api/marketing/me/permissions. */
+ permissions:readonly PermissionId[];
+ /** Tenant role template / custom role key when assigned. */
+ roleKey?:string;
+}
+export function can(session:WorkspaceSession|null|undefined,permission:PermissionId):boolean{
+ return !!session&&session.permissions.includes(permission);
+}
+/** Same-origin JSON call through the authenticated BFF; throws with the API message on failure. */
+export async function apiJson<T>(path:string,init?:{method?:"GET"|"POST";body?:unknown}):Promise<T>{
+ if(!/^[a-z0-9/_.?=&,:%-]+$/i.test(path)||path.includes(".."))throw Error("Invalid API path");
+ const options:RequestInit={method:init?.method??"GET",cache:"no-store",credentials:"same-origin"};
+ if(init?.body!==undefined){options.headers={"content-type":"application/json"};options.body=JSON.stringify(init.body);}
+ const res=await fetch("/api/marketing/"+path.replace(/^\/+/,""),options);
+ const text=await res.text();
+ let value:unknown=null;
+ try{value=text?JSON.parse(text):null;}catch{value={message:text.slice(0,200)};}
+ if(!res.ok){const m=(value as {message?:string|string[]}|null)?.message;throw Error(Array.isArray(m)?m.join("; "):m??("Request failed ("+res.status+")"));}
+ return value as T;
+}

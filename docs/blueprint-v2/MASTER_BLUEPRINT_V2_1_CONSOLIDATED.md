@@ -1580,3 +1580,13 @@ Extend **existing 500-scenario planned E2E matrix** with these requirements in T
 **Then R3/R4 extensions:** deeper manifest/memory/knowledge, dynamic teams, model/MCP/A2A adapters and workflow compiler; provider-backed SEO/VoC/PR/partner/revenue intelligence. Only then claim complete engines.
 
 **Release truth rule:** \`PARTIAL\` means bounded advisory logic is present. \`VERIFIED_IMPLEMENTED\` requires real source data authority, provider eligibility, operational command, negative tests, staged and customer acceptance and documented rollback. No asset, agent, workflow or PR can self-authorize release.
+
+---
+
+# PART VII — v2.2 PROPOSED AMENDMENT (28 November 2026)
+
+[Read the v2.2 proposed amendment](MASTER_BLUEPRINT_V2_2_PROPOSED_AMENDMENT.md). Summary:
+- **Industry-neutral product:** 22 industry packs configure claims review, KPIs, channels and compliance reminders. Medsol is the design customer, not the product boundary. Agent missions no longer name Medsol; MKT-SCI-001 becomes the industry-pack-driven Claims, Scientific & Compliance Director (same ID).
+- **Implemented:** the marketing moments calendar (252 rule-based national, religious, cultural, commercial and industry-awareness observances; lunar feasts computed and labelled as estimates; `.ics`/CSV export), deepening E07/E12. Read-only; creates no schedule.
+- **Approved 28 Nov 2026 and added to the registry (39 engines / 43 workflows):** E37 Marketing Work Management, E38 Marketing Planning & Budget, E39 Events & Field Marketing, WF42 Daily/weekly operating cadence, WF43 Creator partnerships, and 18 gap items with owners.
+- **OSS register:** license-screened candidates (Activepieces pieces, GrapesJS/MJML, GrowthBook, Langfuse, Meridian/Robyn, Novu, date-holidays, etc.) with adoption modes; copyleft projects only as separate services.

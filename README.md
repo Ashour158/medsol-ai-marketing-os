@@ -1,6 +1,6 @@
 # Medsol AI Marketing OS
 
-Enterprise AI Marketing Operating System for Medsol Corporation.
+Industry-neutral enterprise AI Marketing Operating System. Medsol Corporation is the design customer; industry specifics are configured through [industry packs](docs/blueprint-v2/MASTER_BLUEPRINT_V2_2_PROPOSED_AMENDMENT.md), and the Command Center includes a marketing moments calendar of national, religious, commercial and industry awareness days.
 
 Current release: v0.2.0 — executable governance vertical slice.
 

@@ -1,0 +1,104 @@
+# K4 pilot stack: one company per deployment (FIXED tenant mode) behind HTTPS.
+# Images are built locally by build.sh from the CI-hardened infra/staging/Dockerfile.
+# Secrets come from pilot.env (never committed). External effects stay disabled.
+name: marketing-os-pilot
+x-hardening: &hardening
+  read_only: true
+  tmpfs: ["/tmp:noexec,nosuid,size=64m"]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: marketing_owner
+      POSTGRES_PASSWORD: ${PILOT_DB_OWNER_PASSWORD:?set in pilot.env}
+      POSTGRES_DB: marketing_os
+    volumes: [pilot_pg:/var/lib/postgresql/data]
+    networks: [private]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U marketing_owner -d marketing_os"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+  migrate:
+    image: ${PILOT_API_IMAGE:-marketing-os-pilot-api:local}
+    <<: *hardening
+    working_dir: /app
+    environment:
+      DATABASE_URL: postgresql://marketing_owner:${PILOT_DB_OWNER_PASSWORD}@postgres:5432/marketing_os?schema=public
+    command: ["node","/app/node_modules/prisma/build/index.js","migrate","deploy","--schema","/app/prisma/schema.prisma"]
+    depends_on: {postgres: {condition: service_healthy}}
+    networks: [private]
+    restart: "no"
+  db-roles:
+    image: postgres:16
+    environment:
+      PGPASSWORD: ${PILOT_DB_OWNER_PASSWORD}
+      RUNTIME_PASSWORD: ${PILOT_DB_RUNTIME_PASSWORD:?set in pilot.env}
+    volumes: ["./db:/db:ro"]
+    command: ["sh","-c","psql -v ON_ERROR_STOP=1 -h postgres -U marketing_owner -d marketing_os -v runtime_password=\"$$RUNTIME_PASSWORD\" -f /db/runtime-role.sql"]
+    depends_on: {migrate: {condition: service_completed_successfully}}
+    networks: [private]
+    restart: "no"
+  api:
+    image: ${PILOT_API_IMAGE:-marketing-os-pilot-api:local}
+    <<: *hardening
+    env_file: [pilot.env]
+    environment:
+      NODE_ENV: production
+      PORT: "3001"
+      DATABASE_URL: postgresql://marketing_runtime:${PILOT_DB_RUNTIME_PASSWORD}@postgres:5432/marketing_os?schema=public
+      MARKETING_AUTH_MODE: oidc
+      MARKETING_BRAIN_WORKER_ENABLED: "true"
+      MARKETING_NOTIFICATION_SWEEP_MS: "300000"
+    depends_on: {db-roles: {condition: service_completed_successfully}}
+    networks: [private, egress]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD","node","-e","fetch('http://127.0.0.1:3001/readyz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+  web:
+    image: ${PILOT_WEB_IMAGE:-marketing-os-pilot-web:local}
+    <<: *hardening
+    env_file: [pilot.env]
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      MARKETING_API_INTERNAL_URL: http://api:3001
+    depends_on: {api: {condition: service_healthy}}
+    networks: [private, egress]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD","node","-e","fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+  proxy:
+    image: caddy:2
+    environment:
+      PILOT_DOMAIN: ${PILOT_DOMAIN:?set in pilot.env}
+    volumes: ["./Caddyfile:/etc/caddy/Caddyfile:ro","pilot_caddy:/data"]
+    ports: ["80:80","443:443"]
+    depends_on: {web: {condition: service_healthy}}
+    networks: [private, egress]
+    restart: unless-stopped
+  provision:
+    image: ${PILOT_API_IMAGE:-marketing-os-pilot-api:local}
+    <<: *hardening
+    profiles: [tools]
+    working_dir: /app/apps/api
+    environment:
+      DATABASE_URL: postgresql://marketing_owner:${PILOT_DB_OWNER_PASSWORD}@postgres:5432/marketing_os?schema=public
+    volumes: ["./pilot-tenants.json:/config/pilot-tenants.json:ro"]
+    command: ["node","dist/pilot-provision.js","/config/pilot-tenants.json"]
+    networks: [private]
+volumes:
+  pilot_pg: {}
+  pilot_caddy: {}
+networks:
+  private: {internal: true}
+  egress: {}

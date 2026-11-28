@@ -1,0 +1,28 @@
+"use client";
+import type {ComponentType} from "react";
+import type {WorkspaceSession} from "../../lib/workspace-session";
+import NotificationsInbox from "../../features/notifications/NotificationsInbox";
+import ReportsCenter from "../../features/reports/ReportsCenter";
+import ContentStudio from "../../features/content/ContentStudio";
+import {UsersAdmin,RolesAdmin,RulesAdmin} from "../../features/admin-access";
+
+/** Users & roles tab: C1 user administration plus the role editor. */
+function UsersAndRoles({session}:{session:WorkspaceSession}){
+ return <div className="ws-form"><UsersAdmin session={session}/><div style={{marginTop:16}}><RolesAdmin session={session}/></div></div>;
+}
+function ApprovalRules({session}:{session:WorkspaceSession}){
+ return <div className="ws-form"><RulesAdmin session={session}/></div>;
+}
+
+/**
+ * Feature tranche registry: tab id → component exported from apps/web/src/features/<name>.
+ * Claude adds one line here when a tranche (C1 admin-access, C2 dashboards, C3 settings,
+ * K2 notifications/reports) is merged. Feature components receive only the session.
+ */
+export const FEATURE_TABS:Readonly<Record<string,ComponentType<{session:WorkspaceSession}>>>={
+ inbox:NotificationsInbox,
+ reports:ReportsCenter,
+ content:ContentStudio,
+ users:UsersAndRoles,
+ rules:ApprovalRules
+};

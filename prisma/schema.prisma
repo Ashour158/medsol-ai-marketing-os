@@ -83,6 +83,7 @@ model Organization {
   marketingMetricObservations MarketingMetricObservation[]
   incidentResponses IncidentResponse[]
   tenantRoles TenantRoleDefinition[]
+  approvalRuleDefinitions ApprovalRuleDefinition[]
   creativeAssets CreativeAsset[]
   creativeAssetRevisions CreativeAssetRevision[]
   campaignPublications CampaignPublication[]
@@ -101,6 +102,11 @@ model Organization {
   brands Brand[]
   clientAgencyGrants AgencyGrant[] @relation("AgencyClientGrants")
   delegatedAgencyGrants AgencyGrant[] @relation("AgencyDelegateGrants")
+  workspaceLayouts WorkspaceLayout[]
+  notifications Notification[]
+  notificationPreferences NotificationPreference[]
+  reportSchedules ReportSchedule[]
+  contentDrafts ContentDraft[]
 }
 model User {
   id String @id @default(cuid())
@@ -110,6 +116,9 @@ model User {
   role String
   oidcSubject String?
   tenantRoleDefinitionId String?
+  templateKey String?
+  brandIds Json?
+  invitedAt DateTime?
   tenantRole TenantRoleDefinition? @relation(fields:[organizationId,tenantRoleDefinitionId],references:[organizationId,id],onDelete:Restrict)
   authSessions AuthSession[]
   disabledAt DateTime?
@@ -223,6 +232,8 @@ model Approval {
   scopeDigest String?
   scope Json?
   scopeExpiresAt DateTime?
+  requiredSteps Json?
+  stepVotes Json?
   createdAt DateTime @default(now())
   decidedAt DateTime?
   organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
@@ -1263,4 +1274,121 @@ model MarketingConversionSubmission {
  @@unique([organizationId,requestKey])
  @@unique([organizationId,formId,contactId],map:"ConversionSubmission_form_contact_uq")
  @@index([organizationId,formId,createdAt],map:"ConversionSubmission_form_idx")
+}
+
+// ── K1 launch: managed workspace tabs ─────────────────────────────────────
+/** One versioned, audited tab layout per tenant (validated by validateTabLayout). */
+model WorkspaceLayout {
+  id String @id @default(cuid())
+  organizationId String
+  layout Json
+  version Int @default(1)
+  updatedBy String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId])
+  @@unique([organizationId,id])
+}
+
+// ── K2 launch: notifications and reporting ────────────────────────────────
+/** In-app notification for one recipient. Derived from canonical owners; never an action authority. */
+model Notification {
+  id String @id @default(cuid())
+  organizationId String
+  userId String
+  type String
+  severity String
+  title String
+  body String
+  link String?
+  sourceType String
+  sourceId String
+  dedupeKey String
+  readAt DateTime?
+  createdAt DateTime @default(now())
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@unique([organizationId,userId,dedupeKey])
+  @@index([organizationId,userId,readAt,createdAt])
+}
+/** Per-user channel preferences (validated by effectiveChannels; critical events cannot be muted). */
+model NotificationPreference {
+  id String @id @default(cuid())
+  organizationId String
+  userId String
+  preferences Json
+  version Int @default(1)
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@unique([organizationId,userId])
+}
+/** Scheduled report delivery; each run re-checks the recipients' permission to the report. */
+model ReportSchedule {
+  id String @id @default(cuid())
+  organizationId String
+  reportId String
+  cadence String
+  params Json
+  recipients Json
+  enabled Boolean @default(true)
+  nextRunAt DateTime
+  lastRunAt DateTime?
+  version Int @default(1)
+  createdBy String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@index([organizationId,enabled,nextRunAt])
+}
+
+// ── K3 launch: governed AI/template content drafts ────────────────────────
+/** Versioned internal draft. Never published or approved by itself; source states honestly
+ *  whether text came from a real model, a simulated model or a deterministic template. */
+model ContentDraft {
+  id String @id @default(cuid())
+  organizationId String
+  kind String
+  channel String?
+  language String @default("en")
+  title String
+  status String @default("DRAFT")
+  source String
+  content Json
+  qualityFlags Json
+  brief String
+  brandId String?
+  observanceId String?
+  observanceDate String?
+  modelRequestId String?
+  version Int @default(1)
+  createdBy String
+  updatedBy String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@index([organizationId,status,updatedAt])
+}
+
+// C1 — tenant approval rule definitions. Approval remains the decision owner.
+model ApprovalRuleDefinition {
+  id String @id @default(cuid())
+  organizationId String
+  ruleId String
+  name String
+  objectType String
+  enabled Boolean @default(true)
+  when Json
+  require Json
+  version Int @default(1)
+  createdBy String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@unique([organizationId,ruleId])
+  @@index([organizationId,objectType,enabled])
 }
