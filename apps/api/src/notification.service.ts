@@ -43,7 +43,7 @@ export class NotificationService implements OnModuleInit,OnModuleDestroy{
   this.lastSweep.set(organizationId,now.getTime());
   if(this.lastSweep.size>5000)this.lastSweep.clear();
   return withMarketingTenant(this.db,organizationId,async tx=>{
-   const members:Member[]=await tx.user.findMany({where:{organizationId,disabledAt:null},select:{id:true,role:true},take:5000});
+   const members:Member[]=await tx.user.findMany({where:{organizationId,disabledAt:null},select:{id:true,role:true,tenantRoleDefinitionId:true,templateKey:true,tenantRole:{select:{status:true,permissions:true}}},take:5000});
    const prefs=new Map((await tx.notificationPreference.findMany({where:{organizationId},select:{userId:true,preferences:true}}))
     .map(p=>[p.userId,(p.preferences??{}) as Record<string,NotificationChannel[]>]));
    const drafts:Draft[]=[];

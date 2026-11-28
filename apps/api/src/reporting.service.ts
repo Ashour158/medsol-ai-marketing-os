@@ -116,7 +116,7 @@ export class ReportingService{
   const recipients=Array.isArray(b.recipients)&&b.recipients.length?b.recipients:[identity.userId];
   if(recipients.length>50||recipients.some(r=>typeof r!=='string'||!/^[A-Za-z0-9_-]{1,128}$/.test(r)))throw new BadRequestException('Invalid recipients');
   return withMarketingTenant(this.db,identity.organizationId,async tx=>{
-   const found=await tx.user.findMany({where:{organizationId:identity.organizationId,id:{in:recipients as string[]},disabledAt:null},select:{id:true,role:true}});
+   const found=await tx.user.findMany({where:{organizationId:identity.organizationId,id:{in:recipients as string[]},disabledAt:null},select:{id:true,role:true,tenantRoleDefinitionId:true,templateKey:true,tenantRole:{select:{status:true,permissions:true}}}});
    if(found.length!==new Set(recipients).size)throw new BadRequestException('Recipients must be active users of your organization');
    const blocked=found.filter(u=>!fallbackFinePermissions(u).includes(def.permission));
    if(blocked.length)throw new BadRequestException('Some recipients cannot view this report ('+def.permission+'); remove them or change their role');

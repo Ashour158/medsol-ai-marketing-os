@@ -169,7 +169,10 @@ export function permissionForMarketingRoute(method: string, path: string): Marke
   if(method==='POST'&&/^\/marketing\/command-center\/incidents\/(BRAIN_STALE|BRAIN_NEEDS_INTERVENTION|OUTBOX_DEAD_LETTER)\/[^/]+\/acknowledge$/.test(path))return 'DECIDE_APPROVAL';
   if(method==='GET'&&(path==='/marketing/brand/active'||path==='/marketing/brand/revisions'))return 'READ_AUDIT';
   if(method==='POST'&&(path==='/marketing/brand/propose'||path==='/marketing/brand/decide'))return 'DECIDE_APPROVAL';
-  if (method === 'GET' && path === '/marketing/me') return null;
+  if (method === 'GET' && ['/marketing/me','/marketing/me/permissions'].includes(path)) return null;
+  if(method==='GET'&&['/marketing/admin/users','/marketing/admin/roles'].includes(path))return 'READ_TENANCY';
+  if(method==='GET'&&path==='/marketing/admin/rules')return 'READ_APPROVALS';
+  if(method==='POST'&&(['/marketing/admin/users/invite','/marketing/admin/roles','/marketing/admin/rules'].includes(path)||/^\/marketing\/admin\/users\/[A-Za-z0-9_-]+\/(role|disable|enable)$/.test(path)||/^\/marketing\/admin\/roles\/[A-Za-z0-9_-]+\/(update|disable)$/.test(path)||/^\/marketing\/admin\/rules\/[A-Za-z0-9_-]+\/update$/.test(path)))return 'MANAGE_TENANT';
   if (method === 'POST' && (path === '/marketing/sessions' || path === '/marketing/sessions/revoke')) return null;
   if(method==='GET'&&(
    path==='/marketing/learning/memories'||

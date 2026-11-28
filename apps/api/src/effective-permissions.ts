@@ -1,15 +1,53 @@
-import {legacyRoleTemplate,permissionDefinition,type PermissionId} from '@medsol/contracts';
-import {hasMarketingPermission} from './marketing-permissions.js';
+import {PERMISSION_CATALOG,ROLE_TEMPLATES,legacyRoleTemplate,isPermissionId,permissionDefinition,validateRolePermissions,type PermissionId} from '@medsol/contracts';
+import {ForbiddenException} from '@nestjs/common';
+import type {Prisma} from '@prisma/client';
+import {hasMarketingPermission,isMarketingPermission} from './marketing-permissions.js';
 import type {VerifiedIdentity} from './oidc-identity.js';
 
-/**
- * Launch fallback for fine-grained permissions until C1's resolver (custom tenant
- * roles) is merged: the identity's legacy role template, intersected with the
- * coarse permissions the identity already holds, so it is never looser than today.
- */
+type AssignedRole={status:string;permissions:unknown;key?:string};
+export function projectFinePermissions(identity:Pick<VerifiedIdentity,'role'>,assigned:AssignedRole|null):PermissionId[]{
+ const fallback=legacyRoleTemplate(identity.role).permissions;
+ let desired:readonly string[]=fallback;
+ if(assigned!==null){
+  if(assigned.status!=='ACTIVE'||!Array.isArray(assigned.permissions)||!assigned.permissions.length||new Set(assigned.permissions).size!==assigned.permissions.length)return [];
+  const stored=assigned.permissions;
+  desired=stored.every(isMarketingPermission)?fallback.filter(id=>stored.includes(permissionDefinition(id).legacy)):
+   stored.every(isPermissionId)&&validateRolePermissions(stored).ok?stored:[];
+ }
+ return desired.filter(p=>hasMarketingPermission(identity as VerifiedIdentity,permissionDefinition(p).legacy));
+}
+export function assignedRole(user:{role:string;tenantRoleDefinitionId?:string|null;tenantRole?:AssignedRole|null;templateKey?:string|null}):AssignedRole|null{
+ if(user.tenantRoleDefinitionId)return user.tenantRole??{status:'DISABLED',permissions:[]};
+ if(user.templateKey){const t=ROLE_TEMPLATES.find(t=>t.key===user.templateKey);return t?{status:'ACTIVE',permissions:t.permissions,key:t.key}:{status:'DISABLED',permissions:[]};}
+ return null;
+}
+const sessionTimes=new WeakMap<object,Date>();
+export function markVerifiedSession(identity:VerifiedIdentity,createdAt:Date){sessionTimes.set(identity,createdAt);}
+export function verifiedSessionCreatedAt(identity:VerifiedIdentity){return sessionTimes.get(identity)??null;}
+export type EffectivePermissions={userId:string;organizationId:string;role:string;roleKey:string|null;permissions:PermissionId[];brandScope:'ALL'|string[]};
+// Object identity is request-local, never a cross-request or tenant cache.
+const resolved=new WeakMap<object,EffectivePermissions>();
+export async function resolveEffectivePermissions(tx:Prisma.TransactionClient,identity:VerifiedIdentity):Promise<EffectivePermissions>{
+ resolved.delete(identity);
+ const user=await tx.user.findFirst({where:{id:identity.userId,organizationId:identity.organizationId,disabledAt:null,oidcSubject:identity.subject},include:{tenantRole:true}});
+ if(!user||user.role.toUpperCase()!==identity.role.toUpperCase())throw new ForbiddenException('OIDC user permissions changed or disabled');
+ const assigned=assignedRole(user);
+ const permissions=process.env.MARKETING_REQUIRE_TENANT_ROLE==='true'&&!assigned&&!['ADMIN','SUPER_ADMIN'].includes(identity.role.toUpperCase())?[]:projectFinePermissions(identity,assigned);
+ const result:EffectivePermissions={userId:user.id,organizationId:user.organizationId,role:user.role,roleKey:user.tenantRole?.key??user.templateKey??null,permissions,brandScope:user.brandIds===null?'ALL':Array.isArray(user.brandIds)&&user.brandIds.every(x=>typeof x==='string')?user.brandIds as string[]:[]};
+ resolved.set(identity,result);
+ return result;
+}
+/** Synchronous compatibility for K1/K2: authenticated identities are hydrated
+ * by the guard. DB member projections must include the existing role relation.
+ * Bare role-only values are supported for legacy template previews/tests only. */
 export function fallbackFinePermissions(identity:Pick<VerifiedIdentity,'role'>):PermissionId[]{
- return legacyRoleTemplate(identity.role).permissions.filter(p=>hasMarketingPermission(identity as VerifiedIdentity,permissionDefinition(p).legacy));
+ const current=resolved.get(identity);if(current)return [...current.permissions];
+ if('tenantRole' in identity){
+  const row=identity as {role:string;tenantRole:AssignedRole|null;tenantRoleDefinitionId?:string|null;templateKey?:string|null};
+  return projectFinePermissions(row,assignedRole(row));
+ }
+ if('userId' in identity||'id' in identity)return [];
+ return projectFinePermissions(identity,null);
 }
-export function holdsFine(identity:Pick<VerifiedIdentity,'role'>,permission:PermissionId):boolean{
- return fallbackFinePermissions(identity).includes(permission);
-}
+export function holdsFine(identity:Pick<VerifiedIdentity,'role'>,permission:PermissionId):boolean{return fallbackFinePermissions(identity).includes(permission);}
+export {PERMISSION_CATALOG};

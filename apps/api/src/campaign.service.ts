@@ -1,3 +1,4 @@
+import {snapshotApprovalSteps,approvalMetadataContext} from './c1-approval-steps.js';
 import {BadRequestException,ConflictException,ForbiddenException,Injectable,NotFoundException} from '@nestjs/common';
 import {Prisma} from '@prisma/client';
 import type {VerifiedIdentity} from './oidc-identity.js';
@@ -99,9 +100,9 @@ import {randomUUID} from 'node:crypto';
    const c=await tx.campaign.findFirst({where:{id:cmd.campaignId,organizationId:cmd.organizationId}});if(!c)throw new NotFoundException('Campaign not found in tenant');
    if(cmd.expectedVersion!==undefined && c.version!==cmd.expectedVersion)throw new ConflictException('Campaign version is stale; refresh the authoritative campaign state before retrying');
    try{assertCampaignTransition(c.status,cmd.to)}catch(e){throw new BadRequestException((e as Error).message)}
-   if(cmd.to==='APPROVAL_PENDING'&&['R2','R3'].includes(c.riskLevel)){
+   if(cmd.to==='APPROVAL_PENDING'){
     const existing=await tx.approval.findFirst({where:{organizationId:c.organizationId,objectType:'Campaign',objectId:c.id,decision:'PENDING'}});
-    if(!existing)await tx.approval.create({data:{organizationId:c.organizationId,objectType:'Campaign',objectId:c.id,requiredAuthority:'HUMAN_MARKETING_AUTHORITY',riskLevel:c.riskLevel,...(cmd.workflowExecutionId ? {workflowExecutionId:cmd.workflowExecutionId} : {})}});
+    if(!existing)await tx.approval.create({data:{organizationId:c.organizationId,objectType:'Campaign',objectId:c.id,requiredAuthority:'HUMAN_MARKETING_AUTHORITY',riskLevel:c.riskLevel,requestedBy:actorId??'MKT-OPS-001',requiredSteps:await snapshotApprovalSteps(tx,c.organizationId,{objectType:'CAMPAIGN',risk:c.riskLevel,...approvalMetadataContext(c.metadata)}),...(cmd.workflowExecutionId ? {workflowExecutionId:cmd.workflowExecutionId} : {})}});
     else if(cmd.workflowExecutionId && !existing.workflowExecutionId)await tx.approval.update({where:{id:existing.id},data:{workflowExecutionId:cmd.workflowExecutionId}});
    }
    if(cmd.to==='APPROVED')throw new BadRequestException('Campaign approval must be executed through the authoritative ApprovalService with a recorded human decision');

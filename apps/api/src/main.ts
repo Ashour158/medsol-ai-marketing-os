@@ -201,6 +201,19 @@ import {SyntheticAudienceEmailService} from './synthetic-audience-email.service.
  @Post('marketing/assets/revisions/:id/rights-review') reviewCreativeRights(@Req() req:any,@Param('id') id:string,@Body() body:any){return this.creativeAssets.reviewRights(req.identity.organizationId,req.identity.userId,id,body?.reason,body?.comparison)}
  @Post('marketing/assets/revisions/:id/submit-approval') submitCreativeApproval(@Req() req:any,@Param('id') id:string,@Body() body:any){return this.creativeAssets.submitForApproval(req.identity.organizationId,req.identity.userId,id,body)}
  @Get('marketing/assets/approvals/:id') creativeApprovalState(@Req() req:any,@Param('id') id:string){return this.creativeAssets.reviewApprovalState(req.identity.organizationId,id)}
+ @Get('marketing/me/permissions') myPermissions(@Req() req:any){if(!req.identity)throw new ForbiddenException('OIDC required');return this.tenantRoles.effective(req.identity)}
+ @Get('marketing/admin/users') adminUsers(@Req() req:any){return this.tenantRoles.adminUsers(req.identity)}
+ @Post('marketing/admin/users/invite') adminInvite(@Req() req:any,@Body() b:any){return this.tenantRoles.inviteUser(req.identity,b)}
+ @Post('marketing/admin/users/:id/role') adminAssign(@Req() req:any,@Param('id') id:string,@Body() b:any){return this.tenantRoles.adminAssign(req.identity,id,b)}
+ @Post('marketing/admin/users/:id/disable') adminDisableUser(@Req() req:any,@Param('id') id:string){return this.tenantRoles.adminUserStatus(req.identity,id,true)}
+ @Post('marketing/admin/users/:id/enable') adminEnableUser(@Req() req:any,@Param('id') id:string){return this.tenantRoles.adminUserStatus(req.identity,id,false)}
+ @Get('marketing/admin/roles') adminRoles(@Req() req:any){return this.tenantRoles.adminRoles(req.identity)}
+ @Post('marketing/admin/roles') adminCreateRole(@Req() req:any,@Body() b:any){return this.tenantRoles.adminCreateRole(req.identity,b)}
+ @Post('marketing/admin/roles/:id/update') adminUpdateRole(@Req() req:any,@Param('id') id:string,@Body() b:any){return this.tenantRoles.adminUpdateRole(req.identity,id,b)}
+ @Post('marketing/admin/roles/:id/disable') adminDisableRole(@Req() req:any,@Param('id') id:string){return this.tenantRoles.disable(req.identity,id,'Disabled by tenant administrator')}
+ @Get('marketing/admin/rules') adminRules(@Req() req:any){return this.tenantRoles.adminRules(req.identity)}
+ @Post('marketing/admin/rules') adminCreateRule(@Req() req:any,@Body() b:unknown){return this.tenantRoles.saveRule(req.identity,b)}
+ @Post('marketing/admin/rules/:id/update') adminUpdateRule(@Req() req:any,@Param('id') id:string,@Body() b:unknown){return this.tenantRoles.saveRule(req.identity,b,id)}
  @Get('marketing/tenancy/roles') listTenantRoles(@Req() req:any){return this.tenantRoles.list(req.identity.organizationId,req.identity)}
  @Post('marketing/tenancy/roles') createTenantRole(@Req() req:any,@Body() b:any){return this.tenantRoles.create(req.identity,b)}
  @Post('marketing/tenancy/roles/assign') assignTenantRole(@Req() req:any,@Body() b:any){return this.tenantRoles.assign(req.identity,b?.userId,b?.roleId)}

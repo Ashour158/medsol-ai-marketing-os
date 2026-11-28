@@ -101,7 +101,8 @@ export function effectiveChannels(type:string,prefs:Readonly<Record<string,reado
 }
 
 // ── Approval rules ──────────────────────────────────────────────────────
-export type ApprovalObjectType='CAMPAIGN'|'CREATIVE'|'PUBLICATION'|'EMAIL_SEND'|'BUDGET'|'PRICE_OFFER'|'CUSTOM_MOMENT';
+export const APPROVAL_OBJECT_TYPES=['CAMPAIGN','CREATIVE','PUBLICATION','EMAIL_SEND','BUDGET','PRICE_OFFER','CUSTOM_MOMENT'] as const;
+export type ApprovalObjectType=typeof APPROVAL_OBJECT_TYPES[number];
 export interface ApprovalRule{id:string;name:string;objectType:ApprovalObjectType;enabled:boolean;
  when:{minRisk?:'R0'|'R1'|'R2'|'R3'|'R4';budgetAboveMinor?:number;channels?:readonly string[];countries?:readonly string[];regulatedClaims?:boolean};
  require:{permission:PermissionId;approvals:number;roleKeys?:readonly string[]}}
