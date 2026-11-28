@@ -28,6 +28,7 @@ export type EffectivePermissions={userId:string;organizationId:string;role:strin
 // Object identity is request-local, never a cross-request or tenant cache.
 const resolved=new WeakMap<object,EffectivePermissions>();
 export async function resolveEffectivePermissions(tx:Prisma.TransactionClient,identity:VerifiedIdentity):Promise<EffectivePermissions>{
+ resolved.delete(identity);
  const user=await tx.user.findFirst({where:{id:identity.userId,organizationId:identity.organizationId,disabledAt:null,oidcSubject:identity.subject},include:{tenantRole:true}});
  if(!user||user.role.toUpperCase()!==identity.role.toUpperCase())throw new ForbiddenException('OIDC user permissions changed or disabled');
  const assigned=assignedRole(user);
