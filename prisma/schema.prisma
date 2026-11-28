@@ -83,7 +83,6 @@ model Organization {
   marketingMetricObservations MarketingMetricObservation[]
   incidentResponses IncidentResponse[]
   tenantRoles TenantRoleDefinition[]
-  approvalRuleDefinitions ApprovalRuleDefinition[]
   creativeAssets CreativeAsset[]
   creativeAssetRevisions CreativeAssetRevision[]
   campaignPublications CampaignPublication[]
@@ -106,6 +105,7 @@ model Organization {
   notifications Notification[]
   notificationPreferences NotificationPreference[]
   reportSchedules ReportSchedule[]
+  contentDrafts ContentDraft[]
 }
 model User {
   id String @id @default(cuid())
@@ -115,9 +115,6 @@ model User {
   role String
   oidcSubject String?
   tenantRoleDefinitionId String?
-  templateKey String?
-  brandIds Json?
-  invitedAt DateTime?
   tenantRole TenantRoleDefinition? @relation(fields:[organizationId,tenantRoleDefinitionId],references:[organizationId,id],onDelete:Restrict)
   authSessions AuthSession[]
   disabledAt DateTime?
@@ -231,8 +228,6 @@ model Approval {
   scopeDigest String?
   scope Json?
   scopeExpiresAt DateTime?
-  requiredSteps Json?
-  stepVotes Json?
   createdAt DateTime @default(now())
   decidedAt DateTime?
   organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
@@ -1343,22 +1338,31 @@ model ReportSchedule {
   @@index([organizationId,enabled,nextRunAt])
 }
 
-// C1 — tenant approval rule definitions. Approval remains the decision owner.
-model ApprovalRuleDefinition {
+// ── K3 launch: governed AI/template content drafts ────────────────────────
+/** Versioned internal draft. Never published or approved by itself; source states honestly
+ *  whether text came from a real model, a simulated model or a deterministic template. */
+model ContentDraft {
   id String @id @default(cuid())
   organizationId String
-  ruleId String
-  name String
-  objectType String
-  enabled Boolean @default(true)
-  when Json
-  require Json
+  kind String
+  channel String?
+  language String @default("en")
+  title String
+  status String @default("DRAFT")
+  source String
+  content Json
+  qualityFlags Json
+  brief String
+  brandId String?
+  observanceId String?
+  observanceDate String?
+  modelRequestId String?
   version Int @default(1)
   createdBy String
+  updatedBy String
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
   @@unique([organizationId,id])
-  @@unique([organizationId,ruleId])
-  @@index([organizationId,objectType,enabled])
+  @@index([organizationId,status,updatedAt])
 }
