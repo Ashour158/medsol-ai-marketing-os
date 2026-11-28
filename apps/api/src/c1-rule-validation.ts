@@ -1,12 +1,11 @@
 import {BadRequestException} from '@nestjs/common';
-import {isPermissionId,type ApprovalRule,type ApprovalObjectType} from '@medsol/contracts';
-const types:readonly ApprovalObjectType[]=['CAMPAIGN','CREATIVE','PUBLICATION','EMAIL_SEND','BUDGET','PRICE_OFFER','CUSTOM_MOMENT'];
+import {APPROVAL_OBJECT_TYPES,isPermissionId,type ApprovalRule,type ApprovalObjectType} from '@medsol/contracts';
 const object=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v);
 const exact=(v:Record<string,unknown>,keys:string[])=>Object.keys(v).every(k=>keys.includes(k));
 const invalid=(field:string):never=>{throw new BadRequestException('Invalid approval rule: '+field);};
 const list=(v:unknown,pattern:RegExp):v is string[]=>Array.isArray(v)&&v.length<=50&&v.every(x=>typeof x==='string'&&pattern.test(x))&&new Set(v).size===v.length;
 export function validateApprovalRuleInput(id:string,raw:unknown):ApprovalRule{
- if(!object(raw)||!exact(raw,['name','objectType','enabled','when','require'])||typeof raw.name!=='string'||raw.name.trim().length<3||raw.name.length>120||!types.includes(raw.objectType as ApprovalObjectType)||typeof raw.enabled!=='boolean')return invalid('name, objectType and enabled required');
+ if(!object(raw)||!exact(raw,['name','objectType','enabled','when','require'])||typeof raw.name!=='string'||raw.name.trim().length<3||raw.name.length>120||!APPROVAL_OBJECT_TYPES.includes(raw.objectType as ApprovalObjectType)||typeof raw.enabled!=='boolean')return invalid('name, objectType and enabled required');
  const w=raw.when,r=raw.require;
  if(!object(w)||!exact(w,['minRisk','budgetAboveMinor','channels','countries','regulatedClaims'])||!object(r)||!exact(r,['permission','approvals','roleKeys']))return invalid('conditions or required step');
  const when:ApprovalRule['when']={};
