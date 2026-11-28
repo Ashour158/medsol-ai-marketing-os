@@ -276,11 +276,17 @@ import {EXACT_APPROVAL_EXECUTION_GRACE_MS,exactCreativeScopeHash,isExactCreative
     const defaultSingle=steps.length===1&&['platform-floor','legacy-floor'].includes(steps[0]!.ruleId)&&steps[0]!.approvals===1;
     // No configured rule: preserve the existing exact-scope single-decision
     // contract, including legacy service callers and error messages.
-    if(!defaultSingle||reviewer.oidcSubject){
+    if(!defaultSingle){
     if(!reviewer.oidcSubject)throw new ForbiddenException('Verified independent approval reviewer required');
     const effective=await resolveEffectivePermissions(tx,{organizationId:cmd.organizationId,userId:reviewer.id,email:reviewer.email,role:reviewer.role,subject:reviewer.oidcSubject});
     if(effective.brandScope!=='ALL')throw new ForbiddenException('Brand-scoped approval not supported on this route');
-    const vote=countApprovalVote(steps,(a.stepVotes??[]) as unknown as CountedVote[],a.requestedBy,{id:reviewer.id,permissions:effective.permissions,roleKey:effective.roleKey??legacyRoleTemplate(effective.role).key});
+    const roleKey=effective.roleKey??legacyRoleTemplate(effective.role).key;
+    const multiStep=steps.length>1||steps[0]!.approvals>1;
+    if(!multiStep){
+     const step=steps[0]!;
+     if(!effective.permissions.includes(step.permission)||(step.roleKeys.length&&!step.roleKeys.includes(roleKey)))throw new ForbiddenException('No outstanding approval step for this reviewer');
+    }else{
+    const vote=countApprovalVote(steps,(a.stepVotes??[]) as unknown as CountedVote[],a.requestedBy,{id:reviewer.id,permissions:effective.permissions,roleKey});
     if(cmd.decision==='APPROVED'){
      await tx.approval.update({where:{id:a.id},data:{stepVotes:vote.votes as unknown as Prisma.InputJsonValue}});
      await tx.auditEvent.create({data:{organizationId:cmd.organizationId,actorType:'HUMAN',actorId:reviewer.id,action:'APPROVAL_STEP_VOTED',objectType:a.objectType,objectId:a.objectId,correlationId:cmd.correlationId,after:{approvalId:a.id,ruleId:vote.stepId,complete:vote.complete}}});
@@ -289,6 +295,7 @@ import {EXACT_APPROVAL_EXECUTION_GRACE_MS,exactCreativeScopeHash,isExactCreative
       await tx.commandReceipt.create({data:{organizationId:cmd.organizationId,commandId:cmd.commandId,commandType:'ApproveObject',correlationId:cmd.correlationId,status:'COMPLETED',response}});
       return response;
      }
+    }
     }
     }
    }
