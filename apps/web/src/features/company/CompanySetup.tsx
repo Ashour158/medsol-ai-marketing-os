@@ -1,4 +1,5 @@
 "use client";
+import ContextImportPanel from "./ContextImportPanel";
 import {useCallback,useEffect,useState} from "react";
 import {INDUSTRY_PACKS} from "@medsol/contracts";
 import {apiJson,can,type WorkspaceSession} from "../../lib/workspace-session";
@@ -110,5 +111,6 @@ export default function CompanySetup({session}:{session:WorkspaceSession}){
    </>}
   </section>
   {state?.agentBrief&&<section><h3>What the agents read</h3><pre style={{whiteSpace:"pre-wrap",fontSize:".82rem"}}>{state.agentBrief}</pre></section>}
+  <ContextImportPanel session={session}/>
  </div>;
 }
