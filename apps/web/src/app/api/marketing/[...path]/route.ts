@@ -497,6 +497,8 @@ async function forward(request: NextRequest, context: { params: Promise<{ path: 
       (resource === "operations" && !(path.length === 2 && (id === "delivery" || id === "workers") && request.method === "GET")) ||
       (resource === "agents" && !(
         (request.method === "GET" && (
+          // Close-out Z7
+          (path.length === 2 && id === "workforce-runtime") ||
           path.length === 1 ||
           (path.length === 2 && ["executions","operations","budget","manifests","specialists"].includes(id??"")) ||
           (path.length === 3 && id === "executions" && !!action) ||

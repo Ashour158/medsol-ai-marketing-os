@@ -5,8 +5,11 @@ import {PrismaService,withMarketingTenant} from './prisma.service.js';
 import type {VerifiedIdentity} from './oidc-identity.js';
 import {authorize,exact,str,choice,list,identifier,integer,assertVersion,json,hash,offline,canonicalAgent} from './x1-work-planning-domain.js';
 import {createStandaloneTask} from './x1-work-operations.js';
-import {resolveEffectivePermissions} from './effective-permissions.js';
+import {holdsFine,resolveEffectivePermissions} from './effective-permissions.js';
 import {agentContentRisks} from './agent-content-firewall.js';
+// Close-out Z7
+import {AGENT_ROSTER} from '@medsol/agent-runtime';
+import {telemetryWindow,workforceTelemetry} from './workforce-runtime-telemetry.js';
 export function safeData(raw:unknown,max=4000){const text=str(raw,max);if(agentContentRisks(text).length)throw new BadRequestException('Content contains an instruction or authority override indicator');return text;}
 export function canonicalProfile(raw:unknown){const b=exact(raw,['agentId','displayName','instructions']);const agentId=identifier(b.agentId);if(!canonicalAgent(agentId))throw new BadRequestException('Only canonical agents may be configured');return{agentId,displayName:str(b.displayName,120),instructions:safeData(b.instructions,4000)};}
 export function simulatedReply(mode:string,input:string){const message=safeData(input);if(mode==='EXECUTE')return{mode,simulated:true,kind:'TASK_PREVIEW',title:'Review requested work',description:message,externalEffectsAuthorized:false,confirmationRequired:true};if(mode==='PREPARE')return{mode,simulated:true,kind:'DRAFT',text:'Draft for human review: '+message,externalEffectsAuthorized:false};return{mode,simulated:true,kind:'ADVISORY',text:'Simulation only — review request: '+message,externalEffectsAuthorized:false};}
@@ -28,5 +31,31 @@ export class X5WorkforceOperations{
  async thread(a:VerifiedIdentity,raw:unknown){const b=exact(raw,['profileId','title']),org=a.organizationId;return withMarketingTenant(this.db,org,async tx=>{await authorize(tx,a,'workforce:view');await lock(tx,org);const p=await profile(tx,org,b.profileId);if(p.status!=='ACTIVE')throw new ConflictException('Active simulation profile required');const row=await tx.agentConversation.create({data:{organizationId:org,profileId:p.id,title:str(b.title,160),ownerId:a.userId}});await audit(tx,a,'THREAD_CREATED','AgentConversation',row.id,{profileId:p.id});return{...row,...offline};});}
  async message(a:VerifiedIdentity,id:unknown,raw:unknown){const b=exact(raw,['expectedVersion','mode','message']),org=a.organizationId,mode=choice(b.mode,['ASK','DISCUSS','PREPARE','EXECUTE'] as const),message=safeData(b.message);return withMarketingTenant(this.db,org,async tx=>{await authorize(tx,a,'workforce:view');await lock(tx,org);const t=await tx.agentConversation.findFirst({where:{organizationId:org,id:identifier(id),ownerId:a.userId}});if(!t)throw new NotFoundException('Your conversation not found');assertVersion(t,b.expectedVersion);if((await profile(tx,org,t.profileId)).status!=='ACTIVE')throw new ConflictException('Profile is not active for simulation');if(await tx.agentConversationMessage.count({where:{organizationId:org,threadId:t.id}})>=100)throw new ConflictException('Thread message capacity reached');const response=simulatedReply(mode,message);const row=await tx.agentConversationMessage.create({data:{organizationId:org,threadId:t.id,mode,message,response:json(response),createdBy:a.userId}});const thread=await tx.agentConversation.update({where:{id:t.id},data:{version:{increment:1}}});await audit(tx,a,'CHAT_MESSAGE','AgentConversationMessage',row.id,{mode,threadId:t.id,simulated:true});return{...row,threadVersion:thread.version,realModelInvocations:0,...offline};});}
  async confirmTask(a:VerifiedIdentity,id:unknown,raw:unknown){const b=exact(raw,['expectedVersion','assignee','estimateMinutes']),org=a.organizationId;return withMarketingTenant(this.db,org,async tx=>{await authorize(tx,a,'workforce:view');await authorize(tx,a,'tasks:manage');await lock(tx,org);const m=await tx.agentConversationMessage.findFirst({where:{organizationId:org,id:identifier(id),createdBy:a.userId,mode:'EXECUTE'}});if(!m)throw new NotFoundException('Task preview not found');assertVersion(m,b.expectedVersion);if(m.taskId)throw new ConflictException('Preview already accepted');const thread=await tx.agentConversation.findFirst({where:{organizationId:org,id:m.threadId,ownerId:a.userId}});if(!thread||(await profile(tx,org,thread.profileId)).status!=='ACTIVE')throw new ConflictException('Active owned conversation required');const preview=simulatedReply('EXECUTE',m.message);if(hash(preview)!==hash(m.response))throw new ConflictException('Task preview changed');const task=await createStandaloneTask(tx,a,{title:'Review requested work',description:m.message,type:'STANDARD',priority:'NORMAL',assignee:b.assignee,estimateMinutes:b.estimateMinutes});await tx.agentConversationMessage.update({where:{id:m.id},data:{taskId:task.id,version:{increment:1}}});await audit(tx,a,'CHAT_TASK_ACCEPTED','AgentConversationMessage',m.id,{taskId:task.id});return{task,realModelInvocations:0,...offline};});}
+ // Close-out Z7: runtime and cost facts come from their original ledgers.
+ async runtimeTelemetry(a:VerifiedIdentity,query:Record<string,unknown>,now=new Date()){
+  const window=telemetryWindow(query,now);
+  const organizationId=a.organizationId;
+  const agentId={in:AGENT_ROSTER.map(agent=>agent.id)};
+  const range={gte:window.from,lte:window.to};
+  return withMarketingTenant(this.db,organizationId,async tx=>{
+   await authorize(tx,a,'workforce:view');
+   const canReadCost=holdsFine(a,'budget:view');
+   const runs=await tx.agentExecution.groupBy({
+    by:['agentId','status'],
+    where:{organizationId,agentId,startedAt:range},
+    _count:{_all:true},
+   });
+   const usage=canReadCost?await tx.modelUsage.groupBy({
+    by:['agentId','billingStatus'],
+    where:{organizationId,agentId,status:'SETTLED',createdAt:range},
+    _count:{_all:true},
+    _sum:{actualMicros:true,verifiedBilledMicros:true},
+   }):null;
+   return {
+    days:window.days,from:window.from.toISOString(),to:window.to.toISOString(),
+    canReadCost,agents:workforceTelemetry(AGENT_ROSTER,runs,usage),...offline,
+   };
+  });
+ }
  async performance(a:VerifiedIdentity){const org=a.organizationId;return withMarketingTenant(this.db,org,async tx=>{await authorize(tx,a,'workforce:view');const profiles=await tx.tenantAgentProfile.findMany({where:{organizationId:org},take:100});const stats=[];for(const p of profiles){const ids=(await tx.agentConversation.findMany({where:{organizationId:org,profileId:p.id},select:{id:true},take:1000})).map(t=>t.id);stats.push({profileId:p.id,name:p.displayName,prepared:await tx.agentConversationMessage.count({where:{organizationId:org,threadId:{in:ids},mode:'EXECUTE'}}),accepted:await tx.agentConversationMessage.count({where:{organizationId:org,threadId:{in:ids},taskId:{not:null}}}),costMicros:0,source:'Simulation chat and accepted human work only',fullAgentPerformance:false});}return{stats,...offline};});}
 }
