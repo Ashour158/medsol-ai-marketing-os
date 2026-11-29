@@ -1,3 +1,4 @@
+import {assertRightsClear} from './rights-clearance.js';
 import {BadRequestException,ConflictException,NotFoundException} from '@nestjs/common';
 import type {Approval,Prisma} from '@prisma/client';
 import {createHash} from 'node:crypto';
@@ -93,6 +94,8 @@ export async function buildChannelPlan(tx:Prisma.TransactionClient,org:string,ac
    q.revisionVersion!==v.version||q.renditionDigest!==v.renditionDigest||q.sourceRef!==v.sourceRef||
    !v.rightsReviewedAt||!v.rightsReviewedBy||v.rightsReviewedBy===v.createdBy||v.rightsExpiresAt<=expiry)
    throw new ConflictException('Current rights-reviewed collateral revision required for partner rehearsal');
+  // Close-out Z3: partner distribution must be inside the attached rights' territory.
+  await assertRightsClear(tx,org,{assetRevisionIds:[v.id],campaignIds:[campaignId]},{territory:p.territory},expiry);
   const productDigest=hash({...product,updatedAt:product.updatedAt.toISOString()});
   const review=reviewPartnerEnablement(org,{organizationId:org,productId:product.id,territory:p.territory,
    partnerGrantVerified:false,productSourceVerified:true,productSourceVersion:productDigest,claimEvidenceReviewed:true});

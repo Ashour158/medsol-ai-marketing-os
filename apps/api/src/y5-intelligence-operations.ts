@@ -2,7 +2,7 @@ import {BadRequestException,ConflictException,ForbiddenException,Injectable,NotF
 import {PrismaService,withMarketingTenant} from './prisma.service.js';
 import type {VerifiedIdentity} from './oidc-identity.js';
 import {GovernedProfileService} from './k6-profiles.service.js';
-import {MarketingLearningService} from './marketing-learning.service.js';
+import {MarketingLearningService,revokeKnowledgeDocumentIn} from './marketing-learning.service.js';
 import {approvedVoiceProfile} from './k6.service.js';
 import {CONTEXT_SECTIONS,validateMarketingContext,validateVoiceProfile,type MarketingContext} from './k6-context.js';
 import {authorize,exact,str,choice,list,identifier,integer,assertVersion,json,hash,offline,lock,audit,date} from './x1-work-planning-domain.js';
@@ -199,6 +199,59 @@ export class Y5IntelligenceOperations{
   await withMarketingTenant(this.db,a.organizationId,tx=>authorize(tx,a,'knowledge:manage'));
   const row=await this.learning.reviewKnowledgeRelation(a.organizationId,a,id,choice(b.decision,['APPROVE','REVOKE'] as const),str(b.reason,1000,12));
   return{...row,...offline};
+ }
+ /**
+  * Close-out Z3 (WF84): explicit, governed resolution of a reviewed conflict. One person proposes the outcome
+  * (keep one source and replace the other, or record both as valid); a different person decides it. Keeping one
+  * revokes the other through the shared revocation (chunks, memories, edges and skill proposals scrubbed), which
+  * also ends the conflict hold; the impact report lists workflow runs whose cited evidence must be re-checked.
+  */
+ async conflictResolve(a:VerifiedIdentity,id:unknown,raw:unknown){
+  const b=exact(raw,['outcome','reason']),org=a.organizationId,edgeId=identifier(id);
+  const outcome=choice(b.outcome,['KEEP_FROM','KEEP_TO','BOTH_VALID'] as const),reason=str(b.reason,1000,12);
+  return withMarketingTenant(this.db,org,async tx=>{
+   await authorize(tx,a,'knowledge:manage');
+   const edge=await this.reviewedConflict(tx,org,edgeId);
+   const approval=await createGovernedApproval(tx,{organizationId:org,objectType:'KnowledgeConflictResolution',objectId:edge.id,
+    scopeDigest:hash(['wf84-resolution',edge.id,outcome,edge.fromDocument.contentDigest,edge.toDocument.contentDigest]),requestedBy:a.userId,
+    requiredAuthority:'KNOWLEDGE_REVIEW',riskLevel:'R2',scope:{outcome,reason,fromDocumentId:edge.fromDocumentId,toDocumentId:edge.toDocumentId}});
+   await audit(tx,a,'KNOWLEDGE_CONFLICT_RESOLUTION_PROPOSED','KnowledgeRelation',edge.id,{outcome,approvalId:approval.id});
+   return{edgeId:edge.id,outcome,approvalId:approval.id,status:'PENDING_INDEPENDENT_DECISION',...offline};
+  });
+ }
+ async conflictDecide(a:VerifiedIdentity,id:unknown,raw:unknown){
+  const b=exact(raw,['decision','reason']),org=a.organizationId,edgeId=identifier(id);
+  const decision=choice(b.decision,['APPROVED','REJECTED'] as const),reason=str(b.reason,1000,12);
+  return withMarketingTenant(this.db,org,async tx=>{
+   await authorize(tx,a,'knowledge:manage');
+   const edge=await this.reviewedConflict(tx,org,edgeId);
+   const pending=await tx.approval.findFirst({where:{organizationId:org,objectType:'Governed:KnowledgeConflictResolution',objectId:edge.id,decision:'PENDING'}});
+   if(!pending)throw new NotFoundException('No pending resolution for this conflict');
+   const outcome=(pending.scope as {outcome?:string}|null)?.outcome as 'KEEP_FROM'|'KEEP_TO'|'BOTH_VALID';
+   const decided=await decideGovernedApproval(tx,{organizationId:org,approvalId:pending.id,objectType:'KnowledgeConflictResolution',objectId:edge.id,
+    scopeDigest:hash(['wf84-resolution',edge.id,outcome,edge.fromDocument.contentDigest,edge.toDocument.contentDigest]),deciderUserId:a.userId,decision,rationale:reason});
+   if(decided.decision!=='APPROVED'){await audit(tx,a,'KNOWLEDGE_CONFLICT_RESOLUTION_REJECTED','KnowledgeRelation',edge.id,{outcome});return{edgeId:edge.id,decision:'REJECTED',...offline};}
+   let replaced=null;
+   if(outcome==='BOTH_VALID'){
+    await tx.knowledgeRelation.updateMany({where:{organizationId:org,id:edge.id,status:'REVIEWED'},data:{status:'REVOKED',note:'',revokedBy:a.userId,revokedAt:new Date()}});
+   }else{
+    const loser=outcome==='KEEP_FROM'?edge.toDocument:edge.fromDocument;
+    replaced=await revokeKnowledgeDocumentIn(tx,org,a.userId,loser,'Replaced by conflict resolution '+pending.id+': '+reason);
+   }
+   // Impact: offline runs whose agent steps cited the replaced source; the existing evidence gate blocks them at their next tick.
+   const loserId=outcome==='KEEP_FROM'?edge.toDocumentId:outcome==='KEEP_TO'?edge.fromDocumentId:null;
+   const cited=loserId?(await tx.workflowStepExecution.findMany({where:{organizationId:org,status:'COMPLETED'},select:{workflowExecutionId:true,output:true},take:5000}))
+    .filter(st=>JSON.stringify((st.output as {evidenceRefs?:unknown}|null)?.evidenceRefs??[]).includes(loserId)).map(st=>st.workflowExecutionId):[];
+   const impact={replacedDocumentId:loserId,runsToRecheck:[...new Set(cited)],scrub:replaced};
+   await audit(tx,a,'KNOWLEDGE_CONFLICT_RESOLVED','KnowledgeRelation',edge.id,{outcome,approvalId:pending.id,impact});
+   return{edgeId:edge.id,decision:'APPROVED',outcome,impact,...offline};
+  });
+ }
+ private async reviewedConflict(tx:Parameters<Parameters<typeof withMarketingTenant>[2]>[0],org:string,edgeId:string){
+  const edge=await tx.knowledgeRelation.findFirst({where:{organizationId:org,id:edgeId,relationType:'REPORTS_CONFLICT',status:'REVIEWED'},
+   include:{fromDocument:{select:{id:true,status:true,contentDigest:true}},toDocument:{select:{id:true,status:true,contentDigest:true}}}});
+  if(!edge)throw new NotFoundException('Reviewed conflict not found');
+  return edge;
  }
  async quality(a:VerifiedIdentity){
   return withMarketingTenant(this.db,a.organizationId,async tx=>{

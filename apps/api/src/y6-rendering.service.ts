@@ -12,6 +12,7 @@ import {effectiveSettingsInTransaction} from './settings.service.js';
 import {isIndustryId,requiredClaimsReview} from '@medsol/contracts';
 import {regulatedCollateralGate,gateRefusal} from './regulated-release-gate.js';
 import {openFile,sealFile,storageKey} from './y2-admin-domain.js';
+import {assertRightsClear,expireDueRights,rightsClearance} from './rights-clearance.js';
 import {renderCollateralPdf,renderCollateralPptx,renderPhoto,sha256,trimVideo,type CollateralForRender,type PhotoRecipe,type VideoRecipe} from './media-render.js';
 
 const offline={externalEffectsAuthorized:false as const,sentToVendor:false as const};
@@ -82,6 +83,8 @@ export class Y6RenderingService{
     gate=await regulatedCollateralGate(tx,org,d,b.regulatory);
     if(!gate.releasable)throw new ConflictException(gateRefusal(gate));
    }
+   // Close-out Z3: a clean (releasable) export needs the collateral's attached rights to be current.
+   if(!proof)await assertRightsClear(tx,org,{collateralIds:[d.id]});
    return{d,proof,gate};
   });
   const content=doc.d.content as CollateralForRender['content'];
@@ -134,6 +137,7 @@ export class Y6RenderingService{
    if(!rev||rev.asset.status!=='ACTIVE')throw new ConflictException('Source asset is not active');
    if(rev.version!==rev.asset.version)throw new ConflictException('A newer revision exists; create a proposal from the current revision');
    if(rev.rightsExpiresAt<=new Date())throw new ConflictException('Source rights have expired');
+   await assertRightsClear(tx,org,{assetRevisionIds:[rev.id]}); // Close-out Z3: asset-wide attached rights
    if(rev.renditionDigest!==p.sourceDigest)throw new ConflictException('Source changed after the proposal was made');
    const recipe=p.recipe as {kind:string};
    if(recipe.kind==='VIDEO'){
@@ -230,21 +234,43 @@ export class Y6RenderingService{
    return{rights:r,uses,activeUses:uses.filter(u=>u.status==='ACTIVE').length,...offline};
   });
  }
+ /** Close-out Z3 (WF60): every place an asset is used, across all its revisions and owners, with its rights clearance. */
+ async assetWhereUsed(a:VerifiedIdentity,assetId:unknown){
+  need(a,'creative:view');
+  const org=a.organizationId,id=idOf(assetId);
+  return withMarketingTenant(this.db,org,async tx=>{
+   const asset=await tx.creativeAsset.findFirst({where:{organizationId:org,id},select:{id:true,title:true,status:true,version:true}});
+   if(!asset)throw new NotFoundException('Asset not found');
+   const revs=await tx.creativeAssetRevision.findMany({where:{organizationId:org,assetId:id},select:{id:true,version:true,sourceKind:true,rightsExpiresAt:true},orderBy:{version:'asc'}});
+   const ids=revs.map(r=>r.id),has=(v:unknown)=>{const t=JSON.stringify(v??null);return ids.some(x=>t.includes('"'+x+'"'));};
+   const [derivatives,templates,publications,renders,attachments,projects,layered]=await Promise.all([
+    tx.contentDerivative.findMany({where:{organizationId:org,sourceRevisionId:{in:ids}},select:{id:true,kind:true,market:true,channel:true,status:true},take:500}),
+    tx.creativeTemplate.findMany({where:{organizationId:org,sourceRevisionId:{in:ids}},select:{id:true,title:true,status:true},take:500}),
+    tx.campaignPublication.findMany({where:{organizationId:org,creativeAssetRevisionId:{in:ids}},select:{id:true,campaignId:true,status:true},take:500}),
+    tx.renderedArtifact.findMany({where:{organizationId:org,OR:[{outputRevisionId:{in:ids}},{sourceType:'CreativeEditProposal'}]},select:{id:true,kind:true,name:true,outputRevisionId:true,qa:true},take:1000}),
+    tx.rightsAttachment.findMany({where:{organizationId:org,targetType:'ASSET_REVISION',targetId:{in:ids}},select:{id:true,rightsRecordId:true,channel:true,territory:true,status:true},take:500}),
+    tx.motionProject.findMany({where:{organizationId:org},select:{id:true,title:true,status:true,storyboard:true},take:1000}),
+    tx.creativeAssetRevision.findMany({where:{organizationId:org,offlineLayeredSpec:{not:Prisma.DbNull}},select:{id:true,assetId:true,offlineLayeredSpec:true},take:1000}),
+   ]);
+   const clearance=await rightsClearance(tx,org,{assetRevisionIds:ids});
+   const uses={
+    derivatives,templates,publications,
+    renders:renders.filter(r=>ids.includes(r.outputRevisionId??'')||ids.includes((r.qa as {sourceRevisionId?:string}|null)?.sourceRevisionId??'')).map(({qa:_q,...r})=>r),
+    motionProjects:projects.filter(p=>has(p.storyboard)).map(({storyboard:_s,...p})=>p),
+    designsPinningImage:layered.filter(l=>ids.includes((l.offlineLayeredSpec as {image?:{revisionId?:string}}|null)?.image?.revisionId??'')).map(l=>({revisionId:l.id,assetId:l.assetId})),
+    rightsAttachments:attachments,
+   };
+   const total=Object.values(uses).reduce((n,list)=>n+list.length,0);
+   return{asset,revisions:revs,uses,total,clearance,...offline};
+  });
+ }
  async expirySweep(a:VerifiedIdentity,raw:unknown){
   need(a,'ugc:manage');
   exact(raw??{},[]);
   const org=a.organizationId,now=new Date();
   return withMarketingTenant(this.db,org,async tx=>{
-   const expired=await tx.creativeRightsRecord.findMany({where:{organizationId:org,status:'GRANTED',expiresAt:{lte:now}},select:{id:true,title:true},take:500});
-   let flagged=0;
-   for(const r of expired){
-    await tx.creativeRightsRecord.updateMany({where:{organizationId:org,id:r.id,status:'GRANTED'},data:{status:'EXPIRED',version:{increment:1}}});
-    const f=await tx.rightsAttachment.updateMany({where:{organizationId:org,rightsRecordId:r.id,status:'ACTIVE'},data:{status:'REVIEW_REQUIRED',version:{increment:1}}});
-    flagged+=f.count;
-    await tx.auditEvent.create({data:{organizationId:org,actorType:'HUMAN',actorId:a.userId,action:'RIGHTS_EXPIRED',objectType:'CreativeRightsRecord',objectId:r.id,
-     correlationId:r.id,after:json({attachmentsFlagged:f.count})}});
-   }
-   return{expired:expired.length,attachmentsFlagged:flagged,checkedAt:now.toISOString(),...offline};
+   const r=await expireDueRights(tx,org,{type:'HUMAN',id:a.userId},now); // Close-out Z3: shared with the scheduled sweep
+   return{...r,checkedAt:now.toISOString(),...offline};
   });
  }
 

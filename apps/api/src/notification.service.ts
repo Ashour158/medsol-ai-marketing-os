@@ -1,3 +1,4 @@
+import {evergreenSweep,expireDueRights} from './rights-clearance.js';
 import {BadRequestException,ForbiddenException,Injectable,Logger,type OnModuleDestroy,type OnModuleInit} from '@nestjs/common';
 import {Prisma} from '@prisma/client';
 import {NOTIFICATION_EVENT_TYPES,effectiveChannels,notificationEventType,searchObservances,type NotificationChannel,type PermissionId} from '@medsol/contracts';
@@ -35,7 +36,16 @@ export class NotificationService implements OnModuleInit,OnModuleDestroy{
 
  async sweepAll(now=new Date()){
   const orgs=await this.db.organization.findMany({select:{id:true},take:1000});
-  for(const o of orgs)await this.sweep(o.id,now,true).catch(e=>this.log.warn('sweep '+o.id+': '+(e instanceof Error?e.message:e)));
+  for(const o of orgs){
+   // Close-out Z3 (E43, WF60): scheduled maintenance before notifying, so the same pass reports what it found.
+   await this.maintain(o.id,now).catch(e=>this.log.warn('maintenance '+o.id+': '+(e instanceof Error?e.message:e)));
+   await this.sweep(o.id,now,true).catch(e=>this.log.warn('sweep '+o.id+': '+(e instanceof Error?e.message:e)));
+  }
+ }
+ /** Close-out Z3: expire lapsed rights (flagging their uses) and return overdue evergreen derivatives to review. System actions, audited. */
+ async maintain(organizationId:string,now=new Date()){
+  return withMarketingTenant(this.db,organizationId,async tx=>({rights:await expireDueRights(tx,organizationId,{type:'SYSTEM',id:'rights-expiry-sweep'},now),
+   evergreen:await evergreenSweep(tx,organizationId,now)}));
  }
  /** Idempotent: re-running never duplicates a notification for the same user and dedupe key. */
  async sweep(organizationId:string,now=new Date(),force=false):Promise<{created:number}>{
