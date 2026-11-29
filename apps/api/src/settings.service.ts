@@ -79,8 +79,14 @@ export class SettingsService{
 // Close-out Y2: shared settings mutation for atomic kit application.
 export async function applySettingsIn(tx:Prisma.TransactionClient,actor:VerifiedIdentity,scope:SettingScope,scopeRef:string,raw:{patch:unknown;expectedVersion:unknown}){
  const organizationId=actor.organizationId;
- if(scope==='BRAND'&&!await tx.brand.findFirst({where:{organizationId,id:scopeRef,status:'ACTIVE'},select:{id:true}}))throw new BadRequestException('Unknown active tenant brand');
-   const permissions=await resolveEffectivePermissions(tx,actor).then(p=>{if(p.brandScope!=='ALL'||!p.permissions.includes(scope==='USER'?'notifications:view':'settings:view'))throw new ForbiddenException('Marketing permission denied: settings:view');return p.permissions;});
+ const permission=scope==='USER'?'notifications:view':'settings:view';
+ const effective=await resolveEffectivePermissions(tx,actor);
+ if(effective.brandScope!=='ALL'||!effective.permissions.includes(permission))
+  throw new ForbiddenException('Marketing permission denied: '+permission);
+ if(scope==='BRAND'&&!await tx.brand.findFirst({
+  where:{organizationId,id:scopeRef,status:'ACTIVE'},select:{id:true}
+ }))throw new BadRequestException('Unknown active tenant brand');
+ const permissions=effective.permissions;
    const patch=validateSettingsPatch(scope,raw.patch,permissions);
    await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${'settings:'+organizationId+':'+scope+':'+scopeRef}))::text`;
    const prior=await tx.settingsDocument.findUnique({where:{organizationId_scope_scopeRef:{organizationId,scope,scopeRef}}});
