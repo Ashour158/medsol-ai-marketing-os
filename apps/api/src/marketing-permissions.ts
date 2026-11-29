@@ -102,6 +102,7 @@ export function permissionForMarketingRoute(method: string, path: string): Marke
   if(method==='GET'&&/^\/marketing\/knowledge\/conflicts$/.test(path))return 'MANAGE_TENANT';
   if(method==='POST'&&/^\/marketing\/knowledge\/conflicts$/.test(path))return 'MANAGE_TENANT';
   if(method==='POST'&&/^\/marketing\/knowledge\/conflicts\/[A-Za-z0-9_-]+\/review$/.test(path))return 'MANAGE_TENANT';
+  if(method==='POST'&&/^\/marketing\/knowledge\/conflicts\/[A-Za-z0-9_-]+\/(resolve|decide)$/.test(path))return 'MANAGE_TENANT'; // Close-out Z3
   if(method==='GET'&&/^\/marketing\/quality\/operations$/.test(path))return 'MANAGE_TENANT';
   if(method==='POST'&&/^\/marketing\/quality\/cases\/[A-Za-z0-9_-]+\/root-cause$/.test(path))return 'MANAGE_TENANT';
   if(method==='POST'&&/^\/marketing\/quality\/cases\/[A-Za-z0-9_-]+\/effectiveness$/.test(path))return 'MANAGE_TENANT';
@@ -355,6 +356,8 @@ export function permissionForMarketingRoute(method: string, path: string): Marke
    return 'ASSESS'; // manager-only actions are additionally checked in the case service
   if(method==='POST'&&path==='/marketing/social/discussions/triage-preview')
    return 'ASSESS';
+  // Close-out Z3 (fine creative:view checked in Y6RenderingService)
+  if(method==='GET'&&/^\/marketing\/assets\/[A-Za-z0-9_-]+\/where-used$/.test(path))return 'READ_PORTFOLIO';
   if(method==='POST'&&/^\/marketing\/assets\/[A-Za-z0-9_-]+\/offline-layered-revisions$/.test(path))return 'MANAGE_CAMPAIGN';
   if(method==='GET'&&/^\/marketing\/assets\/revisions\/[A-Za-z0-9_-]+\/layered-preview$/.test(path))return 'READ_PORTFOLIO';
   if(method==='POST'&&(path==='/marketing/assets/offline-raster'||

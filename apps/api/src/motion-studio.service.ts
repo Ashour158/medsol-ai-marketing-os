@@ -19,6 +19,7 @@ import {FORMATS,TEMPLATES,captionCues,compileStoryboard,localize,parseStoryboard
 import {renderMotion} from './motion-render.js';
 import {sha256} from './media-render.js';
 import {load,store} from './y6-rendering.service.js';
+import {rightsClearance} from './rights-clearance.js';
 
 const run=promisify(execFile);
 const offline={externalEffectsAuthorized:false as const,publishedAnywhere:false as const};
@@ -138,6 +139,9 @@ export class MotionStudioService{
     if(!r||r.status!=='GRANTED'||!r.expiresAt||r.expiresAt<=now)err('MUSIC_RIGHTS','The music licence is not a current granted rights record');
    }
   }
+  // Close-out Z3: images and testimonial consent must also be clear in the asset-wide rights ledger.
+  const rc=await rightsClearance(tx,org,{assetRevisionIds:report.refs.images.filter(ref=>!report.issues.some(i=>i.code==='IMAGE_NOT_FOUND'&&i.detail.includes(ref)))});
+  for(const reason of rc.reasons)err('RIGHTS_NOT_CLEAR',reason);
   return{...report,ok:!report.issues.some(i=>i.severity==='ERROR'),track:track?{id:track.id,name:track.name,durationSeconds:track.durationSeconds}:null};
  }
 
