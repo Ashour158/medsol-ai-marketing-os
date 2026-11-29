@@ -85,7 +85,15 @@ export class X1WorkOperations{
   const b=exact(raw,['serviceId','title','details']),org=actor.organizationId;
   return withMarketingTenant(this.db,org,async tx=>{await authorize(tx,actor,'tasks:view');const service=await tx.workServiceCatalog.findFirst({where:{organizationId:org,id:identifier(b.serviceId),enabled:true}});if(!service)throw new NotFoundException('Service not found');
    const details=exact(b.details,service.requiredFields as string[]);const data=Object.fromEntries(Object.entries(details).map(([k,v])=>[k,str(v,2000)]));
-   const row=await tx.marketingWorkRequest.create({data:{organizationId:org,serviceId:service.id,title:str(b.title,160),details:json(data),requestedBy:actor.userId}});
+   // Close-out Y3: duplicate intake is serialized per requester and service.
+   const title=str(b.title,160);
+   await lock(tx,org,'y3-request:'+actor.userId+':'+service.id);
+   const duplicate=await tx.marketingWorkRequest.findFirst({where:{organizationId:org,requestedBy:actor.userId,
+    serviceId:service.id,title:{equals:title,mode:'insensitive'},createdAt:{gte:new Date(Date.now()-86400000)},
+    status:{in:['NEW','TRIAGED','DELIVERY_ACCEPTED']}}});
+   if(duplicate)throw new ConflictException('Similar request already exists within the last 24 hours');
+
+   const row=await tx.marketingWorkRequest.create({data:{organizationId:org,serviceId:service.id,title,details:json(data),requestedBy:actor.userId}});
    await audit(tx,actor,'REQUEST_RAISED','MarketingWorkRequest',row.id,{serviceId:service.id,title:row.title});return{...row,...offline};
   });
  }
