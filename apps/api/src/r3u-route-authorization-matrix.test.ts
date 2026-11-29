@@ -31,7 +31,33 @@ describe("R3-U exhaustive controller permission and danger-route matrix",()=>{
   // +2 WF54 recurring offline DAG series read and cancel routes.
   // +35 Build-24 K6 routes (apps/api/src/controllers/k6.controller.ts).
   // +1 Build-24 K7 brain wiring view.
-  expect(endpoints).toHaveLength(411); // +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9
+  expect(endpoints).toHaveLength(424); // Close-out Y4
+  expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/events/handoffs',route:'/marketing/events/handoffs'});
+  expect(permissionForMarketingRoute('GET','/marketing/events/handoffs')).toBe('READ_PORTFOLIO');
+  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/events/handoffs',route:'/marketing/events/handoffs'});
+  expect(permissionForMarketingRoute('POST','/marketing/events/handoffs')).toBe('MANAGE_CAMPAIGN');
+  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/events/handoffs/:id/accept',route:'/marketing/events/handoffs/id-acceptance/accept'});
+  expect(permissionForMarketingRoute('POST','/marketing/events/handoffs/id-acceptance/accept')).toBe('MANAGE_CAMPAIGN');
+  expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/events/handoffs/:id/budget',route:'/marketing/events/handoffs/id-acceptance/budget'});
+  expect(permissionForMarketingRoute('GET','/marketing/events/handoffs/id-acceptance/budget')).toBe('READ_PORTFOLIO');
+  expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/field/handoffs',route:'/marketing/field/handoffs'});
+  expect(permissionForMarketingRoute('GET','/marketing/field/handoffs')).toBe('READ_PORTFOLIO');
+  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/field/handoffs',route:'/marketing/field/handoffs'});
+  expect(permissionForMarketingRoute('POST','/marketing/field/handoffs')).toBe('MANAGE_CAMPAIGN');
+  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/field/handoffs/:id/accept',route:'/marketing/field/handoffs/id-acceptance/accept'});
+  expect(permissionForMarketingRoute('POST','/marketing/field/handoffs/id-acceptance/accept')).toBe('MANAGE_CAMPAIGN');
+  expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/field/handoffs/:id/budget',route:'/marketing/field/handoffs/id-acceptance/budget'});
+  expect(permissionForMarketingRoute('GET','/marketing/field/handoffs/id-acceptance/budget')).toBe('READ_PORTFOLIO');
+  expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/engagements/handoffs',route:'/marketing/engagements/handoffs'});
+  expect(permissionForMarketingRoute('GET','/marketing/engagements/handoffs')).toBe('READ_PORTFOLIO');
+  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/engagements/handoffs',route:'/marketing/engagements/handoffs'});
+  expect(permissionForMarketingRoute('POST','/marketing/engagements/handoffs')).toBe('MANAGE_CAMPAIGN');
+  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/engagements/handoffs/:id/accept',route:'/marketing/engagements/handoffs/id-acceptance/accept'});
+  expect(permissionForMarketingRoute('POST','/marketing/engagements/handoffs/id-acceptance/accept')).toBe('MANAGE_CAMPAIGN');
+  expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/engagements/handoffs/:id/budget',route:'/marketing/engagements/handoffs/id-acceptance/budget'});
+  expect(permissionForMarketingRoute('GET','/marketing/engagements/handoffs/id-acceptance/budget')).toBe('READ_PORTFOLIO');
+  expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/engagements/transparency-summary',route:'/marketing/engagements/transparency-summary'});
+  expect(permissionForMarketingRoute('GET','/marketing/engagements/transparency-summary')).toBe('MANAGE_CAMPAIGN');
   expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/studio',route:'/marketing/studio'});
   expect(permissionForMarketingRoute('GET','/marketing/studio')).toBe('READ_PORTFOLIO');
   expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/studio/compile',route:'/marketing/studio/compile'});
