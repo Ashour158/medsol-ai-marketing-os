@@ -36,6 +36,8 @@ export function assertMarketingPermission(identity: VerifiedIdentity | undefined
 export function permissionForMarketingRoute(method: string, path: string): MarketingPermission | null {
  // Close-out M1 Motion Studio (fine creative:view/edit/approve and claims:review checked in MotionStudioService)
   if(method==='GET'&&(path==='/marketing/motion'||/^\/marketing\/motion\/jobs\/[A-Za-z0-9_-]+$/.test(path)))return 'READ_PORTFOLIO';
+  // Close-out Z1
+  if(method==='GET'&&/^\/marketing\/motion\/projects\/[A-Za-z0-9_-]+\/captions\/[A-Za-z0-9_.-]{1,20}$/.test(path))return 'READ_PORTFOLIO';
   if(method==='POST'&&(path==='/marketing/motion/projects'||path==='/marketing/motion/tracks'||/^\/marketing\/motion\/projects\/[A-Za-z0-9_-]+\/(compile|submit|render)$/.test(path)))return 'MANAGE_CAMPAIGN';
   if(method==='POST'&&/^\/marketing\/motion\/projects\/[A-Za-z0-9_-]+\/decide$/.test(path))return 'DECIDE_APPROVAL';
  // Close-out Y6 (fine collateral:*, media:edit, creative:view, ugc:* checked in Y6RenderingService)

@@ -1,6 +1,7 @@
 import {X3CreativeOperations} from './x3-creative-operations.js';
 import {snapshotApprovalSteps,approvalMetadataContext} from './c1-approval-steps.js';
-import {renderOfflineLayeredSpec} from './offline-layered-design.js';
+import {renderOfflineLayeredSpec,resolveLayeredImages,layeredImageRefs} from './offline-layered-design.js';
+import {rasterizeSvg} from './media-render.js';
 import {inspectLayeredDraftQuality} from './layered-draft-quality.js';
 import {BadRequestException,ConflictException,ForbiddenException,Injectable,NotFoundException} from '@nestjs/common';
 import {Prisma,type CreativeAssetRevision,type CreativeTemplate} from '@prisma/client';
@@ -327,10 +328,20 @@ export class CreativeAssetService{
    const policy=await tx.brandMasterRevision.findFirst({where:{organizationId:org,status:'APPROVED'},orderBy:{version:'desc'},
     select:{id:true,version:true,rules:true,proposedBy:true,approvedBy:true,approvedAt:true}});
    const quality=inspectLayeredDraftQuality(design.spec,design.sourceDigest,design.renditionDigest,policy);
+   // Close-out Z1: pinned image layers are resolved from the tenant's DAM (digest-checked) and rasterised by the production renderer.
+   const refs=layeredImageRefs(design.svg);let svg=design.svg,png:Buffer|null=null;
+   if(refs.length){
+    const bytes:Record<string,Buffer>={};
+    for(const ref of refs){const r=await tx.creativeAssetRevision.findFirst({where:{organizationId:org,id:ref},select:{offlineRasterBase64:true}});
+     if(!r?.offlineRasterBase64)throw new ConflictException('Pinned image '+ref+' is no longer available');bytes[ref]=Buffer.from(r.offlineRasterBase64,'base64');}
+    try{svg=resolveLayeredImages(design.svg,bytes);}catch(e){throw new ConflictException((e as Error).message);}
+    png=await rasterizeSvg(svg);
+   }
    return{assetId:asset.id,revisionId:id,version:revision.version,current:asset.version===revision.version,
     quality,brandId:asset.brandId,parentRevisionId:revision.offlineLayeredParentRevisionId,
     spec:design.spec,sourceDigest:design.sourceDigest,renditionDigest:design.renditionDigest,
-    svgDataUrl:'data:image/svg+xml;base64,'+Buffer.from(design.svg,'utf8').toString('base64'),
+    svgDataUrl:'data:image/svg+xml;base64,'+Buffer.from(svg,'utf8').toString('base64'),
+    ...(png?{pngDataUrl:'data:image/png;base64,'+png.toString('base64'),pinnedImages:refs}:{}),
     ...(design.motionFrames?{motionFrames:design.motionFrames.map(f=>({seconds:f.seconds,digest:f.digest,svgDataUrl:'data:image/svg+xml;base64,'+Buffer.from(f.svg,'utf8').toString('base64')})),motionDurationSeconds:design.motionFrames.reduce((n,f)=>n+f.seconds,0),motionOnly:true,videoEncodingVerified:false}:{}),
     offlineOnly:true,rightsVerified:false,releaseAuthorized:false,externalEffectsAuthorized:false};
   });

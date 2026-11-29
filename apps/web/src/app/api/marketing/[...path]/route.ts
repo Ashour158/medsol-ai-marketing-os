@@ -113,7 +113,9 @@ function m1RouteAllowed(method:string,path:readonly string[]){const ok=(v:string
  (method==="GET"&&path.length===1&&path[0]==="motion")||
  (method==="POST"&&path.length===2&&path[0]==="motion"&&(path[1]==="projects"||path[1]==="tracks"))||
  (method==="POST"&&path.length===4&&path[0]==="motion"&&path[1]==="projects"&&ok(path[2])&&["compile","submit","decide","render"].includes(path[3]??""))||
- (method==="GET"&&path.length===3&&path[0]==="motion"&&path[1]==="jobs"&&ok(path[2]))
+ (method==="GET"&&path.length===3&&path[0]==="motion"&&path[1]==="jobs"&&ok(path[2]))||
+ // Close-out Z1: captions as <locale>.<srt|vtt>
+ (method==="GET"&&path.length===5&&path[0]==="motion"&&path[1]==="projects"&&ok(path[2])&&path[3]==="captions"&&/^[A-Za-z0-9_.-]{1,20}$/.test(path[4]??""))
 );}
 /** Close-out Y6: collateral export, media render, rights attachments and rendered files. */
 function y6RouteAllowed(method:string,path:readonly string[]){return (

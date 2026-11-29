@@ -40,6 +40,34 @@ export function wrap(text:string,width:number,measure:(s:string)=>number):string
  return out;
 }
 
+const ARABIC=/[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/;
+/**
+ * Close-out Z1 (E41): a simplified bidi layout for one line. Tokens are Arabic words, other (Latin, digit,
+ * punctuation) text, and spaces. Neighbouring tokens of one direction form a run; a Latin run keeps its inner
+ * spaces and reads left to right, an Arabic run is a list of words placed right to left. Spaces between runs,
+ * and between Arabic words, are drawn as measured gaps (never as glyphs from the Arabic font).
+ */
+export type BidiRun={arabic:boolean;parts:{text:string;space:boolean}[]};
+export function bidiRuns(text:string):BidiRun[]{
+ const tokens=[...text.matchAll(/\s+|[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]+|[^\s\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]+/g)].map(m=>m[0]);
+ const kind=(t:string)=>/^\s/.test(t)?'S':ARABIC.test(t)?'A':'L';
+ const runs:BidiRun[]=[];
+ tokens.forEach((t,i)=>{
+  const k=kind(t);
+  if(k==='S'){
+   const prev=tokens.slice(0,i).reverse().find(x=>kind(x)!=='S'),next=tokens.slice(i+1).find(x=>kind(x)!=='S');
+   const same=prev&&next&&kind(prev)===kind(next);
+   const last=runs[runs.length-1];
+   if(same&&last)last.parts.push({text:t,space:true});
+   else runs.push({arabic:false,parts:[{text:t,space:true}]});
+   return;
+  }
+  const last=runs[runs.length-1];
+  if(last&&last.arabic===(k==='A')&&!(last.parts.length===1&&last.parts[0]!.space))last.parts.push({text:t,space:false});
+  else runs.push({arabic:k==='A',parts:[{text:t,space:false}]});
+ });
+ return runs;
+}
 /** E41 / WF46: collateral PDF; drafts always carry a proof watermark plus trim, bleed and safe-area marks. */
 export async function renderCollateralPdf(doc:CollateralForRender,opts:{proof:boolean}):Promise<Buffer>{
  const {PDFDocument,rgb,degrees}=await import('pdf-lib');
@@ -49,13 +77,32 @@ export async function renderCollateralPdf(doc:CollateralForRender,opts:{proof:bo
  const rtl=isRtl(doc.locale);
  const pdf=await PDFDocument.create();
  pdf.registerFontkit(fontkit);
- const family=rtl?'NotoSansArabic':'NotoSans';
- const regular=await pdf.embedFont(await readFile(join(FONT_DIR(),family+'-Regular.ttf')),{subset:true});
- const bold=await pdf.embedFont(await readFile(join(FONT_DIR(),family+'-Bold.ttf')),{subset:true});
+ // Close-out Z1 (E41): Latin and Arabic fonts are both embedded when needed; each script run uses the font that has its glyphs.
+ const all=[doc.title,doc.content.headline,doc.content.body,doc.content.footer,...doc.content.bullets,...doc.content.references,
+  ...Object.values(doc.content.sections??{})].join(' ');
+ const embed=async(f:string)=>pdf.embedFont(await readFile(join(FONT_DIR(),f+'.ttf')),{subset:true});
+ const latin={regular:await embed('NotoSans-Regular'),bold:await embed('NotoSans-Bold')};
+ const arabic=rtl||ARABIC.test(all)?{regular:await embed('NotoSansArabic-Regular'),bold:await embed('NotoSansArabic-Bold')}:null;
+ const regular=latin.regular,bold=latin.bold;
+ type Font=typeof regular;
+ const fontFor=(isArabic:boolean,weight:'regular'|'bold')=>(isArabic&&arabic?arabic:latin)[weight] as Font;
+ /** Pieces to draw, in visual left-to-right order, with their widths. Spaces become gaps measured in the Latin font. */
+ const piecesOf=(text:string,weight:'regular'|'bold',sz:number)=>{
+  const lw=(t:string)=>latin[weight].widthOfTextAtSize(t,sz);
+  const runs=bidiRuns(text).map(r=>{
+   if(!r.arabic){const t=r.parts.map(p=>p.text).join('');const blank=r.parts.every(p=>p.space);
+    return [{text:blank?'':t,width:blank?lw(t):fontFor(false,weight).widthOfTextAtSize(t,sz),font:fontFor(false,weight)}];}
+   // Arabic words read right to left inside their run.
+   return r.parts.map(p=>p.space?{text:'',width:lw(p.text),font:latin[weight] as Font}:
+    {text:p.text,width:fontFor(true,weight).widthOfTextAtSize(p.text,sz),font:fontFor(true,weight)}).reverse();
+  });
+  return (rtl?runs.reverse():runs).flat();
+ };
+ const widthOf=(text:string,weight:'regular'|'bold',sz:number)=>piecesOf(text,weight,sz).reduce((w,p)=>w+p.width,0);
  pdf.setTitle(doc.title);pdf.setProducer('MedSol Marketing OS (internal render)');pdf.setCreator('MedSol Marketing OS');
  const bleed=opts.proof?3*MM:0,W=size.width*MM,H=size.height*MM,margin=Math.max(12*MM,Math.min(W,H)*0.07);
  const pageW=W+2*bleed,pageH=H+2*bleed;
- const blocks:{text:string;font:typeof regular;size:number;gap:number}[]=[];
+ const blocks:{text:string;font:Font;size:number;gap:number}[]=[];
  const base=Math.max(9,Math.min(W,H)/40);
  blocks.push({text:doc.content.headline||doc.title,font:bold,size:base*2,gap:base});
  if(doc.content.body)blocks.push({text:doc.content.body,font:regular,size:base,gap:base*0.8});
@@ -78,11 +125,14 @@ export async function renderCollateralPdf(doc:CollateralForRender,opts:{proof:bo
  marks(page);
  const width=W-2*margin;
  for(const b of blocks){
-  for(const line of wrap(b.text,width,s=>b.font.widthOfTextAtSize(s,b.size))){
+  const weight=b.font===bold?'bold':'regular';
+  for(const line of wrap(b.text,width,s=>widthOf(s,weight,b.size))){
    if(y-b.size<bleed+margin){page=pdf.addPage([pageW,pageH]);marks(page);y=pageH-bleed-margin;}
    y-=b.size*1.25;
-   const lw=b.font.widthOfTextAtSize(line,b.size);
-   page.drawText(line,{x:rtl?bleed+W-margin-lw:bleed+margin,y,size:b.size,font:b.font,color:rgb(0.1,0.1,0.12)});
+   // Pieces come in visual order; RTL lines are right-aligned, LTR lines left-aligned.
+   const pieces=piecesOf(line,weight,b.size),total=pieces.reduce((w,p)=>w+p.width,0);
+   let x=rtl?bleed+W-margin-total:bleed+margin;
+   for(const p of pieces){if(p.text)page.drawText(p.text,{x,y,size:b.size,font:p.font,color:rgb(0.1,0.1,0.12)});x+=p.width;}
   }
   y-=b.gap;
  }
@@ -196,4 +246,13 @@ export async function extractDocumentText(bytes:Buffer,mime:string,maxPages=200)
  }
  if(mime.startsWith('text/'))return{text:bytes.toString('utf8'),pages:null};
  throw new BadRequestException('No extractor for '+mime);
+}
+
+/** Close-out Z1: production rasteriser for layered SVG designs (sharp/librsvg, offline: only inline data: images resolve). */
+export async function rasterizeSvg(svg:string){
+ if(/href="(?!data:)/.test(svg))throw new ConflictException('Unresolved external reference in design');
+ const sharp=(await import('sharp')).default;
+ let out=await sharp(Buffer.from(svg,'utf8'),{limitInputPixels:20_000_000}).png().toBuffer();
+ if(out.length>MAX_RASTER_BYTES)out=await sharp(out).png({compressionLevel:9,palette:true,quality:90}).toBuffer();
+ return out;
 }
