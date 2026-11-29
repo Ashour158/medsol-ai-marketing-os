@@ -18,7 +18,9 @@ const defaultPolicy:SlaPolicy={id:'x1-default',version:1,mode:'ELAPSED',targetMi
 const queryTasks=(tx:Prisma.TransactionClient,org:string)=>tx.workflowExecution.findMany({where:{organizationId:org,workflowType:WORK_TYPE},orderBy:{updatedAt:'desc'},take:501});
 async function findTask(tx:Prisma.TransactionClient,org:string,id:unknown){const row=await tx.workflowExecution.findFirst({where:{organizationId:org,id:identifier(id),workflowType:WORK_TYPE}});if(!row)throw new NotFoundException('Work task not found');return row;}
 async function graph(tx:Prisma.TransactionClient,org:string){const rows=await queryTasks(tx,org);if(rows.length>500)throw new ConflictException('Task graph exceeds initial capacity; contact administrator');return new Map(rows.map(r=>[r.id,taskInput(r.input).dependencies]));}
-async function parseTask(tx:Prisma.TransactionClient,actor:VerifiedIdentity,raw:unknown,policy:SlaPolicy,requestId:string|null,serviceId:string|null):Promise<TaskInput>{
+type TaskCreationOptions={policy?:SlaPolicy;requestId?:string;serviceId?:string;slaStart?:Date};
+async function parseTask(tx:Prisma.TransactionClient,actor:VerifiedIdentity,raw:unknown,options:TaskCreationOptions):Promise<TaskInput>{
+ const {policy=defaultPolicy,requestId=null,serviceId=null,slaStart}=options;
  const b=exact(raw,['title','description','type','priority','assignee','estimateMinutes'],['dependencies','watchers','checklist','campaignId','brandId','agency']);
  const org=actor.organizationId,assignee=identifier(b.assignee),type=choice(b.type,['STANDARD','AGENCY_BRIEF'] as const),campaignId=optionalId(b.campaignId),brandId=optionalId(b.brandId);
  if(!canonicalAgent(assignee))await user(tx,org,assignee);
@@ -27,14 +29,23 @@ async function parseTask(tx:Prisma.TransactionClient,actor:VerifiedIdentity,raw:
  let agency:TaskInput['agency']=null;
  if(type==='AGENCY_BRIEF'){const a=exact(b.agency,['supplier','deliverables']);agency={supplier:str(a.supplier,160),deliverables:str(a.deliverables,2000),rating:null};}
  else if(b.agency!==undefined)throw new BadRequestException('Agency brief only');
- return{title:str(b.title,160),description:str(b.description,4000),type,priority:choice(b.priority,priorities),assignee,estimateMinutes:integer(b.estimateMinutes,15,24000),dependencies:ids(b.dependencies??[]),watchers,checklist:list(b.checklist??[],x=>({label:str(x,200),done:false}),30),campaignId,brandId,agency,...taskDeadline(policy,new Date()),policy,requestedBy:actor.userId,serviceId,requestId};
+ return {
+  title:str(b.title,160),description:str(b.description,4000),type,priority:choice(b.priority,priorities),assignee,
+  estimateMinutes:integer(b.estimateMinutes,15,24000),dependencies:ids(b.dependencies??[]),watchers,
+  checklist:list(b.checklist??[],x=>({label:str(x,200),done:false}),30),campaignId,brandId,agency,
+  ...taskDeadline(policy,slaStart??new Date()),policy,requestedBy:actor.userId,serviceId,requestId,
+ };
 }
-export async function createStandaloneTask(tx:Prisma.TransactionClient,actor:VerifiedIdentity,raw:unknown,policy=defaultPolicy,requestId:string|null=null,serviceId:string|null=null){
- const org=actor.organizationId;await lock(tx,org,'task-graph');const input=await parseTask(tx,actor,raw,policy,requestId,serviceId),id=randomUUID();
+export async function createStandaloneTask(
+ tx:Prisma.TransactionClient,actor:VerifiedIdentity,raw:unknown,options:TaskCreationOptions={},
+){
+ const org=actor.organizationId;
+ await lock(tx,org,'task-graph');
+ const input=await parseTask(tx,actor,raw,options),id=randomUUID();
  const existing=await graph(tx,org);if(existing.size>=500)throw new ConflictException('Initial tenant task inventory limit reached');assertDependencies(id,input.dependencies,existing);
  const row=await tx.workflowExecution.create({data:{id,organizationId:org,workflowType:WORK_TYPE,currentStep:'TODO',status:'RUNNING',correlationId:id,input:json({...input,...offline})}});
  await tx.workflowStepExecution.create({data:{organizationId:org,workflowExecutionId:id,stepKey:'HUMAN_TASK',status:'PENDING',input:json({type:'HUMAN_TASK',...offline})}});
- await audit(tx,actor,'TASK_CREATED','WorkflowExecution',id,{title:input.title,assignee:input.assignee,requestId,dueAt:input.dueAt});
+ await audit(tx,actor,'TASK_CREATED','WorkflowExecution',id,{title:input.title,assignee:input.assignee,requestId:input.requestId,dueAt:input.dueAt});
  return view(row);
 }
 async function updateTask(tx:Prisma.TransactionClient,actor:VerifiedIdentity,row:WorkflowExecution,next:TaskState,input:TaskInput,output:unknown){
@@ -102,7 +113,7 @@ export class X1WorkOperations{
   return withMarketingTenant(this.db,org,async tx=>{await authorize(tx,actor,'tasks:manage');await lock(tx,org,'request:'+identifier(id));
    const r=await tx.marketingWorkRequest.findFirst({where:{organizationId:org,id:identifier(id)}});if(!r)throw new NotFoundException('Request not found');assertVersion(r,b.expectedVersion);if(r.status!=='NEW')throw new ConflictException('Request already triaged');
    const service=await tx.workServiceCatalog.findFirst({where:{organizationId:org,id:r.serviceId,enabled:true}});if(!service)throw new ConflictException('Service is disabled');
-   const task=await createStandaloneTask(tx,actor,b.task,parsePolicy(service.policy),r.id,service.id);
+   const task=await createStandaloneTask(tx,actor,b.task,{policy:parsePolicy(service.policy),requestId:r.id,serviceId:service.id});
    await tx.marketingWorkRequest.update({where:{id:r.id},data:{status:'TRIAGED',taskId:task.id,version:{increment:1}}});
    await audit(tx,actor,'REQUEST_TRIAGED','MarketingWorkRequest',r.id,{taskId:task.id});return task;
   });

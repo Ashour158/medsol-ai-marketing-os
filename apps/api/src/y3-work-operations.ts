@@ -3,7 +3,7 @@ import {Prisma} from '@prisma/client';
 import {PrismaService,withMarketingTenant} from './prisma.service.js';
 import type {VerifiedIdentity} from './oidc-identity.js';
 import {audit,authorize,lock,exact,str,choice,identifier,integer,assertVersion,json,hash,offline,user,
- WORK_TYPE,taskInput,parsePolicy,taskDeadline,record} from './x1-work-planning-domain.js';
+ WORK_TYPE,taskInput,parsePolicy,record} from './x1-work-planning-domain.js';
 import {createStandaloneTask} from './x1-work-operations.js';
 import {holdsFine} from './effective-permissions.js';
 import {occurrenceDates,recurrenceInput} from './y3-work-finance-domain.js';
@@ -85,17 +85,13 @@ export class Y3WorkOperations{
     const prior=await tx.commandReceipt.findUnique({where:{organizationId_commandId:{organizationId:org,commandId}}});
     if(prior){
      const response=record(prior.response);
-     if(prior.commandType!=='Y3_RECURRING_TASK'||prior.correlationId!==id||typeof response.taskId!=='string')
+     if(prior.commandType!=='Y3_RECURRING_TASK'||prior.correlationId!==id||response.instant!==instant||typeof response.taskId!=='string')
       throw new ConflictException('Invalid recurring occurrence receipt');
      taskIds.push(response.taskId);
      continue;
     }
     if(created>=20)break;
-    const task=await createStandaloneTask(tx,a,rule.task);
-    const existing=await tx.workflowExecution.findFirstOrThrow({where:{organizationId:org,id:task.id}});
-    const input=taskInput(existing.input);
-    const timing=taskDeadline(parsePolicy(input.policy),new Date(instant));
-    await tx.workflowExecution.update({where:{id:task.id},data:{input:json({...input,...timing,...offline})}});
+    const task=await createStandaloneTask(tx,a,rule.task,{slaStart:new Date(instant)});
     await tx.commandReceipt.create({data:{organizationId:org,commandId,commandType:'Y3_RECURRING_TASK',
      correlationId:id,status:'COMPLETED',response:json({taskId:task.id,instant,ruleVersion:rule.version})}});
     taskIds.push(task.id);
@@ -119,7 +115,7 @@ export class Y3WorkOperations{
     if(row.status!=='TRIAGED')throw new ConflictException('Triaged request required');
     const service=await tx.workServiceCatalog.findFirst({where:{organizationId:org,id:row.serviceId,enabled:true}});
     if(!service)throw new ConflictException('Service not available');
-    const task=await createStandaloneTask(tx,a,b.task,parsePolicy(service.policy),row.id,service.id);
+    const task=await createStandaloneTask(tx,a,b.task,{policy:parsePolicy(service.policy),requestId:row.id,serviceId:service.id});
     await tx.marketingWorkRequest.update({where:{id},data:{version:{increment:1}}});
     await audit(tx,a,'Y3_REQUEST_TASK_ADDED','MarketingWorkRequest',id,{taskId:task.id,reason});
     return {task,...offline};
@@ -132,9 +128,22 @@ export class Y3WorkOperations{
     return {...next,...offline};
    }
    if(row.status!=='TRIAGED')throw new ConflictException('Triaged request required');
-   const tasks=await tx.workflowExecution.findMany({where:{organizationId:org,workflowType:WORK_TYPE,
+   const linked=await tx.workflowExecution.findMany({where:{organizationId:org,workflowType:WORK_TYPE,
     input:{path:['requestId'],equals:id}},take:501});
-   if(!tasks.length||tasks.length>500||tasks.some(t=>!['DONE','CANCELLED'].includes(t.currentStep))||
+   if(linked.length>500)throw new ConflictException('Task inventory exceeds bounded projection');
+   // A rejection records exactly which tasks belonged to that delivery. Keep them in the request history.
+   const rejections=await tx.auditEvent.findMany({where:{organizationId:org,objectType:'MarketingWorkRequest',objectId:id,
+    action:'X1_Y3_REQUEST_DELIVERY',after:{path:['data','status'],equals:'DELIVERY_REJECTED'}},select:{after:true},take:501});
+   if(rejections.length>500)throw new ConflictException('Delivery history exceeds bounded projection');
+   const previousTaskIds=new Set<string>();
+   for(const event of rejections){
+    const ids=(event.after as {data?:{taskIds?:unknown}}|null)?.data?.taskIds;
+    if(!Array.isArray(ids)||ids.some(taskId=>typeof taskId!=='string'))
+     throw new ConflictException('Invalid prior delivery evidence');
+    for(const taskId of ids)previousTaskIds.add(taskId);
+   }
+   const tasks=linked.filter(task=>!previousTaskIds.has(task.id));
+   if(!tasks.some(t=>t.id===row.taskId)||tasks.some(t=>!['DONE','CANCELLED'].includes(t.currentStep))||
       !tasks.some(t=>t.currentStep==='DONE'))throw new ConflictException('All current work must be terminal with delivery evidence');
    const status=action==='ACCEPT'?'DELIVERY_ACCEPTED':'DELIVERY_REJECTED';
    const updated=await tx.marketingWorkRequest.update({where:{id},data:{status,version:{increment:1}}});
