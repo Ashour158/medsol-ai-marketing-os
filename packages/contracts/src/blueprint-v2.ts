@@ -342,8 +342,8 @@ export const TARGET_ENGINES = [
     "goal": "Request intake, tasks, assignments, due dates, SLAs, capacity and a unified human work inbox built on canonical HUMAN_TASK and Approval owners; v2.3: agency and freelancer briefs, ratings and event checklists; v2.4: service catalog, request intake, human/agent capacity, recurring tasks, SLA, dependencies, coverage, agency delivery and work inbox (WF54/WF42); v2.5: SLA policy, business calendar, workforce planning, capacity, handover and support requests (WF69/WF85)",
     "release": "R1",
     "owner": "MarketingWorkflowService",
-    "state": "NOT_IMPLEMENTED",
-    "blocker": "Approved in v2.2 (28 Nov 2026). Must extend WorkflowExecution HUMAN_TASK and ApprovalService; no second workflow or approval engine."
+    "state": "PARTIAL",
+    "blocker": "Approved in v2.2 (28 Nov 2026). Build-24 X1 (29 Nov 2026): delivered request catalog and intake, canonical standalone human task ledger, dependency and checklist controls, capacity and reviewed acceptance using WF69 deadline arithmetic. Remaining: signed DAG gate reassignment, service delivery acceptance, recurring standalone work, calendar-policy review, automatic notification delivery and coverage."
   },
   {
     "id": "E38",
@@ -351,8 +351,8 @@ export const TARGET_ENGINES = [
     "goal": "Annual/quarterly plans, budget by channel and campaign, committed vs actual marketing spend and vendor commitments, separate from model-cost FinOps; v2.3: goals/KPI targets, portfolio budget allocation, online+offline channel mix, agency invoices; v2.4: program/tactic planning, commitments, procurement and supplier fund reconciliation with external ERP/finance (WF56/WF61); v2.5: media plan/approved spend, cost reconciliation, scenario planning and supplier rights",
     "release": "R2",
     "owner": "CampaignService",
-    "state": "NOT_IMPLEMENTED",
-    "blocker": "Approved in v2.2 (28 Nov 2026). Spend records must stay separate from model billing (I10); finance approval for commitments; ERP remains authoritative for invoices."
+    "state": "PARTIAL",
+    "blocker": "Approved in v2.2 (28 Nov 2026). Build-24 X1 (29 Nov 2026): delivered versioned annual/quarterly program allocations with currency, independently approved commitments and invoice variance, and product/channel/quarter allocation projection. Remaining: allocation amendments, scenarios, finance role separation, accounting and multi-currency reconciliation."
   },
   {
     "id": "E39",
@@ -800,8 +800,8 @@ export const TARGET_WORKFLOWS = [
     "name": "Daily and weekly operating cadence",
     "release": "R2",
     "owner": "MarketingWorkflowService",
-    "state": "NOT_IMPLEMENTED",
-    "blocker": "Approved in v2.2 (28 Nov 2026). Daily brief, weekly plan proposal and anomaly alerts are advisory; humans approve resulting work.",
+    "state": "PARTIAL",
+    "blocker": "Approved in v2.2 (28 Nov 2026). Build-24 X1 (29 Nov 2026): delivered advisory weekly task, calendar, KPI and budget exception plan with deterministic priority. Remaining: scheduled cadence and daily brief/notification integration.",
     "goal": "Daily and weekly operating cadence; v2.4: actionable daily/weekly/monthly rhythms, queue, exception handover and calendar; E37 owns work; v2.5: role-scoped work inbox, SLA escalation, workforce capacity"
   },
   {
@@ -880,9 +880,9 @@ export const TARGET_WORKFLOWS = [
     "name": "Goals, KPI targets and plan-vs-actual review",
     "release": "R2",
     "owner": "CampaignService",
-    "state": "NOT_IMPLEMENTED",
+    "state": "PARTIAL",
     "goal": "Strategy to measurable goals and KPI targets with monthly plan-vs-actual review and corrective proposals under E38/E20; v2.4: program/campaign/tactic KPI tree, spend forecasting and corrective work",
-    "blocker": "Approved in v2.3 (28 Nov 2026). Advisory and human-approved; no external effect until its release gate."
+    "blocker": "Approved in v2.3 (28 Nov 2026). Build-24 X1 (29 Nov 2026): delivered goal-linked monthly KPI targets, manual evidence, on/off-track evaluation and accepted corrective tasks. Remaining: observation history beyond one period record, hierarchical rollups, KPI definitions and monthly review workflow."
   },
   {
     "id": "WF52",
@@ -916,18 +916,18 @@ export const TARGET_WORKFLOWS = [
     "name": "Product launch and go-to-market readiness",
     "release": "R2",
     "owner": "CampaignService",
-    "state": "NOT_IMPLEMENTED",
+    "state": "PARTIAL",
     "goal": "E06/E37/E38/WF25/WF40/E40: portfolio and territorial readiness, verified stock/claims/price, training, coordinated channels, hold or withdrawal",
-    "blocker": "Product-owner-requested v2.4 target. Authoritative product/stock/territory freshness, launch dependencies and change invalidation, human go/no-go and independent acceptance remain."
+    "blocker": "Product-owner-requested v2.4 target. Build-24 X1 (29 Nov 2026): delivered product/market readiness checklist, active human ownership and governed internal go/hold review with material approval validity recheck. Remaining: territory-specific stock and price verification, withdrawal, evidence refresh and coordinated downstream launch."
   },
   {
     "id": "WF56",
     "name": "Marketing procurement and expenditure reconciliation",
     "release": "R2",
     "owner": "CampaignService",
-    "state": "NOT_IMPLEMENTED",
+    "state": "PARTIAL",
     "goal": "E38/E25/E37: purchase request, quote and SOW comparison, finance approval, external PO reference, delivery, invoice/credit reconciliation and variance",
-    "blocker": "Product-owner-requested v2.4 target. ERP/finance authority, commitment/credit and currency reconciliation, no duplicate spend or purchasing authority; independent acceptance remains."
+    "blocker": "Product-owner-requested v2.4 target. Build-24 X1 (29 Nov 2026): delivered purchase requests, 1–3 quotations, selected scope, independent approval within allocation, PO reference, independent delivery and invoice reconciliation. Remaining: partial deliveries, multiple invoices/credits, amendments, verified supplier/finance roles and ERP readback."
   },
   {
     "id": "WF57",
@@ -1006,9 +1006,9 @@ export const TARGET_WORKFLOWS = [
     "name": "Campaign closeout and lessons learned",
     "release": "R2",
     "owner": "CampaignService",
-    "state": "NOT_IMPLEMENTED",
+    "state": "PARTIAL",
     "goal": "E06/E20/E21/E23/E38/WF11: reconcile tasks, assets, receipts, budget, outcomes, retained obligations and reviewed learning; v2.5: accepted exact output and evidence, review of unresolved obligations",
-    "blocker": "Product-owner-requested v2.4 target. Ambiguous effects and unsettled obligations stay visible; verified vs simulated/manual outputs, independent closeout and learning review remain."
+    "blocker": "Product-owner-requested v2.4 target. Build-24 X1 (29 Nov 2026): delivered snapshot-bound campaign closeout of linked tasks, commercial allocations, KPI observations, assets and publication references, tagged lessons, retained obligations and independent review. Remaining: full receipt and obligation reconciliation, archive/handover and governed learning ingestion."
   },
   {
     "id": "WF66",
