@@ -29,8 +29,26 @@ const CLASSIC:Record<string,{panel:string;what:string}>={
  acceptance:{panel:"acceptance",what:"release acceptance evidence"}
 };
 const PENDING:Record<string,{tranche:string;what:string}>={
- tasks:{tranche:"E37 (after launch core)",what:"Team requests, tasks, assignments and SLAs"},
- budget:{tranche:"E38 (after launch core)",what:"Marketing plans, budgets and spend tracking"}
+ tasks:{tranche:"X1 (build-24)",what:"Team requests, tasks, assignments and SLAs"},
+ budget:{tranche:"X1 (build-24)",what:"Marketing plans, budgets, spend and purchase commitments"},
+ goals:{tranche:"X1 (build-24)",what:"Goals, KPI targets and plan-vs-actual reviews"},
+ events:{tranche:"X2 (build-24)",what:"Events and webinars: purpose, budget, checklist, vendors and ROI"},
+ field:{tranche:"X2 (build-24)",what:"Offline, trade and field marketing, printed materials and samples"},
+ engagements:{tranche:"X2 (build-24)",what:"Professional and opinion-leader engagements with disclosure records"},
+ collateral:{tranche:"X3 (build-24)",what:"Flyers, brochures, leaflets and presentations from your brand kit"},
+ media:{tranche:"X3 (build-24)",what:"Photo and video editing that creates new approved versions"},
+ ugc:{tranche:"X3 (build-24)",what:"User-generated content, permissions and reuse rights"},
+ company:{tranche:"K6 (build-24)",what:"Company setup: the marketing context every agent reads"},
+ brand:{tranche:"K6 (build-24)",what:"Brand builder, voice, tone and character profile with draft scoring"},
+ compliance:{tranche:"K6 (build-24)",what:"Regulated review rulebooks, claim references, approval codes and expiry"},
+ trends:{tranche:"K6 (build-24)",what:"Trend radar and competitor benchmarking"},
+ quality:{tranche:"K6 (build-24)",what:"Corrective actions, safety escalations and data-quality checks"},
+ configuration:{tranche:"X4 (build-24)",what:"Management kits, custom fields and forms, imports, configuration releases"},
+ support:{tranche:"X4 (build-24)",what:"Application help desk and administrative requests"},
+ workforce:{tranche:"X5 (build-24)",what:"AI workforce: conversations, teaching, supervision and performance"},
+ ads:{tranche:"X6 (build-24)",what:"Advertising accounts and paid-media recommendations (no spend)"},
+ web:{tranche:"X6 (build-24)",what:"Website maintenance and optimization"},
+ leads:{tranche:"X6 (build-24)",what:"Lead lifecycle and sales feedback"}
 };
 export default function TabContent({tab,session,layout,layoutVersion,onLayoutSaved}:Props){
  const identity={userId:session.userId,organizationId:session.organizationId,email:session.email,role:session.role};

@@ -1,5 +1,7 @@
 # 5-day pilot launch plan (Claude + Codex in parallel)
 
+> **29 Nov 2026 — deployment postponed by the product owner.** The next 24 hours build every remaining blueprint capability first (see [Build-24 plan](../build24/PLAN.md)). The pilot package (K4), runbook and acceptance gates below stay valid and resume after Build-24.
+
 **Start:** 28 Nov 2026 · **Launch target:** Day 5 (go/no-go), with Day 4 as the earliest possible launch.
 **Engines approved:** E37 Marketing Work Management, E38 Marketing Planning & Budget, E39 Events & Field Marketing, WF42 Daily/weekly operating cadence, WF43 Creator partnerships (initial v2.2 scope: 39 engines / 43 workflows; later amendments expand post-pilot targets only).
 

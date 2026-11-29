@@ -25,3 +25,4 @@ export * from './observance-calendar.js';
 export * from './access-catalog.js';
 export * from './workspace-tabs.js';
 export * from './launch-settings.js';
+export * from './agent-hooks.js';

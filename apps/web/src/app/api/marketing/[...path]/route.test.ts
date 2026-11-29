@@ -1,5 +1,5 @@
 import {afterAll,afterEach,beforeAll,describe,expect,it,vi} from "vitest";
-import {readFileSync} from "node:fs";
+import {existsSync,readdirSync,readFileSync} from "node:fs";
 import {randomBytes} from "node:crypto";
 import {fileURLToPath} from "node:url";
 import {NextRequest} from "next/server";
@@ -12,7 +12,10 @@ import {SESSION_COOKIE,seal} from "../../../../lib/marketing-auth";
  */
 const controllerFile=fileURLToPath(new URL(
   "../../../../../../api/src/main.ts",import.meta.url));
-const endpoints=[...readFileSync(controllerFile,"utf8")
+const controllerDir=fileURLToPath(new URL("../../../../../../api/src/controllers/",import.meta.url));
+const controllerSources=[readFileSync(controllerFile,"utf8"),...(existsSync(controllerDir)?readdirSync(controllerDir)
+ .filter(f=>f.endsWith(".controller.ts")).sort().map(f=>readFileSync(controllerDir+f,"utf8")):[])].join("\n");
+const endpoints=[...controllerSources
  .matchAll(/@(Get|Post)\('([^']+)'\)/g)]
  .filter(x=>!["health","readyz"].includes(x[2]??"")&&!x[2]?.startsWith("marketing/sessions"))
  .map(x=>({method:x[1]==="Get"?"GET":"POST",

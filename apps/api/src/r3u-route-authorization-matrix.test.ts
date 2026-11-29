@@ -3,7 +3,17 @@ import {readFileSync} from "node:fs";
 import {resolve} from "node:path";
 import {permissionForMarketingRoute,hasMarketingPermission} from "./marketing-permissions.js";
 import type {VerifiedIdentity} from "./oidc-identity.js";
-const source=readFileSync(resolve(process.cwd(),"src/main.ts"),"utf8");
+import {existsSync,readdirSync} from "node:fs";
+// Routes live in main.ts plus build-24 tranche controllers (apps/api/src/controllers/*.controller.ts).
+// Tranche controllers must use @Controller() without a prefix and only @Get/@Post, so this inventory stays exhaustive.
+const controllerDir=resolve(process.cwd(),"src/controllers");
+const trancheControllers=existsSync(controllerDir)?readdirSync(controllerDir).filter(f=>f.endsWith(".controller.ts")).sort():[];
+const trancheSources=trancheControllers.map(f=>readFileSync(resolve(controllerDir,f),"utf8"));
+for(const [i,src] of trancheSources.entries()){
+ if(/@Controller\(\s*['"`]/.test(src)||/@(Put|Patch|Delete|All|Options|Head)\(/.test(src))
+  throw new Error("Tranche controller "+trancheControllers[i]+" must use @Controller() without a prefix and only @Get/@Post");
+}
+const source=[readFileSync(resolve(process.cwd(),"src/main.ts"),"utf8"),...trancheSources].join("\n");
 const endpoints=[...source.matchAll(/@(Get|Post)\('([^']+)'\)/g)]
  .map(m=>({method:m[1]==="Get"?"GET":"POST",pattern:"/"+m[2]!,
   route:"/"+m[2]!.replace(/:([A-Za-z]+)/g,(_,key:string)=>
