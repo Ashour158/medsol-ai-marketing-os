@@ -46,6 +46,7 @@ enum AuditActorType {
   SYSTEM
 }
 model Organization {
+  operationalHandoffs OperationalHandoff[]
   id String @id @default(cuid())
   name String
   createdAt DateTime @default(now())
@@ -2255,4 +2256,29 @@ model WorkflowSupervisionAction {
   organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
   @@unique([organizationId,id])
   @@index([organizationId,workflowExecutionId,createdAt])
+}
+
+model OperationalHandoff {
+ id String @id @default(cuid())
+ organizationId String
+ sourceKind String
+ sourceId String
+ sourceVersion Int
+ sourceDigest String
+ templateId String
+ planLineId String?
+ taskIds Json
+ leadIds Json
+ requestDigest String
+ organizerId String
+ status String @default("OPEN")
+ acceptance Json?
+ createdBy String
+ version Int @default(1)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ @@unique([organizationId,id])
+ @@unique([organizationId,sourceKind,sourceId,sourceVersion],map:"operational_handoff_source_version_key")
+ @@index([organizationId,updatedAt])
 }
