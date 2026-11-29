@@ -2,7 +2,6 @@ import {BadRequestException,ConflictException,ForbiddenException,NotFoundExcepti
 import {Prisma,type MarketingPlanLine,type MarketingPurchase,type MarketingKpiTarget,type MarketingLaunchReadiness,type MarketingCampaignCloseout} from '@prisma/client';
 import {PrismaService,withMarketingTenant} from './prisma.service.js';
 import type {VerifiedIdentity} from './oidc-identity.js';
-import {createGovernedApproval,decideGovernedApproval} from './approval.service.js';
 import {effectiveSettingsInTransaction} from './settings.service.js';
 import {createStandaloneTask} from './x1-work-operations.js';
 import {audit,authorize,lock,exact,str,identifier,optionalId,integer,ids,list,choice,assertVersion,json,hash,user,links,budgetMath,kpiStatus,correctiveProposal,readiness,readyKeys,purchaseNext,date,finite,taskInput,WORK_TYPE,offline} from './x1-work-planning-domain.js';
@@ -23,11 +22,11 @@ async function getKpi(tx:Prisma.TransactionClient,org:string,id:unknown){const r
 async function getLaunch(tx:Prisma.TransactionClient,org:string,id:unknown){const r=await tx.marketingLaunchReadiness.findFirst({where:{organizationId:org,id:identifier(id)}});if(!r)throw new NotFoundException('Launch not found');return r;}
 async function getCloseout(tx:Prisma.TransactionClient,org:string,id:unknown){const r=await tx.marketingCampaignCloseout.findFirst({where:{organizationId:org,id:identifier(id)}});if(!r)throw new NotFoundException('Closeout not found');return r;}
 async function requestReview(tx:Prisma.TransactionClient,actor:VerifiedIdentity,type:string,id:string,digest:string,version:number){
- return createGovernedApproval(tx,{organizationId:actor.organizationId,objectType:type,objectId:id,scopeDigest:digest,requestedBy:actor.userId,requiredAuthority:'FINANCE_OR_COMMERCIAL_REVIEW',riskLevel:'R2',scope:{version}});
+ return (await import('./approval.service.js')).createGovernedApproval(tx,{organizationId:actor.organizationId,objectType:type,objectId:id,scopeDigest:digest,requestedBy:actor.userId,requiredAuthority:'FINANCE_OR_COMMERCIAL_REVIEW',riskLevel:'R2',scope:{version}});
 }
 async function decideReview(tx:Prisma.TransactionClient,actor:VerifiedIdentity,type:string,id:string,approvalId:string|null,digest:string,b:Record<string,unknown>){
  if(!approvalId)throw new ConflictException('No pending review');
- return decideGovernedApproval(tx,{organizationId:actor.organizationId,objectType:type,objectId:id,approvalId,scopeDigest:digest,deciderUserId:actor.userId,decision:decision(b),rationale:str(b.rationale,2000,0)});
+ return (await import('./approval.service.js')).decideGovernedApproval(tx,{organizationId:actor.organizationId,objectType:type,objectId:id,approvalId,scopeDigest:digest,deciderUserId:actor.userId,decision:decision(b),rationale:str(b.rationale,2000,0)});
 }
 export function kpiView(r:MarketingKpiTarget){return{...r,state:kpiStatus(r.direction,r.target,r.actual),source:r.actual===null?null:'manual entry',corrective:correctiveProposal(r.name,r.direction,r.target,r.actual),...offline};}
 export async function planProjection(tx:Prisma.TransactionClient,org:string){
