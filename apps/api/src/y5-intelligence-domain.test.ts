@@ -13,6 +13,15 @@ describe('Y5 deterministic intelligence',()=>{
  it('does not accept unknown selected lines',()=>{
   expect(()=>selectedContext(extractContext('Company: Example').fields,[2],null)).toThrow();
  });
+ // Close-out Z5
+ it('extracts quoted CSV fields without interpreting line breaks as extra records',()=>{
+  const preview=extractContext('field,value\r\nCompany,"Example, Ltd"\r\nCountries,"EG, AE"\r\nDescription,"First\nSecond"','CSV');
+  expect(preview.fields.map(field=>field.line)).toEqual([2,3,4]);
+  expect(selectedContext(preview.fields,[2,3,4],null)).toMatchObject({
+   companyName:'Example, Ltd',countries:['EG','AE'],description:'First\nSecond',
+  });
+  expect(()=>extractContext('name,amount\nExample,20','CSV')).toThrow('field and value columns');
+ });
  it('labels insufficient samples and stale sections',()=>{
   const now=new Date('2025-02-01T00:00:00Z');
   expect(trendBaseline([{at:new Date('2025-01-01'),value:2}],now)).toMatchObject({rising:false,seasonality:'Insufficient history'});

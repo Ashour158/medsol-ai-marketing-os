@@ -1,6 +1,8 @@
 import {BadRequestException} from '@nestjs/common';
 import {digestOf,validateMarketingContext,validateVoiceProfile,type MarketingContext,type VoiceProfile} from './k6-context.js';
 import {finite,str,offline} from './x1-work-planning-domain.js';
+// Close-out Z5
+import {parseCsv} from './y2-admin-domain.js';
 
 export function voiceEditScopeDigest(
  evidence:{id:string;draftId:string;draftVersion:number;beforeContent:unknown;afterContent:unknown},version:number
@@ -15,39 +17,58 @@ const keys:Record<string,keyof MarketingContext>={
  'audiences':'audiences','goals':'goals','team size':'team','annual budget':'annualBudget',
 };
 export type ContextField={line:number;field:keyof MarketingContext;value:unknown;source:string};
-export function extractContext(text:unknown){
+type ContextEntry={line:number;key:string;value:string|undefined;source:string};
+export function extractContext(text:unknown,format:'TEXT'|'CSV'='TEXT'){
  const source=str(text,24000);
+ const entries:ContextEntry[]=[];
+ if(format==='CSV'){
+  const [headers,...rows]=parseCsv(source);
+  const columns=headers!.map(header=>header.toLowerCase());
+  if(columns.length!==2||!columns.includes('field')||!columns.includes('value'))
+   throw new BadRequestException('Company context CSV requires field and value columns');
+  if(rows.length>999)throw new BadRequestException('Company context CSV accepts up to 999 data rows');
+  const fieldColumn=columns.indexOf('field');
+  const valueColumn=columns.indexOf('value');
+  for(const [i,row] of rows.entries()){
+   const label=row[fieldColumn]!.trim();
+   const value=row[valueColumn]!.trim();
+   entries.push({line:i+2,key:label.toLowerCase(),value,source:label+': '+value});
+  }
+ }else{
+  let heading='';
+  for(const [i,raw] of source.split(/\r?\n/).entries()){
+   if(i>=1000)throw new BadRequestException('Maximum 1000 lines');
+   const line=raw.trim();
+   if(!line)continue;
+   const head=line.match(/^#{1,6}\s+(.+)$/);
+   if(head){heading=head[1]!.toLowerCase();continue;}
+   const pair=line.match(/^([^:]{1,50}):\s*(.+)$/);
+   const bullet=line.match(/^[-*]\s+(.+)$/);
+   const key=pair?.[1]?.trim().toLowerCase()??(bullet?heading:'');
+   entries.push({line:i+1,key,value:pair?.[2]??bullet?.[1],source:line});
+  }
+ }
  const fields:ContextField[]=[];
  const rejected:{line:number;reason:string}[]=[];
- let heading='';
- for(const [i,raw] of source.split(/\r?\n/).entries()){
-  if(i>=1000)throw new BadRequestException('Maximum 1000 lines');
-  const line=raw.trim();
-  if(!line)continue;
-  const head=line.match(/^#{1,6}\s+(.+)$/);
-  if(head){heading=head[1]!.toLowerCase();continue;}
-  const pair=line.match(/^([^:]{1,50}):\s*(.+)$/);
-  const bullet=line.match(/^[-*]\s+(.+)$/);
-  const key=pair?.[1]?.trim().toLowerCase()??(bullet?heading:'');
-  const field=keys[key];
-  const value=pair?.[2]??bullet?.[1];
-  if(!field||!value){rejected.push({line:i+1,reason:'Unrecognized field'});continue;}
+ for(const {line,key,value,source} of entries){
+  const field=Object.hasOwn(keys,key)?keys[key]:undefined;
+  if(!field||!value){rejected.push({line,reason:'Unrecognized field'});continue;}
   let parsed:unknown=value;
   if(['industries','countries','languages','channels','regulatoryRegimes'].includes(field))parsed=value.split(/[,;]/).map(v=>v.trim()).filter(Boolean);
   if(field==='competitors')parsed=value.split(/[,;]/).map(name=>({name:name.trim(),notes:''}));
   if(field==='products')parsed=value.split(/[,;]/).map(name=>({name:name.trim(),category:'',markets:[]}));
   if(field==='goals')parsed=[{text:value}];
-  if(field==='audiences'){rejected.push({line:i+1,reason:'Audience type must be set explicitly in the normal wizard'});continue;}
+  if(field==='audiences'){rejected.push({line,reason:'Audience type must be set explicitly in the normal wizard'});continue;}
   if(field==='team')parsed={size:Number(value),agencies:[]};
   if(field==='annualBudget'){
    const m=value.match(/^([A-Z]{3})\s+(\d+)$/);
-   if(!m){rejected.push({line:i+1,reason:'Use ISO currency and amount in minor units'});continue;}
+   if(!m){rejected.push({line,reason:'Use ISO currency and amount in minor units'});continue;}
    parsed={currency:m[1],amountMinor:Number(m[2])};
   }
   try{
    const checked=validateMarketingContext({companyName:'Preview', [field]:parsed});
-   fields.push({line:i+1,field,value:checked[field],source:line});
-  }catch{rejected.push({line:i+1,reason:'Invalid value for '+field});}
+   fields.push({line,field,value:checked[field],source});
+  }catch{rejected.push({line,reason:'Invalid value for '+field});}
  }
  return{fields,rejected,...offline};
 }

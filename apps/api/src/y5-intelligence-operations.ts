@@ -4,25 +4,28 @@ import type {VerifiedIdentity} from './oidc-identity.js';
 import {GovernedProfileService} from './k6-profiles.service.js';
 import {MarketingLearningService} from './marketing-learning.service.js';
 import {approvedVoiceProfile} from './k6.service.js';
-import {CONTEXT_SECTIONS,validateMarketingContext,validateVoiceProfile,type MarketingContext} from './k6-context.js';
+import {validateMarketingContext,validateVoiceProfile,type MarketingContext} from './k6-context.js';
 import {authorize,exact,str,choice,list,identifier,integer,assertVersion,json,hash,offline,lock,audit,date} from './x1-work-planning-domain.js';
 import {createGovernedApproval,decideGovernedApproval} from './approval.service.js';
-import {extractContext,selectedContext,contextAge,voiceGuidelines,trendBaseline,reconcileMetric,
+import {extractContext,selectedContext,voiceGuidelines,trendBaseline,reconcileMetric,
  conflictFacts,rcaTemplate,loyaltyJournal,voiceEditScopeDigest} from './y5-intelligence-domain.js';
 import {loyaltyBalance} from './synthetic-loyalty.js';
+// Close-out Z5
+import {CONTEXT_REVIEW_HISTORY_LIMIT,contextReviewHistory} from './company-context-review.js';
 
 @Injectable()
 export class Y5IntelligenceOperations{
  constructor(private readonly db:PrismaService,private readonly profiles:GovernedProfileService,
   private readonly learning:MarketingLearningService){}
  async importContext(a:VerifiedIdentity,raw:unknown,save=false){
-  const b=exact(raw,save?['selectedLines','expectedVersion','sourceDigest']:[],['text','documentId']);
+  const b=exact(raw,save?['selectedLines','expectedVersion','sourceDigest']:[],['text','documentId','format']);
   if((typeof b.text==='string')===(typeof b.documentId==='string'))throw new BadRequestException('Supply text or a reviewed document reference');
   const org=a.organizationId;
   const proposal=await withMarketingTenant(this.db,org,async tx=>{
    await authorize(tx,a,'company:manage');
    let source=b.text;
    let sourceRef:string|null=null;
+   const format=b.format===undefined?'TEXT':choice(b.format,['TEXT','CSV'] as const);
    if(b.documentId!==undefined){
     await authorize(tx,a,'knowledge:manage');
     const doc=await tx.knowledgeDocument.findFirst({where:{organizationId:org,id:identifier(b.documentId),status:'REVIEWED',
@@ -33,28 +36,31 @@ export class Y5IntelligenceOperations{
     sourceRef=doc.id;
    }
    const approved=await GovernedProfileService.approvedIn(tx,org,'MARKETING_CONTEXT','org');
-   const extracted=extractContext(source);
-   if(save&&b.sourceDigest!==hash(source))throw new ConflictException('Source changed since preview');
+   const sourceDigest=hash(format==='TEXT'?source:[format,source]);
+   if(save&&b.sourceDigest!==sourceDigest)throw new ConflictException('Source changed since preview');
+   const extracted=extractContext(source,format);
    const selected=save?list(b.selectedLines,v=>integer(v,1,1000),1000,1):[];
    if(new Set(selected).size!==selected.length)throw new BadRequestException('Duplicate line');
-   return{...extracted,sourceRef,sourceDigest:hash(source),selected,
+   return{...extracted,sourceRef,sourceDigest,format,selected,
     context:save?selectedContext(extracted.fields,selected,(approved?.content as MarketingContext|undefined)??null):null};
   });
   if(!save)return{...proposal,...offline};
   const row=await this.profiles.saveDraft(a,'MARKETING_CONTEXT','org',proposal.context,integer(b.expectedVersion),
-   validateMarketingContext,json({sourceRef:proposal.sourceRef,sourceDigest:proposal.sourceDigest,
+   validateMarketingContext,json({sourceRef:proposal.sourceRef,sourceDigest:proposal.sourceDigest,format:proposal.format,
     accepted:proposal.fields.filter(f=>proposal.selected.includes(f.line)).map(f=>({field:f.field,line:f.line})),
     rejected:proposal.fields.filter(f=>!proposal.selected.includes(f.line)).map(f=>({field:f.field,line:f.line}))}));
   return{draft:row,applied:false,...offline};
  }
  async contextReview(a:VerifiedIdentity){
-  return withMarketingTenant(this.db,a.organizationId,async tx=>{
+  const rows=await withMarketingTenant(this.db,a.organizationId,async tx=>{
    await authorize(tx,a,'company:view');
-   const p=await GovernedProfileService.approvedIn(tx,a.organizationId,'MARKETING_CONTEXT','org');
-   const reviewed=p?.decidedAt?new Date(p.decidedAt):null;
-   return{sections:CONTEXT_SECTIONS.map(s=>({id:s.id,label:s.label,...contextAge(reviewed),
-    complete:p?s.test(p.content as MarketingContext):false})),basis:'Approved profile review date',...offline};
+   return tx.governedProfile.findMany({
+    where:{organizationId:a.organizationId,kind:'MARKETING_CONTEXT',scopeKey:'org',
+     status:{in:['APPROVED','SUPERSEDED']},decidedAt:{not:null}},
+    orderBy:{version:'desc'},take:CONTEXT_REVIEW_HISTORY_LIMIT+1,select:{version:true,content:true,decidedAt:true},
+   });
   });
+  return {...contextReviewHistory(rows),basis:'Approved section changes',...offline};
  }
  async voice(a:VerifiedIdentity,brand:unknown){
   return withMarketingTenant(this.db,a.organizationId,async tx=>{

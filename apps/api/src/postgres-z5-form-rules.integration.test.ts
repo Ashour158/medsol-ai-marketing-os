@@ -7,6 +7,9 @@ import {SettingsService} from './settings.service.js';
 import {X4AdminOperations} from './x4-admin-operations.js';
 import {ConfigReportingService} from './config-reporting.service.js';
 import {hydrateIdentityForTest} from './test-helpers/hydrate-identity.js';
+import {Y5IntelligenceOperations} from './y5-intelligence-operations.js';
+import {GovernedProfileService} from './k6-profiles.service.js';
+import {MarketingLearningService} from './marketing-learning.service.js';
 
 describe.skipIf(process.env.MARKETING_DB_INTEGRATION!=='1')('Z5 PostgreSQL conditional field rules',()=>{
  const db=new PrismaClient() as PrismaService;
@@ -17,10 +20,13 @@ describe.skipIf(process.env.MARKETING_DB_INTEGRATION!=='1')('Z5 PostgreSQL condi
   return {userId,organizationId,role,email:userId+'@example.invalid',subject:userId};
  };
  const admin=identity('ADMIN');
+ const checker=identity('ADMIN');
  const viewer=identity('VIEWER');
  const foreign=identity('ADMIN',other);
  const fields=new X4AdminOperations(db);
  const config=new ConfigReportingService(db,new SettingsService(db));
+ const profiles=new GovernedProfileService(db);
+ const company=new Y5IntelligenceOperations(db,profiles,new MarketingLearningService(db));
  const market={objectType:'EVENT',key:'market',label:'Market',fieldType:'TEXT',required:true,options:[]};
  const permit={objectType:'EVENT',key:'permit',label:'Permit',fieldType:'TEXT',required:false,options:[],
   requiredWhen:{op:'eq',left:{field:'market'},right:{literal:'EG'}}};
@@ -28,7 +34,7 @@ describe.skipIf(process.env.MARKETING_DB_INTEGRATION!=='1')('Z5 PostgreSQL condi
  let ruleId:string;
  beforeAll(async()=>{
   await db.organization.createMany({data:[{id:org,name:'Z5'},{id:other,name:'Z5 peer'}]});
-  for(const a of [admin,viewer,foreign]){
+  for(const a of [admin,checker,viewer,foreign]){
    await withMarketingTenant(db,a.organizationId,tx=>tx.user.create({data:{
     id:a.userId,organizationId:a.organizationId,email:a.email,name:a.role,role:a.role,oidcSubject:a.subject,
    }}));
@@ -83,5 +89,31 @@ describe.skipIf(process.env.MARKETING_DB_INTEGRATION!=='1')('Z5 PostgreSQL condi
  it('rejects references outside the same object schema',async()=>{
   const invalid={...permit,key:'refusal',requiredWhen:{op:'eq',left:{field:'absent'},right:{literal:'EG'}}};
   await expect(fields.saveField(admin,{definition:invalid,expectedVersion:0})).rejects.toMatchObject({status:400});
+ });
+
+ it('keeps CSV imports in the native review and records section-specific revision dates',async()=>{
+  const ingest=async (text:string,expectedVersion:number,selectedLines:number[])=>{
+   const payload={text,format:'CSV'};
+   const preview=await company.importContext(admin,payload);
+   if(!('sourceDigest' in preview))throw Error('Expected context preview');
+   const input={...payload,expectedVersion,selectedLines,sourceDigest:preview.sourceDigest};
+   await expect(company.importContext(admin,{...input,format:'TEXT'},true)).rejects.toMatchObject({status:409});
+   const saved=await company.importContext(admin,input,true);
+   if(!('draft' in saved)||!saved.draft)throw Error('Expected context draft');
+   const profileId=saved.draft.id;
+   await profiles.submit(admin,'MARKETING_CONTEXT',profileId);
+   await expect(profiles.decide(admin,'MARKETING_CONTEXT',profileId,{decision:'APPROVED'})).rejects.toMatchObject({status:403});
+   return profiles.decide(checker,'MARKETING_CONTEXT',profileId,{decision:'APPROVED'});
+  };
+  const first=await ingest('field,value\nCompany,Example\nDescription,Review materials\nCountries,EG\nLanguages,en',0,[2,3,4,5]);
+  const second=await ingest('field,value\nCountries,AE',first.version,[2]);
+  const local=await company.contextReview(admin);
+  expect(local.sections.find(section=>section.id==='company')).toMatchObject({
+   reviewHistory:[{version:first.version,reviewedAt:first.decidedAt}],
+  });
+  expect(local.sections.find(section=>section.id==='markets')).toMatchObject({
+   reviewHistory:[{version:second.version,reviewedAt:second.decidedAt},{version:first.version,reviewedAt:first.decidedAt}],
+  });
+  expect((await company.contextReview(foreign)).sections.every(section=>section.reviewHistory.length===0)).toBe(true);
  });
 });

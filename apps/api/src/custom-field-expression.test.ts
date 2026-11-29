@@ -28,6 +28,6 @@ describe('bounded custom field expressions',()=>{
  });
  it('registers the matching advisory hook',()=>{
   expect(()=>validateAgentHooks(Z5_AGENT_HOOKS,isPermissionId)).not.toThrow();
-  expect(Z5_AGENT_HOOKS.flatMap(hook=>hook.blueprintIds)).toEqual(['WF72']);
+  expect(Z5_AGENT_HOOKS.flatMap(hook=>hook.blueprintIds)).toEqual(['WF72','WF44']);
  });
 });
