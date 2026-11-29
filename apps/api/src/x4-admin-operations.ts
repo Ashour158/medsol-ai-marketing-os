@@ -29,7 +29,34 @@ export function fieldDefinition(raw:unknown){
   ...(requiredWhen===undefined?{}:{requiredWhen:requiredWhen===null?null:parseFieldExpression(requiredWhen)}),
  };
 }
-export function validateCustomValue(f:{fieldType:string;required:boolean;options:unknown},v:unknown){if(v===undefined||v===null||v===''){if(f.required)throw new BadRequestException('Required value missing');return null;}switch(f.fieldType){case'TEXT':return str(v,2000);case'NUMBER':if(typeof v!=='number'||!Number.isFinite(v)||Math.abs(v)>1e12)throw new BadRequestException('Bounded numeric value required');return v;case'DATE':if(typeof v!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(v)||!Number.isFinite(Date.parse(v))||new Date(v).toISOString().slice(0,10)!==v)throw new BadRequestException('Valid ISO date required');return v;case'ENUM':if(!Array.isArray(f.options)||!f.options.includes(v))throw new BadRequestException('Unknown option');return v;case'BOOLEAN':if(typeof v!=='boolean')throw new BadRequestException('Boolean required');return v;default:throw new BadRequestException('Unknown field type');}}
+export function validateCustomValue(
+ field:{fieldType:string;required:boolean;options:unknown},value:unknown,
+):string|number|boolean|null{
+ if(value===undefined||value===null||value===''){
+  if(field.required)throw new BadRequestException('Required value missing');
+  return null;
+ }
+ switch(field.fieldType){
+  case 'TEXT':return str(value,2000);
+  case 'NUMBER':
+   if(typeof value!=='number'||!Number.isFinite(value)||Math.abs(value)>1e12)
+    throw new BadRequestException('Bounded numeric value required');
+   return value;
+  case 'DATE':
+   if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(value)||
+      !Number.isFinite(Date.parse(value))||new Date(value).toISOString().slice(0,10)!==value)
+    throw new BadRequestException('Valid ISO date required');
+   return value;
+  case 'ENUM':
+   if(typeof value!=='string'||!Array.isArray(field.options)||!field.options.includes(value))
+    throw new BadRequestException('Unknown option');
+   return value;
+  case 'BOOLEAN':
+   if(typeof value!=='boolean')throw new BadRequestException('Boolean required');
+   return value;
+  default:throw new BadRequestException('Unknown field type');
+ }
+}
 // Close-out Z5: preview and persistence use the same typed conditional validation.
 export function validateCustomValues(
  definitions:readonly {key:string;label:string;fieldType:string;required:boolean;options:unknown;requiredWhen?:unknown}[],
