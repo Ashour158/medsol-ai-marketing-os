@@ -74,7 +74,7 @@ describe("R3-U authenticated web boundary contract across actual API inventory",
   // The marketing-moments calendar adds exactly three read-only GET routes.
   // +2 K1 workspace layout routes, +11 K2 notification and report routes.
   // +8 K3 drafting, daily brief and moment plan routes.
-  expect(endpoints).toHaveLength(407); // +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9
+  expect(endpoints).toHaveLength(408); // +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +1 Close-out Y6
   expect(endpoints).toContainEqual({method:'GET',template:'/marketing/studio',path:'/marketing/studio'});
   expect(endpoints).toContainEqual({method:'POST',template:'/marketing/studio/compile',path:'/marketing/studio/compile'});
   expect(endpoints).toContainEqual({method:'POST',template:'/marketing/studio/drafts',path:'/marketing/studio/drafts'});
@@ -94,6 +94,9 @@ describe("R3-U authenticated web boundary contract across actual API inventory",
   expect(endpoints).toContainEqual({method:'POST',template:'/marketing/ugc/:id/withdraw',path:'/marketing/ugc/id-acceptance/withdraw'});
   expect(endpoints).toContainEqual({method:'GET',template:'/marketing/media/edit-proposals',path:'/marketing/media/edit-proposals'});
   expect(endpoints).toContainEqual({method:'POST',template:'/marketing/media/edit-proposals',path:'/marketing/media/edit-proposals'});
+  // Close-out Y6
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/media/edit-proposals/:id/cancel',
+   path:'/marketing/media/edit-proposals/id-acceptance/cancel'});
   expect(endpoints).toContainEqual({method:'GET',template:'/marketing/admin/kits',path:'/marketing/admin/kits'});
   expect(endpoints).toContainEqual({method:'POST',template:'/marketing/admin/kits/preview',path:'/marketing/admin/kits/preview'});
   expect(endpoints).toContainEqual({method:'POST',template:'/marketing/admin/fields',path:'/marketing/admin/fields'});

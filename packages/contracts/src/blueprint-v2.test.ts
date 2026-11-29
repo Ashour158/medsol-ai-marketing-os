@@ -133,6 +133,9 @@ describe('Master Blueprint v2.5 complete declarative coverage',()=>{
   expect(review.owner).toBe('ApprovalService');
   expect(review.blocker).toContain('no second approval engine');
   expect(review.blocker).toContain('never certifies compliance');
+  const media=TARGET_ENGINES.find(e=>e.id==='E42')!;
+  expect(media.blocker).toContain('audited cancellation of pending edit proposals');
+  expect(media.blocker).toContain('Remaining: real media render');
  });
  it('records only delivered tranche slices as PARTIAL, never verified, with remaining gates',()=>{
   for(const id of DELIVERED_PARTIAL){

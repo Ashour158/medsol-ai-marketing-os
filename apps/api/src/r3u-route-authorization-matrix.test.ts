@@ -23,7 +23,7 @@ const actor=(role:string):VerifiedIdentity=>({
  email:"offline@example.invalid",subject:"oidc-offline",role
 });
 describe("R3-U exhaustive controller permission and danger-route matrix",()=>{
- it("T03-025 covers all 411 real API method/path decorators in the single permission registry",()=>{
+ it("T03-025 covers all 412 real API method/path decorators in the single permission registry",()=>{
   // +3 read-only marketing-moments calendar routes (observances, .ics export, industry packs).
   // +2 K1 workspace layout routes, +11 K2 notification and report routes.
   // +8 K3 drafting, daily brief and moment plan routes.
@@ -31,7 +31,7 @@ describe("R3-U exhaustive controller permission and danger-route matrix",()=>{
   // +2 WF54 recurring offline DAG series read and cancel routes.
   // +35 Build-24 K6 routes (apps/api/src/controllers/k6.controller.ts).
   // +1 Build-24 K7 brain wiring view.
-  expect(endpoints).toHaveLength(411); // +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9
+  expect(endpoints).toHaveLength(412); // +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +1 Close-out Y6
   expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/studio',route:'/marketing/studio'});
   expect(permissionForMarketingRoute('GET','/marketing/studio')).toBe('READ_PORTFOLIO');
   expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/studio/compile',route:'/marketing/studio/compile'});
@@ -70,6 +70,10 @@ describe("R3-U exhaustive controller permission and danger-route matrix",()=>{
   expect(permissionForMarketingRoute('GET','/marketing/media/edit-proposals')).toBe('READ_PORTFOLIO');
   expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/media/edit-proposals',route:'/marketing/media/edit-proposals'});
   expect(permissionForMarketingRoute('POST','/marketing/media/edit-proposals')).toBe('MANAGE_CAMPAIGN');
+  // Close-out Y6
+  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/media/edit-proposals/:id/cancel',
+   route:'/marketing/media/edit-proposals/id-acceptance/cancel'});
+  expect(permissionForMarketingRoute('POST','/marketing/media/edit-proposals/id-acceptance/cancel')).toBe('MANAGE_CAMPAIGN');
   expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/admin/kits',route:'/marketing/admin/kits'});
   expect(permissionForMarketingRoute('GET','/marketing/admin/kits')).toBe('READ_TENANCY');
   expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/admin/kits/preview',route:'/marketing/admin/kits/preview'});

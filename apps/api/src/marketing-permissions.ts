@@ -54,6 +54,8 @@ export function permissionForMarketingRoute(method: string, path: string): Marke
   if(method==='POST'&&/^\/marketing\/ugc\/[A-Za-z0-9_-]+\/withdraw$/.test(path))return 'MANAGE_CAMPAIGN';
   if(method==='GET'&&/^\/marketing\/media\/edit-proposals$/.test(path))return 'READ_PORTFOLIO';
   if(method==='POST'&&/^\/marketing\/media\/edit-proposals$/.test(path))return 'MANAGE_CAMPAIGN';
+  // Close-out Y6
+  if(method==='POST'&&/^\/marketing\/media\/edit-proposals\/[^/]+\/cancel$/.test(path))return 'MANAGE_CAMPAIGN';
  // Build-24 X4
   if(method==='GET'&&/^\/marketing\/admin\/kits$/.test(path))return 'READ_TENANCY';
   if(method==='POST'&&/^\/marketing\/admin\/kits\/preview$/.test(path))return 'READ_TENANCY';
