@@ -13,11 +13,19 @@ const actor=(role:string):VerifiedIdentity=>({
  email:"offline@example.invalid",subject:"oidc-offline",role
 });
 describe("R3-U exhaustive controller permission and danger-route matrix",()=>{
- it("T03-025 covers all 227 real API method/path decorators in the single permission registry",()=>{
+ it("T03-025 covers all 235 real API method/path decorators in the single permission registry",()=>{
   // +3 read-only marketing-moments calendar routes (observances, .ics export, industry packs).
   // +2 K1 workspace layout routes, +11 K2 notification and report routes.
   // +8 K3 drafting, daily brief and moment plan routes.
-  expect(endpoints).toHaveLength(227);
+  expect(endpoints).toHaveLength(235);
+  expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/dashboards/executive',route:'/marketing/dashboards/executive'});
+  expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/dashboards/campaigns',route:'/marketing/dashboards/campaigns'});
+  expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/dashboards/approvals',route:'/marketing/dashboards/approvals'});
+  expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/dashboards/workload',route:'/marketing/dashboards/workload'});
+  expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/dashboards/ai-usage',route:'/marketing/dashboards/ai-usage'});
+  expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/dashboards/layouts',route:'/marketing/dashboards/layouts'});
+  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/dashboards/layouts',route:'/marketing/dashboards/layouts'});
+  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/dashboards/layouts/shared',route:'/marketing/dashboards/layouts/shared'});
   expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/me/permissions',route:'/marketing/me/permissions'});
   expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/admin/users',route:'/marketing/admin/users'});
   expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/admin/users/invite',route:'/marketing/admin/users/invite'});
