@@ -96,7 +96,10 @@ export const NOTIFICATION_EVENT_TYPES:readonly NotificationEventType[]=[
  // Close-out K8
  n('event.follow_up','Event ended — record outcome and follow-ups','ACTION','events:view',['IN_APP']),
  n('rights.expiring','Content rights or creator agreement expiring','WARNING','ugc:view',['IN_APP','EMAIL']),
- n('lead.sla_breached','Lead follow-up overdue','WARNING','leads:view',['IN_APP'])
+ n('lead.sla_breached','Lead follow-up overdue','WARNING','leads:view',['IN_APP']),
+ // Close-out Z2
+ n('workflow.notice','Workflow notice for you','INFO','workflow:view',['IN_APP']),
+ n('workflow.step_overdue','Workflow review step overdue','WARNING','workflow:view',['IN_APP','EMAIL'])
 ];
 export function notificationEventType(type:string):NotificationEventType{
  const e=NOTIFICATION_EVENT_TYPES.find(x=>x.type===type);
