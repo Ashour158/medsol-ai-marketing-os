@@ -303,7 +303,15 @@ export class ContentLifecycleOperations{
      objectType:'Governed:CreativeTemplate',objectId:row.id}});
     if(!approval||approval.scopeDigest!==digest({...row,version:row.version-1}))
      throw new ConflictException('Exact template approval required');
-    const design=populateTemplate(s.revision.offlineLayeredSpec,row.slots,row.formats,row.locales,b.values);
+    // Close-out Z1: an image slot takes a current, active raster revision in this tenant, pinned by digest.
+    let imageRightsUntil:Date|null=null;const images:Record<string,string>={};
+    const imageId=b.values&&typeof b.values==='object'?(b.values as Record<string,unknown>).image:undefined;
+    if(typeof imageId==='string'&&/^[A-Za-z0-9_-]{3,160}$/.test(imageId)){
+     const img=await tx.creativeAssetRevision.findFirst({where:{organizationId:org,id:imageId,offlineRasterBase64:{not:null},rightsExpiresAt:{gt:new Date()},
+      asset:{status:'ACTIVE'}},select:{id:true,renditionDigest:true,rightsExpiresAt:true}});
+     if(img){images[img.id]=img.renditionDigest;imageRightsUntil=img.rightsExpiresAt;}
+    }
+    const design=populateTemplate(s.revision.offlineLayeredSpec,row.slots,row.formats,row.locales,b.values,images);
     const key='y1-template-'+identifier(b.requestKey),requestDigest=hash([row.id,row.version,design.sourceDigest,a.userId]);
     const receipt=await tx.commandReceipt.findUnique({where:{organizationId_commandId:{organizationId:org,commandId:key}}});
     if(receipt){
@@ -313,7 +321,7 @@ export class ContentLifecycleOperations{
     }
     const {createTemplateDraftIn}=await import('./creative-asset.service.js');
     const result=await createTemplateDraftIn(tx,a,s.revision,row,design,
-     new Date(Math.min(s.grant.expiresAt!.getTime(),s.revision.rightsExpiresAt.getTime())));
+     new Date(Math.min(s.grant.expiresAt!.getTime(),s.revision.rightsExpiresAt.getTime(),imageRightsUntil?.getTime()??Infinity)));
     const response={...result,templateId:row.id,templateVersion:row.version,requestDigest,approvalInherited:false,...offline};
     await tx.commandReceipt.create({data:{organizationId:org,commandId:key,commandType:'Y1TemplateReuse',
      correlationId:result.revisionId,status:'COMPLETED',response:json(response)}});

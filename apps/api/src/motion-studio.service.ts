@@ -15,7 +15,7 @@ import {effectiveSettingsInTransaction} from './settings.service.js';
 import {createGovernedApproval,decideGovernedApproval} from './approval.service.js';
 import {evaluateRegulatedContent} from './k6.service.js';
 import {gateRefusal} from './regulated-release-gate.js';
-import {FORMATS,TEMPLATES,compileStoryboard,parseStoryboard,type FormatId,type Storyboard} from './motion-storyboard.js';
+import {FORMATS,TEMPLATES,captionCues,compileStoryboard,localize,parseStoryboard,toSrt,toVtt,type FormatId,type Storyboard} from './motion-storyboard.js';
 import {renderMotion} from './motion-render.js';
 import {sha256} from './media-render.js';
 import {load,store} from './y6-rendering.service.js';
@@ -194,8 +194,9 @@ export class MotionStudioService{
 
  async render(a:VerifiedIdentity,id:unknown,raw:unknown){
   need(a,'creative:edit');
-  const b=exact(raw,['expectedVersion','format'],['proof']),org=a.organizationId,expected=ver(b.expectedVersion,1);
+  const b=exact(raw,['expectedVersion','format'],['proof','locale']),org=a.organizationId,expected=ver(b.expectedVersion,1);
   const format=b.format as FormatId;
+  if(b.locale!==undefined&&(typeof b.locale!=='string'||!/^[a-z]{2}(-[A-Z]{2})?$/.test(b.locale)))throw new BadRequestException('locale such as en or ar-EG');
   if(!Object.hasOwn(FORMATS,format))throw new BadRequestException('format must be one of '+Object.keys(FORMATS).join(', '));
   if(b.proof!==undefined&&typeof b.proof!=='boolean')throw new BadRequestException('proof must be true or false');
   const job=await withMarketingTenant(this.db,org,async tx=>{
@@ -208,16 +209,46 @@ export class MotionStudioService{
    if(!proof&&p.status!=='APPROVED')throw new ConflictException('Only an approved storyboard can be rendered without the proof mark');
    const c=await this.check(tx,org,sb);
    if(!c.ok)throw new ConflictException('Fix the storyboard first: '+c.issues.filter(i=>i.severity==='ERROR').map(i=>i.detail).join('; '));
+   const locale=b.locale===undefined||b.locale===sb.locale?null:b.locale as string;
+   if(locale&&!c.locales.includes(locale))throw new BadRequestException('This storyboard has no '+locale+' version');
    if(!proof&&await regulatedTenant(tx,org)){const g=await this.regulatedGate(tx,org,sb,undefined);if(!g.releasable)throw new ConflictException(gateRefusal(g));}
    const busy=await tx.motionRenderJob.count({where:{organizationId:org,status:{in:['QUEUED','RENDERING']}}});
    if(busy>=3)throw new ConflictException('Three renders are already running for your organization; wait for one to finish');
-   const row=await tx.motionRenderJob.create({data:{organizationId:org,projectId:p.id,projectVersion:p.version,storyboardDigest:p.storyboardDigest,format,proof,requestedBy:a.userId}});
+   const row=await tx.motionRenderJob.create({data:{organizationId:org,projectId:p.id,projectVersion:p.version,storyboardDigest:p.storyboardDigest,format,proof,locale,requestedBy:a.userId}});
    await tx.auditEvent.create({data:{organizationId:org,actorType:'HUMAN',actorId:a.userId,action:'MOTION_RENDER_REQUESTED',objectType:'MotionProject',objectId:p.id,
-    correlationId:row.id,after:json({format,proof,digest:p.storyboardDigest})}});
+    correlationId:row.id,after:json({format,proof,locale,digest:p.storyboardDigest})}});
    return row;
   });
+  // Close-out Z1: API replicas set MARKETING_MOTION_INLINE_RENDER=false and leave rendering to MotionRenderWorker.
   if(process.env.MARKETING_MOTION_INLINE_RENDER!=='false')setImmediate(()=>{void this.runJob(org,job.id).catch(e=>this.log.error('Motion render '+job.id+' failed: '+(e as Error).message));});
   return{...job,...offline};
+ }
+
+ /** Close-out Z1: SRT or WebVTT captions for one language, from the same timeline the video uses. */
+ async captions(a:VerifiedIdentity,id:unknown,locale:unknown,format:unknown){
+  need(a,'creative:view');
+  if(format!=='srt'&&format!=='vtt')throw new BadRequestException('format: srt or vtt');
+  if(typeof locale!=='string'||!/^[a-z]{2}(-[A-Z]{2})?$/.test(locale))throw new BadRequestException('locale such as en or ar-EG');
+  const org=a.organizationId;
+  return withMarketingTenant(this.db,org,async tx=>{
+   const p=await tx.motionProject.findFirst({where:{organizationId:org,id:idOf(id)}});
+   if(!p)throw new NotFoundException('Motion project not found');
+   const sb=p.storyboard as Storyboard;
+   const view=localize(sb,locale),cues=captionCues(view,compileStoryboard(view));
+   if(!cues.length)throw new ConflictException('This storyboard has no captions');
+   return{projectId:p.id,version:p.version,locale,format,cues:cues.length,mime:format==='srt'?'application/x-subrip':'text/vtt',
+    name:p.title.replace(/[^A-Za-z0-9 _-]/g,'').trim().replace(/\s+/g,'-').slice(0,50)+'-'+locale+'.'+format,text:format==='srt'?toSrt(cues):toVtt(cues),
+    approved:p.status==='APPROVED',...offline};
+  });
+ }
+
+ /** Close-out Z1: worker entry point. Runs the oldest claimable job for one tenant (queued, or a crashed render whose lease expired). */
+ async runDueRenders(org:string){
+  const next=await withMarketingTenant(this.db,org,tx=>tx.motionRenderJob.findFirst({where:{organizationId:org,
+   OR:[{status:'QUEUED'},{status:'RENDERING',leaseExpiresAt:{lt:new Date()}}]},orderBy:{createdAt:'asc'},select:{id:true}}));
+  if(!next)return{rendered:0};
+  await this.runJob(org,next.id);
+  return{rendered:1};
  }
 
  async job(a:VerifiedIdentity,id:unknown){
@@ -257,7 +288,9 @@ export class MotionStudioService{
     return{j,p,sb,compiled:c,images,track,rightsUntil};
    });
    const audio=input.track?{bytes:await load(input.track),mime:input.track.mime,offsetSeconds:input.sb.music!.offsetSeconds}:null;
-   const out=await renderMotion(input.sb,input.compiled,input.j.format as FormatId,input.images,{proof:input.j.proof,audio});
+   const view=input.j.locale?localize(input.sb,input.j.locale):input.sb;
+   const compiled=input.j.locale?compileStoryboard(view,input.track?.durationSeconds??null):input.compiled;
+   const out=await renderMotion(view,compiled,input.j.format as FormatId,input.images,{proof:input.j.proof,audio});
    const artifactId=randomUUID(),key=await store(org,artifactId,'video/mp4',out.mp4);
    await withMarketingTenant(this.db,org,async tx=>{
     let revisionId:string|null=null;
@@ -278,7 +311,7 @@ export class MotionStudioService{
     }
     await tx.renderedArtifact.create({data:{id:artifactId,organizationId:org,kind:'VIDEO',sourceType:'MotionProject',sourceId:input.p.id,sourceVersion:input.j.projectVersion,
      sourceDigest:input.j.storyboardDigest,outputRevisionId:revisionId,name:input.p.title.replace(/[^A-Za-z0-9 _-]/g,'').trim().replace(/\s+/g,'-').slice(0,50)+'-'+
-      input.j.format.toLowerCase()+(input.j.proof?'-PROOF':'')+'.mp4',mime:'video/mp4',size:out.mp4.length,digest:out.qa.digest,storageKey:key,proof:input.j.proof,
+      input.j.format.toLowerCase()+(input.j.locale?'-'+input.j.locale:'')+(input.j.proof?'-PROOF':'')+'.mp4',mime:'video/mp4',size:out.mp4.length,digest:out.qa.digest,storageKey:key,proof:input.j.proof,
      qa:json(out.qa),createdBy:input.j.requestedBy}});
     await tx.motionRenderJob.update({where:{id:jobId},data:{status:'DONE',artifactId,revisionId,qa:json(out.qa),leaseExpiresAt:null}});
     await tx.auditEvent.create({data:{organizationId:org,actorType:'SYSTEM',actorId:'motion-renderer',action:'MOTION_RENDERED',objectType:'MotionProject',

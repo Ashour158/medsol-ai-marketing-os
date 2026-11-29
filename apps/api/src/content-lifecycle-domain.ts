@@ -70,13 +70,14 @@ export function evergreenProposal(status:string,sourceCurrent:boolean,rightsCurr
 export function slotDefinitions(raw:unknown){
  const slots=list(raw,x=>{
   const s=exact(x,['layer','type','maxLength']);
-  const layer=choice(s.layer,['headline','body-copy','accent'] as const);
-  const type=choice(s.type,['TEXT','COLOUR'] as const);
-  if((layer==='accent')!==(type==='COLOUR'))throw new BadRequestException('Slot type must match the real renderer layer');
-  const maxLength=integer(s.maxLength,1,layer==='headline'?90:layer==='body-copy'?400:7);
+  const layer=choice(s.layer,['headline','body-copy','accent','image'] as const);
+  const type=choice(s.type,['TEXT','COLOUR','IMAGE'] as const);
+  if((layer==='accent')!==(type==='COLOUR')||(layer==='image')!==(type==='IMAGE'))throw new BadRequestException('Slot type must match the real renderer layer');
+  const maxLength=integer(s.maxLength,1,layer==='headline'?90:layer==='body-copy'?400:layer==='image'?160:7);
   if(type==='COLOUR'&&maxLength!==7)throw new BadRequestException('Colour slot requires 7 characters');
+  if(type==='IMAGE'&&maxLength!==160)throw new BadRequestException('Image slot takes a revision id (maxLength 160)');
   return {layer,type,maxLength};
- },3,1);
+ },4,1);
  if(new Set(slots.map(s=>s.layer)).size!==slots.length)throw new BadRequestException('Duplicate template slot');
  return slots;
 }
@@ -88,22 +89,30 @@ export function templateFit(spec:unknown,slots:unknown,formats:unknown,locales:u
  const supportedLocales=list(locales,x=>choice(x,OFFLINE_DESIGN_LOCALES),OFFLINE_DESIGN_LOCALES.length,1);
  if(new Set(supportedFormats).size!==supportedFormats.length||new Set(supportedLocales).size!==supportedLocales.length)
   throw new BadRequestException('Duplicate format or locale');
+ // Close-out Z1: an image slot is qualified with a fixture image so the layout is proven to leave room for it.
+ const fixture=fields.some(f=>f.type==='IMAGE')?{image:{revisionId:'qualification-fixture',digest:'sha256:'+'0'.repeat(64)}}:{};
  for(const format of supportedFormats)for(const locale of supportedLocales)
-  renderOfflineLayeredSpec({...source.spec,format,locale});
+  renderOfflineLayeredSpec({...source.spec,format,locale,...fixture});
  return {slots:fields,formats:supportedFormats,locales:supportedLocales,sourceDigest:source.sourceDigest,
   renditionDigest:source.renditionDigest,fixtureRenderPassed:true};
 }
-export function populateTemplate(spec:unknown,slots:unknown,formats:unknown,locales:unknown,raw:unknown){
+export function populateTemplate(spec:unknown,slots:unknown,formats:unknown,locales:unknown,raw:unknown,images:Readonly<Record<string,string>>={}){
  const fit=templateFit(spec,slots,formats,locales);
  const b=exact(raw,['format','locale','values']);
  const values=exact(b.values,fit.slots.map(s=>s.layer));
  const format=choice(b.format,fit.formats),locale=choice(b.locale,fit.locales);
  const source=renderOfflineLayeredSpec(spec).spec;
  const replacements:Record<string,string>={};
- for(const slot of fit.slots)replacements[slot.layer]=slot.type==='COLOUR'?color(values[slot.layer]):
+ for(const slot of fit.slots)if(slot.type!=='IMAGE')replacements[slot.layer]=slot.type==='COLOUR'?color(values[slot.layer]):
   safeText(values[slot.layer],slot.maxLength);
+ let image:{revisionId:string;digest:string}|undefined;
+ if(fit.slots.some(s=>s.type==='IMAGE')){
+  const id=values.image;
+  if(typeof id!=='string'||!images[id])throw new BadRequestException('Choose a current approved image for the image slot');
+  image={revisionId:id,digest:images[id]!};
+ }
  const design={...source,format,locale,title:replacements.headline??source.title,
-  body:replacements['body-copy']??source.body,accent:replacements.accent??source.accent};
+  body:replacements['body-copy']??source.body,accent:replacements.accent??source.accent,...(image?{image}:{})};
  return renderOfflineLayeredSpec(design);
 }
 export function copyContent(raw:unknown){

@@ -2,15 +2,15 @@
 import {useEffect,useMemo,useRef,useState} from "react";
 import {apiJson,can,type WorkspaceSession} from "../../lib/workspace-session";
 import {dataUrl,fileSize} from "../../lib/y6-rendering";
-import {audioMime,audioUploadProblem,cleanStoryboard,issueSummary,jobActive,jobStatusLabel,linesToList,moveShot,newShot,newStoryboard,projectStatusLabel,
- retemplate,totalSeconds,type Issue,type Shot,type Storyboard,type TemplateDef} from "../../lib/motion-studio";
+import {LOCALE_CODE,audioMime,audioUploadProblem,cleanStoryboard,issueSummary,jobActive,jobStatusLabel,linesToList,moveShot,newShot,newStoryboard,projectStatusLabel,
+ retemplate,setTranslation,totalSeconds,translatedValue,translationTargets,type Issue,type Shot,type Storyboard,type TemplateDef} from "../../lib/motion-studio";
 
 type Project={id:string;brandId:string;title:string;status:string;version:number;storyboard:Storyboard;createdBy:string;updatedAt:string};
-type Job={id:string;projectId:string;format:string;proof:boolean;status:string;error:string|null;artifactId:string|null;revisionId:string|null;createdAt:string};
+type Job={id:string;projectId:string;format:string;proof:boolean;locale?:string|null;status:string;error:string|null;artifactId:string|null;revisionId:string|null;createdAt:string};
 type Track={id:string;name:string;durationSeconds:number;size:number};
 type Overview={projects:Project[];jobs:Job[];tracks:Track[];brands:{id:string;name:string}[];images:{id:string;label:string}[];
  rights:{id:string;kind:string;title:string}[];templates:TemplateDef[];formats:{id:string;label:string;width:number;height:number}[]};
-type Compiled={ok:boolean;issues:Issue[];seconds:number};
+type Compiled={ok:boolean;issues:Issue[];seconds:number;locales?:string[]};
 
 /** Close-out M1 (E42/E11/WF19): storyboard → review → offline render. Every video is made in-house from the reviewed scene library. */
 export default function MotionStudio({session}:{session:WorkspaceSession}){
@@ -18,6 +18,7 @@ export default function MotionStudio({session}:{session:WorkspaceSession}){
  const [ov,setOv]=useState<Overview|null>(null),[msg,setMsg]=useState<{ok:boolean;text:string}|null>(null),[busy,setBusy]=useState("");
  const [sel,setSel]=useState<Project|null>(null),[sb,setSb]=useState<Storyboard>(newStoryboard()),[brandId,setBrandId]=useState("");
  const [check,setCheck]=useState<Compiled|null>(null),[preview,setPreview]=useState<{name:string;url:string}|null>(null);
+ const [lang,setLang]=useState(""),[newLang,setNewLang]=useState("");
  const timer=useRef<ReturnType<typeof setTimeout>|null>(null);
  const load=async()=>{try{const o=await apiJson<Overview>("motion");setOv(o);if(!brandId&&o.brands[0])setBrandId(o.brands[0].id);return o;}
   catch(e){setMsg({ok:false,text:(e as Error).message});return null;}};
@@ -36,6 +37,10 @@ export default function MotionStudio({session}:{session:WorkspaceSession}){
   setMsg({ok:true,text:"Saved."+(sel?.status==="APPROVED"?" Editing an approved video returns it to draft for review.":"")});});
  const post=(path:string,body:unknown,done:string)=>act(path,async()=>{if(!sel)return;await apiJson("motion/projects/"+sel.id+"/"+path,{method:"POST",body});
   await refresh(sel.id);setMsg({ok:true,text:done});});
+ const captionFile=(loc:string,fmt:"srt"|"vtt")=>act("cap",async()=>{if(!sel)return;
+  const f=await apiJson<{name:string;mime:string;text:string}>("motion/projects/"+sel.id+"/captions/"+loc+"."+fmt);
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([f.text],{type:f.mime}));a.download=f.name;a.click();URL.revokeObjectURL(a.href);});
+ const locales=[sb.locale,...Object.keys(sb.translations??{})];
  const download=(j:Job)=>act("dl"+j.id,async()=>{const f=await apiJson<{name:string;mime:string;base64:string}>("renders/"+encodeURIComponent(j.artifactId!));
   setPreview({name:f.name,url:dataUrl(f.mime,f.base64)});});
  const upload=(file:File,rightsRecordId:string)=>act("track",async()=>{const bad=audioUploadProblem(file.name,file.size);if(bad)throw Error(bad);
@@ -97,10 +102,30 @@ export default function MotionStudio({session}:{session:WorkspaceSession}){
      {d.kind==="rights"&&<select value={String(s.fields[k]??"")} onChange={e=>field(i,k,e.target.value)}><option value="">Choose the consent record…</option>
       {ov.rights.map(x=><option key={x.id} value={x.id}>{x.title} ({x.kind})</option>)}</select>}
     </label></div>)}
+    <div><label>Caption (optional, shown on screen and exported as subtitles){" "}
+     <input value={s.caption??""} maxLength={120} onChange={e=>setShot(i,{...s,caption:e.target.value})}/></label></div>
     {check?.issues.filter(x=>x.shotId===s.id).map((x,n)=><p key={n} role={x.severity==="ERROR"?"alert":undefined}>{x.severity==="ERROR"?"Fix: ":"Tip: "}{x.detail}</p>)}
    </li>;})}</ol>
    <select aria-label="Add scene" value="" onChange={e=>{const t=tpl.get(e.target.value);if(t)setSb({...sb,shots:[...sb.shots,newShot(t,sb.shots)]});}}>
     <option value="">+ Add scene…</option>{ov.templates.map(t=><option key={t.id} value={t.id}>{t.label}</option>)}</select>
+  </fieldset>
+
+  <fieldset disabled={!edit||locked} style={{marginTop:12}}>
+   <legend>Language versions</legend>
+   <p className="alpha-subtle">Each language uses the same scenes, timing and images; only the words change. All languages are reviewed together.</p>
+   <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
+    {Object.keys(sb.translations??{}).map(l=><button key={l} type="button" aria-pressed={lang===l} onClick={()=>setLang(l)}>{l}</button>)}
+    <input aria-label="New language code" placeholder="e.g. ar-EG" size={7} value={newLang} onChange={e=>setNewLang(e.target.value)}/>
+    <button type="button" disabled={!LOCALE_CODE.test(newLang)||locales.includes(newLang)}
+     onClick={()=>{setSb({...sb,translations:{...(sb.translations??{}),[newLang]:{}}});setLang(newLang);setNewLang("");}}>Add language</button>
+    {lang&&<button type="button" onClick={()=>{const {[lang]:_x,...rest}=sb.translations??{};setSb({...sb,translations:rest});setLang("");}}>Remove {lang}</button>}
+   </div>
+   {lang&&sb.translations?.[lang]&&<table style={{marginTop:8}}><tbody>{translationTargets(sb,ov.templates).map(t=><tr key={t.shotId+t.key}>
+    <td className="alpha-subtle">{t.shotId} · {t.key}</td><td>{Array.isArray(t.original)?t.original.join(" / "):t.original}</td>
+    <td dir="auto">{t.kind==="list"?<textarea rows={3} value={((translatedValue(sb,lang,t.shotId,t.key) as string[]|undefined)??[]).join("\n")}
+      onChange={e=>setSb(setTranslation(sb,lang,t.shotId,t.key,linesToList(e.target.value)))}/>:
+     <input value={(translatedValue(sb,lang,t.shotId,t.key) as string|undefined)??""} onChange={e=>setSb(setTranslation(sb,lang,t.shotId,t.key,e.target.value))}/>}</td>
+   </tr>)}</tbody></table>}
   </fieldset>
 
   <div style={{display:"flex",gap:8,flexWrap:"wrap",marginTop:12}}>
@@ -110,16 +135,19 @@ export default function MotionStudio({session}:{session:WorkspaceSession}){
    {sel&&approve&&!mine&&sel.status==="IN_REVIEW"&&<>
     <button type="button" disabled={!!busy} onClick={()=>void post("decide",{expectedVersion:sel.version,decision:"APPROVED"},"Approved. You can now make the final video.")}>Approve</button>
     <button type="button" disabled={!!busy} onClick={()=>void post("decide",{expectedVersion:sel.version,decision:"REJECTED"},"Returned to the author.")}>Return for changes</button></>}
-   {sel&&edit&&sel.storyboard.formats.map(f=><span key={f}>
-    <button type="button" disabled={!!busy} onClick={()=>void post("render",{expectedVersion:sel.version,format:f,proof:true},"Proof queued.")}>Proof {f.toLowerCase()}</button>
-    {sel.status==="APPROVED"&&<button type="button" disabled={!!busy} onClick={()=>void post("render",{expectedVersion:sel.version,format:f,proof:false},"Final video queued.")}>Final {f.toLowerCase()}</button>}
-   </span>)}
+   {sel&&edit&&sel.storyboard.formats.flatMap(f=>[sel.storyboard.locale,...Object.keys(sel.storyboard.translations??{})].map(l=><span key={f+l}>
+    <button type="button" disabled={!!busy} onClick={()=>void post("render",{expectedVersion:sel.version,format:f,proof:true,locale:l},"Proof queued.")}>Proof {f.toLowerCase()} · {l}</button>
+    {sel.status==="APPROVED"&&<button type="button" disabled={!!busy} onClick={()=>void post("render",{expectedVersion:sel.version,format:f,proof:false,locale:l},"Final video queued.")}>Final {f.toLowerCase()} · {l}</button>}
+   </span>))}
+   {sel&&sel.storyboard.shots.some(x=>x.caption)&&[sel.storyboard.locale,...Object.keys(sel.storyboard.translations??{})].map(l=><span key={"c"+l}>
+    <button type="button" disabled={!!busy} onClick={()=>void captionFile(l,"srt")}>Subtitles {l} (.srt)</button>
+    <button type="button" disabled={!!busy} onClick={()=>void captionFile(l,"vtt")}>(.vtt)</button></span>)}
   </div>
   {sel&&sel.status==="IN_REVIEW"&&mine&&<p className="alpha-subtle">Waiting for another reviewer — authors can't approve their own videos.</p>}
   {check&&<p role={check.ok?"status":"alert"}>{issueSummary(check.issues)} · {check.seconds}s</p>}
   {check?.issues.filter(x=>!x.shotId).map((x,n)=><p key={n}>{x.severity==="ERROR"?"Fix: ":"Tip: "}{x.detail}</p>)}
 
-  {sel&&<><h3>Renders</h3>{!jobs.length?<p>No renders yet.</p>:<ul>{jobs.map(j=><li key={j.id}>{j.format.toLowerCase()} · {jobStatusLabel(j)}{" "}
+  {sel&&<><h3>Renders</h3>{!jobs.length?<p>No renders yet.</p>:<ul>{jobs.map(j=><li key={j.id}>{j.format.toLowerCase()}{j.locale?" · "+j.locale:""} · {jobStatusLabel(j)}{" "}
    {j.status==="DONE"&&j.artifactId&&<button type="button" disabled={!!busy} onClick={()=>void download(j)}>Preview</button>}
    {j.revisionId&&<span className="alpha-subtle"> · saved as a new asset version (needs approval)</span>}</li>)}</ul>}</>}
   {preview&&<div><video controls src={preview.url} style={{maxWidth:"100%",maxHeight:420}}/><p><a href={preview.url} download={preview.name}>Download {preview.name}</a></p></div>}

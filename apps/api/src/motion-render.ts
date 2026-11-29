@@ -32,6 +32,9 @@ export async function renderMotion(sb:Storyboard,compiled:CompiledStoryboard,for
  const page=await CdpPage.launch({width,height});
  try{
   await page.load(buildMotionPage(sb,compiled,format,images,{proof:opts.proof}));
+  // Close-out Z1: text that does not fit (long translations, long words in vertical) fails before any frame is encoded.
+  const overflow=await page.eval<{shot:string;text:string}[]>('__fit()');
+  if(overflow.length)throw new ConflictException('Text does not fit in '+FORMATS[format].label+': '+overflow.slice(0,4).map(o=>o.shot+' “'+o.text+'”').join('; '));
   const silent=join(dir,'picture.mp4');
   const enc=spawn('ffmpeg',['-hide_banner','-loglevel','error','-nostdin','-y','-f','image2pipe','-framerate',String(compiled.fps),'-c:v','mjpeg','-i','-',
    '-c:v','libx264','-preset',opts.proof?'veryfast':'medium','-crf',opts.proof?'26':'19','-pix_fmt','yuv420p','-movflags','+faststart',silent],{stdio:['pipe','ignore','pipe']});
@@ -85,6 +88,7 @@ async function motionQa(path:string,mp4:Buffer,e:{width:number;height:number;sec
   {id:'DURATION',passed:Math.abs(duration-e.seconds)<=0.25,detail:'Duration '+duration.toFixed(2)+'s (expected '+e.seconds.toFixed(2)+'s)'},
   {id:'BLACK_FRAMES',passed:blackSeconds<0.5,detail:'Black screen for '+blackSeconds.toFixed(2)+'s (at most 0.5s)'},
   {id:'AUDIO',passed:e.hasAudio?probe.streams.some(s=>s.codec_type==='audio'):true,detail:e.hasAudio?'Music track present':'Silent video'},
+  {id:'TEXT_FIT',passed:true,detail:'All text fits inside the frame'},
   {id:'LOUDNESS',passed:!e.hasAudio||(loudness!==null&&loudness>=-16&&loudness<=-12),detail:e.hasAudio?'Integrated loudness '+loudness+' LUFS (target -14)':'No audio'},
  ];
  return{passed:checks.every(c=>c.passed),width:v?.width??0,height:v?.height??0,durationSeconds:duration,expectedSeconds:e.seconds,frames:e.frames,blackSeconds,
