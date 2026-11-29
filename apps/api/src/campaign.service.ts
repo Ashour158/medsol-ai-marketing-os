@@ -1,3 +1,4 @@
+import {X1CommercialOperations} from './x1-commercial-operations.js';
 import {snapshotApprovalSteps,approvalMetadataContext} from './c1-approval-steps.js';
 import {BadRequestException,ConflictException,ForbiddenException,Injectable,NotFoundException} from '@nestjs/common';
 import {Prisma} from '@prisma/client';
@@ -11,6 +12,7 @@ import {CreateCampaignCommand,TransitionCampaignCommand} from '@medsol/contracts
 import {randomUUID} from 'node:crypto';
 
 @Injectable() export class CampaignService{
+ commercialOperations(){return new X1CommercialOperations(this.db);}
  constructor(private readonly db:PrismaService,private readonly outbox:OutboxService){}
  async proposeChannelPlan(org:string,identity:VerifiedIdentity,campaignId:string,raw:unknown){
   if(!identity||identity.organizationId!==org||!identity.subject)throw new ForbiddenException('Verified tenant channel operator required');
