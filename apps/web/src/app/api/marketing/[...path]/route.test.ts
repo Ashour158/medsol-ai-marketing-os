@@ -74,7 +74,14 @@ describe("R3-U authenticated web boundary contract across actual API inventory",
   // The marketing-moments calendar adds exactly three read-only GET routes.
   // +2 K1 workspace layout routes, +11 K2 notification and report routes.
   // +8 K3 drafting, daily brief and moment plan routes.
-  expect(endpoints).toHaveLength(413);
+  expect(endpoints).toHaveLength(420); // +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9
+  expect(endpoints).toContainEqual({method:'GET',template:'/marketing/studio',path:'/marketing/studio'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/studio/compile',path:'/marketing/studio/compile'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/studio/drafts',path:'/marketing/studio/drafts'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/studio/drafts/:id/compile',path:'/marketing/studio/drafts/id-acceptance/compile'});
+  expect(endpoints).toContainEqual({method:'GET',template:'/marketing/studio/runs',path:'/marketing/studio/runs'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/studio/runs/:id/control',path:'/marketing/studio/runs/id-acceptance/control'});
+  expect(endpoints).toContainEqual({method:'GET',template:'/marketing/collateral/:id/compliance',path:'/marketing/collateral/id-acceptance/compliance'});
   // Close-out Y1
   expect(endpoints).toContainEqual({method:'GET',template:'/marketing/repurposing',path:'/marketing/repurposing'});
   expect(endpoints).toContainEqual({method:'POST',template:'/marketing/repurposing',path:'/marketing/repurposing'});
@@ -88,7 +95,7 @@ describe("R3-U authenticated web boundary contract across actual API inventory",
   expect(endpoints).toContainEqual({method:'POST',template:'/marketing/templates/:id/action',path:'/marketing/templates/id-acceptance/action'});
   expect(endpoints).toContainEqual({method:'GET',template:'/marketing/copy-variants',path:'/marketing/copy-variants'});
   expect(endpoints).toContainEqual({method:'POST',template:'/marketing/copy-variants',path:'/marketing/copy-variants'});
-  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/copy-variants/:id/action',path:'/marketing/copy-variants/id-acceptance/action'}); // +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/copy-variants/:id/action',path:'/marketing/copy-variants/id-acceptance/action'});
   expect(endpoints).toContainEqual({method:'GET',template:'/marketing/collateral',path:'/marketing/collateral'});
   expect(endpoints).toContainEqual({method:'POST',template:'/marketing/collateral',path:'/marketing/collateral'});
   expect(endpoints).toContainEqual({method:'GET',template:'/marketing/collateral/:id/preview',path:'/marketing/collateral/id-acceptance/preview'});

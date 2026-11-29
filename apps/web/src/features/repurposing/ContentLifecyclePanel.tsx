@@ -2,13 +2,13 @@
 import {useState} from "react";
 import {can,type WorkspaceSession} from "../../lib/workspace-session";
 import {useX2,val,utc} from "../../lib/x2-events-field";
-import {contentDirection,contentLabel,parseClaims,availableRights} from "../../lib/content-lifecycle";
+import {contentDirection,contentLabel,parseClaims,availableRights,lifecycleActions} from "../../lib/content-lifecycle";
 import {Feedback,Form,Field,Area,Select} from "../events/X2Fields";
 type Source={id:string;assetId:string;version:number;sourceRef:string;sourceKind:string;asset:{title:string;version:number}};
 type Right={id:string;title:string;sourceRef:string};
 type Item={id:string;version:number;status:string;createdBy:string;sourceRevisionId:string;market:string;locale:string;
  channel:string;format:string;reviewDueAt:string;proposedAction:string;sourceCurrent:boolean;
- content:{copy:{headline:string;body:string}};checks:unknown};
+ content:{copy:{headline:string;body:string}};checks:{translationReview:{reviewerId:string}|null}};
 type Data={items:Item[];revisions:Source[];rights:Right[]};
 export default function ContentLifecyclePanel({session,kind}:{session:WorkspaceSession;kind:"repurposing"|"localization"}){
  const allowed=can(session,"creative:view")&&can(session,"ugc:view"),edit=can(session,"creative:edit");
@@ -27,7 +27,9 @@ export default function ContentLifecyclePanel({session,kind}:{session:WorkspaceS
   void x.post(kind,body);
  }
  return <section><h2>{kind==="repurposing"?"Evergreen and repurposing":"Regional localization"}</h2>
- <p>Internal drafts only. Source approval is not inherited; regional quality and rights are checked again.</p><Feedback {...x}/>
+ <p>Regional quality and rights are checked for each internal draft.</p>
+ {kind==="localization"&&<p>Translation review and regional approval require two reviewers independent of the draft author.</p>}
+ <Feedback {...x}/>
  {d&&edit&&<div className="alpha-card"><h3>{prior?"Revise content":"Prepare a derivative"}</h3>
  <Form key={editing??"new"} busy={x.busy} button="Save draft and checks" onSubmit={save}>
  <label>Approved source revision<select value={source} required onChange={e=>setSource(e.target.value)}>
@@ -47,21 +49,24 @@ export default function ContentLifecyclePanel({session,kind}:{session:WorkspaceS
  <Field name="due" title="Next review due" type="datetime-local"/>
  </Form>{prior&&<button onClick={()=>setEditing(null)}>New draft</button>}</div>}
  {d&&!d.items.length&&<p>No derivatives yet. Choose a current approved source and its rights grant.</p>}
- {d?.items.map(i=><article className="alpha-card" key={i.id}>
+ {d?.items.map(i=>{
+ const actions=lifecycleActions({localization:kind==="localization",status:i.status,sourceCurrent:i.sourceCurrent,
+  maker:i.createdBy===session.userId,canEdit:edit,canApprove:approve,
+  translationReviewerId:i.checks.translationReview?.reviewerId??null,actorId:session.userId});
+ return <article className="alpha-card" key={i.id}>
  <h3>{i.content.copy.headline}</h3><p dir={contentDirection(i.locale)}>{i.content.copy.body}</p>
  <p>{contentLabel(i.status)} · {i.locale} · {i.market} · {i.channel} · Review {new Date(i.reviewDueAt).toLocaleDateString()}</p>
  <p>Evergreen recommendation: {contentLabel(i.proposedAction)}. {i.sourceCurrent?"Source current":"Source requires review"}</p>
  <details><summary>Advisory quality evidence</summary><pre style={{whiteSpace:"pre-wrap"}}>{JSON.stringify(i.checks,null,2)}</pre></details>
  {edit&&i.createdBy===session.userId&&i.status!=="RETIRED"&&<button onClick={()=>{setEditing(i.id);setSource(i.sourceRevisionId);setLocale(i.locale)}}>Revise</button>}
- {((edit&&i.createdBy===session.userId)||approve)&&i.status!=="RETIRED"&&
+ {actions.length>0&&
  <Form busy={x.busy} button="Record lifecycle action" onSubmit={f=>void x.post(kind+"/"+i.id+"/action",{
   expectedVersion:i.version,action:val(f,"action"),reason:val(f,"reason"),...(val(f,"decision")?{decision:val(f,"decision")} :{}),
   ...(val(f,"due")?{reviewDueAt:utc(val(f,"due"))}:{})})}>
- <Select name="action" title="Action" options={[
-  ...(edit&&i.createdBy===session.userId?["SUBMIT","REFRESH"]:[]),...(approve?["TRANSLATION_REVIEW","DECIDE","KEEP","RETIRE"]:[])]}/>
+ <Select name="action" title="Action" options={actions}/>
  <Select name="decision" title="Decision (when deciding)" options={["APPROVED","REJECTED"]} optional/>
  <Field name="due" title="New review date (when keeping)" type="datetime-local" required={false}/>
- <Area name="reason" title="Review rationale"/></Form>}</article>)}
+ <Area name="reason" title="Review rationale"/></Form>}</article>})}
  {kind==="repurposing"&&approve&&d&&<Form busy={x.busy} button="Withdraw source and flag its derivatives" onSubmit={f=>{
   const src=d.revisions.find(r=>r.id===val(f,"revision"));if(src)void x.post("repurposing/source/"+src.assetId+"/withdraw",
    {expectedVersion:src.version,reason:val(f,"reason")});}}>

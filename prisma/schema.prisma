@@ -151,6 +151,8 @@ model Organization {
   contentDerivatives ContentDerivative[]
   creativeTemplates CreativeTemplate[]
   copyVariants CopyVariant[]
+  workflowStudioDrafts WorkflowStudioDraft[]
+  workflowSupervisionActions WorkflowSupervisionAction[]
 }
 model User {
   id String @id @default(cuid())
@@ -2216,6 +2218,47 @@ model MarketingAdProposal {
   organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
   @@unique([organizationId,id])
   @@index([organizationId,updatedAt])
+}
+
+// Close-out K9 — Workflow Studio, Blueprint Studio, agent teams and run supervision
+model WorkflowStudioDraft {
+  id String @id @default(cuid())
+  organizationId String
+  kind String
+  blueprintId String
+  definitionVersion Int
+  title String
+  description String
+  graph Json
+  stepSettings Json
+  team Json?
+  compileReport Json?
+  compiledDigest String?
+  status String @default("DRAFT")
+  createdBy String
+  updatedBy String
+  version Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@unique([organizationId,blueprintId,definitionVersion])
+  @@index([organizationId,updatedAt])
+}
+model WorkflowSupervisionAction {
+  id String @id @default(cuid())
+  organizationId String
+  workflowExecutionId String
+  action String
+  reason String
+  actorId String
+  fromStatus String
+  toStatus String
+  fromLeaseGeneration Int
+  createdAt DateTime @default(now())
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@index([organizationId,workflowExecutionId,createdAt])
 }
 
 // Close-out Y1

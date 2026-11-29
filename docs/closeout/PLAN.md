@@ -141,7 +141,7 @@ Codex works the vertical tranches in its own namespaces. Claude owns the cross-c
 | **Y4** events, field & engagement handoffs | Codex | E39, E45, E46, WF43, WF49, WF52, WF53, WF61, WF62 | One integrated task → budget → lead handoff across all X2 objects; industry templates from `INDUSTRY_PACKS`; operational checklists | `/marketing/events*`, `/marketing/field*`, `/marketing/engagements*`, `/marketing/creators*`, `/marketing/internal-comms*` | `2026113014xxxx` |
 | **Y5** intelligence, brand & quality depth | Codex | WF44, WF50, E44, WF66, WF84, WF63, WF64, WF26, E01 | Context import from authorized text; voice learning and guideline export; trend baselines; metric reconciliation; knowledge conflicts; RCA and effectiveness; safety procedure config; synthetic loyalty ledger | `/marketing/company*`, `/marketing/brand-voice*`, `/marketing/trends*`, `/marketing/competitors*`, `/marketing/quality*`, `/marketing/knowledge/conflicts*`, `/marketing/loyalty*` | `2026113015xxxx` |
 | **K8** cadence & notifications | Claude | WF42, WF45, WF47, WF57, WF64, WF66, WF76, E37 (delivery), E40 (X3 seam), E43 (expiry) | Extend `cadenceSignals` with X1–X6 signals; raise every new notification type through the K2 sweep and the daily brief; wire the regulated check into collateral release | shared | `2026113020xxxx` |
-| **K9** studios & orchestration | Claude | S09, S10, WF28 (new) · WF83, WF80, WF29, WF30, S08 | Workflow Studio and Blueprint Studio over the signed DAG; user-defined agent teams within the 13 canonical agents; run fencing, step controls and recovery | `/marketing/workflows*`, `/marketing/blueprints*`, `/marketing/teams*` | `2026113021xxxx` |
+| **K9** studios & orchestration | Claude | S09, S10, WF28 (new) · WF83, WF80, WF29, WF30, S08 | Workflow Studio and Blueprint Studio over the signed DAG; user-defined agent teams within the 13 canonical agents; run fencing, step controls and recovery | `/marketing/studio*` (the existing `GET /marketing/workflows/:id` would shadow `/marketing/workflows/*`) | `2026113021xxxx` |
 
 ### Wave 2 — after the product-owner decisions in §6 (L1 remainder + L2)
 
@@ -178,7 +178,7 @@ Codex works the vertical tranches in its own namespaces. Claude owns the cross-c
 - **Shared files.** Route registry, BFF allowlist, inventory tests, schema, registry and `agent-wiring.ts` take **additive blocks only**:
   - one comment-headed block per tranche;
   - closing tokens on their own line;
-  - counts from the 404 API / 400 BFF base.
+  - counts from the 411 API / 407 BFF base (after K8 and K9).
 - **Readable code.** Keep lines at most 160 characters and one statement per line. X3–X6 put whole functions on single lines, which makes review and merges harder.
 - **Tests.**
   - API tests must not use `import.meta`; the API build is CommonJS. Use `resolve(process.cwd(),'src/…')`.

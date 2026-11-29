@@ -13,6 +13,9 @@ import RegulatedReview from "../../features/compliance/RegulatedReview";
 import TrendsCompetitors from "../../features/trends/TrendsCompetitors";
 import QualitySafety from "../../features/quality/QualitySafety";
 import BrainWiring from "../../features/wiring/BrainWiring";
+import WorkflowStudio from "../../features/studio/WorkflowStudio";
+import BlueprintStudio from "../../features/studio/BlueprintStudio";
+import TeamBuilder from "../../features/studio/TeamBuilder";
 import WorkHome from "../../features/work/WorkHome";
 import PlansAndBudget from "../../features/planning/PlansAndBudget";
 import GoalsAndKpis from "../../features/planning/GoalsAndKpis";
@@ -20,6 +23,7 @@ import EventsHome from "../../features/events/EventsHome";
 import FieldMarketing from "../../features/field/FieldMarketing";
 import ProfessionalEngagement from "../../features/engagements/ProfessionalEngagement";
 import CollateralStudio from "../../features/collateral/CollateralStudio";
+import RegulatedCollateralCheck from "../../features/collateral/RegulatedCollateralCheck";
 import MediaEditor from "../../features/media/MediaEditor";
 import UgcRights from "../../features/ugc/UgcRights";
 import ConfigurationCenter from "../../features/configuration/ConfigurationCenter";
@@ -32,6 +36,14 @@ import LeadsPipeline from "../../features/leads/LeadsPipeline";
 /** Users & roles tab: C1 user administration plus the role editor. */
 function UsersAndRoles({session}:{session:WorkspaceSession}){
  return <div className="ws-form"><UsersAdmin session={session}/><div style={{marginTop:16}}><RolesAdmin session={session}/></div></div>;
+}
+/** AI agents tab: K7 brain wiring plus K9 agent teams. */
+function AgentsTab({session}:{session:WorkspaceSession}){
+ return <><BrainWiring session={session}/><TeamBuilder session={session}/></>;
+}
+/** Collateral tab: X3 studio plus the K8 regulated release check. */
+function CollateralTab({session}:{session:WorkspaceSession}){
+ return <><CollateralStudio session={session}/><RegulatedCollateralCheck session={session}/></>;
 }
 function ApprovalRules({session}:{session:WorkspaceSession}){
  return <div className="ws-form"><RulesAdmin session={session}/></div>;
@@ -58,7 +70,10 @@ export const FEATURE_TABS:Readonly<Record<string,ComponentType<{session:Workspac
  trends:TrendsCompetitors,
  quality:QualitySafety,
  // Build-24 K7
- agents:BrainWiring,
+ agents:AgentsTab,
+ // Close-out K9
+ workflows:WorkflowStudio,
+ blueprints:BlueprintStudio,
  // Build-24 X1 (Codex)
  tasks:WorkHome,
  budget:PlansAndBudget,
@@ -68,7 +83,7 @@ export const FEATURE_TABS:Readonly<Record<string,ComponentType<{session:Workspac
  field:FieldMarketing,
  engagements:ProfessionalEngagement,
  // Build-24 X3 (Codex)
- collateral:CollateralStudio,
+ collateral:CollateralTab,
  media:MediaEditor,
  ugc:UgcRights,
  // Build-24 X4 (Codex)

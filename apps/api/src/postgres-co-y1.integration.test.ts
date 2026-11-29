@@ -16,11 +16,12 @@ describe.skipIf(!enabled)('Y1 separate database acceptance cases',()=>{
   return {userId,organizationId,role,email:userId+'@example.invalid',subject:'oidc-'+userId};
  };
  const maker=actor('ADMIN'),reviewer=actor('ADMIN'),viewer=actor('VIEWER'),foreign=actor('ADMIN',other);
+ const regionalReviewer=actor('ADMIN'),translationReviewerToDisable=actor('ADMIN');
  const service=new ContentLifecycleOperations(db as any,new ComplianceService(db as any,new GovernedProfileService(db as any)));
  let campaignId:string,assetId:string,revisionId:string,rightsId:string;
  beforeAll(async()=>{
   await db.organization.createMany({data:[{id:org,name:'Y1'},{id:other,name:'Foreign'}]});
-  for(const a of [maker,reviewer,viewer,foreign]){
+  for(const a of [maker,reviewer,regionalReviewer,translationReviewerToDisable,viewer,foreign]){
    await withMarketingTenant(db,a.organizationId,tx=>tx.user.create({data:{
     id:a.userId,organizationId:a.organizationId,email:a.email,name:a.role,role:a.role,oidcSubject:a.subject}}));
    await hydrateIdentityForTest(db,a);
@@ -58,6 +59,20 @@ describe.skipIf(!enabled)('Y1 separate database acceptance cases',()=>{
  });
  afterAll(async()=>db.$disconnect());
  const copy=()=>({campaignId,channel:'WEB',expectedVersion:0,content:{headline:'Fixture headline',body:'Fixture copy',cta:'Read'}});
+ const localization=()=>({
+  sourceRevisionId:revisionId,rightsRecordId:rightsId,market:'EG',channel:'WEB',locale:'ar-EG',
+  format:'ARTICLE',reviewDueAt:new Date(Date.now()+86400000).toISOString(),expectedVersion:0,
+  content:{productType:'GENERAL',audience:'INTERNAL',productId:null,
+   copy:{headline:'عنوان',body:'نص',cta:'',direction:'rtl',altText:'Description',foreground:'#000000',
+    background:'#ffffff',claims:[],sections:{},links:[]}}
+ });
+ async function submitLocalization(translatorReviewer:typeof reviewer){
+  const row=await service.saveDerivative(maker,'LOCALIZATION',localization());
+  const translated=await service.derivativeAction(translatorReviewer,'LOCALIZATION',row.id,{expectedVersion:row.version,
+   action:'TRANSLATION_REVIEW',reason:'Independent translation review'});
+  return service.derivativeAction(maker,'LOCALIZATION',row.id,{expectedVersion:translated.version,
+   action:'SUBMIT',reason:'Regional review'});
+ }
  it('happy path: independently approves copy',async()=>{
   const row=await service.saveCopy(maker,copy());
   const pending=await service.copyAction(maker,row.id,{expectedVersion:row.version,action:'SUBMIT',reason:'Review draft'});
@@ -88,12 +103,23 @@ describe.skipIf(!enabled)('Y1 separate database acceptance cases',()=>{
   await expect(service.copyAction(maker,row.id,{expectedVersion:pending.version,action:'DECIDE',
    decision:'APPROVED',reason:'Self review'})).rejects.toMatchObject({status:403});
  });
+ it('rejects regional decisions from the translation reviewer',async()=>{
+  const pending=await submitLocalization(reviewer);
+  await expect(service.derivativeAction(reviewer,'LOCALIZATION',pending.id,{expectedVersion:pending.version,
+   action:'DECIDE',decision:'APPROVED',reason:'Regional review accepted'})).rejects.toMatchObject({
+    status:403,message:expect.stringContaining('different reviewer')
+   });
+ });
+ it('rejects regional decisions when translation reviewer access was revoked',async()=>{
+  const pending=await submitLocalization(translationReviewerToDisable);
+  await withMarketingTenant(db,org,tx=>tx.user.update({where:{id:translationReviewerToDisable.userId},data:{role:'VIEWER'}}));
+  await expect(service.derivativeAction(regionalReviewer,'LOCALIZATION',pending.id,{expectedVersion:pending.version,
+   action:'DECIDE',decision:'APPROVED',reason:'Regional review accepted'})).rejects.toMatchObject({
+    status:403,message:expect.stringContaining('creative:approve')
+   });
+ });
  it('translation has separate review and source withdrawal flags it',async()=>{
-  const row=await service.saveDerivative(maker,'LOCALIZATION',{sourceRevisionId:revisionId,rightsRecordId:rightsId,
-   market:'EG',channel:'WEB',locale:'ar-EG',format:'ARTICLE',reviewDueAt:new Date(Date.now()+86400000).toISOString(),
-   expectedVersion:0,content:{productType:'GENERAL',audience:'INTERNAL',productId:null,
-    copy:{headline:'عنوان',body:'نص',cta:'',direction:'rtl',altText:'Description',foreground:'#000000',
-     background:'#ffffff',claims:[],sections:{},links:[]}}});
+  const row=await service.saveDerivative(maker,'LOCALIZATION',localization());
   expect(row.status).toBe('DRAFT');
   await expect(service.derivativeAction(maker,'LOCALIZATION',row.id,{expectedVersion:row.version,
    action:'SUBMIT',reason:'Request review'})).rejects.toThrow('translation review');
@@ -101,10 +127,11 @@ describe.skipIf(!enabled)('Y1 separate database acceptance cases',()=>{
    action:'TRANSLATION_REVIEW',reason:'Independent translation review'});
   const pending=await service.derivativeAction(maker,'LOCALIZATION',row.id,{expectedVersion:translated.version,
    action:'SUBMIT',reason:'Regional review'});
-  const approved=await service.derivativeAction(reviewer,'LOCALIZATION',row.id,{expectedVersion:pending.version,
+  const approved=await service.derivativeAction(regionalReviewer,'LOCALIZATION',row.id,{expectedVersion:pending.version,
    action:'DECIDE',decision:'APPROVED',reason:'Regional review accepted'});
   expect(approved.status).toBe('APPROVED');
   await service.withdrawSource(reviewer,assetId,{expectedVersion:1,reason:'Withdraw test source'});
-  expect((await service.listDerivatives(maker,'LOCALIZATION')).items[0]).toMatchObject({status:'REVIEW_REQUIRED',sourceCurrent:false});
+  const items=(await service.listDerivatives(maker,'LOCALIZATION')).items;
+  expect(items.find(item=>item.id===row.id)).toMatchObject({status:'REVIEW_REQUIRED',sourceCurrent:false});
  });
 });

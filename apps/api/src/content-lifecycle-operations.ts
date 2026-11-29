@@ -204,6 +204,13 @@ export class ContentLifecycleOperations{
       const t=stored.translationReview as {reviewerId?:string;contentDigest?:string}|null;
       if(!t?.reviewerId||t.reviewerId===row.createdBy||t.contentDigest!==hash(row.content))
        throw new ConflictException('Independent exact translation review required');
+      if(action==='DECIDE'&&t.reviewerId===a.userId)
+       throw new ForbiddenException('Regional approval requires a different reviewer from translation review');
+      const reviewer=await tx.user.findFirst({where:{organizationId:org,id:t.reviewerId,disabledAt:null},
+       select:{id:true,role:true,email:true,oidcSubject:true}});
+      if(!reviewer?.oidcSubject)throw new ConflictException('An active translation reviewer is required');
+      await authorize(tx,{organizationId:org,userId:reviewer.id,role:reviewer.role,
+       email:reviewer.email,subject:reviewer.oidcSubject},'creative:approve');
      }
      if(action==='DECIDE'&&checks.regulatedPack)await authorize(tx,a,'claims:review');
      data=await review(tx,a,'ContentDerivative',row,b,action);

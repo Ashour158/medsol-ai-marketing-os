@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { SESSION_COOKIE, sameOrigin, unseal, type Session } from "../../../../lib/marketing-auth";
 
-const routes = new Set(["repurposing","localization","templates","copy-variants", "collateral", "ugc", "work", "plans", "goals", "launches", "company", "brand-voice", "compliance", "trends", "competitors", "quality", "dashboards", "admin", "agents", "requests", "workflows", "approvals", "overview", "campaigns", "objectives", "products", "me", "brain", "operations", "learning", "brand", "command-center", "performance", "architecture", "tenancy", "assets", "publications", "integrations", "media", "audience", "email", "tools", "journeys", "social", "calendar", "workspace", "notifications", "reports", "ai", "brief", "drafts", "events", "field", "engagements", "creators", "internal-comms", "support", "workforce", "knowledge", "connections", "ai-providers", "leads", "web", "ads", "education"]);
+const routes = new Set(["repurposing","localization","templates","copy-variants", "studio", "collateral", "ugc", "work", "plans", "goals", "launches", "company", "brand-voice", "compliance", "trends", "competitors", "quality", "dashboards", "admin", "agents", "requests", "workflows", "approvals", "overview", "campaigns", "objectives", "products", "me", "brain", "operations", "learning", "brand", "command-center", "performance", "architecture", "tenancy", "assets", "publications", "integrations", "media", "audience", "email", "tools", "journeys", "social", "calendar", "workspace", "notifications", "reports", "ai", "brief", "drafts", "events", "field", "engagements", "creators", "internal-comms", "support", "workforce", "knowledge", "connections", "ai-providers", "leads", "web", "ads", "education"]);
 /** Build-24 K6 resources: exact method and path shapes only (ids are pre-validated segments). */
 const K6_RESOURCES=new Set(["company","brand-voice","compliance","trends","competitors","quality"]);
 function k6RouteAllowed(method:string,path:readonly string[]):boolean{
@@ -95,11 +95,20 @@ function x2RouteAllowed(method:string,path:readonly string[]){return (
  (method==="POST"&&path.length===4&&path[0]==="field"&&path[1]==="cofund"&&!!path[2]&&path[3]==="settlement")||
  (method==="POST"&&path.length===4&&path[0]==="field"&&path[1]==="cofund"&&!!path[2]&&path[3]==="dispute")
 );}
+/** Close-out K9: Workflow/Blueprint Studio, agent teams and run supervision. */
+function k9RouteAllowed(method:string,path:readonly string[]){return (
+ (method==="GET"&&path.length===1)||
+ (method==="POST"&&path.length===2&&(path[1]==="compile"||path[1]==="drafts"))||
+ (method==="POST"&&path.length===4&&path[1]==="drafts"&&!!path[2]&&path[3]==="compile")||
+ (method==="GET"&&path.length===2&&path[1]==="runs")||
+ (method==="POST"&&path.length===4&&path[1]==="runs"&&!!path[2]&&path[3]==="control")
+);}
 const X3_RESOURCES=new Set(['collateral','ugc']);
 function x3RouteAllowed(method:string,path:readonly string[]){return (
  (method==="GET"&&path.length===1&&path[0]==="collateral")||
  (method==="POST"&&path.length===1&&path[0]==="collateral")||
  (method==="GET"&&path.length===3&&path[0]==="collateral"&&!!path[1]&&path[2]==="preview")||
+ (method==="GET"&&path.length===3&&path[0]==="collateral"&&!!path[1]&&path[2]==="compliance")||
  (method==="POST"&&path.length===3&&path[0]==="collateral"&&!!path[1]&&path[2]==="submit")||
  (method==="POST"&&path.length===3&&path[0]==="collateral"&&!!path[1]&&path[2]==="decide")||
  (method==="GET"&&path.length===1&&path[0]==="ugc")||
@@ -194,6 +203,7 @@ async function forward(request: NextRequest, context: { params: Promise<{ path: 
   if (!resource || !routes.has(resource) || (path.length > 5 && !(resource==="tenancy" && request.method==="GET" &&
        [6,7].includes(path.length))) ||
       (resource === "me" && !(request.method==="GET"&&(path.length===1||(path.length===2&&path[1]==="permissions")))) ||
+(resource==="studio"&&!k9RouteAllowed(request.method,path)) ||
 (X3_RESOURCES.has(resource)&&!x3RouteAllowed(request.method,path)) ||
 (X4_RESOURCES.has(resource)&&!x4RouteAllowed(request.method,path)) ||
 (X5_RESOURCES.has(resource)&&!x5RouteAllowed(request.method,path)) ||

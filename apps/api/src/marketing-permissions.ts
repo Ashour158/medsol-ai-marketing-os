@@ -34,6 +34,13 @@ export function assertMarketingPermission(identity: VerifiedIdentity | undefined
 }
 
 export function permissionForMarketingRoute(method: string, path: string): MarketingPermission | null {
+ // Close-out K9 (fine workflow:view / workflow:manage checked in WorkflowStudioService)
+  if(method==='GET'&&(path==='/marketing/studio'||path==='/marketing/studio/runs'))return 'READ_PORTFOLIO';
+  if(method==='POST'&&(path==='/marketing/studio/compile'||path==='/marketing/studio/drafts'))return 'EXECUTE_WORKFLOW';
+  if(method==='POST'&&/^\/marketing\/studio\/drafts\/[A-Za-z0-9_-]+\/compile$/.test(path))return 'EXECUTE_WORKFLOW';
+  if(method==='POST'&&/^\/marketing\/studio\/runs\/[A-Za-z0-9_-]+\/control$/.test(path))return 'EXECUTE_WORKFLOW';
+ // Close-out K8
+  if(method==='GET'&&/^\/marketing\/collateral\/[A-Za-z0-9_-]+\/compliance$/.test(path))return 'READ_PORTFOLIO';
  // Close-out Y1
   if(method==='GET'&&/^\/marketing\/repurposing$/.test(path))
    return 'READ_PORTFOLIO';
