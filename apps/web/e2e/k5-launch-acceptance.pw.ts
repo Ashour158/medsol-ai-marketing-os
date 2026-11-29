@@ -188,3 +188,23 @@ test('K5-5 Build-24 K6 screens: company setup, brand voice, regulated review, tr
  expect(intake.result.escalated).toBe(false);
  expect(problems,'server errors or page crashes').toEqual([]);
 });
+
+test('K5-6 every workspace tab an admin can see opens without a server error or page crash',async({page,request})=>{
+ test.setTimeout(300000);
+ const problems=watch(page);
+ await signIn(page,request,'admin');
+ await page.goto('/app/home');
+ const nav=page.getByRole('navigation',{name:'Workspaces'});
+ await expect(nav).toBeVisible();
+ const paths=await nav.locator('a[href^="/app/"]').evaluateAll(as=>as.map(a=>(a as HTMLAnchorElement).getAttribute('href')!));
+ expect(paths.length).toBeGreaterThan(30);
+ const blank:string[]=[];
+ for(const path of paths){
+  await page.goto(path);
+  await expect(page.locator('.alpha-content')).toBeVisible();
+  // Each tab renders its own heading or the shared "being prepared" card; never a blank panel.
+  try{await expect(page.locator('.alpha-content :is(h2,h3)').first()).toBeVisible({timeout:8000});}catch{blank.push(path);}
+ }
+ expect(blank,'tabs without any visible heading').toEqual([]);
+ expect(problems,'server errors or page crashes across '+paths.length+' tabs').toEqual([]);
+});

@@ -45,6 +45,10 @@ const PENDING:Record<string,{tranche:string;what:string}>={
  web:{tranche:"X6 (build-24)",what:"Website maintenance and optimization"},
  leads:{tranche:"X6 (build-24)",what:"Lead lifecycle and sales feedback"}
 };
+/** Heading and one-line orientation for older studios that open on collapsed sections. */
+function TabIntro({title,text,simulation}:{title:string;text:string;simulation?:boolean}){
+ return <section className="alpha-card" style={{marginBottom:12}}><h2 style={{marginTop:0}}>{title}{simulation&&<span className="alpha-pill" style={{marginLeft:8}}>Simulation</span>}</h2><p className="alpha-subtle" style={{margin:0}}>{text}</p></section>;
+}
 export default function TabContent({tab,session,layout,layoutVersion,onLayoutSaved}:Props){
  const identity={userId:session.userId,organizationId:session.organizationId,email:session.email,role:session.role};
  const Feature=FEATURE_TABS[tab.id];
@@ -53,9 +57,9 @@ export default function TabContent({tab,session,layout,layoutVersion,onLayoutSav
   case "home":return <HomeTab session={session} layout={layout}/>;
   case "tab-management":return <TabManagement session={session} layout={layout} version={layoutVersion} onSaved={onLayoutSaved}/>;
   case "calendar":return <ObservanceCalendarStudio identity={identity}/>;
-  case "creative":return <CreativeGovernanceStudio identity={identity}/>;
-  case "social":return <CampaignPublicationStudio identity={identity}/>;
-  case "email":return <SyntheticEmailStudio identity={identity}/>;
+  case "creative":return <><TabIntro title="Creative studio" text="Creative assets with exact, version-bound approvals. Open a section below to work with assets, revisions and approvals."/><CreativeGovernanceStudio identity={identity}/></>;
+  case "social":return <><TabIntro title="Social publishing" text="Prepare and reconcile approved posts. Simulation: no provider is connected, so nothing is posted." simulation/><CampaignPublicationStudio identity={identity}/></>;
+  case "email":return <><TabIntro title="Email & journeys" text="Consent-checked audiences and email journeys. Simulation: nothing is sent to customers." simulation/><SyntheticEmailStudio identity={identity}/></>;
   case "integrations":return <><IntegrationsOverview session={session}/><IntegrationGovernanceStudio identity={identity}/></>;
   case "readiness":return <CampaignReadinessBoard identity={identity} onNavigate={id=>{window.location.href="/#"+id;}} onOpenCampaign={()=>{window.location.href="/#journey";}}/>;
   case "operations":return <OperationsConsole identity={identity} onRunSelected={()=>{window.location.href="/#agent-brain";}}/>;
