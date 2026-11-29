@@ -29,12 +29,6 @@ const CLASSIC:Record<string,{panel:string;what:string}>={
  acceptance:{panel:"acceptance",what:"release acceptance evidence"}
 };
 const PENDING:Record<string,{tranche:string;what:string}>={
- tasks:{tranche:"X1 (build-24)",what:"Team requests, tasks, assignments and SLAs"},
- budget:{tranche:"X1 (build-24)",what:"Marketing plans, budgets, spend and purchase commitments"},
- goals:{tranche:"X1 (build-24)",what:"Goals, KPI targets and plan-vs-actual reviews"},
- events:{tranche:"X2 (build-24)",what:"Events and webinars: purpose, budget, checklist, vendors and ROI"},
- field:{tranche:"X2 (build-24)",what:"Offline, trade and field marketing, printed materials and samples"},
- engagements:{tranche:"X2 (build-24)",what:"Professional and opinion-leader engagements with disclosure records"},
  collateral:{tranche:"X3 (build-24)",what:"Flyers, brochures, leaflets and presentations from your brand kit"},
  media:{tranche:"X3 (build-24)",what:"Photo and video editing that creates new approved versions"},
  ugc:{tranche:"X3 (build-24)",what:"User-generated content, permissions and reuse rights"},

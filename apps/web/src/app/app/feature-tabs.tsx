@@ -13,6 +13,12 @@ import RegulatedReview from "../../features/compliance/RegulatedReview";
 import TrendsCompetitors from "../../features/trends/TrendsCompetitors";
 import QualitySafety from "../../features/quality/QualitySafety";
 import BrainWiring from "../../features/wiring/BrainWiring";
+import WorkHome from "../../features/work/WorkHome";
+import PlansAndBudget from "../../features/planning/PlansAndBudget";
+import GoalsAndKpis from "../../features/planning/GoalsAndKpis";
+import EventsHome from "../../features/events/EventsHome";
+import FieldMarketing from "../../features/field/FieldMarketing";
+import ProfessionalEngagement from "../../features/engagements/ProfessionalEngagement";
 
 /** Users & roles tab: C1 user administration plus the role editor. */
 function UsersAndRoles({session}:{session:WorkspaceSession}){
@@ -43,5 +49,13 @@ export const FEATURE_TABS:Readonly<Record<string,ComponentType<{session:Workspac
  trends:TrendsCompetitors,
  quality:QualitySafety,
  // Build-24 K7
- agents:BrainWiring
+ agents:BrainWiring,
+ // Build-24 X1 (Codex)
+ tasks:WorkHome,
+ budget:PlansAndBudget,
+ goals:GoalsAndKpis,
+ // Build-24 X2 (Codex)
+ events:EventsHome,
+ field:FieldMarketing,
+ engagements:ProfessionalEngagement
 };

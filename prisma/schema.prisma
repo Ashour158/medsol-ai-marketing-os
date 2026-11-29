@@ -1590,6 +1590,133 @@ model MarketingWorkRequest {
  status String @default("NEW")
  taskId String?
  requestedBy String
+ version Int @default(1)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ @@unique([organizationId,id])
+ @@index([organizationId,updatedAt])
+}
+model MarketingWorkCapacity {
+ id String @id @default(cuid())
+ organizationId String
+ userId String
+ weeklyMinutes Int
+ version Int @default(1)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ @@unique([organizationId,id])
+ @@unique([organizationId,userId])
+ @@index([organizationId,updatedAt])
+}
+model MarketingPlanLine {
+ id String @id @default(cuid())
+ organizationId String
+ year Int
+ quarter Int
+ program String
+ tactic String
+ campaignId String?
+ brandId String?
+ productId String?
+ market String
+ channel String
+ currency String
+ plannedMinor Int
+ status String @default("DRAFT")
+ approvalId String?
+ createdBy String
+ version Int @default(1)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ @@unique([organizationId,id])
+ @@index([organizationId,updatedAt])
+}
+model MarketingPurchase {
+ id String @id @default(cuid())
+ organizationId String
+ planLineId String
+ title String
+ status String @default("REQUESTED")
+ quotes Json
+ selectedQuote Int?
+ selectionReason String?
+ committedMinor Int @default(0)
+ actualMinor Int @default(0)
+ approvalId String?
+ poRef String?
+ deliveryEvidence String?
+ invoiceRef String?
+ requestedBy String
+ version Int @default(1)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ @@unique([organizationId,id])
+ @@index([organizationId,updatedAt])
+}
+model MarketingKpiTarget {
+ id String @id @default(cuid())
+ organizationId String
+ objectiveId String
+ planLineId String?
+ campaignId String?
+ name String
+ unit String
+ direction String
+ baseline Float
+ target Float
+ period String
+ actual Float?
+ evidence String?
+ observedAt DateTime?
+ correctiveTaskId String?
+ version Int @default(1)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ @@unique([organizationId,id])
+ @@index([organizationId,updatedAt])
+}
+model MarketingLaunchReadiness {
+ id String @id @default(cuid())
+ organizationId String
+ productId String
+ markets Json
+ launchDate DateTime
+ checklist Json
+ status String @default("DRAFT")
+ approvalId String?
+ decisionReason String?
+ createdBy String
+ version Int @default(1)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ @@unique([organizationId,id])
+ @@index([organizationId,updatedAt])
+}
+model MarketingCampaignCloseout {
+ id String @id @default(cuid())
+ organizationId String
+ campaignId String
+ snapshot Json
+ lessons Json
+ obligations String
+ status String @default("DRAFT")
+ approvalId String?
+ createdBy String
+ version Int @default(1)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ @@unique([organizationId,id])
+ @@unique([organizationId,campaignId])
+ @@index([organizationId,updatedAt])
+}
+
 // Build-24 X2 — events, field and professional engagement.
 model MarketingEvent {
  id String @id @default(cuid())
@@ -1695,11 +1822,6 @@ model MarketingMaterialStock {
  @@unique([organizationId,id])
  @@index([organizationId,updatedAt])
 }
-model MarketingWorkCapacity {
- id String @id @default(cuid())
- organizationId String
- userId String
- weeklyMinutes Int
 model MarketingMaterialMovement {
  id String @id @default(cuid())
  organizationId String
@@ -1715,23 +1837,6 @@ model MarketingMaterialMovement {
  updatedAt DateTime @updatedAt
  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
  @@unique([organizationId,id])
- @@unique([organizationId,userId])
- @@index([organizationId,updatedAt])
-}
-model MarketingPlanLine {
- id String @id @default(cuid())
- organizationId String
- year Int
- quarter Int
- program String
- tactic String
- campaignId String?
- brandId String?
- productId String?
- market String
- channel String
- currency String
- plannedMinor Int
  @@unique([organizationId,stockId,receiptRef])
  @@unique([organizationId,stockId,sequence])
  @@index([organizationId,updatedAt])
@@ -1818,62 +1923,6 @@ model MarketingCreatorAgreement {
  @@unique([organizationId,id])
  @@index([organizationId,updatedAt])
 }
-model MarketingPurchase {
- id String @id @default(cuid())
- organizationId String
- planLineId String
- title String
- status String @default("REQUESTED")
- quotes Json
- selectedQuote Int?
- selectionReason String?
- committedMinor Int @default(0)
- actualMinor Int @default(0)
- approvalId String?
- poRef String?
- deliveryEvidence String?
- invoiceRef String?
- requestedBy String
- version Int @default(1)
- createdAt DateTime @default(now())
- updatedAt DateTime @updatedAt
- organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
- @@unique([organizationId,id])
- @@index([organizationId,updatedAt])
-}
-model MarketingKpiTarget {
- id String @id @default(cuid())
- organizationId String
- objectiveId String
- planLineId String?
- campaignId String?
- name String
- unit String
- direction String
- baseline Float
- target Float
- period String
- actual Float?
- evidence String?
- observedAt DateTime?
- correctiveTaskId String?
- version Int @default(1)
- createdAt DateTime @default(now())
- updatedAt DateTime @updatedAt
- organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
- @@unique([organizationId,id])
- @@index([organizationId,updatedAt])
-}
-model MarketingLaunchReadiness {
- id String @id @default(cuid())
- organizationId String
- productId String
- markets Json
- launchDate DateTime
- checklist Json
- status String @default("DRAFT")
- approvalId String?
- decisionReason String?
 model MarketingCoopClaim {
  id String @id @default(cuid())
  organizationId String
@@ -1896,17 +1945,6 @@ model MarketingCoopClaim {
  updatedAt DateTime @updatedAt
  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
  @@unique([organizationId,id])
- @@index([organizationId,updatedAt])
-}
-model MarketingCampaignCloseout {
- id String @id @default(cuid())
- organizationId String
- campaignId String
- snapshot Json
- lessons Json
- obligations String
- status String @default("DRAFT")
- approvalId String?
  @@unique([organizationId,expenseRef])
  @@index([organizationId,updatedAt])
 }
@@ -1926,6 +1964,5 @@ model MarketingInternalCommunication {
  updatedAt DateTime @updatedAt
  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
  @@unique([organizationId,id])
- @@unique([organizationId,campaignId])
  @@index([organizationId,updatedAt])
 }
