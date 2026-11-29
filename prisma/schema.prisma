@@ -149,6 +149,9 @@ model Organization {
   marketingAdProposals MarketingAdProposal[]
   workflowStudioDrafts WorkflowStudioDraft[]
   workflowSupervisionActions WorkflowSupervisionAction[]
+  voiceEditEvidence VoiceEditEvidence[]
+  safetyProcedures SafetyProcedure[]
+  syntheticRewardDefinitions SyntheticRewardDefinition[]
 }
 model User {
   id String @id @default(cuid())
@@ -1567,6 +1570,10 @@ model QualityCase {
  dueAt DateTime?
  escalatedAt DateTime?
  rootCause String?
+ rootCauseEvidence Json?
+ incidentRef String?
+ effectivenessDueAt DateTime?
+ effectivenessReview Json?
  actions Json
  closure String?
  closedBy String?
@@ -2255,4 +2262,57 @@ model WorkflowSupervisionAction {
   organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
   @@unique([organizationId,id])
   @@index([organizationId,workflowExecutionId,createdAt])
+}
+
+// Close-out Y5 — reviewed voice evidence, safety procedure and synthetic reward catalogue.
+model VoiceEditEvidence {
+ id String @id @default(cuid())
+ organizationId String
+ draftId String
+ draftVersion Int
+ brandId String?
+ beforeContent Json
+ afterContent Json
+ createdBy String
+ approvalId String?
+ status String @default("PENDING")
+ version Int @default(1)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ @@unique([organizationId,id])
+ @@unique([organizationId,draftId,draftVersion])
+ @@index([organizationId,status])
+}
+model SafetyProcedure {
+ id String @id @default(cuid())
+ organizationId String
+ intakeFields Json
+ routingRole String
+ maxForwardMinutes Int
+ createdBy String
+ approvalId String?
+ status String @default("DRAFT")
+ version Int @default(1)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ @@unique([organizationId,id])
+ @@index([organizationId,status])
+}
+model SyntheticRewardDefinition {
+ id String @id @default(cuid())
+ organizationId String
+ name String
+ points Int
+ description String
+ createdBy String
+ approvalId String?
+ status String @default("IN_REVIEW")
+ version Int @default(1)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ @@unique([organizationId,id])
+ @@index([organizationId,status])
 }
