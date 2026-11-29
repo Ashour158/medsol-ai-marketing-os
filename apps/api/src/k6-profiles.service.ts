@@ -52,7 +52,7 @@ export class GovernedProfileService{
  }
  /** Saves the working draft. A new draft supersedes an earlier unapproved draft or review. */
  async saveDraft(identity:VerifiedIdentity,kind:ProfileKind,scopeKey:unknown,content:unknown,expectedVersion:unknown,
-  validate:(raw:unknown)=>unknown){
+  validate:(raw:unknown)=>unknown,provenance?:Prisma.InputJsonValue){
   need(identity,PROFILE_POLICIES[kind].edit);
   const key=this.scope(scopeKey),org=identity.organizationId;
   if(!Number.isSafeInteger(expectedVersion)||(expectedVersion as number)<0)throw new BadRequestException('expectedVersion required (0 when none exists)');
@@ -69,7 +69,7 @@ export class GovernedProfileService{
    const row=await tx.governedProfile.create({data:{organizationId:org,kind,scopeKey:key,version:(latest?.version??0)+1,status:'DRAFT',
     content:clean as Prisma.InputJsonValue,digest,submittedBy:identity.userId}});
    await tx.auditEvent.create({data:{organizationId:org,actorType:'HUMAN',actorId:identity.userId,action:kind+'_DRAFT_SAVED',objectType:'GovernedProfile',
-    objectId:row.id,correlationId:randomUUID(),after:{kind,scopeKey:key,version:row.version,digest}}});
+    objectId:row.id,correlationId:randomUUID(),after:{kind,scopeKey:key,version:row.version,digest,...(provenance===undefined?{}:{provenance})}}});
    return view(row);
   });
  }
