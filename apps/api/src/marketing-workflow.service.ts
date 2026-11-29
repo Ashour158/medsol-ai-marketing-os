@@ -1,3 +1,5 @@
+import {X1WorkOperations} from './x1-work-operations.js';
+import {WORK_TYPE} from './x1-work-planning-domain.js';
 import {AGENT_ROSTER} from '@medsol/agent-runtime';
 import {parseWorkControl,validateNewWorkControl,startWindowState,assertWorkLedger,projectWorkControl,type WorkControl} from './wf54-work-control.js';
 import {assignmentPin,assertAssignedReviewer,matchesAssignment} from './wf54-assignment.js';
@@ -24,6 +26,7 @@ type WorkflowResult = { workflowExecutionId: string; status: string; currentStep
 
 @Injectable()
 export class MarketingWorkflowService {
+  workOperations(){return new X1WorkOperations(this.db);}
   constructor(private readonly db: PrismaService, private readonly agents: AgentService, private readonly campaigns: CampaignService, private readonly leases: WorkflowLeaseService,
     @Optional() private readonly learning?: MarketingLearningService) {}
 
@@ -1072,7 +1075,7 @@ export class MarketingWorkflowService {
 
   async resume(id: string, organizationId: string): Promise<WorkflowResult> {
     const workflow = await withMarketingTenant(this.db,organizationId,tx=>tx.workflowExecution.findFirst({ where: { id, organizationId } }));
-    if (!workflow) throw new NotFoundException('Workflow execution not found in tenant');
+    if (!workflow||workflow.workflowType===WORK_TYPE) throw new NotFoundException('Workflow execution not found in tenant');
     if (['WAITING_APPROVAL', 'COMPLETED', 'BLOCKED', 'CANCELLED'].includes(workflow.status)) {
       return { workflowExecutionId: workflow.id, status: workflow.status, currentStep: workflow.currentStep, correlationId: workflow.correlationId, output: workflow.output ?? undefined };
     }
