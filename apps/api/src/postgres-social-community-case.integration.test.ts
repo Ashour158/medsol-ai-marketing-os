@@ -36,6 +36,9 @@ describe('T1 durable offline community case lifecycle',()=>{
     escalations:['SCIENTIFIC_REVIEW','BRAND_REVIEW'],replayed:false,syntheticOnly:true,
     externalEffectsAuthorized:false,specialistApprovalVerified:false});
    expect(JSON.stringify(row)).not.toContain('private-mock-text-marker');
+   const deadlineEvidence=await withMarketingTenant(db,org,tx=>tx.socialCommunityCase.findFirstOrThrow({where:{organizationId:org,id:row.caseId}}));
+   expect(deadlineEvidence.slaDueAt!.getTime()-deadlineEvidence.createdAt.getTime()).toBe(4*3600000);
+   expect(row.slaDueAt).toBe(deadlineEvidence.slaDueAt!.toISOString());
    expect(await service.create(org,author,raw)).toMatchObject({caseId:row.caseId,replayed:true});
    await expect(service.create(org,author,{...raw,text:'Changed evidence'})).rejects.toThrow('different immutable evidence');
    await expect(service.create(org,viewer,raw)).rejects.toThrow('Marketing permission denied');
@@ -150,6 +153,9 @@ describe('T1 durable offline community case lifecycle',()=>{
     const reopened=await service.transition(org,reviewer,slaId,{action:'REOPEN',expectedVersion:5});
     expect(reopened).toMatchObject({reviewRound:null,slaEscalatedAt:null,slaOverdue:false});
     expect(Date.parse(reopened.slaDueAt!)).toBeGreaterThan(Date.now());
+    expect(Date.parse(reopened.slaDueAt!)-Date.parse(reopened.updatedAt)).toBe(4*3600000);
+    const historical=await withMarketingTenant(db,org,tx=>tx.auditEvent.findMany({where:{organizationId:org,objectId:slaId,action:'SOCIAL_CASE_SLA_ESCALATED'}}));
+    expect(historical).toHaveLength(1);
    }finally{
     if(priorBrain===undefined)delete process.env.MARKETING_BRAIN_WORKER_ENABLED;else process.env.MARKETING_BRAIN_WORKER_ENABLED=priorBrain;
     if(priorSla===undefined)delete process.env.MARKETING_CRISIS_SLA_WORKER_ENABLED;else process.env.MARKETING_CRISIS_SLA_WORKER_ENABLED=priorSla;
