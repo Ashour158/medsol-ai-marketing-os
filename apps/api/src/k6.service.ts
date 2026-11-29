@@ -159,6 +159,12 @@ export class ComplianceService{
   const refs=refIds.length?await tx.claimReference.findMany({where:{organizationId:org,id:{in:refIds}}}):[];
   return{content,rb,refs,refIds,checks:runRulebookChecks(rb?.rulebook??null,content,refs)};
  }
+ // Close-out Y1: transaction-local check using the same E40 selector and rulebook owner.
+ async checkContentIn(tx:Prisma.TransactionClient,org:string,body:unknown){
+  const b=obj(body),sel=this.selector(b);
+  const e=await this.evaluate(tx,org,{...sel,content:b.content});
+  return {rulebookId:e.rb?.id??null,...e.checks,externalEffectsAuthorized:false as const};
+ }
  /** Stateless check used by collateral (X3) and drafting before a material exists. */
  async check(identity:VerifiedIdentity,body:unknown){
   need(identity,'compliance:view');const b=obj(body),org=identity.organizationId;
