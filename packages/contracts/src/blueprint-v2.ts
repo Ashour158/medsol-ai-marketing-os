@@ -361,7 +361,7 @@ export const TARGET_ENGINES = [
     "release": "R2",
     "owner": "CampaignService",
     "state": "PARTIAL",
-    "blocker": "Approved in v2.2 (28 Nov 2026). Gives the existing Events agent an engine owner; consent-gated lead capture via Audience & Consent. Build-24 X2 (29 Nov 2026): delivered Event lifecycle, readiness, vendor review, synthetic registration and manual ROI. Close-out K8 (29 Nov 2026): delivered event follow-up notifications for events ended without an outcome and starting-soon brief items. Remaining: integrated task/finance/CRM handoff, industry templates, operational acceptance and any applicable external release gates."
+    "blocker": "Approved in v2.2 (28 Nov 2026). Gives the existing Events agent an engine owner; consent-gated lead capture via Audience & Consent. Build-24 X2 (29 Nov 2026): delivered Event lifecycle, readiness, vendor review, synthetic registration and manual ROI. Close-out K8 (29 Nov 2026): delivered event follow-up notifications for events ended without an outcome and starting-soon brief items. Remaining: integrated task/finance/CRM handoff, industry templates, operational acceptance and any applicable external release gates. Close-out Y4: Event-version handoff to native task, budget and consented lead records. Remaining: independent operational acceptance and external execution."
   },
   {
     "id": "E40",
@@ -415,7 +415,7 @@ export const TARGET_ENGINES = [
     "release": "R4",
     "owner": "CampaignService",
     "state": "PARTIAL",
-    "blocker": "Approved in v2.3 (28 Nov 2026). Spend sits in E38, tasks in E37, measurement as manual observations in E20; sample handling follows the tenant industry pack rules. Build-24 X2 (29 Nov 2026): delivered Offline proof, approved stock movements, holder recall and trade observations. Close-out K8 (29 Nov 2026): delivered material.recalled until each holder acknowledges, and field stock expiry brief items. Remaining: integrated task/finance/CRM handoff, industry templates, operational acceptance and any applicable external release gates."
+    "blocker": "Approved in v2.3 (28 Nov 2026). Spend sits in E38, tasks in E37, measurement as manual observations in E20; sample handling follows the tenant industry pack rules. Build-24 X2 (29 Nov 2026): delivered Offline proof, approved stock movements, holder recall and trade observations. Close-out K8 (29 Nov 2026): delivered material.recalled until each holder acknowledges, and field stock expiry brief items. Remaining: integrated task/finance/CRM handoff, industry templates, operational acceptance and any applicable external release gates. Close-out Y4: Observed placement, stock and trade handoffs. Remaining: physical inventory integration."
   },
   {
     "id": "E46",
@@ -424,7 +424,7 @@ export const TARGET_ENGINES = [
     "release": "R4",
     "owner": "CampaignService",
     "state": "PARTIAL",
-    "blocker": "Approved in v2.3 (28 Nov 2026). Enabled only by regulated industry packs; disclosure exports are drafts for compliance review; no payments or contracts are executed by the OS. Build-24 X2 (29 Nov 2026): delivered Regulated-pack gated engagement, independent review, delivery evidence and draft disclosure. Remaining: integrated task/finance/CRM handoff, industry templates, operational acceptance and any applicable external release gates."
+    "blocker": "Approved in v2.3 (28 Nov 2026). Enabled only by regulated industry packs; disclosure exports are drafts for compliance review; no payments or contracts are executed by the OS. Build-24 X2 (29 Nov 2026): delivered Regulated-pack gated engagement, independent review, delivery evidence and draft disclosure. Remaining: integrated task/finance/CRM handoff, industry templates, operational acceptance and any applicable external release gates. Close-out Y4: Approved engagement handoff and draft professional transparency summary. Remaining: formal compliance review and verified payment."
   }
 ] as const satisfies readonly TargetDomain[];
 export const TARGET_WORKFLOWS = [
@@ -810,7 +810,7 @@ export const TARGET_WORKFLOWS = [
     "release": "R4",
     "owner": "CampaignService",
     "state": "PARTIAL",
-    "blocker": "Approved in v2.2 (28 Nov 2026). Vetting, agreements, disclosure and usage rights under E36/E14; no unsanctioned outreach. Build-24 X2 (29 Nov 2026): delivered Creator draft, rights and disclosure validation, independent decision and content reference. Remaining: integrated task/finance/CRM handoff, industry templates, operational acceptance and any applicable external release gates."
+    "blocker": "Approved in v2.2 (28 Nov 2026). Vetting, agreements, disclosure and usage rights under E36/E14; no unsanctioned outreach. Build-24 X2 (29 Nov 2026): delivered Creator draft, rights and disclosure validation, independent decision and content reference. Remaining: integrated task/finance/CRM handoff, industry templates, operational acceptance and any applicable external release gates. Close-out Y4: Current creator rights and disclosure checklist handoff. Remaining: publishing integration."
   },
   {
     "id": "WF44",
@@ -864,7 +864,7 @@ export const TARGET_WORKFLOWS = [
     "owner": "CampaignService",
     "state": "PARTIAL",
     "goal": "Event purpose and goals, budget lines, checklist and run-of-show generation, vendor comparison and selection, logistics, post-event ROI report under E39/E38/E37; v2.4: event staffing, waitlist, sponsor fulfillment, lead SLA and 30/60/90-day review",
-    "blocker": "Approved in v2.3 (28 Nov 2026). Advisory and human-approved; no external effect until its release gate. Build-24 X2 (29 Nov 2026): delivered Date-relative checklist, run-of-show, vendor scoring, budget-capped review and ROI. Remaining: integrated task/finance/CRM handoff, industry templates, operational acceptance and any applicable external release gates."
+    "blocker": "Approved in v2.3 (28 Nov 2026). Advisory and human-approved; no external effect until its release gate. Build-24 X2 (29 Nov 2026): delivered Date-relative checklist, run-of-show, vendor scoring, budget-capped review and ROI. Remaining: integrated task/finance/CRM handoff, industry templates, operational acceptance and any applicable external release gates. Close-out Y4: Event checklist generation with independent acceptance and consent-gated lead conversion. Remaining: live attendee operations."
   },
   {
     "id": "WF50",
@@ -891,7 +891,7 @@ export const TARGET_WORKFLOWS = [
     "owner": "CampaignService",
     "state": "PARTIAL",
     "goal": "Plan, approve, record and disclose professional/opinion-leader engagements under E46; v2.4: documented professional engagement eligibility, deliverables and compensation review",
-    "blocker": "Approved in v2.3 (28 Nov 2026). Advisory and human-approved; no external effect until its release gate. Build-24 X2 (29 Nov 2026): delivered Professional engagement eligibility, compensation evidence, contract and delivery records, disclosure CSV. Remaining: integrated task/finance/CRM handoff, industry templates, operational acceptance and any applicable external release gates."
+    "blocker": "Approved in v2.3 (28 Nov 2026). Advisory and human-approved; no external effect until its release gate. Build-24 X2 (29 Nov 2026): delivered Professional engagement eligibility, compensation evidence, contract and delivery records, disclosure CSV. Remaining: integrated task/finance/CRM handoff, industry templates, operational acceptance and any applicable external release gates. Close-out Y4: Draft professional transfer-of-value grouping and independent acceptance. Remaining: verified finance disclosure and jurisdictional compliance."
   },
   {
     "id": "WF53",
@@ -900,7 +900,7 @@ export const TARGET_WORKFLOWS = [
     "owner": "CampaignService",
     "state": "PARTIAL",
     "goal": "Plan offline placements, produce field/trade materials, track printed stock and samples, distribute and recall under E45; v2.4: distribution receipts, offline proof and recall acknowledgment",
-    "blocker": "Approved in v2.3 (28 Nov 2026). Advisory and human-approved; no external effect until its release gate. Build-24 X2 (29 Nov 2026): delivered Placement evidence, immutable stock movement ledger, distribution gate and holder recall acknowledgement. Remaining: integrated task/finance/CRM handoff, industry templates, operational acceptance and any applicable external release gates."
+    "blocker": "Approved in v2.3 (28 Nov 2026). Advisory and human-approved; no external effect until its release gate. Build-24 X2 (29 Nov 2026): delivered Placement evidence, immutable stock movement ledger, distribution gate and holder recall acknowledgement. Remaining: integrated task/finance/CRM handoff, industry templates, operational acceptance and any applicable external release gates. Close-out Y4: Approved material and observed field evidence linked to native tasks. Remaining: real inventory synchronization."
   },
   {
     "id": "WF54",
@@ -972,7 +972,7 @@ export const TARGET_WORKFLOWS = [
     "owner": "MarketingProduct",
     "state": "PARTIAL",
     "goal": "WF40/E38/E25/E14: joint plan, partner territory/rights, fund eligibility, approved delivery evidence, reimbursement claim and dispute reconciliation",
-    "blocker": "Product-owner-requested v2.4 target. External supplier contract and finance authority, fund caps, duplicate expense prevention and verified settlement; independent acceptance remains. Build-24 X2 (29 Nov 2026): delivered Product-linked supplier funding draft, claim cap, duplicate expense check, independent decision and settlement reference. Remaining: integrated task/finance/CRM handoff, industry templates, operational acceptance and any applicable external release gates."
+    "blocker": "Product-owner-requested v2.4 target. External supplier contract and finance authority, fund caps, duplicate expense prevention and verified settlement; independent acceptance remains. Build-24 X2 (29 Nov 2026): delivered Product-linked supplier funding draft, claim cap, duplicate expense check, independent decision and settlement reference. Remaining: integrated task/finance/CRM handoff, industry templates, operational acceptance and any applicable external release gates. Close-out Y4: Approved supplier co-funding handoff linked to allocation evidence. Remaining: detailed invoice linkage and verified settlement."
   },
   {
     "id": "WF62",
@@ -981,7 +981,7 @@ export const TARGET_WORKFLOWS = [
     "owner": "CampaignService",
     "state": "PARTIAL",
     "goal": "E36/E02/E29/E37/WF39: authorized HR/management briefs, classified audience, internal brand and employee communications, independent review and feedback",
-    "blocker": "Product-owner-requested v2.4 target. HR-approved minimized audience projection, employee rights, exact scope and private distribution gates; independent acceptance remains. Build-24 X2 (29 Nov 2026): delivered Classified communication draft, independent review and manual feedback. Remaining: integrated task/finance/CRM handoff, industry templates, operational acceptance and any applicable external release gates."
+    "blocker": "Product-owner-requested v2.4 target. HR-approved minimized audience projection, employee rights, exact scope and private distribution gates; independent acceptance remains. Build-24 X2 (29 Nov 2026): delivered Classified communication draft, independent review and manual feedback. Remaining: integrated task/finance/CRM handoff, industry templates, operational acceptance and any applicable external release gates. Close-out Y4: Approved internal communication handoff and acceptance. Remaining: actual authorized distribution."
   },
   {
     "id": "WF63",

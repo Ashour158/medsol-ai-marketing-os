@@ -159,6 +159,7 @@ model Organization {
   kpiObservationHistory KpiObservationHistory[]
   kpiMonthlyReviews KpiMonthlyReview[]
   launchTerritoryEvidence LaunchTerritoryEvidence[]
+  operationalHandoffs OperationalHandoff[]
 }
 model User {
   id String @id @default(cuid())
@@ -2434,4 +2435,29 @@ model LaunchTerritoryEvidence {
   @@unique([organizationId,id])
   @@unique([organizationId,launchId,market])
   @@index([organizationId,updatedAt])
+}
+
+model OperationalHandoff {
+ id String @id @default(cuid())
+ organizationId String
+ sourceKind String
+ sourceId String
+ sourceVersion Int
+ sourceDigest String
+ templateId String
+ planLineId String?
+ taskIds Json
+ leadIds Json
+ requestDigest String
+ organizerId String
+ status String @default("OPEN")
+ acceptance Json?
+ createdBy String
+ version Int @default(1)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ @@unique([organizationId,id])
+ @@unique([organizationId,sourceKind,sourceId,sourceVersion],map:"operational_handoff_source_version_key")
+ @@index([organizationId,updatedAt])
 }

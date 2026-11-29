@@ -27,5 +27,5 @@ export type Stock=Versioned&{name:string;materialKind:string;approvalCode:string
 export type Recall=Versioned&{stockId:string;holder:string;quantity:number;reason:string};
 export type Placement={id:string;version:number;channel:string;market:string;currency:string;costMinor:number;startsAt:string;endsAt:string;proofRef:string|null;results:{source:string;impressions:number;responses:number;evidence:string}|null};
 export type Claim=Versioned&{partner:string;productId:string;claimMinor:number;fundMinor:number;currency:string;disputeReason:string|null};
-export type FieldData={stocks:Stock[];recalls:Recall[];placements:Placement[];claims:Claim[];trade:{id:string;retailer:string;activity:string;market:string;outcome:string}[];products:Ref[]};
+export type FieldData={stocks:Stock[];recalls:Recall[];placements:Placement[];claims:Claim[];trade:{id:string;version:number;retailer:string;activity:string;market:string;outcome:string}[];products:Ref[]};
 export type Engagement=Versioned&{engagementType:string;professional:{name:string;specialty:string;institution:string;country:string};purpose:string;deliverables:string;fmvRef:string;compensationMinor:number;currency:string;plannedDate:string;deliveryEvidence:string|null};

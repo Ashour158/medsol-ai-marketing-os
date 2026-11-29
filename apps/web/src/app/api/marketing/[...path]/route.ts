@@ -56,6 +56,19 @@ function x1RouteAllowed(method:string,path:readonly string[]){return (
 );}
 const X2_RESOURCES=new Set(['events','field','engagements','creators','internal-comms']);
 function x2RouteAllowed(method:string,path:readonly string[]){return (
+ (method==="GET"&&path.length===2&&path[0]==="events"&&path[1]==="handoffs")||
+ (method==="POST"&&path.length===2&&path[0]==="events"&&path[1]==="handoffs")||
+ (method==="POST"&&path.length===4&&path[0]==="events"&&path[1]==="handoffs"&&!!path[2]&&path[3]==="accept")||
+ (method==="GET"&&path.length===4&&path[0]==="events"&&path[1]==="handoffs"&&!!path[2]&&path[3]==="budget")||
+ (method==="GET"&&path.length===2&&path[0]==="field"&&path[1]==="handoffs")||
+ (method==="POST"&&path.length===2&&path[0]==="field"&&path[1]==="handoffs")||
+ (method==="POST"&&path.length===4&&path[0]==="field"&&path[1]==="handoffs"&&!!path[2]&&path[3]==="accept")||
+ (method==="GET"&&path.length===4&&path[0]==="field"&&path[1]==="handoffs"&&!!path[2]&&path[3]==="budget")||
+ (method==="GET"&&path.length===2&&path[0]==="engagements"&&path[1]==="handoffs")||
+ (method==="POST"&&path.length===2&&path[0]==="engagements"&&path[1]==="handoffs")||
+ (method==="POST"&&path.length===4&&path[0]==="engagements"&&path[1]==="handoffs"&&!!path[2]&&path[3]==="accept")||
+ (method==="GET"&&path.length===4&&path[0]==="engagements"&&path[1]==="handoffs"&&!!path[2]&&path[3]==="budget")||
+ (method==="GET"&&path.length===2&&path[0]==="engagements"&&path[1]==="transparency-summary")||
  (method==="GET"&&path.length===1&&path[0]==="events")||
  (method==="POST"&&path.length===1&&path[0]==="events")||
  (method==="POST"&&path.length===3&&path[0]==="events"&&!!path[1]&&path[2]==="schedule")||

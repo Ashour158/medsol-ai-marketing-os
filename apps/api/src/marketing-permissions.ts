@@ -61,6 +61,20 @@ export function permissionForMarketingRoute(method: string, path: string): Marke
  if(method==='GET'&&/^\/marketing\/launches\/readiness$/.test(path))return 'READ_PORTFOLIO';
  if(method==='POST'&&/^\/marketing\/launches\/[A-Za-z0-9_-]+\/territory-action$/.test(path))return 'MANAGE_CAMPAIGN';
  if(method==='POST'&&/^\/marketing\/plans\/closeouts\/[A-Za-z0-9_-]+\/archive$/.test(path))return 'MANAGE_CAMPAIGN';
+ // Close-out Y4
+  if(method==='GET'&&path==='/marketing/events/handoffs')return 'READ_PORTFOLIO';
+  if(method==='POST'&&path==='/marketing/events/handoffs')return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/events\/handoffs\/[A-Za-z0-9_-]+\/accept$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='GET'&&/^\/marketing\/events\/handoffs\/[A-Za-z0-9_-]+\/budget$/.test(path))return 'READ_PORTFOLIO';
+  if(method==='GET'&&path==='/marketing/field/handoffs')return 'READ_PORTFOLIO';
+  if(method==='POST'&&path==='/marketing/field/handoffs')return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/field\/handoffs\/[A-Za-z0-9_-]+\/accept$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='GET'&&/^\/marketing\/field\/handoffs\/[A-Za-z0-9_-]+\/budget$/.test(path))return 'READ_PORTFOLIO';
+  if(method==='GET'&&path==='/marketing/engagements/handoffs')return 'READ_PORTFOLIO';
+  if(method==='POST'&&path==='/marketing/engagements/handoffs')return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/engagements\/handoffs\/[A-Za-z0-9_-]+\/accept$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='GET'&&/^\/marketing\/engagements\/handoffs\/[A-Za-z0-9_-]+\/budget$/.test(path))return 'READ_PORTFOLIO';
+  if(method==='GET'&&path==='/marketing/engagements/transparency-summary')return 'MANAGE_CAMPAIGN';
  // Close-out K9 (fine workflow:view / workflow:manage checked in WorkflowStudioService)
   if(method==='GET'&&(path==='/marketing/studio'||path==='/marketing/studio/runs'))return 'READ_PORTFOLIO';
   if(method==='POST'&&(path==='/marketing/studio/compile'||path==='/marketing/studio/drafts'))return 'EXECUTE_WORKFLOW';
