@@ -402,7 +402,12 @@ export class QualityService{
    if(b.status==='FORWARDED'&&!note)throw new BadRequestException('Record where the case was forwarded (note), e.g. the safety database reference');
    if((b.status==='CLOSED'||b.status==='RESOLVED')&&!note)throw new BadRequestException('A closure note is required');
    const actions=[...(c.actions as unknown[]),{at:new Date().toISOString(),by:identity.userId,from:c.status,to:b.status,note}];
+   const rca=c.rootCauseEvidence as {effectivenessDays?:number}|null;
+   const reviewDays=rca?.effectivenessDays;
+   const effectivenessDueAt=c.kind==='CAPA'&&b.status==='CLOSED'&&Number.isInteger(reviewDays)&&reviewDays!>=1&&reviewDays!<=365
+    ?new Date(Date.now()+reviewDays!*86400000):null;
    const u=await tx.qualityCase.update({where:{id:c.id},data:{status:b.status as string,actions:actions as Prisma.InputJsonValue,version:{increment:1},
+    ...(effectivenessDueAt?{effectivenessDueAt}:{}),
     ...(b.rootCause!==undefined?{rootCause:String(b.rootCause).slice(0,4000)}:{}),
     ...(TERMINAL.has(b.status as string)?{closure:note,closedBy:identity.userId}:{})}});
    await audit(tx,org,identity.userId,'QUALITY_CASE_'+String(b.status),'QualityCase',c.id,{to:b.status,note},{status:c.status});
