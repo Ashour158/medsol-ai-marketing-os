@@ -171,6 +171,26 @@ function x6RouteAllowed(method:string,path:readonly string[]){return (
  (method==="POST"&&path.length===4&&path[0]==="ads"&&path[1]==="proposals"&&!!path[2]&&path[3]==="decide")||
  (method==="POST"&&path.length===2&&path[0]==="education"&&path[1]==="preview")
 );}
+// Close-out Y3
+function y3RouteAllowed(method:string,path:readonly string[]){return (
+ (method==="GET"&&path.length===2&&path[0]==="work"&&path[1]==="recurrence")||
+ (method==="POST"&&path.length===2&&path[0]==="work"&&path[1]==="recurrence")||
+ (method==="POST"&&path.length===4&&path[0]==="work"&&path[1]==="recurrence"&&!!path[2]&&path[3]==="action")||
+ (method==="POST"&&path.length===4&&path[0]==="work"&&path[1]==="requests"&&!!path[2]&&path[3]==="delivery")||
+ (method==="GET"&&path.length===2&&path[0]==="plans"&&path[1]==="finance-depth")||
+ (method==="POST"&&path.length===2&&path[0]==="plans"&&path[1]==="amendments")||
+ (method==="POST"&&path.length===4&&path[0]==="plans"&&path[1]==="amendments"&&!!path[2]&&path[3]==="decide")||
+ (method==="POST"&&path.length===2&&path[0]==="plans"&&path[1]==="scenarios")||
+ (method==="POST"&&path.length===4&&path[0]==="plans"&&path[1]==="scenarios"&&!!path[2]&&path[3]==="decide")||
+ (method==="POST"&&path.length===2&&path[0]==="plans"&&path[1]==="fx-preview")||
+ (method==="POST"&&path.length===4&&path[0]==="plans"&&path[1]==="purchases"&&!!path[2]&&path[3]==="reconcile")||
+ (method==="GET"&&path.length===2&&path[0]==="goals"&&path[1]==="history")||
+ (method==="POST"&&path.length===2&&path[0]==="goals"&&path[1]==="rollup")||
+ (method==="POST"&&path.length===2&&path[0]==="goals"&&path[1]==="monthly-review")||
+ (method==="GET"&&path.length===2&&path[0]==="launches"&&path[1]==="readiness")||
+ (method==="POST"&&path.length===3&&path[0]==="launches"&&!!path[1]&&path[2]==="territory-action")||
+ (method==="POST"&&path.length===4&&path[0]==="plans"&&path[1]==="closeouts"&&!!path[2]&&path[3]==="archive")
+);}
 const apiBase = process.env.MARKETING_API_INTERNAL_URL ?? "http://localhost:3001";
 
 async function forward(request: NextRequest, context: { params: Promise<{ path: string[] }> }) {
@@ -191,7 +211,7 @@ async function forward(request: NextRequest, context: { params: Promise<{ path: 
 (X4_RESOURCES.has(resource)&&!x4RouteAllowed(request.method,path)) ||
 (X5_RESOURCES.has(resource)&&!x5RouteAllowed(request.method,path)) ||
 (X6_RESOURCES.has(resource)&&!x6RouteAllowed(request.method,path)) ||
-(X1_RESOURCES.has(resource)&&!x1RouteAllowed(request.method,path)) ||
+(X1_RESOURCES.has(resource)&&!x1RouteAllowed(request.method,path)&&!y3RouteAllowed(request.method,path)) ||
 (X2_RESOURCES.has(resource)&&!x2RouteAllowed(request.method,path)) ||
 (K6_RESOURCES.has(resource) && !k6RouteAllowed(request.method,path)) ||
 (resource === "dashboards" && !((request.method==="GET"&&path.length===2&&["executive","campaigns","approvals","workload","ai-usage","layouts"].includes(path[1]??""))||(request.method==="POST"&&path[1]==="layouts"&&(path.length===2||path.length===3&&path[2]==="shared")))) ||
