@@ -104,4 +104,9 @@ export class Y3WorkFinanceController{
   if(Object.keys(q??{}).length)throw new BadRequestException('Unexpected query fields');
   return reassignPendingGate(this.db,r.identity,id,body);
  }
+ @Post('marketing/plans/closeouts/:id/lessons')
+ lessons(@Req() r:{identity:VerifiedIdentity},@Query() q:Record<string,unknown>,@Param('id') id:string,@Body() body:unknown){
+  if(Object.keys(q??{}).length)throw new BadRequestException('Unexpected query fields');
+  return this.finance.lessons(r.identity,id,body);
+ }
 }
