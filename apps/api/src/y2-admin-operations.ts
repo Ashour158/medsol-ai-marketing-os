@@ -13,7 +13,7 @@ import {businessCalendar,documentBytes,fileDigest,openFile,sealFile,storageKey} 
 import {MarketingLearningService} from './marketing-learning.service.js';
 import {effectiveSettingsInTransaction} from './settings.service.js';
 import {kitCatalog} from './x4-admin-operations.js';
-import {addSlaTime,type SlaPolicy} from './wf69-sla-clock.js';
+import {addSlaTime,countSlaTime,type SlaPolicy} from './wf69-sla-clock.js';
 
 type Tx=Prisma.TransactionClient;
 const opts={isolationLevel:Prisma.TransactionIsolationLevel.Serializable};
@@ -139,7 +139,7 @@ export class Y2AdminOperations{
   return this.tx(a,async tx=>{
    await authorize(tx,a,'support:manage');
    const org=a.organizationId;
-   await y2lock(tx,org,'support:'+id);
+   await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${'x4:'+org}))::text`;
    const row=await tx.marketingSupportTicket.findFirst({where:{organizationId:org,id:identifier(id)}});
    if(!row)throw new NotFoundException('Ticket not found');
    assertVersion(row,b.expectedVersion);
@@ -155,8 +155,9 @@ export class Y2AdminOperations{
     pausedAt=now;
    }else if(action==='RESUME'){
     if(!pausedAt)throw new ConflictException('Ticket is not paused');
-    const remaining=dueAt.getTime()-pausedAt.getTime();
-    dueAt=new Date(now.getTime()+Math.max(0,remaining));
+    const policy=row.slaPolicy as unknown as SlaPolicy|null;
+    const remaining=policy?countSlaTime(policy,pausedAt.getTime(),dueAt.getTime()):dueAt.getTime()-pausedAt.getTime();
+    dueAt=new Date(policy?addSlaTime(policy,now.getTime(),remaining):now.getTime()+Math.max(0,remaining));
     pausedAt=null;
    }else{
     if(pausedAt)throw new ConflictException('Resume before extension');
@@ -180,7 +181,7 @@ export class Y2AdminOperations{
    const recent=await tx.auditEvent.findMany({where:{organizationId:org,objectId:id},take:30,
     orderBy:{createdAt:'desc'},select:{action:true,correlationId:true,createdAt:true}});
    return {requestId:id,status:row.status,dueAt:row.dueAt,pausedAt:row.pausedAt,diagnostics:row.diagnostics,recent,
-    workerHealth:'NOT_COLLECTED',...offline};
+    workerHealth:await new (await import('./marketing-worker-health.service.js')).MarketingWorkerHealthService(this.db).summary(),...offline};
   });
  }
  async vault(a:VerifiedIdentity){
