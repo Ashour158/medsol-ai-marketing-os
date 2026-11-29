@@ -1,0 +1,327 @@
+import {BadRequestException,ConflictException,ForbiddenException,NotFoundException} from '@nestjs/common';
+import {Prisma,type PlanAmendment,type PlanScenario} from '@prisma/client';
+import {PrismaService,withMarketingTenant} from './prisma.service.js';
+import type {VerifiedIdentity} from './oidc-identity.js';
+import {audit,authorize,lock,exact,str,choice,identifier,integer,assertVersion,json,hash,offline,
+ list,record,date,finite,WORK_TYPE} from './x1-work-planning-domain.js';
+import {createGovernedApproval,decideGovernedApproval} from './approval.service.js';
+import {createStandaloneTask} from './x1-work-operations.js';
+import {conversionTotal,reconcilePurchase,rollup,readinessAge} from './y3-work-finance-domain.js';
+const serial={isolationLevel:Prisma.TransactionIsolationLevel.Serializable};
+const currency=(value:unknown)=>{
+ const code=str(value,3);
+ if(!/^[A-Z]{3}$/.test(code))throw new BadRequestException('Currency code required');
+ return code;
+};
+const period=(value:unknown)=>{
+ const p=str(value,7);
+ if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(p)||p>new Date().toISOString().slice(0,7))
+  throw new BadRequestException('Current or historical month required');
+ return p;
+};
+async function nativeLine(tx:Prisma.TransactionClient,org:string,id:unknown){
+ const row=await tx.marketingPlanLine.findFirst({where:{organizationId:org,id:identifier(id)}});
+ if(!row)throw new NotFoundException('Plan line not found');
+ return row;
+}
+async function floorForLine(tx:Prisma.TransactionClient,org:string,id:string){
+ const sums=await tx.marketingPurchase.aggregate({where:{organizationId:org,planLineId:id,
+  status:{in:['APPROVED','PO_RECORDED','DELIVERED','INVOICED']}},_sum:{committedMinor:true,actualMinor:true}});
+ return Math.max(sums._sum.committedMinor??0,sums._sum.actualMinor??0);
+}
+const amendmentDigest=(a:PlanAmendment)=>hash([a.id,a.version,a.planLineId,a.planVersion,a.beforeMinor,a.afterMinor,a.reason]);
+const scenarioDigest=(s:PlanScenario)=>hash([s.id,s.version,s.title,s.allocations]);
+type Allocation={id:string;version:number;currency:string;beforeMinor:number;afterMinor:number};
+export class Y3FinanceOperations{
+ constructor(private readonly db:PrismaService){}
+ async plans(a:VerifiedIdentity){
+  const org=a.organizationId;
+  return withMarketingTenant(this.db,org,async tx=>{
+   await authorize(tx,a,'budget:view');
+   const [lines,amendments,scenarios,purchases,entries]=await Promise.all([
+    tx.marketingPlanLine.findMany({where:{organizationId:org,status:'APPROVED'},take:500}),
+    tx.planAmendment.findMany({where:{organizationId:org},take:200,orderBy:{createdAt:'desc'}}),
+    tx.planScenario.findMany({where:{organizationId:org},take:100,orderBy:{createdAt:'desc'}}),
+    tx.marketingPurchase.findMany({where:{organizationId:org},take:500}),
+    tx.purchaseReconciliationEntry.findMany({where:{organizationId:org},take:2001})
+   ]);
+   if(entries.length>2000)throw new ConflictException('Procurement history exceeds bounded projection');
+   return {lines,amendments,scenarios,purchases:purchases.map(p=>{
+    const items=entries.filter(e=>e.purchaseId===p.id);
+    return {...p,entries:items,reconciliation:items.length?reconcilePurchase(p.committedMinor,items):null};
+   }),...offline};
+  });
+ }
+ async amendment(a:VerifiedIdentity,raw:unknown){
+  const b=exact(raw,['planLineId','expectedVersion','amountMinor','reason']),org=a.organizationId;
+  return withMarketingTenant(this.db,org,async tx=>{
+   await authorize(tx,a,'budget:manage');
+   await lock(tx,org,'planning');
+   const line=await nativeLine(tx,org,b.planLineId);
+   assertVersion(line,b.expectedVersion);
+   if(line.status!=='APPROVED')throw new ConflictException('Approved allocation required');
+   const afterMinor=integer(b.amountMinor,1);
+   if(afterMinor===line.plannedMinor||afterMinor<await floorForLine(tx,org,line.id))
+    throw new ConflictException('Amendment must change allocation and cover recorded commitments');
+   const row=await tx.planAmendment.create({data:{organizationId:org,planLineId:line.id,planVersion:line.version,
+    beforeMinor:line.plannedMinor,afterMinor,reason:str(b.reason,2000,3),status:'IN_REVIEW',createdBy:a.userId}});
+   const approval=await createGovernedApproval(tx,{organizationId:org,objectType:'PlanAmendment',objectId:row.id,
+    scopeDigest:amendmentDigest(row),requestedBy:a.userId,requiredAuthority:'FINANCE_REVIEW',riskLevel:'R2',
+    scope:{version:row.version,planLineId:line.id,planVersion:line.version}});
+   const result=await tx.planAmendment.update({where:{id:row.id},data:{approvalId:approval.id}});
+   await audit(tx,a,'Y3_PLAN_AMENDMENT_SUBMITTED','PlanAmendment',row.id,{beforeMinor:row.beforeMinor,afterMinor,approvalId:approval.id});
+   return {...result,...offline};
+  },serial);
+ }
+ async amendmentDecision(a:VerifiedIdentity,id:string,raw:unknown){
+  const b=exact(raw,['expectedVersion','decision','rationale']),org=a.organizationId;
+  return withMarketingTenant(this.db,org,async tx=>{
+   await authorize(tx,a,'budget:manage');
+   await authorize(tx,a,'approvals:decide');
+   await lock(tx,org,'planning');
+   const row=await tx.planAmendment.findFirst({where:{organizationId:org,id:identifier(id)}});
+   if(!row)throw new NotFoundException('Allocation amendment not found');
+   assertVersion(row,b.expectedVersion);
+   if(row.status!=='IN_REVIEW'||!row.approvalId)throw new ConflictException('Pending amendment required');
+   const line=await nativeLine(tx,org,row.planLineId);
+   if(line.version!==row.planVersion||line.plannedMinor!==row.beforeMinor||line.status!=='APPROVED')
+    throw new ConflictException('Allocation changed; resubmit amendment');
+   const decision=choice(b.decision,['APPROVED','REJECTED'] as const);
+   if(decision==='APPROVED'&&row.afterMinor<await floorForLine(tx,org,line.id))
+    throw new ConflictException('Commitment exceeds proposed allocation');
+   await decideGovernedApproval(tx,{organizationId:org,objectType:'PlanAmendment',objectId:id,
+    approvalId:row.approvalId,scopeDigest:amendmentDigest(row),deciderUserId:a.userId,
+    decision,rationale:str(b.rationale,2000,3)});
+   if(decision==='APPROVED'){
+    await tx.marketingPlanLine.update({where:{id:line.id},data:{plannedMinor:row.afterMinor,version:{increment:1}}});
+    await audit(tx,a,'Y3_ALLOCATION_AMENDED','MarketingPlanLine',line.id,{amount:row.afterMinor,amendmentId:id},{amount:row.beforeMinor});
+   }
+   const updated=await tx.planAmendment.update({where:{id},data:{status:decision,version:{increment:1}}});
+   await audit(tx,a,'Y3_AMENDMENT_DECIDED','PlanAmendment',id,{decision});
+   return {...updated,...offline};
+  },serial);
+ }
+ async scenario(a:VerifiedIdentity,raw:unknown){
+  const b=exact(raw,['title','allocations'],['copyId']),org=a.organizationId;
+  return withMarketingTenant(this.db,org,async tx=>{
+   await authorize(tx,a,'budget:manage');
+   await lock(tx,org,'planning');
+   const proposed=list(b.allocations,x=>{
+    const v=exact(x,['planLineId','expectedVersion','amountMinor']);
+    return {id:identifier(v.planLineId),version:integer(v.expectedVersion,1),amount:integer(v.amountMinor,1)};
+   },50,1);
+   if(new Set(proposed.map(p=>p.id)).size!==proposed.length)throw new BadRequestException('Duplicate scenario allocation');
+   if(b.copyId!==undefined&&!await tx.planScenario.findFirst({where:{organizationId:org,id:identifier(b.copyId)}}))
+    throw new NotFoundException('Scenario source not found');
+   const allocations:Allocation[]=[];
+   for(const p of proposed){
+    const line=await nativeLine(tx,org,p.id);
+    assertVersion(line,p.version);
+    if(line.status!=='APPROVED'||p.amount<await floorForLine(tx,org,line.id))
+     throw new ConflictException('Scenario must cover approved commitments');
+    allocations.push({id:line.id,version:line.version,currency:line.currency,beforeMinor:line.plannedMinor,afterMinor:p.amount});
+   }
+   const row=await tx.planScenario.create({data:{organizationId:org,title:str(b.title,160),
+    allocations:json(allocations),status:'IN_REVIEW',createdBy:a.userId}});
+   const approval=await createGovernedApproval(tx,{organizationId:org,objectType:'PlanScenario',objectId:row.id,
+    scopeDigest:scenarioDigest(row),requestedBy:a.userId,requiredAuthority:'FINANCE_REVIEW',riskLevel:'R2',scope:{version:row.version}});
+   const result=await tx.planScenario.update({where:{id:row.id},data:{approvalId:approval.id}});
+   await audit(tx,a,'Y3_SCENARIO_SUBMITTED','PlanScenario',row.id,{approvalId:approval.id,copyId:b.copyId??null});
+   return {...result,...offline};
+  },serial);
+ }
+ async scenarioDecision(a:VerifiedIdentity,id:string,raw:unknown){
+  const b=exact(raw,['expectedVersion','decision','rationale']),org=a.organizationId;
+  return withMarketingTenant(this.db,org,async tx=>{
+   await authorize(tx,a,'budget:manage');
+   await authorize(tx,a,'approvals:decide');
+   await lock(tx,org,'planning');
+   const row=await tx.planScenario.findFirst({where:{organizationId:org,id:identifier(id)}});
+   if(!row)throw new NotFoundException('Scenario not found');
+   assertVersion(row,b.expectedVersion);
+   if(row.status!=='IN_REVIEW'||!row.approvalId)throw new ConflictException('Pending scenario required');
+   const allocations=row.allocations as unknown as Allocation[];
+   const decision=choice(b.decision,['APPROVED','REJECTED'] as const);
+   if(decision==='APPROVED')for(const p of allocations){
+    const line=await nativeLine(tx,org,p.id);
+    if(line.version!==p.version||line.currency!==p.currency||line.plannedMinor!==p.beforeMinor||line.status!=='APPROVED'||
+       p.afterMinor<await floorForLine(tx,org,p.id))throw new ConflictException('Scenario baseline changed; prepare fresh scenario');
+   }
+   await decideGovernedApproval(tx,{organizationId:org,objectType:'PlanScenario',objectId:id,approvalId:row.approvalId,
+    scopeDigest:scenarioDigest(row),deciderUserId:a.userId,decision,rationale:str(b.rationale,2000,3)});
+   if(decision==='APPROVED')for(const p of allocations){
+    await tx.marketingPlanLine.update({where:{id:p.id},data:{plannedMinor:p.afterMinor,version:{increment:1}}});
+    await audit(tx,a,'Y3_SCENARIO_ALLOCATION','MarketingPlanLine',p.id,{scenarioId:id,amount:p.afterMinor},{amount:p.beforeMinor});
+   }
+   const updated=await tx.planScenario.update({where:{id},data:{status:decision==='APPROVED'?'PROMOTED':'REJECTED',version:{increment:1}}});
+   await audit(tx,a,'Y3_SCENARIO_DECIDED','PlanScenario',id,{decision});
+   return {...updated,...offline};
+  },serial);
+ }
+ async fx(a:VerifiedIdentity,raw:unknown){
+  const b=exact(raw,['target','rows']);
+  return withMarketingTenant(this.db,a.organizationId,async tx=>{
+   await authorize(tx,a,'budget:view');
+   return conversionTotal(b.rows,currency(b.target));
+  });
+ }
+ async purchaseEntry(a:VerifiedIdentity,id:string,raw:unknown){
+  const b=exact(raw,['expectedVersion','kind','reference','amountMinor','evidence']),org=a.organizationId;
+  const kind=choice(b.kind,['DELIVERY','INVOICE','CREDIT'] as const);
+  return withMarketingTenant(this.db,org,async tx=>{
+   await authorize(tx,a,'budget:manage');
+   await lock(tx,org,'planning');
+   const purchase=await tx.marketingPurchase.findFirst({where:{organizationId:org,id:identifier(id)}});
+   if(!purchase)throw new NotFoundException('Purchase not found');
+   assertVersion(purchase,b.expectedVersion);
+   const plan=await nativeLine(tx,org,purchase.planLineId);
+   if(plan.status!=='APPROVED'||!['PO_RECORDED','DELIVERED','INVOICED'].includes(purchase.status)||!purchase.poRef)
+    throw new ConflictException('Approved allocation and recorded order required');
+   const approval=await tx.approval.findFirst({where:{organizationId:org,id:purchase.approvalId??'',decision:'APPROVED'}});
+   if(!approval)throw new ConflictException('Approved purchase required');
+   if(a.userId===purchase.requestedBy)throw new ForbiddenException('Independent receipt or finance recorder required');
+   if(kind==='DELIVERY'&&a.userId===approval.decidedBy)throw new ForbiddenException('Delivery must differ from finance approver');
+   if(kind!=='DELIVERY')await authorize(tx,a,'approvals:decide');
+   const entries=await tx.purchaseReconciliationEntry.findMany({where:{organizationId:org,purchaseId:id},take:501});
+   if(entries.length>=500)throw new ConflictException('Purchase entry limit reached');
+   if(!entries.length&&(purchase.deliveryEvidence||purchase.invoiceRef))
+    throw new ConflictException('Legacy full-delivery record cannot be mixed with partial reconciliation');
+   const reference=str(b.reference,160),amountMinor=integer(b.amountMinor,1),evidence=str(b.evidence,2000,3);
+   if(await tx.purchaseReconciliationEntry.findFirst({where:{organizationId:org,kind,reference}}))
+    throw new ConflictException('Receipt reference already recorded');
+   const reconciliation=reconcilePurchase(purchase.committedMinor,[...entries,{kind,amountMinor}]);
+   const entry=await tx.purchaseReconciliationEntry.create({data:{organizationId:org,purchaseId:id,kind,
+    reference,amountMinor,evidence,createdBy:a.userId}});
+   const status=reconciliation.matched?'INVOICED':reconciliation.deliveredMinor===purchase.committedMinor?'DELIVERED':'PO_RECORDED';
+   const updated=await tx.marketingPurchase.update({where:{id},data:{actualMinor:reconciliation.netInvoiceMinor,status,version:{increment:1}}});
+   await audit(tx,a,'Y3_PURCHASE_ENTRY','MarketingPurchase',id,{entryId:entry.id,kind,reference,reconciliation,
+    source:'manual ERP reference, unverified'});
+   return {purchase:updated,entry,reconciliation,...offline};
+  },serial);
+ }
+ async kpis(a:VerifiedIdentity){
+  const org=a.organizationId;
+  return withMarketingTenant(this.db,org,async tx=>{
+   await authorize(tx,a,'budget:view');
+   const targets=await tx.marketingKpiTarget.findMany({where:{organizationId:org},take:500});
+   const history=await tx.kpiObservationHistory.findMany({where:{organizationId:org},take:1000,orderBy:{createdAt:'desc'}});
+   const reviews=await tx.kpiMonthlyReview.findMany({where:{organizationId:org},take:100,orderBy:{createdAt:'desc'}});
+   return {targets,history,reviews,...offline};
+  });
+ }
+ async kpiRollup(a:VerifiedIdentity,raw:unknown){
+  const b=exact(raw,['period','unit','name','aggregation','level']),org=a.organizationId;
+  const p=period(b.period),unit=str(b.unit,30),name=str(b.name,120);
+  const aggregation=choice(b.aggregation,['SUM','MEAN'] as const),level=choice(b.level,['CAMPAIGN','PLAN','GOAL'] as const);
+  return withMarketingTenant(this.db,org,async tx=>{
+   await authorize(tx,a,'budget:view');
+   const rows=await tx.marketingKpiTarget.findMany({where:{organizationId:org,period:p,unit,name},take:501});
+   if(rows.length>500)throw new ConflictException('KPI rollup exceeds capacity');
+   const groups=new Map<string,(number|null)[]>();
+   for(const row of rows){
+    const id=level==='CAMPAIGN'?row.campaignId:level==='PLAN'?row.planLineId:row.objectiveId;
+    if(!id)continue;
+    const values=groups.get(id)??[];
+    values.push(row.actual);
+    groups.set(id,values);
+   }
+   return {period:p,unit,name,aggregation,level,groups:[...groups].map(([id,values])=>({id,...rollup(values,aggregation)})),...offline};
+  });
+ }
+ async monthlyReview(a:VerifiedIdentity,raw:unknown){
+  const b=exact(raw,['objectiveId','period','notes','actions']),org=a.organizationId;
+  const objectiveId=identifier(b.objectiveId),p=period(b.period);
+  const actions=list(b.actions,x=>exact(x,['title','description','assignee','estimateMinutes']),20);
+  return withMarketingTenant(this.db,org,async tx=>{
+   await authorize(tx,a,'budget:manage');
+   await authorize(tx,a,'tasks:manage');
+   await lock(tx,org,'planning');
+   if(!await tx.marketingObjective.findFirst({where:{organizationId:org,id:objectiveId}}))
+    throw new NotFoundException('Objective not found');
+   const targets=await tx.marketingKpiTarget.findMany({where:{organizationId:org,objectiveId,period:p},take:501});
+   if(targets.length>500||!targets.length)throw new ConflictException('Bounded period KPI evidence required');
+   const snapshot=targets.map(k=>({id:k.id,version:k.version,name:k.name,unit:k.unit,target:k.target,actual:k.actual}));
+   const taskIds:string[]=[];
+   for(const action of actions){
+    const task=await createStandaloneTask(tx,a,{...action,type:'STANDARD',priority:'NORMAL'});
+    taskIds.push(task.id);
+   }
+   const row=await tx.kpiMonthlyReview.create({data:{organizationId:org,objectiveId,period:p,snapshot:json(snapshot),
+    notes:str(b.notes,4000,3),taskIds:json(taskIds),createdBy:a.userId}});
+   await audit(tx,a,'Y3_MONTHLY_REVIEW','KpiMonthlyReview',row.id,{objectiveId,period:p,taskIds});
+   return {...row,...offline};
+  },serial);
+ }
+ async launches(a:VerifiedIdentity){
+  return withMarketingTenant(this.db,a.organizationId,async tx=>{
+   await authorize(tx,a,'budget:view');
+   const org=a.organizationId;
+   const launches=await tx.marketingLaunchReadiness.findMany({where:{organizationId:org},take:200});
+   const evidence=await tx.launchTerritoryEvidence.findMany({where:{organizationId:org},take:1000});
+   return {launches:launches.map(l=>({...l,evidence:evidence.filter(e=>e.launchId===l.id).map(e=>({...e,
+    stale:readinessAge(e.verifiedAt,new Date(),30)||e.launchVersion!==l.version,manualUnverified:true}))})),...offline};
+  });
+ }
+ async launchAction(a:VerifiedIdentity,id:string,raw:unknown){
+  const b=exact(raw,['expectedVersion','action','reason'],['market','stockEvidence','priceEvidence']),org=a.organizationId;
+  const action=choice(b.action,['EVIDENCE','WITHDRAW'] as const);
+  return withMarketingTenant(this.db,org,async tx=>{
+   await authorize(tx,a,'budget:manage');
+   await lock(tx,org,'planning');
+   const launch=await tx.marketingLaunchReadiness.findFirst({where:{organizationId:org,id:identifier(id)}});
+   if(!launch)throw new NotFoundException('Launch not found');
+   assertVersion(launch,b.expectedVersion);
+   const reason=str(b.reason,2000,3);
+   if(action==='EVIDENCE'){
+    if(launch.status==='IN_REVIEW'||launch.status==='WITHDRAWN')throw new ConflictException('Launch not editable');
+    const market=str(b.market,100);
+    if(!Array.isArray(launch.markets)||!launch.markets.includes(market))throw new BadRequestException('Launch market required');
+    const data={launchVersion:launch.version,stockEvidence:str(b.stockEvidence,2000,3),
+     priceEvidence:str(b.priceEvidence,2000,3),verifiedAt:new Date(),createdBy:a.userId};
+    const row=await tx.launchTerritoryEvidence.upsert({where:{organizationId_launchId_market:{organizationId:org,launchId:id,market}},
+     create:{organizationId:org,launchId:id,market,...data},update:{...data,version:{increment:1}}});
+    await audit(tx,a,'Y3_TERRITORY_EVIDENCE','MarketingLaunchReadiness',id,{market,evidenceId:row.id,reason,manualUnverified:true});
+    return {...row,manualUnverified:true,...offline};
+   }
+   await authorize(tx,a,'tasks:manage');
+   if(launch.status==='WITHDRAWN')throw new ConflictException('Launch already withdrawn');
+   const lines=await tx.marketingPlanLine.findMany({where:{organizationId:org,productId:launch.productId,
+    status:'APPROVED'},select:{id:true,campaignId:true},take:501});
+   if(lines.length>500)throw new ConflictException('Dependent plan inventory too large');
+   const campaigns=[...new Set(lines.flatMap(l=>l.campaignId?[l.campaignId]:[]))];
+   const affected=[];
+   for(const campaignId of campaigns){
+    const task=await createStandaloneTask(tx,a,{title:'Review withdrawn launch dependencies',description:reason,
+     type:'STANDARD',priority:'HIGH',assignee:a.userId,estimateMinutes:60,campaignId});
+    affected.push(task.id);
+   }
+   const updated=await tx.marketingLaunchReadiness.update({where:{id},data:{status:'WITHDRAWN',decisionReason:reason,version:{increment:1}}});
+   await audit(tx,a,'Y3_LAUNCH_WITHDRAWN','MarketingLaunchReadiness',id,{reason,affectedPlanIds:lines.map(l=>l.id),taskIds:affected});
+   return {...updated,affectedPlanIds:lines.map(l=>l.id),taskIds:affected,...offline};
+  },serial);
+ }
+ async archive(a:VerifiedIdentity,id:string){
+  const org=a.organizationId;
+  return withMarketingTenant(this.db,org,async tx=>{
+   await authorize(tx,a,'budget:manage');
+   await lock(tx,org,'planning');
+   const closeout=await tx.marketingCampaignCloseout.findFirst({where:{organizationId:org,id:identifier(id)}});
+   if(!closeout)throw new NotFoundException('Closeout not found');
+   const campaignId=closeout.campaignId;
+   const lines=await tx.marketingPlanLine.findMany({where:{organizationId:org,campaignId},take:501});
+   if(lines.length>500)throw new ConflictException('Closeout exceeds capacity');
+   const purchases=await tx.marketingPurchase.findMany({where:{organizationId:org,planLineId:{in:lines.map(l=>l.id)}},take:501});
+   const tasks=await tx.workflowExecution.findMany({where:{organizationId:org,workflowType:WORK_TYPE,
+    input:{path:['campaignId'],equals:campaignId}},select:{id:true,currentStep:true,version:true},take:501});
+   if(purchases.length>500||tasks.length>500)throw new ConflictException('Closeout exceeds capacity');
+   const assets=await tx.creativeAsset.findMany({where:{organizationId:org,revisions:{some:{publications:{some:{organizationId:org,campaignId}}}}},
+    select:{id:true,status:true,version:true},take:500});
+   const openPurchases=purchases.filter(p=>!['INVOICED','REJECTED'].includes(p.status)).map(p=>({id:p.id,status:p.status}));
+   const openTasks=tasks.filter(t=>!['DONE','CANCELLED'].includes(t.currentStep));
+   const bundle={closeout,openPurchases,openTasks,activeAssets:assets.filter(x=>x.status==='ACTIVE'),
+    paymentStatus:'UNKNOWN_NOT_ACCOUNTING_AUTHORITY',complete:false,...offline};
+   await audit(tx,a,'Y3_CLOSEOUT_ARCHIVED','MarketingCampaignCloseout',id,{digest:hash(bundle)});
+   return bundle;
+  },serial);
+ }
+}
