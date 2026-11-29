@@ -13,7 +13,7 @@ const purchaseDigest=(p:MarketingPurchase)=>hash([p.id,p.version,p.planLineId,p.
 const launchDigest=(p:MarketingLaunchReadiness)=>hash([p.id,p.version,p.productId,p.markets,p.launchDate.toISOString(),p.checklist,p.decisionReason]);
 const closeoutDigest=(p:MarketingCampaignCloseout)=>hash([p.id,p.version,p.campaignId,p.snapshot,p.lessons,p.obligations]);
 const reserved=['APPROVED','PO_RECORDED','DELIVERED','INVOICED'];
-const sum=(rows:readonly MarketingPurchase[])=>({committed:rows.filter(r=>reserved.includes(r.status)).reduce((s,r)=>s+r.committedMinor,0),actual:rows.filter(r=>r.status==='INVOICED').reduce((s,r)=>s+r.actualMinor,0)});
+const sum=(rows:readonly MarketingPurchase[])=>({committed:rows.filter(r=>reserved.includes(r.status)).reduce((s,r)=>s+r.committedMinor,0),actual:rows.filter(r=>reserved.includes(r.status)).reduce((s,r)=>s+r.actualMinor,0)});
 type Quote={supplier:string;minor:number;scope:string;attachments:string[]};
 type LaunchItem={key:string;owner:string;evidence:string;approvalId:string|null};
 async function getPlan(tx:Prisma.TransactionClient,org:string,id:unknown){const r=await tx.marketingPlanLine.findFirst({where:{organizationId:org,id:identifier(id)}});if(!r)throw new NotFoundException('Plan line not found');return r;}
@@ -104,6 +104,9 @@ export class X1CommercialOperations{
   return withMarketingTenant(this.db,org,async tx=>{await authorize(tx,actor,'budget:manage');await lock(tx,org,'planning');
    const p=await getPurchase(tx,org,id);assertVersion(p,b.expectedVersion);const plan=await getPlan(tx,org,p.planLineId);
    if(plan.status!=='APPROVED')throw new ConflictException('Approved allocation required');
+   // Close-out Y3: a purchase uses either the legacy receipt path or the partial-receipt ledger.
+   if((kind==='delivery'||kind==='invoice')&&await tx.purchaseReconciliationEntry.findFirst({
+    where:{organizationId:org,purchaseId:p.id}}))throw new ConflictException('Use the partial receipt reconciliation workspace');
    let data:Prisma.MarketingPurchaseUpdateInput={version:{increment:1}};
    if(kind==='quotes'){
     purchaseNext(p.status,'QUOTED');if(p.requestedBy!==actor.userId)throw new ForbiddenException('Requester records quotes');
@@ -153,7 +156,17 @@ export class X1CommercialOperations{
   return withMarketingTenant(this.db,org,async tx=>{await authorize(tx,actor,'budget:manage');await lock(tx,org,'planning');const k=await getKpi(tx,org,id);assertVersion(k,b.expectedVersion);
    if(k.period>new Date().toISOString().slice(0,7))throw new BadRequestException('Cannot observe future period');
    if(k.correctiveTaskId)throw new ConflictException('Accepted corrective action pins this observation; use a new KPI period');
-   const row=await tx.marketingKpiTarget.update({where:{id:k.id},data:{actual:finite(b.actual),evidence:str(b.evidence,2000,3),observedAt:new Date(),version:{increment:1}}});
+   // Close-out Y3: append evidence before projecting the latest native KPI value.
+   const actual=finite(b.actual),evidence=str(b.evidence,2000,3);
+   if(k.actual!==null&&k.evidence&&!await tx.kpiObservationHistory.findFirst({
+    where:{organizationId:org,kpiId:k.id,targetVersion:k.version}})){
+    await tx.kpiObservationHistory.create({data:{organizationId:org,kpiId:k.id,targetVersion:k.version,
+     value:k.actual,period:k.period,evidence:k.evidence,createdBy:actor.userId}});
+   }
+   const row=await tx.marketingKpiTarget.update({where:{id:k.id},
+    data:{actual,evidence,observedAt:new Date(),version:{increment:1}}});
+   await tx.kpiObservationHistory.create({data:{organizationId:org,kpiId:k.id,targetVersion:row.version,
+    value:actual,period:k.period,evidence,createdBy:actor.userId}});
    await audit(tx,actor,'KPI_OBSERVED','MarketingKpiTarget',row.id,{actual:row.actual,source:'manual entry',evidence:row.evidence,version:row.version},{actual:k.actual,evidence:k.evidence});return kpiView(row);
   });
  }
