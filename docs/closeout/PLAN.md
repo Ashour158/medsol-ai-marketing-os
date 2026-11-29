@@ -188,6 +188,15 @@ Codex works the vertical tranches in its own namespaces. Claude owns the cross-c
 
 ## 6. Decisions needed from the product owner
 
+> **6.1 decided (29 Nov 2026):** the product owner approved the dependencies, and Y6 rendering was built with them. The installed versions are pinned:
+> - `pdf-lib` 1.17.1 and `@pdf-lib/fontkit` 1.1.1 (the companion pdf-lib needs to embed fonts);
+> - `pptxgenjs` 4.0.1;
+> - `sharp` 0.35.5;
+> - `pdfjs-dist` 4.10.38;
+> - `mammoth` 1.13.0;
+> - system `ffmpeg`, which the production image must provide;
+> - Noto Sans and Noto Sans Arabic (OFL), vendored in `apps/api/assets/fonts`.
+
 1. **Dependencies for Y6 and the Y2 extraction.** Each licence must be screened before adoption.
 
    | Need | Proposed package | Licence |

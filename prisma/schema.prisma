@@ -173,6 +173,8 @@ model Organization {
   voiceEditEvidence VoiceEditEvidence[]
   safetyProcedures SafetyProcedure[]
   syntheticRewardDefinitions SyntheticRewardDefinition[]
+  renderedArtifacts RenderedArtifact[]
+  rightsAttachments RightsAttachment[]
 }
 model User {
   id String @id @default(cuid())
@@ -2709,4 +2711,46 @@ model SyntheticRewardDefinition {
  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
  @@unique([organizationId,id])
  @@index([organizationId,status])
+}
+
+// Close-out Y6 — rendering, media and rights enforcement (approved packages)
+model RenderedArtifact {
+  id String @id @default(cuid())
+  organizationId String
+  kind String
+  sourceType String
+  sourceId String
+  sourceVersion Int
+  sourceDigest String
+  outputRevisionId String?
+  name String
+  mime String
+  size Int
+  digest String
+  storageKey String
+  proof Boolean
+  qa Json
+  createdBy String
+  createdAt DateTime @default(now())
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@index([organizationId,sourceType,sourceId])
+}
+model RightsAttachment {
+  id String @id @default(cuid())
+  organizationId String
+  rightsRecordId String
+  targetType String
+  targetId String
+  channel String
+  territory String
+  status String @default("ACTIVE")
+  attachedBy String
+  version Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@unique([organizationId,rightsRecordId,targetType,targetId,channel,territory])
+  @@index([organizationId,targetType,targetId])
 }

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { SESSION_COOKIE, sameOrigin, unseal, type Session } from "../../../../lib/marketing-auth";
 
-const routes = new Set(["custom-fields", "kpis", "studio", "collateral", "ugc", "work", "plans", "goals", "launches", "company", "brand-voice", "compliance", "trends", "competitors", "quality", "dashboards", "admin", "agents", "requests", "workflows", "approvals", "overview", "campaigns", "objectives", "products", "me", "brain", "operations", "learning", "brand", "command-center", "performance", "architecture", "tenancy", "assets", "publications", "integrations", "media", "audience", "email", "tools", "journeys", "social", "calendar", "workspace", "notifications", "reports", "ai", "brief", "drafts", "events", "field", "engagements", "creators", "internal-comms", "support", "workforce", "knowledge", "connections", "ai-providers", "leads", "web", "ads", "education", "repurposing", "localization", "templates", "copy-variants", "loyalty"]);
+const routes = new Set(["renders", "custom-fields", "kpis", "studio", "collateral", "ugc", "work", "plans", "goals", "launches", "company", "brand-voice", "compliance", "trends", "competitors", "quality", "dashboards", "admin", "agents", "requests", "workflows", "approvals", "overview", "campaigns", "objectives", "products", "me", "brain", "operations", "learning", "brand", "command-center", "performance", "architecture", "tenancy", "assets", "publications", "integrations", "media", "audience", "email", "tools", "journeys", "social", "calendar", "workspace", "notifications", "reports", "ai", "brief", "drafts", "events", "field", "engagements", "creators", "internal-comms", "support", "workforce", "knowledge", "connections", "ai-providers", "leads", "web", "ads", "education", "repurposing", "localization", "templates", "copy-variants", "loyalty"]);
 /** Build-24 K6 resources: exact method and path shapes only (ids are pre-validated segments). */
 const K6_RESOURCES=new Set(["company","brand-voice","compliance","trends","competitors","quality"]);
 function k6RouteAllowed(method:string,path:readonly string[]):boolean{
@@ -107,6 +107,15 @@ function x2RouteAllowed(method:string,path:readonly string[]){return (
  (method==="POST"&&path.length===4&&path[0]==="field"&&path[1]==="cofund"&&!!path[2]&&path[3]==="decide")||
  (method==="POST"&&path.length===4&&path[0]==="field"&&path[1]==="cofund"&&!!path[2]&&path[3]==="settlement")||
  (method==="POST"&&path.length===4&&path[0]==="field"&&path[1]==="cofund"&&!!path[2]&&path[3]==="dispute")
+);}
+/** Close-out Y6: collateral export, media render, rights attachments and rendered files. */
+function y6RouteAllowed(method:string,path:readonly string[]){return (
+ (method==="POST"&&path.length===3&&path[0]==="collateral"&&!!path[1]&&path[2]==="render")||
+ (method==="GET"&&path[0]==="renders"&&(path.length===1||(path.length===2&&!!path[1])))||
+ (method==="POST"&&path.length===4&&path[0]==="media"&&path[1]==="edit-proposals"&&!!path[2]&&path[3]==="render")||
+ (method==="POST"&&path.length===2&&path[0]==="ugc"&&path[1]==="expiry-sweep")||
+ (method==="POST"&&path.length===3&&path[0]==="ugc"&&!!path[1]&&path[2]==="attach")||
+ (method==="GET"&&path.length===3&&path[0]==="ugc"&&!!path[1]&&path[2]==="where-used")
 );}
 /** Close-out K10: configuration release apply/rollback, custom field values and custom KPIs. */
 function k10RouteAllowed(method:string,path:readonly string[]){return (
@@ -299,7 +308,8 @@ async function forward(request: NextRequest, context: { params: Promise<{ path: 
       (resource === "me" && !(request.method==="GET"&&(path.length===1||(path.length===2&&path[1]==="permissions")))) ||
 (resource==="studio"&&!k9RouteAllowed(request.method,path)) ||
 ((resource==="custom-fields"||resource==="kpis")&&!k10RouteAllowed(request.method,path)) ||
-(X3_RESOURCES.has(resource)&&!x3RouteAllowed(request.method,path)) ||
+(X3_RESOURCES.has(resource)&&!x3RouteAllowed(request.method,path)&&!y6RouteAllowed(request.method,path)) ||
+(resource==="renders"&&!y6RouteAllowed(request.method,path)) ||
 (X4_RESOURCES.has(resource)&&!x4RouteAllowed(request.method,path)&&!y2RouteAllowed(request.method,path)) ||
 (X5_RESOURCES.has(resource)&&!x5RouteAllowed(request.method,path)&&!y2RouteAllowed(request.method,path)&&!y5RouteAllowed(request.method,path)) ||
 (X6_RESOURCES.has(resource)&&!x6RouteAllowed(request.method,path)) ||
@@ -360,7 +370,7 @@ async function forward(request: NextRequest, context: { params: Promise<{ path: 
         (path.length===3&&request.method==="POST"&&!!id&&
           (action==="suspend"||action==="revoke"))
       )) ||
-      (resource === "media" && !x3RouteAllowed(request.method,path) && !(
+      (resource === "media" && !x3RouteAllowed(request.method,path) && !y6RouteAllowed(request.method,path) && !(
         (path.length===2&&id==="evidence"&&request.method==="GET") ||
         (path.length===3&&id==="evidence"&&!!action&&request.method==="GET") ||
         (path.length===4&&id==="evidence"&&!!action&&

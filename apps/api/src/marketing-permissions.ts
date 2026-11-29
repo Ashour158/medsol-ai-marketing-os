@@ -34,6 +34,12 @@ export function assertMarketingPermission(identity: VerifiedIdentity | undefined
 }
 
 export function permissionForMarketingRoute(method: string, path: string): MarketingPermission | null {
+ // Close-out Y6 (fine collateral:*, media:edit, creative:view, ugc:* checked in Y6RenderingService)
+  if(method==='POST'&&/^\/marketing\/collateral\/[A-Za-z0-9_-]+\/render$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='GET'&&(path==='/marketing/renders'||/^\/marketing\/renders\/[A-Za-z0-9_-]+$/.test(path)))return 'READ_PORTFOLIO';
+  if(method==='POST'&&/^\/marketing\/media\/edit-proposals\/[A-Za-z0-9_-]+\/render$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&(path==='/marketing/ugc/expiry-sweep'||/^\/marketing\/ugc\/[A-Za-z0-9_-]+\/attach$/.test(path)))return 'MANAGE_CAMPAIGN';
+  if(method==='GET'&&/^\/marketing\/ugc\/[A-Za-z0-9_-]+\/where-used$/.test(path))return 'READ_PORTFOLIO';
  // Close-out K10 (fine config:*, reports:*, per-object view/edit checked in ConfigReportingService)
   if(method==='GET'&&/^\/marketing\/admin\/releases\/[A-Za-z0-9_-]+$/.test(path))return 'READ_TENANCY';
   if(method==='POST'&&/^\/marketing\/admin\/releases\/[A-Za-z0-9_-]+\/(apply|rollback)$/.test(path))return 'MANAGE_TENANT';

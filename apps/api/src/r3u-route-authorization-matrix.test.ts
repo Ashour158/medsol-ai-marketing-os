@@ -23,7 +23,7 @@ const actor=(role:string):VerifiedIdentity=>({
  email:"offline@example.invalid",subject:"oidc-offline",role
 });
 describe("R3-U exhaustive controller permission and danger-route matrix",()=>{
- it("T03-025 covers all 511 real API method/path decorators in the single permission registry",()=>{
+ it("T03-025 covers all 518 real API method/path decorators in the single permission registry",()=>{
   // +3 read-only marketing-moments calendar routes (observances, .ics export, industry packs).
   // +2 K1 workspace layout routes, +11 K2 notification and report routes.
   // +8 K3 drafting, daily brief and moment plan routes.
@@ -31,7 +31,21 @@ describe("R3-U exhaustive controller permission and danger-route matrix",()=>{
   // +2 WF54 recurring offline DAG series read and cancel routes.
   // +35 Build-24 K6 routes (apps/api/src/controllers/k6.controller.ts).
   // +1 Build-24 K7 brain wiring view.
-  expect(endpoints).toHaveLength(511); // +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +11 Close-out K10; Close-out Y4; +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +20 Close-out Y2; Close-out Y5 +23; +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +1 Close-out Y6
+  expect(endpoints).toHaveLength(518); // +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +11 Close-out K10; Close-out Y4; +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +20 Close-out Y2; Close-out Y5 +23; +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +1 Close-out Y6; +7 Close-out Y6 render
+  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/collateral/:id/render',route:'/marketing/collateral/id-acceptance/render'});
+  expect(permissionForMarketingRoute('POST','/marketing/collateral/id-acceptance/render')).toBe('MANAGE_CAMPAIGN');
+  expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/renders',route:'/marketing/renders'});
+  expect(permissionForMarketingRoute('GET','/marketing/renders')).toBe('READ_PORTFOLIO');
+  expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/renders/:id',route:'/marketing/renders/id-acceptance'});
+  expect(permissionForMarketingRoute('GET','/marketing/renders/id-acceptance')).toBe('READ_PORTFOLIO');
+  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/media/edit-proposals/:id/render',route:'/marketing/media/edit-proposals/id-acceptance/render'});
+  expect(permissionForMarketingRoute('POST','/marketing/media/edit-proposals/id-acceptance/render')).toBe('MANAGE_CAMPAIGN');
+  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/ugc/expiry-sweep',route:'/marketing/ugc/expiry-sweep'});
+  expect(permissionForMarketingRoute('POST','/marketing/ugc/expiry-sweep')).toBe('MANAGE_CAMPAIGN');
+  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/ugc/:id/attach',route:'/marketing/ugc/id-acceptance/attach'});
+  expect(permissionForMarketingRoute('POST','/marketing/ugc/id-acceptance/attach')).toBe('MANAGE_CAMPAIGN');
+  expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/ugc/:id/where-used',route:'/marketing/ugc/id-acceptance/where-used'});
+  expect(permissionForMarketingRoute('GET','/marketing/ugc/id-acceptance/where-used')).toBe('READ_PORTFOLIO');
   expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/admin/releases/:id',route:'/marketing/admin/releases/id-acceptance'});
   expect(permissionForMarketingRoute('GET','/marketing/admin/releases/id-acceptance')).toBe('READ_TENANCY');
   expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/admin/releases/:id/apply',route:'/marketing/admin/releases/id-acceptance/apply'});

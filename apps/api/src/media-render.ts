@@ -1,0 +1,199 @@
+import {BadRequestException,ConflictException} from '@nestjs/common';
+import {execFile} from 'node:child_process';
+import {createHash} from 'node:crypto';
+import {mkdtemp,readFile,rm,writeFile} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join,resolve} from 'node:path';
+import {promisify} from 'node:util';
+
+/**
+ * Close-out Y6: internal rendering engines over approved, licence-screened packages
+ * (pdf-lib + @pdf-lib/fontkit, pptxgenjs, sharp, pdfjs-dist, mammoth, system ffmpeg).
+ * Every output is an internal file: nothing is sent to a printer, vendor or platform.
+ */
+const run=promisify(execFile);
+export const sha256=(b:Buffer|Uint8Array)=>'sha256:'+createHash('sha256').update(b).digest('hex');
+const MM=72/25.4;
+const FONT_DIR=()=>resolve(process.env.MARKETING_FONT_DIR??join(process.cwd(),'assets','fonts'));
+
+export type CollateralForRender={title:string;format:string;locale:string;
+ content:{headline:string;body:string;bullets:string[];footer:string;references:string[];sections?:Record<string,string>}};
+export const COLLATERAL_FORMATS:Record<string,{width:number;height:number}>={
+ A4:{width:210,height:297},A5:{width:148,height:210},LETTER:{width:216,height:279},TRIFOLD:{width:297,height:210},LEAFLET:{width:105,height:210},
+ POSTER:{width:420,height:594},ROLLUP:{width:850,height:2000},SLIDES:{width:320,height:180},
+};
+const SECTION_LABELS:Record<string,string>={indication:'Indication',safetyInformation:'Important safety information',prescribingInformationRef:'Prescribing information',
+ adverseEventReporting:'Adverse event reporting',references:'References',disclaimer:'Disclaimer',audienceStatement:'Audience'};
+export const isRtl=(locale:string)=>/^(ar|he|fa|ur)(-|$)/i.test(locale);
+
+/** Greedy word wrap using the font's real advance widths. */
+export function wrap(text:string,width:number,measure:(s:string)=>number):string[]{
+ const out:string[]=[];
+ for(const para of text.split(/\r?\n/)){
+  let line='';
+  for(const word of para.split(/\s+/).filter(Boolean)){
+   const next=line?line+' '+word:word;
+   if(measure(next)<=width||!line)line=next;else{out.push(line);line=word;}
+  }
+  out.push(line);
+ }
+ return out;
+}
+
+/** E41 / WF46: collateral PDF; drafts always carry a proof watermark plus trim, bleed and safe-area marks. */
+export async function renderCollateralPdf(doc:CollateralForRender,opts:{proof:boolean}):Promise<Buffer>{
+ const {PDFDocument,rgb,degrees}=await import('pdf-lib');
+ const fontkit=(await import('@pdf-lib/fontkit')).default;
+ const size=COLLATERAL_FORMATS[doc.format];
+ if(!size)throw new BadRequestException('Unknown collateral format '+doc.format);
+ const rtl=isRtl(doc.locale);
+ const pdf=await PDFDocument.create();
+ pdf.registerFontkit(fontkit);
+ const family=rtl?'NotoSansArabic':'NotoSans';
+ const regular=await pdf.embedFont(await readFile(join(FONT_DIR(),family+'-Regular.ttf')),{subset:true});
+ const bold=await pdf.embedFont(await readFile(join(FONT_DIR(),family+'-Bold.ttf')),{subset:true});
+ pdf.setTitle(doc.title);pdf.setProducer('MedSol Marketing OS (internal render)');pdf.setCreator('MedSol Marketing OS');
+ const bleed=opts.proof?3*MM:0,W=size.width*MM,H=size.height*MM,margin=Math.max(12*MM,Math.min(W,H)*0.07);
+ const pageW=W+2*bleed,pageH=H+2*bleed;
+ const blocks:{text:string;font:typeof regular;size:number;gap:number}[]=[];
+ const base=Math.max(9,Math.min(W,H)/40);
+ blocks.push({text:doc.content.headline||doc.title,font:bold,size:base*2,gap:base});
+ if(doc.content.body)blocks.push({text:doc.content.body,font:regular,size:base,gap:base*0.8});
+ for(const b of doc.content.bullets)blocks.push({text:'• '+b,font:regular,size:base,gap:base*0.4});
+ for(const [k,v] of Object.entries(doc.content.sections??{}))if(v){blocks.push({text:SECTION_LABELS[k]??k,font:bold,size:base*0.9,gap:base*0.3});
+  blocks.push({text:v,font:regular,size:base*0.85,gap:base*0.6});}
+ if(doc.content.references.length)blocks.push({text:doc.content.references.map((r,i)=>(i+1)+'. '+r).join('\n'),font:regular,size:base*0.7,gap:base*0.4});
+ if(doc.content.footer)blocks.push({text:doc.content.footer,font:regular,size:base*0.7,gap:0});
+ let page=pdf.addPage([pageW,pageH]),y=pageH-bleed-margin;
+ const marks=(p:typeof page)=>{
+  if(!opts.proof)return;
+  const c=rgb(0.2,0.2,0.2),len=4*MM;
+  for(const [x,yy] of [[bleed,bleed],[bleed+W,bleed],[bleed,bleed+H],[bleed+W,bleed+H]] as const){
+   p.drawLine({start:{x:x-len-1,y:yy},end:{x:x-1,y:yy},thickness:0.3,color:c});p.drawLine({start:{x:x+1,y:yy},end:{x:x+len+1,y:yy},thickness:0.3,color:c});
+   p.drawLine({start:{x,y:yy-len-1},end:{x,y:yy-1},thickness:0.3,color:c});p.drawLine({start:{x,y:yy+1},end:{x,y:yy+len+1},thickness:0.3,color:c});
+  }
+  p.drawRectangle({x:bleed+margin,y:bleed+margin,width:W-2*margin,height:H-2*margin,borderColor:rgb(0.3,0.6,0.9),borderWidth:0.4,borderDashArray:[3,3]});
+  p.drawText('PROOF – NOT APPROVED – INTERNAL',{x:bleed+W*0.12,y:bleed+H*0.35,size:Math.min(W,H)/14,font:bold,color:rgb(0.85,0.1,0.1),opacity:0.18,rotate:degrees(35)});
+ };
+ marks(page);
+ const width=W-2*margin;
+ for(const b of blocks){
+  for(const line of wrap(b.text,width,s=>b.font.widthOfTextAtSize(s,b.size))){
+   if(y-b.size<bleed+margin){page=pdf.addPage([pageW,pageH]);marks(page);y=pageH-bleed-margin;}
+   y-=b.size*1.25;
+   const lw=b.font.widthOfTextAtSize(line,b.size);
+   page.drawText(line,{x:rtl?bleed+W-margin-lw:bleed+margin,y,size:b.size,font:b.font,color:rgb(0.1,0.1,0.12)});
+  }
+  y-=b.gap;
+ }
+ return Buffer.from(await pdf.save());
+}
+
+/** E41 / WF46: collateral deck (PPTX). */
+export async function renderCollateralPptx(doc:CollateralForRender,opts:{proof:boolean}):Promise<Buffer>{
+ const PptxGen=(await import('pptxgenjs')).default as unknown as new()=>{
+  layout:string;title:string;rtlMode:boolean;addSlide:()=>{addText:(t:unknown,o:Record<string,unknown>)=>void};write:(o:{outputType:string})=>Promise<unknown>};
+ const p=new PptxGen();
+ p.layout='LAYOUT_16x9';p.title=doc.title;p.rtlMode=isRtl(doc.locale);
+ const font=isRtl(doc.locale)?'Noto Sans Arabic':'Noto Sans',align=isRtl(doc.locale)?'right':'left';
+ const watermark=(s:{addText:(t:unknown,o:Record<string,unknown>)=>void})=>{if(opts.proof)s.addText('PROOF – NOT APPROVED',{x:0.3,y:6.9,w:6,h:0.4,fontSize:10,color:'C00000',fontFace:font});};
+ const title=p.addSlide();
+ title.addText(doc.content.headline||doc.title,{x:0.6,y:2,w:12,h:1.5,fontSize:36,bold:true,fontFace:font,align});
+ if(doc.content.body)title.addText(doc.content.body,{x:0.6,y:3.6,w:12,h:2.5,fontSize:18,fontFace:font,align,valign:'top'});
+ watermark(title);
+ if(doc.content.bullets.length){const s=p.addSlide();s.addText(doc.content.bullets.map(b=>({text:b,options:{bullet:true}})),{x:0.6,y:0.8,w:12,h:5.6,fontSize:20,fontFace:font,align,valign:'top'});watermark(s);}
+ const sections=Object.entries(doc.content.sections??{}).filter(([,v])=>v);
+ if(sections.length){const s=p.addSlide();
+  s.addText(sections.map(([k,v])=>[{text:(SECTION_LABELS[k]??k)+'\n',options:{bold:true}},{text:v+'\n\n'}]).flat(),{x:0.6,y:0.6,w:12,h:6,fontSize:14,fontFace:font,align,valign:'top'});watermark(s);}
+ if(doc.content.references.length||doc.content.footer){const s=p.addSlide();
+  s.addText([...doc.content.references.map((r,i)=>(i+1)+'. '+r),doc.content.footer].filter(Boolean).join('\n'),{x:0.6,y:0.6,w:12,h:6,fontSize:12,fontFace:font,align,valign:'top'});watermark(s);}
+ return Buffer.from(await p.write({outputType:'nodebuffer'}) as Uint8Array);
+}
+
+/** E42: photo recipe from X3 editRecipe. */
+export type PhotoRecipe={kind:'PHOTO';preset:string;rotation:string;crop:{x:number;y:number;width:number;height:number}|null;text:string;backgroundRemoval:string};
+export type VideoRecipe={kind:'VIDEO';preset:string;trimStartMs:number;trimEndMs:number;captions?:string};
+/** Matches the CreativeRevision_offline_raster_shape check (base64 length 1,398,104). */
+export const MAX_RASTER_BYTES=1_048_000;
+export const PRESET_SIZES:Record<string,{width:number;height:number}>={SQUARE:{width:1080,height:1080},PORTRAIT:{width:1080,height:1350},STORY:{width:1080,height:1920},
+ LANDSCAPE:{width:1920,height:1080},A4:{width:1240,height:1754}};
+const xml=(s:string)=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]!));
+
+export async function renderPhoto(png:Buffer,recipe:PhotoRecipe){
+ if(recipe.backgroundRemoval!=='NONE')throw new ConflictException('Background removal needs an approved segmentation engine; render without it or wait');
+ const target=PRESET_SIZES[recipe.preset];
+ if(!target)throw new BadRequestException('Unknown preset '+recipe.preset);
+ const sharp=(await import('sharp')).default;
+ const meta=await sharp(png,{limitInputPixels:60_000_000}).metadata();
+ if(!meta.width||!meta.height)throw new BadRequestException('Source image is unreadable');
+ let img=sharp(png,{limitInputPixels:60_000_000}).rotate(Number(recipe.rotation));
+ const rotated=['90','270'].includes(recipe.rotation)?{w:meta.height,h:meta.width}:{w:meta.width,h:meta.height};
+ if(recipe.crop){
+  const c=recipe.crop,left=Math.floor(c.x/10000*rotated.w),top=Math.floor(c.y/10000*rotated.h);
+  const width=Math.max(1,Math.min(rotated.w-left,Math.round(c.width/10000*rotated.w))),height=Math.max(1,Math.min(rotated.h-top,Math.round(c.height/10000*rotated.h)));
+  img=sharp(await img.toBuffer()).extract({left,top,width,height});
+ }
+ img=sharp(await img.toBuffer()).resize(target.width,target.height,{fit:'cover',position:'attention'});
+ if(recipe.text.trim()){
+  const size=Math.round(target.width/18);
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${target.width}" height="${target.height}"><rect x="0" y="${target.height-size*2.4}" width="${target.width}" height="${size*2.4}" fill="black" fill-opacity="0.45"/><text x="50%" y="${target.height-size*0.9}" font-family="Noto Sans, DejaVu Sans, sans-serif" font-size="${size}" fill="white" text-anchor="middle">${xml(recipe.text.trim())}</text></svg>`;
+  img=img.composite([{input:Buffer.from(svg),top:0,left:0}]);
+ }
+ let out=await img.png({compressionLevel:9}).toBuffer();
+ // The DAM stores offline rasters inline (database check: at most ~1 MB); try palette compression before refusing.
+ if(out.length>MAX_RASTER_BYTES)out=await sharp(out).png({compressionLevel:9,palette:true,quality:90}).toBuffer();
+ if(out.length>MAX_RASTER_BYTES)throw new ConflictException('Rendered image is larger than the 1 MB DAM limit; use a smaller preset or simpler source');
+ const check=await sharp(out).metadata();
+ const qa={width:check.width,height:check.height,format:check.format,bytes:out.length,expected:target,
+  passed:check.width===target.width&&check.height===target.height&&check.format==='png',digest:sha256(out)};
+ if(!qa.passed)throw new ConflictException('Post-render QA failed: output does not match the preset');
+ return{png:out,qa};
+}
+
+/** E42: video trim with system ffmpeg (fixed argument vector, no shell), bounded size and time. */
+export async function trimVideo(input:Buffer,recipe:VideoRecipe,opts:{maxBytes?:number;timeoutMs?:number}={}){
+ const maxBytes=opts.maxBytes??200_000_000;
+ if(input.length>maxBytes)throw new BadRequestException('Video exceeds the size limit');
+ if(!(recipe.trimEndMs>recipe.trimStartMs))throw new BadRequestException('Trim end must be after start');
+ if(recipe.trimEndMs-recipe.trimStartMs>10*60*1000)throw new BadRequestException('Trimmed clip must be at most 10 minutes');
+ const dir=await mkdtemp(join(tmpdir(),'medsol-trim-'));
+ try{
+  const src=join(dir,'in.mp4'),dst=join(dir,'out.mp4');
+  await writeFile(src,input);
+  const s=(recipe.trimStartMs/1000).toFixed(3),e=(recipe.trimEndMs/1000).toFixed(3);
+  await run('ffmpeg',['-hide_banner','-loglevel','error','-nostdin','-y','-ss',s,'-to',e,'-i',src,'-c:v','libx264','-preset','veryfast','-pix_fmt','yuv420p',
+   '-an','-movflags','+faststart',dst],{timeout:opts.timeoutMs??120000,maxBuffer:1_000_000});
+  const out=await readFile(dst);
+  const probe=await run('ffprobe',['-v','error','-show_entries','format=duration','-of','default=nk=1:nw=1',dst],{timeout:30000});
+  const duration=Number(probe.stdout.trim());
+  const expected=(recipe.trimEndMs-recipe.trimStartMs)/1000;
+  const qa={durationSeconds:duration,expectedSeconds:expected,passed:Number.isFinite(duration)&&Math.abs(duration-expected)<=0.5,digest:sha256(out)};
+  if(!qa.passed)throw new ConflictException('Post-render QA failed: trimmed duration does not match the recipe');
+  return{mp4:out,qa};
+ }finally{await rm(dir,{recursive:true,force:true});}
+}
+
+/** WF71: text extraction for stored PDF and DOCX documents (bounded pages and length). */
+export const DOCX_MIME='application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+export async function extractDocumentText(bytes:Buffer,mime:string,maxPages=200):Promise<{text:string;pages:number|null}>{
+ if(mime==='application/pdf'){
+  const pdfjs=await import('pdfjs-dist/legacy/build/pdf.mjs');
+  const doc=await pdfjs.getDocument({data:new Uint8Array(bytes),isEvalSupported:false,useSystemFonts:false,disableFontFace:true}).promise;
+  try{
+   if(doc.numPages>maxPages)throw new BadRequestException('PDF has more than '+maxPages+' pages; split it into reviewed documents');
+   const parts:string[]=[];
+   for(let i=1;i<=doc.numPages;i++){
+    const c=await (await doc.getPage(i)).getTextContent();
+    parts.push(c.items.map(it=>'str' in it?it.str:'').join(' ').replace(/\s+/g,' ').trim());
+   }
+   return{text:parts.join('\n\n').trim(),pages:doc.numPages};
+  }finally{await doc.destroy();}
+ }
+ if(mime===DOCX_MIME){
+  const mammoth=(await import('mammoth')).default;
+  const r=await mammoth.extractRawText({buffer:bytes});
+  return{text:r.value.trim(),pages:null};
+ }
+ if(mime.startsWith('text/'))return{text:bytes.toString('utf8'),pages:null};
+ throw new BadRequestException('No extractor for '+mime);
+}

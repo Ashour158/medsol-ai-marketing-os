@@ -27,6 +27,9 @@ import TemplateLibrary from "../../features/templates/TemplateLibrary";
 import BusinessCalendar from "../../features/settings/BusinessCalendar";
 import SubscriptionSeats from "../../features/settings/SubscriptionSeats";
 import SupportDepth from "../../features/support/SupportDepth";
+import CollateralExports from "../../features/rendering/CollateralExports";
+import MediaRenders from "../../features/rendering/MediaRenders";
+import RightsUsage from "../../features/rendering/RightsUsage";
 import WorkHome from "../../features/work/WorkHome";
 import PlansAndBudget from "../../features/planning/PlansAndBudget";
 import GoalsAndKpis from "../../features/planning/GoalsAndKpis";
@@ -67,13 +70,20 @@ function SettingsTab({session}:{session:WorkspaceSession}){
 function SupportTab({session}:{session:WorkspaceSession}){
  return <><SupportDesk session={session}/><SupportDepth session={session}/></>;
 }
+/** Close-out Y6: media rendering and rights usage beside their X3 owners. */
+function MediaTab({session}:{session:WorkspaceSession}){
+ return <><MediaEditor session={session}/><MediaRenders session={session}/></>;
+}
+function UgcTab({session}:{session:WorkspaceSession}){
+ return <><UgcRights session={session}/><RightsUsage session={session}/></>;
+}
 /** AI agents tab: K7 brain wiring plus K9 agent teams. */
 function AgentsTab({session}:{session:WorkspaceSession}){
  return <><BrainWiring session={session}/><TeamBuilder session={session}/></>;
 }
 /** Collateral tab: X3 studio plus the K8 regulated release check. */
 function CollateralTab({session}:{session:WorkspaceSession}){
- return <><CollateralStudio session={session}/><RegulatedCollateralCheck session={session}/></>;
+ return <><CollateralStudio session={session}/><RegulatedCollateralCheck session={session}/><CollateralExports session={session}/></>;
 }
 function ApprovalRules({session}:{session:WorkspaceSession}){
  return <div className="ws-form"><RulesAdmin session={session}/></div>;
@@ -114,8 +124,8 @@ export const FEATURE_TABS:Readonly<Record<string,ComponentType<{session:Workspac
  engagements:ProfessionalEngagement,
  // Build-24 X3 (Codex)
  collateral:CollateralTab,
- media:MediaEditor,
- ugc:UgcRights,
+ media:MediaTab,
+ ugc:UgcTab,
  // Build-24 X4 (Codex)
  configuration:ConfigurationTab,
  support:SupportTab,

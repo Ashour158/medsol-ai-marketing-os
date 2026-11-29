@@ -74,7 +74,14 @@ describe("R3-U authenticated web boundary contract across actual API inventory",
   // The marketing-moments calendar adds exactly three read-only GET routes.
   // +2 K1 workspace layout routes, +11 K2 notification and report routes.
   // +8 K3 drafting, daily brief and moment plan routes.
-  expect(endpoints).toHaveLength(507); // +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +11 Close-out K10; Close-out Y4; +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +20 Close-out Y2; Close-out Y5 +23; +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +1 Close-out Y6
+  expect(endpoints).toHaveLength(514); // +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +11 Close-out K10; Close-out Y4; +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +20 Close-out Y2; Close-out Y5 +23; +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +1 Close-out Y6; +7 Close-out Y6 render
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/collateral/:id/render',path:'/marketing/collateral/id-acceptance/render'});
+  expect(endpoints).toContainEqual({method:'GET',template:'/marketing/renders',path:'/marketing/renders'});
+  expect(endpoints).toContainEqual({method:'GET',template:'/marketing/renders/:id',path:'/marketing/renders/id-acceptance'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/media/edit-proposals/:id/render',path:'/marketing/media/edit-proposals/id-acceptance/render'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/ugc/expiry-sweep',path:'/marketing/ugc/expiry-sweep'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/ugc/:id/attach',path:'/marketing/ugc/id-acceptance/attach'});
+  expect(endpoints).toContainEqual({method:'GET',template:'/marketing/ugc/:id/where-used',path:'/marketing/ugc/id-acceptance/where-used'});
   expect(endpoints).toContainEqual({method:'GET',template:'/marketing/admin/releases/:id',path:'/marketing/admin/releases/id-acceptance'});
   expect(endpoints).toContainEqual({method:'POST',template:'/marketing/admin/releases/:id/apply',path:'/marketing/admin/releases/id-acceptance/apply'});
   expect(endpoints).toContainEqual({method:'POST',template:'/marketing/admin/releases/:id/rollback',path:'/marketing/admin/releases/id-acceptance/rollback'});

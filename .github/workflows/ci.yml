@@ -73,6 +73,8 @@ jobs:
         run: sha256sum -c alpha-lockfile.sha256
       - name: Install
         run: pnpm install --frozen-lockfile
+      - name: Install ffmpeg for the Y6 video trim engine tests
+        run: command -v ffmpeg || (sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends ffmpeg)
       - name: Check free GitHub Codespaces offline port and manual CI policies
         run: node --test scripts/quality/t7c-free-github.nodecheck.mjs
       - name: Generate Prisma client

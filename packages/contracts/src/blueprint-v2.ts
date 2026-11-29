@@ -379,7 +379,7 @@ export const TARGET_ENGINES = [
     "release": "R2",
     "owner": "CreativeProduction",
     "state": "PARTIAL",
-    "blocker": "Approved in v2.3 (28 Nov 2026). Extends E11/E32/E14 representations; exports are derivatives of a versioned source; regulated packs must pass E40 before release. Build-24 X3 (29 Nov 2026): delivered brand-pinned structured collateral drafts, eight format definitions and RTL previews. Remaining: PDF/PPTX exports, print proof and regulated release; independent acceptance."
+    "blocker": "Approved in v2.3 (28 Nov 2026). Extends E11/E32/E14 representations; exports are derivatives of a versioned source; regulated packs must pass E40 before release. Build-24 X3 (29 Nov 2026): delivered brand-pinned structured collateral drafts, eight format definitions and RTL previews. Remaining: PDF/PPTX exports, print proof and regulated release; independent acceptance. Close-out Y6 render (30 Nov 2026, approved packages pdf-lib, pptxgenjs, sharp, pdfjs-dist, mammoth, system ffmpeg; Noto fonts OFL): delivered PDF and PPTX export from structured collateral with embedded Noto fonts and right-aligned RTL text, proof watermark plus trim, bleed and safe-area marks on drafts, clean export only for approved collateral, regulated rulebook re-check at export, encrypted internal file store with digest and lineage. Remaining: complex Arabic bidi layout verification, licensed brand fonts, vendor print proof and independent acceptance."
   },
   {
     "id": "E42",
@@ -388,7 +388,7 @@ export const TARGET_ENGINES = [
     "release": "R3",
     "owner": "DigitalAssetManagement",
     "state": "PARTIAL",
-    "blocker": "Approved in v2.3 (28 Nov 2026). Adopt licence-reviewed OSS (browser image editor, server-side FFmpeg) instead of building an editor; every edit is a new AssetVersion with provenance; edits re-open approval. Build-24 X3 (29 Nov 2026): delivered validated crop, rotation, placement and video trim recipes pinned to existing current asset revisions. Close-out Y6: delivered server-side eligible source selection and audited cancellation of pending edit proposals. Remaining: real media render, new asset version and post-render QA; independent acceptance."
+    "blocker": "Approved in v2.3 (28 Nov 2026). Adopt licence-reviewed OSS (browser image editor, server-side FFmpeg) instead of building an editor; every edit is a new AssetVersion with provenance; edits re-open approval. Build-24 X3 (29 Nov 2026): delivered validated crop, rotation, placement and video trim recipes pinned to existing current asset revisions. Close-out Y6: delivered server-side eligible source selection and audited cancellation of pending edit proposals. Remaining: real media render, new asset version and post-render QA; independent acceptance. Close-out Y6 render (30 Nov 2026, approved packages pdf-lib, pptxgenjs, sharp, pdfjs-dist, mammoth, system ffmpeg; Noto fonts OFL): delivered photo rendering of recipes (rotate, crop, preset size, caption) with sharp into a new DAM revision that has no approval of its own, post-render QA (dimensions, format, size, digest), and a bounded ffmpeg trim engine with duration QA. Remaining: video source upload into the DAM (so trims can run), background removal engine and independent acceptance."
   },
   {
     "id": "E43",
@@ -397,7 +397,7 @@ export const TARGET_ENGINES = [
     "release": "R3",
     "owner": "DigitalAssetManagement",
     "state": "PARTIAL",
-    "blocker": "Approved in v2.3 (28 Nov 2026). Rights and consent records extend E14 LicenseRight and E29 consent; no reuse without a recorded grant; outreach is human-sent until R5. Build-24 X3 (29 Nov 2026): delivered manual rights and licence evidence, independent approval, withdrawal and scope/expiry/minor checks. Close-out K8 (29 Nov 2026): delivered rights.expiring notifications for granted rights and creator agreements within 30 days or expired. Remaining: where-used and actual attachment enforcement and advocacy; independent acceptance."
+    "blocker": "Approved in v2.3 (28 Nov 2026). Rights and consent records extend E14 LicenseRight and E29 consent; no reuse without a recorded grant; outreach is human-sent until R5. Build-24 X3 (29 Nov 2026): delivered manual rights and licence evidence, independent approval, withdrawal and scope/expiry/minor checks. Close-out K8 (29 Nov 2026): delivered rights.expiring notifications for granted rights and creator agreements within 30 days or expired. Remaining: where-used and actual attachment enforcement and advocacy; independent acceptance. Close-out Y6 render (30 Nov 2026, approved packages pdf-lib, pptxgenjs, sharp, pdfjs-dist, mammoth, system ffmpeg; Noto fonts OFL): delivered rights-bound attachment to collateral, creative revisions and campaigns (grant status, expiry, channel and territory scope), a where-used index and an expiry sweep that expires grants and flags their uses for review. Remaining: attachment enforcement inside every publishing path, advocacy programmes and independent acceptance."
   },
   {
     "id": "E44",
@@ -837,7 +837,7 @@ export const TARGET_WORKFLOWS = [
     "owner": "CreativeProduction",
     "state": "PARTIAL",
     "goal": "Audience-aware brief to flyer, brochure or deck, brand-kit bound, reviewed and exported to print-ready PDF / editable PPTX under E41; v2.4: print proof, vendor proof and accessible localized derivatives",
-    "blocker": "Approved in v2.3 (28 Nov 2026). Advisory and human-approved; no external effect until its release gate. Build-24 X3 (29 Nov 2026): delivered versioned collateral drafts and exact internal review, with draft-only structured preview. Remaining: licensed fonts, PDF/PPTX rendering, qualified regulated release and vendor proof; independent acceptance."
+    "blocker": "Approved in v2.3 (28 Nov 2026). Advisory and human-approved; no external effect until its release gate. Build-24 X3 (29 Nov 2026): delivered versioned collateral drafts and exact internal review, with draft-only structured preview. Remaining: licensed fonts, PDF/PPTX rendering, qualified regulated release and vendor proof; independent acceptance. Close-out Y6 render (30 Nov 2026, approved packages pdf-lib, pptxgenjs, sharp, pdfjs-dist, mammoth, system ffmpeg; Noto fonts OFL): delivered collateral export and proof lifecycle (draft proof, approved final, regulated gate at export). Remaining: vendor proof and print release, licensed fonts; independent acceptance."
   },
   {
     "id": "WF47",
@@ -855,7 +855,7 @@ export const TARGET_WORKFLOWS = [
     "owner": "DigitalAssetManagement",
     "state": "PARTIAL",
     "goal": "Discover, request permission, record grant/release, reuse and expire user-generated content under E43; v2.4: release, license scope and expiry audit",
-    "blocker": "Approved in v2.3 (28 Nov 2026). Advisory and human-approved; no external effect until its release gate. Build-24 X3 (29 Nov 2026): delivered reviewed manual UGC rights scope, expiry and withdrawal. Remaining: attachment enforcement, permission request communication and advocacy; independent acceptance."
+    "blocker": "Approved in v2.3 (28 Nov 2026). Advisory and human-approved; no external effect until its release gate. Build-24 X3 (29 Nov 2026): delivered reviewed manual UGC rights scope, expiry and withdrawal. Remaining: attachment enforcement, permission request communication and advocacy; independent acceptance. Close-out Y6 render (30 Nov 2026, approved packages pdf-lib, pptxgenjs, sharp, pdfjs-dist, mammoth, system ffmpeg; Noto fonts OFL): delivered attachment enforcement and where-used for UGC rights. Remaining: permission request communication (human-sent until R5) and advocacy; independent acceptance."
   },
   {
     "id": "WF49",
@@ -1062,7 +1062,7 @@ export const TARGET_WORKFLOWS = [
     "owner": "MarketingLearningService",
     "state": "PARTIAL",
     "goal": "E05/E14/E33: scoped upload/download, file revision, quarantine, extraction, SOP review, indexed approved sources and revocation",
-    "blocker": "Product-owner-requested v2.5 target. DAM storage owner retained; malware, ACL, rights, expiry, deletion, traceable retrieval and independent acceptance remain. Build-24 X5 (29 Nov 2026): delivered tenant-scoped text ingestion, review and revocation through the existing knowledge owner. Remaining: secure file storage, extraction, download and richer formats; independent acceptance. Close-out Y2 (30 Nov 2026): Delivered encrypted bounded local file vault, authenticated download and text intake. Remaining: PDF/DOCX extraction gated Y6, production key rotation, revocation linkage and acceptance."
+    "blocker": "Product-owner-requested v2.5 target. DAM storage owner retained; malware, ACL, rights, expiry, deletion, traceable retrieval and independent acceptance remain. Build-24 X5 (29 Nov 2026): delivered tenant-scoped text ingestion, review and revocation through the existing knowledge owner. Remaining: secure file storage, extraction, download and richer formats; independent acceptance. Close-out Y2 (30 Nov 2026): Delivered encrypted bounded local file vault, authenticated download and text intake. Remaining: PDF/DOCX extraction gated Y6, production key rotation, revocation linkage and acceptance. Close-out Y6 render (30 Nov 2026, approved packages pdf-lib, pptxgenjs, sharp, pdfjs-dist, mammoth, system ffmpeg; Noto fonts OFL): delivered PDF (pdfjs-dist, at most 200 pages) and DOCX (mammoth) text extraction for stored vault documents into the existing reviewed knowledge intake; scanned PDFs are refused (no OCR). Remaining: OCR, richer formats and independent acceptance."
   },
   {
     "id": "WF72",
@@ -1152,7 +1152,7 @@ export const TARGET_WORKFLOWS = [
     "owner": "Creative & DAM",
     "state": "PARTIAL",
     "goal": "E14/E16/E43: owned and authorized external discovery, license and purpose proof, scoped acquisition, scan, expiry and withdrawal",
-    "blocker": "Product-owner-requested v2.5 target. No unauthorized asset download or training; project rights, receipts and revocation verified; actual external purchase/marketplace separately gated. Build-24 X3 (29 Nov 2026): delivered manual owned/licensed resource registry with independent evidence review. Remaining: rights-bound acquisition/download and actual reuse guard; independent acceptance."
+    "blocker": "Product-owner-requested v2.5 target. No unauthorized asset download or training; project rights, receipts and revocation verified; actual external purchase/marketplace separately gated. Build-24 X3 (29 Nov 2026): delivered manual owned/licensed resource registry with independent evidence review. Remaining: rights-bound acquisition/download and actual reuse guard; independent acceptance. Close-out Y6 render (30 Nov 2026, approved packages pdf-lib, pptxgenjs, sharp, pdfjs-dist, mammoth, system ffmpeg; Noto fonts OFL): delivered the reuse guard: a licensed or UGC asset can only be attached inside its recorded grant. Remaining: rights-bound acquisition or download from stock providers (no provider calls); independent acceptance."
   },
   {
     "id": "WF82",

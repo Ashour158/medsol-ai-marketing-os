@@ -10,6 +10,7 @@ import {authorize,exact,str,identifier,integer,choice,json,hash,offline,assertVe
 import {createGovernedApproval,decideGovernedApproval} from './approval.service.js';
 import {lockSeats} from './y2-seat-entitlement.js';
 import {businessCalendar,documentBytes,fileDigest,openFile,sealFile,storageKey} from './y2-admin-domain.js';
+import {DOCX_MIME,extractDocumentText} from './media-render.js';
 import {MarketingLearningService} from './marketing-learning.service.js';
 import {effectiveSettingsInTransaction} from './settings.service.js';
 import {kitCatalog} from './x4-admin-operations.js';
@@ -230,11 +231,14 @@ export class Y2AdminOperations{
    const found=await tx.knowledgeVaultFile.findFirst({where:{organizationId:a.organizationId,id:identifier(id)}});
    if(!found)throw new NotFoundException('Document not found');
    assertVersion(found,b.expectedVersion);
-   if(found.status!=='QUARANTINED'||!found.mime.startsWith('text/'))throw new ConflictException('Text-only extraction available');
+   // Close-out Y6: PDF and DOCX extraction (approved pdfjs-dist / mammoth) alongside plain text.
+   if(found.status!=='QUARANTINED'||!(found.mime.startsWith('text/')||found.mime==='application/pdf'||found.mime===DOCX_MIME))
+    throw new ConflictException('Extraction is available for text, PDF and DOCX documents');
    return found;
   });
   const bytes=await loadBytes(row);
-  const text=bytes.toString('utf8');
+  const text=(await extractDocumentText(bytes,row.mime)).text;
+  if(!text.trim())throw new BadRequestException('No extractable text (scanned documents need OCR, which is not enabled)');
   if(text.length>24000)throw new BadRequestException('Text exceeds knowledge intake limit; split into reviewed documents');
   const doc=await this.learning.ingestKnowledge(a.organizationId,a,{sourceKey:'vault-'+row.id,title:row.name,text,
    accessMode:'REVIEWERS_ONLY'});
