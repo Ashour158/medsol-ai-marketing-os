@@ -135,6 +135,7 @@ CREATE TABLE "MarketingMaterialMovement" (
  "kind" TEXT NOT NULL,
  "holder" TEXT NOT NULL,
  "quantity" INTEGER NOT NULL,
+ "sequence" INTEGER NOT NULL,
  "receiptRef" TEXT NOT NULL,
  "createdBy" TEXT NOT NULL,
  "version" INTEGER NOT NULL DEFAULT 1,
@@ -145,6 +146,7 @@ CREATE TABLE "MarketingMaterialMovement" (
 CREATE UNIQUE INDEX "MarketingMaterialMovement_organizationId_id_key" ON "MarketingMaterialMovement"("organizationId","id");
 CREATE UNIQUE INDEX "MarketingMaterialMovement_organizationId_stockId_receiptRef_key" ON "MarketingMaterialMovement"("organizationId","stockId","receiptRef");
 CREATE INDEX "MarketingMaterialMovement_organizationId_updatedAt_idx" ON "MarketingMaterialMovement"("organizationId","updatedAt");
+CREATE UNIQUE INDEX "MarketingMaterialMovement_organizationId_stockId_sequence_key" ON "MarketingMaterialMovement"("organizationId","stockId","sequence");
 ALTER TABLE "MarketingMaterialMovement" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "MarketingMaterialMovement" FORCE ROW LEVEL SECURITY;
 CREATE POLICY "MarketingMaterialMovement_select" ON "MarketingMaterialMovement" FOR SELECT USING ("organizationId"=nullif(current_setting('app.marketing_tenant_id',true),''));
