@@ -4,7 +4,7 @@ import {apiJson,can,type WorkspaceSession} from "../../lib/workspace-session";
 import {SOURCE_LABEL,draftToText,hashtagsFromText,planFromSearch,sortFlags,type Draft,type Flag,type Plan,type Social} from "../../lib/content-studio";
 
 /** K3 Content studio: governed AI (or labelled template) drafts, quality gate, versioned edits. Internal drafts only. */
-type Status={mode:string;realModel:boolean;label:string;budget:{limitUsd:number;estimatedSpentUsd:number}|null};
+type Status={mode:string;realModel:boolean;label:string;brands?:{id:string;name:string}[];budget:{limitUsd:number;estimatedSpentUsd:number}|null};
 const KINDS=[["SOCIAL_POST","Social post"],["EMAIL","Email"],["AD_COPY","Search ad"],["BLOG_OUTLINE","Blog outline"]] as const;
 const CHANNELS=["LINKEDIN","INSTAGRAM","FACEBOOK","X","TIKTOK","WHATSAPP"] as const;
 const field={padding:8,border:"1px solid var(--line)",borderRadius:7,width:"100%",boxSizing:"border-box" as const};
@@ -28,6 +28,7 @@ export default function ContentStudio({session}:{session:WorkspaceSession}){
  const [status,setStatus]=useState<Status|null>(null);
  const [drafts,setDrafts]=useState<Draft[]>([]);
  const [kind,setKind]=useState<string>("SOCIAL_POST"),[channel,setChannel]=useState<string>("LINKEDIN"),[language,setLanguage]=useState("en");
+ const [brandId,setBrandId]=useState("");
  const [brief,setBrief]=useState(""),[audience,setAudience]=useState(""),[tone,setTone]=useState("");
  const [plan,setPlan]=useState<{observanceId:string;observanceDate:string}|null>(null),[planChannels,setPlanChannels]=useState<string[]>(["LINKEDIN","INSTAGRAM"]);
  const [active,setActive]=useState<Draft|null>(null),[edit,setEdit]=useState<Draft["content"]|null>(null);
@@ -47,17 +48,24 @@ export default function ContentStudio({session}:{session:WorkspaceSession}){
  async function generate(){
   setBusy(true);setError("");setMessage("");
   try{
-   const body=plan?{observanceId:plan.observanceId,observanceDate:plan.observanceDate,channels:planChannels,language,brief,audience,tone}:
+   const request=plan?{observanceId:plan.observanceId,observanceDate:plan.observanceDate,channels:planChannels,language,brief,audience,tone}:
     {kind,channel:kind==="SOCIAL_POST"?channel:undefined,language,brief,audience,tone};
+   const body=brandId?{...request,brandId}:request;
    const d=await apiJson<Draft>(plan?"calendar/plan-proposals":"drafts/generate",{method:"POST",body});
    open(d);await reload();
-   setMessage(d.source==="AI_MODEL"?"AI draft ready. Review it before use.":"Template draft ready to edit (AI-written text needs AI to be connected).");
+   setMessage(d.source==="AI_MODEL"?"AI draft ready. Review it before use.":"Template draft ready to edit.");
   }catch(e){setError(e instanceof Error?e.message:"Could not draft");}finally{setBusy(false);}
  }
- async function save(){
+ async function save(revalidateBrand=false){
   if(!active||!edit)return;
   setBusy(true);setError("");
-  try{const d=await apiJson<Draft>("drafts/"+active.id+"/revise",{method:"POST",body:{content:edit,expectedVersion:active.version}});open(d);await reload();setMessage("Saved version "+d.version+".");}
+  try{
+   const body={content:edit,expectedVersion:active.version,...(revalidateBrand?{revalidateBrand}:{} )};
+   const d=await apiJson<Draft>("drafts/"+active.id+"/revise",{method:"POST",body});
+   open(d);
+   await reload();
+   setMessage("Saved version "+d.version+".");
+  }
   catch(e){setError(e instanceof Error?e.message:"Could not save");}finally{setBusy(false);}
  }
  async function archive(){
@@ -84,6 +92,12 @@ export default function ContentStudio({session}:{session:WorkspaceSession}){
    {plan&&<fieldset style={{border:0,padding:0}}><legend style={{fontSize:".85rem"}}>Channels (up to 5)</legend>{CHANNELS.map(c=><label key={c} style={{marginRight:12,fontSize:".85rem"}}>
     <input type="checkbox" checked={planChannels.includes(c)} disabled={!planChannels.includes(c)&&planChannels.length>=5} onChange={e=>setPlanChannels(p=>e.target.checked?[...p,c]:p.filter(x=>x!==c))}/> {c}</label>)}
     <label style={{marginLeft:12,fontSize:".85rem"}}>Language <select value={language} onChange={e=>setLanguage(e.target.value)}><option value="en">English</option><option value="ar">العربية</option></select></label></fieldset>}
+   {!!status?.brands?.length&&<label>Brand
+    <select style={field} value={brandId} onChange={event=>setBrandId(event.target.value)}>
+     <option value="">Organization default</option>
+     {status.brands.map(brand=><option key={brand.id} value={brand.id}>{brand.name}</option>)}
+    </select>
+   </label>}
    <label>Brief {plan?"(optional)":""}<textarea style={{...field,minHeight:80}} dir={language==="ar"?"rtl":"ltr"} maxLength={4000} value={brief} onChange={e=>setBrief(e.target.value)}
     placeholder="What is this about, for whom, and what should people do? Only facts you can stand behind."/></label>
    <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(200px,1fr))",gap:8}}>
@@ -104,6 +118,10 @@ export default function ContentStudio({session}:{session:WorkspaceSession}){
    </div>
    <div>{active&&edit?<div>
     <div className="alpha-status-row"><h3 style={{margin:0}}>{active.title}</h3><span className="alpha-pill">{SOURCE_LABEL[active.source]} · v{active.version}</span></div>
+    {active.brandPolicyPin&&<p className="alpha-subtle">
+     {active.brandPolicyPin.brandName} · Brand Master v{active.brandPolicyPin.masterVersion}
+     {" · Voice v"}{active.brandPolicyPin.voiceVersion}
+    </p>}
     <FlagList flags={active.qualityFlags}/>
     <div dir={active.language==="ar"?"rtl":"ltr"}>
     {active.kind==="MOMENT_PLAN"&&(()=>{const p=edit as Plan;return <>
@@ -121,6 +139,9 @@ export default function ContentStudio({session}:{session:WorkspaceSession}){
     </div>
     <div style={{display:"flex",gap:8,flexWrap:"wrap",marginTop:10}}>
      {canDraft&&active.kind!=="BLOG_OUTLINE"&&<button type="button" style={primary} disabled={busy} onClick={()=>void save()}>Save new version &amp; re-check</button>}
+     {canDraft&&active.brandId&&<button type="button" disabled={busy} onClick={()=>void save(true)}>
+      Revalidate brand and save
+     </button>}
      <button type="button" onClick={()=>void copy()}>Copy text</button>
      {canDraft&&<button type="button" onClick={()=>void archive()}>Archive</button>}
     </div>

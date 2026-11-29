@@ -31,7 +31,23 @@ describe("R3-U exhaustive controller permission and danger-route matrix",()=>{
   // +2 WF54 recurring offline DAG series read and cancel routes.
   // +35 Build-24 K6 routes (apps/api/src/controllers/k6.controller.ts).
   // +1 Build-24 K7 brain wiring view.
-  expect(endpoints).toHaveLength(533); // +2 Close-out Z3 conflicts; +1 Close-out Z3; +1 Close-out Z2 threads; +2 Close-out Z2; +1 Close-out Z1 captions; +8 Close-out M1 motion; +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +11 Close-out K10; Close-out Y4; +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +20 Close-out Y2; Close-out Y5 +23; +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +1 Close-out Y6; +7 Close-out Y6 render
+  expect(endpoints).toHaveLength(536); // +3 Close-out Z6 exchange rates; +2 Close-out Z3 conflicts; +1 Close-out Z3; +1 Close-out Z2 threads; +2 Close-out Z2; +1 Close-out Z1 captions; +8 Close-out M1 motion; +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +11 Close-out K10; Close-out Y4; +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +20 Close-out Y2; Close-out Y5 +23; +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +1 Close-out Y6; +7 Close-out Y6 render
+  // Close-out Z6
+  expect(endpoints).toContainEqual({
+   method:'GET',pattern:'/marketing/plans/exchange-rates',
+   route:'/marketing/plans/exchange-rates',
+  });
+  expect(permissionForMarketingRoute('GET','/marketing/plans/exchange-rates')).toBe('READ_PORTFOLIO');
+  expect(endpoints).toContainEqual({
+   method:'POST',pattern:'/marketing/plans/exchange-rates',
+   route:'/marketing/plans/exchange-rates',
+  });
+  expect(permissionForMarketingRoute('POST','/marketing/plans/exchange-rates')).toBe('MANAGE_CAMPAIGN');
+  expect(endpoints).toContainEqual({
+   method:'POST',pattern:'/marketing/plans/exchange-rates/:id/decide',
+   route:'/marketing/plans/exchange-rates/id-acceptance/decide',
+  });
+  expect(permissionForMarketingRoute('POST','/marketing/plans/exchange-rates/id-acceptance/decide')).toBe('DECIDE_APPROVAL');
   expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/collateral/:id/render',route:'/marketing/collateral/id-acceptance/render'});
   expect(permissionForMarketingRoute('POST','/marketing/collateral/id-acceptance/render')).toBe('MANAGE_CAMPAIGN');
   expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/motion/projects/:id/captions/:file',route:'/marketing/motion/projects/id-acceptance/captions/id-acceptance'});

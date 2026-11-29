@@ -352,7 +352,7 @@ export const TARGET_ENGINES = [
     "release": "R2",
     "owner": "CampaignService",
     "state": "PARTIAL",
-    "blocker": "Approved in v2.2 (28 Nov 2026). Build-24 X1 (29 Nov 2026): delivered versioned annual/quarterly program allocations with currency, independently approved commitments and invoice variance, and product/channel/quarter allocation projection. Close-out K8 (29 Nov 2026): delivered budget.threshold at 90 % of plan and over plan from committed or forecast spend. Remaining: allocation amendments, scenarios, finance role separation, accounting and multi-currency reconciliation. Close-out Y3: Governed allocation amendments, scenario promotion, manual rate preview and partial purchase reconciliation. Remaining: persisted exchange-rate authority and accounting integration."
+    "blocker": "Approved in v2.2 (28 Nov 2026). Build-24 X1 (29 Nov 2026): delivered versioned annual/quarterly program allocations with currency, independently approved commitments and invoice variance, and product/channel/quarter allocation projection. Close-out K8 (29 Nov 2026): delivered budget.threshold at 90 % of plan and over plan from committed or forecast spend. Close-out Y3: Governed allocation amendments, scenario promotion, manual rate preview and partial purchase reconciliation. Close-out Z6 (29 Nov 2026): delivered dated manual exchange-rate records with independent approval and an approved-rate conversion preview. Remaining: accounting integration and independent finance acceptance."
   },
   {
     "id": "E39",
@@ -873,7 +873,7 @@ export const TARGET_WORKFLOWS = [
     "owner": "BrandMasterRevision",
     "state": "PARTIAL",
     "goal": "Positioning, personality, palette/typography and logo direction, guidelines document, structured voice profile and voice scoring calibrated from human edits under E02; v2.4: versioned glossary and approved local voice context; v2.5: good/bad approved examples and voice calibration",
-    "blocker": "Approved in v2.3 (28 Nov 2026). Build-24 K6 (29 Nov 2026): delivered structured brand voice profiles with independent approval, heuristic voice scoring, and brand-foundation proposals from approved context. Close-out Y5 (30 Nov 2026): delivered per-brand approved guidelines export, automatic capture of changed AI draft content into pending voice evidence, independent evidence review and proposed term updates. Remaining: reviewer acceptance, per-brand drafting UI selection, exact brand version pinning and revalidation."
+    "blocker": "Approved in v2.3 (28 Nov 2026). Build-24 K6 (29 Nov 2026): delivered structured brand voice profiles with independent approval, heuristic voice scoring, and brand-foundation proposals from approved context. Close-out Y5 (30 Nov 2026): delivered per-brand approved guidelines export, automatic capture of changed AI draft content into pending voice evidence, independent evidence review and proposed term updates. Remaining: reviewer acceptance, per-brand drafting UI selection, exact brand version pinning and revalidation. Close-out Z6 (29 Nov 2026): delivered internal brand selection, exact Brand Master and voice pinning, and audited revalidation. Remaining: independent acceptance."
   },
   {
     "id": "WF51",

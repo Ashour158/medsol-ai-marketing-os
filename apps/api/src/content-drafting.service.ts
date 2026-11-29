@@ -6,7 +6,7 @@ import {searchObservances,type ObservanceOccurrence} from '@medsol/contracts';
 import {PrismaService,withMarketingTenant} from './prisma.service.js';
 import {GovernedModelService} from './governed-model.service.js';
 import {ModelBudgetService} from './model-budget.service.js';
-import {holdsFine} from './effective-permissions.js';
+import {holdsFine,resolveEffectivePermissions} from './effective-permissions.js';
 import {CHANNELS,buildDraftPrompt,evaluateDraft,momentTimeline,parseModelDraft,templateDraft,validateDraftInput,
  type Channel,type DraftContent,type DraftInput,type DraftKind,type PlanContent,type QualityFlag,type SocialContent} from './marketing-drafting.js';
 import type {VerifiedIdentity} from './oidc-identity.js';
@@ -14,6 +14,8 @@ import {GovernedProfileService} from './k6-profiles.service.js';
 import {contextBriefForAgents,scoreVoice,type MarketingContext,type VoiceProfile} from './k6-context.js';
 import {createGovernedApproval} from './approval.service.js';
 import {voiceEditScopeDigest} from './y5-intelligence-domain.js';
+// Close-out Z6
+import {draftBrandId,sameBrandDraftPin,type BrandDraftPin} from './brand-draft-policy.js';
 
 /**
  * K3 content drafting owner. Uses the canonical GovernedModelService (budget
@@ -38,6 +40,57 @@ const safeReason=(e:unknown)=>{
  return 'The AI provider did not return a usable draft.';
 };
 
+// Close-out Z6: Brand Master and the approved brand-specific voice remain the policy owners.
+async function brandScope(tx:Prisma.TransactionClient,identity:VerifiedIdentity,permission:'agents:view'|'agents:run'){
+ const access=await resolveEffectivePermissions(tx,identity);
+ if(!access.permissions.includes(permission))throw new ForbiddenException('Marketing permission denied: '+permission);
+ return access.brandScope;
+}
+
+async function requireDraftBrand(tx:Prisma.TransactionClient,identity:VerifiedIdentity,brandId:string,
+ permission:'agents:view'|'agents:run',active=false,
+){
+ const scope=await brandScope(tx,identity,permission);
+ if(scope!=='ALL'&&!scope.includes(brandId))throw new NotFoundException('Drafting brand not found');
+ const brand=await tx.brand.findFirst({where:{organizationId:identity.organizationId,id:brandId,...(active?{status:'ACTIVE'}:{})}});
+ if(!brand)throw new NotFoundException('Drafting brand not found');
+ return brand;
+}
+
+async function currentBrandPolicy(tx:Prisma.TransactionClient,identity:VerifiedIdentity,brandId:string){
+ const brand=await requireDraftBrand(tx,identity,brandId,'agents:run',true);
+ const org=identity.organizationId;
+ const voice=await GovernedProfileService.approvedIn(tx,org,'BRAND_VOICE',brandId);
+ const master=await tx.brandMasterRevision.findFirst({where:{organizationId:org,status:'APPROVED'},orderBy:{version:'desc'}});
+ if(!voice||!master)throw new ConflictException('Approve the Brand Master and this brand’s voice before drafting');
+ const pin:BrandDraftPin={
+  brandName:brand.name,masterVersion:master.version,voiceVersion:voice.version,voiceProfileId:voice.id,
+ };
+ return {pin,voice:voice.content as VoiceProfile};
+}
+
+function applyVoiceFlags(content:DraftContent,profile:VoiceProfile,version:number,flags:QualityFlag[]){
+ const strings:string[]=[];
+ const skip=new Set(['id','startDate','endDate','date','sensitivity','dateCertainty','channel']);
+ function walk(value:unknown,key=''){
+  if(typeof value==='string'){
+   if(!skip.has(key))strings.push(value);
+  }else if(Array.isArray(value)){
+   value.forEach(item=>walk(item,key));
+  }else if(value&&typeof value==='object'){
+   for(const [name,item] of Object.entries(value))walk(item,name);
+  }
+ }
+ walk(content);
+ const score=scoreVoice(strings.join('\n'),profile);
+ const band=score.band.replace('_',' ').toLowerCase();
+ flags.push({
+  code:'VOICE_SCORE',severity:score.band==='OFF_VOICE'?'WARNING':'INFO',
+  message:'Brand voice score '+score.score+'/100 ('+band+', heuristic, voice v'+version+').',
+ });
+ for(const reason of score.reasons)flags.push({code:reason.code,severity:reason.severity,message:reason.message});
+}
+
 @Injectable()
 export class ContentDraftingService{
  private readonly log=new Logger('ContentDraftingService');
@@ -45,8 +98,17 @@ export class ContentDraftingService{
 
  async status(identity:VerifiedIdentity){
   const mode=aiMode();
-  const budget=await this.budgets.summary(identity.organizationId);
-  return{organizationId:identity.organizationId,mode,realModel:mode==='openai'||mode==='anthropic'||mode==='gemini',
+  const org=identity.organizationId;
+  const budget=await this.budgets.summary(org);
+  const brands=await withMarketingTenant(this.db,org,async tx=>{
+   const scope=await brandScope(tx,identity,'agents:view');
+   const approvedVoices=await tx.governedProfile.findMany({where:{
+    organizationId:org,kind:'BRAND_VOICE',status:'APPROVED',scopeKey:scope==='ALL'?{not:'org'}:{in:scope},
+   },select:{scopeKey:true},distinct:['scopeKey'],take:200,orderBy:{scopeKey:'asc'}});
+   return tx.brand.findMany({where:{organizationId:org,status:'ACTIVE',id:{in:approvedVoices.map(voice=>voice.scopeKey)}},
+    select:{id:true,name:true},orderBy:[{name:'asc'},{id:'asc'}],take:200});
+  });
+  return{organizationId:org,mode,brands,externalEffectsAuthorized:false as const,realModel:mode==='openai'||mode==='anthropic'||mode==='gemini',
    budget:budget.enabled?{limitUsd:Number(budget.limitMicros)/1e6,estimatedSpentUsd:Number(budget.estimatedSpentMicros)/1e6,reservedUsd:Number(budget.reservedMicros)/1e6}:null,
    label:mode==='disabled'?'AI not connected — drafts use templates':mode==='simulation'?'Simulated AI — drafts use templates':budget.enabled?'AI drafting on':'AI connected but no budget set — drafts use templates',
    draftsRequireHumanReview:true as const};
@@ -84,15 +146,22 @@ export class ContentDraftingService{
  }
  async generate(identity:VerifiedIdentity,raw:unknown){
   if(!holdsFine(identity,'agents:run'))throw new ForbiddenException('Marketing permission denied: agents:run');
+  const brandId=draftBrandId(raw);
+  const brand=brandId?await withMarketingTenant(this.db,identity.organizationId,tx=>currentBrandPolicy(tx,identity,brandId)):null;
   const input=validateDraftInput(raw);
+  if(brand)input.brandName=brand.pin.brandName;
   const moment=this.moment(input);
+  const draft=async(subject:DraftInput,correlationId:string)=>{
+   if(brand)return {content:null,source:'TEMPLATE' as const,requestId:null,flag:undefined};
+   return this.aiDraft(identity,subject,moment,correlationId);
+  };
   const correlationId=randomUUID();
   let content:DraftContent,source:Source='TEMPLATE',requestId:string|null=null;const extra:QualityFlag[]=[];
   if(input.kind==='MOMENT_PLAN'){
    const posts:PlanContent['posts']=[];
    for(const channel of input.channels.slice(0,MAX_MODEL_CALLS)){
     const one={...input,kind:'SOCIAL_POST' as DraftKind,channel,brief:input.brief||moment!.name};
-    const ai=await this.aiDraft(identity,one,moment,correlationId);
+    const ai=await draft(one,correlationId);
     if(ai.flag)extra.push(ai.flag);
     if(ai.content&&ai.source==='AI_MODEL')source='AI_MODEL';else if(ai.source==='SIMULATED_MODEL'&&source==='TEMPLATE')source='SIMULATED_MODEL';
     requestId??=ai.requestId;
@@ -101,46 +170,65 @@ export class ContentDraftingService{
    content={moment:{id:moment!.observanceId,name:moment!.name,startDate:moment!.startDate,endDate:moment!.endDate,sensitivity:moment!.sensitivity,dateCertainty:moment!.dateCertainty},
     guidance:moment!.guidance+(moment!.note?' '+moment!.note:''),timeline:momentTimeline(moment!,input.language),posts};
   }else{
-   const ai=await this.aiDraft(identity,input,moment,correlationId);
+   const ai=await draft(input,correlationId);
    if(ai.flag)extra.push(ai.flag);
    source=ai.content?'AI_MODEL':ai.source;requestId=ai.requestId;
    content=ai.content??templateDraft(input,moment);
   }
   const flags=[...extra,...evaluateDraft(input,content,moment)];
-  if(source!=='AI_MODEL')flags.unshift({code:'TEMPLATE_DRAFT',severity:'INFO',message:source==='SIMULATED_MODEL'?'Simulated AI is configured: this is a template draft, not AI-written text.':'AI is not connected: this is a template draft to edit, not AI-written text.'});
+  if(source!=='AI_MODEL'){
+   const message=brand?'This brand draft uses a local template and the approved voice score.':
+    source==='SIMULATED_MODEL'?'Simulated AI is configured. This draft uses a template.':
+    'AI is not connected. This draft uses a template.';
+   flags.unshift({code:'TEMPLATE_DRAFT',severity:'INFO',message});
+  }
   const title=(input.kind==='MOMENT_PLAN'?moment!.name+' content plan':('headline' in content?content.headline:'subject' in content?content.subject:'title' in content?content.title:input.brief)).slice(0,200)||'Draft';
   return withMarketingTenant(this.db,identity.organizationId,async tx=>{
-   // WF50: every draft is scored against the approved brand voice when one exists.
-   const voice=await GovernedProfileService.approvedIn(tx,identity.organizationId,'BRAND_VOICE','org');
-   if(voice){
-    const strings:string[]=[];const walk=(v:unknown,k='')=>{if(typeof v==='string'){if(!['id','startDate','endDate','date','sensitivity','dateCertainty','channel'].includes(k))strings.push(v);}
-     else if(Array.isArray(v))v.forEach(x=>walk(x,k));else if(v&&typeof v==='object')for(const [kk,vv] of Object.entries(v))walk(vv,kk);};
-    walk(content);
-    const vs=scoreVoice(strings.join('\n'),voice.content as VoiceProfile);
-    flags.push({code:'VOICE_SCORE',severity:vs.band==='OFF_VOICE'?'WARNING':'INFO',message:'Brand voice score '+vs.score+'/100 ('+vs.band.replace('_',' ').toLowerCase()+', heuristic, voice v'+voice.version+').'});
-    for(const r of vs.reasons)flags.push({code:r.code,severity:r.severity,message:r.message});
+   if(brand&&brandId){
+    const current=await currentBrandPolicy(tx,identity,brandId);
+    if(!sameBrandDraftPin(brand.pin,current.pin))throw new ConflictException('Brand policy changed during drafting; retry');
+    applyVoiceFlags(content,current.voice,current.pin.voiceVersion,flags);
+   }else{
+    const voice=await GovernedProfileService.approvedIn(tx,identity.organizationId,'BRAND_VOICE','org');
+    if(voice)applyVoiceFlags(content,voice.content as VoiceProfile,voice.version,flags);
    }
-   const d=await tx.contentDraft.create({data:{organizationId:identity.organizationId,kind:input.kind,channel:input.channel,language:input.language,title,source,
-    content:content as unknown as Prisma.InputJsonValue,qualityFlags:flags as unknown as Prisma.InputJsonValue,brief:input.brief,brandId:null,
-    observanceId:input.observanceId,observanceDate:input.observanceDate,modelRequestId:requestId,createdBy:identity.userId,updatedBy:identity.userId}});
-   await tx.auditEvent.create({data:{organizationId:identity.organizationId,actorType:'HUMAN',actorId:identity.userId,action:'CONTENT_DRAFT_GENERATED',
-    objectType:'ContentDraft',objectId:d.id,correlationId,after:{kind:input.kind,source,flags:flags.map(f=>f.code),modelRequestId:requestId}}});
+   const d=await tx.contentDraft.create({data:{
+    organizationId:identity.organizationId,kind:input.kind,channel:input.channel,language:input.language,title,source,
+    content:content as unknown as Prisma.InputJsonValue,qualityFlags:flags as unknown as Prisma.InputJsonValue,brief:input.brief,
+    brandId,...(brand?{brandPolicyPin:brand.pin}:{}),
+    observanceId:input.observanceId,observanceDate:input.observanceDate,modelRequestId:requestId,
+    createdBy:identity.userId,updatedBy:identity.userId,
+   }});
+   await tx.auditEvent.create({data:{
+    organizationId:identity.organizationId,actorType:'HUMAN',actorId:identity.userId,action:'CONTENT_DRAFT_GENERATED',
+    objectType:'ContentDraft',objectId:d.id,correlationId,
+    after:{kind:input.kind,source,flags:flags.map(f=>f.code),modelRequestId:requestId,brandId,brandPolicyPin:brand?.pin??null},
+   }});
    return this.view(d);
   });
  }
  private view(d:{id:string;kind:string;channel:string|null;language:string;title:string;status:string;source:string;content:unknown;qualityFlags:unknown;brief:string;
-  observanceId:string|null;observanceDate:string|null;version:number;createdBy:string;updatedBy:string;createdAt:Date;updatedAt:Date}){
+  observanceId:string|null;observanceDate:string|null;version:number;createdBy:string;updatedBy:string;createdAt:Date;updatedAt:Date;
+  brandId:string|null;brandPolicyPin:unknown;
+ }){
   const flags=d.qualityFlags as QualityFlag[];
   return{id:d.id,kind:d.kind,channel:d.channel,language:d.language,title:d.title,status:d.status,source:d.source,content:d.content,qualityFlags:flags,
    blockers:flags.filter(f=>f.severity==='BLOCKER').length,brief:d.brief,observanceId:d.observanceId,observanceDate:d.observanceDate,version:d.version,
    createdBy:d.createdBy,updatedBy:d.updatedBy,createdAt:d.createdAt.toISOString(),updatedAt:d.updatedAt.toISOString(),
-   requiresHumanReview:true as const,published:false as const};
+   brandId:d.brandId,brandPolicyPin:d.brandPolicyPin,requiresHumanReview:true as const,published:false as const,externalEffectsAuthorized:false as const};
  }
  async list(identity:VerifiedIdentity,query:Record<string,unknown>|undefined){
   if(!holdsFine(identity,'agents:view'))throw new ForbiddenException('Marketing permission denied: agents:view');
   const status=query?.status==='ARCHIVED'?'ARCHIVED':'DRAFT';
-  return withMarketingTenant(this.db,identity.organizationId,async tx=>({organizationId:identity.organizationId,
-   drafts:(await tx.contentDraft.findMany({where:{organizationId:identity.organizationId,status},orderBy:{updatedAt:'desc'},take:100})).map(d=>this.view(d))}));
+  const org=identity.organizationId;
+  return withMarketingTenant(this.db,org,async tx=>{
+   const scope=await brandScope(tx,identity,'agents:view');
+   const drafts=await tx.contentDraft.findMany({
+    where:{organizationId:org,status,...(scope==='ALL'?{}:{OR:[{brandId:null},{brandId:{in:scope}}]})},
+    orderBy:{updatedAt:'desc'},take:100,
+   });
+   return {organizationId:org,drafts:drafts.map(d=>this.view(d)),externalEffectsAuthorized:false as const};
+  });
  }
  async get(identity:VerifiedIdentity,id:string){
   if(!holdsFine(identity,'agents:view'))throw new ForbiddenException('Marketing permission denied: agents:view');
@@ -148,20 +236,27 @@ export class ContentDraftingService{
   return withMarketingTenant(this.db,identity.organizationId,async tx=>{
    const d=await tx.contentDraft.findFirst({where:{organizationId:identity.organizationId,id}});
    if(!d)throw new NotFoundException('Draft not found');
+   if(d.brandId)await requireDraftBrand(tx,identity,d.brandId,'agents:view');
    return this.view(d);
   });
  }
  /** Saves a human edit as a new version and re-runs the quality gate. */
  async revise(identity:VerifiedIdentity,id:string,body:unknown){
   if(!holdsFine(identity,'agents:run'))throw new ForbiddenException('Marketing permission denied: agents:run');
-  const b=(body??{}) as {content?:unknown;expectedVersion?:unknown;title?:unknown};
+  draftBrandId(body); // Reject a caller-supplied tenant before reading any draft.
+  const b=(body??{}) as {content?:unknown;expectedVersion?:unknown;title?:unknown;revalidateBrand?:unknown};
+  if(Object.hasOwn(b,'brandId'))throw new BadRequestException('Create a new draft to change its brand');
+  if(b.revalidateBrand!==undefined&&typeof b.revalidateBrand!=='boolean')throw new BadRequestException('Invalid brand revalidation flag');
   if(!Number.isInteger(b.expectedVersion))throw new BadRequestException('expectedVersion required');
   if(!/^[A-Za-z0-9_-]{1,128}$/.test(id))throw new BadRequestException('Invalid draft');
   return withMarketingTenant(this.db,identity.organizationId,async tx=>{
    const d=await tx.contentDraft.findFirst({where:{organizationId:identity.organizationId,id}});
    if(!d)throw new NotFoundException('Draft not found');
+   const brand=d.brandId?await currentBrandPolicy(tx,identity,d.brandId):null;
    if(d.status!=='DRAFT')throw new BadRequestException('Archived drafts cannot be edited');
    if(d.version!==b.expectedVersion)throw new ConflictException('Draft changed; reload and retry');
+   if(brand&&!sameBrandDraftPin(d.brandPolicyPin,brand.pin)&&b.revalidateBrand!==true)
+    throw new ConflictException('Brand policy changed; revalidate and save the draft');
    const kind=d.kind as DraftKind;
    let content:DraftContent|null;
    if(kind==='MOMENT_PLAN'){
@@ -176,16 +271,21 @@ export class ContentDraftingService{
    const input=validateDraftInput({kind,channel:kind==='MOMENT_PLAN'?undefined:d.channel??undefined,language:d.language,brief:d.brief,
     observanceId:d.observanceId??undefined,observanceDate:d.observanceDate??undefined,channels:kind==='MOMENT_PLAN'?(content as PlanContent).posts.map(p=>p.channel):undefined});
    const flags=evaluateDraft(input,content,this.moment(input));
+   if(brand)applyVoiceFlags(content,brand.voice,brand.pin.voiceVersion,flags);
    const title=typeof b.title==='string'&&b.title.trim().length>0&&b.title.length<=200?b.title.trim():d.title;
    const revisedContent=content as unknown as Prisma.InputJsonObject;
    const [saved]=await tx.contentDraft.updateManyAndReturn({
     where:{id,organizationId:identity.organizationId,status:'DRAFT',version:d.version},
-    data:{content:revisedContent,qualityFlags:flags as unknown as Prisma.InputJsonValue,title,version:{increment:1},updatedBy:identity.userId}
+    data:{
+     content:revisedContent,qualityFlags:flags as unknown as Prisma.InputJsonValue,title,version:{increment:1},
+     updatedBy:identity.userId,...(brand?{brandPolicyPin:brand.pin}:{}),
+    }
    });
    if(!saved)throw new ConflictException('Draft changed; reload and retry');
    const correlationId=randomUUID();
    await tx.auditEvent.create({data:{organizationId:identity.organizationId,actorType:'HUMAN',actorId:identity.userId,action:'CONTENT_DRAFT_REVISED',
-    objectType:'ContentDraft',objectId:id,correlationId,before:{version:d.version},after:{version:saved.version,flags:flags.map(f=>f.code)}}});
+    objectType:'ContentDraft',objectId:id,correlationId,before:{version:d.version,brandPolicyPin:d.brandPolicyPin},
+    after:{version:saved.version,flags:flags.map(f=>f.code),brandPolicyPin:brand?.pin??null}}});
    if(d.source==='AI_MODEL'&&!isDeepStrictEqual(d.content,revisedContent)){
     const evidence=await tx.voiceEditEvidence.create({data:{
      organizationId:identity.organizationId,draftId:id,draftVersion:saved.version,brandId:d.brandId,
@@ -212,6 +312,7 @@ export class ContentDraftingService{
   return withMarketingTenant(this.db,identity.organizationId,async tx=>{
    const d=await tx.contentDraft.findFirst({where:{organizationId:identity.organizationId,id}});
    if(!d)throw new NotFoundException('Draft not found');
+   if(d.brandId)await requireDraftBrand(tx,identity,d.brandId,'agents:run');
    if(d.status==='ARCHIVED')return{id,status:'ARCHIVED',replay:true};
    await tx.contentDraft.update({where:{id},data:{status:'ARCHIVED',version:{increment:1},updatedBy:identity.userId}});
    await tx.auditEvent.create({data:{organizationId:identity.organizationId,actorType:'HUMAN',actorId:identity.userId,action:'CONTENT_DRAFT_ARCHIVED',

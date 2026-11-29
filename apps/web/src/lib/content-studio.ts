@@ -6,6 +6,7 @@ export type Ad={headlines:string[];descriptions:string[]};
 export type Blog={title:string;sections:{heading:string;points:string[]}[]};
 export type Plan={moment:{id:string;name:string;startDate:string;endDate:string;sensitivity:string;dateCertainty:string};guidance:string;timeline:{date:string;task:string}[];posts:(Social&{channel:string})[]};
 export type Draft={id:string;kind:string;channel:string|null;language:string;title:string;status:string;source:"AI_MODEL"|"SIMULATED_MODEL"|"TEMPLATE";
+ brandId?:string|null;brandPolicyPin?:{brandName:string;masterVersion:number;voiceVersion:number}|null;
  content:Social|Email|Ad|Blog|Plan;qualityFlags:Flag[];blockers:number;brief:string;version:number;updatedAt:string;requiresHumanReview:true;published:false};
 export const SOURCE_LABEL:Record<Draft["source"],string>={AI_MODEL:"AI draft",SIMULATED_MODEL:"Template (simulated AI)",TEMPLATE:"Template draft"};
 const social=(c:Social)=>[c.headline,c.body,c.cta,c.hashtags.join(" ")].filter(s=>s&&s.trim()).join("\n\n");

@@ -66,6 +66,10 @@ export function permissionForMarketingRoute(method: string, path: string): Marke
  if(method==='POST'&&/^\/marketing\/plans\/scenarios$/.test(path))return 'MANAGE_CAMPAIGN';
  if(method==='POST'&&/^\/marketing\/plans\/scenarios\/[A-Za-z0-9_-]+\/decide$/.test(path))return 'DECIDE_APPROVAL';
  if(method==='POST'&&/^\/marketing\/plans\/fx-preview$/.test(path))return 'READ_PORTFOLIO';
+ // Close-out Z6
+ if(method==='GET'&&path==='/marketing/plans/exchange-rates')return 'READ_PORTFOLIO';
+ if(method==='POST'&&path==='/marketing/plans/exchange-rates')return 'MANAGE_CAMPAIGN';
+ if(method==='POST'&&/^\/marketing\/plans\/exchange-rates\/[A-Za-z0-9_-]+\/decide$/.test(path))return 'DECIDE_APPROVAL';
  if(method==='POST'&&/^\/marketing\/plans\/purchases\/[A-Za-z0-9_-]+\/reconcile$/.test(path))return 'MANAGE_CAMPAIGN';
  if(method==='GET'&&/^\/marketing\/goals\/history$/.test(path))return 'READ_PORTFOLIO';
  if(method==='POST'&&/^\/marketing\/goals\/rollup$/.test(path))return 'READ_PORTFOLIO';
