@@ -1,5 +1,7 @@
 /** Close-out K9: pure helpers for Workflow Studio (S09), Blueprint Studio (S10) and agent teams (WF28). */
-export type StudioNode={id:string;type:string;agentId?:string;maxSeconds?:number};
+export type StudioNode={id:string;type:string;agentId?:string;maxSeconds?:number;
+ /** Close-out Z2 runtime parameters. */
+ command?:"CREATE_TASK"|"NOTIFY_REQUESTER";engineId?:string;title?:string;items?:string[];delayMinutes?:number;maxIterations?:number};
 export type StudioGraph={id:string;version:number;nodes:StudioNode[];edges:{from:string;to:string}[]};
 export type StepSetting={label:string;slaHours?:number|null;acceptance:string[]};
 export type StageReport={stage:string;status:"PASS"|"WARN"|"FAIL"|"SKIPPED";issues:{code:string;nodeId?:string;detail:string}[]};
@@ -12,7 +14,9 @@ export type TeamMember={agentId:string;roleLabel:string;expectedVersion?:number;
 
 /** Node types the offline executable profile accepts (the authoring lint knows more; those compile as design-only). */
 export const NODE_TYPES=[["TRIGGER","Start"],["AGENT_TASK","Agent task"],["HUMAN_TASK","Human task"],["APPROVAL","Approval"],["PARALLEL","Split (parallel)"],
- ["JOIN","Join"],["END","End"]] as const;
+ ["JOIN","Join"],["END","End"],
+ // Close-out Z2: internal runtime nodes
+ ["SCHEDULE","Wait"],["DOMAIN_COMMAND","Internal action"],["LOOP_BOUNDED","Repeat for a list"]] as const;
 export const STAGE_LABELS:Record<string,string>={PARSE:"Read the design",TYPE_CHECK:"Check step types and contracts",DOMAIN_OWNER_CHECK:"Check owners and agents",
  POLICY_STATIC_CHECK:"Check policy (no external effects, human review)",GRAPH_CHECK:"Check the flow",COST_ESTIMATE:"Estimate effort and cost",SIMULATE:"Simulate",
  PACKAGE:"Package for signing"};
@@ -99,4 +103,46 @@ export function allowedControls(r:Pick<RunView,"status"|"paused">){
 export function runStatusLabel(r:Pick<RunView,"status"|"paused"|"pausedFrom">){
  if(r.paused)return"Paused by a supervisor (was "+(r.pausedFrom??"running").toLowerCase().replace(/_/g," ")+")";
  return({RUNNING:"Running",WAITING_APPROVAL:"Waiting for approval",COMPLETED:"Completed",FAILED:"Failed",BLOCKED:"Blocked (release or ledger)",CANCELLED:"Terminated"} as Record<string,string>)[r.status]??r.status;
+}
+
+/* Close-out Z2 (S09): visual canvas helpers. Pure: layout, connect and remove operate on the same graph JSON. */
+export const COMMAND_OWNERS={CREATE_TASK:"E37",NOTIFY_REQUESTER:"E24"} as const;
+export const COMMAND_LABELS={CREATE_TASK:"Create a task for me",NOTIFY_REQUESTER:"Send me a notice"} as const;
+/** Sensible defaults when a node becomes one of the runtime types. */
+export function withTypeDefaults(n:StudioNode,type:string):StudioNode{
+ const base:StudioNode={id:n.id,type,...(type==="AGENT_TASK"&&n.agentId?{agentId:n.agentId}:{})};
+ if(type==="SCHEDULE")return{...base,delayMinutes:n.delayMinutes??60};
+ if(type==="DOMAIN_COMMAND")return{...base,command:n.command??"CREATE_TASK",engineId:COMMAND_OWNERS[n.command??"CREATE_TASK"],title:n.title??"Follow up"};
+ if(type==="LOOP_BOUNDED")return{...base,command:n.command??"CREATE_TASK",maxIterations:n.maxIterations??3,items:n.items??["First item"]};
+ return base;
+}
+/** True if adding from->to would create a cycle (the runtime only runs acyclic graphs). */
+export function wouldCycle(edges:readonly {from:string;to:string}[],from:string,to:string){
+ const next=new Map<string,string[]>();for(const e of edges)next.set(e.from,[...(next.get(e.from)??[]),e.to]);
+ const seen=new Set<string>(),stack=[to];
+ while(stack.length){const c=stack.pop()!;if(c===from)return true;if(seen.has(c))continue;seen.add(c);stack.push(...(next.get(c)??[]));}
+ return false;
+}
+export function connect(g:StudioGraph,from:string,to:string):{graph:StudioGraph;error:string|null}{
+ const type=(id:string)=>g.nodes.find(n=>n.id===id)?.type;
+ if(from===to)return{graph:g,error:"A step cannot lead to itself"};
+ if(!type(from)||!type(to))return{graph:g,error:"Unknown step"};
+ if(type(to)==="TRIGGER")return{graph:g,error:"Nothing can lead into the start"};
+ if(type(from)==="END")return{graph:g,error:"The end cannot lead anywhere"};
+ if(g.edges.some(e=>e.from===from&&e.to===to))return{graph:g,error:"Already connected"};
+ if(wouldCycle(g.edges,from,to))return{graph:g,error:"That would create a loop; use “Repeat for a list” instead"};
+ return{graph:{...g,edges:[...g.edges,{from,to}]},error:null};
+}
+export const disconnect=(g:StudioGraph,from:string,to:string):StudioGraph=>({...g,edges:g.edges.filter(e=>!(e.from===from&&e.to===to))});
+export const removeNode=(g:StudioGraph,id:string):StudioGraph=>({...g,nodes:g.nodes.filter(n=>n.id!==id),edges:g.edges.filter(e=>e.from!==id&&e.to!==id)});
+/** Layered layout: column = longest path from a root, row = order within the column. */
+export function layoutGraph(g:Pick<StudioGraph,"nodes"|"edges">,box={w:150,h:54,gapX:60,gapY:28}){
+ const level=new Map<string,number>(g.nodes.map(n=>[n.id,0]));
+ for(let pass=0;pass<g.nodes.length;pass++){let changed=false;
+  for(const e of g.edges){const l=(level.get(e.from)??0)+1;if(level.has(e.to)&&l>(level.get(e.to)??0)&&l<=g.nodes.length){level.set(e.to,l);changed=true;}}
+  if(!changed)break;}
+ const rows=new Map<number,number>(),pos:Record<string,{x:number;y:number}>={};
+ for(const n of g.nodes){const c=level.get(n.id)??0,r=rows.get(c)??0;rows.set(c,r+1);pos[n.id]={x:20+c*(box.w+box.gapX),y:20+r*(box.h+box.gapY)};}
+ const cols=Math.max(1,...[...level.values()].map(v=>v+1)),maxRows=Math.max(1,...rows.values());
+ return{pos,width:40+cols*(box.w+box.gapX),height:40+maxRows*(box.h+box.gapY),box};
 }

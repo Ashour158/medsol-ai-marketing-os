@@ -6,7 +6,9 @@ import type {VerifiedIdentity} from './oidc-identity.js';
 import {holdsFine} from './effective-permissions.js';
 import {AgentManifestReleaseService} from './agent-manifest-release.service.js';
 import {MarketingWorkflowService} from './marketing-workflow.service.js';
-import {offlineDagTrust} from './r3g-offline-dag.js';
+import {offlineDagDigest,offlineDagTrust,parseOfflineDagManifest,planOfflineDag,verifyOfflineDagSignature} from './r3g-offline-dag.js';
+import {createGovernedApproval,decideGovernedApproval} from './approval.service.js';
+import {createHash,randomUUID} from 'node:crypto';
 import {SUPERVISION_ACTIONS,compileStudioDraft,parseTeam,supervisionTransition,teamAssemblyPayload,teamHandoverIssues,
  type CompileReport,type SupervisionAction} from './workflow-studio-compiler.js';
 
@@ -211,6 +213,143 @@ export class WorkflowStudioService{
     objectId:run.id,correlationId:run.correlationId,before:{status:run.status,leaseGeneration:run.leaseGeneration},after:{status:t.toStatus,reason}}});
    const after=await tx.workflowExecution.findFirstOrThrow({where:{organizationId:org,id:run.id},select:{id:true,status:true,version:true,leaseGeneration:true}});
    return{...after,action,...offline};
+  });
+ }
+
+/**
+  * Close-out Z2 (WF83): per-step supervision. RETRY puts an uncertain or failed agent/command step back to pending;
+  * SKIP_REQUEST asks a second supervisor to skip a non-gate step; SKIP_DECIDE records that independent decision.
+  * Review gates (human tasks, approvals) and steps with signed acceptance criteria can never be skipped.
+  */
+ async stepControl(identity:VerifiedIdentity,runId:unknown,raw:unknown){
+  need(identity,'workflow:manage');
+  const b=exact(raw,['expectedVersion','action','stepKey','reason'],['decision']);
+  const action=b.action as 'RETRY'|'SKIP_REQUEST'|'SKIP_DECIDE';
+  if(!['RETRY','SKIP_REQUEST','SKIP_DECIDE'].includes(action))throw new BadRequestException('action must be RETRY, SKIP_REQUEST or SKIP_DECIDE');
+  const reason=text(b.reason,'reason',5,1000),expectedVersion=intIn(b.expectedVersion,'expectedVersion',1,100000000);
+  const stepKey=typeof b.stepKey==='string'&&/^[A-Za-z0-9_-]{1,80}$/.test(b.stepKey)?b.stepKey:null;
+  if(!stepKey)throw new BadRequestException('stepKey required');
+  const org=identity.organizationId,wid=id(runId);
+  return withMarketingTenant(this.db,org,async tx=>{
+   const run=await tx.workflowExecution.findFirst({where:{organizationId:org,id:wid,workflowType:DAG_TYPE}});
+   if(!run)throw new NotFoundException('Workflow run not found');
+   if(run.version!==expectedVersion)throw new ConflictException('Run changed since you opened it; reload');
+   if(['COMPLETED','CANCELLED'].includes(run.status))throw new ConflictException('Run already finished');
+   const step=await tx.workflowStepExecution.findFirst({where:{organizationId:org,workflowExecutionId:run.id,stepKey}});
+   if(!step)throw new NotFoundException('Step not found in this run');
+   const type=(step.input as {type?:string}|null)?.type??'';
+   const meta=run.input as {deploymentId?:string;releaseDigest?:string};
+   const release=await tx.blueprintDeployment.findFirst({where:{organizationId:org,id:meta.deploymentId??''}});
+   if(!release||release.digest!==meta.releaseDigest)throw new ConflictException('The release of this run is no longer available');
+   const manifest=parseOfflineDagManifest(release.manifest);
+   const plan=planOfflineDag(manifest),planned=plan.find(p=>p.id===stepKey);
+   const steps=await tx.workflowStepExecution.findMany({where:{organizationId:org,workflowExecutionId:run.id}});
+   if(!planned||planned.predecessors.some(p=>steps.find(x=>x.stepKey===p)?.status!=='COMPLETED'))
+    throw new ConflictException('Only the step the run is waiting on can be controlled');
+   const fence={leaseOwner:null,leaseExpiresAt:null,leaseGeneration:{increment:1},version:{increment:1}};
+   const supervisorPaused=(run.error as {supervisionPaused?:unknown}|null)?.supervisionPaused===true;
+   const record=async(kind:string,toStatus:string,after:Record<string,unknown>)=>{
+    await tx.workflowSupervisionAction.create({data:{organizationId:org,workflowExecutionId:run.id,action:kind,reason,actorId:identity.userId,
+     fromStatus:run.status,toStatus,fromLeaseGeneration:run.leaseGeneration}});
+    await tx.auditEvent.create({data:{organizationId:org,actorType:'HUMAN',actorId:identity.userId,action:'WORKFLOW_STEP_'+kind,objectType:'WorkflowExecution',
+     objectId:run.id,correlationId:run.correlationId,after:json({stepKey,reason,...after,externalEffectsAuthorized:false})}});
+   };
+   if(action==='RETRY'){
+    if(!['AGENT_TASK','DOMAIN_COMMAND','LOOP_BOUNDED'].includes(type)||!['RUNNING','FAILED','BLOCKED'].includes(step.status))
+     throw new ConflictException('Only a stuck, failed or uncertain agent or command step can be retried');
+    if(run.status!=='BLOCKED')throw new ConflictException('Retry applies to a blocked run; pause it first if it is still moving');
+    await tx.workflowStepExecution.updateMany({where:{id:step.id,organizationId:org,status:step.status},data:{status:'PENDING',attempt:{increment:1},completedAt:null,
+     output:json({retriedBy:identity.userId,previousStatus:step.status,previousOutput:step.output,externalEffectsAuthorized:false})}});
+    const toStatus=supervisorPaused?'BLOCKED':'RUNNING';
+    if(!supervisorPaused){
+     const changed=await tx.workflowExecution.updateMany({where:{organizationId:org,id:run.id,version:expectedVersion},data:{...fence,status:'RUNNING',error:Prisma.DbNull,completedAt:null,currentStep:stepKey}});
+     if(changed.count!==1)throw new ConflictException('Run changed concurrently; reload');
+    }
+    await record('RETRY',toStatus,{attempt:step.attempt+1});
+    return{runId:run.id,stepKey,action,status:toStatus,...offline};
+   }
+   const gate=['HUMAN_TASK','APPROVAL','TRIGGER','END'].includes(type)||!!manifest.stepContracts?.[stepKey]?.acceptance.length;
+   if(gate)throw new ForbiddenException('Review gates, start, end and steps with acceptance criteria cannot be skipped');
+   const scopeDigest=createHash('sha256').update(JSON.stringify(['z2-step-skip',org,run.id,stepKey,step.id,release.digest])).digest('hex');
+   if(action==='SKIP_REQUEST'){
+    if(step.status==='COMPLETED')throw new ConflictException('Step already completed');
+    const approval=await createGovernedApproval(tx,{organizationId:org,objectType:'WorkflowStepSkip',objectId:run.id+':'+stepKey,scopeDigest,requestedBy:identity.userId,
+     requiredAuthority:'WORKFLOW_SUPERVISOR',riskLevel:'R2',scope:{runId:run.id,stepKey,stepId:step.id,releaseDigest:release.digest,reason}});
+    await record('SKIP_REQUESTED',run.status,{approvalId:approval.id});
+    return{runId:run.id,stepKey,action,approvalId:approval.id,status:run.status,...offline};
+   }
+   if(b.decision!=='APPROVED'&&b.decision!=='REJECTED')throw new BadRequestException('decision: APPROVED or REJECTED');
+   const pending=await tx.approval.findFirst({where:{organizationId:org,objectType:'Governed:WorkflowStepSkip',objectId:run.id+':'+stepKey,decision:'PENDING'}});
+   if(!pending)throw new NotFoundException('No pending skip request for this step');
+   const decided=await decideGovernedApproval(tx,{organizationId:org,approvalId:pending.id,objectType:'WorkflowStepSkip',objectId:run.id+':'+stepKey,scopeDigest,
+    deciderUserId:identity.userId,decision:b.decision as 'APPROVED'|'REJECTED',rationale:reason});
+   if(decided.decision!=='APPROVED'){await record('SKIP_REJECTED',run.status,{approvalId:pending.id});return{runId:run.id,stepKey,action,decision:'REJECTED',status:run.status,...offline};}
+   const skipped=await tx.workflowStepExecution.updateMany({where:{id:step.id,organizationId:org,status:{not:'COMPLETED'}},data:{status:'COMPLETED',completedAt:new Date(),
+    output:json({skipped:true,approvalId:pending.id,previousStatus:step.status,externalEffectsAuthorized:false})}});
+   if(skipped.count!==1)throw new ConflictException('Step changed concurrently');
+   // A skip-approval is rejected if anything else moved the run meanwhile (the version must still match).
+   const resume=run.status==='BLOCKED'&&!supervisorPaused;
+   const changed=await tx.workflowExecution.updateMany({where:{organizationId:org,id:run.id,version:expectedVersion},
+    data:{...fence,...(resume?{status:'RUNNING',error:Prisma.DbNull,completedAt:null}:{}),currentStep:stepKey}});
+   if(changed.count!==1)throw new ConflictException('Run changed concurrently; reload');
+   await record('SKIPPED',resume?'RUNNING':run.status,{approvalId:pending.id});
+   return{runId:run.id,stepKey,action,decision:'APPROVED',status:resume?'RUNNING':run.status,...offline};
+  });
+ }
+
+ /**
+  * Close-out Z2 (WF29): moves a paused or blocked run to a newer active release of the same blueprint.
+  * Completed agent, command and control steps carry over when the new release has the same step with the same
+  * type and all its prerequisites also carried; review gates never carry (an approval is bound to its release),
+  * so they run again. The old run is cancelled with a pointer to the new one.
+  */
+ async migrateRun(identity:VerifiedIdentity,runId:unknown,raw:unknown){
+  need(identity,'workflow:manage');
+  const b=exact(raw,['expectedVersion','targetDeploymentId','reason']);
+  const reason=text(b.reason,'reason',5,1000),expectedVersion=intIn(b.expectedVersion,'expectedVersion',1,100000000),target=id(b.targetDeploymentId);
+  const org=identity.organizationId,wid=id(runId);
+  return withMarketingTenant(this.db,org,async tx=>{
+   const run=await tx.workflowExecution.findFirst({where:{organizationId:org,id:wid,workflowType:DAG_TYPE}});
+   if(!run)throw new NotFoundException('Workflow run not found');
+   if(run.version!==expectedVersion)throw new ConflictException('Run changed since you opened it; reload');
+   if(run.status!=='BLOCKED')throw new ConflictException('Pause the run (or let it block) before moving it to another release');
+   const meta=run.input as Record<string,unknown>&{blueprintId?:string;releaseDigest?:string;agentPins?:Record<string,number>};
+   if(run.causationId?.startsWith('dag-series-'))throw new ConflictException('Runs of a recurring series move with their series, not one by one');
+   const next=await tx.blueprintDeployment.findFirst({where:{organizationId:org,id:target}});
+   if(!next||next.status!=='ACTIVE'||next.blueprintId!==meta.blueprintId)throw new ConflictException('Target must be the active release of the same blueprint');
+   if(next.digest===meta.releaseDigest)throw new ConflictException('The run already uses this release');
+   const manifest=parseOfflineDagManifest(next.manifest);
+   if(offlineDagDigest(manifest)!==next.digest||!verifyOfflineDagSignature(manifest,next.signature,next.signerKeyId,offlineDagTrust()))
+    throw new ForbiddenException('Target release signature untrusted');
+   const plan=planOfflineDag(manifest);
+   const old=await tx.workflowStepExecution.findMany({where:{organizationId:org,workflowExecutionId:run.id}});
+   const carried=new Map<string,typeof old[number]>();
+   for(const p of plan){
+    const prior=old.find(x=>x.stepKey===p.id);
+    const priorType=(prior?.input as {type?:string}|null)?.type;
+    if(prior?.status==='COMPLETED'&&priorType===p.type&&!['HUMAN_TASK','APPROVAL'].includes(p.type)&&p.predecessors.every(q=>carried.has(q)))carried.set(p.id,prior);
+   }
+   const agentIds=[...new Set(plan.map(p=>p.agentId).filter((x):x is string=>!!x))];
+   const installed=await tx.agent.findMany({where:{organizationId:org,id:{in:agentIds}},select:{id:true,version:true,status:true}});
+   if(installed.some(a=>a.status!=='ACTIVE'))throw new ForbiddenException('An agent in the target release is disabled');
+   const agentPins=Object.fromEntries(agentIds.map(a=>[a,installed.find(x=>x.id===a)?.version??1]));
+   const newId=randomUUID(),correlationId='z2-migrated-'+createHash('sha256').update(JSON.stringify([org,run.id,next.digest])).digest('hex');
+   await tx.workflowExecution.create({data:{id:newId,organizationId:org,workflowType:DAG_TYPE,correlationId,causationId:run.id,status:'RUNNING',currentStep:'MIGRATED',
+    input:json({...meta,deploymentId:next.id,releaseDigest:next.digest,revision:next.revision,agentPins,migratedFrom:{runId:run.id,releaseDigest:meta.releaseDigest,
+     carriedSteps:[...carried.keys()]},externalEffectsAuthorized:false})}});
+   await tx.workflowStepExecution.createMany({data:plan.map(p=>{const c=carried.get(p.id);return{organizationId:org,workflowExecutionId:newId,stepKey:p.id,
+    status:c?'COMPLETED':'PENDING',...(c?{completedAt:c.completedAt??new Date()}:{}),
+    input:json({type:p.type,agentId:p.agentId,order:p.order,predecessorKeys:p.predecessors,externalEffectsAuthorized:false}),
+    ...(c?{output:json({migratedFrom:c.id,previousOutput:c.output,externalEffectsAuthorized:false})}:{})};})});
+   const closed=await tx.workflowExecution.updateMany({where:{organizationId:org,id:run.id,version:expectedVersion},data:{status:'CANCELLED',completedAt:new Date(),
+    leaseOwner:null,leaseExpiresAt:null,leaseGeneration:{increment:1},version:{increment:1},error:json({migratedTo:newId,targetReleaseDigest:next.digest,reason,externalEffectsAuthorized:false})}});
+   if(closed.count!==1)throw new ConflictException('Run changed concurrently; reload');
+   await tx.workflowSupervisionAction.create({data:{organizationId:org,workflowExecutionId:run.id,action:'MIGRATE',reason,actorId:identity.userId,
+    fromStatus:run.status,toStatus:'CANCELLED',fromLeaseGeneration:run.leaseGeneration}});
+   await tx.auditEvent.create({data:{organizationId:org,actorType:'HUMAN',actorId:identity.userId,action:'WORKFLOW_RUN_MIGRATED',objectType:'WorkflowExecution',objectId:run.id,
+    correlationId:run.correlationId,after:json({newRunId:newId,fromDigest:meta.releaseDigest,toDigest:next.digest,carried:[...carried.keys()],
+     rerun:plan.filter(p=>!carried.has(p.id)).map(p=>p.id),reason,externalEffectsAuthorized:false})}});
+   return{oldRunId:run.id,newRunId:newId,carried:[...carried.keys()],rerun:plan.filter(p=>!carried.has(p.id)).map(p=>p.id),...offline};
   });
  }
 

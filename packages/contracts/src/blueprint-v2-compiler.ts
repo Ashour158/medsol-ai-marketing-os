@@ -11,9 +11,18 @@ export const BLUEPRINT_NODE_TYPES=[
  'JOIN','LOOP_BOUNDED','COMPENSATE','ERROR_HANDLER','END'
 ] as const;
 export type BlueprintNodeType=typeof BLUEPRINT_NODE_TYPES[number];
+/**
+ * Close-out Z2: internal domain commands a released workflow may run. Each is owned by one engine and
+ * writes only inside the tenant (no external effect). Anything else stays design-only.
+ */
+export const INTERNAL_DOMAIN_COMMANDS={CREATE_TASK:'E37',NOTIFY_REQUESTER:'E24'} as const;
+export type InternalDomainCommand=keyof typeof INTERNAL_DOMAIN_COMMANDS;
+export const isInternalDomainCommand=(c:unknown):c is InternalDomainCommand=>typeof c==='string'&&Object.hasOwn(INTERNAL_DOMAIN_COMMANDS,c);
 export type BlueprintNode={id:string;type:BlueprintNodeType;engineId?:string;
  agentId?:string;workflowId?:string;sideEffect?:'NONE'|'REVERSIBLE_EXTERNAL'|'IRREVERSIBLE_EXTERNAL';
- maxIterations?:number;maxSeconds?:number};
+ maxIterations?:number;maxSeconds?:number;
+ /** Close-out Z2 runtime parameters (validated below). */
+ command?:InternalDomainCommand;title?:string;items?:string[];delayMinutes?:number};
 export type BlueprintDraft={id:string;version:number;nodes:BlueprintNode[];
  edges:{from:string;to:string}[]};
 export type BlueprintIssue={code:string;nodeId?:string;detail:string};
@@ -77,11 +86,21 @@ export function lintBlueprintDraft(raw:unknown):BlueprintLintResult{
    fail('MISSING_DOMAIN_OWNER','Domain command requires its engine owner',id);
   if(n.type==='MCP_TOOL'||n.type==='A2A_TASK')
    fail('CONNECTOR_NOT_AVAILABLE','MCP/A2A execution is not configured',id);
-  if(n.type==='DOMAIN_COMMAND')
-   fail('DOMAIN_EXECUTION_NOT_AVAILABLE','Domain commands require audited authorization and runtime adapter',id);
+  const plain=(t:unknown)=>typeof t==='string'&&t.trim().length>=3&&t.length<=160&&!/[\u0000-\u001f]/.test(t);
+  if(n.type==='DOMAIN_COMMAND'){
+   // Close-out Z2: only allowlisted internal commands, run by their owning engine, with bounded text.
+   const ok=isInternalDomainCommand(n.command)&&n.engineId===INTERNAL_DOMAIN_COMMANDS[n.command]&&plain(n.title)&&
+    (n.sideEffect===undefined||n.sideEffect==='NONE')&&n.items===undefined;
+   if(!ok)fail('DOMAIN_EXECUTION_NOT_AVAILABLE','Domain commands run only as an allowlisted internal command (CREATE_TASK by E37, NOTIFY_REQUESTER by E24) with a 3-160 character title',id);
+  }
   if(n.type==='LOOP_BOUNDED'&&(!Number.isInteger(n.maxIterations)||
     (n.maxIterations as number)<1||(n.maxIterations as number)>20))
    fail('UNBOUNDED_ITERATION','Loop must have a maximum iteration count of 1-20',id);
+  if(n.type==='LOOP_BOUNDED'&&n.command!==undefined&&(!isInternalDomainCommand(n.command)||!Array.isArray(n.items)||n.items.length<1||
+    n.items.length>((n.maxIterations as number)||0)||!n.items.every(plain)))
+   fail('INVALID_LOOP','A bounded loop runs one internal command over 1..maxIterations items of 3-160 characters',id);
+  if(n.type==='SCHEDULE'&&n.delayMinutes!==undefined&&(!Number.isInteger(n.delayMinutes)||(n.delayMinutes as number)<1||(n.delayMinutes as number)>43200))
+   fail('INVALID_SCHEDULE','A schedule waits 1-43200 whole minutes',id);
   if(n.sideEffect&&n.sideEffect!=='NONE')
    fail('EXTERNAL_EFFECT_BLOCKED','No external effects can execute from a design draft',id);
   if(n.type==='AGENT_TASK'&&n.maxSeconds!==undefined&&
@@ -161,7 +180,7 @@ export function lintBlueprintDraft(raw:unknown):BlueprintLintResult{
   const nodeId=typeof node.id==='string'?node.id:undefined;
   for(const key of Object.keys(node)){
    if(!['id','type','engineId','agentId','workflowId','sideEffect',
-     'maxIterations','maxSeconds'].includes(key))
+     'maxIterations','maxSeconds','command','title','items','delayMinutes'].includes(key))
     fail('UNRECOGNIZED_NODE_FIELD','Unknown node configuration is not permitted',nodeId);
   }
   if(node.sideEffect!==undefined&&node.sideEffect!=='NONE')

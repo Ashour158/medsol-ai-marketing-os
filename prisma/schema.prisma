@@ -178,6 +178,7 @@ model Organization {
   motionProjects MotionProject[]
   motionRenderJobs MotionRenderJob[]
   motionAudioTracks MotionAudioTrack[]
+  agentConversationParticipants AgentConversationParticipant[]
 }
 model User {
   id String @id @default(cuid())
@@ -2179,6 +2180,7 @@ model AgentConversation {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  participants AgentConversationParticipant[]
   @@unique([organizationId,id])
   @@index([organizationId,updatedAt])
 }
@@ -2813,4 +2815,23 @@ model MotionAudioTrack {
   createdAt DateTime @default(now())
   organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
   @@unique([organizationId,id])
+}
+
+// Close-out Z2 — group agent conversations (WF79)
+model AgentConversationParticipant {
+  id String @id @default(cuid())
+  organizationId String
+  threadId String
+  userId String
+  role String
+  status String @default("ACTIVE")
+  addedBy String
+  version Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  thread AgentConversation @relation(fields:[organizationId,threadId],references:[organizationId,id],onDelete:Restrict,map:"AgentConversationParticipant_thread_fkey")
+  @@unique([organizationId,id])
+  @@unique([organizationId,threadId,userId])
+  @@index([organizationId,userId,status])
 }
