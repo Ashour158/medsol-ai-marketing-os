@@ -75,13 +75,16 @@ export class SyntheticAudienceEmailService{
      !['ADMIN','SUPER_ADMIN'].includes(user.role.toUpperCase()))
    throw new ForbiddenException('Active matching OIDC audience administrator required');
  }
- async createSyntheticContact(organizationId:string,identity:VerifiedIdentity,
-  raw:unknown){
+ async createSyntheticContact(organizationId:string,identity:VerifiedIdentity,raw:unknown){
+  return this.scoped(organizationId,tx=>this.createSyntheticContactIn(tx,organizationId,identity,raw));
+ }
+ // Close-out Y2
+ async createSyntheticContactIn(tx:Tx,organizationId:string,identity:VerifiedIdentity,raw:unknown){
   if(!raw||typeof raw!=='object'||Array.isArray(raw)||
      Object.keys(raw).some(k=>k!=='brandId'))
    throw new BadRequestException('Only brandId is accepted; never submit email or PII');
   const brandId=refId((raw as {brandId?:unknown}).brandId,'brand');
-  return this.scoped(organizationId,async tx=>{
+  {
    await this.administrator(tx,organizationId,identity);
    const brand=await tx.brand.findFirst({where:{
     organizationId,id:brandId,status:'ACTIVE'},select:{id:true}});
@@ -98,7 +101,7 @@ export class SyntheticAudienceEmailService{
    return{contactId,brandId,syntheticRecipientRef,
     syntheticOnly:true,legalConsentVerified:false,
     externalEffectsAuthorized:false};
-  });
+  }
  }
  async listSyntheticContacts(organizationId:string,identity:VerifiedIdentity,
   brandIdInput:unknown,channelInput?:unknown){
@@ -116,7 +119,11 @@ export class SyntheticAudienceEmailService{
     syntheticOnly:true,verifiedLegalConsent:false}));
   });
  }
- async recordSyntheticConsent(organizationId:string,identity:VerifiedIdentity,
+ async recordSyntheticConsent(organizationId:string,identity:VerifiedIdentity,contactIdInput:unknown,raw:unknown){
+  return this.scoped(organizationId,tx=>this.recordSyntheticConsentIn(tx,organizationId,identity,contactIdInput,raw));
+ }
+ // Close-out Y2
+ async recordSyntheticConsentIn(tx:Tx,organizationId:string,identity:VerifiedIdentity,
   contactIdInput:unknown,raw:unknown){
   const contactId=refId(contactIdInput,'contact');
   if(!raw||typeof raw!=='object'||Array.isArray(raw)||
@@ -147,7 +154,7 @@ export class SyntheticAudienceEmailService{
   const evidenceRef='internal:synthetic-consent/'+source(eventKey);
   const provenance=feedback?{providerFixture:feedback.provider,verifiedProviderReceipt:false as const,
    syntheticOnly:true as const}:{};
-  return this.scoped(organizationId,async tx=>{
+  {
    await this.administrator(tx,organizationId,identity);
    const contact=await tx.marketingSyntheticContact.findFirst({where:{
     organizationId,id:contactId}});
@@ -179,7 +186,7 @@ export class SyntheticAudienceEmailService{
      simulatedOnly:true,verifiedLegalConsent:false,externalEffectsAuthorized:false}}});
    return{contactId,channel,action,sequence:event.sequence,replayed:false,...provenance,
     verifiedLegalConsent:false,externalEffectsAuthorized:false};
-  });
+  }
  }
  async simulateEmailJourney(organizationId:string,identity:VerifiedIdentity,
   raw:unknown){

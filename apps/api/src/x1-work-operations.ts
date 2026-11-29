@@ -77,20 +77,7 @@ export class X1WorkOperations{
   });
  }
  async catalog(actor:VerifiedIdentity,raw:unknown){
-  const b=exact(raw,['name','policy','requiredFields','defaultAssigneeRole','enabled','expectedVersion'],['id']),org=actor.organizationId;
-  const name=str(b.name,120),policy=parsePolicy(b.policy),requiredFields=list(b.requiredFields,x=>str(x,60),12),defaultAssigneeRole=str(b.defaultAssigneeRole,80);
-  if(new Set(requiredFields).size!==requiredFields.length||requiredFields.some(k=>! /^[A-Za-z][A-Za-z0-9_-]{0,59}$/.test(k)||['organizationId','__proto__','constructor','prototype'].includes(k))||typeof b.enabled!=='boolean')throw new BadRequestException('Invalid service catalog fields');
-  const enabled=b.enabled;
-  return withMarketingTenant(this.db,org,async tx=>{await authorize(tx,actor,'tasks:manage');await lock(tx,org,'catalog');
-   const id=optionalId(b.id),prior=id?await tx.workServiceCatalog.findFirst({where:{organizationId:org,id}}):null;
-   if(id&&!prior)throw new NotFoundException('Service not found');
-   if((prior?.version??0)!==integer(b.expectedVersion,0))throw new ConflictException('Service version changed');
-   if(!await tx.user.findFirst({where:{organizationId:org,role:defaultAssigneeRole,disabledAt:null},select:{id:true}}))throw new BadRequestException('Default role has no active tenant member');
-   const data={name,policy:json(policy),requiredFields:json(requiredFields),defaultAssigneeRole,enabled};
-   const duplicate=await tx.workServiceCatalog.findFirst({where:{organizationId:org,name,...(prior?{id:{not:prior.id}}:{})}});if(duplicate)throw new ConflictException('Service name already used');
-   const row=prior?await tx.workServiceCatalog.update({where:{id:prior.id},data:{...data,version:{increment:1}}}):await tx.workServiceCatalog.create({data:{organizationId:org,...data}});
-   await audit(tx,actor,'SERVICE_SAVED','WorkServiceCatalog',row.id,{name,version:row.version,enabled});return{...row,...offline};
-  });
+  return withMarketingTenant(this.db,actor.organizationId,tx=>saveServiceCatalogIn(tx,actor,raw));
  }
  async request(actor:VerifiedIdentity,raw:unknown){
   const b=exact(raw,['serviceId','title','details']),org=actor.organizationId;
@@ -179,4 +166,22 @@ export class X1WorkOperations{
    return proposeWeeklyPlan({tasks,calendarMoments,budgetLines,kpis});
   });
  }
+}
+
+// Close-out Y2: existing service catalog owner accepts atomic kit changes.
+export async function saveServiceCatalogIn(tx:Prisma.TransactionClient,actor:VerifiedIdentity,raw:unknown){
+  const b=exact(raw,['name','policy','requiredFields','defaultAssigneeRole','enabled','expectedVersion'],['id']),org=actor.organizationId;
+  const name=str(b.name,120),policy=parsePolicy(b.policy),requiredFields=list(b.requiredFields,x=>str(x,60),12),defaultAssigneeRole=str(b.defaultAssigneeRole,80);
+  if(new Set(requiredFields).size!==requiredFields.length||requiredFields.some(k=>! /^[A-Za-z][A-Za-z0-9_-]{0,59}$/.test(k)||['organizationId','__proto__','constructor','prototype'].includes(k))||typeof b.enabled!=='boolean')throw new BadRequestException('Invalid service catalog fields');
+  const enabled=b.enabled;
+  {await authorize(tx,actor,'tasks:manage');await lock(tx,org,'catalog');
+   const id=optionalId(b.id),prior=id?await tx.workServiceCatalog.findFirst({where:{organizationId:org,id}}):null;
+   if(id&&!prior)throw new NotFoundException('Service not found');
+   if((prior?.version??0)!==integer(b.expectedVersion,0))throw new ConflictException('Service version changed');
+   if(!await tx.user.findFirst({where:{organizationId:org,role:defaultAssigneeRole,disabledAt:null},select:{id:true}}))throw new BadRequestException('Default role has no active tenant member');
+   const data={name,policy:json(policy),requiredFields:json(requiredFields),defaultAssigneeRole,enabled};
+   const duplicate=await tx.workServiceCatalog.findFirst({where:{organizationId:org,name,...(prior?{id:{not:prior.id}}:{})}});if(duplicate)throw new ConflictException('Service name already used');
+   const row=prior?await tx.workServiceCatalog.update({where:{id:prior.id},data:{...data,version:{increment:1}}}):await tx.workServiceCatalog.create({data:{organizationId:org,...data}});
+   await audit(tx,actor,'SERVICE_SAVED','WorkServiceCatalog',row.id,{name,version:row.version,enabled});return{...row,...offline};
+  }
 }

@@ -74,7 +74,7 @@ describe("R3-U authenticated web boundary contract across actual API inventory",
   // The marketing-moments calendar adds exactly three read-only GET routes.
   // +2 K1 workspace layout routes, +11 K2 notification and report routes.
   // +8 K3 drafting, daily brief and moment plan routes.
-  expect(endpoints).toHaveLength(463); // +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +11 Close-out K10; Close-out Y4; +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9
+  expect(endpoints).toHaveLength(483); // +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +11 Close-out K10; Close-out Y4; +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +20 Close-out Y2
   expect(endpoints).toContainEqual({method:'GET',template:'/marketing/admin/releases/:id',path:'/marketing/admin/releases/id-acceptance'});
   expect(endpoints).toContainEqual({method:'POST',template:'/marketing/admin/releases/:id/apply',path:'/marketing/admin/releases/id-acceptance/apply'});
   expect(endpoints).toContainEqual({method:'POST',template:'/marketing/admin/releases/:id/rollback',path:'/marketing/admin/releases/id-acceptance/rollback'});
@@ -125,6 +125,27 @@ describe("R3-U authenticated web boundary contract across actual API inventory",
   expect(endpoints).toContainEqual({method:'POST',template:'/marketing/studio/drafts/:id/compile',path:'/marketing/studio/drafts/id-acceptance/compile'});
   expect(endpoints).toContainEqual({method:'GET',template:'/marketing/studio/runs',path:'/marketing/studio/runs'});
   expect(endpoints).toContainEqual({method:'POST',template:'/marketing/studio/runs/:id/control',path:'/marketing/studio/runs/id-acceptance/control'});
+  // Close-out Y2
+  expect(endpoints).toContainEqual({method:'GET',template:'/marketing/admin/kits/installations',path:'/marketing/admin/kits/installations'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/admin/kits/installations',path:'/marketing/admin/kits/installations'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/admin/kits/installations/:id/decide',path:'/marketing/admin/kits/installations/id-acceptance/decide'});
+  expect(endpoints).toContainEqual({method:'GET',template:'/marketing/admin/imports',path:'/marketing/admin/imports'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/admin/imports',path:'/marketing/admin/imports'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/admin/imports/:id/action',path:'/marketing/admin/imports/id-acceptance/action'});
+  expect(endpoints).toContainEqual({method:'GET',template:'/marketing/admin/subscription',path:'/marketing/admin/subscription'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/admin/subscription',path:'/marketing/admin/subscription'});
+  expect(endpoints).toContainEqual({method:'GET',template:'/marketing/admin/subscription/deletion',path:'/marketing/admin/subscription/deletion'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/admin/subscription/deletion',path:'/marketing/admin/subscription/deletion'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/admin/subscription/deletion/:id/decide',path:'/marketing/admin/subscription/deletion/id-acceptance/decide'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/admin/subscription/export',path:'/marketing/admin/subscription/export'});
+  expect(endpoints).toContainEqual({method:'GET',template:'/marketing/admin/sla/calendar',path:'/marketing/admin/sla/calendar'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/admin/sla/calendar',path:'/marketing/admin/sla/calendar'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/support/:id/sla-exception',path:'/marketing/support/id-acceptance/sla-exception'});
+  expect(endpoints).toContainEqual({method:'GET',template:'/marketing/support/:id/diagnostics',path:'/marketing/support/id-acceptance/diagnostics'});
+  expect(endpoints).toContainEqual({method:'GET',template:'/marketing/knowledge/documents/vault',path:'/marketing/knowledge/documents/vault'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/knowledge/documents/vault',path:'/marketing/knowledge/documents/vault'});
+  expect(endpoints).toContainEqual({method:'GET',template:'/marketing/knowledge/documents/vault/:id/download',path:'/marketing/knowledge/documents/vault/id-acceptance/download'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/knowledge/documents/vault/:id/ingest',path:'/marketing/knowledge/documents/vault/id-acceptance/ingest'});
   expect(endpoints).toContainEqual({method:'GET',template:'/marketing/collateral/:id/compliance',path:'/marketing/collateral/id-acceptance/compliance'});
   // Close-out Y1
   expect(endpoints).toContainEqual({method:'GET',template:'/marketing/repurposing',path:'/marketing/repurposing'});

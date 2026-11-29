@@ -56,3 +56,15 @@ export class MarketingCatalogService {
     });
   }
 }
+
+// Close-out Y2: canonical product catalog write for approved master-data import.
+export async function createImportedProductIn(tx:Prisma.TransactionClient,actor:VerifiedIdentity,input:Record<string,string>){
+ const {authorize,identifier,str}=await import('./x1-work-planning-domain.js');
+ await authorize(tx,actor,'config:manage');
+ const organizationId=actor.organizationId;
+ const row=await tx.marketingProduct.create({data:{organizationId,code:identifier(input.code),name:str(input.name,160),
+  vendor:str(input.vendor,160,0)||null}});
+ await tx.auditEvent.create({data:{organizationId,actorType:'HUMAN',actorId:actor.userId,action:'Y2_PRODUCT_IMPORTED',
+  objectType:'MarketingProduct',objectId:row.id,correlationId:row.id,after:{code:row.code,externalEffectsAuthorized:false}}});
+ return row;
+}

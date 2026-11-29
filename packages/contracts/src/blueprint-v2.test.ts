@@ -15,6 +15,7 @@ const DELIVERED_PARTIAL:readonly string[]=[
  'S09','S10','WF28', // Close-out K9
  'WF75', // Close-out K10
  'E10','E12','E13','WF60','WF67','WF82', // Close-out Y1
+ // Close-out Y2: WF70, WF74, WF12, WF69, WF71 and WF76 already present above.
 ];
 describe('Master Blueprint v2.5 complete declarative coverage',()=>{
  it('records Y3 depth without claiming verified operation',()=>{
