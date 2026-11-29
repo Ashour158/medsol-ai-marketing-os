@@ -20,7 +20,14 @@ export class Y3WorkOperations{
    const users=await tx.user.findMany({where:{organizationId:org,disabledAt:null},select:{id:true,name:true},take:500});
    const lineage=requests.map(r=>({...r,tasks:tasks.filter(t=>taskInput(t.input).requestId===r.id)
     .map(t=>({id:t.id,title:taskInput(t.input).title,status:t.currentStep,version:t.version}))}));
-   return {rules,requests:lineage,users,...offline};
+   const gates=await tx.workflowStepExecution.findMany({where:{organizationId:org,status:'WAITING_APPROVAL',
+    workflow:{workflowType:'BLUEPRINT_OFFLINE_DAG',organizationId:org,status:'WAITING_APPROVAL'}},
+    select:{id:true,stepKey:true,workflowExecutionId:true,output:true,workflow:{select:{version:true}}},take:100});
+   return {rules,requests:lineage,users,gates:gates.flatMap(g=>{
+    const o=g.output as {approvalId?:string;assignmentPin?:{reviewerUserId?:string}}|null;
+    return o?.approvalId&&o.assignmentPin?.reviewerUserId?[{id:g.id,workflowId:g.workflowExecutionId,
+     stepKey:g.stepKey,version:g.workflow.version,approvalId:o.approvalId,reviewerUserId:o.assignmentPin.reviewerUserId}]:[];
+   }),...offline};
   });
  }
  async saveRule(a:VerifiedIdentity,raw:unknown){
