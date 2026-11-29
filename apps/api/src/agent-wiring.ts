@@ -2,6 +2,7 @@ import {AGENT_ROSTER} from '@medsol/agent-runtime';
 import {TARGET_BRAINS,TARGET_ENGINES,TARGET_WORKFLOWS,isPermissionId,validateAgentHooks,type AgentHook} from '@medsol/contracts';
 import {K6_AGENT_HOOKS} from './k6-agent-hooks.js';
 import {V25_AGENT_HOOKS} from './v25-agent-hooks.js';
+import {X1_AGENT_HOOKS} from './work-planning-agent-hooks.js';
 
 /**
  * Build-24 K7: the single registry of advisory agent hooks from every tranche.
@@ -12,6 +13,7 @@ import {V25_AGENT_HOOKS} from './v25-agent-hooks.js';
 export const ALL_AGENT_HOOKS:readonly AgentHook[]=validateAgentHooks([
  ...V25_AGENT_HOOKS,
  ...K6_AGENT_HOOKS,
+ ...X1_AGENT_HOOKS,
 ],isPermissionId);
 
 /** IDs Build-24 must wire: every engine/workflow added since v2.2 (E37+ and WF42+). */
