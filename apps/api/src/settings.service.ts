@@ -70,8 +70,16 @@ export class SettingsService{
  async update(actor:VerifiedIdentity,raw:unknown){
   if(!object(raw)||Object.keys(raw).sort().join(',')!=='expectedVersion,patch,ref,scope'||typeof raw.expectedVersion!=='number'||!Number.isSafeInteger(raw.expectedVersion)||raw.expectedVersion<0)throw new BadRequestException('Exact settings scope, ref, patch and expectedVersion required');
   const {scope,scopeRef}=settingsScope(actor,raw.scope,raw.ref),organizationId=actor.organizationId;
-  return withMarketingTenant(this.db,organizationId,async tx=>{
-   const permissions=await this.allowed(tx,actor,scope,scopeRef,scope==='USER'?'notifications:view':'settings:view');
+  return withMarketingTenant(this.db,organizationId,tx=>applySettingsIn(tx,actor,scope,scopeRef,raw));
+ }
+ async claimsReview(actor:VerifiedIdentity){const result=await this.get(actor,'ORGANIZATION','');const raw=result.values['org.industryPacks'];const ids=Array.isArray(raw)?raw.filter(isIndustryId):[];return{organizationId:actor.organizationId,industries:ids,...requiredClaimsReview(ids),externalEffectsAuthorized:false};}
+}
+
+// Close-out Y2: shared settings mutation for atomic kit application.
+export async function applySettingsIn(tx:Prisma.TransactionClient,actor:VerifiedIdentity,scope:SettingScope,scopeRef:string,raw:{patch:unknown;expectedVersion:unknown}){
+ const organizationId=actor.organizationId;
+ if(scope==='BRAND'&&!await tx.brand.findFirst({where:{organizationId,id:scopeRef,status:'ACTIVE'},select:{id:true}}))throw new BadRequestException('Unknown active tenant brand');
+   const permissions=await resolveEffectivePermissions(tx,actor).then(p=>{if(p.brandScope!=='ALL'||!p.permissions.includes(scope==='USER'?'notifications:view':'settings:view'))throw new ForbiddenException('Marketing permission denied: settings:view');return p.permissions;});
    const patch=validateSettingsPatch(scope,raw.patch,permissions);
    await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${'settings:'+organizationId+':'+scope+':'+scopeRef}))::text`;
    const prior=await tx.settingsDocument.findUnique({where:{organizationId_scope_scopeRef:{organizationId,scope,scopeRef}}});
@@ -83,7 +91,4 @@ export class SettingsService{
    const row=prior?await tx.settingsDocument.update({where:{id:prior.id},data:{values,version:{increment:1},updatedBy:actor.userId}}):await tx.settingsDocument.create({data:{organizationId,scope,scopeRef,values,updatedBy:actor.userId}});
    await tx.auditEvent.create({data:{organizationId,actorType:'HUMAN',actorId:actor.userId,action:'SETTINGS_UPDATED',objectType:'SettingsDocument',objectId:row.id,correlationId:randomUUID(),before:before as Prisma.InputJsonValue,after:after as Prisma.InputJsonValue}});
    return{organizationId,scope,scopeRef,values:row.values,version:row.version,updatedBy:row.updatedBy,updatedAt:row.updatedAt};
-  });
- }
- async claimsReview(actor:VerifiedIdentity){const result=await this.get(actor,'ORGANIZATION','');const raw=result.values['org.industryPacks'];const ids=Array.isArray(raw)?raw.filter(isIndustryId):[];return{organizationId:actor.organizationId,industries:ids,...requiredClaimsReview(ids),externalEffectsAuthorized:false};}
 }
