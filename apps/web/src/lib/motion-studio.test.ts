@@ -1,5 +1,5 @@
 import {describe,expect,it} from "vitest";
-import {audioMime,audioUploadProblem,cleanStoryboard,issueSummary,jobActive,jobStatusLabel,linesToList,moveShot,newShot,newStoryboard,retemplate,totalSeconds,
+import {audioMime,audioUploadProblem,cleanStoryboard,setTranslation,translatedValue,translationTargets,issueSummary,jobActive,jobStatusLabel,linesToList,moveShot,newShot,newStoryboard,retemplate,totalSeconds,
  type TemplateDef} from "./motion-studio";
 
 const T:TemplateDef[]=[
@@ -43,5 +43,15 @@ describe("Close-out M1 motion studio helpers",()=>{
   expect(audioUploadProblem("song.exe",1000)).toContain("MP3");
   expect(audioUploadProblem("song.wav",11_000_000)).toContain("10 MB");
   expect(audioMime("Track.M4A")).toBe("audio/mp4");
+ });
+ it("lists what to translate, stores translations and drops empty ones before saving",()=>{
+  let sb=newStoryboard("Spring");sb.shots[0]!.caption="Meet it";
+  expect(translationTargets(sb,T).map(t=>t.shotId+"."+t.key)).toEqual(["shot-1.title","shot-1.caption"]);
+  sb=setTranslation(sb,"ar-EG","shot-1","title","ربيع");sb=setTranslation(sb,"ar-EG","shot-1","caption"," ");
+  expect(translatedValue(sb,"ar-EG","shot-1","title")).toBe("ربيع");
+  const clean=cleanStoryboard(sb,T);
+  expect(clean.translations).toEqual({"ar-EG":{"shot-1":{fields:{title:"ربيع"}}}});
+  expect(clean.shots[0]!.caption).toBe("Meet it");
+  expect(cleanStoryboard(newStoryboard(),T).translations).toBeUndefined();
  });
 });
