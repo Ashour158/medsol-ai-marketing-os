@@ -140,7 +140,7 @@ function k9RouteAllowed(method:string,path:readonly string[]){return (
  (method==="POST"&&path.length===2&&(path[1]==="compile"||path[1]==="drafts"))||
  (method==="POST"&&path.length===4&&path[1]==="drafts"&&!!path[2]&&path[3]==="compile")||
  (method==="GET"&&path.length===2&&path[1]==="runs")||
- (method==="POST"&&path.length===4&&path[1]==="runs"&&!!path[2]&&path[3]==="control")
+ (method==="POST"&&path.length===4&&path[1]==="runs"&&!!path[2]&&["control","steps","migrate"].includes(path[3]??""))
 );}
 const X3_RESOURCES=new Set(['collateral','ugc']);
 function x3RouteAllowed(method:string,path:readonly string[]){return (
@@ -207,7 +207,7 @@ function x5RouteAllowed(method:string,path:readonly string[]){return (
  (method==="POST"&&path.length===2&&path[0]==="workforce"&&path[1]==="examples")||
  (method==="POST"&&path.length===4&&path[0]==="workforce"&&path[1]==="examples"&&!!path[2]&&path[3]==="decide")||
  (method==="POST"&&path.length===2&&path[0]==="workforce"&&path[1]==="threads")||
- (method==="POST"&&path.length===4&&path[0]==="workforce"&&path[1]==="threads"&&!!path[2]&&path[3]==="messages")||
+ (method==="POST"&&path.length===4&&path[0]==="workforce"&&path[1]==="threads"&&!!path[2]&&(path[3]==="messages"||path[3]==="participants"))||
  (method==="POST"&&path.length===4&&path[0]==="workforce"&&path[1]==="messages"&&!!path[2]&&path[3]==="confirm")||
  (method==="GET"&&path.length===2&&path[0]==="workforce"&&path[1]==="performance")||
  (method==="POST"&&path.length===4&&path[0]==="workforce"&&path[1]==="runs"&&!!path[2]&&path[3]==="cancel")||

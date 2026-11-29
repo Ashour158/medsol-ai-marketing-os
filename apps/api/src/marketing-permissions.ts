@@ -113,6 +113,8 @@ export function permissionForMarketingRoute(method: string, path: string): Marke
   if(method==='POST'&&/^\/marketing\/loyalty\/rewards\/[A-Za-z0-9_-]+\/decide$/.test(path))return 'MANAGE_TENANT';
  // Close-out K9 (fine workflow:view / workflow:manage checked in WorkflowStudioService)
   if(method==='GET'&&(path==='/marketing/studio'||path==='/marketing/studio/runs'))return 'READ_PORTFOLIO';
+  // Close-out Z2 (fine workflow:manage checked in WorkflowStudioService)
+  if(method==='POST'&&/^\/marketing\/studio\/runs\/[A-Za-z0-9_-]+\/(steps|migrate)$/.test(path))return 'EXECUTE_WORKFLOW';
   if(method==='POST'&&(path==='/marketing/studio/compile'||path==='/marketing/studio/drafts'))return 'EXECUTE_WORKFLOW';
   if(method==='POST'&&/^\/marketing\/studio\/drafts\/[A-Za-z0-9_-]+\/compile$/.test(path))return 'EXECUTE_WORKFLOW';
   if(method==='POST'&&/^\/marketing\/studio\/runs\/[A-Za-z0-9_-]+\/control$/.test(path))return 'EXECUTE_WORKFLOW';
@@ -203,6 +205,7 @@ export function permissionForMarketingRoute(method: string, path: string): Marke
   if(method==='POST'&&/^\/marketing\/workforce\/examples\/[A-Za-z0-9_-]+\/decide$/.test(path))return 'MANAGE_TENANT';
   if(method==='POST'&&/^\/marketing\/workforce\/threads$/.test(path))return 'READ_PORTFOLIO';
   if(method==='POST'&&/^\/marketing\/workforce\/threads\/[A-Za-z0-9_-]+\/messages$/.test(path))return 'READ_PORTFOLIO';
+  if(method==='POST'&&/^\/marketing\/workforce\/threads\/[A-Za-z0-9_-]+\/participants$/.test(path))return 'READ_PORTFOLIO'; // Close-out Z2
   if(method==='POST'&&/^\/marketing\/workforce\/messages\/[A-Za-z0-9_-]+\/confirm$/.test(path))return 'MANAGE_CAMPAIGN';
   if(method==='GET'&&/^\/marketing\/workforce\/performance$/.test(path))return 'READ_PORTFOLIO';
   if(method==='POST'&&/^\/marketing\/workforce\/runs\/[A-Za-z0-9_-]+\/cancel$/.test(path))return 'MANAGE_TENANT';
