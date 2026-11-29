@@ -13,6 +13,9 @@ import RegulatedReview from "../../features/compliance/RegulatedReview";
 import TrendsCompetitors from "../../features/trends/TrendsCompetitors";
 import QualitySafety from "../../features/quality/QualitySafety";
 import BrainWiring from "../../features/wiring/BrainWiring";
+import WorkflowStudio from "../../features/studio/WorkflowStudio";
+import BlueprintStudio from "../../features/studio/BlueprintStudio";
+import TeamBuilder from "../../features/studio/TeamBuilder";
 import WorkHome from "../../features/work/WorkHome";
 import PlansAndBudget from "../../features/planning/PlansAndBudget";
 import GoalsAndKpis from "../../features/planning/GoalsAndKpis";
@@ -33,6 +36,10 @@ import LeadsPipeline from "../../features/leads/LeadsPipeline";
 /** Users & roles tab: C1 user administration plus the role editor. */
 function UsersAndRoles({session}:{session:WorkspaceSession}){
  return <div className="ws-form"><UsersAdmin session={session}/><div style={{marginTop:16}}><RolesAdmin session={session}/></div></div>;
+}
+/** AI agents tab: K7 brain wiring plus K9 agent teams. */
+function AgentsTab({session}:{session:WorkspaceSession}){
+ return <><BrainWiring session={session}/><TeamBuilder session={session}/></>;
 }
 /** Collateral tab: X3 studio plus the K8 regulated release check. */
 function CollateralTab({session}:{session:WorkspaceSession}){
@@ -63,7 +70,10 @@ export const FEATURE_TABS:Readonly<Record<string,ComponentType<{session:Workspac
  trends:TrendsCompetitors,
  quality:QualitySafety,
  // Build-24 K7
- agents:BrainWiring,
+ agents:AgentsTab,
+ // Close-out K9
+ workflows:WorkflowStudio,
+ blueprints:BlueprintStudio,
  // Build-24 X1 (Codex)
  tasks:WorkHome,
  budget:PlansAndBudget,

@@ -23,7 +23,7 @@ const actor=(role:string):VerifiedIdentity=>({
  email:"offline@example.invalid",subject:"oidc-offline",role
 });
 describe("R3-U exhaustive controller permission and danger-route matrix",()=>{
- it("T03-025 covers all 405 real API method/path decorators in the single permission registry",()=>{
+ it("T03-025 covers all 411 real API method/path decorators in the single permission registry",()=>{
   // +3 read-only marketing-moments calendar routes (observances, .ics export, industry packs).
   // +2 K1 workspace layout routes, +11 K2 notification and report routes.
   // +8 K3 drafting, daily brief and moment plan routes.
@@ -31,7 +31,19 @@ describe("R3-U exhaustive controller permission and danger-route matrix",()=>{
   // +2 WF54 recurring offline DAG series read and cancel routes.
   // +35 Build-24 K6 routes (apps/api/src/controllers/k6.controller.ts).
   // +1 Build-24 K7 brain wiring view.
-  expect(endpoints).toHaveLength(405); // +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8
+  expect(endpoints).toHaveLength(411); // +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9
+  expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/studio',route:'/marketing/studio'});
+  expect(permissionForMarketingRoute('GET','/marketing/studio')).toBe('READ_PORTFOLIO');
+  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/studio/compile',route:'/marketing/studio/compile'});
+  expect(permissionForMarketingRoute('POST','/marketing/studio/compile')).toBe('EXECUTE_WORKFLOW');
+  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/studio/drafts',route:'/marketing/studio/drafts'});
+  expect(permissionForMarketingRoute('POST','/marketing/studio/drafts')).toBe('EXECUTE_WORKFLOW');
+  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/studio/drafts/:id/compile',route:'/marketing/studio/drafts/id-acceptance/compile'});
+  expect(permissionForMarketingRoute('POST','/marketing/studio/drafts/id-acceptance/compile')).toBe('EXECUTE_WORKFLOW');
+  expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/studio/runs',route:'/marketing/studio/runs'});
+  expect(permissionForMarketingRoute('GET','/marketing/studio/runs')).toBe('READ_PORTFOLIO');
+  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/studio/runs/:id/control',route:'/marketing/studio/runs/id-acceptance/control'});
+  expect(permissionForMarketingRoute('POST','/marketing/studio/runs/id-acceptance/control')).toBe('EXECUTE_WORKFLOW');
   expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/collateral/:id/compliance',route:'/marketing/collateral/id-acceptance/compliance'});
   expect(permissionForMarketingRoute('GET','/marketing/collateral/id-acceptance/compliance')).toBe('READ_PORTFOLIO');
   expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/collateral',route:'/marketing/collateral'});
