@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { SESSION_COOKIE, sameOrigin, unseal, type Session } from "../../../../lib/marketing-auth";
 
-const routes = new Set(["studio", "collateral", "ugc", "work", "plans", "goals", "launches", "company", "brand-voice", "compliance", "trends", "competitors", "quality", "dashboards", "admin", "agents", "requests", "workflows", "approvals", "overview", "campaigns", "objectives", "products", "me", "brain", "operations", "learning", "brand", "command-center", "performance", "architecture", "tenancy", "assets", "publications", "integrations", "media", "audience", "email", "tools", "journeys", "social", "calendar", "workspace", "notifications", "reports", "ai", "brief", "drafts", "events", "field", "engagements", "creators", "internal-comms", "support", "workforce", "knowledge", "connections", "ai-providers", "leads", "web", "ads", "education"]);
+const routes = new Set(["loyalty", "studio", "collateral", "ugc", "work", "plans", "goals", "launches", "company", "brand-voice", "compliance", "trends", "competitors", "quality", "dashboards", "admin", "agents", "requests", "workflows", "approvals", "overview", "campaigns", "objectives", "products", "me", "brain", "operations", "learning", "brand", "command-center", "performance", "architecture", "tenancy", "assets", "publications", "integrations", "media", "audience", "email", "tools", "journeys", "social", "calendar", "workspace", "notifications", "reports", "ai", "brief", "drafts", "events", "field", "engagements", "creators", "internal-comms", "support", "workforce", "knowledge", "connections", "ai-providers", "leads", "web", "ads", "education"]);
 /** Build-24 K6 resources: exact method and path shapes only (ids are pre-validated segments). */
 const K6_RESOURCES=new Set(["company","brand-voice","compliance","trends","competitors","quality"]);
 function k6RouteAllowed(method:string,path:readonly string[]):boolean{
@@ -171,6 +171,32 @@ function x6RouteAllowed(method:string,path:readonly string[]){return (
  (method==="POST"&&path.length===4&&path[0]==="ads"&&path[1]==="proposals"&&!!path[2]&&path[3]==="decide")||
  (method==="POST"&&path.length===2&&path[0]==="education"&&path[1]==="preview")
 );}
+// Close-out Y5
+function y5RouteAllowed(method:string,path:readonly string[]){return (
+ (method==="POST"&&path.length===4&&path[0]==="company"&&path[1]==="context"&&path[2]==="import"&&path[3]==="preview")||
+ (method==="POST"&&path.length===4&&path[0]==="company"&&path[1]==="context"&&path[2]==="import"&&path[3]==="save")||
+ (method==="GET"&&path.length===3&&path[0]==="company"&&path[1]==="context"&&path[2]==="review-dates")||
+ (method==="GET"&&path.length===2&&path[0]==="brand-voice"&&path[1]==="guidelines")||
+ (method==="GET"&&path.length===3&&path[0]==="brand-voice"&&path[1]==="guidelines"&&!!path[2])||
+ (method==="GET"&&path.length===2&&path[0]==="brand-voice"&&path[1]==="examples")||
+ (method==="POST"&&path.length===4&&path[0]==="brand-voice"&&path[1]==="examples"&&!!path[2]&&path[3]==="submit")||
+ (method==="POST"&&path.length===4&&path[0]==="brand-voice"&&path[1]==="examples"&&!!path[2]&&path[3]==="decide")||
+ (method==="POST"&&path.length===2&&path[0]==="brand-voice"&&path[1]==="term-proposal")||
+ (method==="GET"&&path.length===2&&path[0]==="trends"&&path[1]==="baselines")||
+ (method==="POST"&&path.length===2&&path[0]==="quality"&&path[1]==="reconciliation")||
+ (method==="GET"&&path.length===2&&path[0]==="knowledge"&&path[1]==="conflicts")||
+ (method==="POST"&&path.length===2&&path[0]==="knowledge"&&path[1]==="conflicts")||
+ (method==="POST"&&path.length===4&&path[0]==="knowledge"&&path[1]==="conflicts"&&!!path[2]&&path[3]==="review")||
+ (method==="GET"&&path.length===2&&path[0]==="quality"&&path[1]==="operations")||
+ (method==="POST"&&path.length===4&&path[0]==="quality"&&path[1]==="cases"&&!!path[2]&&path[3]==="root-cause")||
+ (method==="POST"&&path.length===4&&path[0]==="quality"&&path[1]==="cases"&&!!path[2]&&path[3]==="effectiveness")||
+ (method==="POST"&&path.length===2&&path[0]==="quality"&&path[1]==="safety-procedure")||
+ (method==="POST"&&path.length===4&&path[0]==="quality"&&path[1]==="safety-procedure"&&!!path[2]&&path[3]==="decide")||
+ (method==="POST"&&path.length===4&&path[0]==="quality"&&path[1]==="community"&&!!path[2]&&path[3]==="safety")||
+ (method==="GET"&&path.length===2&&path[0]==="loyalty"&&path[1]==="ledger")||
+ (method==="POST"&&path.length===2&&path[0]==="loyalty"&&path[1]==="rewards")||
+ (method==="POST"&&path.length===4&&path[0]==="loyalty"&&path[1]==="rewards"&&!!path[2]&&path[3]==="decide")
+);}
 const apiBase = process.env.MARKETING_API_INTERNAL_URL ?? "http://localhost:3001";
 
 async function forward(request: NextRequest, context: { params: Promise<{ path: string[] }> }) {
@@ -189,11 +215,12 @@ async function forward(request: NextRequest, context: { params: Promise<{ path: 
 (resource==="studio"&&!k9RouteAllowed(request.method,path)) ||
 (X3_RESOURCES.has(resource)&&!x3RouteAllowed(request.method,path)) ||
 (X4_RESOURCES.has(resource)&&!x4RouteAllowed(request.method,path)) ||
-(X5_RESOURCES.has(resource)&&!x5RouteAllowed(request.method,path)) ||
+(X5_RESOURCES.has(resource)&&!y5RouteAllowed(request.method,path)&&!x5RouteAllowed(request.method,path)) ||
 (X6_RESOURCES.has(resource)&&!x6RouteAllowed(request.method,path)) ||
 (X1_RESOURCES.has(resource)&&!x1RouteAllowed(request.method,path)) ||
 (X2_RESOURCES.has(resource)&&!x2RouteAllowed(request.method,path)) ||
-(K6_RESOURCES.has(resource) && !k6RouteAllowed(request.method,path)) ||
+(K6_RESOURCES.has(resource) && !y5RouteAllowed(request.method,path) && !k6RouteAllowed(request.method,path)) ||
+(resource==='loyalty'&&!y5RouteAllowed(request.method,path)) ||
 (resource === "dashboards" && !((request.method==="GET"&&path.length===2&&["executive","campaigns","approvals","workload","ai-usage","layouts"].includes(path[1]??""))||(request.method==="POST"&&path[1]==="layouts"&&(path.length===2||path.length===3&&path[2]==="shared")))) ||
 (resource === "admin" && !x4RouteAllowed(request.method,path) && !((request.method==="GET"&&((path.length===2&&["settings","audit","integrations-overview"].includes(path[1]??""))||(path.length===3&&path[1]==="settings"&&["schema","claims-review"].includes(path[2]??""))||(path.length===3&&path[1]==="audit"&&path[2]==="export")))||(request.method==="POST"&&path.length===3&&path[1]==="settings"&&path[2]==="update")||(request.method==="GET"&&path.length===2&&["users","roles","rules"].includes(path[1]??""))||(request.method==="POST"&&((path.length===2&&["roles","rules"].includes(path[1]??""))||(path.length===3&&path[1]==="users"&&path[2]==="invite")||(path.length===4&&/^[A-Za-z0-9_-]{1,128}$/.test(path[2]??"")&&((path[1]==="users"&&["role","disable","enable"].includes(path[3]??""))||(path[1]==="roles"&&["update","disable"].includes(path[3]??""))||(path[1]==="rules"&&path[3]==="update"))))))) ||
       (resource === "journeys" && !((path.length === 2 || (path.length === 3 && action === "dossier")) &&
