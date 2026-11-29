@@ -88,6 +88,7 @@ export const NOTIFICATION_EVENT_TYPES:readonly NotificationEventType[]=[
  // Build-24 K6
  n('safety.signal','Possible safety signal reported — route within your procedure','CRITICAL','quality:view',['IN_APP','EMAIL','WEBHOOK']),
  n('material.review_due','Regulated material due for re-review or expiring','WARNING','compliance:view',['IN_APP','EMAIL']),
+ n('material.recalled','Withdrawn or expired field material recall','CRITICAL','field:view',['IN_APP']),
  n('material.withdrawn','Regulated material withdrawn or re-opened','WARNING','compliance:view',['IN_APP','EMAIL']),
  n('trend.window_open','Relevant rising trend — window to act','INFO','trends:view',['IN_APP']),
  n('quality.overdue','Corrective action or quality case overdue','WARNING','quality:view',['IN_APP'])
