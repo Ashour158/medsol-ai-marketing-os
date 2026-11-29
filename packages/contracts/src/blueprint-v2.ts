@@ -1,5 +1,5 @@
 /**
- * Master Blueprint v2.5 target-state register (v2.1–v2.4 plus product-owner-requested v2.5 amendment).
+ * Master Blueprint v2.5 target-state register; the prose specification is the single document docs/blueprint-v2/MASTER_BLUEPRINT.md.
  * This register is the canonical reference: new capabilities are added here first.
  * Declarative classification only: NOTHING here registers executable agents,
  * exposes external network connectors, approves actions, or creates database owners.

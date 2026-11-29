@@ -1,5 +1,22 @@
 # AGENTIC MARKETING & COMMUNICATIONS OPERATING SYSTEM
-## Enterprise Master Blueprint v2.1 — Consolidated Target-State Specification
+## Enterprise Master Blueprint v2.5 — the single consolidated reference
+
+**Version:** 2.5 (approved by the product owner, 29 November 2026). This is the **only** blueprint document. Earlier versioned files (v2.1 consolidated, v2.1 amendment, and the v2.2, v2.3, v2.4 and v2.5 amendments plus the v2.5 annex) were merged here verbatim and deleted; their history stays in git.
+
+**How to read it:** Parts I–VI are the v2.1 base. Parts VII–XI add each later approved version in order. **Where a later Part differs from an earlier one, the later Part governs.** Counts and states are governed by the typed registry `packages/contracts/src/blueprint-v2.ts`, which tests pin: **46 engines, 85 workflow families (WF01–WF85), 13 studios, 10 brains, 13 persona aliases, 13 canonical executing agents.** Earlier counts quoted inside Parts I–VI (for example "33 logical engines" or "36 workflow families") are historical.
+
+**Future changes:** update this file in place, bump the version line above, and change the registry and its tests in the same PR. Do not create new versioned blueprint files.
+
+| Part | Content | Registry IDs added |
+|---|---|---|
+| I–V | Product contract; system, agents, engines and connectivity; workflows, data and security; commercial functions; specialist annexes A–H | E01–E33, WF01–WF36 |
+| VI, VI-B | Verified technical references (VI) and the v2.1 amendment (VI-B) | E34–E36, WF37–WF41 |
+| VII | v2.2: industry-neutral OS, marketing moments calendar, gap register G1–G18, OSS register | E37–E39, WF42–WF43 |
+| VIII | v2.3: full marketing operations coverage | E40–E46, WF44–WF53 |
+| IX | v2.4: marketing department operations and commercial excellence | WF54–WF68 |
+| X | v2.5: application management, AI workforce, marketing intelligence | WF69–WF85, AG-ADS |
+| XI | v2.5 implementation and acceptance specification | — |
+
 
 **Document date:** 18 November 2026  
 **v2.1 consolidation note:** All original v2.0 chapters, dataflow, invariants, sections and annexes are retained below. The approved v2.1 Part VI adds three engines (E34–E36), five workflows (WF37–WF41), and deepens revenue, customer, partner, content-authenticity and onboarding logic. Where the counts or target capability requirements differ, the Part VI amendment and updated typed registry govern. Nothing here constitutes production certification or live provider entitlement.
@@ -1401,10 +1418,7 @@ The following are pointers to primary public documentation, not blanket permissi
 
 ---
 
-# PART VI — APPROVED v2.1 AMENDMENT AND IMPLEMENTATION TRANCHE
-
-# AGENTIC MARKETING & COMMUNICATIONS OPERATING SYSTEM
-## Enterprise Master Blueprint v2.1 — Approved capability amendment and first implementation tranche
+# PART VI-B — APPROVED v2.1 AMENDMENT AND IMPLEMENTATION TRANCHE
 
 **Date:** 18 November 2026  
 **Scope:** Complements the approved 1,377-line Master Blueprint v2.0. All v2.0 business, security, tenancy, interoperability, audit, consent, model-budget, maker-checker and authoritative-ownership rules remain mandatory. This amendment takes precedence only for the additions below.  
@@ -1583,10 +1597,783 @@ Extend **existing 500-scenario planned E2E matrix** with these requirements in T
 
 ---
 
-# PART VII — v2.2 PROPOSED AMENDMENT (28 November 2026)
+# PART VII — v2.2 additions — industry-neutral OS, marketing moments, gap register and OSS adoption
 
-[Read the v2.2 proposed amendment](MASTER_BLUEPRINT_V2_2_PROPOSED_AMENDMENT.md). Summary:
-- **Industry-neutral product:** 22 industry packs configure claims review, KPIs, channels and compliance reminders. Medsol is the design customer, not the product boundary. Agent missions no longer name Medsol; MKT-SCI-001 becomes the industry-pack-driven Claims, Scientific & Compliance Director (same ID).
-- **Implemented:** the marketing moments calendar (252 rule-based national, religious, cultural, commercial and industry-awareness observances; lunar feasts computed and labelled as estimates; `.ics`/CSV export), deepening E07/E12. Read-only; creates no schedule.
-- **Approved 28 Nov 2026 and added to the registry (39 engines / 43 workflows):** E37 Marketing Work Management, E38 Marketing Planning & Budget, E39 Events & Field Marketing, WF42 Daily/weekly operating cadence, WF43 Creator partnerships, and 18 gap items with owners.
-- **OSS register:** license-screened candidates (Activepieces pieces, GrapesJS/MJML, GrowthBook, Langfuse, Meridian/Robyn, Novu, date-holidays, etc.) with adoption modes; copyleft projects only as separate services.
+_Approved by the product owner on 28 Nov 2026 (originally drafted as a proposal; "proposed" wording below is historical)._
+
+**Date:** 28 November 2026
+**Status:** Part A is **implemented**. **28 Nov 2026: the product owner approved E37–E39 and WF42–WF43**; they are now in the canonical registry (`packages/contracts/src/blueprint-v2.ts`; counts since extended by v2.3 (Part VIII) to 46 engines and 53 workflows) with state NOT_IMPLEMENTED until built. The remaining gap items in Part B are approved as backlog, and their delivery order is set by [the 5-day launch plan](../launch/LAUNCH_PLAN.md). Nothing here authorizes external effects, provider credentials or paid infrastructure.
+
+---
+
+## Part A — Implemented in this branch
+
+### A1. Product positioning: industry-neutral, not healthcare-only
+Medsol remains the design customer. The product is a **multi-industry** marketing OS. Industry specifics are configuration (an *industry pack*), never code forks or agent identities.
+
+| Change | Where | Effect |
+|---|---|---|
+| 22 industry packs | `packages/contracts/src/industry-packs.ts` | Healthcare, life sciences, retail/e-commerce, food & beverage, hospitality/travel, technology/SaaS, financial services, education, real estate, automotive, beauty, fashion, manufacturing/B2B, energy, telecom/media, professional services, nonprofit, sports/fitness, pets, agriculture, entertainment/gaming, logistics. Each pack declares claims-review level, human reviewer role, sensitive claim topics, default KPIs, typical channels and compliance reminders. |
+| Claims review escalation | `requiredClaimsReview()` | Selecting more packs can only **add** review (STANDARD → ELEVATED → REGULATED). A pack never grants permissions or relaxes platform floors. |
+| Agent missions neutralised | `packages/agent-runtime/src/roster.ts` | Removed "Medsol" from MKT-STR-001 and MKT-BRAND-001 missions. MKT-SCI-001 is now **AI Claims, Scientific & Compliance Director**, driven by the tenant's industry-pack review route. The ID is unchanged, so audit and migration identity are preserved. |
+| Claims work package generalised | `packages/agent-runtime/src/domain-work-packages.ts` | Evidence inputs are now scientific, technical, financial or test data per pack. The existing "Scientific human approval required" check is retained, plus a qualified industry-pack reviewer check. |
+| API | `GET /marketing/calendar/industry-packs` (READ_PORTFOLIO) | Read-only list for UI and agents. |
+
+**Still to do (proposed):** persist the selected packs on `Organization`/`Brand` (today `business-profile.ts` stores free-text `industry`); route `ApprovalService` claim reviews to the pack reviewer role; rename `@medsol/*` package scope and UI copy when a product name is chosen.
+
+### A2. Marketing moments calendar (deepens E07 Editorial Planning and E12 Localization)
+A searchable calendar of **national days, religious feasts, cultural and commercial moments, and industry awareness days, weeks and months**, such as National DNA Day, Breast Cancer Awareness Month, Ramadan, Eid, Christmas, Lunar New Year, Black Friday, Saudi National Day and World Diabetes Day.
+
+| Part | File | Notes |
+|---|---|---|
+| Catalog (252 observances) | `packages/contracts/src/observance-catalog.ts` | Every entry is a **date rule**, never a hand-typed per-year date: fixed date, nth weekday (+offset, e.g. Black Friday = 4th Thursday of Nov + 1), weekday on-or-before, last day of month, whole month, Western or Orthodox Easter offset, and lunar calendar dates. Each entry also carries country scope (ISO codes or GLOBAL), industries, authority (UN, WHO, government, tradition, commercial), sensitivity, prep lead time and aliases, including Arabic. |
+| Engine | `packages/contracts/src/observance-calendar.ts` | Computes Hijri (Umm al-Qura), Hebrew, Chinese and Persian dates with the runtime's ICU calendars. Moon-sighting dates are labelled **ESTIMATED** with a ±1-day note. Diwali, Holi and Vesak need a regional almanac, so they are returned as **undated** with the reason instead of being guessed. Supports filters by country, industry and type, free-text search, ranking, a somber-day filter, validated tenant-defined observances, and RFC 5545 `.ics` export. Searches are bounded to 400 days and years 1900–2099. |
+| Sensitivity guidance | same | CELEBRATORY / AWARENESS / RESPECTFUL / SOMBER. Somber days (e.g. Yom Kippur, Memorial Day, Holocaust Remembrance) carry "no promotions; human review" guidance, and the view can hide them. |
+| API | `GET /marketing/calendar/observances`, `GET /marketing/calendar/observances/ics` | READ_PORTFOLIO; registered in the permission registry and the BFF allowlist; returns `schedulesCreated:false`, `externalEffectsAuthorized:false`. |
+| UI | Command Center → *Marketing moments calendar* | Date presets, country and industry filters, monthly agenda, sensitivity and estimate badges, prep-start date, `.ics` (Google/Outlook/Apple) and CSV export (formula-injection safe). |
+| Tests | contracts (16), API (5), web (1) + updated route-inventory tests | Known 2026 dates verified: Easter 5 Apr, Orthodox Easter 12 Apr, Sham El-Nessim 13 Apr, Ramadan 18 Feb–19 Mar, Eid al-Fitr 20 Mar, Eid al-Adha 27 May, Lunar New Year 17 Feb, Rosh Hashanah 12 Sep, Hanukkah 5 Dec, Black Friday 27 Nov, Victoria Day 18 May; Rare Disease Day 29 Feb 2028; Hanukkah spanning New Year. |
+
+**Next calendar steps (proposed):**
+1. Persist tenant custom observances (brand anniversaries, product launches, trade shows) with audit. Validation already exists in `validateCustomObservance`.
+2. Add an official public-holiday adapter for ~200 countries and regions from `date-holidays` (ISC code + CC-BY-3.0 data, so attribution is required), loaded as a reviewed, pinned data snapshot with no runtime egress.
+3. Feed upcoming moments into MKT-CMO-001 / MKT-CONT-001 planning as a **draft** content-plan proposal, linking a moment to a campaign brief. Human approval still applies.
+4. Overlay moments on the existing editorial calendar, and flag scheduled posts that land on SOMBER days for review.
+
+---
+
+## Part B — Gap register: what a full, day-to-day marketing OS still lacks
+
+Existing v2.1 engines cover strategy, creative, social, email, research, analytics and governance. The capabilities below are the ones a real marketing team uses daily that have **no owner, or only an implicit one**, in v2.1. Each proposal names an existing owner first (rule I11); a new engine is proposed only where no owner holds the invariant.
+
+| # | Gap | Why it matters | Proposed owner / ID | Release |
+|---|---|---|---|---|
+| G1 | **Marketing work & resource management**: request intake, tasks, assignments, due dates, capacity, Kanban, SLA, agency time | Without it the team runs its day outside the OS | Extend `WorkflowExecution` HUMAN_TASK into **E37 Marketing Work Management** (proposed); no second workflow engine | R1–R2 |
+| G2 | **Unified work inbox & notifications**: approvals, reviews, mentions, escalations on web, mobile, email, Slack and Teams | Approvals become the bottleneck without one inbox and one-tap decisions | `ApprovalService` + E37; notification transport via adopted OSS (Novu CE) | R1 |
+| G3 | **Daily operating cadence**: AI daily brief, weekly plan proposal, anomaly alerts, end-of-week report | This is what makes an OS "run the team" | **WF42 Daily/weekly operating cadence** under B01 Director + E20 | R2 |
+| G4 | **Marketing plan & budget management**: annual/quarterly plan, budget by channel and campaign, committed vs actual spend, vendor POs and invoices | Model-cost FinOps exists; marketing **spend** governance does not | **E38 Marketing Planning & Budget** (proposed), separate from model billing (I10) | R2–R4 |
+| G5 | **Events & webinars engine** | Agent MKT-EVENT-001 exists with **no engine owner** | **E39 Events & Field Marketing** (proposed): registration, attendance, booth/lead capture, ROI | R2–R4 |
+| G6 | **Review & proofing**: annotated, versioned review rounds with reference linking (MLR-style for regulated packs, brand/legal for others) | A differentiator for regulated industries; today approval is decision-only | Deepen E13 + `ApprovalService`; no new approval engine | R1–R2 |
+| G7 | **Read-only paid media reporting & recommendations** (Google, Meta, LinkedIn, TikTok ads) | Usually the largest budget line; WF34 is R5-only | Split WF34: **read-only insights in R2/R3**; live spend stays R5 | R2/R3 |
+| G8 | **First-party event collection & unified profile** (web/app SDK, server events, identity stitching) | Personalization and attribution need it | Deepen E04/E20/E29; adopt OSS collector rather than build | R3–R4 |
+| G9 | **Cross-channel personalization / next-best-action** | Best-in-class tools personalize per segment and per person | Deepen E30 + E09; consent-gated | R4 |
+| G10 | **Reviews & ratings management** (Google Business, app stores, G2, marketplaces) | Reputation for local, B2C and SaaS | Deepen E17/E18/E35 with review-source connectors | R3 |
+| G11 | **Conversational marketing** (website chat, WhatsApp flows, lead bots) | Lead capture 24/7 | Deepen WF35 + E18; human hand-off | R4–R5 |
+| G12 | **Creator / influencer programs** | Mentioned only in prose (23.10) | **WF43 Creator partnerships** under E36 + E14 rights | R4 |
+| G13 | **Measurement science**: MMM, geo holdouts, incrementality | Turns "learning" into real outcome optimization | Deepen E21/E22 with adopted OSS (Meridian/Robyn sidecar) | R3–R4 |
+| G14 | **Agent quality & outcome evaluation harness**: per-agent golden sets, human ratings, regression on release | Proves the AI is good, not only safe | Deepen E26/E27 + WF31; adopt Langfuse / promptfoo | R1–R2 |
+| G15 | **Real model drafting in staging** behind existing gates | Today `MARKETING_MODEL_PROVIDER` defaults to `disabled`; all agent output is deterministic | E27 configuration + G14 | Alpha+ |
+| G16 | **Stakeholder reporting**: scheduled reports, shareable dashboards, executive summaries | Leadership consumption | Deepen E20; export/notification via G2 | R2 |
+| G17 | **Offline/OOH/print media tracking** | Many industries still buy offline media | E38 plan lines + E20 manual observations | R4 |
+| G18 | **Localization memory & glossary** per brand/market | Consistent multi-language output (Arabic RTL, etc.) | Deepen E12 | R2–R3 |
+
+Approved v2.2 counts: **39 engines** (E37–E39) and **43 workflows** (WF42–WF43). Studios, brains, agents and personas are unchanged. Events gains an engine owner for the agent that already exists.
+
+---
+
+## Part C — Open-source projects to reuse (license-screened)
+
+Policy is unchanged from the [OSS selective adoption audit](OSS_SELECTIVE_ADOPTION_AUDIT.md): pin the source revision, keep notices, add tests, keep existing owners, and do no blanket imports. Copyleft (GPL/AGPL) projects may only run **as separate services behind an adapter** (no source copied into the proprietary core) after legal review. License evidence below comes from project documentation found during this review and must be re-verified against the LICENSE file at the pinned revision before any code is copied. Directories such as `ee/` or `enterprise/` are commercially licensed in several of these projects and are excluded.
+
+| Need (gap) | Project | License (as reviewed) | Adoption mode | Notes |
+|---|---|---|---|---|
+| Official public holidays (A2) | `date-holidays` | ISC code + CC-BY-3.0 data | **Adopt** as a pinned data snapshot | Attribution required for the data |
+| Connector library (E16, G7, G10) | Activepieces "pieces" | MIT Community Edition; `packages/ee` commercial | **Adapt** individual TypeScript pieces into the Integration Hub port | Verify each piece; never run its flow engine as a second workflow runtime |
+| Social scheduling patterns (E15) | Mixpost Lite | MIT (Pro is commercial) | Reference / port selected designs (PHP → TS) | |
+| Social scheduling service | Postiz | AGPL-3.0 | Reference only, or a separate service after legal review | |
+| Landing pages & email builder (WF32, E30) | GrapesJS (+ grapesjs-mjml), MJML, react-email | BSD-3-Clause (verify), MIT, MIT | **Adopt** as UI/editor dependencies | Output still goes through DAM + exact approval |
+| Experimentation (E22) | GrowthBook | MIT core; enterprise dirs commercial | Adopt SDK / stats engine patterns; or separate service | |
+| LLM tracing & evals (G14) | Langfuse; promptfoo | MIT outside `/ee`; MIT (verify) | **Adopt** (self-host Langfuse; promptfoo in CI) | Strip PII from traces |
+| Agent framework patterns (G15) | Mastra; Vercel AI SDK | Apache-2.0 core (Mastra `ee/` commercial); Apache-2.0 (verify) | Reference / selective utilities | Do not replace `GovernedModelService`/BrainRun owners |
+| MMM / incrementality (G13) | Google Meridian; Meta Robyn | Apache-2.0; MIT | **Adopt** as an offline Python sidecar job | Results labelled modelled, not causal proof, until a holdout validates them |
+| Web analytics for owned pages (G8) | Umami; PostHog | MIT; MIT outside `ee` (verify) | Adopt Umami for landing pages; PostHog optional | Consent banner required |
+| Notifications / inbox (G2) | Novu | MIT Community; some EE modules | Adopt CE as notification transport | |
+| Design editor (E11/E14) | Penpot; Fabric.js / Konva | MPL-2.0 (file-level copyleft); MIT | Penpot as a separate service; Fabric/Konva as a canvas dependency | |
+| Durable execution (D03) | Temporal; pg-boss | MIT; MIT | Evaluate only if existing runtime fails crash tests (ADR required) | |
+| Surveys / VoC (E35) | Formbricks | AGPL-3.0 core; `ee` commercial | Separate service only | |
+| CRM (WF33) | Twenty | AGPL-3.0 (sources differ: some say GPL) | Separate service / connector only | |
+| Email automation | Mautic; listmonk | GPL-3.0; AGPL (verify) | Separate service / connector only | Consent ledger stays canonical here |
+| Conversational inbox (G11) | Chatwoot | MIT core except enterprise | Previously inspected; adapter candidate | |
+
+**Recommended adoption order:** Langfuse + promptfoo (G14/G15) → `date-holidays` (A2) → Novu (G2) → GrapesJS/MJML (WF32/E30) → Activepieces pieces for one CRM + one ads read-only source (G7) → GrowthBook (E22) → Meridian sidecar (G13).
+
+---
+
+## Part D — Recommended build order after Alpha
+
+1. **Real AI drafting in staging + evaluation harness** (G15, G14). This proves output quality.
+2. **Work inbox + daily brief** (G2, G3, G1-lite) on existing HUMAN_TASK/Approval owners.
+3. **Industry pack persistence + claims-review routing** (A1 follow-up, G6).
+4. **Marketing moments → content-plan proposals** (A2 steps 1–4).
+5. **Read-only analytics and ads insights** (G7, G16) through adopted connectors.
+6. **Planning & budget** (G4) and **Events** (G5) engines.
+7. Then the existing R2–R5 channel activation sequence, unchanged.
+
+**Release truth rule (unchanged):** proposed IDs remain PROPOSED and implemented items remain PARTIAL until real data authority, provider eligibility, negative tests, staging and customer acceptance exist.
+
+---
+
+# PART VIII — v2.3 additions — full marketing operations coverage (E40–E46, WF44–WF53)
+
+**Date:** 28 November 2026
+**Status:** **Approved by the product owner on 28 Nov 2026.** The new engines E40–E46 and workflows WF44–WF53 are in the canonical registry (`packages/contracts/src/blueprint-v2.ts`: **46 engines, 53 workflows**, 13 studios), with state NOT_IMPLEMENTED until built. Delivery starts after the 5-day pilot launch (section 6). Nothing here authorizes external effects, provider credentials, paid infrastructure or compliance certification.
+
+**Reference rule:** from this date, the blueprint is the single reference for scope. Read it in the order given in README.md (docs/blueprint-v2/README.md). A capability that is not in the registry is not in scope until it is added there first.
+
+---
+
+## 1. Why this amendment
+
+The product owner reviewed v2.1 + v2.2 against day-to-day marketing operations and found ten areas that were missing or present only as a sentence. Checking the text confirmed this:
+
+| # | Area | Coverage before v2.3 |
+|---|---|---|
+| 1 | Online work (UGC, competitor performance, performance targets, video) | UGC absent; competitors one sentence; no goals or targets |
+| 2 | Portfolio management | WF25 covered product-data sync only, not portfolio strategy |
+| 3 | Flyers, brochures, presentations under regulation (FDA, CE/MDR, codes) | Absent: no print or deck formats and no jurisdiction rulebooks |
+| 4 | Photo and video editor | Absent: generation proposals only (OpenMotion), no editing |
+| 5 | Company setup so agents can plan | E01/WF01–02 exist, but there is no single marketing context the agents read |
+| 6 | Brand kit and brand builder | The kit is versioned; the builder is absent |
+| 7 | Event management (purpose, budget, ROI, checklist, vendors) | E39 covered registration, leads and ROI only |
+| 8 | All online and offline marketing | Offline was tracking-only (gap G17) |
+| 9 | Brand voice, tone and character | Prose only; no measurable profile or scoring |
+| 10 | Online trend checking | A word inside listening (E17) and watch (WF36); no trend engine |
+
+## 2. New engines (E40–E46)
+
+Every new engine reuses the existing owners. This amendment creates no second approval engine, workflow engine, role system, audit log or notification queue.
+
+| ID | Engine | Scope | Existing owner it plugs into | Release |
+|---|---|---|---|---|
+| **E40** | Regulated Promotional Review & Claims | Rulebooks per jurisdiction and audience, claim → reference substantiation, fair-balance and safety-information checks, approval code, expiry, periodic re-review, withdrawal and recall | ApprovalService (E25) | R2 |
+| **E41** | Collateral & Presentation Studio | Flyers, brochures, leaflets, posters, roll-ups and slide decks from the brand kit; audience-aware; Arabic/English RTL; print-ready PDF and editable PPTX | Creative production (E11, E32, E14) | R2 |
+| **E42** | Media Editing | Light photo editing (crop, resize per placement, brand overlay, background removal) and template video (cuts, captions, subtitles, aspect variants, branded intro/outro); hand-off to professional tools | DAM (E14) | R3 |
+| **E43** | UGC, Advocacy & Content Rights | Curation, permission requests, model releases, reuse grants and expiry, employee advocacy | E14 LicenseRight + E29 consent | R3 |
+| **E44** | Trend & Competitive Intelligence | Trend radar (velocity, relevance, brand safety, window to act); competitor benchmarking (cadence, formats, engagement, share of voice, ad-library observations) | E03 / E17 / E33 | R3 |
+| **E45** | Offline, Trade & Field Marketing | Print, outdoor, broadcast, sponsorship, direct mail; trade, retail and pharmacy; field-rep materials; inventory of printed materials and samples, with distribution and recall | CampaignService; spend in E38, tasks in E37 | R4 |
+| **E46** | Professional & Opinion-Leader Engagement | Advisory boards, speaker programmes, congresses, professional interaction records, transfer-of-value disclosure drafts | CampaignService; regulated packs only | R4 |
+
+## 3. Deepened existing engines
+
+| ID | Added scope |
+|---|---|
+| E01 Business Discovery | Guided company setup that produces the versioned **marketing context** (WF44) |
+| E02 Brand Knowledge | Brand builder and structured voice/tone/character profile with voice scoring (WF50) |
+| E04 Audience Intelligence | Persona and customer-journey maps used by the drafting agents |
+| E13 Content Quality | Brand-voice scoring and accessibility checks (contrast, alt text, captions) |
+| E20 Analytics | KPI targets and plan-vs-actual (WF51) |
+| E37 Work Management | Agency and freelancer briefs and ratings; event checklists |
+| E38 Planning & Budget | Goals and KPI targets, portfolio budget allocation, one online + offline channel mix, agency invoices |
+| E39 Events | Purpose and goals, budget lines, checklist and run-of-show, vendor comparison and selection, logistics (WF49) |
+| WF25 Portfolio | Portfolio **strategy**: lifecycle stage, investment and market priority per product, launch planning |
+| WF40 Partner enablement | Distributor co-marketing funds and tender support |
+
+## 4. New workflows (WF44–WF53)
+
+| ID | Workflow | Engines | Release |
+|---|---|---|---|
+| WF44 | Company setup and marketing context | E01, E02, E04, E38 | R1 |
+| WF45 | Regulated material review and lifecycle | E40, E25 | R2 |
+| WF46 | Collateral and presentation production | E41, E40, E14 | R2 |
+| WF47 | Trend to content fast lane | E44, E10, E25 | R3 |
+| WF48 | UGC request, rights and reuse | E43, E14, E29 | R3 |
+| WF49 | Event planning, vendors and ROI | E39, E38, E37 | R2 |
+| WF50 | Brand building and voice calibration | E02, E13 | R1 |
+| WF51 | Goals, KPI targets and plan-vs-actual review | E38, E20 | R2 |
+| WF52 | Professional engagement and transparency | E46, E40 | R4 |
+| WF53 | Offline, trade and field materials | E45, E41, E38 | R4 |
+
+## 5. Design rules for these areas
+
+### 5.1 Marketing context (WF44) is the first thing every agent reads
+- **Contents.** First-run setup captures:
+  - industry packs, markets and languages;
+  - products and services;
+  - audiences and personas;
+  - competitors;
+  - goals and budget;
+  - channels in use;
+  - brand;
+  - regulatory regime;
+  - team and agencies.
+- **Versioning.** The result is one versioned, approved **MarketingContext** revision per tenant. Agents cite its revision ID in every plan.
+- **Missing fields.** These are shown as "unknown", never guessed.
+- **Lifecycle.** Updates go through the existing settings audit. The setup can be reopened at any time.
+
+### 5.2 Regulated promotional review (E40) assists and never certifies
+- **Rulebooks.** A rulebook is a versioned, tenant-approved set of checks. Its key is jurisdiction × product type × audience, for example:
+  - US prescription drug × professional audience;
+  - EU CE-marked device × patient/consumer audience;
+  - local authority × distributor audience.
+- **Examples to seed.** Each needs expert validation before use:
+  - FDA prescription-drug advertising rules (fair balance, full safety information, submission of promotional material at first use);
+  - device claims consistent with cleared or approved labelling;
+  - EU MDR rules on device claims;
+  - EFPIA and IFPMA codes;
+  - local authorities (e.g. Egypt EDA, Saudi SFDA).
+- **Claims.** Every claim links to an approved reference, such as a label, study or approved claim record. A claim without a reference is a blocker.
+- **Approval record.** An approved regulated material gets an approval code, valid-from and expiry dates, and the exact rendered digest it applies to (the same binding as R1C). A change to a label, claim or reference re-opens every dependent material and can trigger withdrawal.
+- **Outcomes.** The system shows only **"checks passed — human sign-off required"** or **"blocked"**. It never displays "compliant". Sign-off stays with the tenant's named regulatory or medical reviewer (maker ≠ checker).
+
+### 5.3 Collateral studio (E41) and media editing (E42)
+- **Sources and exports.** Templates are editable sources bound to a brand-kit revision. A PDF or PPTX export is a derivative, recorded with its source revision.
+- **Audience.** It is a required field, and it selects both the template set and the E40 rulebook.
+- **Editors.** Adopt licence-reviewed open-source tools: a browser image editor, plus server-side FFmpeg for template video. Check each licence before adoption; for example, Remotion requires a paid licence for most companies. Heavy work hands off to the professional tools the tenant already uses, through connectors, and the result comes back for approval.
+- **Approval.** Every edit creates a new AssetVersion. Any change to an approved asset re-opens its approval.
+
+### 5.4 Trend and competitive intelligence (E44)
+- **Sources.** Lawful sources and platform terms only, through governed acquisition (E33). Observations are labelled as estimates.
+- **Trend cards.** Each card shows:
+  - topic and velocity;
+  - relevance to this tenant's marketing context;
+  - brand-safety and sensitivity flags (this reuses the observance sensitivity model);
+  - a "window to act" date.
+- **Fast lane.** WF47 shortens time to approval, not the approval itself.
+
+### 5.5 Brand builder and voice (E02, WF50)
+- **Voice profile.** A structured profile:
+  - personality traits with sliders (e.g. formal ↔ casual);
+  - preferred and banned words;
+  - good and bad example pairs;
+  - tone per channel and per audience;
+  - Arabic and English variants.
+- **Scoring.** Every draft gets a voice score with reasons (E13). Approved human edits are proposed as calibration examples. A human accepts them; the system never learns silently.
+- **Builder.** Produces a proposal for the brand owner to approve:
+  - positioning and personality;
+  - palette and typography suggestions;
+  - logo direction brief;
+  - a guidelines document.
+
+### 5.6 Events (E39 + WF49)
+- **Event plan.** Contains:
+  - purpose and measurable goals;
+  - audience;
+  - budget lines (E38);
+  - a generated checklist and run-of-show (tasks in E37);
+  - vendor comparison with weighted criteria and a human selection;
+  - logistics;
+  - a post-event ROI report against goals.
+- **Commitments.** Vendor commitments need finance approval under E38.
+
+### 5.7 Online + offline in one plan (E38 + E45)
+- **One plan.** One channel-mix plan covers digital and offline lines.
+- **Measurement.** Offline results are entered as manual observations with evidence (E20), never presented as tracked attribution.
+- **Printed materials and samples.** Each carries an approval code and expiry. Recall lists come from "where is this asset used".
+
+## 6. Delivery order (after the 5-day pilot)
+
+| Wave | Content |
+|---|---|
+| **Week 2** | WF44 company setup + marketing context; WF50 voice profile and scoring; E41 collateral studio with E40 rulebooks for pharma and medical devices |
+| **Week 3** | E44 trend radar + competitor tracker (read-only); WF51 goals and targets; WF49 event planning depth |
+| **Week 4+** | E42 media editing; E43 UGC; WF25 portfolio strategy; E45 offline and trade; E46 professional engagement; samples inventory |
+
+Each wave is split between Claude and Codex with full prompts under `docs/launch/codex/`, following `AGENTS.md`.
+
+## 7. Further capabilities recorded as backlog (no new owner needed)
+- **Per-industry playbook library** (launch, seasonal campaign, congress) executed as workflow templates (E24 / WF29).
+- **Lessons-learned knowledge** feeding planning (E23 / E05).
+- **Content expiry archive** and a "where used" search (E14).
+
+The following are already covered by the items above:
+- **Partner and distributor marketing:** WF40.
+- **Agency management:** E37 and E38.
+- **Accessibility:** E13.
+- **Employee advocacy:** E43.
+
+---
+
+# PART IX — v2.4 additions — marketing department operations and commercial excellence (WF54–WF68)
+
+**Date:** 28 November 2026  
+**Status:** Approved by the product owner and integrated on 29 Nov 2026. This is a target-state specification, not implementation or release certification.  
+**Baseline:** v2.1 consolidated + approved v2.2/v2.3; reviewed at `3dca79738a83449d5429088012ff77222408eda1`.  
+**Registry:** 46 engines (unchanged), 68 workflows (WF01–WF68), 13 studios, 10 brains, 12 personas and the same 13 canonical executing agents. WF54–WF68 are NOT_IMPLEMENTED. Existing states are not promoted.  
+**Delivery:** After the existing five-day pilot, subject to the pilot go/no-go, capacity, dependency and release gates. No real external effects, new provider credentials, expenditure, paid infrastructure or compliance certification are authorized by this amendment.
+
+## 1. Product objective and review finding
+
+A marketing operating system is not merely a content generator or campaign dashboard. It must accept business demand, decide priorities, marshal resources, produce and review work, coordinate channels, reconcile commercial results, handle exceptions and continuously improve. The v2.3 amendment provides the major specialist capabilities. This amendment closes the operational specification gaps discovered when reviewing what happens between those capabilities.
+
+The review distinguishes missing *workflow depth* from missing *engine ownership*. Most gaps belong in E37/E38/E06, plus existing commercial, creative, channel, governance and intelligence owners. Do not create a second task/workflow engine, CRM, financial ledger, consent system, approval system, incident queue, DAM or CMS. A new workflow family is an orchestrated business outcome, not another database or executing agent. External authoritative records remain external.
+
+## 2. Gap-to-owner register
+
+This table is the implementation traceability map. A row naming an existing workflow adds acceptance depth, not a duplicate workflow.
+
+| Gap | Required operational coverage | Reuse / new workflow |
+|---|---|---|
+| O01 Intake | Internal requests from sales, HR, finance, management, partners; standard service catalog, required fields, requester visibility and delivery acceptance | E37/E24; WF54 |
+| O02 Capacity | Human/agent availability, estimates, skills, regional working calendars, dependency graph, WIP limits, escalation and cover | E37; WF42/WF54 |
+| O03 Operating cadence | Daily actionable priorities, weekly commitments, monthly business reviews, quarterly/annual planning and close | E37/E38/E20; WF42/WF51 |
+| O04 Plan hierarchy | Business objectives → marketing programs → campaigns → tactics/deliverables → tasks and measurement; budget and owner at appropriate levels | E06/E38; WF04/WF05/WF51 |
+| O05 Launch operations | Preflight, release calendar, launch readiness, stock and territory eligibility, enablement, channel dependencies and hold/rollback | E06/WF25; WF55 |
+| O06 Financial operations | Cost center, requests, quotes, commitments, receipt acceptance, invoices, cancellations and finance reconciliation | E38/E25; WF56 |
+| O07 Revenue operations | Account/lead ownership, qualification, SLA, CRM acknowledgment, recycling, sales feedback and pipeline outcome | E09/E29/E20; WF57 |
+| O08 Account-based marketing | Named-account plans, permitted firmographic insight, stakeholder maps, buying groups, sales coordination, contact pressure | E04/E09/E30; WF33/WF57 |
+| O09 Web operations | Page inventory, CMS handoff, content refresh, link/form/consent QA, redirects, SEO/AEO and monitoring | E34/E22/E37; WF58 |
+| O10 Paid operations | Budget pacing, anomaly and saturation signals, approved creative testing, search query/placement quality, recommendations and experiments | E20/E22; WF59; execution remains WF34/R5 |
+| O11 Editorial operations | Content pillars, series, production queue, reuse, freshness, rights, version dependency and content retirement | E07/E10/E14; WF60 |
+| O12 Supplier/partner operations | Joint plans, territory and rights, MDF/co-op funding, claim packs, reimbursement, proof and disputes | E38/WF40; WF61 |
+| O13 Internal communications | Employee news, employer brand, HR campaigns, executive updates, internal launch communication | E36/E02; WF62 |
+| O14 Operational quality | Defects, root causes, corrective/preventive action, assigned owners and effectiveness checks | E26/E23; WF63 |
+| O15 Safety escalation | Potential safety reports, product-quality complaints, restricted escalation to authorized safety/quality owners | E18/E19/E40; WF64 |
+| O16 Closeout | Reconcile intended vs actual work, receipts, budget, results, reusable assets and lessons; outstanding obligations | E06/E20/E23; WF65 |
+| O17 Data governance | Tracking taxonomy, source/data contracts, freshness, identity and metric quality, discrepancy handling, consistent reports | E20/E21/E16; WF66 |
+| O18 Localization | Translation requests, glossary and translation memory, local review, RTL/layout and approved language variants | E12/E13/E14/E40; WF67 |
+| O19 Customer marketing | Post-sale education, adoption, value realization, service updates, expansion triggers and retention handoff | E29/E30/E09; WF68 and WF26 |
+| O20 Events | Invitations, registration, staffing, vendors, sponsorship commitments, attendance, lead handoff, follow-up and ROI | E39/E37/E38; WF49/WF57/WF65 |
+| O21 Channel QA | Link and audience tests, preview, accessibility, test data, deliverability, domain/provider health and consent | E13/E15/E29/E31; WF07/WF08/WF17/WF18 |
+| O22 Asset operations | Source/edit/export distinctions, usage search, rights expiry, print proof, distributed-copy replacement and recall | E14/E40/E41/E42/E45; WF45/WF46/WF53/WF60 |
+| O23 Brand/market context | Hierarchical company, brand, product and market settings; approvals, freshness, conflicts and affected plans | E01/E02; WF44/WF50 |
+| O24 Communications | Media inquiries, spokesperson and embargo controls, response SLAs, issues/crises, public corrections and earned results | E17/E18/E19/E36; WF09/WF10/WF39 |
+| O25 Customer insight | Surveys, interviews, win/loss and sales/support feedback, taxonomy, hypothesis-to-action and closing the feedback loop | E35/E03/E23; WF38/WF11 |
+| O26 Martech continuity | Connector outage, expired credentials, schema change, data quality, suppression failures, unavailable agents or absent humans | E16/E26/E37; WF13/WF15/WF42/WF63/WF66 |
+| O27 Resource/partner delivery | Freelancer and agency SOW, deliverables, milestones, time/cost, acceptance, offboarding and restricted access | E37/E38; WF54/WF56 |
+| O28 Cross-channel orchestration | Contact fatigue, conflicting promotions, exclusions, shared campaign calendar, time zones, collision checks and priority | E07/E08/E29/E30; WF05/WF17/WF42/WF68 |
+
+## 3. Daily operating model: E37 + E38 + WF42 + WF44 first
+
+### 3.1 One department work system
+
+Extend canonical HUMAN_TASK and WorkflowExecution. Requests, tasks, approvals, issues, deliveries and recurring missions are connected by stable references, not duplicated. A request is a business-intent record; a task is its unit of execution; an approval is the independent authority to release an exact scope. A request may be completed without approving external effects.
+
+Required request fields: tenant, brand/product/market, requester, service type, business objective, requested output, audience, deadline/timezone, business justification, source references, budget if applicable, confidentiality, dependencies, risk/claims, owner, acceptance criteria and status. Missing inputs remain unknown; request clarification instead of inventing facts. A service catalog defines required inputs, expected effort, SLA, role routing and default approvals for common requests (design, social, campaign, event, market report, sales collateral, translation, HR announcement, web update).
+
+Task contract: owner or eligible queue, human/agent assignment, due date, estimate, priority, dependencies, linked objective/campaign/asset, permitted tools/data, cost ceiling, expected output, evidence, review requirement, current version and audit. Statuses are projected onto existing workflow states: intake, clarification, accepted, planned, ready, in progress, blocked, review, revision, delivered, verified closed/cancelled. Blocked work names the reason, owner and next action. Changes to approved scope return to review. Only an authorized owner closes a task; a requester may confirm delivery, which is not a release approval.
+
+Provide My Work, team board, request queue, calendar, workload/capacity and approval inbox views. Filter by brand, department, owner, priority, status and date. Support bulk *internal* assignment proposals, recurring templates, subtasks, checklists, dependencies, watchers, mentions and accessible list alternatives. Protect each resource with existing tenant/brand/market permission checks, including search, exports, summaries and notifications.
+
+### 3.2 Human and AI department operations
+
+Use S01 Executive Command Center as the operational home (no additional studio count). Project E37/E38/E20, current approvals, calendar, alerts and agent state. Extend S03 campaign and journey, S04 creative, S05 community, S06 email, S07 conversion/revenue, S02 intelligence and S13 reliability with their respective operational views. E37 owns work, not the dashboard. No duplicated task table, notification inbox or agent execution ledger.
+
+Define one accountable business owner per objective and one current task owner; multiple collaborators are allowed. RACI per service template: requester, responsible maker, accountable owner, consulted specialists, independent reviewers and informed stakeholders. AI agents can propose, research, draft, analyze, hand off and monitor within manifest limits; humans retain accountable business decisions, exact approvals, financial commitments and sensitive actions. Assignments must check actual access, capacity, skills and current delegation. Human approval is not replaced by a simulated agent.
+
+The Director (MKT-CMO-001) prioritizes by business impact, urgency, dependency, risk and capacity using declared weights; Operations (MKT-OPS-001) coordinates work; specialist agents remain on the canonical roster. Each mission has a bounded frequency, approved scope, pinned context, input freshness, expected deliverable, budget, time limit and owner. No autonomous self-expansion, hidden work or continuous uncontrolled calls. Persistent dispatch uses existing claim/lease/idempotency controls; revocation and expiry are checked before each step. Failed or uncertain external effects remain unresolved until reconciled, not automatically repeated.
+
+### 3.3 Recurring rhythms and exception queue
+
+| Cadence (tenant configurable) | Inputs | Expected output and decision owner |
+|---|---|---|
+| Start of working day | Active priorities, overdue work, approvals, channel/connector health, market alerts, upcoming deadlines | Director brief with source/time, blockers and proposed assignments; operations manager accepts |
+| During day | Task changes, messages, incoming leads, monitored metrics, incidents | Routed exception with owner, deadline, evidence and escalation; no duplicate alert storm |
+| End of day | Completed deliverables, blocked items, next-day commitments, decisions | Handover and unresolved obligations; owner confirms |
+| Weekly | Goal progress, capacity, calendar, campaign performance, lead and budget status | Ranked plan and backlog; management confirms changes |
+| Monthly | Finance actuals, CRM outcomes, KPI targets, spend forecast, asset/rights expiry, customer insight | Plan-vs-actual review, corrective proposals, next-month resource forecast |
+| Quarterly / annual | Portfolio priorities, segmentation, competitor/market changes, results, seasonal calendar, risk and capacity | Scenario plan, approved programs, budgets and targets; management/finance decisions |
+
+Schedules respect tenant timezone, locale, holidays and working hours. Critical safety/security signals are not suppressed by quiet hours. Recurring runs have stable occurrence IDs; DST, restart, overlapping schedules, missed runs, duplicate outbox deliveries and timezone changes are tested. SLA pauses require explicit reason and record; moving a deadline cannot erase prior lateness. Human leave/termination, unavailable agent/provider, vendor delay, stock change, approval expiry or data outage creates a replan/coverage proposal and transfers open obligations only after authorization.
+
+### 3.4 Context and strategy foundations
+
+WF44 versioned MarketingContext is an approved tenant-wide index of authoritative brand/product/market/audience, company goals and budget, regulatory policies, allowed channels, contacts, team capacities, territories, languages, competitors, suppliers and measurement definitions. Store source references and their revisions, not competing copies of ERP/PIM/CRM records. Brand/product/market overlays may tighten restrictions, never silently widen permissions or override a regulatory floor. A plan pins applicable revisions and effective date; changes create an impact review for dependent plans/assets, not automatic mutations. Include unknown, stale, disputed and not applicable statuses. No arbitrary personal data ingestion.
+
+E38 owns marketing plan allocation. Model annual/quarterly plan → initiative/program → campaign → tactics → deliverables, plus a KPI tree with target, definition, denominator, attribution window, baseline, data owner and review schedule. One currency per budget line with explicit exchange-rate evidence; never silently combine currencies. Separate commercial marketing spend from AI FinOps. Budgets and resource capacity constrain plan proposals; finance remains authoritative for committed and actual accounting records.
+
+## 4. Fifteen new workflow families and implementation contracts
+
+Each row specifies the canonical orchestrator, cooperating engines, first permitted target release and observable acceptance. New IDs are registered as NOT_IMPLEMENTED. R1/R2 internal readiness does not permit external posting, sending, CMS changes, CRM write, purchasing or financial settlement. Higher existing gates remain binding for all external effects.
+
+| ID / owner / release | Input → execution → terminal outcome | Reuse and essential acceptance |
+|---|---|---|
+| WF54 Internal marketing requests and service delivery / MarketingWorkflowService / R1 | Request → validate → triage → capacity/priority plan → accepted task graph → work/review → delivery acceptance or cancellation | E37/E24/E25. Duplicates, missing input, priority conflicts, overdue SLA, leave coverage, cross-brand denial and restart recovery; one request-to-task-to-approval lineage |
+| WF55 Product launch and go-to-market readiness / CampaignService / R2 | Authorized portfolio change → readiness plan → market/stock/claims/training/budget gates → coordinated launch tasks → approved internal release plan or blocked/withdrawn | E06/E37/E38/WF25/WF40/E40. Stale stock or territory/label change invalidates affected launch; external PIM/ERP remains authority; no launch from missing evidence |
+| WF56 Marketing procurement and expenditure reconciliation / CampaignService / R2 | Budgeted purchase request → scoped quotations/SOW → independent finance approval → external PO reference → delivery acceptance → invoice/credit reconciliation → variance and closure | E38/E25/E37; no purchasing or accounting duplicate. Prevent duplicate commitment, excess allocation, currency mismatch, unapproved supplier changes; cancellation/credit releases only verified residual commitment |
+| WF57 Lead lifecycle and sales feedback / Conversion & Growth / R4 | Eligible inquiry → dedupe/account match → fit/intent qualification → approved owner routing → CRM ack → sales accept/reject/recycle → pipeline outcome | E09/E29/E20/WF33/WF40. Unowned/overdue leads escalated; consent/territory checked; signed receipts vs uncertain outcomes; marketing cannot fabricate CRM stage/revenue |
+| WF58 Website maintenance and optimization / MarketingLearningService / R4 | Owned URL inventory → approved health/content observation → prioritized issue → versioned fix proposal → web owner QA and approval → release/readback/rollback → measured outcome | E34/E33/E22/E37/WF32; no general CMS. Verify domain/source eligibility; broken link, form failure, expired claims, redirect and indexing checks; actual CMS write gated independently |
+| WF59 Paid-media performance optimization / MarketingPerformanceService / R3 | Authorized read-only evidence or fixture → spend/pacing/creative analysis → corrective proposal/experiment → finance/channel review → observed results | E20/E21/E22/E38/WF34. Campaign/account/currency/date scope, freshness, sample thresholds and uncertainty; no actual spend, targeting, pause or ad write outside WF34/R5 |
+| WF60 Content repurposing and evergreen lifecycle / Creative & DAM / R2 | Approved source and rights → reuse/refresh opportunity → derivative brief → exact source/claim/locale check → approved variant → expiry/withdrawal | E07/E10/E12/E13/E14/E40/WF06/WF45/WF46. Preserve source/derivative lineage, per-channel rights, review on edit, expiry invalidation and where-used evidence |
+| WF61 Supplier co-marketing and funding reconciliation / MarketingProduct / R4 | Supplier/partner grant and joint plan → eligible activity → approval/budget → evidence of delivery → reimbursement claim → finance reconciliation/dispute | WF40/E38/E25/E14. Approved territorial rights, no double-claimed spend, funding caps and deadline, vendor receipts and verified reimbursement only; external contract/accounting owner |
+| WF62 Internal and employer-brand communications / CampaignService / R2 | Authorized HR/management brief → audience/classification → content and local review → internal approval → prepared distribution → feedback/closure | E36/E02/E29/E37/WF39. HR data remains external and minimized; restricted audience not public; employee consent and release rights; no send without channel gate |
+| WF63 Marketing quality and corrective action / MarketingIncidentResponseService / R1 | Defect/incident → containment → root-cause review → corrective/preventive tasks → evidence of remediation → independent effectiveness verification → close/reopen | E26/E23/E37/E19. Existing incident/workflow owners, not second CAPA system; repeated defects linked; close only with evidence, reopen failed verification; QMS owner retains regulated records |
+| WF64 Safety and product complaint escalation / Social & Community / R2 | Potential report from permitted message/event/form → restricted intake → urgent triage/routing → authorized safety/quality owner acknowledgment → escalation/hand-off evidence | E18/E19/E40/E25/E26. No clinical or legal determination by marketing; restricted data, prompt non-mutable timestamps, no public disclosure or automatic regulatory filing, missing acknowledgment escalates |
+| WF65 Campaign closeout and lessons learned / CampaignService / R2 | Campaign ending/cancellation → reconcile tasks, assets, publishing/other receipts, costs, leads → outcome review → retained obligations and learning proposal → accepted close | E06/E20/E21/E23/E38/WF11. Export is not publication; ambiguous effects or unsettled obligations remain visible; results distinguish observed/estimated/manual; human reviewed learning |
+| WF66 Marketing measurement operations and data quality / MarketingPerformanceService / R2 | Governed taxonomy/source contract → mapping and tag validation → observation import → dedupe/reconcile → data-quality issue or accepted metrics → report lineage | E20/E21/E16/E26/WF11. UTM/QR naming, idempotent source/event keys, attribution caveats, missing/stale vs zero, currency and time window, metric formula version, source changes and correction audit |
+| WF67 Localization and regional release / Creative & DAM / R2 | Approved source → locale/market translation request → terminology/claim/rights/layout checks → qualified local review → exact translated asset approval → release or blocked | E12/E13/E14/E40/WF06/WF45. RTL, Arabic/English and other locale typography, local product availability, disclaimers and source changes; no inherited source approval on translation |
+| WF68 Customer education and lifecycle marketing / Email & Messaging / R4 | Authorized customer lifecycle signal → segment/eligibility and education need → approved customer journey/content → outcome/feedback → retention/expansion handoff | E29/E30/E09/E35/WF26/WF17/WF35. Separate customer of tenant from OS onboarding (WF41); suppression, frequency/conflicting messages, service vs promotion purpose, human sales/support routing; no sending outside channel gates |
+
+### 4.1 Go-to-market, field and sales operations
+
+Launch readiness includes validated product positioning, segment/persona/use case, competitor differentiation, market/territory rights, source label/claims, availability and stock timestamp, pricing/offer validity, customer and partner training, approved collateral, web/email/paid/field/event plan, lead owner and follow-up agreement, customer support readiness, budget and measurement. Marketing requests an ERP/PIM freshness confirmation; if unknown, pause affected promises. Sample distribution remains E45 with regulated handling, traceability and recall; no stock mutation in marketing. A launch can be partially ready by market with explicit blocked dependencies, never a misleading global GO.
+
+Lead lifecycle definitions are configured with sales: inquiry → eligible → marketing-qualified (MQL) → sales-accepted (SAL) → sales-qualified (SQL) → opportunity → won/lost/recycled/disqualified. Optional stages and reason codes are tenant-specific and mapped to CRM, not imposed as universal. Lead source, permission, dedupe/account matching, score model revision and evidence, territory, current owner, working-time SLA and assignment receipt are pinned. Sales feedback is an authoritative acknowledgment or reason; rejected/duplicate/suppressed contacts never receive automatic outreach. Opportunity and revenue metrics are sourced from CRM/finance. Support account plans and account-level engagement only from permitted data; no sensitive profiling or scraping personal contacts. Record sales enablement requests, approved material distribution, expiry/recall and adoption feedback.
+
+### 4.2 Budget, procurement and partner operations
+
+E38 records planned/allocated, approved, reserved/committed, invoiced, paid, credited, cancelled, forecast and actual as distinct measures. Define outstanding commitment and available-to-commit without double counting invoices against POs. Keep vendor IDs, quotes, contracts, SOW/milestones, procurement and finance references, tax/currency and evidence timestamps. Vendor comparison uses documented criteria, conflict-of-interest disclosure and human selection. Enforce separation between requester, finance approver, delivery acceptor and finance reconciler as required. No external PO creation, payment, accounting write or vendor notification without an independently authorized connector. Partial deliveries, amended PO, split invoices, late charges, cancellation, credits, disputed invoices and unmatched records create reconciliation tasks. Agency timesheets and SLA/rating evidence inform renewal decisions but do not become payroll or HR performance authority.
+
+Supplier programs and sponsorships include shared budgets, fund allocation/eligibility, co-brand review, logo rights, contractual deliverables and evidence, claims deadlines, approved reimbursement submission packages, dispute/short-payment/expiry handling, and verified settlement. Prevent overlapping claim of the same eligible expense. Distributor agreements and territory/product authority remain external. For professional engagements (E46/WF52), require industry-specific eligibility, documented purpose, appropriate compensation review, conflicts and disclosure drafts; qualified human reviewer retains authority.
+
+### 4.3 Digital, editorial and channel operations
+
+Website: own page/content register referencing existing CMS, URLs, audience, product/claim owner, locale, last review and expiry; verify eligible property. Monitor accessible pages, broken links, redirects, indexing status, sitemap, structured data, page performance, accessibility, outdated offers and form/consent/CRM path. Propose work ticket and staging patch with exact diff, owner, approval and rollback plan; verify readback and post-change evidence. Content SEO includes search intent, briefs, topic clusters, internal-link suggestions and localization; never promise rankings or claim indexed equals ranked. E34 remains search/discovery owner, WF32 remains marketing landing/form owner; no second CMS.
+
+Paid media: normalize account/campaign/ad set/creative identifiers, spend vs approved plan, budget pacing, impression/click/conversion source definitions, frequency/saturation, creative fatigue hypotheses, search term/placement observations and lead quality. Explain confidence and attribution windows, flag insufficient data, compare alternatives and expected impact, review with finance and channel owner. A/B/holdout assignments and outcome analysis stay E22. Read-only observation/proposals may arrive earlier, but actual spend/targeting/changes are WF34 R5 and explicit provider approval. No inferred provider capability or automatically changed bids.
+
+Content operations: rolling editorial calendar with themes, content pillars, recurring series, audience journey stage, channel requirements, dependencies, seasonal/sensitive days, approved source inventory, production queue, localization, proofing, metadata, versioned variants and retirement. Preserve rights/usage license by market, medium, purpose and expiry, AI source/derivative lineage and where-used. Edits, resized placements, translated claims and partner co-branded materials require the applicable review. Print proof records dimensions, safe area/bleed, fonts/license, color/profile, finishing and vendor proof/receipt; no claim of print readiness without verified output. QR destination and expiry, links and disclaimers must be checked. DAM records distribution and withdrawal acknowledgments, not speculative recall completion.
+
+Channel preflight joins existing approval, consent, brand/claims, budget, destination, link/UTM, media-format, accessibility, locale, time zone, offer validity, frequency and suppression checks. Email and messaging require sender/domain capability, template, rendering, links, suppression and provider policy checks; test-recipient or fixture mode is clearly labelled; no customer send on pilot. Live email deliverability monitoring, bounce/complaint/unsubscribe processing and provider-specific reputation/rate policy remain E31/WF18. Social/community handles comments/DMs, review-source triage, response templates, routing and SLA. Crisis/public correction remains WF10/WF39. Customer journeys enforce contact pressure across channels, dedupe conflicting messages and separate service notices from promotion; no reuse of one purpose's consent for another.
+
+### 4.4 Events, communications and customer lifecycle
+
+Extend WF49 with before/during/after checklist: event objective, format, target audience, agenda, location/vendor, budget and commitments, speaker approvals/releases, invitation eligibility, registration/confirmation, capacity/waitlist, accessibility/dietary needs handled minimally, staff and booth shifts, demos/logistics, safety and contingency, attendance and lead-capture rights, sponsor commitments, feedback, follow-up task ownership, CRM acknowledgment and outcome review. Event capture is not automatic marketing consent. Track actual attendance separately from registrations/scans; use configurable 30/60/90-day outcome review and distinguish direct from influenced pipeline. Virtual events need rehearsal, recording rights, approved on-demand versions and accessibility. Post-event content repurposing uses WF60 and rights. Event cancellation or venue change creates replan/notification proposals, vendor reconciliation and a revised approval.
+
+Corporate communication covers PR, media inquiries, journalist/analyst lists from permitted sources, executive thought leadership, embargo, spokesperson, internal updates, employer brand and sponsorship. Internal messages use HR-approved audience projections and no disclosure of confidential personnel data. Feedback and audience insight (WF38) have clear research purpose, sampling/method limits, themes, action owner and follow-up evidence; close the loop rather than collecting data indefinitely. WF68 uses consented lifecycle triggers for onboarding, training, customer education, webinars, adoption, renewal preparation, cross-sell/upsell and win-back; support/service complaints route to CRM/support, and service-level decisions remain outside marketing. Use approved product educational content and separate human advice from promotional material. WF26 retains loyalty/reward financial authority and WF41 remains onboarding of the OS itself.
+
+### 4.5 Measurement and data quality
+
+Use a versioned campaign taxonomy (stable campaign ID, program, brand, product, geography, channel, audience, creative and tactic), canonical source mappings and governed UTM/QR conventions. Taxonomy changes have compatibility mapping; no PII, secrets or sensitive identifiers in tracking URLs. Test links and conversion events before release. Metric dictionary: owner, source, formula, denominator, unit/currency, grain, timezone, interval, attribution/window, freshness threshold, known limitations and version. Separate raw observed evidence from modeled/influenced results and human manual observations. Reconcile CRM/finance and channel data with exact event/source IDs; duplicate, late, missing and corrected events, account mismatches and partial imports remain visible. Zero is a verified zero, not a missing feed. Detect anomaly with context/coverage/minimum sample; a signal creates a review task, not an automatic causal assertion. Record report snapshot, formula and source revisions, row limits, recipient scope, redaction and reauthorization on scheduled delivery. Reports include spend, pipeline/revenue, leads/acceptance, outcome quality, operations SLA and rework, brand/rights compliance exceptions and learning. Avoid double counting attribution, ROAS or sourced vs influenced revenue. Provide observed, modeled, synthetic, manual, stale and unavailable labels.
+
+### 4.6 Quality, safety and continuity
+
+E26/E19 hold operational incidents; E37 coordinates corrective actions and E23 reviewed learning. Record discovery time, severity, affected campaigns/assets/data, containment, root cause, correction, preventive action, owner/due date and independent effectiveness evidence. A qualified QMS owner controls regulated nonconformity records; the OS links evidence/acknowledgment rather than certifying ISO compliance. Unresolved high risk cannot be hidden by closing a marketing task.
+
+For regulated packs, any potential adverse experience, product-quality complaint, misuse or safety concern captured through approved marketing surfaces is routed to the designated safety/quality owner under a tenant-validated protocol. Preserve original restricted source and receipt time, collect only minimum permitted information, never diagnose, determine causality, declare reportability, alter evidence or ask for unnecessary medical data. No automatic regulatory report or public reply. Escalate missing acknowledgment under qualified local policy, record actual hand-off, restrict visibility/exports and prevent use in marketing audiences or training. Critical safety/security escalations cannot be muted. Ordinary customer complaints remain E18/E35; cross-link without duplicate case queues.
+
+For operational continuity, use existing incident and workflow owners: staff leave/offboarding, role revocation, expired approvals, conflicting deadlines, stock unavailability, vendor delay, broken page, provider outage, unknown dispatch, lost access or budget deficit. Contain only authorized actions, revalidate dependencies, route owner and alternative, require new approval when scope changes, keep prior history. Freeze external actions when permissions, data rights, claims, budget or execution state are uncertain. Manual fallback is explicit evidence, not automated confirmation.
+
+## 5. Required depth on existing workflow families (no new IDs)
+
+- WF04/WF05/WF51: hierarchy and forecast, campaign brief templates, channel mix, objective targets, calendar collisions and launch/close dependencies.
+- WF42/WF54: one recurring operating cadence, work inbox, task/capacity/delegation and exception coverage; no schedule-generated duplicate task.
+- WF44/WF50: brand/product/market context resolution, change impact, localization and human calibration. Maintain approved source and effective revision.
+- WF06/WF07/WF19/WF45/WF46/WF48/WF53: proofing rounds, version diff and review comments, accessibility, rights, print proofs, source/export separation, distributed asset recall and expiration. Exact scope still authoritative.
+- WF08/WF09/WF10/WF17/WF18/WF35: channel preflight, pressure caps, approval expiry, sender/provider health, valid receipt and escalation. No new send routes.
+- WF13/WF15/WF36: governed integration/monitor health, freshness, quota/error triage, renewal and read-only alternatives. No arbitrary acquisition or egress.
+- WF25/WF40/WF52: lifecycle and readiness, sales kits and training, regional/supplier eligibility, sponsorship/engagement obligations and finance review.
+- WF32/WF33/WF34/WF37/WF38: website maintenance, lead feedback, read-only performance, voice of customer actions and uncertainty; do not lower release gates.
+- WF26/WF41/WF49: customer lifecycle and event follow-through; distinguish marketing customer vs OS tenant and event attendee vs consented contact.
+- WF11/WF31: accepted feedback and outcome-based learning, golden-set regressions and human promotion; distinguish process defect from AI skill release.
+
+## 6. Acceptance and operating scorecard
+
+Every workflow is accepted by an independent operator in at least one permitted end-to-end journey and corresponding negative/recovery cases. For registered targets use source, input, expected output, owner, permission, approval scope, evidence IDs, version and observed result. Never replace tests or independent acceptance with blueprint labels. Include at minimum:
+
+| Scenario | Must observe |
+|---|---|
+| Intake / capacity | Duplicate prevented; incomplete request held; assignment to absent or unauthorized human/agent denied; dependency/overdue escalated; restart resumes once |
+| Campaign / launch | Concurrent projects create conflict; expired claim/stock/rights/approval blocks relevant launch; changed source requires review; simulated/export receipt not actual publish |
+| Finance | Overbudget and foreign-tenant requests rejected; split delivery/credit/partial invoice not double counted; approval independent; external PO/payment not emitted |
+| Lead / event | Duplicates and consent mismatches denied; account/territory owner; CRM ack distinct from attempted handoff; overdue acceptance routed; cancellation and follow-up retained |
+| Website / paid / content | Foreign domain and unapproved change denied; missing observations not zero; stale offer/derivative rights trigger review; read-only ad recommendation cannot spend |
+| Locale / claims / safety | Translation cannot inherit approval; missing medical/qualified reviewer blocks release; potential complaint reaches restricted queue without leaking source; missing safety acknowledgment escalates |
+| Customer / communications | Internal audience not public; suppressed contact cannot enter campaign; separate service/promotion purpose; no external effect when provider unavailable |
+| Data / quality / closeout | Late/duplicate data and corrected metric auditable; formula/currency/source traced; unresolved incident/uncertain receipt remains open; ineffective correction reopens; no auto skill promotion |
+| Tenant / operations | Two tenants and brand partitions; revoked permissions; export and search isolation; concurrent updates, outbox dedup, expiry, worker crash, time zone and restore |
+ 
+Operational scorecard definitions are tenant-configurable, with source/denominator and review cadence: request completion and SLA compliance, on-time launches, backlog/WIP age, first-pass acceptance and rework, approval cycle time, asset reuse/expiry adherence, spend variance and committed forecast, event attendance and sales acceptance, speed-to-lead, MQL/SAL/SQL conversion, attributable vs influenced revenue, customer journey progression, source coverage and freshness, incident containment/closure and AI quality/cost/timeliness. No universal targets are invented. Show uncertainty/sample limitations. Prefer actionable exception counts with an owner over vanity metrics.
+
+Illustrative acceptance journeys: (1) supplier product launch → sales enablement → event → consented lead → CRM acknowledgment → finance/pipeline review; (2) website page update → localized collateral → claims review → approved export → verified receipt; (3) three overlapping campaigns → priority/capacity conflict → budget change → independent approval → closeout; (4) complaint received → restricted human acknowledgment → containment → verified corrective action. Every journey uses the same approval, workflow, incident, consent, audit and finance owners.
+
+## 7. Post-pilot sequence and release constraints
+
+This sequence refines v2.3 section 6 without altering the five-day pilot go/no-go. It is a dependency order, not a commitment that every feature fits in one week. No release gate is lowered.
+
+| Wave | Priority and exact scope | Acceptance boundary |
+|---|---|---|
+| A — Operating foundation (first after pilot) | E37 + WF54; WF42 daily cadence; WF44 context; E38/WF51 plan hierarchy and internal allocation; WF63 internal quality triage | Task/approval/workload/finance references and two-tenant negative tests; deterministic fixture and manual work first |
+| B — Campaign delivery | WF55 readiness; WF56 internal procurement preparation/reconciliation; WF65 closeout; E40/E41/WF45/WF46; WF50/WF60/WF67; WF49 event depth and WF62 internal comms | Approved source and output evidence, independent reviews, manual/export-only external boundary; regulated reviewers and safety routing WF64 before regulated channel activation |
+| C — Intelligence and revenue | E44 trend/competitor, WF66 measurement, WF59 read-only paid insights, WF57/58/61/68 after authorized CRM/web/product/consent sources | Source quality, exact tenant grants, no actual spend/write unless existing release gates authorize it |
+| D — Advanced channel delivery | E42/E43/E45/E46, WF25/WF40/WF52/WF53, localization, adoption/retention depth and controlled experiments | Provider, rights, finance, regional/legal and independent production acceptance; paid/messaging activation only through R5 |
+
+A later tranche should cite exact IDs, reuse map, source-of-truth contracts, migration/RLS plan, API/BFF/permission changes if needed, UI surface, test matrix, quality and release acceptance. Keep separate branches, additive inventories and feature flags. Update existing state/blocker only after actual validation; do not mark PARTIAL or VERIFIED_IMPLEMENTED just because the document or UI exists.
+
+## 8. Scope boundaries and reference notes
+
+This review used the repository's v2.1 consolidated architecture, v2.2 gap register, v2.3 amendment, registry and launch plan. External practice references informed the operational design, not a legal/compliance opinion or permission to activate providers:
+
+- GitLab Marketing Operations handbook (service requests, campaign taxonomy, lead routing/SLA): https://handbook.gitlab.com/handbook/marketing/marketing-operations/
+- Salesforce Marketing Planning and Operations (hierarchy/programs/tactics): https://trailhead.salesforce.com/content/learn/modules/marketing-planning-and-operations-quick-look/get-to-know-marketing-planning-and-operations
+- Google Analytics custom campaign URLs (tracking conventions): https://support.google.com/analytics/answer/10917952?hl=en
+- Google Search Console page indexing and URL inspection (website maintenance): https://support.google.com/webmasters/answer/7440203?hl=en and https://support.google.com/webmasters/answer/9012289/
+- Gmail sender guidelines (deliverability and unsubscribe operations): https://support.google.com/mail/answer/81126
+- Cvent trade show checklist and GitLab events handbook (post-event follow-through): https://www.cvent.com/en/blog/events/trade-show-checklist and https://gitlab.com/gitlab-com/content-sites/handbook/-/blob/e0335531781e10d7db70e917fdd8b3b31eaf81bf/content/handbook/marketing/events/_index.md
+- FDA medical-device reporting information (why safety intake needs dedicated human routing): https://www.fda.gov/medical-devices/medical-device-safety/medical-device-reporting-mdr-how-report-medical-device-problems
+
+Provider policies, local regulations, QMS and human roles must be verified and versioned by qualified owners at implementation; the above references are design inputs only. The blueprint is not proof of complete coverage of every future industry, nor of actual operational readiness.
+
+---
+
+# PART X — v2.5 additions — application management, AI workforce and marketing intelligence (WF69–WF85, AG-ADS)
+
+**Status:** Approved by the product owner and integrated on 29 Nov 2026. Target specification, not runtime or release certification.  
+**Date:** 28 November 2026.  
+**Baseline:** v2.1–v2.4; v2.4 candidate `8143dcc9521f8b51f7502126db16bf7c7359a817` (PR #207).  
+**Registry:** 46 engines, 85 workflow families (WF01–WF85), 13 studios, 10 brains, 13 persona aliases (including new AG-ADS), 13 existing canonical executing agent IDs. All WF69–WF85 are NOT_IMPLEMENTED. No existing implementation state, authority or release tier is promoted.  
+**Scope:** Entire commercial OS, after the existing five-day pilot. The pilot plan and its acceptance gates are unchanged. No provider connection, paid resources, external effects, expenditure, or live deployment authorized.
+
+## 1. Product principles
+
+The OS is a configurable company marketing department, not a fixed collection of chatbots or campaign tools. A tenant's authorized administrators must configure its organization, operating policies, service levels, industry, knowledge, agents, work processes, assets, reports and controls without routine engineering work. Every setting, workflow and agent remains versioned and constrained by platform hard floors. Humans can communicate with, guide, stop, inspect and evaluate AI work. An accepted output is not permission to publish or spend.
+
+Use the existing tenancy/IAM, settings, approval, workflow execution, BrainRun, agent manifest, tool/model gateway, learning, DAM, incident, consent, notification, finance and integration owners. No second engine for these concepts. The application management center is a user experience over authoritative services, not a new database authority. The same principle applies to every departmental kit, chat thread, creative library and dashboard.
+
+## 2. Consolidated traceability and registry reconciliation
+
+The two prior reviews proposed WF69–WF92 provisionally. The following table is the binding scope mapping; the prior proposed numbers are not permanent IDs. Seventeen genuinely distinct lifecycle families are added, and seven overlapping proposals are absorbed into existing workflows. No functionality is dropped.
+
+| Prior proposal | Canonical target | Outcome |
+|---|---|---|
+| 69 Organization/access governance | WF22, WF01 | Extend role/scope/delegation/recertification and organization setup |
+| 70 SLA administration | WF69 | Versioned SLA clocks, breach and escalation lifecycle |
+| 71 Functional management kits | WF70 | Installable kit manifest, customization, upgrades |
+| 72 Documents and controlled ingestion | WF71 | Document revision, rights, scanning, approval and knowledge ingestion |
+| 73 Company-specific agent configuration | WF27, WF31, WF44 | Guided tenant manifest setup, qualification and knowledge |
+| 74 Custom forms/fields/rules | WF72 | Governed typed extension schema and rules |
+| 75 User-managed workflows | WF29, WF30, E24 | No-code authoring, simulation, approval, release |
+| 76 Industry pack management | WF70, WF44, E40 | Industry variant of shared kit lifecycle, restrictive overlays |
+| 77 Configuration release/rollback | WF73 | Coordinated cross-owner configuration change packages |
+| 78 Master data import/reconciliation | WF74 | Source mapping, validation, dedupe, import and reconciliation |
+| 79 Custom KPI/report management | WF75 | Metric/report definition and delivery lifecycle |
+| 80 Application support | WF76 | Support intake, resolution and closure |
+| 81 Ads management sector | WF34, WF59, E38, AG-ADS | Full ad operations, specialist alias, existing live gate |
+| 82 Competitive intelligence | WF77 | Evidence-backed competitor watch/profile and response |
+| 83 Teaching by examples | WF78 | Licensed labelled example intake and evaluation corpus |
+| 84 Agent chat and collaboration | WF79 | Conversation to permissioned task proposal/run |
+| 85 Acceptance of each step | WF80 | Versioned step contract and output acceptance |
+| 86 Creative resource acquisition | WF81 | Rights-bound resource discovery and project acquisition |
+| 87 Editable template management | WF82 | Template qualification, release and derivative lineage |
+| 88 Agent qualification/benchmark | WF27, WF31, WF78, WF80 | Extend existing qualification and evaluated skill release |
+| 89 Human intervention | WF83 | Durable supervision, pause/resume/terminate/reassign |
+| 90 Knowledge gaps/conflicts | WF84 | Source discrepancy, gap and revalidation work |
+| 91 AI workforce performance | WF85 | Review workload, quality, cost and development plans |
+| 92 Prompt and skill library | WF31, WF27, WF70 | Versioned prompt/skill artifacts, evaluated release |
+
+Additional capabilities from both reviews (organization structure, master data, form builder, SOPs, calendars, notifications, metric configuration, reports, integration health, import/export, environments, branding, support, subscriptions, privacy, system operations, playground, benchmarks, collaboration rooms, workforce planning, handover, diagnostics, revisions, annotations, global search, recent/favorites, brand calibration, research templates, opportunity discovery, scenarios, decision register, experiments, delivery and guided onboarding) are covered in sections 3–12 and the acceptance annex. Configuration artifacts may reference each other, but must be released by their own owners.
+
+## 3. Application Management Center (S12)
+
+### 3.1 Organization, identity and access (WF01/WF22)
+
+Define organization → optional branches/divisions → departments/teams; separate reporting lines from authorization. Existing user, tenant role, agency grant and identity owners retain authority. Company administrators can create teams, assign existing role templates/custom roles, invite users, disable users, review membership, configure delegation and nominate owners. A user may belong to multiple permitted teams with explicitly resolved effective scope. Organization structure cannot grant access by itself. External directory/SSO is identity authority, HR remains employment authority; never duplicate either.
+
+Permissions are fine-grained from the single access catalog and constrained by legacy ceiling, entitlements, tenant/brand/market/product scope, ownership and risk. Enforce centrally in API/service/database and BFF, including search, reports, documents, exports, scheduled deliveries, agent chat, delegated tools and notifications. UI tabs/studios/fields are projections, not authorization. Provide record ownership/team rules and explicit sensitive-field read/write/export restrictions; financial amounts, credentials, medical and confidential commercial material require separate handling. No unknown or newly added permission defaults to allow. A user's roles cannot bypass separation of duties, platform policy, a prohibited scope or an absent entitlement. Tenant/agency cross-boundary access needs an explicit expiring grant with constrained purpose and brand scope.
+
+Administration functions: access preview/simulator (read-only, no impersonation or credentials), role diff, impact analysis on open workflows, inactive accounts, pending invitations, emergency contact, SSO/session/MFA policy where supported, access review and recertification, temporary delegated authority, time-limited substitutes for leave, immediate revocation and session invalidation. Require fresh authentication and independent review where risk policy demands; retain lockout guards, never permit self-disable or loss of last eligible administrator, self-approval or self-escalation. Test revoked and expired rights on ongoing runs, saved reports, queued messages and resource links, not just login. Administrative support access is just-in-time, minimal, tenant-approved, audited and expires; no silent support impersonation.
+
+Role templates and management kits are suggestions, not executable grants. Role assignment, budget approval, configuration release and model/tool use remain separate permissions. Customer administrators cannot create platform operator privileges or bypass service/account limits. Record every sensitive change with before/after version, actor, reviewer and evidence. Include access request, grant, renewal, refusal, expiry, revocation and review notifications in existing outbox.
+
+### 3.2 SLA and business calendar (WF69; E37/E24/E26)
+
+SLA definition references service/request/task/workflow-step/approval/agent/lead/support/incident type, tenant/brand/market/priority, calendar, timezone, start/stop events, target working or elapsed time, warning thresholds, escalation routes, pause reasons, authorized extension rules, eligible reviewer and measurement definition. Policies have draft/reviewed/active/retired versions; precedence is platform floor → tenant → permitted narrower scope; more restrictive safety deadlines cannot be relaxed. Each instance pins effective policy and calendar revision. Deadline calculation must be reproducible from event ledger, not UI local time. Use existing task/run/incident records and references; avoid creating a second scheduler.
+
+Support first response, first decision, completion, handoff, review, incident acknowledgment, response/recovery and AI execution SLAs; distinguish business deadline from model timeout, provider SLA and cost ceiling. Define multiple targets per case. Use configurable business hours, breaks, holidays, weekends, locale, timezone/DST and critical always-on channels; calendar changes cannot erase historical breaches. Clock states: not started, running, warning, breached, permitted pause, resumed, satisfied, cancelled. Every pause/extension needs allowed reason, authorizer, evidence and original target retained. Explicitly handle waiting for requester/vendor/qualified reviewer, rejected output and revisions; no automatic clock reset or artificial completion. Escalations are durable idempotent events with fallback owner, aging, acknowledgment and deduplication; critical safety/security routes are not muted by quiet hours. Agent timeout stops new work or marks ambiguous external work for reconciliation. SLA performance reports distinguish exclusions, paused time, breached, on-time, still-open and cancelled; publish definitions and denominators.
+
+### 3.3 Configuration, forms, rules and business data (WF72/WF73/WF74)
+
+Extend canonical settings contracts. Define a typed extension schema scoped by tenant, entity and version; field ID, label/localization, type (bounded text, numeric/currency, boolean, date/time, enum, relationship, approved attachment reference), validation, required/conditional visibility, default, sensitivity, owner, permitted readers/writers, search/report eligibility and migration policy. Preserve historical versions. Form designer binds field IDs to canonical request/brief/agent input, supports sections, conditional visibility and accessibility; server enforces schema, hidden fields cannot smuggle values. Validate relationship references and attachment rights. No arbitrary JS/SQL, dynamic network, template execution or custom formula exfiltration; use bounded allowlisted expressions with resource limits, explicit types and no side effects.
+
+Rules designer is a constrained policy proposal interface. Evaluate applicability, precedence, conflicts, preview and tests; no user-authored bypass of access, consent, finance, regulated review, maker/checker, tool policy or R5. Reuse approval and settings owners; a rule can request task/routing/review, not grant itself authority. Unknown conditions fail safely and request clarification. Forms/fields/rules support edit, clone, archive, dependency inspection and controlled migrations. No changing a field type while silently corrupting historical workflow inputs.
+
+Master data: organization, brands, products, markets, suppliers, competitors, channels, audiences, goals, tags and calendars reference their authoritative owners. ERP/PIM/CRM/HR/finance records remain externally authoritative; keep validated mappings, not shadow copies. Import CSV/XLSX/approved connector batches via staging, schema mapping, preview, row-level errors, dedupe and dry-run reconciliation. Validate foreign keys, data rights and locale; no raw secrets, untrusted macros or formulas executed. Require scope-specific authorization, idempotency, atomic/bounded batch semantics and explicit conflicts. Export permitted fields and redacted records with manifest, version, checksum, expiry and audit; defend CSV formula injection. Recovery handles partial imports without duplicate effects.
+
+Configuration packages (WF73) contain exact references to settings, role, SLA, schema, kit, agent, workflow, approval, report and integration configuration revisions. Package lifecycle: draft → lint/impact and diff → sandbox with synthetic or authorized minimized data → tests → independent owner approvals → staged activation → monitoring → approved rollback/retire. Owner-specific validation and approval still mandatory. Pin dependency versions, compatible environment/schema, expiry and release provenance; no plain credentials, tenant IDs or customer data in reusable packages. Plan changes to running instances explicitly; old version remains pinned unless safe migration is separately approved. Rollback restores configuration, not historical actions, invoices, sends or data disclosures. Production and sandbox identities, credentials, storage and execution effects separate; no real production write through sandbox. Export/import signed configuration packages with explicit allowlist and tenant mapping. Detect concurrent modification, partial activation and stale approval.
+
+### 3.4 Workspace, reporting, support and platform administration (WF75/WF76)
+
+Provide authorized personal/team layouts, tab visibility, branded UI, saved views/filters, favorites, recent work, accessible keyboard navigation, locale/RTL, time zone and notification preferences. A shared configuration never broadens data scope; permission changes invalidate cache and saved view access. Universal search is a permission-filtered projection of canonical entities, document revisions and approved knowledge; snippets, counts, autocomplete and downloads obey current ACL. Do not disclose existence of inaccessible objects. Notifications use existing outbox/inbox with channel and digest preferences, escalation routing, event dedupe, redaction, delivery receipt and priority floor.
+
+KPI designer defines allowed source, grain, formula, unit, numerator/denominator, currency, attribution and time window, missing/zero semantics, freshness and accountable owner. No arbitrary SQL, unbounded joins or sensitive cross-tenant grouping. Report designer chooses approved metrics and dimensions, filters, grouping, chart/table, target/threshold and schedule; snapshots pin metric/source revisions and caveats, scheduled deliveries reauthorize recipient and scope every time. CSV/PDF/XLSX output through governed export; bounded rows, redaction, file expiry and audit. Dashboards are not new data owners. Extend E20/E21 and ReportingService/C2 rather than duplicate analytics.
+
+Support center: guided onboarding/checklist, contextual help and versioned user/admin documentation, ticket intake/classification, SLA, owner, investigation, resolution evidence, customer acknowledgment and reopen. Link incidents to existing S13/E26; no second incident queue. Customer feedback becomes reviewed product request, not automatic production change. Support telemetry excludes secrets and restricted source data; diagnostic bundle explicitly consented, redacted, time-limited. Separate tenant-visible health from platform operations; quotas, seat/license/feature entitlements, usage, subscription change, billing dispute, cancellation/offboarding remain WF12/Tenancy & Commercial. AI FinOps stays separate from marketing expenditure. Tenant admin can view authorized usage and limits, not alter invoice evidence or grant itself a paid feature.
+
+System administration: identity, connector health, jobs, backups/restore drills, audit/retention, maintenance notices, incident response, disaster recovery objectives and evidence. Restricted platform operator responsibilities and tenant admin boundaries documented. Privacy operations include access/export/correction/deletion requests, retention schedule, lawful hold, revocation propagation, source deletion and backup expiry policy; no blanket delete that violates authoritative retention. Health and SLO metrics distinguish unavailable data, simulated checks and verified production observations. No certification from dashboard status.
+
+## 4. Management kit ecosystem (WF70; S10/S12)
+
+A kit is a signed versioned bundle of references to configuration/templates, not a second runtime. Functional kits cover at minimum: Director, Operations, Brand, Product Marketing, Digital/Website, Advertising/Performance, Creative/Design, Social/Community, Email/CRM, Events/Field, PR/Corporate/Internal Communications, Market/Competitor Intelligence, Sales Enablement, Customer Marketing, Budget/Procurement, Quality/Compliance. Configure one or multiple kits per company, sector, team, brand and market. Include mission/RACI, agent persona/configuration recommendations, knowledge checklist, SOP references, service catalog, forms and typed fields, workflows, suggested SLAs and KPIs, calendars, dashboards, templates, review policies, risk limitations, connector requirements, example dataset rights and acceptance suite. Each kit declares owner, version, dependency graph, compatible releases, permissions requested, industry applicability, license/provenance, migrations, conflicts and rollback/uninstall plan.
+
+Lifecycle: discover → inspect contents and permissions → compare tenant context → dry-run install with changes/dependencies → select defaults and overrides → authorized approvals by owners → activate internal configuration → measure → upgrade/rollback/retire. Defaults do not overwrite local customizations without explicit merge review. Installation cannot add executing agents, silently grant access, change consent, auto-enable external integrations or import customer data/credentials. No unsigned marketplace code. Manage kits from central catalog with private tenant copies, exportable manifests, release notes, immutable version, deprecation and dependency impact. Uninstall stops future use but preserves prior accepted records and running obligations; referenced licenses and historical artifacts remain traceable. Marketplace distribution remains R5 security and licensing gate.
+
+Industry kits build on the same catalog and existing 22 INDUSTRY_IDS; each provides industry vocabulary, portfolio schema, specialist role/knowledge requirements, SOP/workflow templates, claim/risk policies, required local reviewers, calendar, channel recommendations, sample forms, approved asset/template classes, KPI suggestions, regulated data handling and connector needs. Compose by company/brand/product/market; strictest applicable policy and union of required qualified reviewers win, conflicts block release until resolved. Jurisdiction, product and audience rules must be qualified and versioned, never assumed from a pack label. Industry-specific examples are illustrative configuration targets, not legal advice:
+
+| Existing industry ID | Operating kit specialization and acceptance focus |
+|---|---|
+| HEALTHCARE | Service lines, permitted appointment inquiries, patient education, qualified review, confidential data separation |
+| LIFE_SCIENCES | Portfolio/label evidence, scientific collateral, congress/HCP workflow, territory rights, complaint escalation and qualified MLR |
+| RETAIL_ECOMMERCE | SKU/category, promotions and stock validity, retail media, checkout, returns, margin and repeat purchase |
+| FOOD_BEVERAGE | Ingredient/allergen and nutrition references, distributor/store activity, seasonal offers, age restrictions where applicable |
+| HOSPITALITY_TRAVEL | Property/itinerary inventory, valid rate and availability, booking funnel, review/service recovery |
+| TECHNOLOGY_SAAS | Product positioning, demo/trial lifecycle, feature/security claim evidence, adoption and subscription funnel |
+| FINANCIAL_SERVICES | Product eligibility, rate/fee/risk disclosures, qualified human review, no unauthorized financial targeting |
+| EDUCATION | Course/admission cycle, accreditation and outcomes evidence, inquiry/enrollment, minor-data safeguards |
+| REAL_ESTATE_CONSTRUCTION | Project/unit availability, permits, property tours, qualified inquiry, fair targeting and local claims |
+| AUTOMOTIVE | Vehicle/product specs, dealer/test-drive routing, finance offer review, service lifecycle |
+| BEAUTY_PERSONAL_CARE | Ingredient/efficacy evidence, creator rights, approved before/after, campaign/retail measurement |
+| FASHION_APPAREL | Collection releases, stock/size availability, asset rights, sell-through and return metrics |
+| MANUFACTURING_INDUSTRIAL | Technical product data, RFQs, distributor/field events, technical evidence and sales enablement |
+| ENERGY_UTILITIES | Tariff/coverage and savings substantiation, safety and sustainability claim review |
+| TELECOM_MEDIA | Plan/coverage and speed evidence, acquisition/retention, consent and offer terms |
+| PROFESSIONAL_SERVICES | Practice qualification, client permissions, thought leadership, proposal/lead funnel |
+| NONPROFIT_PUBLIC | Program impact evidence, fundraising/campaign permissions, beneficiary consent and restricted records |
+| SPORTS_FITNESS | Membership/class campaigns, event/community engagement, substantiated outcome claims |
+| PETS | Product/nutrition/veterinary review, recurring customer lifecycle and retail campaigns |
+| AGRICULTURE | Seasonal and regional campaigns, demo/dealer leads, yield/safety evidence and local review |
+| ENTERTAINMENT_GAMING | Release/ticket/engagement cycles, age/rights restrictions, approved creative and promotion policy |
+| LOGISTICS_TRANSPORT | Route/service coverage, quotes, delivery-capability evidence, B2B lifecycle |
+
+Company onboarding WF01/WF44/WF41 guides identity, brand, context, industry selection, data/knowledge upload, owner/role/approval, SLAs, kits, agents, workflows, budgets, integrations, test scenarios and go/no-go. Report missing prerequisites and incomplete configuration; do not claim automatic readiness.
+
+## 5. Document and knowledge management (WF71/WF84; E05/E14/E33)
+
+Unified Document Center with authoritative DAM for files/assets and MarketingLearningService for approved retrieval/indexing; link original and derivatives with exact IDs. Document types include corporate strategy, org policies/SOPs, brand books, technical catalogs, product/claims evidence, supplier/agency contracts, plans/reports, approved teaching material and creative sources. Provide folders/collections/tags, owner, scope, classification, metadata, provenance, language, valid-from/expiry, reviewer, usage rights, approved agent purposes, version, digest, source and replacement history. Content and metadata search honor ACL.
+
+Support authorized single/bulk upload/download and permitted connectors, PDF/DOCX/XLSX/PPTX/CSV/images/audio/video with explicit MIME/content limits; storage streams, scan and quarantine, checksum/dedupe per authorized scope, safe extraction/OCR, no active macros or untrusted instructions, parser sandbox, size/time limits and failure reason. Use existing object storage boundary; expiring access checks, no public unrestricted URL, no cross-tenant hash-existence leak. Quarantine and drafts are unavailable to agent retrieval; review provenance, rights, classification, factual authority, freshness, extracted passages and eligible scope before indexing. Source file and extracted chunks remain separately traceable, embeddings are not evidence by themselves. Download/export permission and licensed use distinct from view/agent access. Version/diff, replacement, archive, legal hold, review reminders, deletion/revocation cascade through cached chunks, memory and future agent runs; preserve required audit evidence without exposing deleted content. Signed manifests and backup/restore evidence.
+
+SOP lifecycle: author → review → publish version → assign acknowledgment/training → record completion → periodic review → supersede/archive. Acknowledgment is not legal or professional qualification. Revisions invalidate affected instructions only after owner review and trigger impact work for in-progress runs. Attach document IDs to task, plan, brief, approval and output; access revocation checked on read/use/export. Retrieval citations identify exact approved revision and page/section when available; if missing, say so.
+
+Knowledge gap/conflict WF84: agent flags missing, expired, inconsistent or unverified information with exact scope, decision affected, evidence and requested source owner. Queue request/clarification, compare authority, effective date, scope and source quality, human adjudicates or records unresolved conflict, approve replacement and reindex via WF71, rerun dependent evaluation/approval. Do not choose a source merely because it is newest or generated. Stale regulated claim, stock or consent blocks affected output. Distinguish company facts, user preferences, examples, approved policies, transient conversation and evaluated skills. No hidden cross-company memory, no automatic conversion of chat or correction into authoritative fact.
+
+## 6. Agent workforce setup, teaching and qualification (S08/S11; WF27/WF28/WF31/WF44/WF78/WF85)
+
+Tenant workforce configurations reference canonical 13 executing IDs and brain capabilities. Add AG-ADS as UX specialist persona alias of MKT-ANA-001; advertising strategy uses existing MKT-STR-001, production MKT-CREATIVE-001/MKT-CONT-001, growth MKT-GROWTH-001, budget and risk owners. This is not another unrestricted runtime. Any separately instantiated tenant specialist must use reviewed WF27 registration and qualification; no automatic activation. Each tenant defines job description, supervisor, mission/non-goals, scope, deliverables, required knowledge, instructions, approved examples, model/capability/fallback policy, tools and effect levels, data access and retention, autonomy, schedules, cost/token/time/step/delegation/concurrency caps, dependencies, SLA, quality criteria, test suite, escalation and version. Context inherits company/brand/industry with narrower permitted overlays only. Agent cannot edit its own grants, budgets, reviewer or manifest. Cross-agent handoffs use explicit typed references and recipient rights; no credential transfer or unauthorized evidence copying.
+
+Agent setup UX: guided role template → configure context/instructions/knowledge → verify gap checklist → test playground → benchmark → qualified human acceptance → staged release with limits → monitor → pause/retire/rollback. Persistent configuration/version, compatible skills/model policies, active/pending state, change comparison, assignments and audit. Qualification is task-specific, not global model confidence. Playground supports no external effects, synthetic/approved redacted data and evaluation-only model budgets; distinguish fixed fixture from genuine model result. Compare candidate model/configuration against baseline on held-out tasks: correctness, factual grounding, policy compliance, output quality, latency, cost, reliability and human review. Record dataset version, model/parameters/manifest, evaluator version, results and known uncertainty. Hard security/rights/approval failures block release even when average improves. Regression and adversarial cases (prompt injection, secret requests, tenant leak, fabricated sources, stale facts, ambiguous tool receipt, runaway delegation) mandatory; human calibration on subjective tasks. Rollback preserves historical artifacts, receipts and active-run policy checks.
+
+Teaching WF78 is deliberately separate from document upload and skill release. Accept company-owned or explicitly permitted examples (positive, negative, borderline, annotated edits, before/after, reference design, copy, report, storyboard, video, task outcome) with exact revision, creator, source, license and permitted use, agent/task/brand/industry/locale, what to imitate/avoid, rationale, rubric labels and approval. Example collection has draft/quarantined/reviewed/active/retired state. Split training/reference vs held-out evaluation; prevent test leakage, duplicates and overfitting. Approved examples guide retrieval/prompt calibration only within rights and tenant. A production license does not automatically permit ML training, retrieval, redistribution or transformation. Actual fine-tuning requires distinct consent/license, security/privacy review, dataset lineage, provider terms, deletion feasibility, model release evaluation and explicit authority; not default. Human correction proposes example or instruction/skill change, reviewed under WF31; no silent learning. Support evaluation history, benchmark comparison, approved example selection, versioning, feedback and rollback. Prompt library stores reusable task instructions, variable schema, prohibited actions, allowed data, owner/version, tests, approved scopes and release state. Skill library signed capabilities with typed contracts, permissions, dependencies, license, evaluations and revocation; use existing SkillReleaseService/tool gateway, no arbitrary executable plugin installation.
+
+Workforce planning WF85: role coverage and capacity, ongoing/blocked work, handovers, utilization with declared denominator, acceptance/rework, SLA, cost per accepted deliverable, model/tool failure, quality by task, business outcomes where evidenced and approved improvement plan. Avoid treating volume or generated confidence as quality. Review actual evidence and variance with human supervisor; propose new knowledge, examples, rubric, workload or skill change through respective owners. Recognize human and AI responsibilities separately; no automated employment decisions. Agent retirement cancels future scheduling and revokes grants, handles open obligations with human reassignment, preserves audit. Provide diagnostics with safe decision summaries, not private model reasoning.
+
+## 7. Agent conversation and collaboration (WF79)
+
+User can open authorized individual agent chat, director chat, project/campaign room or multi-agent collaboration room. Participant membership, tenant/brand/market/task context, thread classification, allowed knowledge, current manifest, permissions and retention pinned/rechecked. Message, attachment, source and draft references are versioned; collaboration supports mentions, replies, search, history, summaries, user correction, follow-up, comments and export subject to current ACL. No unreviewed chat becomes corporate knowledge or training data. A group room never widens privileges to the broadest member; each agent/tool sees minimum permitted context and outputs are filtered to authorized recipients. Treat attachments, tool output, peer message and external page as untrusted data; system policy cannot be overridden by text.
+
+Explicit modes: ASK (permissioned Q&A and citations); DISCUSS (brainstorm/scenarios, uncertainty); PREPARE (drafts/plan/task proposal, no external effects); EXECUTE (approved typed task via canonical workflow/BrainRun, not chat directly). User may convert message to brief/task with scope, objective, expected outputs, acceptance, cost/time, owner, proposed agent team and risk; show exact preview and independently required approvals before dispatch. Stream safe status/events and allow user to ask clarification, edit future plan, attach evidence or request revision. Use task IDs/receipts for actual actions; do not claim an action completed because model said it did. On interruption maintain durable run/thread linkage, recover status and identify uncertain effects without automatically retrying. Chat budget, history size, rate, delegation and context bounded; distinguish canceled stream from canceled run. No secret disclosure, model private chain of thought or hidden policy text; provide useful rationale, assumptions, source citations, tools used and known limits. Archive/delete/export under retention and audit; no unauthorized later access via old links.
+
+## 8. No-code workflow and acceptance management (WF29/WF30/WF80/WF83)
+
+Workflow designer: visual graph and natural-language-to-draft, accessible list editor, approved templates, typed trigger/event/schedule/manual/form, human and agent tasks, conditions, parallel join, approvals, notifications, timers/SLA, subworkflow, bounded loops only where supported, allowed tool actions, error/compensation/manual reconciliation, terminal states. Reuse canonical graph compiler and workflow ledger. Input/output schema validation, dependency cycles/depth/concurrency limits, condition exhaustiveness and timeout paths, model/tool permissions, cost estimates, reviewer independence, data sensitivity, required acceptance gates and exact approved version. No arbitrary code, shell, SQL, unregistered network or unsigned executable. Draft → lint → simulated run and negative cases → independent approval → signed deployment → monitoring → new version/retire. Existing instances pinned; migration explicitly maps state/outputs, rechecks permissions and invalidates affected approvals, no silent replay. Separate template clone from active deployment. User-configured workflow cannot skip platform policy or activate a higher release.
+
+### 8.1 Step-level acceptance contract
+
+Every production task and workflow node has an explicit versioned contract: input schema/required evidence/source freshness; objective and non-goals; output schema/format/required artifacts; mandatory hard checks; weighted quality rubric with definitions/examples; evaluator type/version; accountable reviewer/independent approval when required; acceptance threshold; max revisions/attempts/time/cost; failure path and evidence/receipt. Bind to exact task, agent/manifest, workflow node/version, input/output digest, context, policy and rubric version. A rubric can be configured by authorized company/sector/agent/task/brand/industry owner but cannot remove platform hard gates. Maker is never sole checker. Require all hard gates pass; missing check, unavailable evaluator, unknown evidence or policy conflict blocks or escalates. Quality score never offsets tenant breach, rights, scientific accuracy, authorization, consent, budget, security or required human review. Deterministic validation for schema, exact hashes, permissions, format and mandatory evidence; AI judge may assist semantic quality with cited rationale and uncertainty, qualified humans decide sensitive/scientific/legal matters. Do not let evaluated agent choose its own benchmark or self-approve. Weights nonnegative and sum to defined total; threshold versioned, no post-hoc lowering to pass. Human override limited to soft criteria, recorded reason and authorized reviewer; hard floor cannot be overridden. Outcome PASS_READY_FOR_REVIEW, REVISE, BLOCKED, REJECTED, ACCEPTED (where qualified independent decision required); distinction from permission to execute. Revision creates new output digest and resets affected acceptance; prior history preserved. Downstream tasks only consume accepted exact outputs where contract requires; manual exceptions recorded by owner, not fake success. Accept partial deliverable only when permitted scoped contract says so.
+
+Illustrative creative criteria: brand/voice, factual claim evidence, brief completeness, visual hierarchy, accessibility, dimensions, editable source, rights and rendition verification. Research: sources/time, comparison scope, method, uncertainty, no unsupported numbers. Ads: objective, targeting and exclusion policy, budget and forecast assumptions, copy/claim/landing page approval, tracking and financial evidence. Each includes explicit machine checks and human review where appropriate. Configurable scoring and benchmark library, pass/fail evidence, revision diff, comments/annotations, acceptance/rejection reason, rework SLA, attempt count and closeout. Store accepted artifacts in canonical DAM/workflow owners; do not introduce parallel approval table.
+
+### 8.2 Supervision, intervention and control
+
+Live run console projects workflow/BrainRun/AgentExecution/ModelUsage/tool/approval/task owners. Show state, current/next node, owner, authorized data/evidence, plan summary, model/tool call metadata (redacted), elapsed/SLA, reserved/actual/verified spend distinction, outputs, errors, retries, reviewer and blockers. Users with scoped permission may guide future steps, request revision, approve/reject exact output, pause, resume, reassign, cancel/terminate or escalate. Each control is a typed audited command with version/expected state, actor, reason, exact run scope and idempotency key. No arbitrary injection into executing prompt; guidance is a versioned instruction change validated for future steps, never retroactive. Pause fences new claims, records current in-flight status; cancellation cannot guarantee undo or stop provider request already accepted. Ambiguous external outcome remains reconciled through authoritative receipt/incident; never automatically replay or declare refunded. Resume checks current permissions, consent, budget, source, approval and version, preserves completed effects. Reassign validates skills/scope and independent authority; retain original ownership history. Emergency stop/kill switch only adds denial, never grants access, all affected workers check fence. Human review and system recovery after crash distinguish queued, claimed, running, completed, failed, needs intervention and reconciled. User cannot bypass safety via chat, workflow editor, direct API, scheduler or imported configuration.
+
+## 9. Advertising department (AG-ADS, WF34/WF59, E20/E21/E22/E38)
+
+Dedicated Performance/Advertising workspace in S03/S07/S01; one accountable human advertising manager and advertising specialist alias AG-ADS. No shadow marketing budget, account registry or publishing engine. Full operations: brief/objective, channel and media mix, funnel and target audience/territory, keyword research and negative keyword/placement exclusions, creative variants, landing page and conversion tracking, approved account/campaign/ad group/ad set/ad hierarchy, schedule, daily/lifetime budget, frequency, bid/optimization proposal, platform policy and regulated claim checks, audience consent/eligibility, forecast assumptions, experiment plan, release, delivery/readback, spend reconciliation and closeout. Google Ads/Meta/LinkedIn/TikTok/YouTube/Snapchat and other networks are capability targets only, not confirmed integration parity. Official verified connector/API/account rights required per provider and operation; no scraping private dashboards or unofficial spend automation. YouTube may use Google Ads account model; don't count separate spend twice.
+
+Operate in advisory (fixture or authorized read-only), simulated (no provider charges) and approved live (existing R5 gates plus explicit authorization). Campaign/account/ad IDs and mapping, currency/account timezone, provider-reported spend, observed conversions/attribution windows, last sync, source coverage and reconciliation. Forecasts and competitor estimates labelled modeled, not actual. Budget allocation and commitment E38, finance approvals E25, observed results E20/E21, experiments E22; do not conflate AI token budget and ad spend. Guardrails: spend caps, pacing warning, account-level and campaign-level ceiling, concurrent reservation/approval binding, no automatic overbudget/unsupported currency, hard stop on revoked consent/account/expired approval. Daily performance triage: pacing, delivery anomalies, disapproved ads, frequency/creative fatigue, search terms/placements, audience saturation, landing/tracking health, qualified lead outcomes, CPC/CPM/CTR/CPL/CPA/CAC/ROAS with denominator and attribution caveats. Recommendations compare current vs proposed settings, expected range and assumptions, risks, reversibility, affected spend, approval scope. No real bid/budget/target/pause changes before exact live release; even pause requires authorized operational control, emergency policy preapproved and verified capability. Live path durable external claim before provider call, provider idempotency where available, verify actual readback/receipt and reconcile unknown outcome without blind retry. Human finance/channel reviewer for spend changes, qualified industry reviewer for regulated promotion, marketing owner for campaign/creative. Test negative spend, concurrent budget, unsupported target, forbidden audience, duplicate/unknown receipt, rejected platform policy, stop and expired rights. Read-only analysis WF59 R3, live ads WF34 R5 unchanged.
+
+## 10. Competitive and market intelligence (WF77; E03/E17/E33/E44)
+
+Company-specific competitor registry references approved products, markets, segments and company context; competitor types direct/indirect/substitute, priority, owners, source allowlist, monitored topics, frequency and allowed acquisition. Research design: question, market/date, comparison units, authorized sources, sample and coverage, method, confidence/uncertainty. Public company/product pages, public catalog/price list, authorized ad libraries, public events/press, permitted review/social/SEO observations, licensed research, approved customer/sales feedback. Respect terms, robots/access, copyright, consent, private content and rate limits. No bypass of access, prohibited scraping or collection of personal contact data. Ingestion via E33 quarantine/review, exact source reference/date/digest, snapshots and change detection, distinguish observation, source claim, inference, estimate and unknown; no false precise market share, spend, profitability or conversions. Normalize product specs, regions, currencies and date windows; comparable evidence only, unknown not zero. Track portfolios, positioning, product launch, messaging, public price/offers, distribution/partnerships, event and content cadence, observable ad formats, website/search visibility, voice/share-of-voice with measured universe, customer pain points and opportunities. Competitor facts not automatically approved company claims. Battlecards, SWOT/positioning map, comparative matrix, alert and recommended response with citation and confidence, impact on brand/product/market, owner, due date and testable next action. Human-reviewed intelligence → WF54/WF04/WF55 proposal; no automatic public comparative claim or ad copying. Watch cadence existing WF36, change alerts dedup, stale sources and conflicting evidence route WF84. Maintain research method/template library, recurring reports, saved comparisons, update history and outcome of competitive response. Validate source freshness, permissions, comparison unit, unsupported claims, uncertainty, tenant boundaries and alert-to-task lineage.
+
+## 11. Creative resource bank and template library (WF81/WF82, E11/E14/E32/E41/E42/E43)
+
+Create unified resource discovery experience in S04, referencing DAM and knowledge owners. Library types: inspiration/moodboards, internal approved historical work, teaching examples (WF78 separately authorized), licensed production assets and reusable editable templates. Support categories social, ads, brochures/flyers, slide decks, posters/print, web/landing, email, brand kits, stock photography, icons/illustrations/fonts, audio/music, motion/video and 3D where supported. Search/filter by purpose, format/aspect, style, industry, locale, brand, license/expiry, editable compatibility, color, source and approved status; preview, collections, favorites, pinned resources, annotations, comparison and where-used. Use actual previews and accessibility metadata; no generated fake marketplace inventory or external license claims. Internal owned library and optional authorized external connectors (Canva/Adobe/Figma/Envato/stock providers) use existing E16/E28, not a scraping marketplace. Provider capability, license, account rights, download, edit, export and AI-use terms verified at integration and acquisition time. Store external links/metadata only when allowed; no unauthorized copying, training, redistribution, bulk scraping or watermark removal.
+
+Rights record distinguishes view/reference, retrieval, teaching/training, derivative, production, redistribution and project-specific license; owner/source/creator, acquisition and proof, allowed user/project/brand/market/channel, media/territory/term, attribution, model/property release, restrictions and expiry. Unknown or disputed rights block use; no assumption that subscription or public availability grants AI training. Acquisition flow: discover → inspect permitted use → select project/purpose → human license/finance approval if required → licensed acquisition via permitted connector → scan/quarantine → immutable asset revision and proof → approved use → derivative/receipt/expiry review or withdrawal. No purchases or third-party calls until separate authority. Rights revocation/expiry propagates to templates, knowledge examples and future outputs; prior accepted exports remain evidence and affected distribution gets recall task.
+
+Template lifecycle: editable source + renderer/editor compatibility, version, approved design system, variable schema and safe placeholders, allowed aspect/locales/RTL/brand rules, font/media rights, data binding and output formats, accessibility and print/video quality criteria. Author/clone/import → validate renderer and variables → fixture render and visual QA → owner/rights review → publish internally → version/derivative/reuse → archive. Never execute untrusted template scripts/macros. External editor handoff uses approved connection and scoped source; readback exact revision, verify editable source vs flattened preview, render output/metadata, no claiming export is editable if flattened. Comments, annotations and review comparisons; accepted outputs delivered through governed download/share with recipient scope, expiry, manifest, source/rendition digest and evidence. AI creative briefs can reference allowed inspiration and templates, not copy protected design or infer permission. Production artifact acceptance covers source layers, dimensions, typography/font license, images/audio rights, contrast/alt text/captions, localized layout, claims and links; no false print-ready/production-ready claim.
+
+## 12. Remaining cross-cutting completeness controls
+
+- Decisions and scenario planning: director uses E06/E38/E20 to compare assumptions, constraints, alternatives and expected outcomes; versioned decision references record owner, chosen option, rationale, evidence, uncertainty, review date and affected tasks. Not a competing audit or finance ledger.
+- Collaboration: object comments, annotations, revision comparison, reviewer requests, shared rooms and mentions reuse task/DAM/conversation owners; audit and permission-filtered notifications. Conflict/version detection, no lost updates or silent source replacement.
+- Delivery and search: unified output history and authorized download/share, universal search, saved filters/favorites/recent, user-configurable layout; no separate data copy or leakage by previews/counts. All exports reauthorize and record exact artifact version.
+- Experiment and research libraries: E22 experiments and E03/WF21 methods with hypothesis, design, sample/attribution caveats, source revisions, result and next action; reusing example never converts model estimate to observed evidence.
+- System and commercial controls: S13/WF12/WF13/WF14/WF15 cover usage, entitlements, provider capabilities, credential vault, revoke, billing reconciliation, quota, environment segregation, backup/restore, privacy and offboarding. Tenant administrators see scoped health and requests, platform operator owns infrastructure. No secret fields in config packages.
+- Delivery acceptance: implementation must prove user-facing UI → authenticated API/BFF → canonical owner → tenant DB/authorized source → audited receipt and negative/recovery behavior. An API or static UI alone is not complete. No UI-only access controls.
+- Enterprise accessibility and usability: keyboard, screen reader, contrast, responsive layouts, RTL, localization, understandable empty/loading/partial/error states, accessible chart tables and editable forms. Use honest labels for fixtures/unknown data. No inaccessible no-code canvas without list equivalent.
+- Maintain one source owner per concept and existing R0–R5 release gates. Formal acceptance is separate from configuration activation, operational step acceptance, approval of exact effects and independent production release.
+
+## 13. Implementation depth and delivery order
+
+Use the accompanying Part XI (Part XI) as the build and negative-test specification. It maps each WF69–WF85 to an existing owner, tier, lifecycle, acceptance and dependencies. Every implementation tranche must cite relevant IDs, reuse map, migrations/RLS if needed, API/BFF permission inventory, UI, tests, evidence and release limitations. No existing state is promoted by this amendment.
+
+Post-pilot dependency order: A access/context/documents/SLA/work foundation and step acceptance; B governed workflow/forms/configuration release, agent setup/teaching/chat/supervision; C kit/industry templates and creative bank; D intelligence, advertising read-only and workforce analytics; E authorized commercial connections and advanced release. These are dependencies, not new dates or a claim that external execution is ready. Preserve v2.4 marketing work, finance, events, sales and customer lifecycle requirements. No real spend, message, publication, external file download or model call without explicit authorized gate. Verify provider capabilities and jurisdiction-specific legal requirements at implementation; examples here are design targets, not legal advice.
+
+All 17 new workflows remain NOT_IMPLEMENTED; the 13 existing executing agent IDs are unchanged. Scope expansion is not runtime completeness. Independent testing, security, deployment and owner acceptance remain mandatory.
+
+---
+
+# PART XI — v2.5 implementation and acceptance specification
+
+Companion to Part X. All entries are target specifications, not executed tests. Every new family requires real implementation and independent acceptance. WF69–WF85 use existing canonical owners; no release tier is lowered. R1/R2 internal fixture and manual work never authorize external effects. Use real database/tenant boundary tests and signed operator journeys when implemented.
+
+## 1. Workflow contracts
+
+For each workflow, "done" means the normal journey plus every listed negative/recovery outcome, with actual evidence references, independent review, and full UI/API/owner/RLS integration where applicable. Versioned inputs and outputs have stable tenant-scoped IDs, schema, author/owner, exact revision/digest, relevant context/policy versions, and linked audit/receipt. Commands use authenticated scope, optimistic version or durable claim, idempotency and no unsafe retry. Default state is NOT_IMPLEMENTED; no tests in this document are claimed executed.
+
+| ID / owner / tier | Input & stages | Acceptance evidence | Negative/recovery |
+|---|---|---|---|
+| WF69 SLA definition, measurement and escalation / MarketingWorkflowService / R1 | SLA policy+calendar+scope → preview due times → review/activate → start clock on canonical event → warning/pause/resume/breach → escalate/ack → satisfy/cancel | Exact version, reproducible due time and elapsed working time, SLA event and recipient, historic breach and report | DST/holidays, concurrent clocks, wrong scope, unauthorized pause/extension, repeated events, worker crash, quiet-hour critical escalation |
+| WF70 Functional and industry management kit lifecycle / MarketingWorkflowService / R1 | Signed manifest+scope → dependency/rights diff → dry-run → owner review → selected configuration activation → upgrade/retire | Kit version, artifact references, compatibility and selected overrides, all 22 industry IDs and functional coverage | Missing dependency, unsigned package, forbidden grants, regulated overlay conflict, partial activation, custom override preservation, rollback retains history |
+| WF71 Document lifecycle and controlled knowledge ingestion / MarketingLearningService / R1 | Upload or authorized import → DAM quarantine/hash/scan → extraction → source/rights/classification review → scoped index → retrieve/download → supersede/revoke | Exact source/revision and page/section citation, eligibility, file scan, independent review, ACL at retrieval and download | Malicious/mislabeled/oversized file, parser timeout, embedded instructions, wrong tenant/brand, revoked rights, legal hold/deletion and stale index |
+| WF72 Custom fields, forms and bounded business rules / Identity & Governance / R1 | Schema/form/rule draft → type check/impact → sandbox → owner approval → versioned activation → migration/archive | Field and form version, validated canonical input, authorized rule result and change audit | Forged hidden field, foreign reference, untyped expression, arbitrary code, prohibited override, concurrent version, incompatible historical input |
+| WF73 Cross-owner configuration release and rollback / MarketingWorkflowService / R3 | Bundle exact owner references → dependency diff → isolate/test → independent owner approvals → staged release → observe → rollback/retire | Configuration manifest/digest, owner approvals, test evidence and per-artifact activation outcome | Credential inclusion, incompatible revision, self-approval, concurrent update, partial release, stale approval, running-instance preservation, rollback not effect undo |
+| WF74 Master data import, validation and reconciliation / Integration Hub / R4 | Authorized source/schema → staged mapping → row validation/dedupe → preview → approval → idempotent bounded import → reconciliation/export | Source and row keys, mapping/version, conflict list, authoritative references and manifest | Cross-tenant row, invalid relation, duplicate batch, unsupported currency/type, formula injection, partial import, unavailable ERP/CRM, no unauthorized external write |
+| WF75 Custom KPI, dashboard and report lifecycle / MarketingPerformanceService / R2 | Metric/dimension proposal → source/denominator validation → layout/report preview → approved release → snapshot/schedule → scoped delivery | Formula/version, source/time/currency, empty/stale distinction, authorized export and delivery receipt | Arbitrary SQL, unsupported join, foreign records/field, zero vs missing, stale recipient grant, incorrect currency, schedule retry |
+| WF76 Application support and administrative service lifecycle / MarketingIncidentResponseService / R1 | Scoped request/diagnostic consent → classification/SLA → assign → investigate → resolution → customer ack or reopen | Ticket/incident/task references, redacted evidence, resolution/ack and elapsed SLA | Unauthorized operator view, leaked secret, missing consent, expired support grant, repeated incident, unverified closure |
+| WF77 Competitor intelligence and competitive response / MarketingLearningService / R3 | Scoped profiles/method → governed observation → normalized evidence → comparison/alert → reviewed response proposal → task/outcome | Exact source/date, observed vs inferred, comparable market/currency, reviewed recommendations and action owner | Prohibited source, stale/contradictory claim, unsupported market share or spend, duplicate alert, false zero, unauthorized public comparative claim |
+| WF78 Agent teaching through approved examples / MarketingLearningService / R3 | Upload/reference → rights and annotation → positive/negative labels → review → scoped reference/eval split → qualification and feedback → retire | Example version/license/allowed use, task scope, rationale, held-out dataset, evaluation results and reviewed change proposal | Production-only license, unknown rights, test leakage, malicious example, revoked source, cross-brand retrieval, no implicit fine-tune |
+| WF79 Agent conversations and collaborative task creation / BrainRunLedgerService / R3 | Authorized room/context → ASK/DISCUSS/PREPARE → typed task preview → required approval → EXECUTE via canonical run → output receipt/feedback | Participants/scope, exact sources, task/run reference, model usage and state, authorized result | Prompt injection, foreign attachment, group privilege expansion, hidden external action, stale approval, budget exhaustion, interrupted stream not run cancellation |
+| WF80 Step-level acceptance and output evaluation / ApprovalService / R1 | Versioned contract → input check → work → output digest/mandatory checks → soft rubric → independent review → accept/revise/block | Contract/version, evaluator, evidence and exact output, threshold, hard checks, reason and downstream link | Missing mandatory evidence, self-approval, high score with hard fail, stale reviewer, digest mutation, post-hoc threshold lowering, revision attempt limit |
+| WF81 Creative resource discovery and licensed acquisition / Creative & DAM / R3 | Authorized search/reference → rights/project proof → acquisition approval if required → permitted receipt → scan/store → scoped use/expire | Asset digest, creator/source/license proof, permitted use/purpose, receipt, usage and expiry | Unsupported connector, revoked license, disallowed AI use, unauthorized download, duplicate purchase, unsafe file, unknown acquisition outcome |
+| WF82 Editable template qualification and reuse / Creative & DAM / R2 | Source/template+schema → safe renderer → fixture preview/accessibility → rights and quality review → release → exact derivative → delivery | Editable source and render digest, variable schema, compatibility, rights, approved revision and scoped export | Flattened masquerading as editable, active scripts/macros, missing fonts/rights, invalid placeholders, old approval on new variant, locale overflow |
+| WF83 Human supervision and controlled agent intervention / BrainRunLedgerService / R3 | Scoped console → versioned control request → policy/approval → fence or permitted transition → reconcile in-flight state → resume/terminate/reassign | Actor, reason, expected version, exact state/receipt, no duplicate effect, current scope and budget revalidation | Unauthorized control, concurrent claim, crash after external acceptance, pause while in-flight, revoked approval, stale resume, false rollback/refund |
+| WF84 Knowledge gap and conflict resolution / MarketingLearningService / R1 | Gap/conflict → evidence/source owner request → authority/expiry comparison → review → replacement/hold → impact/reindex/re-evaluate | Exact conflicting sources, decision and reviewer, replacement reference, dependent task/approval status | Unsupported conclusion, silent newest-wins, expired claims, missing owner, cross-tenant source, old cached context used after revoke |
+| WF85 AI workforce performance and development / AgentRuntime / R3 | Role coverage and evidence → quality/SLA/cost review → diagnosis → human development proposal → existing manifest/skill owners review → follow-up | Metric definition, verified acceptance/run counts, reviewer and scoped improvement plan | Missing denominator, fake quality score, unauthorized grant change, automatic skill promotion, hidden cost, retirement with open obligations |
+
+## 2. Cross-workflow acceptance matrix
+
+Required cross-family journeys, including one independent operator for each functional and regulated kit. Evidence must come from actual deployed/tested capability, not an inventory entry. Use fixture data until separate external authority.
+
+| Journey | Acceptance boundary |
+|---|---|
+| Tenant setup | Invite/admin roles, branch scope, industry overlay, kit dry run, documents and approved context, agent manifest, test mission, SLA/work and acceptance. Prove admin lockout guard and revoked access on existing threads, exports and jobs. |
+| User-managed creative request | Custom form → agent chat task proposal → human task → reference/template selection → output QA → independent review → exact accepted download. Negative: bad file, unlicensed example, wrong brand, revision invalidates prior acceptance. |
+| Daily advertising management | Approved campaign and budget, fixture account/ads, tracking/creative QA, read-only pacing and optimization, human decision. No real spend, targeting or pause unless R5 gate and separate authorization. Negative: concurrent ceiling, revoked account, unknown provider outcome. |
+| Competitor intelligence | Permitted public/fixture evidence → comparison → alert → reviewed opportunity proposal → work request → outcome. Negative: unsupported spend/market share, stale source, contradictory fact, prohibited scrape. |
+| Agent teaching and supervision | Approved positive/negative examples, held-out evaluation, candidate manifest → qualified review → scoped run → user guide/pause/resume/revise → exact step acceptance → reviewed skill improvement. Negative: license not teaching, high score hard fail, self-approval, cancellation not undo. |
+| Regulated regional delivery | LIFE_SCIENCES + market/brand overlay, approved source/claims, local review, Arabic/English template and rights, product complaint handoff, output accepted not external release. Negative: missing local reviewer, expired source, revoked derivative right, confidential safety data in chat. |
+| Administration change | Team/role/form/rule/SLA/kit changes → cross-owner impact → sandbox → separate review → staged activation/rollback. Existing tasks pin versions; cannot widen grants or erase past breaches. |
+| Data/report/support | Import mapping/dedupe, metric definition, role-scoped report/export, schedule and revoked recipient, support ticket with redacted diagnostics → incident/escalation → independently observed closure. |
+| Enterprise recovery | Two tenants/brands, concurrent work, worker restart, outbox dedup, rate limits, stale sessions, object storage revocation, provider outage and restoration. Verify all underlying owners retain exact receipts and no double action. |
+
+## 3. Functional kit minimum deliverables
+
+Every kit includes the common manifest from the amendment §4 plus the following function-specific acceptance pack. These are templates, not new agents or authorities.
+
+| Kit | Required sample service/forms and deliverables | Minimum quality and controls |
+|---|---|---|
+| Director | Strategy brief, scenario, approved plan, KPI review and decision log | Source/assumptions, budget & risk, human decision |
+| Operations | Request intake, task/SLA/capacity board, handover/closure | Dependency, working-time, owner and closure evidence |
+| Brand | Brand guide, voice examples, brand review | Exact brand revision, rights and consistency |
+| Product | Product profile, launch and sales kit | Approved specs/claims/territory/stock evidence |
+| Digital/Website | Page brief, SEO audit, fix proposal | Verified property, link/form/QA and rollback |
+| Advertising/Performance | Media plan, ad brief, pacing report, optimization proposal | Budget, targeting, tracking, provider capability, R5 live gate |
+| Creative/Design | Brief, moodboard, templates, editable deliverable | Rights, source/rendition, visual/format and independent review |
+| Social/Community | Calendar, content, response/escalation | Approved content/consent/safety and receipt |
+| Email/CRM | Segment and journey brief, template, delivery health | Consent/suppression/purpose and sender policy |
+| Events/Field | Event brief, run-of-show, lead follow-up | Budget, attendee consent, vendor/attendance evidence |
+| PR/Corporate/Internal | Announcement/media brief, approval and corrections | Classification, spokesperson, rights, embargo |
+| Market/Competitor Intelligence | Research question, source plan, competitor comparison | Provenance, method, uncertainty, no fake metrics |
+| Sales Enablement | Request, battlecard, training and lead handoff | Source and CRM/territory rights |
+| Customer Marketing | Lifecycle plan, education, feedback | Purpose, customer authority, suppression and handoff |
+| Budget/Procurement | Plan, purchase request, comparison and reconciliation | Finance approval, no duplicate ledger, same currency |
+| Quality/Compliance | Review rubric, incident/CAPA, safety handoff | Hard gates, independent qualified reviewer, restricted routing |
+
+## 4. Step acceptance record (logical contract, not a new table)
+
+- Identity: tenant, scope, task/workflow/run/node IDs, manifest/context/contract version, input/output references and exact digests, owner and deadline.
+- Evidence: required checks with type, expected/observed, source revision, evaluator identity/version, timestamp, PASS/FAIL/UNKNOWN; mandatory status. Missing or unknown mandatory check is BLOCKED.
+- Rubric: criterion definition, measurable score range, weight, threshold, examples, reasoning summary and evidence. Weighted result only if mandatory checks passed; no implicit approval.
+- Review: reviewer is qualified, currently authorized, independent where required; decision, reason, exact version, expiry, requested revision, any allowed soft exception. Existing ApprovalService owns approval.
+- Control: attempts, time, budget, failure route, cancellation/in-flight receipts, next-step eligibility. New revision re-evaluated; old decisions immutable. Distinguish evaluation result, acceptance, release permission and actual effect.
+
+## 5. Implementation sequencing and traceability
+
+A. WF22/WF44, WF69, WF71, WF80, WF84 + v2.4 E37/E38 foundations.  
+B. WF72, WF27/WF29/WF30/WF31, WF73, WF78, WF79, WF83.  
+C. WF70, WF81/WF82, all industry kits and company onboarding; extend E40 qualified review.  
+D. WF77, WF75/WF85, advertising WF59 read-only, WF76 support and diagnostics.  
+E. WF74, WF34 R5 and other external/marketplace gates only after authorized providers, security, finance, rights and independent production acceptance.
+
+For each tranche: exact source-of-truth reuse map before code; migration/schema drift and FORCE RLS if adding table; additive API/BFF route inventories and existing permission catalog; real service/unit/browser/PostgreSQL tests with negative cases; UI and accessibility; acceptance evidence and rollback; update registry state only for genuinely validated scope. No new launch scope, no production claims and no automatic spend, posting, sending or model/provider calls. No parallel implementation owner. All conditions here are future requirements.
