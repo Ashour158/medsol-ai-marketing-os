@@ -1,3 +1,4 @@
+import {X5WorkforceOperations} from './x5-workforce-operations.js';
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { randomUUID, createHash } from 'node:crypto';
 import { PrismaService,withMarketingTenant } from './prisma.service.js';
@@ -9,6 +10,7 @@ function requiredQuarantineReason(value:unknown):string {
 }
 @Injectable()
 export class BrainRunLedgerService {
+ workforceOperations(){return new X5WorkforceOperations(this.db);}
  constructor(private readonly db:PrismaService){}
  async create(organizationId:string,raw:unknown,commandKey:string){
   if(typeof commandKey!=='string'||!/^[-a-zA-Z0-9_]{8,128}$/.test(commandKey))throw new BadRequestException('Stable command key required');

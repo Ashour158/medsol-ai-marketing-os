@@ -10,6 +10,7 @@ const DELIVERED_PARTIAL:readonly string[]=[
  'E39','E45','E46','WF43','WF49','WF52','WF53','WF61','WF62', // Build-24 X2
  'E41','E42','E43','WF46','WF48','WF81', // Build-24 X3
  'WF12','WF70','WF72','WF73','WF74','WF76','S12', // Build-24 X4
+ 'WF27','WF71','WF78','WF79','WF83','WF85','S08', // Build-24 X5
 ];
 describe('Master Blueprint v2.5 complete declarative coverage',()=>{
  it('keeps every unique blueprint identifier in one canonical target register',()=>{

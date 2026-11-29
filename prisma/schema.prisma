@@ -140,6 +140,10 @@ model Organization {
   marketingSupportTickets MarketingSupportTicket[]
   marketingFieldDefinitions MarketingFieldDefinition[]
   marketingConfigPackages MarketingConfigPackage[]
+  tenantAgentProfiles TenantAgentProfile[]
+  agentTeachingExamples AgentTeachingExample[]
+  agentConversations AgentConversation[]
+  agentConversationMessages AgentConversationMessage[]
 }
 model User {
   id String @id @default(cuid())
@@ -2076,6 +2080,72 @@ model MarketingConfigPackage {
   changes Json
   status String @default("DRAFT")
   approvalId String?
+  createdBy String
+  version Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@index([organizationId,updatedAt])
+}
+
+// Build-24 x5-ai-workforce
+model TenantAgentProfile {
+  id String @id @default(cuid())
+  organizationId String
+  agentId String
+  displayName String
+  instructions String
+  status String @default("DRAFT")
+  approvalId String?
+  createdBy String
+  version Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@index([organizationId,updatedAt])
+}
+model AgentTeachingExample {
+  id String @id @default(cuid())
+  organizationId String
+  profileId String
+  label String
+  split String
+  input String
+  expected String
+  rightsNote String
+  status String @default("IN_REVIEW")
+  approvalId String?
+  createdBy String
+  version Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@index([organizationId,updatedAt])
+}
+model AgentConversation {
+  id String @id @default(cuid())
+  organizationId String
+  profileId String
+  title String
+  ownerId String
+  version Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@index([organizationId,updatedAt])
+}
+model AgentConversationMessage {
+  id String @id @default(cuid())
+  organizationId String
+  threadId String
+  mode String
+  message String
+  response Json
+  taskId String?
   createdBy String
   version Int @default(1)
   createdAt DateTime @default(now())

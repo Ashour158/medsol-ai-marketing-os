@@ -665,8 +665,8 @@ export const TARGET_WORKFLOWS = [
     "name": "Agent factory and registration",
     "release": "R3",
     "owner": "AgentRuntime",
-    "state": "NOT_IMPLEMENTED",
-    "blocker": "Signed canonical agent manifest releases; arbitrary agent factory/registration remains.",
+    "state": "PARTIAL",
+    "blocker": "Signed canonical agent manifest releases; arbitrary agent factory/registration remains. Build-24 X5 (29 Nov 2026): delivered canonical profile drafts and independently reviewed deterministic qualification. Remaining: runtime tool/model policies and live qualification; independent acceptance.",
     "goal": "Agent factory and registration; v2.5: tenant agent setup, specialist job manifest, supervised qualification/playground, examples, model/tool policy and staged activation"
   },
   {
@@ -1060,9 +1060,9 @@ export const TARGET_WORKFLOWS = [
     "name": "Document lifecycle and controlled knowledge ingestion",
     "release": "R1",
     "owner": "MarketingLearningService",
-    "state": "NOT_IMPLEMENTED",
+    "state": "PARTIAL",
     "goal": "E05/E14/E33: scoped upload/download, file revision, quarantine, extraction, SOP review, indexed approved sources and revocation",
-    "blocker": "Product-owner-requested v2.5 target. DAM storage owner retained; malware, ACL, rights, expiry, deletion, traceable retrieval and independent acceptance remain."
+    "blocker": "Product-owner-requested v2.5 target. DAM storage owner retained; malware, ACL, rights, expiry, deletion, traceable retrieval and independent acceptance remain. Build-24 X5 (29 Nov 2026): delivered tenant-scoped text ingestion, review and revocation through the existing knowledge owner. Remaining: secure file storage, extraction, download and richer formats; independent acceptance."
   },
   {
     "id": "WF72",
@@ -1123,18 +1123,18 @@ export const TARGET_WORKFLOWS = [
     "name": "Agent teaching through approved examples",
     "release": "R3",
     "owner": "MarketingLearningService",
-    "state": "NOT_IMPLEMENTED",
+    "state": "PARTIAL",
     "goal": "E05/E23/WF31: labelled positive/negative examples, rights/purpose, annotation, reference and held-out corpora, reviewed feedback",
-    "blocker": "Product-owner-requested v2.5 target. No automatic fine-tuning; license, ACL, corpus separation, revocation, evaluation and independent acceptance remain."
+    "blocker": "Product-owner-requested v2.5 target. No automatic fine-tuning; license, ACL, corpus separation, revocation, evaluation and independent acceptance remain. Build-24 X5 (29 Nov 2026): delivered reviewed rights-bearing positive and negative teaching examples with held-out simulation. Remaining: runtime evaluation, retention and promotion; No automatic fine-tuning; independent acceptance."
   },
   {
     "id": "WF79",
     "name": "Agent conversations and collaborative task creation",
     "release": "R3",
     "owner": "BrainRunLedgerService",
-    "state": "NOT_IMPLEMENTED",
+    "state": "PARTIAL",
     "goal": "S08/E24/E27/WF28: individual and group chat, scoped evidence, ASK/DISCUSS/PREPARE/EXECUTE modes, typed task preview and durable run linkage",
-    "blocker": "Product-owner-requested v2.5 target. No chat-based authority escalation; participant ACL, cost/limits, exact approval, interruption recovery and independent acceptance remain."
+    "blocker": "Product-owner-requested v2.5 target. No chat-based authority escalation; participant ACL, cost/limits, exact approval, interruption recovery and independent acceptance remain. Build-24 X5 (29 Nov 2026): delivered owned simulation conversations and explicitly confirmed canonical human tasks. Remaining: group threads and actual governed model responses; independent acceptance."
   },
   {
     "id": "WF80",
@@ -1168,9 +1168,9 @@ export const TARGET_WORKFLOWS = [
     "name": "Human supervision and controlled agent intervention",
     "release": "R3",
     "owner": "BrainRunLedgerService",
-    "state": "NOT_IMPLEMENTED",
+    "state": "PARTIAL",
     "goal": "E24/E26: scoped inspect, guidance, pause, resume, reassign, revision, termination, fencing and reconciliation",
-    "blocker": "Product-owner-requested v2.5 target. Typed audited controls, no retroactive changes or ambiguous effect replay; revocation, worker recovery and independent acceptance remain."
+    "blocker": "Product-owner-requested v2.5 target. Typed audited controls, no retroactive changes or ambiguous effect replay; revocation, worker recovery and independent acceptance remain. Build-24 X5 (29 Nov 2026): delivered simulation profile pause and existing pending-run cancellation. Remaining: active run fencing, step controls and recovery; independent acceptance."
   },
   {
     "id": "WF84",
@@ -1186,9 +1186,9 @@ export const TARGET_WORKFLOWS = [
     "name": "AI workforce performance and development",
     "release": "R3",
     "owner": "AgentRuntime",
-    "state": "NOT_IMPLEMENTED",
+    "state": "PARTIAL",
     "goal": "WF27/WF31/E37/E20: role coverage, capacity, SLA, accepted quality, cost, diagnostics and human development plans",
-    "blocker": "Product-owner-requested v2.5 target. No autonomous manifest/skill promotion; evidence and denominator, bounded role changes, retirement and independent acceptance remain."
+    "blocker": "Product-owner-requested v2.5 target. No autonomous manifest/skill promotion; evidence and denominator, bounded role changes, retirement and independent acceptance remain. Build-24 X5 (29 Nov 2026): delivered simulation preview and acceptance counts. Remaining: runtime telemetry, evaluation and cost accounting; independent acceptance."
   }
 ] as const satisfies readonly TargetDomain[];
 export const TARGET_STUDIOS = [
@@ -1255,8 +1255,9 @@ export const TARGET_STUDIOS = [
     "name": "Agent Studio",
     "release": "R3",
     "owner": "AgentRuntime",
-    "state": "NOT_IMPLEMENTED",
-    "goal": "Agent Studio; v2.5: tenant agent setup, individual/group chat, playground, benchmark and supervision console"
+    "state": "PARTIAL",
+    "goal": "Agent Studio; v2.5: tenant agent setup, individual/group chat, playground, benchmark and supervision console" ,
+    "blocker": "Build-24 X5 (29 Nov 2026): delivered workforce profile, teaching, conversation and supervision screens. Remaining: full runtime Agent Studio and integrations; independent acceptance."
   },
   {
     "id": "S09",

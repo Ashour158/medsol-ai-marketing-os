@@ -1,3 +1,4 @@
+import {X5WorkforceOperations} from './x5-workforce-operations.js';
 import {validateAgentInput} from '@medsol/agent-runtime';
 import {agentReleaseDigest,agentReleaseTrustConfig,baselineAgentReleaseManifest,
  parseAgentReleaseManifest,verifyTrustedAgentReleaseSignature}
@@ -22,6 +23,7 @@ import {parseDurableBatch,batchCommandId,durableBatchState,reconstructDurableBat
 import {SPECIALIST_SCHEDULE,SPECIALIST_SCHEDULE_EVENT,specialistScheduleConfigured,scheduleCommandId,makeScheduleGrant,readScheduleGrant,reconstructSchedule,scheduleEvent,type ScheduleEventStatus,type ScheduleGrant} from './specialist-schedule.js';
 import {allocationInput,rankSpecialists,allocationRequestInput,allocationPreviewDigest,allocationRequestDigest,type AllocationInput,type AllocationCandidate} from './specialist-allocation.js';
 @Injectable() export class AgentService{
+ workforceOperations(){return new X5WorkforceOperations(this.db);}
  private readonly registry=new AgentRegistry();private readonly runtime:AgentRuntime;
  constructor(private readonly db:PrismaService,@Optional() private readonly model?:GovernedModelService,@Optional() private readonly learning?:MarketingLearningService){for(const manifest of AGENT_ROSTER)this.registry.register(new MarketingDomainAgent(manifest));this.runtime=new AgentRuntime(this.registry)}
  async previewSpecialistAllocation(identity:VerifiedIdentity,raw:unknown){
