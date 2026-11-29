@@ -388,7 +388,7 @@ export const TARGET_ENGINES = [
     "release": "R3",
     "owner": "DigitalAssetManagement",
     "state": "PARTIAL",
-    "blocker": "Approved in v2.3 (28 Nov 2026). Adopt licence-reviewed OSS (browser image editor, server-side FFmpeg) instead of building an editor; every edit is a new AssetVersion with provenance; edits re-open approval. Build-24 X3 (29 Nov 2026): delivered validated crop, rotation, placement and video trim recipes pinned to existing current asset revisions. Remaining: real media render, new asset version and post-render QA; independent acceptance."
+    "blocker": "Approved in v2.3 (28 Nov 2026). Adopt licence-reviewed OSS (browser image editor, server-side FFmpeg) instead of building an editor; every edit is a new AssetVersion with provenance; edits re-open approval. Build-24 X3 (29 Nov 2026): delivered validated crop, rotation, placement and video trim recipes pinned to existing current asset revisions. Close-out Y6: delivered server-side eligible source selection and audited cancellation of pending edit proposals. Remaining: real media render, new asset version and post-render QA; independent acceptance."
   },
   {
     "id": "E43",

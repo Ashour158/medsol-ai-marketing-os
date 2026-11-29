@@ -138,7 +138,9 @@ function x3RouteAllowed(method:string,path:readonly string[]){return (
  (method==="POST"&&path.length===3&&path[0]==="ugc"&&!!path[1]&&path[2]==="decide")||
  (method==="POST"&&path.length===3&&path[0]==="ugc"&&!!path[1]&&path[2]==="withdraw")||
  (method==="GET"&&path.length===2&&path[0]==="media"&&path[1]==="edit-proposals")||
- (method==="POST"&&path.length===2&&path[0]==="media"&&path[1]==="edit-proposals")
+ (method==="POST"&&path.length===2&&path[0]==="media"&&path[1]==="edit-proposals")||
+ // Close-out Y6
+ (method==="POST"&&path.length===4&&path[0]==="media"&&path[1]==="edit-proposals"&&!!path[2]&&path[3]==="cancel")
 );}
 // Close-out Y2
 function y2RouteAllowed(method:string,path:readonly string[]){return (

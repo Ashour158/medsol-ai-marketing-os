@@ -1,10 +1,86 @@
 "use client";
+
 import {useState} from "react";
 import {can,type WorkspaceSession} from "../../lib/workspace-session";
 import {useX2,val,num,label} from "../../lib/x2-events-field";
 import {Feedback,Form,Field,Area,Select} from "../events/X2Fields";
-type Data={revisions:{id:string;version:number;asset:{title:string;version:number};rightsExpiresAt:string}[];proposals:{id:string;revisionId:string;status:string;recipe:{kind:string;preset:string}}[]};
-export default function MediaEditor({session}:{session:WorkspaceSession}){const allowed=can(session,"creative:view"),edit=can(session,"media:edit"),x=useX2<Data>("media/edit-proposals",allowed),[kind,setKind]=useState("PHOTO"),[preset,setPreset]=useState("SQUARE");if(!allowed)return <section><h2>Media editor</h2><p role="alert">You need creative:view.</p></section>;const d=x.data;
- function propose(f:FormData){const r=d?.revisions.find(r=>r.id===val(f,"revision"));if(!r)return;const recipe=kind==="PHOTO"?{kind,preset,rotation:num(f,"rotation"),text:val(f,"text"),backgroundRemoval:f.has("background"),crop:{x:num(f,"x"),y:num(f,"y"),width:num(f,"width"),height:num(f,"height")}}:{kind,preset,trimStartMs:num(f,"start"),trimEndMs:num(f,"end"),captions:val(f,"captions")};void x.post("media/edit-proposals",{revisionId:r.id,expectedAssetVersion:r.version,recipe});}
- return <section><h2>Media edit proposals</h2><p>Source assets are never overwritten. Recipe previews are not rendered images or videos; no engine configured.</p><Feedback {...x}/>{d&&<>{edit&&<Form busy={x.busy} button="Save edit proposal" onSubmit={propose}><Select name="revision" title="Current source asset" options={d.revisions.filter(r=>r.version===r.asset.version&&Date.parse(r.rightsExpiresAt)>Date.now()).map(r=>({id:r.id,name:r.asset.title+" — version "+r.version}))}/><label>Media type<select value={kind} onChange={e=>setKind(e.target.value)}><option>PHOTO</option><option>VIDEO</option></select></label><label>Placement<select value={preset} onChange={e=>setPreset(e.target.value)}>{["SQUARE","PORTRAIT","STORY","LANDSCAPE","A4"].map(p=><option key={p}>{p}</option>)}</select></label>{kind==="PHOTO"?<><Select name="rotation" title="Rotate degrees" options={["0","90","180","270"]} value="0"/>{["x","y","width","height"].map(k=><Field key={k} name={k} title={k+" (normalized 0–10000)"} type="number" value={k==="width"||k==="height"?10000:0} min={0} max={10000}/>)}<Field name="text" title="Overlay text" required={false}/><label><input name="background" type="checkbox"/> Background removal (requires engine)</label></>:<><Field name="start" title="Trim start ms" type="number" min={0} value={0}/><Field name="end" title="Trim end ms" type="number" min={1} value={10000}/><Area name="captions" title="Captions" required={false}/></>}</Form>}<h3>Placement outline</h3><div style={{maxWidth:250,border:"1px solid currentColor",aspectRatio:preset==="STORY"?"9/16":preset==="LANDSCAPE"?"16/9":preset==="PORTRAIT"?"4/5":preset==="A4"?"210/297":"1/1"}}>Recipe outline</div>{!d.proposals.length&&<p>No edit proposals. Select a current asset revision.</p>}{d.proposals.map(p=><p key={p.id}>{d.revisions.find(r=>r.id===p.revisionId)?.asset.title??"Historical source"} · {label(p.recipe.kind)} / {label(p.recipe.preset)} · {label(p.status)}</p>)}</>}</section>;
+
+type MediaWorkspace = {
+ revisions: {id:string;version:number;asset:{title:string};rightsExpiresAt:string}[];
+ proposals: {id:string;revisionId:string;version:number;status:string;recipe:{kind:string;preset:string}}[];
+};
+const placements = ["SQUARE","PORTRAIT","STORY","LANDSCAPE","A4"] as const;
+const aspectRatios = {SQUARE:"1/1",PORTRAIT:"4/5",STORY:"9/16",LANDSCAPE:"16/9",A4:"210/297"};
+
+export default function MediaEditor({session}:{session:WorkspaceSession}) {
+ const allowed=can(session,"creative:view");
+ const edit=can(session,"media:edit");
+ const workspace=useX2<MediaWorkspace>("media/edit-proposals",allowed);
+ const [kind,setKind]=useState("PHOTO");
+ const [preset,setPreset]=useState<(typeof placements)[number]>("SQUARE");
+ if(!allowed) return <section><h2>Media editor</h2><p role="alert">You need creative:view.</p></section>;
+ const data=workspace.data;
+ const sources=data?.revisions.filter(revision=>Date.parse(revision.rightsExpiresAt)>Date.now())??[];
+
+ function propose(form:FormData) {
+  const revision=sources.find(item=>item.id===val(form,"revision"));
+  if(!revision) return;
+  const recipe=kind==="PHOTO"
+   ? {
+    kind,preset,rotation:num(form,"rotation"),text:val(form,"text"),backgroundRemoval:form.has("background"),
+    crop:{x:num(form,"x"),y:num(form,"y"),width:num(form,"width"),height:num(form,"height")}
+   }
+   : {kind,preset,trimStartMs:num(form,"start"),trimEndMs:num(form,"end"),captions:val(form,"captions")};
+  void workspace.post("media/edit-proposals",{revisionId:revision.id,expectedAssetVersion:revision.version,recipe});
+ }
+
+ return <section>
+  <h2>Media edit proposals</h2>
+  <p>Save an edit recipe for a current asset revision. Rendering requires a configured engine.</p>
+  <Feedback {...workspace}/>
+  {data&&<>
+   {edit&&sources.length===0&&<p>No current asset revisions with a future rights expiry.</p>}
+   {edit&&sources.length>0&&<Form busy={workspace.busy} button="Save edit proposal" onSubmit={propose}>
+    <Select name="revision" title="Current source asset"
+     options={sources.map(revision=>({id:revision.id,name:revision.asset.title+" — version "+revision.version}))}/>
+    <label>Media type
+     <select value={kind} onChange={event=>setKind(event.target.value)}>
+      <option>PHOTO</option><option>VIDEO</option>
+     </select>
+    </label>
+    <label>Placement
+     <select value={preset} onChange={event=>setPreset(event.target.value as typeof preset)}>
+      {placements.map(item=><option key={item}>{item}</option>)}
+     </select>
+    </label>
+    {kind==="PHOTO"?<>
+     <Select name="rotation" title="Rotate degrees" options={["0","90","180","270"]} value="0"/>
+     {["x","y","width","height"].map(name=><Field key={name} name={name} title={name+" (normalized 0–10000)"}
+      type="number" value={name==="width"||name==="height"?10000:0} min={0} max={10000}/>)}
+     <Field name="text" title="Overlay text" required={false}/>
+     <label><input name="background" type="checkbox"/> Background removal (requires engine)</label>
+    </>:<>
+     <Field name="start" title="Trim start ms" type="number" min={0} value={0}/>
+     <Field name="end" title="Trim end ms" type="number" min={1} value={10000}/>
+     <Area name="captions" title="Captions" required={false}/>
+    </>}
+   </Form>}
+   <h3>Placement outline</h3>
+   <div style={{maxWidth:250,border:"1px solid currentColor",aspectRatio:aspectRatios[preset]}}>Recipe outline</div>
+   {data.proposals.length===0?<p>No media edit proposals.</p>:<ul>
+    {data.proposals.map(proposal=>{
+     const source=data.revisions.find(revision=>revision.id===proposal.revisionId);
+     const pending=proposal.status==="RENDER_PENDING_NO_ENGINE";
+     return <li key={proposal.id}>
+      {source?.asset.title??"Historical source"} · {label(proposal.recipe.kind)} / {label(proposal.recipe.preset)}
+      {" · "}{pending?"Awaiting render engine":label(proposal.status)}
+      {edit&&pending&&<button type="button" disabled={workspace.busy}
+       onClick={()=>void workspace.post("media/edit-proposals/"+proposal.id+"/cancel",{expectedVersion:proposal.version})}>
+       Cancel edit proposal
+      </button>}
+     </li>;
+    })}
+   </ul>}
+  </>}
+ </section>;
 }

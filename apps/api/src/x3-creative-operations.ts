@@ -66,6 +66,73 @@ return{...row,regulatedCheck:gate,externalExportAllowed:false,...offline};}if(d.
  async grant(a:VerifiedIdentity,id:unknown,raw:unknown){const b=exact(raw,['expectedVersion','rights']),rights=rightsInput(b.rights),org=a.organizationId;return withMarketingTenant(this.db,org,async tx=>{await authorize(tx,a,'ugc:manage');await lock(tx,org);const r=await tx.creativeRightsRecord.findFirst({where:{organizationId:org,id:identifier(id)}});if(!r)throw new NotFoundException('Rights record not found');assertVersion(r,b.expectedVersion);if(!['DISCOVERED','DECLINED'].includes(r.status)||r.createdBy!==a.userId)throw new ConflictException('Owner may submit discovered rights evidence');const expiresAt=new Date(rights.expiresAt),next={...r,rights:json(rights) as Prisma.JsonValue,expiresAt,version:r.version+1};const approval=await review(tx,a,'CreativeRightsRecord',r.id,rightsDigest(next),next.version,'CREATIVE_RIGHTS_REVIEW');const row=await tx.creativeRightsRecord.update({where:{id:r.id},data:{rights:json(rights),expiresAt,approvalId:approval.id,status:'IN_REVIEW',version:{increment:1}}});await audit(tx,a,'RIGHTS_SUBMITTED','CreativeRightsRecord',r.id,{approvalId:approval.id});return{...row,...offline};});}
  async rightsDecision(a:VerifiedIdentity,id:unknown,raw:unknown){const b=exact(raw,['expectedVersion','decision','rationale']),org=a.organizationId;return withMarketingTenant(this.db,org,async tx=>{await authorize(tx,a,'ugc:manage');await authorize(tx,a,'creative:approve');await lock(tx,org);const r=await tx.creativeRightsRecord.findFirst({where:{organizationId:org,id:identifier(id)}});if(!r)throw new NotFoundException('Rights record not found');assertVersion(r,b.expectedVersion);if(r.status!=='IN_REVIEW'||r.createdBy===a.userId)throw new ForbiddenException('Independent pending rights review required');if(!r.expiresAt||r.expiresAt<=new Date())throw new ConflictException('Rights expired');const approval=await decide(tx,a,'CreativeRightsRecord',r.id,r.approvalId,rightsDigest(r),b);const row=await tx.creativeRightsRecord.update({where:{id:r.id},data:{status:approval.decision==='APPROVED'?'GRANTED':'DECLINED',version:{increment:1}}});await audit(tx,a,'RIGHTS_DECIDED','CreativeRightsRecord',r.id,{status:row.status});return{...row,...offline};});}
  async withdraw(a:VerifiedIdentity,id:unknown,raw:unknown){const b=exact(raw,['expectedVersion','reason']),org=a.organizationId;return withMarketingTenant(this.db,org,async tx=>{await authorize(tx,a,'ugc:manage');await lock(tx,org);const r=await tx.creativeRightsRecord.findFirst({where:{organizationId:org,id:identifier(id)}});if(!r)throw new NotFoundException('Rights record not found');assertVersion(r,b.expectedVersion);if(r.status==='WITHDRAWN')throw new ConflictException('Already withdrawn');const row=await tx.creativeRightsRecord.update({where:{id:r.id},data:{status:'WITHDRAWN',version:{increment:1}}});await audit(tx,a,'RIGHTS_WITHDRAWN','CreativeRightsRecord',r.id,{reason:str(b.reason,1000,3)});return{...row,...offline};});}
- async media(a:VerifiedIdentity){return withMarketingTenant(this.db,a.organizationId,async tx=>{await authorize(tx,a,'creative:view');return{revisions:await tx.creativeAssetRevision.findMany({where:{organizationId:a.organizationId,asset:{status:'ACTIVE'}},select:{id:true,assetId:true,version:true,renditionDigest:true,rightsExpiresAt:true,asset:{select:{title:true,version:true}}},take:200}),proposals:await tx.creativeEditProposal.findMany({where:{organizationId:a.organizationId},take:100,orderBy:{createdAt:'desc'}}),...offline};});}
- async proposeEdit(a:VerifiedIdentity,raw:unknown){const b=exact(raw,['revisionId','expectedAssetVersion','recipe']),org=a.organizationId,recipe=editRecipe(b.recipe);return withMarketingTenant(this.db,org,async tx=>{await authorize(tx,a,'media:edit');const r=await tx.creativeAssetRevision.findFirst({where:{organizationId:org,id:identifier(b.revisionId)},include:{asset:true}});if(!r)throw new NotFoundException('Source revision not found');if(r.asset.status!=='ACTIVE'||r.asset.version!==r.version||r.version!==integer(b.expectedAssetVersion)||r.rightsExpiresAt<=new Date())throw new ConflictException('Current unexpired asset revision required');const row=await tx.creativeEditProposal.create({data:{organizationId:org,revisionId:r.id,sourceDigest:r.renditionDigest,recipe:json(recipe),createdBy:a.userId}});await audit(tx,a,'MEDIA_EDIT_PROPOSED','CreativeEditProposal',row.id,{revisionId:r.id,sourceDigest:r.renditionDigest});return{...row,assetVersionCreated:false,rendered:false,...offline};});}
+ // Close-out Y6
+ async media(a:VerifiedIdentity){
+  const org=a.organizationId;
+  return withMarketingTenant(this.db,org,async tx=>{
+   await authorize(tx,a,'creative:view');
+   const sources=await tx.$queryRaw<{
+    id:string;assetId:string;version:number;renditionDigest:string;rightsExpiresAt:Date;title:string
+   }[]>`
+    SELECT r."id",r."assetId",r."version",r."renditionDigest",r."rightsExpiresAt",a."title"
+    FROM "CreativeAssetRevision" r
+    JOIN "CreativeAsset" a ON a."organizationId"=r."organizationId" AND a."id"=r."assetId" AND a."version"=r."version"
+    WHERE r."organizationId"=${org} AND a."status"='ACTIVE'
+      AND r."rightsExpiresAt">(CURRENT_TIMESTAMP AT TIME ZONE 'UTC')
+    ORDER BY r."createdAt" DESC,r."id" ASC LIMIT 200
+   `;
+   const revisions=sources.map(({title,...r})=>({...r,asset:{title,version:r.version}}));
+   const proposals=await tx.creativeEditProposal.findMany({
+    where:{organizationId:org},take:100,orderBy:[{createdAt:'desc'},{id:'asc'}]
+   });
+   return{revisions,proposals,...offline};
+  });
+ }
+
+ async proposeEdit(a:VerifiedIdentity,raw:unknown){
+  const body=exact(raw,['revisionId','expectedAssetVersion','recipe']);
+  const org=a.organizationId;
+  const revisionId=identifier(body.revisionId);
+  const expected=integer(body.expectedAssetVersion);
+  const recipe=editRecipe(body.recipe);
+  return withMarketingTenant(this.db,org,async tx=>{
+   await authorize(tx,a,'media:edit');
+   const revision=await tx.creativeAssetRevision.findFirst({where:{organizationId:org,id:revisionId}});
+   if(!revision)throw new NotFoundException('Source revision not found');
+   const [asset]=await tx.$queryRaw<{status:string;version:number}[]>`
+    SELECT "status","version" FROM "CreativeAsset"
+    WHERE "organizationId"=${org} AND "id"=${revision.assetId} FOR UPDATE
+   `;
+   if(asset?.status!=='ACTIVE'||asset.version!==revision.version||revision.version!==expected||revision.rightsExpiresAt<=new Date())
+    throw new ConflictException('Current unexpired asset revision required');
+   const row=await tx.creativeEditProposal.create({
+    data:{organizationId:org,revisionId,sourceDigest:revision.renditionDigest,recipe:json(recipe),createdBy:a.userId}
+   });
+   await audit(tx,a,'MEDIA_EDIT_PROPOSED','CreativeEditProposal',row.id,{revisionId,sourceDigest:revision.renditionDigest});
+   return{...row,assetVersionCreated:false,rendered:false,...offline};
+  });
+ }
+
+ async cancelEdit(a:VerifiedIdentity,id:unknown,raw:unknown){
+  const body=exact(raw,['expectedVersion']);
+  const org=a.organizationId;
+  const proposalId=identifier(id);
+  return withMarketingTenant(this.db,org,async tx=>{
+   await authorize(tx,a,'media:edit');
+   const row=await tx.creativeEditProposal.findFirst({where:{organizationId:org,id:proposalId}});
+   if(!row)throw new NotFoundException('Media edit proposal not found');
+   assertVersion(row,body.expectedVersion);
+   if(row.status!=='RENDER_PENDING_NO_ENGINE')throw new ConflictException('Only pending edit proposals can be cancelled');
+   const result=await tx.creativeEditProposal.updateMany({
+    where:{organizationId:org,id:proposalId,status:row.status,version:row.version},
+    data:{status:'CANCELLED',version:{increment:1}}
+   });
+   if(result.count!==1)throw new ConflictException('Edit proposal changed; reload before retrying');
+   const version=row.version+1;
+   await audit(tx,a,'MEDIA_EDIT_CANCELLED','CreativeEditProposal',proposalId,{
+    revisionId:row.revisionId,sourceDigest:row.sourceDigest,previousStatus:row.status,status:'CANCELLED',version
+   });
+   return{id:proposalId,status:'CANCELLED',version,assetVersionCreated:false,rendered:false,...offline};
+  });
+ }
 }
