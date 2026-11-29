@@ -1,36 +1,98 @@
-# Codex prompt C4 — Pilot hardening and end-to-end tests (Day 4)
+# Codex prompt C4: pilot hardening and end-to-end tests (Day 4)
 
-Copy everything below the line into Codex. Claude will append the acceptance findings list at the end of this file on Day 4. Include that list if present.
+Copy everything below the line into Codex.
 
 ---
 
-You are working in `Ashour158/medsol-ai-marketing-os`. Read `AGENTS.md` and `docs/launch/LAUNCH_PLAN.md`. You own tranche **C4: pilot hardening**. All C1–C3 and K1–K3 work is merged into `main`.
+You are working in `Ashour158/medsol-ai-marketing-os`. Before starting, read:
+- `AGENTS.md`, especially "Blueprint is the reference";
+- `docs/blueprint-v2/README.md`;
+- `docs/launch/LAUNCH_PLAN.md`.
+
+You own tranche **C4: pilot hardening**. Every launch tranche is already merged into `claude/stoic-hawking-uj6x8o` (PR #202): K1–K4 plus C1 access control, C2 dashboards and C3 settings. Claude integrated and validated them and mounted C2/C3 in the workspace. PR #202 is not yet merged into `main`, so **work from that branch, not `main`**.
 
 ## Branch
-`codex/c4-hardening` from the latest `main`.
+1. Run `git fetch origin claude/stoic-hawking-uj6x8o`.
+2. Create `codex/c4-hardening` from `origin/claude/stoic-hawking-uj6x8o`.
+3. Open a draft PR titled **"C4: pilot hardening"** with base `claude/stoic-hawking-uj6x8o`.
+
+## Before every push (mandatory)
+Run the full AGENTS.md check list:
+```
+pnpm install --frozen-lockfile
+pnpm exec prisma generate --schema prisma/schema.prisma
+pnpm --filter './packages/**' build
+pnpm -r typecheck
+pnpm -r test
+```
+Then run the Postgres integration tests against a disposable local database named `marketing_test`, with `MARKETING_DB_INTEGRATION=1`. Paste the result lines into the PR.
+
+**Do not push code that fails `pnpm -r typecheck`.** C3 was pushed with error TS2352 in `app-management.service.ts` and `settings.service.test.ts`, and Claude had to fix it during integration.
 
 ## Build
-1. **Accessibility pass** on every workspace tab rendered by `apps/web/src/app/app/[tab]`:
-   - labels for every input;
-   - keyboard reachability and visible focus;
-   - colour contrast at least WCAG AA for text and badges;
-   - `aria-live` for async errors;
-   - headings in order;
-   - RTL layout check with `dir="rtl"` for Arabic users (no overflow, mirrored alignment where needed).
-2. **Empty, loading and error states** everywhere: no blank panels, no raw stack traces, actionable messages (for example "You need campaign:edit — ask your administrator").
-3. **Playwright E2E** in `apps/web/e2e/` (use the preinstalled `playwright` package; do not add `@playwright/test` unless already present, and use a small runner script if needed). Intercept `/api/marketing/**` with fixtures generated from the real contract functions, as in `docs/launch/e2e-fixture-notes.md` if Claude added it. Journeys:
-   1. admin: users → create custom role → assign → rules → settings change → tab reorder;
-   2. viewer: cannot see admin tabs; direct URL to `/app/settings` shows the permission message;
-   3. manager: dashboards → calendar search → export `.ics`;
-   4. notifications: inbox unread count, mark read.
-4. **Security checks:**
-   - grep the web bundle and API responses in tests for accidental secrets/token fields;
-   - confirm every `/marketing/*` decorator in `apps/api/src/main.ts` is in the permission registry and the BFF allowlist (the inventory tests already enforce this; make sure they still pass).
-5. **Fix** every item in the "Acceptance findings" section below, each with a regression test.
+
+### 1. Accessibility pass
+Cover every workspace tab rendered by `apps/web/src/app/app/[tab]`, including the newly mounted Dashboards, Settings, Audit trail, Integrations, Users & roles and Approval rules tabs:
+- labels for every input;
+- keyboard reachability and visible focus;
+- colour contrast of at least WCAG AA for text, badges and chart colours (C2 SVG charts must have text alternatives);
+- `aria-live` for async errors;
+- headings in order;
+- an RTL check with `dir="rtl"` for Arabic users: no overflow, and mirrored alignment where needed.
+
+### 2. Empty, loading and error states
+Cover every tab:
+- no blank panels;
+- no raw stack traces or JSON dumps;
+- actionable messages, for example "You need settings:manage — ask your administrator";
+- a 403 from the API must render the permission message, never a crash.
+
+### 3. Playwright E2E
+Extend the existing setup: `@playwright/test` is already in `apps/web/package.json`, and `apps/web/playwright.config.ts` and `apps/web/e2e/` exist. Follow the pattern of `apps/web/e2e/marketing-journey.pw.ts`. Intercept `/api/marketing/**` with fixtures built from the real contract functions in `packages/contracts`. Never use hand-typed shapes that can drift. Add a new file `apps/web/e2e/c4-launch-journeys.pw.ts` with these journeys:
+1. **Admin:** Users & roles → create custom role → assign it to a user → Approval rules → change a setting in Settings (with version-conflict handling) → reorder tabs in Tab management.
+2. **Viewer:** cannot see admin tabs in navigation, and going directly to `/app/settings` or `/app/users` shows the permission message.
+3. **Manager:** Dashboards (edit and save a personal layout) → Calendar search → export `.ics` → Content studio draft shows the "Template draft / AI not connected" label when AI is disabled.
+4. **Notifications:** header unread count → Inbox → mark read → count decreases.
+5. **Audit:** filter by date window → next page → CSV export is formula-safe.
+
+### 4. Security checks
+- **Secrets:** add a test that scans the built web bundle (`apps/web/.next/static`) and representative API responses for token, secret and password fields, and for `sk-`, `ghp_` and `Bearer` patterns.
+- **Route registry:** confirm that every `/marketing/*` decorator in `apps/api/src/main.ts` is in the permission registry and the BFF allowlist. The inventory tests enforce this, and the counts are currently **242 API / 238 BFF**; keep them passing.
+
+### 5. Fix every acceptance finding below, each with a regression test
+
+## Acceptance findings
+
+### 1. Serializable transaction conflicts are not retried (launch risk)
+Many services run `Prisma.TransactionIsolationLevel.Serializable` transactions. Under concurrent load, PostgreSQL raises `could not serialize access` (Prisma `P2034`, SQLSTATE `40001`), and the request fails instead of retrying. This shows up as random integration-test failures when the suite runs in parallel against one database: R3-J, R3-P and T4A each failed once in local full-suite runs and passed in isolation.
+
+Fix:
+- Add one shared helper, `withSerializableRetry` in `apps/api/src/prisma.service.ts`. It retries the whole transaction callback up to 3 times, with jittered backoff, on `P2034` and `40001` only.
+- Adopt it in the tenant `transaction()` helpers (find them with grep): `withMarketingTenant`, tenant-role-policy, tenant-brand, campaign, workspace-layout, settings, dashboards and others.
+- Add a unit test that simulates a `P2034` on the first attempt.
+- Add a Postgres test that runs 10 concurrent settings updates and 10 concurrent dashboard-layout saves, expecting every one to either succeed or return a clean 409 version conflict, never a 500.
+- Never retry non-serialization errors, and never retry after an external effect.
+
+### 2. Coarse route permission for settings writes
+`POST /marketing/admin/settings/update` maps to the coarse `READ_PORTFOLIO`. This is intended, so a viewer can save their own notification preferences. The fine per-key check in `validateSettingsPatch` is the real gate.
+
+Add a regression test proving that:
+- a VIEWER changing any ORGANIZATION or BRAND key gets 403;
+- a VIEWER changing their own USER keys succeeds;
+- a VIEWER targeting another user's `ref` gets 403.
+
+Document the reason in a comment next to the mapping.
+
+### 3. Kill switch defaults
+`externalEffectsDenied` treats every value except an explicit `false` as denied (fail closed). Add a test that:
+- an organization with no settings row is denied;
+- a malformed persisted value is denied;
+- turning the switch off never sets `externalEffectsAuthorized:true` or `externalReady:true` anywhere, because the other release barriers stay.
+
+### 4. More findings
+Claude will append any further findings from the Day-4 acceptance run on the integrated stack to this file and tell the product owner. Re-read this file before finishing.
 
 ## Done when
-Typecheck, unit and E2E tests pass, CI is green, and PR `C4: pilot hardening` lists each fixed finding with its test.
-
-## Acceptance findings (appended by Claude on Day 4)
-1. **Serializable transaction conflicts are not retried (launch risk).** Many services run `Prisma.TransactionIsolationLevel.Serializable` transactions. Under concurrent load PostgreSQL raises `could not serialize access` (Prisma `P2034`), and the request fails instead of retrying. This shows up today as random integration-test failures when the suite runs in parallel against one database: R3-J, R3-P and T4A each failed once in local full-suite runs and passed in isolation; the baseline without new code shows the same behaviour. Fix: add one shared helper (for example `withSerializableRetry` in `apps/api/src/prisma.service.ts`) that retries the whole transaction callback up to 3 times with jittered backoff on `P2034`/`40001` only. Adopt it in the tenant `transaction()` helpers (tenant-role-policy, tenant-brand, campaign, workspace-layout and others found by grep). Add a test that simulates a P2034 on the first attempt, plus a Postgres test that runs 10 concurrent writes successfully. Do not retry non-serialization errors, and never retry after an external effect.
-2. _Further findings are added by Claude after the Day-4 acceptance run._
+- Typecheck, unit, integration and E2E tests pass.
+- CI is green on the PR.
+- PR "C4: pilot hardening" lists each fixed finding with the test that proves it, and has no unrelated changes.

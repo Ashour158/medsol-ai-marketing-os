@@ -117,7 +117,7 @@ It never touches the live database.
 | Backup + verified restore | Rehearsal below |
 | Data survives full restart | Rehearsal below |
 | Real Entra sign-in by a pilot admin | **Pending: needs your Entra app (section 2)** |
-| C1 roles/rules, C2 dashboards, C3 settings merged and green in CI | **Pending Codex PRs** |
+| C1 roles/rules, C2 dashboards, C3 settings merged and green in CI | Merged into PR #202 (29 Nov) and validated on a fresh database; CI on the merge pending; C4 hardening in progress |
 | External effects disabled | Image env `MARKETING_EXTERNAL_EFFECTS_ENABLED=false` (checked) |
 
 ## Rehearsal evidence (28 Nov 2026, this repository at the K4 commit)
