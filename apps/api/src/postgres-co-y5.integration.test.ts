@@ -51,7 +51,7 @@ describe.skipIf(process.env.MARKETING_DB_INTEGRATION!=='1')('Y5 PostgreSQL inter
  it('writes a matching audit record',async()=>{
   const p=await proposal();
   const row=await withMarketingTenant(db,org,tx=>tx.auditEvent.findFirst({where:{organizationId:org,
-   objectId:p.id,action:'Y5_SAFETY_PROCEDURE_SUBMITTED',actorId:maker.userId}}));
+   objectId:p.id,action:'X1_Y5_SAFETY_PROCEDURE_SUBMITTED',objectType:'SafetyProcedure',actorId:maker.userId}}));
   expect(row).not.toBeNull();
  });
  it('prevents a requester from deciding their own approval',async()=>{
