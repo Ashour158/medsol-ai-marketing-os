@@ -21,6 +21,9 @@ export class M1MotionController{
  decide(@Req() r:any,@Query() q:Record<string,unknown>,@Param('id') id:string,@Body() b:unknown){noQuery(q);return this.svc.decide(r.identity,id,b);}
  @Post('marketing/motion/projects/:id/render')
  render(@Req() r:any,@Query() q:Record<string,unknown>,@Param('id') id:string,@Body() b:unknown){noQuery(q);return this.svc.render(r.identity,id,b);}
+ @Get('marketing/motion/projects/:id/captions/:file')
+ captions(@Req() r:any,@Query() q:Record<string,unknown>,@Param('id') id:string,@Param('file') file:string){
+  noQuery(q);const m=/^([a-z]{2}(?:-[A-Z]{2})?)\.(srt|vtt)$/.exec(file);return this.svc.captions(r.identity,id,m?.[1],m?.[2]);}
  @Get('marketing/motion/jobs/:id')
  job(@Req() r:any,@Query() q:Record<string,unknown>,@Param('id') id:string){noQuery(q);return this.svc.job(r.identity,id);}
  @Post('marketing/motion/tracks')

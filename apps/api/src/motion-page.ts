@@ -78,6 +78,21 @@ window.__seek=function(f){
  }
  return f;
 };
+/* Close-out Z1: text-fit probe. Each shot is shown at its last frame; any text box wider than its container
+   (an unbreakable run) or reaching outside the frame is reported (QA fails the render instead of shipping clipped text). */
+window.__fit=function(){
+ const bad=[];const W=innerWidth,H=innerHeight;
+ for(const s of shots){
+  window.__seek(+s.dataset.e-1);
+  for(const el of s.querySelectorAll('.h1,.h2,.lead,.kinetic,.list li,.stat,.quote,.who,.cap')){
+   const r=el.getBoundingClientRect();
+   if(el.scrollWidth>el.clientWidth+2||r.left<-1||r.right>W+1||r.top<-1||r.bottom>H+1)
+    bad.push({shot:s.dataset.id,text:(el.textContent||'').slice(0,40)});
+  }
+ }
+ window.__seek(0);
+ return bad;
+};
 window.__seek(0);
 `;
 
@@ -114,10 +129,15 @@ export function buildMotionPage(sb:Storyboard,compiled:CompiledStoryboard,format
  .qmark{font-size:24vmin;line-height:.6;color:${st.accent};font-weight:700}
  .quote{font-size:${portrait?6:5}vmin;line-height:1.3;max-width:88%}.who{font-size:3.4vmin;opacity:.8}
  .logo{max-width:40vmin;max-height:18vmin;object-fit:contain}
+ .capbox{position:absolute;left:0;right:0;bottom:${portrait?9:6}vmin;display:flex;justify-content:center;z-index:50}
+ .cap{max-width:86%;padding:1.2vmin 2.4vmin;border-radius:1.2vmin;
+  background:#000000b8;color:#fff;font-size:${portrait?4:3.2}vmin;line-height:1.3;text-align:center}
+ .h1,.h2,.lead,.kinetic,.list li,.quote,.who,.cap{unicode-bidi:plaintext;overflow-wrap:anywhere}
  .proof{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:99}
  .proof span{transform:rotate(-24deg);font-weight:700;font-size:8vmin;color:#d01010;opacity:.22;letter-spacing:.06em;white-space:nowrap}`;
  const sections=sb.shots.map((s,i)=>{const t=compiled.timeline[i]!;
-  return `<section class="shot" data-s="${t.start}" data-e="${t.end}" data-t="${t.transitionIn}" style="z-index:${i+1}">${shotMarkup(s,images)}</section>`;}).join('\n');
+  const cap=s.caption?`<div class="capbox"><div class="cap" ${a('rise',0.2,0.4)}>${esc(s.caption)}</div></div>`:'';
+  return `<section class="shot" data-id="${esc(s.id)}" data-s="${t.start}" data-e="${t.end}" data-t="${t.transitionIn}" style="z-index:${i+1}">${shotMarkup(s,images)}${cap}</section>`;}).join('\n');
  return `<!doctype html><html lang="${esc(sb.locale)}" dir="${isRtl?'rtl':'ltr'}"><head><meta charset="utf-8"><style>${css}</style></head><body>
 ${sections}${opts.proof?'<div class="proof"><span>PROOF – NOT APPROVED</span></div>':''}<script>${RUNTIME}</script></body></html>`;
 }
