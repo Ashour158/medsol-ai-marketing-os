@@ -2108,6 +2108,8 @@ model MarketingFieldDefinition {
   fieldType String
   required Boolean
   options Json
+  // Close-out Z5
+  requiredWhen Json?
   createdBy String
   version Int @default(1)
   createdAt DateTime @default(now())

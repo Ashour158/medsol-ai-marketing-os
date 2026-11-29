@@ -7,7 +7,7 @@ import type {VerifiedIdentity} from './oidc-identity.js';
 import {holdsFine} from './effective-permissions.js';
 import {SettingsService,effectiveSettingsInTransaction} from './settings.service.js';
 import {GOVERNED_PREFIX,createGovernedApproval,decideGovernedApproval} from './approval.service.js';
-import {validateCustomValue} from './x4-admin-operations.js';
+import {validateCustomValues} from './x4-admin-operations.js';
 import {WORK_TYPE} from './x1-work-planning-domain.js';
 import {METRIC_CATALOG,evaluateKpi,metricById,parseKpiDefinition,type KpiDefinitionInput} from './custom-kpi.js';
 
@@ -158,14 +158,10 @@ export class ConfigReportingService{
   const input=b.values as Record<string,unknown>;
   return withMarketingTenant(this.db,org,async tx=>{
    if(!(await ownerObjects(tx,org,t,objectId)).length)throw new NotFoundException(CUSTOM_FIELD_OBJECTS[t].label+' not found');
-   const definitions=await tx.marketingFieldDefinition.findMany({where:{organizationId:org,objectType:t},take:100});
-   const unknown=Object.keys(input).filter(k=>!definitions.some(d=>d.key===k));
-   if(unknown.length)throw new BadRequestException('Unknown custom field(s) '+unknown.join(', '));
-   const values:Record<string,unknown>={};
-   for(const d of definitions){
-    try{const v=validateCustomValue(d,input[d.key]);if(v!==null)values[d.key]=v;}
-    catch(e){throw new BadRequestException(d.label+': '+(e instanceof Error?e.message:'invalid'));}
-   }
+   // Close-out Z5: share server-side rule validation with the form preview.
+   const definitions=await tx.marketingFieldDefinition.findMany({where:{organizationId:org,objectType:t},take:201});
+   if(definitions.length>200)throw new ConflictException('Field count exceeded');
+   const values=Object.fromEntries(Object.entries(validateCustomValues(definitions,input)).filter(([,value])=>value!==null));
    const prior=await tx.customFieldValue.findUnique({where:{organizationId_objectType_objectId:{organizationId:org,objectType:t,objectId}}});
    if((prior?.version??0)!==expected)throw new ConflictException('Custom fields changed since you opened them; reload');
    const row=prior
