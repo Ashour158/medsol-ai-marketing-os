@@ -2,7 +2,7 @@ import {matchesFieldExpression,parseFieldExpression} from './custom-field-expres
 import {supportPolicy} from './y2-admin-domain.js'; // Close-out Y2
 import type {BusinessCalendar} from './wf69-sla-clock.js';
 import {BadRequestException,ConflictException,ForbiddenException,NotFoundException} from '@nestjs/common';
-import type {Prisma,MarketingConfigPackage} from '@prisma/client';
+import {Prisma,type MarketingConfigPackage} from '@prisma/client';
 import {randomUUID} from 'node:crypto';
 import {PrismaService,withMarketingTenant} from './prisma.service.js';
 import type {VerifiedIdentity} from './oidc-identity.js';
