@@ -89,8 +89,44 @@ Document the reason in a comment next to the mapping.
 - a malformed persisted value is denied;
 - turning the switch off never sets `externalEffectsAuthorized:true` or `externalReady:true` anywhere, because the other release barriers stay.
 
-### 4. More findings
-Claude will append any further findings from the Day-4 acceptance run on the integrated stack to this file and tell the product owner. Re-read this file before finishing.
+### 4. Day-4 acceptance run: what passed
+Claude ran `apps/web/e2e/k5-launch-acceptance.pw.ts` (config `playwright.k5-launch.config.ts`, now in CI). The stack was the production Next build, the compiled Nest API and NON-BYPASSRLS PostgreSQL, with signed disposable identities. All 4 journeys pass, with no 5xx responses or page crashes:
+- admin navigation, dashboards, settings (version conflict → 409; secret-like value → 400), audit trail and CSV export, users and integrations;
+- manager: calendar ICS, template draft labelled honestly, daily brief, inbox and reports;
+- viewer: admin tabs hidden; settings, audit, users and drafting refused server-side; own profile settings allowed; another user's settings refused;
+- cross-tenant: a validly signed user from another company gets no session; spoofed tenant ids in query and body are refused.
+
+Keep these journeys green. Add your own C4 journeys alongside them; do not weaken them.
+
+### 5. UI findings from the acceptance screenshots
+Fix each finding, with a test where logic is involved. Put display helpers in `apps/web/src/lib/*.ts` with vitest tests.
+
+**5a. Dashboards (`features/dashboards`)**
+- View buttons show raw ids (`executive`, `ai-usage`). Use labels: "Executive", "Campaigns", "Approvals", "Workload", "AI usage".
+- Metric names are raw keys (`estimatedUsd`, `verifiedBilledUsd`, `unverified`, `pending`, `open`). Use plain labels and formatted values (currency with the org currency, integers with separators).
+- Numbers render inside input-like boxes. Render them as stat tiles using the existing `.alpha-stat` style.
+- "Source: ReportingService:campaign-portfolio" and similar developer names are shown to users. Replace them with plain wording (for example "Data: campaigns"), or move them into a small "About this data" disclosure.
+- Empty widgets ("Campaigns by status", "AI run status") show nothing. Show an empty state with a next step (for example "No campaigns yet — create one in Campaigns & objectives").
+- In the "Upcoming marketing moments" table, the date column is cut off (shows "2 0"). Show name, date and countries, and make the table scroll horizontally inside the card instead of truncating.
+- "Brand ID" is a free-text input. Make it a dropdown of the tenant's brands, with "All brands" first.
+
+**5b. Settings (`features/settings/SettingsCenter.tsx`)**
+- Scope buttons show `ORGANIZATION`, `BRAND` and `USER`. Use "Organization", "Brand" and "My preferences".
+- The Industries multi-select shows raw ids (`HEALTHCARE`, `LIFE_SCIENCES`). Use the labels from `INDUSTRY_PACKS` in `packages/contracts`.
+- "Operating countries" is free text. Make it a searchable multi-select of ISO 3166-1 alpha-2 countries, stored as codes (the setting type `country[]` already validates codes). Contracts has no country list yet: add one small exported helper in `packages/contracts` (codes from the observance catalog plus a reviewed ISO list, display names via `Intl.DisplayNames`), with a test.
+- Labels touch their inputs, and help text sits inline beside fields. Use a two-column label/field grid (the `.ws-form` styles exist), with help text under the field.
+- After Save, show a success message with the new version. On a 409, show "Someone else changed these settings — reload to see their changes" with a Reload button.
+
+**5c. Audit trail (`features/settings/AuditViewer.tsx`)**
+- Filter labels are lowercase raw keys (`from`, `to`, `actor`, `type`). Use "From", "To", "Person" and "Action".
+- Actor and object columns show internal ids. Show the user's name or email where the actor is a user in the tenant (resolve on the server in the same tenant transaction), and keep the id in a `title` attribute.
+- Action codes show raw (`SETTINGS_UPDATED`, `CONTENT_DRAFT_GENERATED`). Show readable labels ("Settings changed", "Draft generated"), keeping the code visible on hover, and keep the CSV export raw.
+
+**5d. Navigation**
+- For admins the sidebar is taller than the viewport. The Admin group (Settings, Users & roles, Audit trail, Integrations) sits below the fold of a sticky, scrollable nav with no visible cue. Add a visible scroll affordance (fade or shadow), or let the page scroll the nav instead of using a fixed max-height. Check this at 1280×720 and on mobile.
+
+### 6. More findings
+Claude will append any further findings to this file and tell the product owner. Re-read this file before finishing.
 
 ## Done when
 - Typecheck, unit, integration and E2E tests pass.

@@ -116,6 +116,7 @@ It never touches the live database.
 | Provisioning idempotent, audited, never rebinds identities | Rehearsal below |
 | Backup + verified restore | Rehearsal below |
 | Data survives full restart | Rehearsal below |
+| Named launch journeys (admin, manager, viewer, cross-tenant) on the integrated real stack | K5 acceptance: 4/4 passed on 29 Nov (production Next, compiled Nest, NON-BYPASSRLS PostgreSQL, signed disposable identities); now a CI step |
 | Real Entra sign-in by a pilot admin | **Pending: needs your Entra app (section 2)** |
 | C1 roles/rules, C2 dashboards, C3 settings merged and green in CI | Merged into PR #202 (29 Nov) and validated on a fresh database; CI on the merge pending; C4 hardening in progress |
 | External effects disabled | Image env `MARKETING_EXTERNAL_EFFECTS_ENABLED=false` (checked) |

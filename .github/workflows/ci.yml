@@ -181,6 +181,8 @@ jobs:
         run: pnpm --filter @medsol/web exec playwright test --config playwright.staging.config.ts
       - name: Run T1D interactive signed-OIDC browser login with real Nest and PostgreSQL (disposable only)
         run: pnpm --filter @medsol/web exec playwright test --config playwright.disposable-oidc.config.ts
+      - name: Run K5 launch acceptance journeys (admin, manager, viewer, cross-tenant) on the integrated real stack
+        run: pnpm --filter @medsol/web exec playwright test --config playwright.k5-launch.config.ts
       - name: Preserve T1D synthetic OIDC login traces (not independently certified)
         if: always()
         uses: actions/upload-artifact@v4
