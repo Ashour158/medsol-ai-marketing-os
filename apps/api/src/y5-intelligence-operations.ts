@@ -36,7 +36,7 @@ export class Y5IntelligenceOperations{
    const selected=save?list(b.selectedLines,v=>integer(v,1,1000),1000,1):[];
    if(new Set(selected).size!==selected.length)throw new BadRequestException('Duplicate line');
    return{...extracted,sourceRef,sourceDigest:hash(source),selected,
-    context:save?selectedContext(extracted.fields,selected,approved?.content as MarketingContext??null):null};
+    context:save?selectedContext(extracted.fields,selected,(approved?.content as MarketingContext|undefined)??null):null};
   });
   if(!save)return{...proposal,...offline};
   const row=await this.profiles.saveDraft(a,'MARKETING_CONTEXT','org',proposal.context,integer(b.expectedVersion),
@@ -176,7 +176,7 @@ export class Y5IntelligenceOperations{
     OR:[{expiresAt:null},{expiresAt:{gt:new Date()}}]},include:{chunks:{orderBy:{ordinal:'asc'},take:100}},take:201});
    if(docs.length>200)throw new ConflictException('Review scope exceeds 200 documents');
    const facts=conflictFacts(docs.map(d=>({id:d.id,authority:d.sourceType==='GOVERNED_IMPORT'?2:
-    d.sourceKey.startsWith('business-profile')?3:1,content:d.chunks.map(c=>c.content).join('\n')})));
+    d.sourceKey.startsWith('business-profile:')?3:1,content:d.chunks.map(c=>c.content).join('\n')})));
    const relations=await tx.knowledgeRelation.findMany({where:{organizationId:org,relationType:'REPORTS_CONFLICT',
     fromDocumentId:{in:docs.map(d=>d.id)},toDocumentId:{in:docs.map(d=>d.id)}},take:500});
    return{facts,relations,sources:docs.map(d=>({id:d.id,title:d.title,sourceType:d.sourceType})),...offline};
