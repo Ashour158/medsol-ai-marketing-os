@@ -132,7 +132,7 @@ describe('Master Blueprint v2.5 complete declarative coverage',()=>{
  });
  it('records only delivered tranche slices as PARTIAL, never verified, with remaining gates',()=>{
   for(const id of DELIVERED_PARTIAL){
-   const w=[...TARGET_ENGINES,...TARGET_WORKFLOWS,...TARGET_STUDIOS].find(x=>x.id===id)!;
+   const w:TargetDomain=[...TARGET_ENGINES,...TARGET_WORKFLOWS,...TARGET_STUDIOS].find(x=>x.id===id)!;
    expect(w.state,id).toBe('PARTIAL');
    expect(w.blocker,id).toMatch(/Delivered|delivered/);
    expect(w.blocker,id).toContain('Remaining:');
