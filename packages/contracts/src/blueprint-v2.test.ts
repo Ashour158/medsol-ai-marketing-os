@@ -8,6 +8,7 @@ const DELIVERED_PARTIAL:readonly string[]=[
  'E40','E44','WF44','WF45','WF47','WF50','WF63','WF64','WF66','WF77', // Build-24 K6
  'E37','E38','WF42','WF51','WF55','WF56','WF65', // Build-24 X1
  'E39','E45','E46','WF43','WF49','WF52','WF53','WF61','WF62', // Build-24 X2
+ 'WF27','WF71','WF78','WF79','WF83','WF85','S08', // Build-24 X5
 ];
 describe('Master Blueprint v2.5 complete declarative coverage',()=>{
  it('keeps every unique blueprint identifier in one canonical target register',()=>{
@@ -31,7 +32,7 @@ describe('Master Blueprint v2.5 complete declarative coverage',()=>{
   for(const id of ['E01','E03','E04','E07','E08','E09','E10','E11','E12','E13','E14','E15','E16','E17','E18','E19','E20','E21','E22','E28','E29','E30','E31','E32','E33','E34'])
    expect(TARGET_ENGINES.find(e=>e.id===id)?.state).toBe('PARTIAL');
   for(const id of ['WF03','WF12','WF13','WF15','WF27','WF28'])
-   expect(TARGET_WORKFLOWS.find(e=>e.id===id)?.state).toBe('NOT_IMPLEMENTED');
+   expect(TARGET_WORKFLOWS.find(e=>e.id===id)?.state).toBe(DELIVERED_PARTIAL.includes(id)?'PARTIAL':'NOT_IMPLEMENTED');
   for(const id of ['WF01','WF05','WF06','WF08','WF09','WF10','WF11','WF14','WF16','WF17','WF18','WF19','WF20','WF21','WF22','WF29','WF30','WF32','WF33','WF36','WF37','WF38','WF24','WF26','WF34','WF35','WF39','WF40','WF41'])
    expect(TARGET_WORKFLOWS.find(e=>e.id===id)?.state).toBe('PARTIAL');
   expect([...TARGET_ENGINES,...TARGET_WORKFLOWS,...TARGET_STUDIOS]
@@ -131,12 +132,12 @@ describe('Master Blueprint v2.5 complete declarative coverage',()=>{
  });
  it('records only delivered tranche slices as PARTIAL, never verified, with remaining gates',()=>{
   for(const id of DELIVERED_PARTIAL){
-   const w=[...TARGET_ENGINES,...TARGET_WORKFLOWS].find(x=>x.id===id)!;
+   const w=[...TARGET_ENGINES,...TARGET_WORKFLOWS,...TARGET_STUDIOS].find(x=>x.id===id)!;
    expect(w.state,id).toBe('PARTIAL');
    expect(w.blocker,id).toMatch(/Delivered|delivered/);
    expect(w.blocker,id).toContain('Remaining:');
   }
   const newer=[...TARGET_ENGINES,...TARGET_WORKFLOWS].filter(x=>/^(E(3[7-9]|4\d)|WF(4[2-9]|[5-8]\d))$/.test(x.id));
-  expect(newer.filter(x=>x.state==='PARTIAL').map(x=>x.id).sort()).toEqual([...DELIVERED_PARTIAL].sort());
+  expect(newer.filter(x=>x.state==='PARTIAL').map(x=>x.id).sort()).toEqual(DELIVERED_PARTIAL.filter(id=>/^(E(3[7-9]|4\d)|WF(4[2-9]|[5-8]\d))$/.test(id)).sort());
  });
 });
