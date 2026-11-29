@@ -1,3 +1,4 @@
+import {X6ChannelOperations} from './x6-channel-operations.js';
 import {BadRequestException,ConflictException,ForbiddenException,Injectable,NotFoundException} from '@nestjs/common';
 import {Prisma} from '@prisma/client';
 import {createHash,randomUUID} from 'node:crypto';
@@ -46,6 +47,7 @@ const source=(a:unknown[])=>createHash('sha256')
 
 @Injectable()
 export class SyntheticAudienceEmailService{
+ channelOperations(){return new X6ChannelOperations(this.db);}
  constructor(private readonly db:PrismaService){}
  private scoped<T>(organizationId:string,fn:(tx:Tx)=>Promise<T>):Promise<T>{
   refId(organizationId,'tenant');
