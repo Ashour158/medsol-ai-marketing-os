@@ -1,7 +1,7 @@
 import {BadRequestException,ConflictException,ForbiddenException,Injectable,NotFoundException} from '@nestjs/common';
 import {Prisma} from '@prisma/client';
 import {randomUUID} from 'node:crypto';
-import {PrismaService,withMarketingTenant} from './prisma.service.js';
+import {PrismaService,withMarketingTenant,withSerializableRetry} from './prisma.service.js';
 import {ACTIVATION_REVIEW,activationReviewId,normalizeActivationInput,buildActivationReview,readActivationReview} from './customer-activation-review.js';
 import {assertActorPermissionInTenantTransaction} from './tenant-role-policy.service.js';
 import {TenantRolePolicyService} from './tenant-role-policy.service.js';
@@ -83,7 +83,7 @@ export class TenantBrandService{
  async requestActivationReview(org:string,identity:VerifiedIdentity,raw:unknown){
   if(!identity||identity.organizationId!==org||!identity.subject)throw new ForbiddenException('Verified tenant activation operator required');
   const input=normalizeActivationInput(raw),approvalId=activationReviewId(org,input.requestKey);
-  for(let attempt=0;attempt<3;attempt++)try{
+  try{
    return await withMarketingTenant(this.db,org,async tx=>{
     await assertActorPermissionInTenantTransaction(tx,identity,'MANAGE_TENANT');
     const prior=await tx.approval.findFirst({where:{organizationId:org,id:approvalId}});
@@ -100,9 +100,7 @@ export class TenantBrandService{
      objectType:ACTIVATION_REVIEW,objectId:input.brandId,correlationId:approvalId,after:{scopeDigest,campaignId:input.campaignId,externalEffectsAuthorized:false}}});
     return{approvalId,decision:'PENDING',...scope,replayed:false,historicalOnly:true};
    },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable});
-  }catch(e){const code=(e as {code?:string})?.code;if(code==='P2034'&&attempt<2)continue;
-   if(code==='P2034'||code==='P2002')throw new ConflictException('Concurrent activation review; refresh exact key');throw e;}
-  throw new ConflictException('Activation review retry limit');
+  }catch(e){const code=(e as {code?:string})?.code;if(code==='P2002')throw new ConflictException('Concurrent activation review; refresh exact key');throw e;}
  }
  async activationReviews(org:string,identity:VerifiedIdentity){
   if(!identity||identity.organizationId!==org||!identity.subject)throw new ForbiddenException('Verified tenant activation reviewer required');
@@ -119,7 +117,7 @@ export class TenantBrandService{
    throw new BadRequestException('Brand slug must be lowercase, URL safe and bounded');
   const name=str(raw?.name,'brand name',150);
   try{
-   return await this.db.$transaction(async tx=>{
+   return await withSerializableRetry(()=>this.db.$transaction(async tx=>{
     await tx.$queryRaw`SELECT set_config('app.marketing_tenant_id', ${organizationId}, true)`;
     const brand=await tx.brand.create({data:{id:randomUUID(),organizationId,slug,name,
      createdBy:actorId}});
@@ -127,7 +125,7 @@ export class TenantBrandService{
      action:'BRAND_REGISTERED',objectType:'Brand',objectId:brand.id,correlationId:brand.id,
      after:{slug,name,status:'ACTIVE',externalEffectsAuthorized:false}}});
     return{id:brand.id,organizationId,slug,name,status:'ACTIVE',externalEffectsAuthorized:false};
-   },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable});
+   },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable}));
   }catch(error){
    if((error as {code?:string})?.code==='P2002')throw new ConflictException('Brand slug already registered in tenant');
    throw error;
@@ -135,11 +133,11 @@ export class TenantBrandService{
  }
  listBrands(organizationId:string){
   id(organizationId,'tenant');
-  return this.db.$transaction(async tx=>{
+  return withSerializableRetry(()=>this.db.$transaction(async tx=>{
    await tx.$queryRaw`SELECT set_config('app.marketing_tenant_id', ${organizationId}, true)`;
    return tx.brand.findMany({where:{organizationId},take:100,
     orderBy:{createdAt:'desc'},select:{id:true,slug:true,name:true,status:true,createdAt:true}});
-  },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable});
+  },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable}));
  }
  async grantAgency(organizationId:string,actorId:string,raw:{
   agencyOrganizationId?:unknown;brandId?:unknown;actions?:unknown;expiresAt?:unknown;
@@ -151,7 +149,7 @@ export class TenantBrandService{
   if(agencyOrganizationId===organizationId)
    throw new BadRequestException('Agency and client must be separate tenants');
   try{
-   return await this.db.$transaction(async tx=>{
+   return await withSerializableRetry(()=>this.db.$transaction(async tx=>{
     await tx.$queryRaw`SELECT set_config('app.marketing_tenant_id', ${organizationId}, true)`;
     const [brand,agency,existing]=await Promise.all([
      tx.brand.findFirst({where:{id:brandId,organizationId,status:'ACTIVE'},select:{id:true}}),
@@ -169,7 +167,7 @@ export class TenantBrandService{
       externalEffectsAuthorized:false}}});
     return{id:grant.id,brandId,agencyOrganizationId,actions:permittedActions,
      expiresAt,status:'ACTIVE',externalEffectsAuthorized:false};
-   },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable});
+   },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable}));
   }catch(error){
    if((error as {code?:string})?.code==='P2002'||(error as {code?:string})?.code==='P2034')
     throw new ConflictException('Concurrent grant change; refresh and retry');
@@ -178,19 +176,19 @@ export class TenantBrandService{
  }
  listClientGrants(organizationId:string){
   id(organizationId,'client tenant');
-  return this.db.$transaction(async tx=>{
+  return withSerializableRetry(()=>this.db.$transaction(async tx=>{
    await tx.$queryRaw`SELECT set_config('app.marketing_tenant_id', ${organizationId}, true)`;
    return tx.agencyGrant.findMany({where:{clientOrganizationId:organizationId},
     select:{id:true,brandId:true,agencyOrganizationId:true,actions:true,status:true,expiresAt:true,
      revokedAt:true,version:true,createdAt:true},take:100,
     orderBy:{createdAt:'desc'}});
-  },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable});
+  },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable}));
  }
  async revokeAgency(organizationId:string,actorId:string,grantId:string,reasonInput:unknown){
   id(organizationId,'client tenant');id(actorId,'operator');id(grantId,'grant');
   const reason=str(reasonInput,'revocation rationale',500);
   if(reason.length<12)throw new BadRequestException('Explain why delegated authority is revoked');
-  return this.db.$transaction(async tx=>{
+  return withSerializableRetry(()=>this.db.$transaction(async tx=>{
    await tx.$queryRaw`SELECT set_config('app.marketing_tenant_id', ${organizationId}, true)`;
    const grant=await tx.agencyGrant.findFirst({where:{id:grantId,clientOrganizationId:organizationId}});
    if(!grant)throw new NotFoundException('Agency grant not found in client tenant');
@@ -204,7 +202,7 @@ export class TenantBrandService{
     before:{status:grant.status,version:grant.version},
     after:{status:'REVOKED',version:grant.version+1,reason,externalEffectsAuthorized:false}}});
    return{grantId,revoked:true,replay:false,authorityChanged:true};
-  },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable});
+  },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable}));
  }
  /**
   * The only resource-specific agency CAMPAIGN_READ surface. The agency
@@ -220,7 +218,7 @@ export class TenantBrandService{
   id(actor.organizationId,'agency tenant');
   id(clientTenantId,'client tenant');id(brandId,'brand');
   if(campaignId!==undefined)id(campaignId,'campaign');
-  return this.db.$transaction(async tx=>{
+  return withSerializableRetry(()=>this.db.$transaction(async tx=>{
    const org=actor.organizationId;
    await tx.$queryRaw`SELECT set_config('app.marketing_tenant_id', ${org}, true)`;
    // Lock the current agency actor before the canonical role check. A
@@ -271,7 +269,7 @@ export class TenantBrandService{
     grantRevision:grant.version,readOnly:true as const,
     externalEffectsAuthorized:false as const,records:rows
    };
-  },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable});
+  },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable}));
  }
  /**
   * The ONLY delegation resolver. It consumes a verified, OIDC-bound agency
@@ -294,7 +292,7 @@ export class TenantBrandService{
   try{await this.roles.assertActorPermission(actor,permission);}
   catch(err){if(err instanceof ForbiddenException)
    return{authorized:false as const};throw err;}
-  return this.db.$transaction(async tx=>{
+  return withSerializableRetry(()=>this.db.$transaction(async tx=>{
    await tx.$queryRaw`SELECT set_config('app.marketing_tenant_id', ${agencyTenantId}, true)`;
    const grant=await tx.agencyGrant.findFirst({where:{
     agencyOrganizationId:agencyTenantId,clientOrganizationId:clientTenantId,
@@ -312,7 +310,7 @@ export class TenantBrandService{
     delegatedAction:action as keyof typeof AGENCY_ACTION_PERMISSION,
     useForOneReadOnlyOperation:true as const,
     externalEffectsAuthorized:false as const};
-  },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable});
+  },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable}));
  }
 
 }
