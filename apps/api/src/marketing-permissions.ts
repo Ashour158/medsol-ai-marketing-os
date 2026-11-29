@@ -34,6 +34,23 @@ export function assertMarketingPermission(identity: VerifiedIdentity | undefined
 }
 
 export function permissionForMarketingRoute(method: string, path: string): MarketingPermission | null {
+ // Build-24 X6
+  if(method==='GET'&&/^\/marketing\/connections$/.test(path))return 'READ_TENANCY';
+  if(method==='POST'&&/^\/marketing\/connections\/[A-Za-z0-9_-]+\/submit$/.test(path))return 'MANAGE_TENANT';
+  if(method==='POST'&&/^\/marketing\/connections\/[A-Za-z0-9_-]+\/decide$/.test(path))return 'MANAGE_TENANT';
+  if(method==='POST'&&/^\/marketing\/connections\/[A-Za-z0-9_-]+\/revoke$/.test(path))return 'MANAGE_TENANT';
+  if(method==='GET'&&/^\/marketing\/ai-providers$/.test(path))return 'READ_TENANCY';
+  if(method==='POST'&&/^\/marketing\/ai-providers\/benchmark$/.test(path))return 'MANAGE_TENANT';
+  if(method==='GET'&&/^\/marketing\/leads$/.test(path))return 'READ_PORTFOLIO';
+  if(method==='POST'&&/^\/marketing\/leads$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/leads\/[A-Za-z0-9_-]+\/action$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='GET'&&/^\/marketing\/web$/.test(path))return 'READ_PORTFOLIO';
+  if(method==='POST'&&/^\/marketing\/web\/snapshots$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/web\/snapshots\/[A-Za-z0-9_-]+\/task$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='GET'&&/^\/marketing\/ads$/.test(path))return 'READ_PORTFOLIO';
+  if(method==='POST'&&/^\/marketing\/ads\/proposals$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/ads\/proposals\/[A-Za-z0-9_-]+\/decide$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/education\/preview$/.test(path))return 'MANAGE_CAMPAIGN';
  // Build-24 X1 — work and planning
   if(method==='GET'&&/^\/marketing\/work$/.test(path))return 'READ_PORTFOLIO';
   if(method==='POST'&&/^\/marketing\/work\/catalog$/.test(path))return 'MANAGE_CAMPAIGN';
