@@ -64,7 +64,7 @@ function assertPin(row:ContentDerivative|CreativeTemplate,s:Source){
 }
 const digest=(row:Item)=>{
  const {status,approvalId,updatedAt,createdAt,...scope}=row;
- return hash(scope);
+ return hash({...scope,...('reviewDueAt' in scope?{reviewDueAt:scope.reviewDueAt.toISOString()}:{} )});
 };
 async function review(tx:Tx,a:Actor,type:string,row:Item,raw:Record<string,unknown>,action:string){
  if(action==='SUBMIT'){
