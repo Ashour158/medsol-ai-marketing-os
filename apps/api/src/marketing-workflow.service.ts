@@ -1157,7 +1157,7 @@ export class MarketingWorkflowService {
 
   async get(id: string, organizationId: string): Promise<unknown> {
     const workflow = await withMarketingTenant(this.db,organizationId,tx=>tx.workflowExecution.findFirst({ where: { id, organizationId }, include: { steps: { orderBy: { startedAt: 'asc' } } } }));
-    if (!workflow) throw new NotFoundException('Workflow execution not found in tenant');
+    if (!workflow||workflow.workflowType===WORK_TYPE) throw new NotFoundException('Workflow execution not found in tenant');
     if(workflow.workflowType==='BLUEPRINT_OFFLINE_DAG'){
      const meta=workflow.input as {deploymentId?:string;releaseDigest?:string;workControl?:unknown};
      const release=await withMarketingTenant(this.db,organizationId,tx=>tx.blueprintDeployment.findFirst({where:{organizationId,id:meta.deploymentId??''}}));
