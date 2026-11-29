@@ -3,7 +3,10 @@ import {snapshotApprovalSteps,approvalMetadataContext} from './c1-approval-steps
 import {renderOfflineLayeredSpec} from './offline-layered-design.js';
 import {inspectLayeredDraftQuality} from './layered-draft-quality.js';
 import {BadRequestException,ConflictException,ForbiddenException,Injectable,NotFoundException} from '@nestjs/common';
-import {Prisma} from '@prisma/client';
+import {Prisma,type CreativeAssetRevision,type CreativeTemplate} from '@prisma/client';
+import type {VerifiedIdentity} from './oidc-identity.js';
+import {ContentLifecycleOperations} from './content-lifecycle-operations.js';
+import type {ComplianceService} from './k6.service.js';
 import {randomUUID,createHash} from 'node:crypto';
 import {PrismaService,withSerializableRetry} from './prisma.service.js';
 import {EXACT_APPROVAL_EXECUTION_GRACE_MS,exactCreativeScopeHash,isExactCreativeScope,type ExactCreativeScope} from './exact-creative-scope.js';
@@ -67,6 +70,8 @@ function validatedOfflineRaster(v:Record<string,unknown>){
 @Injectable()
 export class CreativeAssetService{
  creativeOperations(){return new X3CreativeOperations(this.db);}
+ // Close-out Y1
+ contentLifecycle(compliance:ComplianceService){return new ContentLifecycleOperations(this.db,compliance);}
  constructor(private readonly db:PrismaService){}
  private scoped<T>(org:string,callback:(tx:Prisma.TransactionClient)=>Promise<T>):Promise<T>{
   ident(org,'tenant');
@@ -558,4 +563,27 @@ export class CreativeAssetService{
     externallyExecutable:false,externalEffectsAuthorized:false};
   });
  }
+}
+
+/** Close-out Y1: native DAM creation from an independently qualified structured template.
+ * The caller has validated the exact source, grant, brand, template and reviewer pins
+ * inside this transaction. New asset and revision deliberately have no approval or rights review.
+ */
+export async function createTemplateDraftIn(tx:Prisma.TransactionClient,actor:VerifiedIdentity,
+ source:CreativeAssetRevision&{asset:{brandId:string}},template:CreativeTemplate,
+ design:ReturnType<typeof renderOfflineLayeredSpec>,rightsExpiresAt:Date){
+ const organizationId=actor.organizationId,assetId=randomUUID(),revisionId=randomUUID();
+ await tx.creativeAsset.create({data:{id:assetId,organizationId,brandId:source.asset.brandId,
+  title:template.title,status:'ACTIVE',version:1,createdBy:actor.userId}});
+ await tx.creativeAssetRevision.create({data:{id:revisionId,organizationId,assetId,version:1,
+  sourceKind:'EDITABLE_SOURCE',sourceRef:'internal:creative-source/layered/'+revisionId,
+  renditionDigest:design.renditionDigest,offlineLayeredSpec:design.spec,
+  offlineLayeredSourceDigest:design.sourceDigest,offlineLayeredParentRevisionId:source.id,
+  rightsExpiresAt,createdBy:actor.userId}});
+ const receipt={assetId,revisionId,version:1,sourceRevisionId:source.id,sourceDigest:design.sourceDigest,
+  renditionDigest:design.renditionDigest,approvalInherited:false,rightsVerified:false,externalEffectsAuthorized:false};
+ await tx.auditEvent.create({data:{organizationId,actorType:'HUMAN',actorId:actor.userId,
+  action:'Y1_TEMPLATE_DRAFT_CREATED',objectType:'CreativeAssetRevision',objectId:revisionId,
+  correlationId:revisionId,after:receipt}});
+ return receipt;
 }
