@@ -5,6 +5,8 @@ import NotificationsInbox from "../../features/notifications/NotificationsInbox"
 import ReportsCenter from "../../features/reports/ReportsCenter";
 import ContentStudio from "../../features/content/ContentStudio";
 import {UsersAdmin,RolesAdmin,RulesAdmin} from "../../features/admin-access";
+import {DashboardsHome} from "../../features/dashboards";
+import {SettingsCenter,AuditViewer} from "../../features/settings";
 
 /** Users & roles tab: C1 user administration plus the role editor. */
 function UsersAndRoles({session}:{session:WorkspaceSession}){
@@ -24,5 +26,8 @@ export const FEATURE_TABS:Readonly<Record<string,ComponentType<{session:Workspac
  reports:ReportsCenter,
  content:ContentStudio,
  users:UsersAndRoles,
- rules:ApprovalRules
+ rules:ApprovalRules,
+ dashboards:DashboardsHome,
+ settings:SettingsCenter,
+ audit:AuditViewer
 };

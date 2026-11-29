@@ -5,7 +5,7 @@ import {resolveEffectivePermissions} from './effective-permissions.js';
 import type {VerifiedIdentity} from './oidc-identity.js';
 import {PlatformIntegrationHubService} from './platform-integration-hub.service.js';
 import {GovernedToolRegistryService} from './governed-tool-registry.service.js';
-import {reportCsv,type ReportResult} from './report-catalog.js';
+import {reportCsv} from './report-catalog.js';
 const DAY=86400000;
 export function auditFilters(q:Record<string,unknown>={},now=new Date()){
  const date=(v:unknown,d:Date)=>{if(v===undefined)return d.toISOString().slice(0,10);if(typeof v!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(v)||!Number.isFinite(Date.parse(v))||new Date(v).toISOString().slice(0,10)!==v)throw new BadRequestException('Valid date required');return v;};
@@ -43,7 +43,7 @@ export class AppManagementService{
  async exportAudit(actor:VerifiedIdentity,q:Record<string,unknown>|undefined){
   const r=await this.audit(actor,q,true);
   const columns=Object.keys(select).map(k=>({key:k,label:k}));
-  const csv=reportCsv({columns,rows:r.records} as ReportResult);
+  const csv=reportCsv({columns,rows:r.records});
   return{organizationId:r.organizationId,filename:'audit-'+r.from+'-'+r.to+'.csv',contentType:'text/csv',csv,rows:r.records.length,truncated:r.truncated};
  }
 }

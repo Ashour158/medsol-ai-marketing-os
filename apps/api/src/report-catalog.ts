@@ -50,7 +50,7 @@ export interface ReportResult{reportId:string;title:string;organizationId:string
  columns:{key:string;label:string}[];rows:Record<string,string|number|null>[];summary:Record<string,string|number>;
  simulated:boolean;notes:string[];truncated:boolean;mutatesState:false}
 const csvCell=(v:unknown)=>{const s=v===null||v===undefined?'':String(v);const safe=/^[=+\-@\t\r]/.test(s)?"'"+s:s;return '"'+safe.replace(/"/g,'""')+'"';};
-export function reportCsv(r:ReportResult):string{
+export function reportCsv(r:Pick<ReportResult,'columns'|'rows'>):string{
  return [r.columns.map(c=>csvCell(c.label)).join(','),...r.rows.map(row=>r.columns.map(c=>csvCell(row[c.key])).join(','))].join('\r\n')+'\r\n';
 }
 export type Cadence='DAILY'|'WEEKLY'|'MONTHLY';

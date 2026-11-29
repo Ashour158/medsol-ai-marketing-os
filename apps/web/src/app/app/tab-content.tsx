@@ -1,5 +1,6 @@
 "use client";
 import type {TabLayout,VisibleTab} from "@medsol/contracts";
+import {IntegrationsOverview} from "../../features/settings";
 import type {ResolvedSession} from "../../lib/workspace-shell";
 import ObservanceCalendarStudio from "../observance-calendar-studio";
 import CreativeGovernanceStudio from "../creative-governance-studio";
@@ -28,9 +29,6 @@ const CLASSIC:Record<string,{panel:string;what:string}>={
  acceptance:{panel:"acceptance",what:"release acceptance evidence"}
 };
 const PENDING:Record<string,{tranche:string;what:string}>={
- dashboards:{tranche:"C2 (Day 2)",what:"Executive, campaign, approvals, workload and AI-usage dashboards"},
- settings:{tranche:"C3 (Day 3)",what:"Organization, brand, AI, approval, notification and safety settings"},
- audit:{tranche:"C3 (Day 3)",what:"Searchable audit trail with CSV export"},
  tasks:{tranche:"E37 (after launch core)",what:"Team requests, tasks, assignments and SLAs"},
  budget:{tranche:"E38 (after launch core)",what:"Marketing plans, budgets and spend tracking"}
 };
@@ -45,7 +43,7 @@ export default function TabContent({tab,session,layout,layoutVersion,onLayoutSav
   case "creative":return <CreativeGovernanceStudio identity={identity}/>;
   case "social":return <CampaignPublicationStudio identity={identity}/>;
   case "email":return <SyntheticEmailStudio identity={identity}/>;
-  case "integrations":return <IntegrationGovernanceStudio identity={identity}/>;
+  case "integrations":return <><IntegrationsOverview session={session}/><IntegrationGovernanceStudio identity={identity}/></>;
   case "readiness":return <CampaignReadinessBoard identity={identity} onNavigate={id=>{window.location.href="/#"+id;}} onOpenCampaign={()=>{window.location.href="/#journey";}}/>;
   case "operations":return <OperationsConsole identity={identity} onRunSelected={()=>{window.location.href="/#agent-brain";}}/>;
   case "market-intelligence":return <MarketIntelligenceStudio identity={identity}/>;
