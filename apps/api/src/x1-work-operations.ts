@@ -6,7 +6,7 @@ import type {VerifiedIdentity} from './oidc-identity.js';
 import {holdsFine} from './effective-permissions.js';
 import {createGovernedApproval,decideGovernedApproval} from './approval.service.js';
 import {searchObservances} from '@medsol/contracts';
-import {audit,authorize,lock,exact,str,identifier,optionalId,integer,ids,list,choice,assertVersion,json,hash,user,links,WORK_TYPE,taskStates,priorities,taskInput,assertTransition,assertDependencies,parsePolicy,taskDeadline,taskSla,capacity,proposeWeeklyPlan,canonicalAgent,offline,type TaskInput,type TaskState} from './x1-work-planning-domain.js';
+import {audit,authorize,lock,exact,str,identifier,optionalId,integer,ids,list,choice,assertVersion,json,hash,user,links,WORK_TYPE,taskStates,priorities,taskInput,assertTransition,assertDependencies,parsePolicy,taskDeadline,taskSla,capacity,budgetMath,kpiStatus,proposeWeeklyPlan,canonicalAgent,offline,type TaskInput,type TaskState} from './x1-work-planning-domain.js';
 import type {SlaPolicy} from './wf69-sla-clock.js';
 const active=(s:string)=>!['DONE','CANCELLED'].includes(s);
 const status=(s:TaskState)=>s==='DONE'?'COMPLETED' as const:s==='CANCELLED'?'CANCELLED' as const:s==='BLOCKED'?'BLOCKED' as const:s==='IN_REVIEW'?'WAITING_APPROVAL' as const:'RUNNING' as const;
@@ -151,9 +151,14 @@ export class X1WorkOperations{
    const now=new Date(),from=now.toISOString().slice(0,10),to=new Date(now.getTime()+6*86400000).toISOString().slice(0,10);
    const calendarMoments=searchObservances({from,to,countries:[],industries:[],limit:30}).occurrences.map(o=>({name:o.name,date:o.startDate}));
    // Budget/KPI evidence is not disclosed to a tasks-only caller.
-   const budgetLines=holdsFine(actor,'budget:view')?(await tx.marketingPlanLine.findMany({where:{organizationId:org,status:'APPROVED'},take:200})).map(p=>({id:p.id,title:p.tactic,varianceMinor:0})):[];
-   // No invented actuals; omit variance until joined to recorded commitments.
-   return proposeWeeklyPlan({tasks,calendarMoments,budgetLines:budgetLines.filter(x=>x.varianceMinor<0)});
+   const budgetLines:{id:string;title:string;varianceMinor:number}[]=[],kpis:{id:string;name:string;state:string}[]=[];
+   if(holdsFine(actor,'budget:view')){
+    const lines=await tx.marketingPlanLine.findMany({where:{organizationId:org,status:'APPROVED'},take:200});
+    const purchases=await tx.marketingPurchase.findMany({where:{organizationId:org,planLineId:{in:lines.map(l=>l.id)},status:{in:['APPROVED','PO_RECORDED','DELIVERED','INVOICED']}}});
+    for(const p of lines){const rows=purchases.filter(x=>x.planLineId===p.id);budgetLines.push({id:p.id,title:p.tactic,varianceMinor:budgetMath(p.plannedMinor,rows.reduce((s,x)=>s+x.committedMinor,0),rows.reduce((s,x)=>s+x.actualMinor,0)).varianceMinor});}
+    for(const k of await tx.marketingKpiTarget.findMany({where:{organizationId:org,period:from.slice(0,7)},take:200}))kpis.push({id:k.id,name:k.name,state:kpiStatus(k.direction,k.target,k.actual)});
+   }
+   return proposeWeeklyPlan({tasks,calendarMoments,budgetLines,kpis});
   });
  }
 }
