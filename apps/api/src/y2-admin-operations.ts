@@ -179,7 +179,7 @@ export class Y2AdminOperations{
    const row=await tx.marketingSupportTicket.findFirst({where:{organizationId:org,id:identifier(id)}});
    if(!row)throw new NotFoundException('Ticket not found');
    const recent=await tx.auditEvent.findMany({where:{organizationId:org,objectId:id},take:30,
-    orderBy:{createdAt:'desc'},select:{action:true,correlationId:true,createdAt:true}});
+    orderBy:{occurredAt:'desc'},select:{action:true,correlationId:true,occurredAt:true}});
    return {requestId:id,status:row.status,dueAt:row.dueAt,pausedAt:row.pausedAt,diagnostics:row.diagnostics,recent,
     workerHealth:await new (await import('./marketing-worker-health.service.js')).MarketingWorkerHealthService(this.db).summary(),...offline};
   });
