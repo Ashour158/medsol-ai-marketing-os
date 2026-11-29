@@ -1431,6 +1431,8 @@ model ContentDraft {
   qualityFlags Json
   brief String
   brandId String?
+  // Close-out Z6
+  brandPolicyPin Json?
   observanceId String?
   observanceDate String?
   modelRequestId String?

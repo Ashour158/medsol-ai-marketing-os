@@ -16,6 +16,7 @@ const DELIVERED_PARTIAL:readonly string[]=[
  'WF75', // Close-out K10
  'E10','E12','E13','WF60','WF67','WF82', // Close-out Y1
  // Close-out Y2: WF70, WF74, WF12, WF69, WF71 and WF76 already present above.
+ 'WF50', // Close-out Z6
 ];
 describe('Master Blueprint v2.5 complete declarative coverage',()=>{
  it('records Y3 depth without claiming verified operation',()=>{
@@ -169,6 +170,6 @@ describe('Master Blueprint v2.5 complete declarative coverage',()=>{
    expect(w.blocker,id).toContain('Remaining:');
   }
   const newer=[...TARGET_ENGINES,...TARGET_WORKFLOWS].filter(x=>/^(E(3[7-9]|4\d)|WF(4[2-9]|[5-8]\d))$/.test(x.id));
-  expect(newer.filter(x=>x.state==='PARTIAL').map(x=>x.id).sort()).toEqual(DELIVERED_PARTIAL.filter(id=>/^(E(3[7-9]|4\d)|WF(4[2-9]|[5-8]\d))$/.test(id)).sort());
+  expect(newer.filter(x=>x.state==='PARTIAL').map(x=>x.id).sort()).toEqual([...new Set(DELIVERED_PARTIAL.filter(id=>/^(E(3[7-9]|4\d)|WF(4[2-9]|[5-8]\d))$/.test(id)))].sort());
  });
 });
