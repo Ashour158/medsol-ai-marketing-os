@@ -185,6 +185,8 @@ export class Y3FinanceOperations{
    if(kind!=='DELIVERY')await authorize(tx,a,'approvals:decide');
    const entries=await tx.purchaseReconciliationEntry.findMany({where:{organizationId:org,purchaseId:id},take:501});
    if(entries.length>=500)throw new ConflictException('Purchase entry limit reached');
+   if(entries.some(e=>e.createdBy===a.userId&&(e.kind==='DELIVERY')!==(kind==='DELIVERY')))
+    throw new ForbiddenException('Finance recording and receipt acceptance must be separated');
    if(!entries.length&&(purchase.deliveryEvidence||purchase.invoiceRef))
     throw new ConflictException('Legacy full-delivery record cannot be mixed with partial reconciliation');
    const reference=str(b.reference,160),amountMinor=integer(b.amountMinor,1),evidence=str(b.evidence,2000,3);
