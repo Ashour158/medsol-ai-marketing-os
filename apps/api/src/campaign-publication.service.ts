@@ -1,3 +1,4 @@
+import {rightsClearance} from './rights-clearance.js';
 import {effectiveSettingsInTransaction,externalEffectsDenied} from './settings.service.js';
 import {BadRequestException,ConflictException,ForbiddenException,Injectable,NotFoundException} from '@nestjs/common';
 import {Prisma} from '@prisma/client';
@@ -122,6 +123,9 @@ export class CampaignPublicationService{
    if(asset&&(approval?.decidedBy===asset.createdBy||approval?.decidedBy===revision?.createdBy))
     reasons.push('independent_media_approver_required');
   }
+  // Close-out Z3: one rights owner for every release path (asset-wide attachments, flagged uses, expiry).
+  if(!(await rightsClearance(tx,organizationId,{assetRevisionIds:[pub.creativeAssetRevisionId],campaignIds:[pub.campaignId]})).clear)
+   reasons.push('rights_clearance_required');
   // Observation-only R2B preflight: the absence of verified provider
   // credentials cannot be filled by a model, client-declared capability,
   // registered destination or the synthetic sandbox receipt.

@@ -289,7 +289,7 @@ function y5RouteAllowed(method:string,path:readonly string[]){return (
  (method==="POST"&&path.length===2&&path[0]==="quality"&&path[1]==="reconciliation")||
  (method==="GET"&&path.length===2&&path[0]==="knowledge"&&path[1]==="conflicts")||
  (method==="POST"&&path.length===2&&path[0]==="knowledge"&&path[1]==="conflicts")||
- (method==="POST"&&path.length===4&&path[0]==="knowledge"&&path[1]==="conflicts"&&!!path[2]&&path[3]==="review")||
+ (method==="POST"&&path.length===4&&path[0]==="knowledge"&&path[1]==="conflicts"&&!!path[2]&&["review","resolve","decide"].includes(path[3]??""))||
  (method==="GET"&&path.length===2&&path[0]==="quality"&&path[1]==="operations")||
  (method==="POST"&&path.length===4&&path[0]==="quality"&&path[1]==="cases"&&!!path[2]&&path[3]==="root-cause")||
  (method==="POST"&&path.length===4&&path[0]==="quality"&&path[1]==="cases"&&!!path[2]&&path[3]==="effectiveness")||
@@ -420,6 +420,7 @@ async function forward(request: NextRequest, context: { params: Promise<{ path: 
         (request.method==="GET" && (path.length===1 ||
           (path.length===2 && !!id) ||
           (path.length===3 && id==="approvals" && !!action) ||
+          (path.length===3 && !!id && id!=="approvals" && action==="where-used") ||
           (path.length===4 && id==="revisions" && !!action &&
             ["offline-preview","layered-preview"].includes(operation??"")))) ||
         (request.method==="POST" && (

@@ -1,4 +1,5 @@
 import {BadRequestException,ConflictException,ForbiddenException,Injectable,Logger,type OnModuleDestroy,type OnModuleInit} from '@nestjs/common';
+import {evergreenSweep,expireDueRights} from './rights-clearance.js';
 import {Prisma} from '@prisma/client';
 import {NOTIFICATION_EVENT_TYPES,effectiveChannels,notificationEventType,searchObservances,type NotificationChannel,type PermissionId} from '@medsol/contracts';
 import {PrismaService,withMarketingTenant} from './prisma.service.js';
@@ -43,8 +44,15 @@ export class NotificationService implements OnModuleInit,OnModuleDestroy{
    // Close-out Z4: use the existing timer. Task writes precede the notification projection.
    await sweepRecurringWork(this.db,o.id,now,id=>this.log.warn('Could not process recurring rule '+id))
     .catch(()=>this.log.warn('Could not enumerate recurring rules for tenant '+o.id));
+   // Close-out Z3 (E43, WF60): scheduled maintenance before notifying, so the same pass reports what it found.
+   await this.maintain(o.id,now).catch(e=>this.log.warn('maintenance '+o.id+': '+(e instanceof Error?e.message:e)));
    await this.sweep(o.id,now,true).catch(e=>this.log.warn('sweep '+o.id+': '+(e instanceof Error?e.message:e)));
   }
+ }
+ /** Close-out Z3: expire lapsed rights (flagging their uses) and return overdue evergreen derivatives to review. System actions, audited. */
+ async maintain(organizationId:string,now=new Date()){
+  return withMarketingTenant(this.db,organizationId,async tx=>({rights:await expireDueRights(tx,organizationId,{type:'SYSTEM',id:'rights-expiry-sweep'},now),
+   evergreen:await evergreenSweep(tx,organizationId,now)}));
  }
  /** Idempotent: re-running never duplicates a notification for the same user and dedupe key. */
  async sweep(organizationId:string,now=new Date(),force=false):Promise<{created:number}>{

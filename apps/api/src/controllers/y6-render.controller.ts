@@ -21,6 +21,9 @@ export class Y6RenderController{
  sweep(@Req() r:any,@Query() q:Record<string,unknown>,@Body() b:unknown){noQuery(q);return this.svc.expirySweep(r.identity,b);}
  @Post('marketing/ugc/:id/attach')
  attach(@Req() r:any,@Query() q:Record<string,unknown>,@Param('id') id:string,@Body() b:unknown){noQuery(q);return this.svc.attach(r.identity,id,b);}
+ // Close-out Z3: where an asset (all its revisions) is used across owners
+ @Get('marketing/assets/:id/where-used')
+ assetWhereUsed(@Req() r:any,@Query() q:Record<string,unknown>,@Param('id') id:string){noQuery(q);return this.svc.assetWhereUsed(r.identity,id);}
  @Get('marketing/ugc/:id/where-used')
  whereUsed(@Req() r:any,@Query() q:Record<string,unknown>,@Param('id') id:string){noQuery(q);return this.svc.whereUsed(r.identity,id);}
 }

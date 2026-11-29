@@ -77,6 +77,17 @@ export class Y5Controller{
   noQuery(q);
   return this.y5.conflictReview(r.identity,id,b);
  }
+ // Close-out Z3 (WF84): governed resolution of a reviewed conflict
+ @Post('marketing/knowledge/conflicts/:id/resolve')
+ conflictResolve(@Req() r:{identity:VerifiedIdentity},@Query() q:Record<string,unknown>,@Param('id') id:string,@Body() b:unknown){
+  noQuery(q);
+  return this.y5.conflictResolve(r.identity,id,b);
+ }
+ @Post('marketing/knowledge/conflicts/:id/decide')
+ conflictDecide(@Req() r:{identity:VerifiedIdentity},@Query() q:Record<string,unknown>,@Param('id') id:string,@Body() b:unknown){
+  noQuery(q);
+  return this.y5.conflictDecide(r.identity,id,b);
+ }
  @Get('marketing/quality/operations')
  route15(@Req() r:{identity:VerifiedIdentity},@Query() q:Record<string,unknown>){
   noQuery(q);

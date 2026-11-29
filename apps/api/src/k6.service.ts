@@ -277,8 +277,10 @@ export class ComplianceService{
    if(row.status==='WITHDRAWN')throw new ConflictException('Already withdrawn');
    const u=await tx.regulatedMaterial.update({where:{id:row.id},data:{status:'WITHDRAWN',withdrawnReason:reason,version:{increment:1}}});
    if(row.approvalId)await tx.approval.updateMany({where:{organizationId:org,id:row.approvalId,decision:'PENDING'},data:{decision:'REJECTED',rationale:'Withdrawn',decidedAt:new Date()}});
-   await audit(tx,org,identity.userId,'REGULATED_MATERIAL_WITHDRAWN','RegulatedMaterial',row.id,{reason,approvalCode:row.approvalCode},{status:row.status});
-   return this.mview(u);
+   // Close-out Z3 (WF45): field stock printed from this material stops moving at once and awaits a recorded recall (X2 owner).
+   const stock=await tx.marketingMaterialStock.updateMany({where:{organizationId:org,regulatedMaterialId:row.id,status:'ACTIVE'},data:{status:'RECALL_REQUIRED',version:{increment:1}}});
+   await audit(tx,org,identity.userId,'REGULATED_MATERIAL_WITHDRAWN','RegulatedMaterial',row.id,{reason,approvalCode:row.approvalCode,fieldStockFlagged:stock.count},{status:row.status});
+   return{...this.mview(u),fieldStockFlagged:stock.count};
   });
  }
  /** Marks approved materials past expiry as EXPIRED and lists those due for periodic re-review. */
