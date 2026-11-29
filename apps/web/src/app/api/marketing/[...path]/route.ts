@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { SESSION_COOKIE, sameOrigin, unseal, type Session } from "../../../../lib/marketing-auth";
 
-const routes = new Set(["company", "brand-voice", "compliance", "trends", "competitors", "quality", "dashboards", "admin", "agents", "requests", "workflows", "approvals", "overview", "campaigns", "objectives", "products", "me", "brain", "operations", "learning", "brand", "command-center", "performance", "architecture", "tenancy", "assets", "publications", "integrations", "media", "audience", "email", "tools", "journeys", "social", "calendar", "workspace", "notifications", "reports", "ai", "brief", "drafts"]);
+const routes = new Set(["work", "plans", "goals", "launches", "company", "brand-voice", "compliance", "trends", "competitors", "quality", "dashboards", "admin", "agents", "requests", "workflows", "approvals", "overview", "campaigns", "objectives", "products", "me", "brain", "operations", "learning", "brand", "command-center", "performance", "architecture", "tenancy", "assets", "publications", "integrations", "media", "audience", "email", "tools", "journeys", "social", "calendar", "workspace", "notifications", "reports", "ai", "brief", "drafts"]);
 /** Build-24 K6 resources: exact method and path shapes only (ids are pre-validated segments). */
 const K6_RESOURCES=new Set(["company","brand-voice","compliance","trends","competitors","quality"]);
 function k6RouteAllowed(method:string,path:readonly string[]):boolean{
@@ -20,6 +20,40 @@ function k6RouteAllowed(method:string,path:readonly string[]):boolean{
   default:return false;
  }
 }
+const X1_RESOURCES=new Set(['work','plans','goals','launches']);
+function x1RouteAllowed(method:string,path:readonly string[]){return (
+ (method==="GET"&&path.length===1&&path[0]==="work")||
+ (method==="POST"&&path.length===2&&path[0]==="work"&&path[1]==="catalog")||
+ (method==="POST"&&path.length===2&&path[0]==="work"&&path[1]==="requests")||
+ (method==="POST"&&path.length===4&&path[0]==="work"&&path[1]==="requests"&&!!path[2]&&path[3]==="triage")||
+ (method==="POST"&&path.length===2&&path[0]==="work"&&path[1]==="tasks")||
+ (method==="POST"&&path.length===4&&path[0]==="work"&&path[1]==="tasks"&&!!path[2]&&path[3]==="edit")||
+ (method==="POST"&&path.length===4&&path[0]==="work"&&path[1]==="tasks"&&!!path[2]&&path[3]==="transition")||
+ (method==="POST"&&path.length===4&&path[0]==="work"&&path[1]==="tasks"&&!!path[2]&&path[3]==="decide")||
+ (method==="POST"&&path.length===2&&path[0]==="work"&&path[1]==="capacity")||
+ (method==="GET"&&path.length===2&&path[0]==="work"&&path[1]==="weekly-plan")||
+ (method==="GET"&&path.length===1&&path[0]==="plans")||
+ (method==="POST"&&path.length===2&&path[0]==="plans"&&path[1]==="lines")||
+ (method==="POST"&&path.length===4&&path[0]==="plans"&&path[1]==="lines"&&!!path[2]&&path[3]==="submit")||
+ (method==="POST"&&path.length===4&&path[0]==="plans"&&path[1]==="lines"&&!!path[2]&&path[3]==="decide")||
+ (method==="POST"&&path.length===2&&path[0]==="plans"&&path[1]==="purchases")||
+ (method==="POST"&&path.length===4&&path[0]==="plans"&&path[1]==="purchases"&&!!path[2]&&path[3]==="quotes")||
+ (method==="POST"&&path.length===4&&path[0]==="plans"&&path[1]==="purchases"&&!!path[2]&&path[3]==="submit")||
+ (method==="POST"&&path.length===4&&path[0]==="plans"&&path[1]==="purchases"&&!!path[2]&&path[3]==="decide")||
+ (method==="POST"&&path.length===4&&path[0]==="plans"&&path[1]==="purchases"&&!!path[2]&&path[3]==="po")||
+ (method==="POST"&&path.length===4&&path[0]==="plans"&&path[1]==="purchases"&&!!path[2]&&path[3]==="delivery")||
+ (method==="POST"&&path.length===4&&path[0]==="plans"&&path[1]==="purchases"&&!!path[2]&&path[3]==="invoice")||
+ (method==="GET"&&path.length===1&&path[0]==="goals")||
+ (method==="POST"&&path.length===2&&path[0]==="goals"&&path[1]==="kpis")||
+ (method==="POST"&&path.length===4&&path[0]==="goals"&&path[1]==="kpis"&&!!path[2]&&path[3]==="observe")||
+ (method==="POST"&&path.length===4&&path[0]==="goals"&&path[1]==="kpis"&&!!path[2]&&path[3]==="corrective")||
+ (method==="POST"&&path.length===1&&path[0]==="launches")||
+ (method==="POST"&&path.length===3&&path[0]==="launches"&&!!path[1]&&path[2]==="submit")||
+ (method==="POST"&&path.length===3&&path[0]==="launches"&&!!path[1]&&path[2]==="decide")||
+ (method==="POST"&&path.length===2&&path[0]==="plans"&&path[1]==="closeouts")||
+ (method==="POST"&&path.length===4&&path[0]==="plans"&&path[1]==="closeouts"&&!!path[2]&&path[3]==="submit")||
+ (method==="POST"&&path.length===4&&path[0]==="plans"&&path[1]==="closeouts"&&!!path[2]&&path[3]==="decide")
+);}
 const apiBase = process.env.MARKETING_API_INTERNAL_URL ?? "http://localhost:3001";
 
 async function forward(request: NextRequest, context: { params: Promise<{ path: string[] }> }) {
@@ -35,6 +69,7 @@ async function forward(request: NextRequest, context: { params: Promise<{ path: 
   if (!resource || !routes.has(resource) || (path.length > 5 && !(resource==="tenancy" && request.method==="GET" &&
        [6,7].includes(path.length))) ||
       (resource === "me" && !(request.method==="GET"&&(path.length===1||(path.length===2&&path[1]==="permissions")))) ||
+(X1_RESOURCES.has(resource)&&!x1RouteAllowed(request.method,path)) ||
 (K6_RESOURCES.has(resource) && !k6RouteAllowed(request.method,path)) ||
 (resource === "dashboards" && !((request.method==="GET"&&path.length===2&&["executive","campaigns","approvals","workload","ai-usage","layouts"].includes(path[1]??""))||(request.method==="POST"&&path[1]==="layouts"&&(path.length===2||path.length===3&&path[2]==="shared")))) ||
 (resource === "admin" && !((request.method==="GET"&&((path.length===2&&["settings","audit","integrations-overview"].includes(path[1]??""))||(path.length===3&&path[1]==="settings"&&["schema","claims-review"].includes(path[2]??""))||(path.length===3&&path[1]==="audit"&&path[2]==="export")))||(request.method==="POST"&&path.length===3&&path[1]==="settings"&&path[2]==="update")||(request.method==="GET"&&path.length===2&&["users","roles","rules"].includes(path[1]??""))||(request.method==="POST"&&((path.length===2&&["roles","rules"].includes(path[1]??""))||(path.length===3&&path[1]==="users"&&path[2]==="invite")||(path.length===4&&/^[A-Za-z0-9_-]{1,128}$/.test(path[2]??"")&&((path[1]==="users"&&["role","disable","enable"].includes(path[3]??""))||(path[1]==="roles"&&["update","disable"].includes(path[3]??""))||(path[1]==="rules"&&path[3]==="update"))))))) ||
