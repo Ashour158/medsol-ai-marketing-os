@@ -451,8 +451,8 @@ export const TARGET_WORKFLOWS = [
     "name": "Social account connection",
     "release": "R2",
     "owner": "Social & Community",
-    "state": "NOT_IMPLEMENTED",
-    "blocker": "Adjacent OAuth protocol trials only; actual account connection remains unimplemented."
+    "state": "PARTIAL",
+    "blocker": "Adjacent OAuth protocol trials only; actual account connection remains unimplemented. Build-24 X6 (29 Nov 2026): delivered independent simulation receipt for existing unconnected destinations. Remaining: real account connection, OAuth and verification; independent acceptance."
   },
   {
     "id": "WF04",
@@ -540,8 +540,8 @@ export const TARGET_WORKFLOWS = [
     "name": "AI provider lifecycle",
     "release": "R3",
     "owner": "GovernedModelService",
-    "state": "NOT_IMPLEMENTED",
-    "blocker": "Adjacent provider contract trials and routing; full provider onboarding/entitlement lifecycle not established.",
+    "state": "PARTIAL",
+    "blocker": "Adjacent provider contract trials and routing; full provider onboarding/entitlement lifecycle not established. Build-24 X6 (29 Nov 2026): delivered canonical budget visibility and deterministic no-fallback benchmark. Remaining: actual provider tests, routing and policy persistence; independent acceptance.",
     "goal": "AI provider lifecycle; v2.4: provider health and bounded fallback/renewal with no silent reroute; v2.5: company model policy, playground budget, benchmarking and revoke"
   },
   {
@@ -558,8 +558,8 @@ export const TARGET_WORKFLOWS = [
     "name": "Enterprise platform connection",
     "release": "R2",
     "owner": "Integration Hub",
-    "state": "NOT_IMPLEMENTED",
-    "blocker": "Adjacent trial custody; actual enterprise connection/entitlement not established.",
+    "state": "PARTIAL",
+    "blocker": "Adjacent trial custody; actual enterprise connection/entitlement not established. Build-24 X6 (29 Nov 2026): delivered simulation capability catalog, exact review and canonical revocation. Remaining: credential onboarding and verified connector capabilities; independent acceptance.",
     "goal": "Enterprise platform connection; v2.4: connector capability, health, quota and change/revocation handling; v2.5: integration admin health, mapping, revoke and staged import"
   },
   {
@@ -934,27 +934,27 @@ export const TARGET_WORKFLOWS = [
     "name": "Lead lifecycle and sales feedback",
     "release": "R4",
     "owner": "Conversion & Growth",
-    "state": "NOT_IMPLEMENTED",
+    "state": "PARTIAL",
     "goal": "E09/E29/E20/WF33/WF40: consented inquiry, account/lead dedupe, MQL/SAL/SQL, owner routing, SLA, CRM ack, recycle and verified sales outcome",
-    "blocker": "Product-owner-requested v2.4 target. Actual CRM and territory ownership, consent, acceptance and reconciliation; no fabricated stages/revenue; independent acceptance remains."
+    "blocker": "Product-owner-requested v2.4 target. Actual CRM and territory ownership, consent, acceptance and reconciliation; no fabricated stages/revenue; independent acceptance remains. Build-24 X6 (29 Nov 2026): delivered synthetic lead pipeline, consent, deduplication, event intake and CRM rehearsal. Remaining: real CRM reconciliation and communications; independent acceptance."
   },
   {
     "id": "WF58",
     "name": "Website maintenance and optimization",
     "release": "R4",
     "owner": "MarketingLearningService",
-    "state": "NOT_IMPLEMENTED",
+    "state": "PARTIAL",
     "goal": "E34/E33/E22/E37/WF32: owned URL inventory, link/form/indexing and claims checks, staged fix proposal, owner QA, approved release/readback and rollback",
-    "blocker": "Product-owner-requested v2.4 target. Authorized property and read-only observations, exact web change approval, actual CMS connector gates and independent acceptance remain; no duplicate CMS."
+    "blocker": "Product-owner-requested v2.4 target. Authorized property and read-only observations, exact web change approval, actual CMS connector gates and independent acceptance remain; no duplicate CMS. Build-24 X6 (29 Nov 2026): delivered authorized stored HTML checks and accepted canonical maintenance tasks. Remaining: crawl, verified links, publishing and rollback; independent acceptance."
   },
   {
     "id": "WF59",
     "name": "Paid-media performance optimization",
     "release": "R3",
     "owner": "MarketingPerformanceService",
-    "state": "NOT_IMPLEMENTED",
+    "state": "PARTIAL",
     "goal": "E20/E21/E22/E38/WF34: read-only account evidence, pacing, fatigue and lead quality, corrective proposals and experiment outcomes; v2.5: advertising daily read-only monitoring, pacing, creative testing and change proposals only; actual effects WF34/R5",
-    "blocker": "Product-owner-requested v2.4 target. Verified ad source, spend/metric definitions, sample confidence and finance review remain; actual spend or ad writes stay WF34/R5."
+    "blocker": "Product-owner-requested v2.4 target. Verified ad source, spend/metric definitions, sample confidence and finance review remain; actual spend or ad writes stay WF34/R5. Build-24 X6 (29 Nov 2026): delivered fixture advertising monitor and independently reviewed advisory proposals. Remaining: real ad insights and governed budget integration; no execution outside WF34/R5; independent acceptance."
   },
   {
     "id": "WF60",
@@ -1033,9 +1033,9 @@ export const TARGET_WORKFLOWS = [
     "name": "Customer education and lifecycle marketing",
     "release": "R4",
     "owner": "Email & Messaging",
-    "state": "NOT_IMPLEMENTED",
+    "state": "PARTIAL",
     "goal": "E29/E30/E09/E35/WF26/WF17/WF35: permissioned post-sale education, adoption, customer journey, expansion/retention feedback and handoff",
-    "blocker": "Product-owner-requested v2.4 target. Customer lifecycle authority, purpose/frequency/suppression, support/CRM routing and independent acceptance remain; no send until existing channel gates."
+    "blocker": "Product-owner-requested v2.4 target. Customer lifecycle authority, purpose/frequency/suppression, support/CRM routing and independent acceptance remain; no send until existing channel gates. Build-24 X6 (29 Nov 2026): delivered consent-aware education sequence preview. Remaining: persisted journeys, scheduling and delivery; independent acceptance."
   },
   {
     "id": "WF69",
