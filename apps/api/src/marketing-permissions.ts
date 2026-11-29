@@ -34,6 +34,24 @@ export function assertMarketingPermission(identity: VerifiedIdentity | undefined
 }
 
 export function permissionForMarketingRoute(method: string, path: string): MarketingPermission | null {
+ // Close-out Y3
+ if(method==='GET'&&/^\/marketing\/work\/recurrence$/.test(path))return 'MANAGE_CAMPAIGN';
+ if(method==='POST'&&/^\/marketing\/work\/recurrence$/.test(path))return 'MANAGE_CAMPAIGN';
+ if(method==='POST'&&/^\/marketing\/work\/recurrence\/[A-Za-z0-9_-]+\/action$/.test(path))return 'MANAGE_CAMPAIGN';
+ if(method==='POST'&&/^\/marketing\/work\/requests\/[A-Za-z0-9_-]+\/delivery$/.test(path))return 'READ_PORTFOLIO';
+ if(method==='GET'&&/^\/marketing\/plans\/finance-depth$/.test(path))return 'READ_PORTFOLIO';
+ if(method==='POST'&&/^\/marketing\/plans\/amendments$/.test(path))return 'MANAGE_CAMPAIGN';
+ if(method==='POST'&&/^\/marketing\/plans\/amendments\/[A-Za-z0-9_-]+\/decide$/.test(path))return 'DECIDE_APPROVAL';
+ if(method==='POST'&&/^\/marketing\/plans\/scenarios$/.test(path))return 'MANAGE_CAMPAIGN';
+ if(method==='POST'&&/^\/marketing\/plans\/scenarios\/[A-Za-z0-9_-]+\/decide$/.test(path))return 'DECIDE_APPROVAL';
+ if(method==='POST'&&/^\/marketing\/plans\/fx-preview$/.test(path))return 'READ_PORTFOLIO';
+ if(method==='POST'&&/^\/marketing\/plans\/purchases\/[A-Za-z0-9_-]+\/reconcile$/.test(path))return 'MANAGE_CAMPAIGN';
+ if(method==='GET'&&/^\/marketing\/goals\/history$/.test(path))return 'READ_PORTFOLIO';
+ if(method==='POST'&&/^\/marketing\/goals\/rollup$/.test(path))return 'READ_PORTFOLIO';
+ if(method==='POST'&&/^\/marketing\/goals\/monthly-review$/.test(path))return 'MANAGE_CAMPAIGN';
+ if(method==='GET'&&/^\/marketing\/launches\/readiness$/.test(path))return 'READ_PORTFOLIO';
+ if(method==='POST'&&/^\/marketing\/launches\/[A-Za-z0-9_-]+\/territory-action$/.test(path))return 'MANAGE_CAMPAIGN';
+ if(method==='POST'&&/^\/marketing\/plans\/closeouts\/[A-Za-z0-9_-]+\/archive$/.test(path))return 'MANAGE_CAMPAIGN';
  // Close-out K9 (fine workflow:view / workflow:manage checked in WorkflowStudioService)
   if(method==='GET'&&(path==='/marketing/studio'||path==='/marketing/studio/runs'))return 'READ_PORTFOLIO';
   if(method==='POST'&&(path==='/marketing/studio/compile'||path==='/marketing/studio/drafts'))return 'EXECUTE_WORKFLOW';
