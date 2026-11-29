@@ -1,0 +1,14 @@
+"use client";
+import {type WorkspaceSession} from "../../lib/workspace-session";
+import {useX2,val,num,label,type Versioned} from "../../lib/x2-events-field";
+import {Feedback,Form,Field,Area,Select,Review} from "../events/X2Fields";
+type Proposal=Versioned&{accountRef:string;campaignRef:string;proposal:string;createdBy:string};
+type Fixture={totals:{spendMinor:number;impressions:number;clicks:number;conversions:number;qualifiedLeads:number};plannedMinor:number;ctr:number;spendPacing:number|null;creativeFatigue:boolean;overBudget:boolean};
+export default function AdvertisingMonitor({session}:{session:WorkspaceSession}){
+ const can=(p:string)=>session.permissions.some(x=>x===p),allowed=can("ads:view"),manage=can("ads:manage"),w=useX2<{fixture:Fixture;proposals:Proposal[]}>("ads",allowed);
+ if(!allowed)return <p>Advertising access required.</p>;
+ const f=w.data?.fixture;
+ return <section className="ws-panel"><h2>Advertising monitor</h2><p>Deterministic fixture data. No live ad accounts, spend or campaign changes. Approved recommendations are not applied.</p><Feedback {...w}/>{f&&<div><p>Fixture spend: {f.totals.spendMinor} / {f.plannedMinor} minor units · {f.totals.impressions} impressions · {f.totals.clicks} clicks · {(100*f.ctr).toFixed(2)}% CTR</p><p>{f.totals.conversions} conversions · {f.totals.qualifiedLeads} qualified leads · {f.creativeFatigue?"Fatigue warning":"No fatigue warning"} · {f.overBudget?"Budget warning":"Within fixture budget"}</p></div>}
+ {manage&&<Form busy={w.busy} button="Submit advisory recommendation" onSubmit={f=>void w.post("ads/proposals",{accountRef:val(f,"account"),campaignRef:val(f,"campaign"),action:val(f,"action"),rationale:val(f,"reason"),days:num(f,"days"),plannedMinor:num(f,"budget")})}><Field name="account" title="Fixture account reference"/><Field name="campaign" title="Fixture campaign reference"/><Select name="action" title="Recommendation" options={["BUDGET_SHIFT","PAUSE_CANDIDATE","CREATIVE_TEST"]}/><Area name="reason" title="Rationale"/><Field name="days" title="Fixture days" type="number" min={2} max={30} value={7}/><Field name="budget" title="Fixture budget (minor units)" type="number" min={1} value={8000}/></Form>}
+ {w.data?.proposals.map(p=><article key={p.id}><h3>{p.campaignRef}</h3><p>{p.accountRef} · {label(p.status)} · {p.proposal}</p>{manage&&can("budget:manage")&&p.createdBy!==session.userId&&<Review path={"ads/proposals/"+p.id} row={p} busy={w.busy} post={(path,body)=>void w.post(path,body)}/>}</article>)}</section>;
+}
