@@ -1,3 +1,4 @@
+import {assertSeatAvailableIn} from './y2-seat-entitlement.js'; // Close-out Y2
 import {BadRequestException,ConflictException,ForbiddenException,Injectable,NotFoundException} from '@nestjs/common';
 import {Prisma} from '@prisma/client';
 import {ROLE_TEMPLATES,validateRolePermissions,permissionDefinition,isPermissionId} from '@medsol/contracts';
@@ -189,6 +190,8 @@ export class TenantRolePolicyService{
    if(brands!==undefined&&(!Array.isArray(brands)||!brands.length||brands.length>100||brands.some(x=>typeof x!=='string')||new Set(brands).size!==brands.length))throw new BadRequestException('Valid distinct brand IDs required');
    if(Array.isArray(brands)&&await tx.brand.count({where:{organizationId:actor.organizationId,id:{in:brands},status:'ACTIVE'}})!==brands.length)throw new BadRequestException('Unknown tenant brand');
    if(await tx.user.findFirst({where:{organizationId:actor.organizationId,email:{equals:email,mode:'insensitive'}}}))throw new ConflictException('User already exists');
+   // Close-out Y2
+   await assertSeatAvailableIn(tx,actor.organizationId);
    const user=await tx.user.create({data:{organizationId:actor.organizationId,email,name:email,...role,invitedAt:new Date(),...(Array.isArray(brands)?{brandIds:brands}:{})}});
    await this.roleChanged(tx,actor,user.id,'INVITED');
    return{id:user.id,email:user.email,pending:true};
@@ -210,6 +213,8 @@ export class TenantRolePolicyService{
   return this.transaction(actor.organizationId,async tx=>{
    await this.assertFine(tx,actor,'users:manage');
    const u=await tx.user.findFirst({where:{organizationId:actor.organizationId,id}});if(!u)throw new NotFoundException('User not found in tenant');
+   // Close-out Y2
+   if(!disabled&&u.disabledAt)await assertSeatAvailableIn(tx,actor.organizationId);
    await tx.user.update({where:{organizationId_id:{organizationId:actor.organizationId,id}},data:{disabledAt:disabled?new Date():null}});
    await this.guardLockout(tx,actor);await this.revokeUsers(tx,actor.organizationId,[id]);await this.roleChanged(tx,actor,id,disabled?'DISABLED':'ENABLED');
    return{id,disabled};
