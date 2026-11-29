@@ -15,6 +15,14 @@ const DELIVERED_PARTIAL:readonly string[]=[
  'S09','S10','WF28', // Close-out K9
 ];
 describe('Master Blueprint v2.5 complete declarative coverage',()=>{
+ it('records Y5 depth without claiming verified operation',()=>{
+  for(const id of ["WF44","E01","WF50","E44","WF66","WF84","WF63","WF64","WF26"]){
+   const target:TargetDomain=[...TARGET_ENGINES,...TARGET_WORKFLOWS].find(x=>x.id===id)!;
+   expect(target.state).toBe('PARTIAL');
+   expect(target.blocker).toContain('Close-out Y5 (30 Nov 2026): delivered');
+   expect(target.blocker).toContain('Remaining:');
+  }
+ });
  it('keeps every unique blueprint identifier in one canonical target register',()=>{
   const expectIds=(rows:readonly {id:string}[],expected:number,regex:RegExp)=>{
    expect(rows).toHaveLength(expected);
