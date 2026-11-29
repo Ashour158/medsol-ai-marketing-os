@@ -2,7 +2,7 @@ import {BadRequestException,ConflictException,ForbiddenException,Injectable} fro
 import {Prisma} from '@prisma/client';
 import {randomUUID} from 'node:crypto';
 import {defaultTabLayout,legacyRoleTemplate,validateTabLayout,type TabLayout} from '@medsol/contracts';
-import {PrismaService} from './prisma.service.js';
+import {PrismaService,withSerializableRetry} from './prisma.service.js';
 import {assertActorPermissionInTenantTransaction} from './tenant-role-policy.service.js';
 import type {VerifiedIdentity} from './oidc-identity.js';
 
@@ -16,10 +16,10 @@ export class WorkspaceLayoutService{
  constructor(private readonly db:PrismaService){}
  private transaction<T>(organizationId:string,work:(tx:Prisma.TransactionClient)=>Promise<T>):Promise<T>{
   if(typeof organizationId!=='string'||!/^[A-Za-z0-9_-]{1,128}$/.test(organizationId))throw new BadRequestException('Invalid organization');
-  return this.db.$transaction(async tx=>{
+  return withSerializableRetry(()=>this.db.$transaction(async tx=>{
    await tx.$queryRaw`SELECT set_config('app.marketing_tenant_id', ${organizationId}, true)`;
    return work(tx);
-  },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable});
+  },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable}));
  }
  async get(organizationId:string):Promise<WorkspaceLayoutView>{
   return this.transaction(organizationId,async tx=>{

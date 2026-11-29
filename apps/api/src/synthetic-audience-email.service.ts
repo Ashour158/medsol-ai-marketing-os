@@ -1,7 +1,7 @@
 import {BadRequestException,ConflictException,ForbiddenException,Injectable,NotFoundException} from '@nestjs/common';
 import {Prisma} from '@prisma/client';
 import {createHash,randomUUID} from 'node:crypto';
-import {PrismaService} from './prisma.service.js';
+import {PrismaService,withSerializableRetry} from './prisma.service.js';
 import {hasMarketingPermission} from './marketing-permissions.js';
 import type {VerifiedIdentity} from './oidc-identity.js';
 import {assertSyntheticEmailScenario,simulateSyntheticEmailTransport} from './synthetic-email-transport.js';
@@ -49,10 +49,10 @@ export class SyntheticAudienceEmailService{
  constructor(private readonly db:PrismaService){}
  private scoped<T>(organizationId:string,fn:(tx:Tx)=>Promise<T>):Promise<T>{
   refId(organizationId,'tenant');
-  return this.db.$transaction(async tx=>{
+  return withSerializableRetry(()=>this.db.$transaction(async tx=>{
    await tx.$queryRaw`SELECT set_config('app.marketing_tenant_id', ${organizationId}, true)`;
    return fn(tx);
-  },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable});
+  },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable}));
  }
  private async permanentSuppressions(tx:Tx,organizationId:string,contactIds:string[],channel:ConsentChannel='EMAIL'){
   const rows=await tx.marketingSyntheticConsent.groupBy({by:['contactId','action'],

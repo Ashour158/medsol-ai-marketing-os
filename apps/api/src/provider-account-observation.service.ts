@@ -1,7 +1,7 @@
 import {BadRequestException,ConflictException,Injectable,NotFoundException} from '@nestjs/common';
 import {createHash,randomUUID} from 'node:crypto';
 import {Prisma} from '@prisma/client';
-import {PrismaService} from './prisma.service.js';
+import {PrismaService,withSerializableRetry} from './prisma.service.js';
 import {ProviderSecretEnvelope} from './provider-secret-envelope.js';
 
 /** Implementation-neutral, deployment-constructed read-only account adapter.
@@ -32,10 +32,10 @@ export class ProviderAccountObservationService {
  constructor(private readonly db:PrismaService){}
  private scoped<T>(org:string,fn:(tx:Prisma.TransactionClient)=>Promise<T>):Promise<T>{
   ident(org,'tenant');
-  return this.db.$transaction(async tx=>{
+  return withSerializableRetry(()=>this.db.$transaction(async tx=>{
    await tx.$queryRawUnsafe("SELECT set_config('app.marketing_tenant_id', $1, true)",org);
    return fn(tx);
-  },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable});
+  },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable}));
  }
  async observe(org:string,actor:string,connectionIdInput:unknown,
   adapter:TrustedProviderAccountReader,vault:ProviderSecretEnvelope){

@@ -63,7 +63,14 @@ Extend the existing setup: `@playwright/test` is already in `apps/web/package.js
 
 ## Acceptance findings
 
-### 1. Serializable transaction conflicts are not retried (launch risk)
+### 1. Serializable transaction conflicts are not retried — **DONE by Claude on 29 Nov; do not redo**
+`withSerializableRetry` and `isSerializationFailure` now live in `apps/api/src/prisma.service.ts`, with unit tests in `serializable-retry.test.ts`. They are applied as follows:
+- inside `withMarketingTenant`;
+- through a `PrismaService.$transaction` override, so every service using the app client is covered;
+- explicitly in creative-asset, the DAG transactions in marketing-workflow, and 10 other services' tenant transactions.
+
+Brand Master's nested loop was removed (3 attempts in total, still fail-closed). The full API suite passed 3/3 consecutive runs with no P2034. **Remaining for you:** services that map P2034 to a 409 themselves (campaign, campaign-publication, tenant-brand, marketing-learning, provider-contract-trial, platform-integration-hub, integration-oauth-lifecycle). Decide per service whether to retry first or keep the 409, and add a test for the choice. The original finding follows for reference.
+
 Many services run `Prisma.TransactionIsolationLevel.Serializable` transactions. Under concurrent load, PostgreSQL raises `could not serialize access` (Prisma `P2034`, SQLSTATE `40001`), and the request fails instead of retrying. This shows up as random integration-test failures when the suite runs in parallel against one database: R3-J, R3-P and T4A each failed once in local full-suite runs and passed in isolation.
 
 Fix:

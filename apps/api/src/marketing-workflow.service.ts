@@ -12,7 +12,7 @@ import {MarketingLearningService} from './marketing-learning.service.js';
 import {curateDagEvidence,assertDagEvidenceCurrent,type DagEvidenceRef} from './r3g-dag-evidence.js';
 import { createHash,randomUUID } from 'node:crypto';
 import { MarketingRequest, MarketingRequestSchema,simulateBlueprintDraft,type BlueprintSimulationResult } from '@medsol/contracts';
-import { PrismaService,withMarketingTenant } from './prisma.service.js';
+import { PrismaService,withMarketingTenant,withSerializableRetry } from './prisma.service.js';
 import { AgentService } from './agent.service.js';
 import { CampaignService } from './campaign.service.js';
 import { WorkflowLeaseService, type WorkflowLease } from './workflow-lease.service.js';
@@ -140,10 +140,10 @@ export class MarketingWorkflowService {
     fn:(tx:Prisma.TransactionClient)=>Promise<T>){
     if(!/^[A-Za-z0-9_-]{3,160}$/.test(organizationId))
       throw new BadRequestException('Stable tenant identifier required');
-    return this.db.$transaction(async tx=>{
+    return withSerializableRetry(()=>this.db.$transaction(async tx=>{
       await tx.$queryRaw`SELECT set_config('app.marketing_tenant_id', ${organizationId}, true)`;
       return fn(tx);
-    },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable});
+    },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable}));
   }
   private async dagAuthorize(tx:Prisma.TransactionClient,organizationId:string,
    identity:VerifiedIdentity,permission:'MANAGE_TENANT'|'EXECUTE_WORKFLOW'|'READ_AUDIT'){

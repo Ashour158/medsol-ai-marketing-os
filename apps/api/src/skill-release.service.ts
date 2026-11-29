@@ -1,6 +1,6 @@
 import {BadRequestException,ConflictException,Injectable,NotFoundException} from '@nestjs/common';
 import {randomUUID} from 'node:crypto';
-import {PrismaService,withMarketingTenant} from './prisma.service.js';
+import {PrismaService,withMarketingTenant,withSerializableRetry} from './prisma.service.js';
 import {AGENT_ROSTER,engineDecision,AgentRegistry,AgentRuntime,MarketingDomainAgent} from '@medsol/agent-runtime';
 
 /** A fixed, code-reviewed safety/regression corpus: proposal authors cannot submit fabricated tests. */
@@ -17,13 +17,13 @@ export class SkillReleaseService {
   if(!source||source.status!=='REVIEWED')
    throw new ConflictException('Skill source is not reviewed or has been withdrawn');
   if(source.knowledgeDocumentId){
-   const document=await this.db.$transaction(async tx=>{
+   const document=await withSerializableRetry(()=>this.db.$transaction(async tx=>{
     await tx.$queryRaw`SELECT set_config('app.marketing_tenant_id', ${organizationId}, true)`;
     return tx.knowledgeDocument.findFirst({where:{
      id:source.knowledgeDocumentId!,organizationId,status:'REVIEWED',
      OR:[{expiresAt:null},{expiresAt:{gt:new Date()}}]
     }});
-   });
+   }));
    if(!document)throw new ConflictException('Linked knowledge is revoked or expired');
   }
   const manifest=AGENT_ROSTER.find(x=>x.id===proposal.agentId);

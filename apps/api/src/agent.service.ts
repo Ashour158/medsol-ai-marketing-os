@@ -2,7 +2,7 @@ import {validateAgentInput} from '@medsol/agent-runtime';
 import {agentReleaseDigest,agentReleaseTrustConfig,baselineAgentReleaseManifest,
  parseAgentReleaseManifest,verifyTrustedAgentReleaseSignature}
  from './agent-manifest-release.js';
-import {BadRequestException,ConflictException,NotFoundException,ForbiddenException,Injectable,Optional} from '@nestjs/common'; import {GovernedModelService} from './governed-model.service.js'; import {AgentRegistry,AgentRuntime,AGENT_ROSTER,MarketingDomainAgent} from '@medsol/agent-runtime'; import {PrismaService,withMarketingTenant} from './prisma.service.js'; import {randomUUID} from 'node:crypto';
+import {BadRequestException,ConflictException,NotFoundException,ForbiddenException,Injectable,Optional} from '@nestjs/common'; import {GovernedModelService} from './governed-model.service.js'; import {AgentRegistry,AgentRuntime,AGENT_ROSTER,MarketingDomainAgent} from '@medsol/agent-runtime'; import {PrismaService,withMarketingTenant,withSerializableRetry} from './prisma.service.js'; import {randomUUID} from 'node:crypto';
 import type {VerifiedIdentity} from './oidc-identity.js';
 import type {Prisma} from '@prisma/client';
 import {assertActorPermissionInTenantTransaction} from './tenant-role-policy.service.js';
@@ -387,13 +387,13 @@ import {allocationInput,rankSpecialists,allocationRequestInput,allocationPreview
  // Signed revisions may only narrow the built-in identity and capabilities.
  let activeManifest=baselineAgentReleaseManifest(agentId);
  if(installed.version>1){
-  const release=await this.db.$transaction(async tx=>{
+  const release=await withSerializableRetry(()=>this.db.$transaction(async tx=>{
    await tx.$queryRaw`SELECT set_config('app.marketing_tenant_id', ${i.organizationId}, true)`;
    return tx.agentManifestRevision.findFirst({where:{
     organizationId:i.organizationId,agentId,revision:installed.version,
     status:'APPROVED'
    }});
-  });
+  }));
   if(!release)throw new ForbiddenException('Active agent release missing, revoked or unapproved');
   activeManifest=parseAgentReleaseManifest(release.manifest);
   if(agentReleaseDigest(activeManifest)!==release.digest||

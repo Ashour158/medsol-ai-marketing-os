@@ -4,7 +4,7 @@ import {inspectLayeredDraftQuality} from './layered-draft-quality.js';
 import {BadRequestException,ConflictException,ForbiddenException,Injectable,NotFoundException} from '@nestjs/common';
 import {Prisma} from '@prisma/client';
 import {randomUUID,createHash} from 'node:crypto';
-import {PrismaService} from './prisma.service.js';
+import {PrismaService,withSerializableRetry} from './prisma.service.js';
 import {EXACT_APPROVAL_EXECUTION_GRACE_MS,exactCreativeScopeHash,isExactCreativeScope,type ExactCreativeScope} from './exact-creative-scope.js';
 
 const clean=(v:unknown,name:string,max=150)=>{
@@ -68,10 +68,10 @@ export class CreativeAssetService{
  constructor(private readonly db:PrismaService){}
  private scoped<T>(org:string,callback:(tx:Prisma.TransactionClient)=>Promise<T>):Promise<T>{
   ident(org,'tenant');
-  return this.db.$transaction(async tx=>{
+  return withSerializableRetry(()=>this.db.$transaction(async tx=>{
    await tx.$queryRaw`SELECT set_config('app.marketing_tenant_id', ${org}, true)`;
    return callback(tx);
-  },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable});
+  },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable}));
  }
  async create(organizationId:string,actorId:string,input:{brandId?:unknown;title?:unknown}){
   ident(actorId,'actor');const brandId=ident(input?.brandId,'brand');
