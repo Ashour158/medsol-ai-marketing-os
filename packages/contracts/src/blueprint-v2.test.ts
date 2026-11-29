@@ -15,6 +15,13 @@ const DELIVERED_PARTIAL:readonly string[]=[
  'S09','S10','WF28', // Close-out K9
 ];
 describe('Master Blueprint v2.5 complete declarative coverage',()=>{
+ it('records Y3 depth without claiming verified operation',()=>{
+  for(const id of ["E37","E38","WF51","WF54","WF55","WF56","WF65"]){
+   const target=[...TARGET_ENGINES,...TARGET_WORKFLOWS].find(x=>x.id===id)!;
+   expect(target.state).toBe('PARTIAL');expect(target.blocker).toContain('Close-out Y3:');
+  }
+ });
+
  it('keeps every unique blueprint identifier in one canonical target register',()=>{
   const expectIds=(rows:readonly {id:string}[],expected:number,regex:RegExp)=>{
    expect(rows).toHaveLength(expected);
