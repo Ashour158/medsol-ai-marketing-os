@@ -34,6 +34,33 @@ export function assertMarketingPermission(identity: VerifiedIdentity | undefined
 }
 
 export function permissionForMarketingRoute(method: string, path: string): MarketingPermission | null {
+ // Close-out Y1
+  if(method==='GET'&&/^\/marketing\/repurposing$/.test(path))
+   return 'READ_PORTFOLIO';
+  if(method==='POST'&&/^\/marketing\/repurposing$/.test(path))
+   return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/repurposing\/[A-Za-z0-9_-]+\/action$/.test(path))
+   return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/repurposing\/source\/[A-Za-z0-9_-]+\/withdraw$/.test(path))
+   return 'DECIDE_APPROVAL';
+  if(method==='GET'&&/^\/marketing\/localization$/.test(path))
+   return 'READ_PORTFOLIO';
+  if(method==='POST'&&/^\/marketing\/localization$/.test(path))
+   return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/localization\/[A-Za-z0-9_-]+\/action$/.test(path))
+   return 'MANAGE_CAMPAIGN';
+  if(method==='GET'&&/^\/marketing\/templates$/.test(path))
+   return 'READ_PORTFOLIO';
+  if(method==='POST'&&/^\/marketing\/templates$/.test(path))
+   return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/templates\/[A-Za-z0-9_-]+\/action$/.test(path))
+   return 'MANAGE_CAMPAIGN';
+  if(method==='GET'&&/^\/marketing\/copy-variants$/.test(path))
+   return 'READ_PORTFOLIO';
+  if(method==='POST'&&/^\/marketing\/copy-variants$/.test(path))
+   return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/copy-variants\/[A-Za-z0-9_-]+\/action$/.test(path))
+   return 'MANAGE_CAMPAIGN';
  // Build-24 X3
   if(method==='GET'&&/^\/marketing\/collateral$/.test(path))return 'READ_PORTFOLIO';
   if(method==='POST'&&/^\/marketing\/collateral$/.test(path))return 'MANAGE_CAMPAIGN';
