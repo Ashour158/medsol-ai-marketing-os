@@ -7,7 +7,8 @@ import {approvedVoiceProfile} from './k6.service.js';
 import {CONTEXT_SECTIONS,validateMarketingContext,validateVoiceProfile,type MarketingContext} from './k6-context.js';
 import {authorize,exact,str,choice,list,identifier,integer,assertVersion,json,hash,offline,lock,audit,date} from './x1-work-planning-domain.js';
 import {createGovernedApproval,decideGovernedApproval} from './approval.service.js';
-import {extractContext,selectedContext,contextAge,voiceGuidelines,trendBaseline,reconcileMetric,conflictFacts,rcaTemplate,loyaltyJournal} from './y5-intelligence-domain.js';
+import {extractContext,selectedContext,contextAge,voiceGuidelines,trendBaseline,reconcileMetric,
+ conflictFacts,rcaTemplate,loyaltyJournal} from './y5-intelligence-domain.js';
 import {loyaltyBalance} from './synthetic-loyalty.js';
 
 @Injectable()
@@ -15,7 +16,7 @@ export class Y5IntelligenceOperations{
  constructor(private readonly db:PrismaService,private readonly profiles:GovernedProfileService,
   private readonly learning:MarketingLearningService){}
  async importContext(a:VerifiedIdentity,raw:unknown,save=false){
-  const b=exact(raw,save?['selectedLines','expectedVersion']:[],['text','documentId']);
+  const b=exact(raw,save?['selectedLines','expectedVersion','sourceDigest']:[],['text','documentId']);
   if((typeof b.text==='string')===(typeof b.documentId==='string'))throw new BadRequestException('Supply text or a reviewed document reference');
   const org=a.organizationId;
   const proposal=await withMarketingTenant(this.db,org,async tx=>{
@@ -33,6 +34,7 @@ export class Y5IntelligenceOperations{
    }
    const approved=await GovernedProfileService.approvedIn(tx,org,'MARKETING_CONTEXT','org');
    const extracted=extractContext(source);
+   if(save&&b.sourceDigest!==hash(source))throw new ConflictException('Source changed since preview');
    const selected=save?list(b.selectedLines,v=>integer(v,1,1000),1000,1):[];
    if(new Set(selected).size!==selected.length)throw new BadRequestException('Duplicate line');
    return{...extracted,sourceRef,sourceDigest:hash(source),selected,
@@ -250,9 +252,11 @@ export class Y5IntelligenceOperations{
    const routingRole=choice(b.routingRole,['ADMIN','SUPER_ADMIN','MARKETING_DIRECTOR','CMO'] as const);
    if(new Set(intakeFields).size!==intakeFields.length)throw new BadRequestException('Duplicate fields');
    const maxForwardMinutes=integer(b.maxForwardMinutes,1,240);
-   const row=await tx.safetyProcedure.create({data:{organizationId:org,intakeFields:json(intakeFields),routingRole,maxForwardMinutes,createdBy:a.userId,status:'IN_REVIEW'}});
+   const row=await tx.safetyProcedure.create({data:{organizationId:org,intakeFields:json(intakeFields),
+    routingRole,maxForwardMinutes,createdBy:a.userId,status:'IN_REVIEW'}});
    const ap=await createGovernedApproval(tx,{organizationId:org,objectType:'SafetyProcedure',objectId:row.id,requestedBy:a.userId,
-    requiredAuthority:'SAFETY_PROCEDURE_REVIEW',riskLevel:'R3',scopeDigest:hash([row.id,row.version,intakeFields,routingRole,maxForwardMinutes]),scope:{version:row.version}});
+    requiredAuthority:'SAFETY_PROCEDURE_REVIEW',riskLevel:'R3',
+    scopeDigest:hash([row.id,row.version,intakeFields,routingRole,maxForwardMinutes]),scope:{version:row.version}});
    const saved=await tx.safetyProcedure.update({where:{id:row.id},data:{approvalId:ap.id}});
    await audit(tx,a,'Y5_SAFETY_PROCEDURE_SUBMITTED','SafetyProcedure',row.id,{version:row.version});
    return{...saved,label:'Tenant procedure, not clinical or legal assessment',...offline};
