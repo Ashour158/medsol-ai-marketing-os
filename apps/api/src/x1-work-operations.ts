@@ -4,7 +4,6 @@ import {randomUUID} from 'node:crypto';
 import {PrismaService,withMarketingTenant} from './prisma.service.js';
 import type {VerifiedIdentity} from './oidc-identity.js';
 import {holdsFine} from './effective-permissions.js';
-import {createGovernedApproval,decideGovernedApproval} from './approval.service.js';
 import {searchObservances} from '@medsol/contracts';
 import {audit,authorize,lock,exact,str,identifier,optionalId,integer,ids,list,choice,assertVersion,json,hash,user,links,WORK_TYPE,taskStates,priorities,taskInput,assertTransition,assertDependencies,parsePolicy,taskDeadline,taskSla,capacity,budgetMath,kpiStatus,proposeWeeklyPlan,canonicalAgent,offline,type TaskInput,type TaskState} from './x1-work-planning-domain.js';
 import type {SlaPolicy} from './wf69-sla-clock.js';
@@ -122,7 +121,7 @@ export class X1WorkOperations{
    if(to==='IN_REVIEW'){
     if(input.checklist.some(x=>!x.done)||reason.length<3)throw new BadRequestException('Complete checklist and supply acceptance evidence');
     if(input.agency)input.agency.rating=integer(b.rating,1,5);else if(b.rating!==undefined)throw new BadRequestException('Agency rating not applicable');
-    const digest=hash([row.id,row.version+1,input,reason]),a=await createGovernedApproval(tx,{organizationId:org,objectType:'MarketingWorkTask',objectId:row.id,scopeDigest:digest,requestedBy:actor.userId,requiredAuthority:'TASK_REVIEW',riskLevel:'R2',scope:{version:row.version+1,assignee:input.assignee}});
+    const digest=hash([row.id,row.version+1,input,reason]),a=await (await import('./approval.service.js')).createGovernedApproval(tx,{organizationId:org,objectType:'MarketingWorkTask',objectId:row.id,scopeDigest:digest,requestedBy:actor.userId,requiredAuthority:'TASK_REVIEW',riskLevel:'R2',scope:{version:row.version+1,assignee:input.assignee}});
     return updateTask(tx,actor,row,to,input,{approvalId:a.id,digest,evidence:reason,submittedBy:actor.userId,...offline});
    }
    if(b.rating!==undefined)throw new BadRequestException('Rating only at review');
@@ -134,7 +133,7 @@ export class X1WorkOperations{
   return withMarketingTenant(this.db,org,async tx=>{await authorize(tx,actor,'tasks:manage');await lock(tx,org,'task-graph');const row=await findTask(tx,org,id);assertVersion(row,b.expectedVersion);if(row.currentStep!=='IN_REVIEW')throw new ConflictException('Task not awaiting review');
    const input=taskInput(row.input),o=row.output as {approvalId:string;digest:string;evidence:string;submittedBy:string};
    if(!o?.approvalId||o.digest!==hash([row.id,row.version,input,o.evidence])||actor.userId===input.assignee||actor.userId===input.requestedBy)throw new ForbiddenException('Independent task reviewer required');
-   const a=await decideGovernedApproval(tx,{organizationId:org,approvalId:o.approvalId,objectType:'MarketingWorkTask',objectId:row.id,scopeDigest:o.digest,deciderUserId:actor.userId,decision,rationale});
+   const a=await (await import('./approval.service.js')).decideGovernedApproval(tx,{organizationId:org,approvalId:o.approvalId,objectType:'MarketingWorkTask',objectId:row.id,scopeDigest:o.digest,deciderUserId:actor.userId,decision,rationale});
    return updateTask(tx,actor,row,decision==='APPROVED'?'DONE':'IN_PROGRESS',input,{approvalId:a.id,decision,rationale,evidence:o.evidence,...offline});
   });
  }
