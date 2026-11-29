@@ -1,3 +1,4 @@
+import {X2CoopOperations} from './x2-engagement-agreements.js';
 import { Injectable, BadRequestException, ForbiddenException, ConflictException } from '@nestjs/common';
 import {Prisma} from '@prisma/client';
 import type {VerifiedIdentity} from './oidc-identity.js';
@@ -7,6 +8,7 @@ import { PrismaService,withMarketingTenant } from './prisma.service.js';
 
 @Injectable()
 export class MarketingCatalogService {
+  coopOperations(){return new X2CoopOperations(this.db);}
   constructor(private readonly db: PrismaService) {}
   async proposeSyntheticPrice(org:string,identity:VerifiedIdentity,raw:unknown){
     if(!identity||identity.organizationId!==org||!identity.subject)throw new ForbiddenException('Verified tenant pricing operator required');
