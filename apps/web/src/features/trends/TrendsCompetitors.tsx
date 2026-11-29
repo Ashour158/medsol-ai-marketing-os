@@ -1,4 +1,5 @@
 "use client";
+import TrendBaselines from "./TrendBaselines";
 import {useCallback,useEffect,useState} from "react";
 import {apiJson,can,type WorkspaceSession} from "../../lib/workspace-session";
 import {friendlyError,statusLabel} from "../../lib/k6";
@@ -55,5 +56,6 @@ export default function TrendsCompetitors({session}:{session:WorkspaceSession}){
      <td>{Object.entries(c.metrics).map(([k,v])=><div key={k}>{METRIC_LABELS[k]??k}: {v}</div>)}</td>
      <td>{c.gaps.length?c.gaps.map((g,i)=><div key={g}>{g}. <em>{c.responseIdeas[i]}</em></div>):"No large gaps"}</td></tr>)}</tbody></table>}
   </section>
+  <TrendBaselines session={session}/>
  </div>;
 }
