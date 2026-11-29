@@ -74,7 +74,19 @@ describe("R3-U authenticated web boundary contract across actual API inventory",
   // The marketing-moments calendar adds exactly three read-only GET routes.
   // +2 K1 workspace layout routes, +11 K2 notification and report routes.
   // +8 K3 drafting, daily brief and moment plan routes.
-  expect(endpoints).toHaveLength(345); // +31 Build-24 X1, +38 X2
+  expect(endpoints).toHaveLength(357); // +12 Build-24 X3
+  expect(endpoints).toContainEqual({method:'GET',template:'/marketing/collateral',path:'/marketing/collateral'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/collateral',path:'/marketing/collateral'});
+  expect(endpoints).toContainEqual({method:'GET',template:'/marketing/collateral/:id/preview',path:'/marketing/collateral/id-acceptance/preview'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/collateral/:id/submit',path:'/marketing/collateral/id-acceptance/submit'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/collateral/:id/decide',path:'/marketing/collateral/id-acceptance/decide'});
+  expect(endpoints).toContainEqual({method:'GET',template:'/marketing/ugc',path:'/marketing/ugc'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/ugc',path:'/marketing/ugc'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/ugc/:id/grant',path:'/marketing/ugc/id-acceptance/grant'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/ugc/:id/decide',path:'/marketing/ugc/id-acceptance/decide'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/ugc/:id/withdraw',path:'/marketing/ugc/id-acceptance/withdraw'});
+  expect(endpoints).toContainEqual({method:'GET',template:'/marketing/media/edit-proposals',path:'/marketing/media/edit-proposals'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/media/edit-proposals',path:'/marketing/media/edit-proposals'});
   expect(endpoints).toContainEqual({method:'GET',template:'/marketing/work',path:'/marketing/work'});
   expect(endpoints).toContainEqual({method:'POST',template:'/marketing/work/catalog',path:'/marketing/work/catalog'});
   expect(endpoints).toContainEqual({method:'POST',template:'/marketing/work/requests',path:'/marketing/work/requests'});

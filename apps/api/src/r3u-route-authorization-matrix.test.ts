@@ -23,7 +23,7 @@ const actor=(role:string):VerifiedIdentity=>({
  email:"offline@example.invalid",subject:"oidc-offline",role
 });
 describe("R3-U exhaustive controller permission and danger-route matrix",()=>{
- it("T03-025 covers all 349 real API method/path decorators in the single permission registry",()=>{
+ it("T03-025 covers all 361 real API method/path decorators in the single permission registry",()=>{
   // +3 read-only marketing-moments calendar routes (observances, .ics export, industry packs).
   // +2 K1 workspace layout routes, +11 K2 notification and report routes.
   // +8 K3 drafting, daily brief and moment plan routes.
@@ -31,7 +31,31 @@ describe("R3-U exhaustive controller permission and danger-route matrix",()=>{
   // +2 WF54 recurring offline DAG series read and cancel routes.
   // +35 Build-24 K6 routes (apps/api/src/controllers/k6.controller.ts).
   // +1 Build-24 K7 brain wiring view.
-  expect(endpoints).toHaveLength(349); // +31 Build-24 X1, +38 X2
+  expect(endpoints).toHaveLength(361); // +12 Build-24 X3
+  expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/collateral',route:'/marketing/collateral'});
+  expect(permissionForMarketingRoute('GET','/marketing/collateral')).toBe('READ_PORTFOLIO');
+  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/collateral',route:'/marketing/collateral'});
+  expect(permissionForMarketingRoute('POST','/marketing/collateral')).toBe('MANAGE_CAMPAIGN');
+  expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/collateral/:id/preview',route:'/marketing/collateral/id-acceptance/preview'});
+  expect(permissionForMarketingRoute('GET','/marketing/collateral/id-acceptance/preview')).toBe('READ_PORTFOLIO');
+  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/collateral/:id/submit',route:'/marketing/collateral/id-acceptance/submit'});
+  expect(permissionForMarketingRoute('POST','/marketing/collateral/id-acceptance/submit')).toBe('MANAGE_CAMPAIGN');
+  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/collateral/:id/decide',route:'/marketing/collateral/id-acceptance/decide'});
+  expect(permissionForMarketingRoute('POST','/marketing/collateral/id-acceptance/decide')).toBe('DECIDE_APPROVAL');
+  expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/ugc',route:'/marketing/ugc'});
+  expect(permissionForMarketingRoute('GET','/marketing/ugc')).toBe('READ_PORTFOLIO');
+  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/ugc',route:'/marketing/ugc'});
+  expect(permissionForMarketingRoute('POST','/marketing/ugc')).toBe('MANAGE_CAMPAIGN');
+  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/ugc/:id/grant',route:'/marketing/ugc/id-acceptance/grant'});
+  expect(permissionForMarketingRoute('POST','/marketing/ugc/id-acceptance/grant')).toBe('MANAGE_CAMPAIGN');
+  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/ugc/:id/decide',route:'/marketing/ugc/id-acceptance/decide'});
+  expect(permissionForMarketingRoute('POST','/marketing/ugc/id-acceptance/decide')).toBe('DECIDE_APPROVAL');
+  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/ugc/:id/withdraw',route:'/marketing/ugc/id-acceptance/withdraw'});
+  expect(permissionForMarketingRoute('POST','/marketing/ugc/id-acceptance/withdraw')).toBe('MANAGE_CAMPAIGN');
+  expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/media/edit-proposals',route:'/marketing/media/edit-proposals'});
+  expect(permissionForMarketingRoute('GET','/marketing/media/edit-proposals')).toBe('READ_PORTFOLIO');
+  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/media/edit-proposals',route:'/marketing/media/edit-proposals'});
+  expect(permissionForMarketingRoute('POST','/marketing/media/edit-proposals')).toBe('MANAGE_CAMPAIGN');
   expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/work',route:'/marketing/work'});
   expect(permissionForMarketingRoute('GET','/marketing/work')).toBe('READ_PORTFOLIO');
   expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/work/catalog',route:'/marketing/work/catalog'});

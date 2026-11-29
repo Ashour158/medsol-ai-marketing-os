@@ -134,6 +134,9 @@ model Organization {
   marketingCreatorAgreements MarketingCreatorAgreement[]
   marketingCoopClaims MarketingCoopClaim[]
   marketingInternalCommunications MarketingInternalCommunication[]
+  collateralDocuments CollateralDocument[]
+  creativeRightsRecords CreativeRightsRecord[]
+  creativeEditProposals CreativeEditProposal[]
 }
 model User {
   id String @id @default(cuid())
@@ -1965,4 +1968,61 @@ model MarketingInternalCommunication {
  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
  @@unique([organizationId,id])
  @@index([organizationId,updatedAt])
+}
+
+// Build-24 x3-creative-rights
+model CollateralDocument {
+  id String @id @default(cuid())
+  organizationId String
+  brandId String
+  title String
+  format String
+  locale String
+  market String
+  audience String
+  content Json
+  brandRevisionId String
+  status String @default("DRAFT")
+  approvalId String?
+  createdBy String
+  version Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@index([organizationId,updatedAt])
+}
+model CreativeRightsRecord {
+  id String @id @default(cuid())
+  organizationId String
+  kind String
+  title String
+  sourceRef String
+  creator String
+  rights Json?
+  status String @default("DISCOVERED")
+  approvalId String?
+  expiresAt DateTime?
+  createdBy String
+  version Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@index([organizationId,updatedAt])
+}
+model CreativeEditProposal {
+  id String @id @default(cuid())
+  organizationId String
+  revisionId String
+  sourceDigest String
+  recipe Json
+  status String @default("RENDER_PENDING_NO_ENGINE")
+  createdBy String
+  version Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@index([organizationId,updatedAt])
 }

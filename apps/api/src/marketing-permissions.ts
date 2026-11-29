@@ -34,6 +34,19 @@ export function assertMarketingPermission(identity: VerifiedIdentity | undefined
 }
 
 export function permissionForMarketingRoute(method: string, path: string): MarketingPermission | null {
+ // Build-24 X3
+  if(method==='GET'&&/^\/marketing\/collateral$/.test(path))return 'READ_PORTFOLIO';
+  if(method==='POST'&&/^\/marketing\/collateral$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='GET'&&/^\/marketing\/collateral\/[A-Za-z0-9_-]+\/preview$/.test(path))return 'READ_PORTFOLIO';
+  if(method==='POST'&&/^\/marketing\/collateral\/[A-Za-z0-9_-]+\/submit$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/collateral\/[A-Za-z0-9_-]+\/decide$/.test(path))return 'DECIDE_APPROVAL';
+  if(method==='GET'&&/^\/marketing\/ugc$/.test(path))return 'READ_PORTFOLIO';
+  if(method==='POST'&&/^\/marketing\/ugc$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/ugc\/[A-Za-z0-9_-]+\/grant$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/ugc\/[A-Za-z0-9_-]+\/decide$/.test(path))return 'DECIDE_APPROVAL';
+  if(method==='POST'&&/^\/marketing\/ugc\/[A-Za-z0-9_-]+\/withdraw$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='GET'&&/^\/marketing\/media\/edit-proposals$/.test(path))return 'READ_PORTFOLIO';
+  if(method==='POST'&&/^\/marketing\/media\/edit-proposals$/.test(path))return 'MANAGE_CAMPAIGN';
  // Build-24 X1 — work and planning
   if(method==='GET'&&/^\/marketing\/work$/.test(path))return 'READ_PORTFOLIO';
   if(method==='POST'&&/^\/marketing\/work\/catalog$/.test(path))return 'MANAGE_CAMPAIGN';

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { SESSION_COOKIE, sameOrigin, unseal, type Session } from "../../../../lib/marketing-auth";
 
-const routes = new Set(["work", "plans", "goals", "launches", "company", "brand-voice", "compliance", "trends", "competitors", "quality", "dashboards", "admin", "agents", "requests", "workflows", "approvals", "overview", "campaigns", "objectives", "products", "me", "brain", "operations", "learning", "brand", "command-center", "performance", "architecture", "tenancy", "assets", "publications", "integrations", "media", "audience", "email", "tools", "journeys", "social", "calendar", "workspace", "notifications", "reports", "ai", "brief", "drafts", "events", "field", "engagements", "creators", "internal-comms"]);
+const routes = new Set(["collateral","ugc", "work", "plans", "goals", "launches", "company", "brand-voice", "compliance", "trends", "competitors", "quality", "dashboards", "admin", "agents", "requests", "workflows", "approvals", "overview", "campaigns", "objectives", "products", "me", "brain", "operations", "learning", "brand", "command-center", "performance", "architecture", "tenancy", "assets", "publications", "integrations", "media", "audience", "email", "tools", "journeys", "social", "calendar", "workspace", "notifications", "reports", "ai", "brief", "drafts", "events", "field", "engagements", "creators", "internal-comms"]);
 /** Build-24 K6 resources: exact method and path shapes only (ids are pre-validated segments). */
 const K6_RESOURCES=new Set(["company","brand-voice","compliance","trends","competitors","quality"]);
 function k6RouteAllowed(method:string,path:readonly string[]):boolean{
@@ -95,6 +95,21 @@ function x2RouteAllowed(method:string,path:readonly string[]){return (
  (method==="POST"&&path.length===4&&path[0]==="field"&&path[1]==="cofund"&&!!path[2]&&path[3]==="settlement")||
  (method==="POST"&&path.length===4&&path[0]==="field"&&path[1]==="cofund"&&!!path[2]&&path[3]==="dispute")
 );}
+const X3_RESOURCES=new Set(['collateral','ugc']);
+function x3RouteAllowed(method:string,path:readonly string[]){return (
+ (method==="GET"&&path.length===1&&path[0]==="collateral")||
+ (method==="POST"&&path.length===1&&path[0]==="collateral")||
+ (method==="GET"&&path.length===3&&path[0]==="collateral"&&!!path[1]&&path[2]==="preview")||
+ (method==="POST"&&path.length===3&&path[0]==="collateral"&&!!path[1]&&path[2]==="submit")||
+ (method==="POST"&&path.length===3&&path[0]==="collateral"&&!!path[1]&&path[2]==="decide")||
+ (method==="GET"&&path.length===1&&path[0]==="ugc")||
+ (method==="POST"&&path.length===1&&path[0]==="ugc")||
+ (method==="POST"&&path.length===3&&path[0]==="ugc"&&!!path[1]&&path[2]==="grant")||
+ (method==="POST"&&path.length===3&&path[0]==="ugc"&&!!path[1]&&path[2]==="decide")||
+ (method==="POST"&&path.length===3&&path[0]==="ugc"&&!!path[1]&&path[2]==="withdraw")||
+ (method==="GET"&&path.length===2&&path[0]==="media"&&path[1]==="edit-proposals")||
+ (method==="POST"&&path.length===2&&path[0]==="media"&&path[1]==="edit-proposals")
+);}
 const apiBase = process.env.MARKETING_API_INTERNAL_URL ?? "http://localhost:3001";
 
 async function forward(request: NextRequest, context: { params: Promise<{ path: string[] }> }) {
@@ -110,6 +125,7 @@ async function forward(request: NextRequest, context: { params: Promise<{ path: 
   if (!resource || !routes.has(resource) || (path.length > 5 && !(resource==="tenancy" && request.method==="GET" &&
        [6,7].includes(path.length))) ||
       (resource === "me" && !(request.method==="GET"&&(path.length===1||(path.length===2&&path[1]==="permissions")))) ||
+(X3_RESOURCES.has(resource)&&!x3RouteAllowed(request.method,path)) ||
 (X1_RESOURCES.has(resource)&&!x1RouteAllowed(request.method,path)) ||
 (X2_RESOURCES.has(resource)&&!x2RouteAllowed(request.method,path)) ||
 (K6_RESOURCES.has(resource) && !k6RouteAllowed(request.method,path)) ||
@@ -165,7 +181,7 @@ async function forward(request: NextRequest, context: { params: Promise<{ path: 
         (path.length===3&&request.method==="POST"&&!!id&&
           (action==="suspend"||action==="revoke"))
       )) ||
-      (resource === "media" && !(
+      (resource === "media" && !x3RouteAllowed(request.method,path) && !(
         (path.length===2&&id==="evidence"&&request.method==="GET") ||
         (path.length===3&&id==="evidence"&&!!action&&request.method==="GET") ||
         (path.length===4&&id==="evidence"&&!!action&&

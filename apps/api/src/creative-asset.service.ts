@@ -1,3 +1,4 @@
+import {X3CreativeOperations} from './x3-creative-operations.js';
 import {snapshotApprovalSteps,approvalMetadataContext} from './c1-approval-steps.js';
 import {renderOfflineLayeredSpec} from './offline-layered-design.js';
 import {inspectLayeredDraftQuality} from './layered-draft-quality.js';
@@ -65,6 +66,7 @@ function validatedOfflineRaster(v:Record<string,unknown>){
  */
 @Injectable()
 export class CreativeAssetService{
+ creativeOperations(){return new X3CreativeOperations(this.db);}
  constructor(private readonly db:PrismaService){}
  private scoped<T>(org:string,callback:(tx:Prisma.TransactionClient)=>Promise<T>):Promise<T>{
   ident(org,'tenant');

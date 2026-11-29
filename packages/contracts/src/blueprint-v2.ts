@@ -378,8 +378,8 @@ export const TARGET_ENGINES = [
     "goal": "Brand-kit-bound templates for flyers, brochures, leaflets, posters, roll-ups and slide decks, audience-aware (professional, patient/consumer, distributor, tender), Arabic/English RTL layouts, print-ready PDF and editable PPTX export; v2.4: print proof, variant and vendor delivery evidence; v2.5: editable collateral template bank, licensed source and acceptance tests",
     "release": "R2",
     "owner": "CreativeProduction",
-    "state": "NOT_IMPLEMENTED",
-    "blocker": "Approved in v2.3 (28 Nov 2026). Extends E11/E32/E14 representations; exports are derivatives of a versioned source; regulated packs must pass E40 before release."
+    "state": "PARTIAL",
+    "blocker": "Approved in v2.3 (28 Nov 2026). Extends E11/E32/E14 representations; exports are derivatives of a versioned source; regulated packs must pass E40 before release. Build-24 X3 (29 Nov 2026): delivered brand-pinned structured collateral drafts, eight format definitions and RTL previews. Remaining: PDF/PPTX exports, print proof and regulated release; independent acceptance."
   },
   {
     "id": "E42",
@@ -387,8 +387,8 @@ export const TARGET_ENGINES = [
     "goal": "In-app light photo editing (crop, resize per placement, brand overlays, background removal) and template video editing (cuts, captions, subtitles, aspect-ratio variants, branded intro/outro) with hand-off to professional tools; v2.5: media resource library, versioned editing and format-specific QA",
     "release": "R3",
     "owner": "DigitalAssetManagement",
-    "state": "NOT_IMPLEMENTED",
-    "blocker": "Approved in v2.3 (28 Nov 2026). Adopt licence-reviewed OSS (browser image editor, server-side FFmpeg) instead of building an editor; every edit is a new AssetVersion with provenance; edits re-open approval."
+    "state": "PARTIAL",
+    "blocker": "Approved in v2.3 (28 Nov 2026). Adopt licence-reviewed OSS (browser image editor, server-side FFmpeg) instead of building an editor; every edit is a new AssetVersion with provenance; edits re-open approval. Build-24 X3 (29 Nov 2026): delivered validated crop, rotation, placement and video trim recipes pinned to existing current asset revisions. Remaining: real media render, new asset version and post-render QA; independent acceptance."
   },
   {
     "id": "E43",
@@ -396,8 +396,8 @@ export const TARGET_ENGINES = [
     "goal": "Discover and curate user-generated content, request and record reuse permission and model releases, employee-advocacy sharing of approved posts, and rights expiry; v2.4: employee and partner rights, release and expiry; v2.5: rights proof for teaching/reference/production separately, revoke and withdraw",
     "release": "R3",
     "owner": "DigitalAssetManagement",
-    "state": "NOT_IMPLEMENTED",
-    "blocker": "Approved in v2.3 (28 Nov 2026). Rights and consent records extend E14 LicenseRight and E29 consent; no reuse without a recorded grant; outreach is human-sent until R5."
+    "state": "PARTIAL",
+    "blocker": "Approved in v2.3 (28 Nov 2026). Rights and consent records extend E14 LicenseRight and E29 consent; no reuse without a recorded grant; outreach is human-sent until R5. Build-24 X3 (29 Nov 2026): delivered manual rights and licence evidence, independent approval, withdrawal and scope/expiry/minor checks. Remaining: where-used and actual attachment enforcement, advocacy and expiry sweep; independent acceptance."
   },
   {
     "id": "E44",
@@ -835,9 +835,9 @@ export const TARGET_WORKFLOWS = [
     "name": "Collateral and presentation production",
     "release": "R2",
     "owner": "CreativeProduction",
-    "state": "NOT_IMPLEMENTED",
+    "state": "PARTIAL",
     "goal": "Audience-aware brief to flyer, brochure or deck, brand-kit bound, reviewed and exported to print-ready PDF / editable PPTX under E41; v2.4: print proof, vendor proof and accessible localized derivatives",
-    "blocker": "Approved in v2.3 (28 Nov 2026). Advisory and human-approved; no external effect until its release gate."
+    "blocker": "Approved in v2.3 (28 Nov 2026). Advisory and human-approved; no external effect until its release gate. Build-24 X3 (29 Nov 2026): delivered versioned collateral drafts and exact internal review, with draft-only structured preview. Remaining: licensed fonts, PDF/PPTX rendering, qualified regulated release and vendor proof; independent acceptance."
   },
   {
     "id": "WF47",
@@ -853,9 +853,9 @@ export const TARGET_WORKFLOWS = [
     "name": "UGC request, rights and reuse",
     "release": "R3",
     "owner": "DigitalAssetManagement",
-    "state": "NOT_IMPLEMENTED",
+    "state": "PARTIAL",
     "goal": "Discover, request permission, record grant/release, reuse and expire user-generated content under E43; v2.4: release, license scope and expiry audit",
-    "blocker": "Approved in v2.3 (28 Nov 2026). Advisory and human-approved; no external effect until its release gate."
+    "blocker": "Approved in v2.3 (28 Nov 2026). Advisory and human-approved; no external effect until its release gate. Build-24 X3 (29 Nov 2026): delivered reviewed manual UGC rights scope, expiry and withdrawal. Remaining: attachment enforcement, permission request communication and advocacy; independent acceptance."
   },
   {
     "id": "WF49",
@@ -1150,9 +1150,9 @@ export const TARGET_WORKFLOWS = [
     "name": "Creative resource discovery and licensed acquisition",
     "release": "R3",
     "owner": "Creative & DAM",
-    "state": "NOT_IMPLEMENTED",
+    "state": "PARTIAL",
     "goal": "E14/E16/E43: owned and authorized external discovery, license and purpose proof, scoped acquisition, scan, expiry and withdrawal",
-    "blocker": "Product-owner-requested v2.5 target. No unauthorized asset download or training; project rights, receipts and revocation verified; actual external purchase/marketplace separately gated."
+    "blocker": "Product-owner-requested v2.5 target. No unauthorized asset download or training; project rights, receipts and revocation verified; actual external purchase/marketplace separately gated. Build-24 X3 (29 Nov 2026): delivered manual owned/licensed resource registry with independent evidence review. Remaining: rights-bound acquisition/download and actual reuse guard; independent acceptance."
   },
   {
     "id": "WF82",
