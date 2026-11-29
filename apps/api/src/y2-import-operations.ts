@@ -1,6 +1,5 @@
 import {BadRequestException,ConflictException,NotFoundException} from '@nestjs/common';
 import {Prisma} from '@prisma/client';
-import {randomUUID} from 'node:crypto';
 import type {VerifiedIdentity} from './oidc-identity.js';
 import {PrismaService,withMarketingTenant} from './prisma.service.js';
 import {authorize,exact,choice,identifier,integer,assertVersion,str,json,hash,offline} from './x1-work-planning-domain.js';
@@ -85,36 +84,22 @@ export class Y2ImportOperations{
     if(!slice.length)throw new BadRequestException('Batch outside import');
     const outcomes=[];
     for(const item of slice){
-     const v=item.values;
-     if(item.error){outcomes.push({line:item.line,status:'FAILED',reason:item.error});continue;}
-     if(kind==='PRODUCT'){
-      const duplicate=await tx.marketingProduct.findFirst({where:{organizationId:org,code:{equals:v.code!,mode:'insensitive'}}});
-      if(duplicate){outcomes.push({line:item.line,status:'SKIPPED',id:duplicate.id,reason:'Existing code retained'});continue;}
-      const {createImportedProductIn}=await import('./marketing-catalog.service.js');
-      const p=await createImportedProductIn(tx,a,v);
-      outcomes.push({line:item.line,status:'CREATED',id:p.id});
-     }else if(kind==='CONTACT'){
-      if(!await tx.brand.findFirst({where:{organizationId:org,id:v.brandId,status:'ACTIVE'}})){
-       outcomes.push({line:item.line,status:'FAILED',reason:'Unknown tenant brand'});continue;
-      }
-      const contactKey='y2-contact:'+hash(item.key);
-      const existing=await tx.commandReceipt.findFirst({where:{organizationId:org,commandId:contactKey}});
-      if(existing){outcomes.push({line:item.line,status:'SKIPPED',reason:'Synthetic fixture already imported'});continue;}
-      const contact=await this.audience.createSyntheticContactIn(tx,org,a,{brandId:v.brandId});
-      if(v.consentEvidence)await this.audience.recordSyntheticConsentIn(tx,org,a,contact.contactId,
-       {action:'SIMULATED_OPT_IN',requestKey:v.consentEvidence,channel:'EMAIL'});
-      await tx.commandReceipt.create({data:{organizationId:org,commandId:contactKey,commandType:'Y2_CONTACT_IMPORT',
-       correlationId:contact.contactId,status:'COMPLETED',response:json({id:contact.contactId})}});
-      outcomes.push({line:item.line,status:'CREATED',id:contact.contactId,consentMissing:!v.consentEvidence});
-     }else{
-      const startsAt=new Date(v.startsAt!).toISOString(),endsAt=new Date(v.endsAt!).toISOString();
-      const duplicate=await tx.marketingEvent.findFirst({where:{organizationId:org,title:{equals:v.title!,mode:'insensitive'},startsAt:new Date(startsAt)}});
-      if(duplicate){outcomes.push({line:item.line,status:'SKIPPED',id:duplicate.id});continue;}
-      const event=await saveEventIn(tx,a,{title:v.title,eventType:v.eventType,purpose:v.purpose,audience:v.audience,
-       venue:v.venue,virtual:v.eventType==='WEBINAR',startsAt,endsAt,timeZone:v.timeZone,capacity:Number(v.capacity),
-       goals:{leads:0,meetings:0,attendance:0,pipelineMinor:0},budget:[],expectedVersion:0});
-      outcomes.push({line:item.line,status:'CREATED',id:event.id});
+     if(item.error){
+      outcomes.push({line:item.line,status:'FAILED',reason:item.error});
+      continue;
      }
+     // A row's native writes and audit entries either commit together or are cleared.
+     await tx.$executeRaw`SAVEPOINT y2_import_row`;
+     try{
+      outcomes.push(await this.commitRow(tx,a,kind,item));
+     }catch(error){
+      if(!(error instanceof BadRequestException||error instanceof ConflictException||error instanceof NotFoundException)){
+       throw error;
+      }
+      await tx.$executeRaw`ROLLBACK TO SAVEPOINT y2_import_row`;
+      outcomes.push({line:item.line,status:'FAILED',reason:error.message});
+     }
+     await tx.$executeRaw`RELEASE SAVEPOINT y2_import_row`;
     }
     const result={batch,rows:outcomes,created:outcomes.filter(x=>x.status==='CREATED').length,
      skipped:outcomes.filter(x=>x.status==='SKIPPED').length,failed:outcomes.filter(x=>x.status==='FAILED').length,updated:0};
@@ -141,5 +126,42 @@ export class Y2ImportOperations{
    await auditY2(tx,a,'IMPORT_DECIDED','MasterDataImport',id,{decision});
    return {...updated,rows:undefined,...offline};
   },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable});
+ }
+
+ private async commitRow(tx:Prisma.TransactionClient,a:VerifiedIdentity,kind:Kind,item:Row){
+  const org=a.organizationId;
+  const v=item.values;
+  const line=item.line;
+  if(kind==='PRODUCT'){
+   const duplicate=await tx.marketingProduct.findFirst({where:{organizationId:org,code:{equals:v.code!,mode:'insensitive'}}});
+   if(duplicate)return {line,status:'SKIPPED',id:duplicate.id,reason:'Existing code retained'};
+   const {createImportedProductIn}=await import('./marketing-catalog.service.js');
+   const product=await createImportedProductIn(tx,a,v);
+   return {line,status:'CREATED',id:product.id};
+  }
+  if(kind==='CONTACT'){
+   if(!await tx.brand.findFirst({where:{organizationId:org,id:v.brandId,status:'ACTIVE'}})){
+    return {line,status:'FAILED',reason:'Unknown tenant brand'};
+   }
+   const contactKey='y2-contact:'+hash(item.key);
+   const existing=await tx.commandReceipt.findFirst({where:{organizationId:org,commandId:contactKey}});
+   if(existing)return {line,status:'SKIPPED',reason:'Synthetic fixture already imported'};
+   const contact=await this.audience.createSyntheticContactIn(tx,org,a,{brandId:v.brandId});
+   if(v.consentEvidence)await this.audience.recordSyntheticConsentIn(tx,org,a,contact.contactId,
+    {action:'SIMULATED_OPT_IN',requestKey:v.consentEvidence,channel:'EMAIL'});
+   await tx.commandReceipt.create({data:{organizationId:org,commandId:contactKey,commandType:'Y2_CONTACT_IMPORT',
+    correlationId:contact.contactId,status:'COMPLETED',response:json({id:contact.contactId})}});
+   return {line,status:'CREATED',id:contact.contactId,consentMissing:!v.consentEvidence};
+  }
+  const startsAt=new Date(v.startsAt!).toISOString();
+  const endsAt=new Date(v.endsAt!).toISOString();
+  const duplicate=await tx.marketingEvent.findFirst({
+   where:{organizationId:org,title:{equals:v.title!,mode:'insensitive'},startsAt:new Date(startsAt)}
+  });
+  if(duplicate)return {line,status:'SKIPPED',id:duplicate.id};
+  const event=await saveEventIn(tx,a,{title:v.title,eventType:v.eventType,purpose:v.purpose,audience:v.audience,
+   venue:v.venue,virtual:v.eventType==='WEBINAR',startsAt,endsAt,timeZone:v.timeZone,capacity:Number(v.capacity),
+   goals:{leads:0,meetings:0,attendance:0,pipelineMinor:0},budget:[],expectedVersion:0});
+  return {line,status:'CREATED',id:event.id};
  }
 }

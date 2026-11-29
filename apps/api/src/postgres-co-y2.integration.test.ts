@@ -61,4 +61,32 @@ describe.skipIf(process.env.MARKETING_DB_INTEGRATION!=='1')('Y2 PostgreSQL',()=>
   expect(await imports.action(checker,staged.id,body)).toMatchObject({created:1,replayed:false});
   expect(await imports.action(checker,staged.id,body)).toMatchObject({created:1,replayed:true});
  });
+ it('isolates a native row rejection and commits the next approved row',async()=>{
+  const columns=['title','eventType','startsAt','endsAt','timeZone','capacity','purpose','audience','venue'];
+  const staged=await imports.stage(maker,{kind:'EVENT',
+   csv:[
+    columns.join(','),
+    'Rejected interval,WORKSHOP,2025-01-01T10:00:00.000Z,2026-02-01T12:00:00.000Z,UTC,20,Practice,Operators,Lab',
+    'Accepted interval,WORKSHOP,2025-01-02T10:00:00.000Z,2025-01-02T12:00:00.000Z,UTC,20,Practice,Operators,Lab'
+   ].join('\n'),
+   mapping:Object.fromEntries(columns.map(column=>[column,column]))});
+  expect(staged.rows.map(row=>row.error)).toEqual([null,null]);
+  const submitted=await imports.action(maker,staged.id,{expectedVersion:staged.version,action:'SUBMIT'});
+  expect(submitted).toHaveProperty('version',staged.version+1);
+  const approved=await imports.action(checker,staged.id,{expectedVersion:staged.version+1,action:'DECIDE',
+   decision:'APPROVED',rationale:'Reviewed fixture'});
+  expect(approved).toHaveProperty('version',staged.version+2);
+  const body={expectedVersion:staged.version+2,action:'COMMIT',batch:0};
+  const result=await imports.action(checker,staged.id,body);
+  expect(result).toMatchObject({created:1,failed:1,skipped:0,replayed:false,rows:[
+   {line:2,status:'FAILED',reason:'Invalid date interval'},
+   {line:3,status:'CREATED'}
+  ]});
+  expect(await imports.action(checker,staged.id,body)).toEqual({...result,replayed:true});
+  const events=await withMarketingTenant(db,org,tx=>tx.marketingEvent.findMany({
+   where:{organizationId:org,title:{in:['Accepted interval','Rejected interval']}},select:{title:true}
+  }));
+  expect(events).toEqual([{title:'Accepted interval'}]);
+ });
+
 });

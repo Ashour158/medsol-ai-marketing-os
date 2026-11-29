@@ -1,0 +1,24 @@
+import {BadRequestException,Body,Controller,Get,Param,Post,Query,Req} from '@nestjs/common';
+import {WorkflowStudioService} from '../workflow-studio.service.js';
+
+function noQuery(q:Record<string,unknown>){
+ if(Object.keys(q??{}).length)throw new BadRequestException('Unexpected query fields');
+}
+
+/** Close-out K9: Workflow Studio, Blueprint Studio, agent teams and run supervision. */
+@Controller()
+export class K9Controller{
+ constructor(private readonly studio:WorkflowStudioService){}
+ @Get('marketing/studio')
+ overview(@Req() r:any,@Query() q:Record<string,unknown>){noQuery(q);return this.studio.overview(r.identity);}
+ @Post('marketing/studio/compile')
+ compile(@Req() r:any,@Query() q:Record<string,unknown>,@Body() b:unknown){noQuery(q);return this.studio.compile(r.identity,b);}
+ @Post('marketing/studio/drafts')
+ save(@Req() r:any,@Query() q:Record<string,unknown>,@Body() b:unknown){noQuery(q);return this.studio.saveDraft(r.identity,b);}
+ @Post('marketing/studio/drafts/:id/compile')
+ compileDraft(@Req() r:any,@Query() q:Record<string,unknown>,@Param('id') id:string,@Body() b:unknown){noQuery(q);return this.studio.compileDraft(r.identity,id,b);}
+ @Get('marketing/studio/runs')
+ runs(@Req() r:any,@Query() q:Record<string,unknown>){noQuery(q);return this.studio.runs(r.identity);}
+ @Post('marketing/studio/runs/:id/control')
+ control(@Req() r:any,@Query() q:Record<string,unknown>,@Param('id') id:string,@Body() b:unknown){noQuery(q);return this.studio.control(r.identity,id,b);}
+}

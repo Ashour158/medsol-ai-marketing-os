@@ -226,7 +226,7 @@ export const TARGET_ENGINES = [
     "release": "R3",
     "owner": "MarketingWorkflowService",
     "state": "PARTIAL",
-    "blocker": "Bounded authored signed offline DAG with persisted execution, human gates; general executable orchestration remains."
+    "blocker": "Bounded authored signed offline DAG with persisted execution, human gates; general executable orchestration remains. Close-out K9 (30 Nov 2026): delivered Workflow Studio, Blueprint Studio, agent teams and supervised run controls on the signed offline DAG. Remaining: effectful node types and general orchestration behind release gates."
   },
   {
     "id": "E25",
@@ -674,8 +674,8 @@ export const TARGET_WORKFLOWS = [
     "name": "Multi-agent team assembly",
     "release": "R3",
     "owner": "BrainRunLedgerService",
-    "state": "NOT_IMPLEMENTED",
-    "blocker": "Fixed canonical brain sequencing; user-defined team assembly not established.",
+    "state": "PARTIAL",
+    "blocker": "Close-out K9 (30 Nov 2026): delivered persistent agent teams of up to eight canonical agents with typed handovers (each member receives what the previous one hands on), compiled through the existing agent-release owner (exact, trusted, active releases and safe capabilities) into a reviewed offline workflow; teams reference agents and create none. Remaining: permissioned parallel collaboration, chat-to-team assembly from WF79 conversations, runtime handover payload validation and independent acceptance.",
     "goal": "Multi-agent team assembly; v2.5: permissioned collaboration, typed handover and chat-to-task assembly"
   },
   {
@@ -684,7 +684,7 @@ export const TARGET_WORKFLOWS = [
     "release": "R3",
     "owner": "MarketingWorkflowService",
     "state": "PARTIAL",
-    "blocker": "Bounded signed offline workflow design and release; unrestricted execution remains blocked.",
+    "blocker": "Bounded signed offline workflow design and release; unrestricted execution remains blocked. Close-out K9 (30 Nov 2026): delivered the Workflow Studio authoring, compile and governed release screens with typed step contracts. Remaining: user migration and retirement of in-flight runs, runtime enforcement of step SLA/acceptance and independent acceptance.",
     "goal": "Workflow design and release; v2.5: user-managed no-code workflow and typed forms/acceptance/SLA, validate/simulate/approve/release/migrate/retire"
   },
   {
@@ -693,7 +693,7 @@ export const TARGET_WORKFLOWS = [
     "release": "R3",
     "owner": "MarketingWorkflowService",
     "state": "PARTIAL",
-    "blocker": "Durable virtual compilation and bounded signed offline execution; live deployment not authorized.",
+    "blocker": "Durable virtual compilation and bounded signed offline execution; live deployment not authorized. Close-out K9 (30 Nov 2026): delivered the staged blueprint compile pipeline (blueprint §13.3 stages through PACKAGE) and offline-signable manifest; SIGN/STAGE/PROMOTE stay with the trusted key holder and two administrators. Remaining: natural-language drafting, signed kit/reference dependency compilation, isolated test environment and live deployment.",
     "goal": "Blueprint compilation and deployment; v2.5: natural-language draft, signed kit/reference dependency compiler, isolated test and controlled configuration release"
   },
   {
@@ -1089,7 +1089,7 @@ export const TARGET_WORKFLOWS = [
     "owner": "Integration Hub",
     "state": "PARTIAL",
     "goal": "E16/E33/WF44: authorized staged imports, mapping, preview, dedupe, conflict and reconciliation with authoritative systems",
-    "blocker": "Product-owner-requested v2.5 target. Source authority, row permissions, idempotency, secret-free export and independent acceptance remain; no unauthorized ERP/CRM writes. Build-24 X4 (29 Nov 2026): delivered bounded prepared-row import preview, normalized deduplication and explicit consent evidence validation. Remaining: CSV upload/mapping, authoritative batched commit and reconciliation; independent acceptance. Close-out Y2 (30 Nov 2026): Delivered mapped CSV staging, independent review, native synthetic contact/product/event batch commits and idempotent row reports. Remaining: approved updates, complete row-error isolation, load acceptance."
+    "blocker": "Product-owner-requested v2.5 target. Source authority, row permissions, idempotency, secret-free export and independent acceptance remain; no unauthorized ERP/CRM writes. Build-24 X4 (29 Nov 2026): delivered bounded prepared-row import preview, normalized deduplication and explicit consent evidence validation. Remaining: CSV upload/mapping, authoritative batched commit and reconciliation; independent acceptance. Close-out Y2 (30 Nov 2026): Delivered mapped CSV staging, independent review, native synthetic contact/product/event batch commits with owner validation errors isolated by row and idempotent reconciliation. Remaining: approved updates, full import and load acceptance."
   },
   {
     "id": "WF75",
@@ -1170,7 +1170,7 @@ export const TARGET_WORKFLOWS = [
     "owner": "BrainRunLedgerService",
     "state": "PARTIAL",
     "goal": "E24/E26: scoped inspect, guidance, pause, resume, reassign, revision, termination, fencing and reconciliation",
-    "blocker": "Product-owner-requested v2.5 target. Typed audited controls, no retroactive changes or ambiguous effect replay; revocation, worker recovery and independent acceptance remain. Build-24 X5 (29 Nov 2026): delivered simulation profile pause and existing pending-run cancellation. Remaining: active run fencing, step controls and recovery; independent acceptance."
+    "blocker": "Product-owner-requested v2.5 target. Typed audited controls, no retroactive changes or ambiguous effect replay; revocation, worker recovery and independent acceptance remain. Build-24 X5 (29 Nov 2026): delivered simulation profile pause and existing pending-run cancellation. Remaining: active run fencing, step controls and recovery; independent acceptance. Close-out K9 (30 Nov 2026): delivered supervisor pause, resume, guidance and terminate on offline DAG runs with lease fencing (lease cleared and generation bumped so in-flight workers fail their fence), an append-only supervision log enforced by trigger, and audit. Remaining: per-step controls (skip, retry, reassign within the run), brain-run parity and worker recovery drills; independent acceptance."
   },
   {
     "id": "WF84",
@@ -1257,23 +1257,25 @@ export const TARGET_STUDIOS = [
     "owner": "AgentRuntime",
     "state": "PARTIAL",
     "goal": "Agent Studio; v2.5: tenant agent setup, individual/group chat, playground, benchmark and supervision console" ,
-    "blocker": "Build-24 X5 (29 Nov 2026): delivered workforce profile, teaching, conversation and supervision screens. Remaining: full runtime Agent Studio and integrations; independent acceptance."
+    "blocker": "Build-24 X5 (29 Nov 2026): delivered workforce profile, teaching, conversation and supervision screens. Remaining: full runtime Agent Studio and integrations; independent acceptance. Close-out K9 (30 Nov 2026): delivered agent teams in the AI agents workspace. Remaining: full runtime Agent Studio and integrations; independent acceptance."
   },
   {
     "id": "S09",
     "name": "Workflow Studio",
     "release": "R3",
     "owner": "MarketingWorkflowService",
-    "state": "NOT_IMPLEMENTED",
-    "goal": "Workflow Studio; v2.5: user no-code workflow, typed step acceptance, SLA and intervention"
+    "state": "PARTIAL",
+    "goal": "Workflow Studio; v2.5: user no-code workflow, typed step acceptance, SLA and intervention",
+    "blocker": "Close-out K9 (30 Nov 2026): delivered a product Workflow Studio over the canonical blueprint draft: step table and flow editor, typed step contracts (label, SLA hours, acceptance criteria), the staged compile pipeline (parse, type, owner, policy, graph, cost, simulate, package) with an offline-signable digest, governed release (propose signed, independent approve, activate, revoke) and run supervision. Remaining: visual canvas editing, executable SLA/acceptance enforcement in the runtime, effectful node types (domain command, MCP/A2A, schedule, loop) and independent acceptance."
   },
   {
     "id": "S10",
     "name": "Blueprint Studio",
     "release": "R3",
     "owner": "MarketingWorkflowService",
-    "state": "NOT_IMPLEMENTED",
-    "goal": "Blueprint Studio; v2.5: functional/industry kit, forms and cross-owner configuration package management"
+    "state": "PARTIAL",
+    "goal": "Blueprint Studio; v2.5: functional/industry kit, forms and cross-owner configuration package management",
+    "blocker": "Close-out K9 (30 Nov 2026): delivered a Blueprint Studio for workflow and team definitions: version lineage against releases, structural diff, JSON package export and verified import that always recompiles and never inherits approval. Remaining: functional/industry kit packaging and cross-owner configuration packages (X4/Y2, K10), natural-language draft generation, signed package import with dependency scan and migration of in-flight runs; independent acceptance."
   },
   {
     "id": "S11",
