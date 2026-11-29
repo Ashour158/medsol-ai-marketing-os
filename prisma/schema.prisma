@@ -1712,6 +1712,7 @@ model MarketingLaunchReadiness {
  status String @default("DRAFT")
  approvalId String?
  decisionReason String?
+ territoryEvidenceDigest String?
  createdBy String
  version Int @default(1)
  createdAt DateTime @default(now())
