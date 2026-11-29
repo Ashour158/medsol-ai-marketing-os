@@ -74,7 +74,7 @@ describe("R3-U authenticated web boundary contract across actual API inventory",
   // The marketing-moments calendar adds exactly three read-only GET routes.
   // +2 K1 workspace layout routes, +11 K2 notification and report routes.
   // +8 K3 drafting, daily brief and moment plan routes.
-  expect(endpoints).toHaveLength(384); // +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5
+  expect(endpoints).toHaveLength(400); // +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6
   expect(endpoints).toContainEqual({method:'GET',template:'/marketing/collateral',path:'/marketing/collateral'});
   expect(endpoints).toContainEqual({method:'POST',template:'/marketing/collateral',path:'/marketing/collateral'});
   expect(endpoints).toContainEqual({method:'GET',template:'/marketing/collateral/:id/preview',path:'/marketing/collateral/id-acceptance/preview'});
@@ -114,6 +114,22 @@ describe("R3-U authenticated web boundary contract across actual API inventory",
   expect(endpoints).toContainEqual({method:'POST',template:'/marketing/knowledge/documents',path:'/marketing/knowledge/documents'});
   expect(endpoints).toContainEqual({method:'POST',template:'/marketing/knowledge/documents/:id/review',path:'/marketing/knowledge/documents/id-acceptance/review'});
   expect(endpoints).toContainEqual({method:'POST',template:'/marketing/knowledge/documents/:id/revoke',path:'/marketing/knowledge/documents/id-acceptance/revoke'});
+  expect(endpoints).toContainEqual({method:'GET',template:'/marketing/connections',path:'/marketing/connections'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/connections/:id/submit',path:'/marketing/connections/id-acceptance/submit'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/connections/:id/decide',path:'/marketing/connections/id-acceptance/decide'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/connections/:id/revoke',path:'/marketing/connections/id-acceptance/revoke'});
+  expect(endpoints).toContainEqual({method:'GET',template:'/marketing/ai-providers',path:'/marketing/ai-providers'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/ai-providers/benchmark',path:'/marketing/ai-providers/benchmark'});
+  expect(endpoints).toContainEqual({method:'GET',template:'/marketing/leads',path:'/marketing/leads'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/leads',path:'/marketing/leads'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/leads/:id/action',path:'/marketing/leads/id-acceptance/action'});
+  expect(endpoints).toContainEqual({method:'GET',template:'/marketing/web',path:'/marketing/web'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/web/snapshots',path:'/marketing/web/snapshots'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/web/snapshots/:id/task',path:'/marketing/web/snapshots/id-acceptance/task'});
+  expect(endpoints).toContainEqual({method:'GET',template:'/marketing/ads',path:'/marketing/ads'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/ads/proposals',path:'/marketing/ads/proposals'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/ads/proposals/:id/decide',path:'/marketing/ads/proposals/id-acceptance/decide'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/education/preview',path:'/marketing/education/preview'});
   expect(endpoints).toContainEqual({method:'GET',template:'/marketing/work',path:'/marketing/work'});
   expect(endpoints).toContainEqual({method:'POST',template:'/marketing/work/catalog',path:'/marketing/work/catalog'});
   expect(endpoints).toContainEqual({method:'POST',template:'/marketing/work/requests',path:'/marketing/work/requests'});

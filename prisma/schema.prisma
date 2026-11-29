@@ -144,6 +144,9 @@ model Organization {
   agentTeachingExamples AgentTeachingExample[]
   agentConversations AgentConversation[]
   agentConversationMessages AgentConversationMessage[]
+  marketingLeadRecords MarketingLeadRecord[]
+  marketingWebSnapshots MarketingWebSnapshot[]
+  marketingAdProposals MarketingAdProposal[]
 }
 model User {
   id String @id @default(cuid())
@@ -2146,6 +2149,62 @@ model AgentConversationMessage {
   message String
   response Json
   taskId String?
+  createdBy String
+  version Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@index([organizationId,updatedAt])
+}
+
+// Build-24 x6-integrations
+model MarketingLeadRecord {
+  id String @id @default(cuid())
+  organizationId String
+  name String
+  email String
+  company String
+  source String
+  consentEvidence String?
+  stage String @default("INQUIRY")
+  ownerId String
+  dueAt DateTime
+  handoff Json?
+  feedback String?
+  createdBy String
+  version Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@unique([organizationId,email])
+  @@index([organizationId,updatedAt])
+}
+model MarketingWebSnapshot {
+  id String @id @default(cuid())
+  organizationId String
+  url String
+  html String
+  findings Json
+  taskId String?
+  createdBy String
+  version Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@index([organizationId,updatedAt])
+}
+model MarketingAdProposal {
+  id String @id @default(cuid())
+  organizationId String
+  accountRef String
+  campaignRef String
+  observation Json
+  proposal String
+  status String @default("IN_REVIEW")
+  approvalId String?
   createdBy String
   version Int @default(1)
   createdAt DateTime @default(now())

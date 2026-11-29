@@ -23,7 +23,7 @@ const actor=(role:string):VerifiedIdentity=>({
  email:"offline@example.invalid",subject:"oidc-offline",role
 });
 describe("R3-U exhaustive controller permission and danger-route matrix",()=>{
- it("T03-025 covers all 388 real API method/path decorators in the single permission registry",()=>{
+ it("T03-025 covers all 404 real API method/path decorators in the single permission registry",()=>{
   // +3 read-only marketing-moments calendar routes (observances, .ics export, industry packs).
   // +2 K1 workspace layout routes, +11 K2 notification and report routes.
   // +8 K3 drafting, daily brief and moment plan routes.
@@ -31,7 +31,7 @@ describe("R3-U exhaustive controller permission and danger-route matrix",()=>{
   // +2 WF54 recurring offline DAG series read and cancel routes.
   // +35 Build-24 K6 routes (apps/api/src/controllers/k6.controller.ts).
   // +1 Build-24 K7 brain wiring view.
-  expect(endpoints).toHaveLength(388); // +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5
+  expect(endpoints).toHaveLength(404); // +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6
   expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/collateral',route:'/marketing/collateral'});
   expect(permissionForMarketingRoute('GET','/marketing/collateral')).toBe('READ_PORTFOLIO');
   expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/collateral',route:'/marketing/collateral'});
@@ -110,6 +110,38 @@ describe("R3-U exhaustive controller permission and danger-route matrix",()=>{
   expect(permissionForMarketingRoute('POST','/marketing/knowledge/documents/id-acceptance/review')).toBe('MANAGE_TENANT');
   expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/knowledge/documents/:id/revoke',route:'/marketing/knowledge/documents/id-acceptance/revoke'});
   expect(permissionForMarketingRoute('POST','/marketing/knowledge/documents/id-acceptance/revoke')).toBe('MANAGE_TENANT');
+  expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/connections',route:'/marketing/connections'});
+  expect(permissionForMarketingRoute('GET','/marketing/connections')).toBe('READ_TENANCY');
+  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/connections/:id/submit',route:'/marketing/connections/id-acceptance/submit'});
+  expect(permissionForMarketingRoute('POST','/marketing/connections/id-acceptance/submit')).toBe('MANAGE_TENANT');
+  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/connections/:id/decide',route:'/marketing/connections/id-acceptance/decide'});
+  expect(permissionForMarketingRoute('POST','/marketing/connections/id-acceptance/decide')).toBe('MANAGE_TENANT');
+  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/connections/:id/revoke',route:'/marketing/connections/id-acceptance/revoke'});
+  expect(permissionForMarketingRoute('POST','/marketing/connections/id-acceptance/revoke')).toBe('MANAGE_TENANT');
+  expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/ai-providers',route:'/marketing/ai-providers'});
+  expect(permissionForMarketingRoute('GET','/marketing/ai-providers')).toBe('READ_TENANCY');
+  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/ai-providers/benchmark',route:'/marketing/ai-providers/benchmark'});
+  expect(permissionForMarketingRoute('POST','/marketing/ai-providers/benchmark')).toBe('MANAGE_TENANT');
+  expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/leads',route:'/marketing/leads'});
+  expect(permissionForMarketingRoute('GET','/marketing/leads')).toBe('READ_PORTFOLIO');
+  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/leads',route:'/marketing/leads'});
+  expect(permissionForMarketingRoute('POST','/marketing/leads')).toBe('MANAGE_CAMPAIGN');
+  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/leads/:id/action',route:'/marketing/leads/id-acceptance/action'});
+  expect(permissionForMarketingRoute('POST','/marketing/leads/id-acceptance/action')).toBe('MANAGE_CAMPAIGN');
+  expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/web',route:'/marketing/web'});
+  expect(permissionForMarketingRoute('GET','/marketing/web')).toBe('READ_PORTFOLIO');
+  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/web/snapshots',route:'/marketing/web/snapshots'});
+  expect(permissionForMarketingRoute('POST','/marketing/web/snapshots')).toBe('MANAGE_CAMPAIGN');
+  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/web/snapshots/:id/task',route:'/marketing/web/snapshots/id-acceptance/task'});
+  expect(permissionForMarketingRoute('POST','/marketing/web/snapshots/id-acceptance/task')).toBe('MANAGE_CAMPAIGN');
+  expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/ads',route:'/marketing/ads'});
+  expect(permissionForMarketingRoute('GET','/marketing/ads')).toBe('READ_PORTFOLIO');
+  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/ads/proposals',route:'/marketing/ads/proposals'});
+  expect(permissionForMarketingRoute('POST','/marketing/ads/proposals')).toBe('MANAGE_CAMPAIGN');
+  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/ads/proposals/:id/decide',route:'/marketing/ads/proposals/id-acceptance/decide'});
+  expect(permissionForMarketingRoute('POST','/marketing/ads/proposals/id-acceptance/decide')).toBe('MANAGE_CAMPAIGN');
+  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/education/preview',route:'/marketing/education/preview'});
+  expect(permissionForMarketingRoute('POST','/marketing/education/preview')).toBe('MANAGE_CAMPAIGN');
   expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/work',route:'/marketing/work'});
   expect(permissionForMarketingRoute('GET','/marketing/work')).toBe('READ_PORTFOLIO');
   expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/work/catalog',route:'/marketing/work/catalog'});

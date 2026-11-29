@@ -1,3 +1,4 @@
+import {X6ChannelOperations} from './x6-channel-operations.js';
 import {BadRequestException,ConflictException,ForbiddenException,Injectable,NotFoundException} from '@nestjs/common';
 import {Prisma,type MarketingConversionForm,type MarketingConversionSubmission} from '@prisma/client';
 import {createHash,randomUUID} from 'node:crypto';
@@ -40,6 +41,7 @@ const submissionView=(r:MarketingConversionSubmission)=>({
 type Tx=Prisma.TransactionClient;
 @Injectable()
 export class SyntheticConversionService{
+ channelOperations(){return new X6ChannelOperations(this.db);}
  constructor(private readonly db:PrismaService){}
  private transaction<T>(org:string,identity:VerifiedIdentity,permission:'READ_AUDIT'|'MANAGE_CAMPAIGN'|'SUBMIT_EVIDENCE',work:(tx:Tx)=>Promise<T>){
   if(!identity||identity.organizationId!==org)throw new ForbiddenException('Verified conversion actor required');
