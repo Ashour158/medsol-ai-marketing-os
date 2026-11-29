@@ -74,7 +74,20 @@ describe("R3-U authenticated web boundary contract across actual API inventory",
   // The marketing-moments calendar adds exactly three read-only GET routes.
   // +2 K1 workspace layout routes, +11 K2 notification and report routes.
   // +8 K3 drafting, daily brief and moment plan routes.
-  expect(endpoints).toHaveLength(407); // +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9
+  expect(endpoints).toHaveLength(420); // Close-out Y4
+  expect(endpoints).toContainEqual({method:'GET',template:'/marketing/events/handoffs',path:'/marketing/events/handoffs'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/events/handoffs',path:'/marketing/events/handoffs'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/events/handoffs/:id/accept',path:'/marketing/events/handoffs/id-acceptance/accept'});
+  expect(endpoints).toContainEqual({method:'GET',template:'/marketing/events/handoffs/:id/budget',path:'/marketing/events/handoffs/id-acceptance/budget'});
+  expect(endpoints).toContainEqual({method:'GET',template:'/marketing/field/handoffs',path:'/marketing/field/handoffs'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/field/handoffs',path:'/marketing/field/handoffs'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/field/handoffs/:id/accept',path:'/marketing/field/handoffs/id-acceptance/accept'});
+  expect(endpoints).toContainEqual({method:'GET',template:'/marketing/field/handoffs/:id/budget',path:'/marketing/field/handoffs/id-acceptance/budget'});
+  expect(endpoints).toContainEqual({method:'GET',template:'/marketing/engagements/handoffs',path:'/marketing/engagements/handoffs'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/engagements/handoffs',path:'/marketing/engagements/handoffs'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/engagements/handoffs/:id/accept',path:'/marketing/engagements/handoffs/id-acceptance/accept'});
+  expect(endpoints).toContainEqual({method:'GET',template:'/marketing/engagements/handoffs/:id/budget',path:'/marketing/engagements/handoffs/id-acceptance/budget'});
+  expect(endpoints).toContainEqual({method:'GET',template:'/marketing/engagements/transparency-summary',path:'/marketing/engagements/transparency-summary'});
   expect(endpoints).toContainEqual({method:'GET',template:'/marketing/studio',path:'/marketing/studio'});
   expect(endpoints).toContainEqual({method:'POST',template:'/marketing/studio/compile',path:'/marketing/studio/compile'});
   expect(endpoints).toContainEqual({method:'POST',template:'/marketing/studio/drafts',path:'/marketing/studio/drafts'});
