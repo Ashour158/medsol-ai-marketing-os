@@ -90,13 +90,13 @@ export class Y4HandoffOperations{
   });
  }
  async create(a:VerifiedIdentity,scope:'events'|'field'|'engagements',raw:unknown){
-  const b=exact(raw,['kind','sourceId','sourceVersion','templateId','ownerId'],['planLineId','registrationIds','anchorAt']);
+  const b=exact(raw,['kind','sourceId','sourceVersion','templateId','ownerId'],['planLineId','registrationIds']);
   const kind=choice(b.kind,sourceKinds),id=identifier(b.sourceId),sourceVersion=integer(b.sourceVersion,1),ownerId=identifier(b.ownerId);
   const org=a.organizationId,planLineId=b.planLineId?identifier(b.planLineId):null,registrationIds=ids(b.registrationIds??[]);
   if(sourcePermission(kind)!==scope)throw new BadRequestException('Source outside workspace');
   if(registrationIds.length&&kind!=='EVENT')throw new BadRequestException('Only consented event registration references can be converted');
   if(new Set(registrationIds).size!==registrationIds.length)throw new BadRequestException('Duplicate registration references');
-  const requestDigest=hash({kind,id,sourceVersion,templateId:b.templateId,ownerId,planLineId,registrationIds,anchorAt:b.anchorAt??null});
+  const requestDigest=hash({kind,id,sourceVersion,templateId:b.templateId,ownerId,planLineId,registrationIds});
   return withMarketingTenant(this.db,org,async tx=>{
    await authorize(tx,a,scope+':manage');await authorize(tx,a,'tasks:manage');
    if(planLineId)await authorize(tx,a,'budget:manage');
@@ -107,7 +107,7 @@ export class Y4HandoffOperations{
    const prior=await tx.operationalHandoff.findFirst({where:{organizationId:org,sourceKind:kind,sourceId:id,sourceVersion}});
    if(prior){if(prior.requestDigest!==requestDigest)throw new ConflictException('Handoff already exists with different inputs');return {...prior,replayed:true,...offline};}
    const needsReview=await regulated(tx,org),items=checklist(kind,b.templateId,needsReview);
-   let lineId=planLineId??s.lineId??null;
+   const lineId=planLineId??s.lineId??null;
    if(s.lineId&&lineId!==s.lineId)throw new ConflictException('Existing placement allocation cannot be replaced');
    if(lineId){
     await authorize(tx,a,'budget:manage');await lock(tx,org,'planning');
@@ -166,6 +166,23 @@ export class Y4HandoffOperations{
    await audit(tx,a,'Y4_HANDOFF_ACCEPTED','OperationalHandoff',id,{status,evidence,deviations});
    return {...updated,...offline};
   },serial);
+ }
+ async transparency(a:VerifiedIdentity){
+  return withMarketingTenant(this.db,a.organizationId,async tx=>{
+   const org=a.organizationId;await authorize(tx,a,'engagements:manage');await authorize(tx,a,'claims:review');
+   const rows=await tx.professionalEngagement.findMany({where:{organizationId:org,status:{in:['CONTRACT_RECORDED','DELIVERED']}},
+    take:1001,orderBy:{plannedDate:'desc'}});
+   if(rows.length>1000)throw new ConflictException('Transparency review exceeds bounded inventory');
+   const groups=new Map<string,{name:string;institution:string;currency:string;amountMinor:number;engagementIds:string[]}>();
+   for(const r of rows){
+    await approved(tx,org,r,'ProfessionalEngagement');
+    const p=record(r.professional),name=str(p.name,160),institution=str(p.institution,160);
+    const key=hash([name.toLowerCase(),institution.toLowerCase(),p.country,r.currency]);
+    const g=groups.get(key)??{name,institution,currency:r.currency,amountMinor:0,engagementIds:[]};
+    g.amountMinor+=r.compensationMinor;g.engagementIds.push(r.id);groups.set(key,g);
+   }
+   return {entries:[...groups.values()],draftForComplianceReview:true,paymentVerified:false,...offline};
+  });
  }
  async budget(a:VerifiedIdentity,scope:'events'|'field'|'engagements',id:string){
   return withMarketingTenant(this.db,a.organizationId,async tx=>{
