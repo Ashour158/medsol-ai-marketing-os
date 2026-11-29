@@ -21,19 +21,7 @@ export class X2EventOperations{
    vendors:vendors.map(v=>({...v,score:vendorScore(v.criteria as unknown as Criteria)})),registrations,creators:await tx.marketingCreatorAgreement.findMany({where:{organizationId:org},take:200}),communications:await tx.marketingInternalCommunication.findMany({where:{organizationId:org},take:200}),users:await tx.user.findMany({where:{organizationId:org,disabledAt:null},select:{id:true,name:true},take:200}),simulatedRegistration:true,...offline};
  });}
  async save(actor:VerifiedIdentity,raw:unknown){
-  const b=exact(raw,['title','eventType','purpose','audience','venue','virtual','startsAt','endsAt','timeZone','capacity','goals','budget','expectedVersion'],['id']),org=actor.organizationId;
-  const interval=dates(b.startsAt,b.endsAt),eventType=choice(b.eventType,eventTypes),virtual=bool(b.virtual),g=exact(b.goals,['leads','meetings','attendance','pipelineMinor']);
-  const goals:Goals={leads:number(g.leads),meetings:number(g.meetings),attendance:number(g.attendance),pipelineMinor:number(g.pipelineMinor)};
-  const budget=list(b.budget,x=>{const z=exact(x,['name','plannedMinor'],['planLineId']);return{name:str(z.name,120),plannedMinor:number(z.plannedMinor,0),planLineId:optId(z.planLineId)};},30);
-  const data={title:str(b.title,160),eventType,purpose:str(b.purpose,2000),audience:str(b.audience,160),venue:str(b.venue,200),virtual,...interval,timeZone:timeZone(b.timeZone),capacity:number(b.capacity,1,10000),goals:json(goals),budget:json(budget)};
-  return withMarketingTenant(this.db,org,async tx=>{await authorize(tx,actor,'events:manage');await lock(tx,org,'events');
-   const prior=b.id?await event(tx,org,b.id):null;if((prior?.version??0)!==number(b.expectedVersion))throw new ConflictException('Event version changed');
-   if(prior&&!['IDEA','PLANNED'].includes(prior.status))throw new ConflictException('Confirmed event is immutable');
-   if(prior&&await tx.marketingEventVendor.findFirst({where:{organizationId:org,eventId:prior.id,status:{in:['IN_REVIEW','APPROVED']}}}))throw new ConflictException('Event vendor commitment pins current event; review amendment separately');
-   const c=await currency(tx,org),checklist=eventChecklist(eventType,interval.startsAt),show=runOfShow(interval.startsAt,interval.endsAt);
-   const row=prior?await tx.marketingEvent.update({where:{id:prior.id},data:{...data,currency:c,checklist:json(checklist),runOfShow:json(show),version:{increment:1}}}):await tx.marketingEvent.create({data:{organizationId:org,createdBy:actor.userId,currency:c,checklist:json(checklist),runOfShow:json(show),...data}});
-   await audit(tx,actor,'EVENT_SAVED','MarketingEvent',row.id,{title:row.title,version:row.version,status:row.status});return{...row,...offline};
-  });
+  return withMarketingTenant(this.db,actor.organizationId,tx=>saveEventIn(tx,actor,raw));
  }
  async schedule(actor:VerifiedIdentity,rawId:unknown,raw:unknown){
   const b=exact(raw,['expectedVersion','checklist','runOfShow']),org=actor.organizationId;
@@ -118,4 +106,21 @@ export class X2EventOperations{
    return{...row,roi:eventRoi(o.actualCostMinor,leads,o.meetings,o.pipelineMinor,new Date(o.completedAt)),...offline};
   });
  }
+}
+
+// Close-out Y2: existing event owner accepts atomic import rows.
+export async function saveEventIn(tx:Prisma.TransactionClient,actor:VerifiedIdentity,raw:unknown){
+  const b=exact(raw,['title','eventType','purpose','audience','venue','virtual','startsAt','endsAt','timeZone','capacity','goals','budget','expectedVersion'],['id']),org=actor.organizationId;
+  const interval=dates(b.startsAt,b.endsAt),eventType=choice(b.eventType,eventTypes),virtual=bool(b.virtual),g=exact(b.goals,['leads','meetings','attendance','pipelineMinor']);
+  const goals:Goals={leads:number(g.leads),meetings:number(g.meetings),attendance:number(g.attendance),pipelineMinor:number(g.pipelineMinor)};
+  const budget=list(b.budget,x=>{const z=exact(x,['name','plannedMinor'],['planLineId']);return{name:str(z.name,120),plannedMinor:number(z.plannedMinor,0),planLineId:optId(z.planLineId)};},30);
+  const data={title:str(b.title,160),eventType,purpose:str(b.purpose,2000),audience:str(b.audience,160),venue:str(b.venue,200),virtual,...interval,timeZone:timeZone(b.timeZone),capacity:number(b.capacity,1,10000),goals:json(goals),budget:json(budget)};
+  {await authorize(tx,actor,'events:manage');await lock(tx,org,'events');
+   const prior=b.id?await event(tx,org,b.id):null;if((prior?.version??0)!==number(b.expectedVersion))throw new ConflictException('Event version changed');
+   if(prior&&!['IDEA','PLANNED'].includes(prior.status))throw new ConflictException('Confirmed event is immutable');
+   if(prior&&await tx.marketingEventVendor.findFirst({where:{organizationId:org,eventId:prior.id,status:{in:['IN_REVIEW','APPROVED']}}}))throw new ConflictException('Event vendor commitment pins current event; review amendment separately');
+   const c=await currency(tx,org),checklist=eventChecklist(eventType,interval.startsAt),show=runOfShow(interval.startsAt,interval.endsAt);
+   const row=prior?await tx.marketingEvent.update({where:{id:prior.id},data:{...data,currency:c,checklist:json(checklist),runOfShow:json(show),version:{increment:1}}}):await tx.marketingEvent.create({data:{organizationId:org,createdBy:actor.userId,currency:c,checklist:json(checklist),runOfShow:json(show),...data}});
+   await audit(tx,actor,'EVENT_SAVED','MarketingEvent',row.id,{title:row.title,version:row.version,status:row.status});return{...row,...offline};
+  }
 }
