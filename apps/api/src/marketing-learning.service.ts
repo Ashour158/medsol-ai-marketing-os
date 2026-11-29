@@ -1,3 +1,4 @@
+import {X6ChannelOperations} from './x6-channel-operations.js';
 import type {MarketingResearchWatch} from '@prisma/client';
 import {governedSourceImport} from './governed-source-import.js';
 import {FEEDBACK_PREFIX,buildSyntheticFeedback,encodeSyntheticFeedback,decodeSyntheticFeedback} from './synthetic-feedback.js';
@@ -52,6 +53,7 @@ function parseDate(value:string):Date {
 }
 @Injectable()
 export class MarketingLearningService {
+ channelOperations(){return new X6ChannelOperations(this.db);}
  constructor(private readonly db:PrismaService){}
  async ingest(organizationId:string,raw:SignalInput){
   const topic=required(raw?.topic,'topic',180),sector=required(raw?.sector,'sector',120);
