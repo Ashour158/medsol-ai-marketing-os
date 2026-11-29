@@ -343,7 +343,7 @@ export const TARGET_ENGINES = [
     "release": "R1",
     "owner": "MarketingWorkflowService",
     "state": "PARTIAL",
-    "blocker": "Approved in v2.2 (28 Nov 2026). Build-24 X1 (29 Nov 2026): delivered request catalog and intake, canonical standalone human task ledger, dependency and checklist controls, capacity and reviewed acceptance using WF69 deadline arithmetic. Remaining: signed DAG gate reassignment, service delivery acceptance, recurring standalone work, calendar-policy review, coverage. Close-out K8 (29 Nov 2026): delivered automatic task.assigned and task.overdue delivery to the assignee only, plus due-soon brief items. Close-out Y3: Recurring-work rule and occurrence receipts; independent request delivery acceptance. Remaining: automatic cadence and operational acceptance."
+    "blocker": "Approved in v2.2 (28 Nov 2026). Build-24 X1 (29 Nov 2026): delivered request catalog and intake, canonical standalone human task ledger, dependency and checklist controls, capacity and reviewed acceptance using WF69 deadline arithmetic. Remaining: signed DAG gate reassignment, service delivery acceptance, recurring standalone work, calendar-policy review, coverage. Close-out K8 (29 Nov 2026): delivered automatic task.assigned and task.overdue delivery to the assignee only, plus due-soon brief items. Close-out Y3: Recurring-work rule and occurrence receipts; independent request delivery acceptance. Remaining: automatic cadence and operational acceptance. Close-out Z4 (29 Nov 2026): delivered automatic dated recurring work through the existing cadence worker and task owner. Remaining: work rollover and independent acceptance."
   },
   {
     "id": "E38",
@@ -1044,7 +1044,7 @@ export const TARGET_WORKFLOWS = [
     "owner": "MarketingWorkflowService",
     "state": "PARTIAL",
     "goal": "E37/E24/E26: versioned policy/calendar, reproducible clocks, warning, pause, breach, escalation and reporting",
-    "blocker": "Product-owner-requested v2.5 target. Delivered 29 Nov 2026 (PARTIAL): pure business-hours SLA clock with warning/breach candidate keys, applied to community case deadlines; no escalation dispatch or exception workflow yet. Remaining: Working-time/DST, historical deadlines, authorized exceptions, idempotent escalation and independent acceptance remain. Close-out Y2 (30 Nov 2026): Delivered immutable calendar revisions, support deadline pins and audited pause/resume/extension. Remaining: automatic observance selection, K8 pause-aware cadence, full cross-owner escalation and acceptance."
+    "blocker": "Product-owner-requested v2.5 target. Delivered 29 Nov 2026 (PARTIAL): pure business-hours SLA clock with warning/breach candidate keys, applied to community case deadlines; no escalation dispatch or exception workflow yet. Remaining: Working-time/DST, historical deadlines, authorized exceptions, idempotent escalation and independent acceptance remain. Close-out Y2 (30 Nov 2026): Delivered immutable calendar revisions, support deadline pins and audited pause/resume/extension. Remaining: automatic observance selection, K8 pause-aware cadence, full cross-owner escalation and acceptance. Close-out Z4 (29 Nov 2026): delivered pause-aware support escalation through the existing notification sweep. Remaining: observance selection and cross-owner escalation."
   },
   {
     "id": "WF70",
@@ -1107,7 +1107,7 @@ export const TARGET_WORKFLOWS = [
     "owner": "MarketingIncidentResponseService",
     "state": "PARTIAL",
     "goal": "S12/S13/WF41/WF69: help, tickets, SLA, investigation, resolution, acknowledgment, reopen and privacy-safe diagnostics",
-    "blocker": "Product-owner-requested v2.5 target. Existing incident and tenancy owners retained; scoped operator support, evidence, redaction and independent acceptance remain. Build-24 X4 (29 Nov 2026): delivered requester-scoped support tickets, WF69 deadline, assignment, resolution, acknowledgment and reopen. Close-out K8 (29 Nov 2026): delivered overdue support notifications to the assignee (or support managers when unassigned) and resolution notices to the requester. Remaining: operator diagnostics and service-level coverage; independent acceptance. Close-out Y2 (30 Nov 2026): Delivered support clock history and privacy-safe worker diagnostics. Remaining: full cadence integration and independent acceptance."
+    "blocker": "Product-owner-requested v2.5 target. Existing incident and tenancy owners retained; scoped operator support, evidence, redaction and independent acceptance remain. Build-24 X4 (29 Nov 2026): delivered requester-scoped support tickets, WF69 deadline, assignment, resolution, acknowledgment and reopen. Close-out K8 (29 Nov 2026): delivered overdue support notifications to the assignee (or support managers when unassigned) and resolution notices to the requester. Remaining: operator diagnostics and service-level coverage; independent acceptance. Close-out Y2 (30 Nov 2026): Delivered support clock history and privacy-safe worker diagnostics. Remaining: full cadence integration and independent acceptance. Close-out Z4 (29 Nov 2026): delivered pause-aware cadence on the native support clock. Remaining: independent acceptance."
   },
   {
     "id": "WF77",

@@ -15,6 +15,8 @@ import {Y5_AGENT_HOOKS} from './intelligence-quality-agent-hooks.js';
 import {K9_AGENT_HOOKS} from './k9-agent-hooks.js';
 import {K10_AGENT_HOOKS} from './k10-agent-hooks.js';
 import {V25_AGENT_HOOKS} from './v25-agent-hooks.js';
+// Close-out Z4
+import {Z4_AGENT_HOOKS} from './work-cadence-agent-hooks.js';
 import {X1_AGENT_HOOKS,Y3_AGENT_HOOKS} from './work-planning-agent-hooks.js';
 
 /**
@@ -28,6 +30,7 @@ export const ALL_AGENT_HOOKS:readonly AgentHook[]=validateAgentHooks([
  ...K6_AGENT_HOOKS,
  ...X1_AGENT_HOOKS,
  ...Y3_AGENT_HOOKS,
+ ...Z4_AGENT_HOOKS,
  ...X2_AGENT_HOOKS,
  ...Y4_AGENT_HOOKS,
  ...X3_AGENT_HOOKS,

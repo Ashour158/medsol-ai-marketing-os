@@ -1,5 +1,5 @@
 import {BadRequestException,ConflictException,ForbiddenException,NotFoundException} from '@nestjs/common';
-import {Prisma} from '@prisma/client';
+import {Prisma,type RecurringWorkRule} from '@prisma/client';
 import {PrismaService,withMarketingTenant} from './prisma.service.js';
 import type {VerifiedIdentity} from './oidc-identity.js';
 import {audit,authorize,lock,exact,str,choice,identifier,integer,assertVersion,json,hash,offline,user,
@@ -8,6 +8,80 @@ import {createStandaloneTask} from './x1-work-operations.js';
 import {holdsFine} from './effective-permissions.js';
 import {occurrenceDates,recurrenceInput} from './y3-work-finance-domain.js';
 const serial={isolationLevel:Prisma.TransactionIsolationLevel.Serializable};
+
+// Close-out Z4: manual and scheduled runs share the same task owner and receipts.
+async function generateOccurrences(
+ tx:Prisma.TransactionClient,actor:VerifiedIdentity,rule:RecurringWorkRule,now:Date,limit:number,trigger:'MANUAL'|'CADENCE',
+){
+ const org=actor.organizationId;
+ const frequency=choice(rule.frequency,['DAILY','WEEKLY','MONTHLY'] as const);
+ const schedule=occurrenceDates(rule.firstAt,rule.endAt,frequency,rule.endAt);
+ const due=schedule.filter(instant=>Date.parse(instant)<=now.getTime());
+ const commands=due.map(instant=>({instant,id:'y3-work-'+hash([org,rule.id,instant])}));
+ const receipts=new Map((await tx.commandReceipt.findMany({
+  where:{organizationId:org,commandId:{in:commands.map(command=>command.id)}}
+ })).map(receipt=>[receipt.commandId,receipt]));
+ const taskIds:string[]=[];
+ let created=0;
+ for(const command of commands){
+  const prior=receipts.get(command.id);
+  if(prior){
+   const response=record(prior.response);
+   if(prior.commandType!=='Y3_RECURRING_TASK'||prior.correlationId!==rule.id||
+      response.instant!==command.instant||typeof response.taskId!=='string')
+    throw new ConflictException('Invalid recurring occurrence receipt');
+   taskIds.push(response.taskId);
+   continue;
+  }
+  if(created>=limit)break;
+  const task=await createStandaloneTask(tx,actor,rule.task,{slaStart:new Date(command.instant)});
+  await tx.commandReceipt.create({data:{
+   organizationId:org,commandId:command.id,commandType:'Y3_RECURRING_TASK',
+   correlationId:rule.id,status:'COMPLETED',response:json({taskId:task.id,instant:command.instant,ruleVersion:rule.version})
+  }});
+  taskIds.push(task.id);
+  created++;
+ }
+ const next=schedule[taskIds.length];
+ const nextRunAt=next===undefined?null:new Date(next);
+ const advanced=(rule.nextRunAt?.getTime()??null)!==(nextRunAt?.getTime()??null);
+ if(advanced){
+  await tx.recurringWorkRule.update({where:{organizationId_id:{organizationId:org,id:rule.id}},data:{nextRunAt}});
+ }
+ if(created||advanced){
+  await audit(tx,actor,'Y3_OCCURRENCES_CREATED','RecurringWorkRule',rule.id,{
+   created,taskIds,trigger,nextRunAt:nextRunAt?.toISOString()??null
+  });
+ }
+ return {taskIds,created,remaining:due.length-taskIds.length,...offline};
+}
+
+export async function sweepRecurringWork(
+ db:PrismaService,org:string,now:Date,onError:(id:string,error:unknown)=>void,
+){
+ const candidates=await withMarketingTenant(db,org,tx=>tx.recurringWorkRule.findMany({
+  where:{organizationId:org,enabled:true,nextRunAt:{lte:now}},select:{id:true},
+  orderBy:[{nextRunAt:'asc'},{id:'asc'}],take:100
+ }));
+ for(const {id} of candidates){
+  try{
+   await withMarketingTenant(db,org,async tx=>{
+    await lock(tx,org,'y3-recurring');
+    const rule=await tx.recurringWorkRule.findFirst({where:{organizationId:org,id,enabled:true,nextRunAt:{lte:now}}});
+    if(!rule)return;
+    const owner=await tx.user.findFirst({
+     where:{organizationId:org,id:rule.createdBy,disabledAt:null},
+     select:{id:true,role:true,email:true,oidcSubject:true}
+    });
+    if(!owner?.oidcSubject)throw new ForbiddenException('Active recurring rule owner required');
+    const actor={organizationId:org,userId:owner.id,role:owner.role,email:owner.email,subject:owner.oidcSubject};
+    await authorize(tx,actor,'tasks:manage');
+    await generateOccurrences(tx,actor,rule,now,5,'CADENCE');
+   },serial);
+  }catch(error){onError(id,error);}
+ }
+}
+
 export class Y3WorkOperations{
  constructor(private readonly db:PrismaService){}
  async list(a:VerifiedIdentity){
@@ -54,7 +128,7 @@ export class Y3WorkOperations{
      throw new ConflictException('Generated rule is immutable; disable it and create a replacement');
    }
    const data={title:input.title,frequency:input.frequency,firstAt:input.firstAt,endAt:input.endAt,
-    task:json(normalized)};
+    task:json(normalized),nextRunAt:input.firstAt};
    const row=prior?await tx.recurringWorkRule.update({where:{id:prior.id},data:{...data,version:{increment:1}}}):
     await tx.recurringWorkRule.create({data:{organizationId:org,createdBy:a.userId,...data}});
    await audit(tx,a,'Y3_RULE_SAVED','RecurringWorkRule',row.id,{version:row.version});
@@ -72,33 +146,12 @@ export class Y3WorkOperations{
    assertVersion(rule,b.expectedVersion);
    if(rule.createdBy!==a.userId)throw new ForbiddenException('Rule owner required');
    if(action==='DISABLE'){
-    const row=await tx.recurringWorkRule.update({where:{id},data:{enabled:false,version:{increment:1}}});
+    const row=await tx.recurringWorkRule.update({where:{id},data:{enabled:false,nextRunAt:null,version:{increment:1}}});
     await audit(tx,a,'Y3_RULE_DISABLED','RecurringWorkRule',id,{version:row.version});
     return {...row,...offline};
    }
    if(!rule.enabled)throw new ConflictException('Recurring rule disabled');
-   const due=occurrenceDates(rule.firstAt,rule.endAt,choice(rule.frequency,['DAILY','WEEKLY','MONTHLY'] as const),new Date());
-   const taskIds:string[]=[];
-   let created=0;
-   for(const instant of due){
-    const commandId='y3-work-'+hash([org,id,instant]);
-    const prior=await tx.commandReceipt.findUnique({where:{organizationId_commandId:{organizationId:org,commandId}}});
-    if(prior){
-     const response=record(prior.response);
-     if(prior.commandType!=='Y3_RECURRING_TASK'||prior.correlationId!==id||response.instant!==instant||typeof response.taskId!=='string')
-      throw new ConflictException('Invalid recurring occurrence receipt');
-     taskIds.push(response.taskId);
-     continue;
-    }
-    if(created>=20)break;
-    const task=await createStandaloneTask(tx,a,rule.task,{slaStart:new Date(instant)});
-    await tx.commandReceipt.create({data:{organizationId:org,commandId,commandType:'Y3_RECURRING_TASK',
-     correlationId:id,status:'COMPLETED',response:json({taskId:task.id,instant,ruleVersion:rule.version})}});
-    taskIds.push(task.id);
-    created++;
-   }
-   if(created)await audit(tx,a,'Y3_OCCURRENCES_CREATED','RecurringWorkRule',id,{created,taskIds});
-   return {taskIds,created,remaining:due.length-taskIds.length,...offline};
+   return generateOccurrences(tx,a,rule,new Date(),20,'MANUAL');
   },serial);
  }
  async requestAction(a:VerifiedIdentity,id:string,raw:unknown){

@@ -119,8 +119,9 @@ export async function operationsSignals(tx:Prisma.TransactionClient,organization
   out.push({type:'rights.expiring',section:'rights',permission:'ugc:view',severity:c.expiresAt<=now?'CRITICAL':'WARNING',
    title:'Creator agreement '+expiryLabel(c.expiresAt,now)+': '+c.handle+' ('+c.platform+')',detail:'Content usage rights end with the agreement.',link:'/app/engagements',
    sourceType:'MarketingCreatorAgreement',sourceId:c.id,dedupeKey:'rights.expiring:creator:'+c.id+':'+(c.expiresAt<=now?'expired':iso(c.expiresAt)),hookId:H.creator});
- // WF76: support requests past their SLA — to the assigned owner, or to support managers when unassigned.
- for(const t of await tx.marketingSupportTicket.findMany({where:{organizationId:org,status:{in:[...OPEN_TICKET]},dueAt:{lt:now}},
+ // Close-out Z4: paused support clocks have no active escalation deadline.
+ for(const t of await tx.marketingSupportTicket.findMany({
+  where:{organizationId:org,status:{in:[...OPEN_TICKET]},pausedAt:null,dueAt:{lt:now}},
   select:{id:true,title:true,priority:true,assignedTo:true,dueAt:true},take:200}))
   out.push({type:'support.ticket_updated',section:'service',permission:t.assignedTo?'support:view':'support:manage',...(t.assignedTo?{userIds:[t.assignedTo]}:{}),
    severity:'WARNING',title:'Support request overdue: '+t.title,detail:(t.assignedTo?'':'Unassigned · ')+t.priority.toLowerCase()+' priority · was due '+iso(t.dueAt),

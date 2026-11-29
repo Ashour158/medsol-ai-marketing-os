@@ -6,6 +6,8 @@ import {fallbackFinePermissions} from './effective-permissions.js';
 import {nextRunAt,reportDefinition,scheduledPeriod,type Cadence} from './report-catalog.js';
 import type {VerifiedIdentity} from './oidc-identity.js';
 import {approverPermission,cadenceSignals} from './agent-cadence.js';
+// Close-out Z4
+import {sweepRecurringWork} from './y3-work-operations.js';
 
 /**
  * K2 notification owner. Notifications are DERIVED from canonical owners
@@ -35,7 +37,12 @@ export class NotificationService implements OnModuleInit,OnModuleDestroy{
 
  async sweepAll(now=new Date()){
   const orgs=await this.db.organization.findMany({select:{id:true},take:1000});
-  for(const o of orgs)await this.sweep(o.id,now,true).catch(e=>this.log.warn('sweep '+o.id+': '+(e instanceof Error?e.message:e)));
+  for(const o of orgs){
+   // Close-out Z4: use the existing timer. Task writes precede the notification projection.
+   await sweepRecurringWork(this.db,o.id,now,id=>this.log.warn('Could not process recurring rule '+id))
+    .catch(()=>this.log.warn('Could not enumerate recurring rules for tenant '+o.id));
+   await this.sweep(o.id,now,true).catch(e=>this.log.warn('sweep '+o.id+': '+(e instanceof Error?e.message:e)));
+  }
  }
  /** Idempotent: re-running never duplicates a notification for the same user and dedupe key. */
  async sweep(organizationId:string,now=new Date(),force=false):Promise<{created:number}>{

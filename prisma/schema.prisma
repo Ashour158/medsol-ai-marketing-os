@@ -2354,6 +2354,8 @@ model RecurringWorkRule {
   endAt DateTime
   task Json
   enabled Boolean @default(true)
+  // Close-out Z4
+  nextRunAt DateTime?
   createdBy String
   version Int @default(1)
   createdAt DateTime @default(now())
@@ -2361,6 +2363,7 @@ model RecurringWorkRule {
   organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
   @@unique([organizationId,id])
   @@index([organizationId,updatedAt])
+  @@index([organizationId,enabled,nextRunAt])
 }
 model PlanAmendment {
   id String @id @default(cuid())
