@@ -1,4 +1,5 @@
 "use client";
+import VoiceEvidencePanel from "./VoiceEvidencePanel";
 import {useCallback,useEffect,useState} from "react";
 import {apiJson,can,type WorkspaceSession} from "../../lib/workspace-session";
 import {TRAITS,VOICE_BAND,friendlyError,splitList,statusLabel} from "../../lib/k6";
@@ -76,5 +77,6 @@ export default function BrandVoice({session}:{session:WorkspaceSession}){
     <button type="button" disabled={busy} onClick={()=>void act(()=>apiJson("brand-voice/"+working.id+"/decide",{method:"POST",body:{decision:"APPROVED"}}),"Approved.")}>Approve voice v{working.version}</button>
     <button type="button" disabled={busy} onClick={()=>{const r=window.prompt("Reason for rejecting");if(r)void act(()=>apiJson("brand-voice/"+working.id+"/decide",{method:"POST",body:{decision:"REJECTED",rationale:r}}),"Rejected.");}}>Reject</button></>)}
   </section>
+  <VoiceEvidencePanel session={session}/>
  </div>;
 }
