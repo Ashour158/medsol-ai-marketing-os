@@ -88,7 +88,7 @@ describe.skipIf(!enabled)('Close-out Y6 PostgreSQL: rendering, media and rights 
    return{asset:asset.id,rev:rev.id,photo:photo.id,video:video.id};
   });
   await expect(svc.renderMedia(viewer,ids.photo,{expectedVersion:1})).rejects.toThrow('Marketing permission denied: media:edit');
-  await expect(svc.renderMedia(admin,ids.video,{expectedVersion:1})).rejects.toThrow('Video sources are not stored');
+  await expect(svc.renderMedia(admin,ids.video,{expectedVersion:1})).rejects.toThrow('Video edits need a video revision');
   const r=await svc.renderMedia(admin,ids.photo,{expectedVersion:1});
   expect(r).toMatchObject({version:2,approvalRequired:true,qa:{width:1080,height:1080,passed:true}});
   const rev2=await withMarketingTenant(db,a,tx=>tx.creativeAssetRevision.findFirstOrThrow({where:{organizationId:a,id:r.revisionId},include:{approvals:true}}));

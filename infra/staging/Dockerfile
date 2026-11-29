@@ -20,6 +20,10 @@ RUN pnpm exec prisma generate --schema prisma/schema.prisma \
 # updates, preserve package metadata and scan the actual resulting filesystem.
 # Close-out Y6: ffmpeg (LGPL, called by the API as a child process with a fixed argument vector) trims video;
 # the Noto fonts ship in apps/api/assets/fonts.
+# Close-out M1: the Motion Studio drives a headless Chromium through our own DevTools client (no driver package).
+# Ubuntu's chromium apt package is a snap stub that cannot run in a container, so this image does not bundle one:
+# operators provide a Chromium build (mounted or layered) and set MARKETING_CHROMIUM_PATH. Without it, motion
+# renders fail with "No Chromium found on the server" and every other feature is unaffected.
 FROM ${RUNTIME_IMAGE} AS common
 WORKDIR /app
 RUN apt-get update \

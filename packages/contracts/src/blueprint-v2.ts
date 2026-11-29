@@ -109,7 +109,7 @@ export const TARGET_ENGINES = [
     "release": "R2",
     "owner": "Creative & DAM",
     "state": "PARTIAL",
-    "blocker": "Persistent layered source, deterministic SVG, derived PNG lineage, byte verification and independent comparison review exist; production release, multiformat and external editor remain"
+    "blocker": "Persistent layered source, deterministic SVG, derived PNG lineage, byte verification and independent comparison review exist; production release, multiformat and external editor remain Close-out M1 (29 Nov 2026, fully in-house: no new packages, no external code; server Chromium driven by our own DevTools client, system ffmpeg): delivered multiformat motion output (16:9, 9:16, 1:1) from one approved storyboard as new DAM revisions with lineage and rights expiry carried from images, consent and music. Remaining: production release, external editor hand-off and independent acceptance."
   },
   {
     "id": "E12",
@@ -388,7 +388,7 @@ export const TARGET_ENGINES = [
     "release": "R3",
     "owner": "DigitalAssetManagement",
     "state": "PARTIAL",
-    "blocker": "Approved in v2.3 (28 Nov 2026). Adopt licence-reviewed OSS (browser image editor, server-side FFmpeg) instead of building an editor; every edit is a new AssetVersion with provenance; edits re-open approval. Build-24 X3 (29 Nov 2026): delivered validated crop, rotation, placement and video trim recipes pinned to existing current asset revisions. Close-out Y6: delivered server-side eligible source selection and audited cancellation of pending edit proposals. Remaining: real media render, new asset version and post-render QA; independent acceptance. Close-out Y6 render (30 Nov 2026, approved packages pdf-lib, pptxgenjs, sharp, pdfjs-dist, mammoth, system ffmpeg; Noto fonts OFL): delivered photo rendering of recipes (rotate, crop, preset size, caption) with sharp into a new DAM revision that has no approval of its own, post-render QA (dimensions, format, size, digest), and a bounded ffmpeg trim engine with duration QA. Remaining: video source upload into the DAM (so trims can run), background removal engine and independent acceptance."
+    "blocker": "Approved in v2.3 (28 Nov 2026). Adopt licence-reviewed OSS (browser image editor, server-side FFmpeg) instead of building an editor; every edit is a new AssetVersion with provenance; edits re-open approval. Build-24 X3 (29 Nov 2026): delivered validated crop, rotation, placement and video trim recipes pinned to existing current asset revisions. Close-out Y6: delivered server-side eligible source selection and audited cancellation of pending edit proposals. Remaining: real media render, new asset version and post-render QA; independent acceptance. Close-out Y6 render (30 Nov 2026, approved packages pdf-lib, pptxgenjs, sharp, pdfjs-dist, mammoth, system ffmpeg; Noto fonts OFL): delivered photo rendering of recipes (rotate, crop, preset size, caption) with sharp into a new DAM revision that has no approval of its own, post-render QA (dimensions, format, size, digest), and a bounded ffmpeg trim engine with duration QA. Remaining: video source upload into the DAM (so trims can run), background removal engine and independent acceptance. Close-out M1 (29 Nov 2026, fully in-house: no new packages, no external code; server Chromium driven by our own DevTools client, system ffmpeg): delivered the Motion Studio: data-only storyboards over an original eight-scene library (title, kinetic type, product hero with parallax, 3D product turn, feature list, counting stat, testimonial, end card), house rules (reading time, minimum shot length, 4.5:1 contrast, 90s cap, music length), deterministic frame-by-frame offline rendering to H.264 in landscape, vertical and square, licensed-music mixing at -14 LUFS, post-render QA (size, duration, black frames, audio, loudness), maker-checker review with regulated re-check of on-screen text, proof watermark until approved, and final videos filed as new VIDEO_RENDER DAM revisions that the existing trim path can edit (audio kept). Remaining: subtitles/captions burn-in, voice-over, background removal and independent acceptance."
   },
   {
     "id": "E43",
@@ -479,7 +479,7 @@ export const TARGET_WORKFLOWS = [
     "owner": "Creative & DAM",
     "state": "PARTIAL",
     "goal": "Creative production with editable source, verified raster and rendition lineage; v2.4: versioned proofing, links/QR, print and localization checks; v2.5: licensed templates/examples and exact revision acceptance",
-    "blocker": "Persistent editable source, derived PNG lineage, byte verification and independent rights review exist; production release and multimedia remain"
+    "blocker": "Persistent editable source, derived PNG lineage, byte verification and independent rights review exist; production release and multimedia remain Close-out M1 (29 Nov 2026, fully in-house: no new packages, no external code; server Chromium driven by our own DevTools client, system ffmpeg): delivered multimedia production: storyboard to reviewed, rendered video with licensed music and QA. Remaining: production release and independent acceptance."
   },
   {
     "id": "WF07",
@@ -596,7 +596,7 @@ export const TARGET_WORKFLOWS = [
     "owner": "Creative & DAM",
     "state": "PARTIAL",
     "goal": "Brief to layered editable design, verified render and independent rights review; v2.4: service brief intake, review rounds and exact derivative evidence; v2.5: typed forms, editable templates, inspiration and annotated feedback",
-    "blocker": "Persisted layered source, deterministic SVG, derived PNG lineage and independent comparison review exist; production rendition and multimedia remain"
+    "blocker": "Persisted layered source, deterministic SVG, derived PNG lineage and independent comparison review exist; production rendition and multimedia remain Close-out M1 (29 Nov 2026, fully in-house: no new packages, no external code; server Chromium driven by our own DevTools client, system ffmpeg): delivered brief-to-video: a storyboard drafted from approved images and copy, compiled against house rules, independently reviewed, and rendered offline to verified video revisions. Remaining: production rendition and independent acceptance."
   },
   {
     "id": "WF20",

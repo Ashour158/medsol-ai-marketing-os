@@ -12,7 +12,7 @@ import {effectiveSettingsInTransaction} from './settings.service.js';
 import {isIndustryId,requiredClaimsReview} from '@medsol/contracts';
 import {regulatedCollateralGate,gateRefusal} from './regulated-release-gate.js';
 import {openFile,sealFile,storageKey} from './y2-admin-domain.js';
-import {renderCollateralPdf,renderCollateralPptx,renderPhoto,sha256,type CollateralForRender,type PhotoRecipe} from './media-render.js';
+import {renderCollateralPdf,renderCollateralPptx,renderPhoto,sha256,trimVideo,type CollateralForRender,type PhotoRecipe,type VideoRecipe} from './media-render.js';
 
 const offline={externalEffectsAuthorized:false as const,sentToVendor:false as const};
 const json=(v:unknown)=>v as Prisma.InputJsonValue;
@@ -35,13 +35,13 @@ const label=(v:unknown,at:string)=>{if(typeof v!=='string'||!/^[A-Za-z0-9 _&-]{2
 /** Encrypted file storage for rendered outputs, beside the Y2 document vault (same key, separate folder). */
 const renderDir=()=>{const d=process.env.MARKETING_DOC_STORAGE_DIR;if(!d||!d.startsWith('/'))throw new ConflictException('Document storage directory not configured');return resolve(d,'rendered');};
 const aad=(org:string,id:string,mime:string)=>JSON.stringify(['render',org,id,mime]);
-async function store(org:string,id:string,mime:string,bytes:Buffer){
+export async function store(org:string,id:string,mime:string,bytes:Buffer){
  const dir=renderDir();await mkdir(dir,{recursive:true,mode:0o700});
  const key=randomUUID(),f=await open(resolve(dir,key),constants.O_WRONLY|constants.O_CREAT|constants.O_EXCL|constants.O_NOFOLLOW,0o600);
  try{await f.writeFile(sealFile(bytes,storageKey(),aad(org,id,mime)));await f.sync();}finally{await f.close();}
  return key;
 }
-async function load(row:{organizationId:string;id:string;mime:string;storageKey:string;digest:string;size:number}){
+export async function load(row:{organizationId:string;id:string;mime:string;storageKey:string;digest:string;size:number}){
  if(!/^[a-f0-9-]{36}$/.test(row.storageKey))throw new ConflictException('Invalid file reference');
  const f=await open(resolve(renderDir(),row.storageKey),constants.O_RDONLY|constants.O_NOFOLLOW);
  try{return openFile(await f.readFile(),storageKey(),aad(row.organizationId,row.id,row.mime),row.digest.replace(/^sha256:/,''),row.size);}
@@ -136,11 +136,18 @@ export class Y6RenderingService{
    if(rev.rightsExpiresAt<=new Date())throw new ConflictException('Source rights have expired');
    if(rev.renditionDigest!==p.sourceDigest)throw new ConflictException('Source changed after the proposal was made');
    const recipe=p.recipe as {kind:string};
-   if(recipe.kind==='VIDEO')throw new ConflictException('Video sources are not stored in the DAM yet, so there is nothing to trim; the trim engine is ready for when video uploads exist');
+   if(recipe.kind==='VIDEO'){
+    // Close-out M1: video in the DAM is a Motion Studio render; its bytes live in the encrypted render store.
+    if(rev.sourceKind!=='VIDEO_RENDER')throw new ConflictException('Video edits need a video revision (a Motion Studio render)');
+    const file=await tx.renderedArtifact.findFirst({where:{organizationId:org,outputRevisionId:rev.id,mime:'video/mp4'}});
+    if(!file)throw new ConflictException('The stored video for this revision was not found');
+    return{p,rev,video:file,recipe:p.recipe as VideoRecipe};
+   }
    if(!rev.offlineRasterBase64)throw new ConflictException('Source revision has no stored image');
-   return{p,rev,recipe:p.recipe as PhotoRecipe};
+   return{p,rev,video:null,recipe:p.recipe as PhotoRecipe};
   });
-  const out=await renderPhoto(Buffer.from(src.rev.offlineRasterBase64!,'base64'),src.recipe);
+  if(src.video)return this.renderVideoEdit(a,id,expected,src.rev,src.video,src.recipe as VideoRecipe);
+  const out=await renderPhoto(Buffer.from(src.rev.offlineRasterBase64!,'base64'),src.recipe as PhotoRecipe);
   const artifactId=randomUUID(),key=await store(org,artifactId,MIME.PNG,out.png);
   return withMarketingTenant(this.db,org,async tx=>{
    const bumped=await tx.creativeAsset.updateMany({where:{organizationId:org,id:src.rev.assetId,status:'ACTIVE',version:src.rev.version},data:{version:{increment:1}}});
@@ -160,6 +167,29 @@ export class Y6RenderingService{
    await tx.auditEvent.create({data:{organizationId:org,actorType:'HUMAN',actorId:a.userId,action:'MEDIA_RENDERED',objectType:'CreativeAssetRevision',objectId:revisionId,
     correlationId:id,after:json({proposalId:id,parentRevisionId:src.rev.id,digest:out.qa.digest,qa:out.qa,approvalRequired:true})}});
    return{proposalId:id,revisionId,version:src.rev.version+1,artifact:this.meta(row),qa:out.qa,approvalRequired:true,...offline};
+  });
+ }
+
+ /** Close-out M1: trims a stored video revision into a new VIDEO_RENDER revision (same lineage and review rules as photo edits). */
+ private async renderVideoEdit(a:VerifiedIdentity,id:string,expected:number,rev:{id:string;assetId:string;version:number;renditionDigest:string;rightsExpiresAt:Date},
+  file:{organizationId:string;id:string;mime:string;storageKey:string;digest:string;size:number},recipe:VideoRecipe){
+  const org=a.organizationId;
+  const out=await trimVideo(await load(file),recipe);
+  const artifactId=randomUUID(),key=await store(org,artifactId,'video/mp4',out.mp4);
+  return withMarketingTenant(this.db,org,async tx=>{
+   const bumped=await tx.creativeAsset.updateMany({where:{organizationId:org,id:rev.assetId,status:'ACTIVE',version:rev.version},data:{version:{increment:1}}});
+   if(bumped.count!==1)throw new ConflictException('Asset changed while rendering; render again');
+   const done=await tx.creativeEditProposal.updateMany({where:{organizationId:org,id,version:expected,status:PENDING_PROPOSAL},data:{status:'RENDERED',version:{increment:1}}});
+   if(done.count!==1)throw new ConflictException('Proposal changed while rendering');
+   const revisionId=randomUUID();
+   await tx.creativeAssetRevision.create({data:{id:revisionId,organizationId:org,assetId:rev.assetId,version:rev.version+1,sourceKind:'VIDEO_RENDER',
+    sourceRef:'internal:motion-render/'+artifactId,renditionDigest:out.qa.digest,rightsExpiresAt:rev.rightsExpiresAt,createdBy:a.userId}});
+   const row=await tx.renderedArtifact.create({data:{id:artifactId,organizationId:org,kind:'VIDEO',sourceType:'CreativeEditProposal',sourceId:id,sourceVersion:expected,
+    sourceDigest:rev.renditionDigest,outputRevisionId:revisionId,name:'trim-'+id.slice(0,8)+'.mp4',mime:'video/mp4',size:out.mp4.length,digest:out.qa.digest,
+    storageKey:key,proof:false,qa:json({...out.qa,sourceRevisionId:rev.id}),createdBy:a.userId}});
+   await tx.auditEvent.create({data:{organizationId:org,actorType:'HUMAN',actorId:a.userId,action:'MEDIA_RENDERED',objectType:'CreativeAssetRevision',objectId:revisionId,
+    correlationId:id,after:json({proposalId:id,parentRevisionId:rev.id,digest:out.qa.digest,qa:out.qa,approvalRequired:true})}});
+   return{proposalId:id,revisionId,version:rev.version+1,artifact:this.meta(row),qa:out.qa,approvalRequired:true,...offline};
   });
  }
 

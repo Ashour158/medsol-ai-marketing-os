@@ -30,6 +30,7 @@ import SupportDepth from "../../features/support/SupportDepth";
 import CollateralExports from "../../features/rendering/CollateralExports";
 import MediaRenders from "../../features/rendering/MediaRenders";
 import RightsUsage from "../../features/rendering/RightsUsage";
+import MotionStudio from "../../features/motion/MotionStudio";
 import WorkHome from "../../features/work/WorkHome";
 import PlansAndBudget from "../../features/planning/PlansAndBudget";
 import GoalsAndKpis from "../../features/planning/GoalsAndKpis";
@@ -98,6 +99,7 @@ export const FEATURE_TABS:Readonly<Record<string,ComponentType<{session:Workspac
  inbox:NotificationsInbox,
  reports:ReportsCenter,
  content:ContentTab,
+ motion:MotionStudio, // Close-out M1
  users:UsersAndRoles,
  rules:ApprovalRules,
  dashboards:DashboardsHome,

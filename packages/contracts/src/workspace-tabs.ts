@@ -42,6 +42,7 @@ export const WORKSPACE_TABS:readonly WorkspaceTab[]=[
  t('brand','Brand & voice','Create','brand:view','BETA',205),
  t('collateral','Collateral & presentations','Create','collateral:view','BETA',222),
  t('media','Photo & video editor','Create','creative:view','BETA',224),
+ t('motion','Motion studio (video)','Create','creative:view','BETA',225),
  t('ugc','UGC & content rights','Create','ugc:view','BETA',226),
  t('localization','Localization & regional release','Create','creative:view','BETA',227),
  t('templates','Editable templates','Create','creative:view','BETA',228),

@@ -2,7 +2,7 @@
 export type Render={id:string;kind:string;sourceType:string;sourceId:string;sourceVersion:number;outputRevisionId:string|null;name:string;mime:string;size:number;
  digest:string;proof:boolean;createdAt:string};
 export function renderKindLabel(k:string){
- return({COLLATERAL_PDF:"PDF",COLLATERAL_PPTX:"PowerPoint deck",IMAGE:"Edited image",VIDEO:"Trimmed video"} as Record<string,string>)[k]??k;
+ return({COLLATERAL_PDF:"PDF",COLLATERAL_PPTX:"PowerPoint deck",IMAGE:"Edited image",VIDEO:"Video"} as Record<string,string>)[k]??k;
 }
 export function fileSize(bytes:number){
  return bytes<1024?bytes+" B":bytes<1048576?(bytes/1024).toFixed(1)+" KB":(bytes/1048576).toFixed(1)+" MB";

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { SESSION_COOKIE, sameOrigin, unseal, type Session } from "../../../../lib/marketing-auth";
 
-const routes = new Set(["renders", "custom-fields", "kpis", "studio", "collateral", "ugc", "work", "plans", "goals", "launches", "company", "brand-voice", "compliance", "trends", "competitors", "quality", "dashboards", "admin", "agents", "requests", "workflows", "approvals", "overview", "campaigns", "objectives", "products", "me", "brain", "operations", "learning", "brand", "command-center", "performance", "architecture", "tenancy", "assets", "publications", "integrations", "media", "audience", "email", "tools", "journeys", "social", "calendar", "workspace", "notifications", "reports", "ai", "brief", "drafts", "events", "field", "engagements", "creators", "internal-comms", "support", "workforce", "knowledge", "connections", "ai-providers", "leads", "web", "ads", "education", "repurposing", "localization", "templates", "copy-variants", "loyalty"]);
+const routes = new Set(["motion", "renders", "custom-fields", "kpis", "studio", "collateral", "ugc", "work", "plans", "goals", "launches", "company", "brand-voice", "compliance", "trends", "competitors", "quality", "dashboards", "admin", "agents", "requests", "workflows", "approvals", "overview", "campaigns", "objectives", "products", "me", "brain", "operations", "learning", "brand", "command-center", "performance", "architecture", "tenancy", "assets", "publications", "integrations", "media", "audience", "email", "tools", "journeys", "social", "calendar", "workspace", "notifications", "reports", "ai", "brief", "drafts", "events", "field", "engagements", "creators", "internal-comms", "support", "workforce", "knowledge", "connections", "ai-providers", "leads", "web", "ads", "education", "repurposing", "localization", "templates", "copy-variants", "loyalty"]);
 /** Build-24 K6 resources: exact method and path shapes only (ids are pre-validated segments). */
 const K6_RESOURCES=new Set(["company","brand-voice","compliance","trends","competitors","quality"]);
 function k6RouteAllowed(method:string,path:readonly string[]):boolean{
@@ -107,6 +107,13 @@ function x2RouteAllowed(method:string,path:readonly string[]){return (
  (method==="POST"&&path.length===4&&path[0]==="field"&&path[1]==="cofund"&&!!path[2]&&path[3]==="decide")||
  (method==="POST"&&path.length===4&&path[0]==="field"&&path[1]==="cofund"&&!!path[2]&&path[3]==="settlement")||
  (method==="POST"&&path.length===4&&path[0]==="field"&&path[1]==="cofund"&&!!path[2]&&path[3]==="dispute")
+);}
+/** Close-out M1: in-house Motion Studio. */
+function m1RouteAllowed(method:string,path:readonly string[]){const ok=(v:string|undefined)=>/^[A-Za-z0-9_-]{1,128}$/.test(v??'');return (
+ (method==="GET"&&path.length===1&&path[0]==="motion")||
+ (method==="POST"&&path.length===2&&path[0]==="motion"&&(path[1]==="projects"||path[1]==="tracks"))||
+ (method==="POST"&&path.length===4&&path[0]==="motion"&&path[1]==="projects"&&ok(path[2])&&["compile","submit","decide","render"].includes(path[3]??""))||
+ (method==="GET"&&path.length===3&&path[0]==="motion"&&path[1]==="jobs"&&ok(path[2]))
 );}
 /** Close-out Y6: collateral export, media render, rights attachments and rendered files. */
 function y6RouteAllowed(method:string,path:readonly string[]){return (
@@ -310,6 +317,7 @@ async function forward(request: NextRequest, context: { params: Promise<{ path: 
 ((resource==="custom-fields"||resource==="kpis")&&!k10RouteAllowed(request.method,path)) ||
 (X3_RESOURCES.has(resource)&&!x3RouteAllowed(request.method,path)&&!y6RouteAllowed(request.method,path)) ||
 (resource==="renders"&&!y6RouteAllowed(request.method,path)) ||
+(resource==="motion"&&!m1RouteAllowed(request.method,path)) ||
 (X4_RESOURCES.has(resource)&&!x4RouteAllowed(request.method,path)&&!y2RouteAllowed(request.method,path)) ||
 (X5_RESOURCES.has(resource)&&!x5RouteAllowed(request.method,path)&&!y2RouteAllowed(request.method,path)&&!y5RouteAllowed(request.method,path)) ||
 (X6_RESOURCES.has(resource)&&!x6RouteAllowed(request.method,path)) ||
@@ -521,7 +529,7 @@ async function forward(request: NextRequest, context: { params: Promise<{ path: 
   // Larger requests must never reach upstream or consume the API quota.
   const postBody = request.method === "POST" ? await request.text() : undefined;
   // Close-out Y2
-  const maxBody=path.join('/')==='knowledge/documents/vault'?14_000_000:path.join('/')==='admin/imports'?6_000_000:1_500_000;
+  const maxBody=path.join('/')==='knowledge/documents/vault'||path.join('/')==='motion/tracks'?14_000_000:path.join('/')==='admin/imports'?6_000_000:1_500_000;
   if (postBody !== undefined && new TextEncoder().encode(postBody).byteLength > maxBody)
     return NextResponse.json({ error: "Marketing request too large" }, { status: 413 });
   try {

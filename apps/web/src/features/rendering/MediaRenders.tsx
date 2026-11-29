@@ -19,8 +19,8 @@ export default function MediaRenders({session}:{session:WorkspaceSession}){
  const pending=(items??[]).filter(p=>p.status==="RENDER_PENDING_NO_ENGINE");
  return <section className="alpha-card" style={{marginTop:16}}>
   <h2>Render edits</h2>
-  <p className="alpha-subtle">Applies a proposal's crop, rotation and caption to the source image and saves the result as a new version. Video trimming is ready but
-   waits for video uploads in the asset library.</p>
+  <p className="alpha-subtle">Applies a proposal's crop, rotation and caption to the source image and saves the result as a new version. Video trims apply to finished
+   Motion Studio videos and keep their music.</p>
   {msg&&<p role={msg.ok?"status":"alert"}>{msg.text}</p>}
   {items===null?<p>Loading…</p>:!pending.length?<p>No proposals waiting to be rendered.</p>:<ul>{pending.map(p=><li key={p.id}>{recipeSummary(p.recipe)}{" "}
    {edit&&<button type="button" disabled={busy===p.id} onClick={()=>void render(p)}>{busy===p.id?"Rendering…":"Render"}</button>}</li>)}</ul>}

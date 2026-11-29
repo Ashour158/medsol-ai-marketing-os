@@ -74,8 +74,16 @@ describe("R3-U authenticated web boundary contract across actual API inventory",
   // The marketing-moments calendar adds exactly three read-only GET routes.
   // +2 K1 workspace layout routes, +11 K2 notification and report routes.
   // +8 K3 drafting, daily brief and moment plan routes.
-  expect(endpoints).toHaveLength(514); // +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +11 Close-out K10; Close-out Y4; +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +20 Close-out Y2; Close-out Y5 +23; +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +1 Close-out Y6; +7 Close-out Y6 render
+  expect(endpoints).toHaveLength(522); // +8 Close-out M1 motion; +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +11 Close-out K10; Close-out Y4; +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +20 Close-out Y2; Close-out Y5 +23; +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +1 Close-out Y6; +7 Close-out Y6 render
   expect(endpoints).toContainEqual({method:'POST',template:'/marketing/collateral/:id/render',path:'/marketing/collateral/id-acceptance/render'});
+  expect(endpoints).toContainEqual({method:'GET',template:'/marketing/motion',path:'/marketing/motion'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/motion/projects',path:'/marketing/motion/projects'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/motion/projects/:id/compile',path:'/marketing/motion/projects/id-acceptance/compile'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/motion/projects/:id/submit',path:'/marketing/motion/projects/id-acceptance/submit'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/motion/projects/:id/decide',path:'/marketing/motion/projects/id-acceptance/decide'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/motion/projects/:id/render',path:'/marketing/motion/projects/id-acceptance/render'});
+  expect(endpoints).toContainEqual({method:'GET',template:'/marketing/motion/jobs/:id',path:'/marketing/motion/jobs/id-acceptance'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/motion/tracks',path:'/marketing/motion/tracks'});
   expect(endpoints).toContainEqual({method:'GET',template:'/marketing/renders',path:'/marketing/renders'});
   expect(endpoints).toContainEqual({method:'GET',template:'/marketing/renders/:id',path:'/marketing/renders/id-acceptance'});
   expect(endpoints).toContainEqual({method:'POST',template:'/marketing/media/edit-proposals/:id/render',path:'/marketing/media/edit-proposals/id-acceptance/render'});

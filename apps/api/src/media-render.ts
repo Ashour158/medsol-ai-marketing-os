@@ -162,7 +162,7 @@ export async function trimVideo(input:Buffer,recipe:VideoRecipe,opts:{maxBytes?:
   await writeFile(src,input);
   const s=(recipe.trimStartMs/1000).toFixed(3),e=(recipe.trimEndMs/1000).toFixed(3);
   await run('ffmpeg',['-hide_banner','-loglevel','error','-nostdin','-y','-ss',s,'-to',e,'-i',src,'-c:v','libx264','-preset','veryfast','-pix_fmt','yuv420p',
-   '-an','-movflags','+faststart',dst],{timeout:opts.timeoutMs??120000,maxBuffer:1_000_000});
+   '-c:a','aac','-b:a','192k','-movflags','+faststart',dst],{timeout:opts.timeoutMs??120000,maxBuffer:1_000_000});
   const out=await readFile(dst);
   const probe=await run('ffprobe',['-v','error','-show_entries','format=duration','-of','default=nk=1:nw=1',dst],{timeout:30000});
   const duration=Number(probe.stdout.trim());

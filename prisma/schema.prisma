@@ -175,6 +175,9 @@ model Organization {
   syntheticRewardDefinitions SyntheticRewardDefinition[]
   renderedArtifacts RenderedArtifact[]
   rightsAttachments RightsAttachment[]
+  motionProjects MotionProject[]
+  motionRenderJobs MotionRenderJob[]
+  motionAudioTracks MotionAudioTrack[]
 }
 model User {
   id String @id @default(cuid())
@@ -2753,4 +2756,60 @@ model RightsAttachment {
   @@unique([organizationId,id])
   @@unique([organizationId,rightsRecordId,targetType,targetId,channel,territory])
   @@index([organizationId,targetType,targetId])
+}
+
+// Close-out M1 — in-house Motion Studio (storyboards, render jobs, licensed music tracks)
+model MotionProject {
+  id String @id @default(cuid())
+  organizationId String
+  brandId String
+  title String
+  storyboard Json
+  storyboardDigest String
+  status String @default("DRAFT")
+  approvalId String?
+  assetId String?
+  createdBy String
+  version Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@index([organizationId,updatedAt])
+}
+model MotionRenderJob {
+  id String @id @default(cuid())
+  organizationId String
+  projectId String
+  projectVersion Int
+  storyboardDigest String
+  format String
+  proof Boolean
+  status String @default("QUEUED")
+  error String?
+  artifactId String?
+  revisionId String?
+  qa Json?
+  requestedBy String
+  leaseExpiresAt DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@index([organizationId,projectId,createdAt])
+}
+model MotionAudioTrack {
+  id String @id @default(cuid())
+  organizationId String
+  rightsRecordId String
+  name String
+  mime String
+  size Int
+  digest String
+  storageKey String
+  durationSeconds Float
+  createdBy String
+  createdAt DateTime @default(now())
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
 }
