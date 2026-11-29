@@ -14,15 +14,17 @@ This folder is the **single reference** for product scope. Read the documents in
    - E40–E46 and WF44–WF53;
    - deepened engines;
    - the post-launch delivery order.
-4. **[MASTER_BLUEPRINT_V2_4_AMENDMENT.md](MASTER_BLUEPRINT_V2_4_AMENDMENT.md)** (product-owner-requested, pending integration):
+4. **[MASTER_BLUEPRINT_V2_4_AMENDMENT.md](MASTER_BLUEPRINT_V2_4_AMENDMENT.md)** (approved 29 Nov 2026):
    - marketing department operations, work management and commercial alignment;
    - WF54–WF68, 28 operational gap areas, extended existing owners;
    - dependency-first post-pilot delivery and measurable acceptance.
-5. **[MASTER_BLUEPRINT_V2_5_AMENDMENT.md](MASTER_BLUEPRINT_V2_5_AMENDMENT.md)** (product-owner-requested, pending integration):
+5. **[MASTER_BLUEPRINT_V2_5_AMENDMENT.md](MASTER_BLUEPRINT_V2_5_AMENDMENT.md)** (approved 29 Nov 2026; the current reference):
    - application administration, AI workforce, supervision, advertising, competitive intelligence and creative resource libraries;
    - WF69–WF85 and AG-ADS persona alias, preserving the 13 canonical executing agents;
    - [implementation and acceptance specification](V2_5_IMPLEMENTATION_AND_ACCEPTANCE.md), 16 functional kits and all 22 industry packs.
 6. **Machine-readable registry:** `packages/contracts/src/blueprint-v2.ts` (46 engines, 85 workflows, 13 studios, 10 brains, 13 personas). Tests pin its counts and IDs. The app shows it at `GET /marketing/architecture/blueprint`.
+
+Only this v2.5 numbering is valid. Earlier alternative v2.5 drafts (branches `codex/blueprint-v2.4-marketing-operations` with WF54–WF87 and `codex/blueprint-v2.5-application-workforce` with WF54–WF92) number WF69 onward differently and are superseded; do not cite their IDs.
 
 The other documents in this folder are tranche evidence, such as Rx/Tx closure notes and phase reports. They record what was built and how it was verified. They do not change scope.
 

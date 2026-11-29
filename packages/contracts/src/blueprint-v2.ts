@@ -907,9 +907,9 @@ export const TARGET_WORKFLOWS = [
     "name": "Internal marketing requests and service delivery",
     "release": "R1",
     "owner": "MarketingWorkflowService",
-    "state": "NOT_IMPLEMENTED",
+    "state": "PARTIAL",
     "goal": "E37/E24/E25: internal service catalog, request triage, capacity/dependencies, accepted task graph, independent review, delivery acceptance and SLA/coverage; v2.5: custom service forms, versioned SLA, scoped workflow and acceptance",
-    "blocker": "Product-owner-requested v2.4 target. Canonical HUMAN_TASK integration, request-to-task lineage, restart/duplicate, lockout/access and independent operator acceptance remain."
+    "blocker": "Product-owner-requested v2.4 target. Delivered 29 Nov 2026 (PARTIAL): workflow start holds, pinned deadlines and request replay, assigned independent reviewer pins, and finite opt-in recurring offline DAG series (2-7 runs) with admin read/cancel, all on the canonical workflow, lease and approval owners. Remaining: Canonical HUMAN_TASK integration, request-to-task lineage, restart/duplicate, lockout/access and independent operator acceptance remain."
   },
   {
     "id": "WF55",
@@ -1042,9 +1042,9 @@ export const TARGET_WORKFLOWS = [
     "name": "SLA definition, measurement and escalation",
     "release": "R1",
     "owner": "MarketingWorkflowService",
-    "state": "NOT_IMPLEMENTED",
+    "state": "PARTIAL",
     "goal": "E37/E24/E26: versioned policy/calendar, reproducible clocks, warning, pause, breach, escalation and reporting",
-    "blocker": "Product-owner-requested v2.5 target. Working-time/DST, historical deadlines, authorized exceptions, idempotent escalation and independent acceptance remain."
+    "blocker": "Product-owner-requested v2.5 target. Delivered 29 Nov 2026 (PARTIAL): pure business-hours SLA clock with warning/breach candidate keys, applied to community case deadlines; no escalation dispatch or exception workflow yet. Remaining: Working-time/DST, historical deadlines, authorized exceptions, idempotent escalation and independent acceptance remain."
   },
   {
     "id": "WF70",
@@ -1141,9 +1141,9 @@ export const TARGET_WORKFLOWS = [
     "name": "Step-level acceptance and output evaluation",
     "release": "R1",
     "owner": "ApprovalService",
-    "state": "NOT_IMPLEMENTED",
+    "state": "PARTIAL",
     "goal": "E13/E24/E25/E26: input/output contracts, exact version/digest, hard gates, weighted rubrics, independent review, rework and downstream eligibility",
-    "blocker": "Product-owner-requested v2.5 target. No parallel approval engine; mandatory gates non-overridable, evaluator uncertainty, scoped exceptions and independent acceptance remain."
+    "blocker": "Product-owner-requested v2.5 target. Delivered 29 Nov 2026 (PARTIAL): completed DAG output digest pinned to the approval scope so a changed output re-opens independent review. Remaining: No parallel approval engine; mandatory gates non-overridable, evaluator uncertainty, scoped exceptions and independent acceptance remain."
   },
   {
     "id": "WF81",
@@ -1177,9 +1177,9 @@ export const TARGET_WORKFLOWS = [
     "name": "Knowledge gap and conflict resolution",
     "release": "R1",
     "owner": "MarketingLearningService",
-    "state": "NOT_IMPLEMENTED",
+    "state": "PARTIAL",
     "goal": "E05/E23/WF71: missing, stale or contradictory evidence, source owner clarification, reviewed replacement, impact and revalidation",
-    "blocker": "Product-owner-requested v2.5 target. No invented fact or silent overwrite; authority precedence, revoked context, dependency review and independent acceptance remain."
+    "blocker": "Product-owner-requested v2.5 target. Delivered 29 Nov 2026 (PARTIAL): an independently reviewed conflict between knowledge sources holds agent context retrieval and DAG evidence until a human resolves it. Remaining: No invented fact or silent overwrite; authority precedence, revoked context, dependency review and independent acceptance remain."
   },
   {
     "id": "WF85",

@@ -12,7 +12,7 @@ describe('WF54 recurring dispatch real PostgreSQL acceptance',()=>{
  it('requires tenant management for series read and cancel',()=>{
   expect(permissionForMarketingRoute('GET','/marketing/architecture/series/dag-series-fixture')).toBe('MANAGE_TENANT');
   expect(permissionForMarketingRoute('POST','/marketing/architecture/series/dag-series-fixture/cancel')).toBe('MANAGE_TENANT');
-  expect(permissionForMarketingRoute('POST','/marketing/architecture/series/dag-series-fixture/execute')).toBeNull();
+  expect(()=>permissionForMarketingRoute('POST','/marketing/architecture/series/dag-series-fixture/execute')).toThrow('not in the permission registry');
  });
  it.skipIf(!enabled)('persists finite reviewed-release occurrences, dedupes, dispatches through lease and holds for independent review, then cancels',async()=>{
   const db=new PrismaClient(),org='wf54-rec-'+randomUUID(),other='wf54-foreign-'+randomUUID();

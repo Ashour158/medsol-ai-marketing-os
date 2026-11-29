@@ -1,7 +1,7 @@
 # Master Blueprint v2.4 — Marketing Department Operations & Commercial Excellence
 
 **Date:** 28 November 2026  
-**Status:** Product-owner-requested scope amendment; submitted for review and integration. This is a target-state specification, not implementation or release certification.  
+**Status:** Approved by the product owner and integrated on 29 Nov 2026. This is a target-state specification, not implementation or release certification.  
 **Baseline:** v2.1 consolidated + approved v2.2/v2.3; reviewed at `3dca79738a83449d5429088012ff77222408eda1`.  
 **Registry:** 46 engines (unchanged), 68 workflows (WF01–WF68), 13 studios, 10 brains, 12 personas and the same 13 canonical executing agents. WF54–WF68 are NOT_IMPLEMENTED. Existing states are not promoted.  
 **Delivery:** After the existing five-day pilot, subject to the pilot go/no-go, capacity, dependency and release gates. No real external effects, new provider credentials, expenditure, paid infrastructure or compliance certification are authorized by this amendment.

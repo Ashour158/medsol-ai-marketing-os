@@ -84,7 +84,7 @@ describe('Master Blueprint v2.5 complete declarative coverage',()=>{
   ];
   const added:readonly TargetDomain[]=TARGET_WORKFLOWS.filter(x=>x.blocker?.startsWith('Product-owner-requested v2.4 target.'));
   expect(added.map(x=>[x.id,x.owner,x.release])).toEqual(expected);
-  expect(added.every(x=>x.state==='NOT_IMPLEMENTED'&&(x.goal?.length??0)>20&&(x.blocker?.length??0)>30)).toBe(true);
+  expect(added.every(x=>(x.state==='NOT_IMPLEMENTED'||['WF54','WF69','WF80','WF84'].includes(x.id)&&x.state==='PARTIAL')&&(x.goal?.length??0)>20&&(x.blocker?.length??0)>30)).toBe(true);
   expect(TARGET_COUNTS).toEqual({engines:46,workflows:85,studios:13,brains:10,personas:13});
   expect(TARGET_WORKFLOWS.find(x=>x.id==='WF34')?.release).toBe('R5');
   expect(TARGET_WORKFLOWS.find(x=>x.id==='WF35')?.release).toBe('R5');
@@ -104,7 +104,7 @@ describe('Master Blueprint v2.5 complete declarative coverage',()=>{
    ['WF83','BrainRunLedgerService','R3'],['WF84','MarketingLearningService','R1'],
    ['WF85','AgentRuntime','R3']
   ]);
-  expect(additions.every(x=>x.state==='NOT_IMPLEMENTED'&&(x.goal?.length??0)>20&&(x.blocker?.length??0)>30)).toBe(true);
+  expect(additions.every(x=>(x.state==='NOT_IMPLEMENTED'||['WF54','WF69','WF80','WF84'].includes(x.id)&&x.state==='PARTIAL')&&(x.goal?.length??0)>20&&(x.blocker?.length??0)>30)).toBe(true);
   expect(TARGET_PERSONAS.find(x=>x.id==='AG-ADS')).toEqual({id:'AG-ADS',name:'Advertising and Paid Media Manager',canonicalAgentId:'MKT-ANA-001',state:'PERSONA_ALIAS_TARGET'});
   expect(TARGET_WORKFLOWS.find(x=>x.id==='WF34')?.release).toBe('R5');
   expect(TARGET_WORKFLOWS.find(x=>x.id==='WF59')?.release).toBe('R3');
@@ -121,5 +121,14 @@ describe('Master Blueprint v2.5 complete declarative coverage',()=>{
   expect(review.owner).toBe('ApprovalService');
   expect(review.blocker).toContain('no second approval engine');
   expect(review.blocker).toContain('never certifies compliance');
+ });
+ it('records only the delivered v2.5 tranche slices as PARTIAL, never verified',()=>{
+  for(const id of ['WF54','WF69','WF80','WF84']){
+   const w=TARGET_WORKFLOWS.find(x=>x.id===id)!;
+   expect(w.state).toBe('PARTIAL');
+   expect(w.blocker).toContain('Delivered 29 Nov 2026 (PARTIAL)');
+   expect(w.blocker).toContain('Remaining:');
+  }
+  expect(TARGET_WORKFLOWS.filter(x=>x.state==='PARTIAL'&&/^WF(5[4-9]|[6-8]\d)$/.test(x.id)).map(x=>x.id)).toEqual(['WF54','WF69','WF80','WF84']);
  });
 });

@@ -1,6 +1,6 @@
 # Master Blueprint v2.5 — Application Management, AI Workforce & Marketing Intelligence
 
-**Status:** Product-owner-requested scope revision, submitted for integration. Target specification, not runtime or release certification.  
+**Status:** Approved by the product owner and integrated on 29 Nov 2026. Target specification, not runtime or release certification.  
 **Date:** 28 November 2026.  
 **Baseline:** v2.1–v2.4; v2.4 candidate `8143dcc9521f8b51f7502126db16bf7c7359a817` (PR #207).  
 **Registry:** 46 engines, 85 workflow families (WF01–WF85), 13 studios, 10 brains, 13 persona aliases (including new AG-ADS), 13 existing canonical executing agent IDs. All WF69–WF85 are NOT_IMPLEMENTED. No existing implementation state, authority or release tier is promoted.  
