@@ -34,6 +34,27 @@ export function assertMarketingPermission(identity: VerifiedIdentity | undefined
 }
 
 export function permissionForMarketingRoute(method: string, path: string): MarketingPermission | null {
+ // Close-out Y2
+ if(method==='GET'&&/^\/marketing\/admin\/kits\/installations$/.test(path))return 'READ_TENANCY';
+ if(method==='POST'&&/^\/marketing\/admin\/kits\/installations$/.test(path))return 'MANAGE_TENANT';
+ if(method==='POST'&&/^\/marketing\/admin\/kits\/installations\/[A-Za-z0-9_-]+\/decide$/.test(path))return 'MANAGE_TENANT';
+ if(method==='GET'&&/^\/marketing\/admin\/imports$/.test(path))return 'READ_TENANCY';
+ if(method==='POST'&&/^\/marketing\/admin\/imports$/.test(path))return 'MANAGE_TENANT';
+ if(method==='POST'&&/^\/marketing\/admin\/imports\/[A-Za-z0-9_-]+\/action$/.test(path))return 'MANAGE_TENANT';
+ if(method==='GET'&&/^\/marketing\/admin\/subscription$/.test(path))return 'READ_TENANCY';
+ if(method==='POST'&&/^\/marketing\/admin\/subscription$/.test(path))return 'MANAGE_TENANT';
+ if(method==='GET'&&/^\/marketing\/admin\/subscription\/deletion$/.test(path))return 'MANAGE_TENANT';
+ if(method==='POST'&&/^\/marketing\/admin\/subscription\/deletion$/.test(path))return 'MANAGE_TENANT';
+ if(method==='POST'&&/^\/marketing\/admin\/subscription\/deletion\/[A-Za-z0-9_-]+\/decide$/.test(path))return 'MANAGE_TENANT';
+ if(method==='POST'&&/^\/marketing\/admin\/subscription\/export$/.test(path))return 'MANAGE_TENANT';
+ if(method==='GET'&&/^\/marketing\/admin\/sla\/calendar$/.test(path))return 'READ_TENANCY';
+ if(method==='POST'&&/^\/marketing\/admin\/sla\/calendar$/.test(path))return 'MANAGE_TENANT';
+ if(method==='POST'&&/^\/marketing\/support\/[A-Za-z0-9_-]+\/sla-exception$/.test(path))return 'MANAGE_TENANT';
+ if(method==='GET'&&/^\/marketing\/support\/[A-Za-z0-9_-]+\/diagnostics$/.test(path))return 'MANAGE_TENANT';
+ if(method==='GET'&&/^\/marketing\/knowledge\/documents\/vault$/.test(path))return 'READ_PORTFOLIO';
+ if(method==='POST'&&/^\/marketing\/knowledge\/documents\/vault$/.test(path))return 'MANAGE_TENANT';
+ if(method==='GET'&&/^\/marketing\/knowledge\/documents\/vault\/[A-Za-z0-9_-]+\/download$/.test(path))return 'MANAGE_TENANT';
+ if(method==='POST'&&/^\/marketing\/knowledge\/documents\/vault\/[A-Za-z0-9_-]+\/ingest$/.test(path))return 'MANAGE_TENANT';
  // Close-out K8
   if(method==='GET'&&/^\/marketing\/collateral\/[A-Za-z0-9_-]+\/compliance$/.test(path))return 'READ_PORTFOLIO';
  // Build-24 X3
