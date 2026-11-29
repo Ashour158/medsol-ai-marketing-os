@@ -73,6 +73,7 @@ export const NOTIFICATION_EVENT_TYPES:readonly NotificationEventType[]=[
  n('approval.requested','Approval requested from you','ACTION','approvals:view',['IN_APP','EMAIL']),
  n('approval.decided','Your submission was approved or rejected','INFO','campaign:view',['IN_APP']),
  n('approval.expiring','Approval expires soon','WARNING','approvals:view',['IN_APP']),
+ n('support.ticket_updated','Support ticket updated','ACTION','support:view',['IN_APP']),
  n('task.assigned','Task assigned to you','ACTION','tasks:view',['IN_APP','EMAIL']),
  n('task.overdue','Task overdue','WARNING','tasks:view',['IN_APP']),
  n('campaign.status_changed','Campaign status changed','INFO','campaign:view',['IN_APP']),

@@ -137,6 +137,9 @@ model Organization {
   collateralDocuments CollateralDocument[]
   creativeRightsRecords CreativeRightsRecord[]
   creativeEditProposals CreativeEditProposal[]
+  marketingSupportTickets MarketingSupportTicket[]
+  marketingFieldDefinitions MarketingFieldDefinition[]
+  marketingConfigPackages MarketingConfigPackage[]
 }
 model User {
   id String @id @default(cuid())
@@ -2018,6 +2021,61 @@ model CreativeEditProposal {
   sourceDigest String
   recipe Json
   status String @default("RENDER_PENDING_NO_ENGINE")
+  createdBy String
+  version Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@index([organizationId,updatedAt])
+}
+
+// Build-24 x4-admin-config
+model MarketingSupportTicket {
+  id String @id @default(cuid())
+  organizationId String
+  title String
+  category String
+  priority String
+  description String
+  diagnostics Json
+  status String @default("OPEN")
+  requestedBy String
+  assignedTo String?
+  dueAt DateTime
+  resolution String?
+  version Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@index([organizationId,updatedAt])
+}
+model MarketingFieldDefinition {
+  id String @id @default(cuid())
+  organizationId String
+  objectType String
+  key String
+  label String
+  fieldType String
+  required Boolean
+  options Json
+  createdBy String
+  version Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@unique([organizationId,objectType,key])
+  @@index([organizationId,updatedAt])
+}
+model MarketingConfigPackage {
+  id String @id @default(cuid())
+  organizationId String
+  title String
+  changes Json
+  status String @default("DRAFT")
+  approvalId String?
   createdBy String
   version Int @default(1)
   createdAt DateTime @default(now())

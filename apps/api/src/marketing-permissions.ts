@@ -47,6 +47,18 @@ export function permissionForMarketingRoute(method: string, path: string): Marke
   if(method==='POST'&&/^\/marketing\/ugc\/[A-Za-z0-9_-]+\/withdraw$/.test(path))return 'MANAGE_CAMPAIGN';
   if(method==='GET'&&/^\/marketing\/media\/edit-proposals$/.test(path))return 'READ_PORTFOLIO';
   if(method==='POST'&&/^\/marketing\/media\/edit-proposals$/.test(path))return 'MANAGE_CAMPAIGN';
+ // Build-24 X4
+  if(method==='GET'&&/^\/marketing\/admin\/kits$/.test(path))return 'READ_TENANCY';
+  if(method==='POST'&&/^\/marketing\/admin\/kits\/preview$/.test(path))return 'READ_TENANCY';
+  if(method==='POST'&&/^\/marketing\/admin\/fields$/.test(path))return 'MANAGE_TENANT';
+  if(method==='POST'&&/^\/marketing\/admin\/forms\/preview$/.test(path))return 'READ_TENANCY';
+  if(method==='POST'&&/^\/marketing\/admin\/releases$/.test(path))return 'MANAGE_TENANT';
+  if(method==='POST'&&/^\/marketing\/admin\/releases\/[A-Za-z0-9_-]+\/submit$/.test(path))return 'MANAGE_TENANT';
+  if(method==='POST'&&/^\/marketing\/admin\/releases\/[A-Za-z0-9_-]+\/decide$/.test(path))return 'MANAGE_TENANT';
+  if(method==='POST'&&/^\/marketing\/admin\/imports\/preview$/.test(path))return 'MANAGE_TENANT';
+  if(method==='GET'&&/^\/marketing\/support$/.test(path))return 'READ_PORTFOLIO';
+  if(method==='POST'&&/^\/marketing\/support$/.test(path))return 'READ_PORTFOLIO';
+  if(method==='POST'&&/^\/marketing\/support\/[A-Za-z0-9_-]+\/action$/.test(path))return 'READ_PORTFOLIO';
  // Build-24 X1 — work and planning
   if(method==='GET'&&/^\/marketing\/work$/.test(path))return 'READ_PORTFOLIO';
   if(method==='POST'&&/^\/marketing\/work\/catalog$/.test(path))return 'MANAGE_CAMPAIGN';

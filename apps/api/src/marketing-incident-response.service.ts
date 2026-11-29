@@ -1,3 +1,4 @@
+import {X4AdminOperations} from './x4-admin-operations.js';
 import {BadRequestException,ConflictException,Injectable,NotFoundException} from '@nestjs/common';
 import {createHash} from 'node:crypto';
 import {Prisma} from '@prisma/client';
@@ -24,6 +25,7 @@ function alertKey(s:Source,level:number):string{
 /** Authoritative response/notification metadata only. Source incidents remain BrainRun/OutboxEvent. */
 @Injectable()
 export class MarketingIncidentResponseService{
+ supportOperations(){return new X4AdminOperations(this.db);}
  // Monotonic per-tenant cursor: a global cursor could starve other clients
  // when one tenant fills the incident queue.
  private readonly cursors=new Map<string,Record<IncidentKind,string|null>>();

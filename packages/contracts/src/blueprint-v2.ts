@@ -531,8 +531,8 @@ export const TARGET_WORKFLOWS = [
     "name": "Subscription and offboarding",
     "release": "R1",
     "owner": "Tenancy & Commercial",
-    "state": "NOT_IMPLEMENTED",
-    "blocker": "Adjacent revocable delegation; subscription and complete offboarding workflow not established.",
+    "state": "PARTIAL",
+    "blocker": "Adjacent revocable delegation; subscription and complete offboarding workflow not established. Build-24 X4 (29 Nov 2026): delivered read-only active-seat and canonical model-budget usage projection. Remaining: entitlement management, seat limits, offboarding export and deletion approval; independent acceptance.",
     "goal": "Subscription and offboarding; v2.5: subscription entitlements, seat/usage limits, billing dispute and safe offboarding"
   },
   {
@@ -1051,9 +1051,9 @@ export const TARGET_WORKFLOWS = [
     "name": "Functional and industry management kit lifecycle",
     "release": "R1",
     "owner": "MarketingWorkflowService",
-    "state": "NOT_IMPLEMENTED",
+    "state": "PARTIAL",
     "goal": "S10/S12/WF44: versioned installable configuration bundles, functional and all 22 industry kits, dry-run, customization, upgrade and uninstall",
-    "blocker": "Product-owner-requested v2.5 target. Signed references, compatible dependencies, owner approvals, restrictive overlays and no implicit grants; marketplace remains R5."
+    "blocker": "Product-owner-requested v2.5 target. Signed references, compatible dependencies, owner approvals, restrictive overlays and no implicit grants; marketplace remains R5. Build-24 X4 (29 Nov 2026): delivered ten functional and all 22 industry starter kit suggestions with settings dry-run. Remaining: transactional installation, upgrades, customization and uninstall; independent acceptance."
   },
   {
     "id": "WF71",
@@ -1069,27 +1069,27 @@ export const TARGET_WORKFLOWS = [
     "name": "Custom fields, forms and bounded business rules",
     "release": "R1",
     "owner": "Identity & Governance",
-    "state": "NOT_IMPLEMENTED",
+    "state": "PARTIAL",
     "goal": "WF22/E24/E25: typed tenant extension schema, forms, validation, safe expressions, version and migration",
-    "blocker": "Product-owner-requested v2.5 target. No arbitrary code or policy bypass; owner-reviewed schemas, permissions, compatibility and independent acceptance remain."
+    "blocker": "Product-owner-requested v2.5 target. No arbitrary code or policy bypass; owner-reviewed schemas, permissions, compatibility and independent acceptance remain. Build-24 X4 (29 Nov 2026): delivered versioned typed field definitions, reserved-key protection and server-side form validation preview. Remaining: custom values on object saves, layouts and bounded expression rules; independent acceptance."
   },
   {
     "id": "WF73",
     "name": "Cross-owner configuration release and rollback",
     "release": "R3",
     "owner": "MarketingWorkflowService",
-    "state": "NOT_IMPLEMENTED",
+    "state": "PARTIAL",
     "goal": "WF22/WF29/WF30/WF31: versioned change package, impact, isolated simulation, owner approvals, staged release, monitoring and rollback",
-    "blocker": "Product-owner-requested v2.5 target. No parallel configuration owner or authority; signed dependencies, partial activation recovery, runtime version pinning and independent acceptance remain."
+    "blocker": "Product-owner-requested v2.5 target. No parallel configuration owner or authority; signed dependencies, partial activation recovery, runtime version pinning and independent acceptance remain. Build-24 X4 (29 Nov 2026): delivered version-bound organization settings package preview and independent exact review. Remaining: staged application, monitoring and rollback across owners; independent acceptance."
   },
   {
     "id": "WF74",
     "name": "Master data import, validation and reconciliation",
     "release": "R4",
     "owner": "Integration Hub",
-    "state": "NOT_IMPLEMENTED",
+    "state": "PARTIAL",
     "goal": "E16/E33/WF44: authorized staged imports, mapping, preview, dedupe, conflict and reconciliation with authoritative systems",
-    "blocker": "Product-owner-requested v2.5 target. Source authority, row permissions, idempotency, secret-free export and independent acceptance remain; no unauthorized ERP/CRM writes."
+    "blocker": "Product-owner-requested v2.5 target. Source authority, row permissions, idempotency, secret-free export and independent acceptance remain; no unauthorized ERP/CRM writes. Build-24 X4 (29 Nov 2026): delivered bounded prepared-row import preview, normalized deduplication and explicit consent evidence validation. Remaining: CSV upload/mapping, authoritative batched commit and reconciliation; independent acceptance."
   },
   {
     "id": "WF75",
@@ -1105,9 +1105,9 @@ export const TARGET_WORKFLOWS = [
     "name": "Application support and administrative service lifecycle",
     "release": "R1",
     "owner": "MarketingIncidentResponseService",
-    "state": "NOT_IMPLEMENTED",
+    "state": "PARTIAL",
     "goal": "S12/S13/WF41/WF69: help, tickets, SLA, investigation, resolution, acknowledgment, reopen and privacy-safe diagnostics",
-    "blocker": "Product-owner-requested v2.5 target. Existing incident and tenancy owners retained; scoped operator support, evidence, redaction and independent acceptance remain."
+    "blocker": "Product-owner-requested v2.5 target. Existing incident and tenancy owners retained; scoped operator support, evidence, redaction and independent acceptance remain. Build-24 X4 (29 Nov 2026): delivered requester-scoped support tickets, WF69 deadline, assignment, resolution, acknowledgment and reopen. Remaining: scheduled notification delivery, operator diagnostics and service-level coverage; independent acceptance."
   },
   {
     "id": "WF77",
@@ -1287,8 +1287,9 @@ export const TARGET_STUDIOS = [
     "name": "Administration & Settings",
     "release": "R1",
     "owner": "Identity & Governance",
-    "state": "NOT_IMPLEMENTED",
-    "goal": "Administration & Settings; v2.5: organization/access, SLA, configuration, industry kits, forms, data, reports, support and subscription administration"
+    "state": "PARTIAL",
+    "goal": "Administration & Settings; v2.5: organization/access, SLA, configuration, industry kits, forms, data, reports, support and subscription administration" ,
+    "blocker": "Build-24 X4 (29 Nov 2026): delivered configuration and support workspace components over existing settings, role and approval owners. Remaining: integrated releases, imports, KPI/report lifecycle, subscriptions and offboarding; independent acceptance."
   },
   {
     "id": "S13",
