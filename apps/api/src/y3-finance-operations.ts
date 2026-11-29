@@ -259,7 +259,7 @@ export class Y3FinanceOperations{
    const launches=await tx.marketingLaunchReadiness.findMany({where:{organizationId:org},take:200});
    const evidence=await tx.launchTerritoryEvidence.findMany({where:{organizationId:org},take:1000});
    return {launches:launches.map(l=>({...l,evidence:evidence.filter(e=>e.launchId===l.id).map(e=>({...e,
-    stale:readinessAge(e.verifiedAt,new Date(),30)||e.launchVersion!==l.version,manualUnverified:true}))})),...offline};
+    stale:readinessAge(e.verifiedAt,new Date(),30)||e.launchVersion!==(l.status==='IN_REVIEW'?l.version-1:l.status==='GO_APPROVED'?l.version-2:l.version),manualUnverified:true}))})),...offline};
   });
  }
  async launchAction(a:VerifiedIdentity,id:string,raw:unknown){
@@ -273,15 +273,20 @@ export class Y3FinanceOperations{
    assertVersion(launch,b.expectedVersion);
    const reason=str(b.reason,2000,3);
    if(action==='EVIDENCE'){
-    if(launch.status==='IN_REVIEW'||launch.status==='WITHDRAWN')throw new ConflictException('Launch not editable');
+    if(!['DRAFT','HOLD'].includes(launch.status))throw new ConflictException('Draft or held launch required');
     const market=str(b.market,100);
     if(!Array.isArray(launch.markets)||!launch.markets.includes(market))throw new BadRequestException('Launch market required');
-    const data={launchVersion:launch.version,stockEvidence:str(b.stockEvidence,2000,3),
+    const nextVersion=launch.version+1;
+    await tx.launchTerritoryEvidence.updateMany({where:{organizationId:org,launchId:id,launchVersion:launch.version},
+     data:{launchVersion:nextVersion}});
+    const data={launchVersion:nextVersion,stockEvidence:str(b.stockEvidence,2000,3),
      priceEvidence:str(b.priceEvidence,2000,3),verifiedAt:new Date(),createdBy:a.userId};
     const row=await tx.launchTerritoryEvidence.upsert({where:{organizationId_launchId_market:{organizationId:org,launchId:id,market}},
      create:{organizationId:org,launchId:id,market,...data},update:{...data,version:{increment:1}}});
     await audit(tx,a,'Y3_TERRITORY_EVIDENCE','MarketingLaunchReadiness',id,{market,evidenceId:row.id,reason,manualUnverified:true});
-    return {...row,manualUnverified:true,...offline};
+    const updated=await tx.marketingLaunchReadiness.update({where:{id},data:{status:'DRAFT',approvalId:null,
+     territoryEvidenceDigest:null,version:{increment:1}}});
+    return {...row,launchVersion:updated.version,manualUnverified:true,...offline};
    }
    await authorize(tx,a,'tasks:manage');
    if(launch.status==='WITHDRAWN')throw new ConflictException('Launch already withdrawn');
