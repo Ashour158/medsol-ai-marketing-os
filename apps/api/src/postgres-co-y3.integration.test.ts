@@ -33,7 +33,7 @@ describe.skipIf(process.env.MARKETING_DB_INTEGRATION!=='1')('Y3 PostgreSQL',()=>
  });
  it('writes a same-tenant audit event',async()=>{
   const row=await work.saveRule(maker,{rule:rule()});
-  const count=await withMarketingTenant(db,org,tx=>tx.auditEvent.count({where:{organizationId:org,entityId:row.id}}));
+  const count=await withMarketingTenant(db,org,tx=>tx.auditEvent.count({where:{organizationId:org,objectId:row.id}}));
   expect(count).toBeGreaterThan(0);
  });
  it('requires independent finance decision',async()=>{
