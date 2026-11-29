@@ -34,6 +34,45 @@ export function assertMarketingPermission(identity: VerifiedIdentity | undefined
 }
 
 export function permissionForMarketingRoute(method: string, path: string): MarketingPermission | null {
+ // Build-24 X2 — events, field and engagement
+  if(method==='GET'&&/^\/marketing\/events$/.test(path))return 'READ_PORTFOLIO';
+  if(method==='POST'&&/^\/marketing\/events$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/events\/[A-Za-z0-9_-]+\/schedule$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/events\/[A-Za-z0-9_-]+\/transition$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/events\/[A-Za-z0-9_-]+\/vendors$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/events\/[A-Za-z0-9_-]+\/registrations$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/events\/[A-Za-z0-9_-]+\/outcomes$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/events\/vendors\/[A-Za-z0-9_-]+\/submit$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/events\/vendors\/[A-Za-z0-9_-]+\/decide$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/events\/registrations\/[A-Za-z0-9_-]+\/action$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='GET'&&/^\/marketing\/field$/.test(path))return 'READ_PORTFOLIO';
+  if(method==='POST'&&/^\/marketing\/field\/placements$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/field\/stock$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/field\/trade$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/field\/placements\/[A-Za-z0-9_-]+\/evidence$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/field\/stock\/[A-Za-z0-9_-]+\/move$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/field\/stock\/[A-Za-z0-9_-]+\/recall$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/field\/recalls\/[A-Za-z0-9_-]+\/acknowledge$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='GET'&&/^\/marketing\/engagements$/.test(path))return 'READ_PORTFOLIO';
+  if(method==='POST'&&/^\/marketing\/engagements$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/engagements\/[A-Za-z0-9_-]+\/submit$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/engagements\/[A-Za-z0-9_-]+\/decide$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/engagements\/[A-Za-z0-9_-]+\/contract$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/engagements\/[A-Za-z0-9_-]+\/delivery$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/engagements\/disclosure$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/creators$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/creators\/[A-Za-z0-9_-]+\/submit$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/creators\/[A-Za-z0-9_-]+\/decide$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/creators\/[A-Za-z0-9_-]+\/content$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/internal-comms$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/internal-comms\/[A-Za-z0-9_-]+\/submit$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/internal-comms\/[A-Za-z0-9_-]+\/decide$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/internal-comms\/[A-Za-z0-9_-]+\/feedback$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/field\/cofund$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/field\/cofund\/[A-Za-z0-9_-]+\/submit$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/field\/cofund\/[A-Za-z0-9_-]+\/decide$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/field\/cofund\/[A-Za-z0-9_-]+\/settlement$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/field\/cofund\/[A-Za-z0-9_-]+\/dispute$/.test(path))return 'MANAGE_CAMPAIGN';
  // ── Build-24 K6: company context, brand voice, regulated review, trends, quality ──
  // Coarse floor = the legacy permission behind each route's fine permission (services check the fine one).
  {
