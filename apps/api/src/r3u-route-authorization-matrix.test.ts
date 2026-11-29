@@ -23,7 +23,7 @@ const actor=(role:string):VerifiedIdentity=>({
  email:"offline@example.invalid",subject:"oidc-offline",role
 });
 describe("R3-U exhaustive controller permission and danger-route matrix",()=>{
- it("T03-025 covers all 405 real API method/path decorators in the single permission registry",()=>{
+ it("T03-025 covers all 425 real API method/path decorators in the single permission registry",()=>{
   // +3 read-only marketing-moments calendar routes (observances, .ics export, industry packs).
   // +2 K1 workspace layout routes, +11 K2 notification and report routes.
   // +8 K3 drafting, daily brief and moment plan routes.
@@ -37,14 +37,14 @@ describe("R3-U exhaustive controller permission and danger-route matrix",()=>{
   expect(permissionForMarketingRoute('GET','/marketing/admin/kits/installations')).toBe('READ_TENANCY');
   expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/admin/kits/installations',route:'/marketing/admin/kits/installations'});
   expect(permissionForMarketingRoute('POST','/marketing/admin/kits/installations')).toBe('MANAGE_TENANT');
-  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/admin/kits/installations/:id/decide',route:'/marketing/admin/kits/installations/y2-fixture/decide'});
-  expect(permissionForMarketingRoute('POST','/marketing/admin/kits/installations/y2-fixture/decide')).toBe('MANAGE_TENANT');
+  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/admin/kits/installations/:id/decide',route:'/marketing/admin/kits/installations/id-acceptance/decide'});
+  expect(permissionForMarketingRoute('POST','/marketing/admin/kits/installations/id-acceptance/decide')).toBe('MANAGE_TENANT');
   expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/admin/imports',route:'/marketing/admin/imports'});
   expect(permissionForMarketingRoute('GET','/marketing/admin/imports')).toBe('READ_TENANCY');
   expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/admin/imports',route:'/marketing/admin/imports'});
   expect(permissionForMarketingRoute('POST','/marketing/admin/imports')).toBe('MANAGE_TENANT');
-  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/admin/imports/:id/action',route:'/marketing/admin/imports/y2-fixture/action'});
-  expect(permissionForMarketingRoute('POST','/marketing/admin/imports/y2-fixture/action')).toBe('MANAGE_TENANT');
+  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/admin/imports/:id/action',route:'/marketing/admin/imports/id-acceptance/action'});
+  expect(permissionForMarketingRoute('POST','/marketing/admin/imports/id-acceptance/action')).toBe('MANAGE_TENANT');
   expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/admin/subscription',route:'/marketing/admin/subscription'});
   expect(permissionForMarketingRoute('GET','/marketing/admin/subscription')).toBe('READ_TENANCY');
   expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/admin/subscription',route:'/marketing/admin/subscription'});
@@ -53,26 +53,26 @@ describe("R3-U exhaustive controller permission and danger-route matrix",()=>{
   expect(permissionForMarketingRoute('GET','/marketing/admin/subscription/deletion')).toBe('MANAGE_TENANT');
   expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/admin/subscription/deletion',route:'/marketing/admin/subscription/deletion'});
   expect(permissionForMarketingRoute('POST','/marketing/admin/subscription/deletion')).toBe('MANAGE_TENANT');
-  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/admin/subscription/deletion/:id/decide',route:'/marketing/admin/subscription/deletion/y2-fixture/decide'});
-  expect(permissionForMarketingRoute('POST','/marketing/admin/subscription/deletion/y2-fixture/decide')).toBe('MANAGE_TENANT');
+  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/admin/subscription/deletion/:id/decide',route:'/marketing/admin/subscription/deletion/id-acceptance/decide'});
+  expect(permissionForMarketingRoute('POST','/marketing/admin/subscription/deletion/id-acceptance/decide')).toBe('MANAGE_TENANT');
   expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/admin/subscription/export',route:'/marketing/admin/subscription/export'});
   expect(permissionForMarketingRoute('POST','/marketing/admin/subscription/export')).toBe('MANAGE_TENANT');
   expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/admin/sla/calendar',route:'/marketing/admin/sla/calendar'});
   expect(permissionForMarketingRoute('GET','/marketing/admin/sla/calendar')).toBe('READ_TENANCY');
   expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/admin/sla/calendar',route:'/marketing/admin/sla/calendar'});
   expect(permissionForMarketingRoute('POST','/marketing/admin/sla/calendar')).toBe('MANAGE_TENANT');
-  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/support/:id/sla-exception',route:'/marketing/support/y2-fixture/sla-exception'});
-  expect(permissionForMarketingRoute('POST','/marketing/support/y2-fixture/sla-exception')).toBe('MANAGE_TENANT');
-  expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/support/:id/diagnostics',route:'/marketing/support/y2-fixture/diagnostics'});
-  expect(permissionForMarketingRoute('GET','/marketing/support/y2-fixture/diagnostics')).toBe('MANAGE_TENANT');
+  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/support/:id/sla-exception',route:'/marketing/support/id-acceptance/sla-exception'});
+  expect(permissionForMarketingRoute('POST','/marketing/support/id-acceptance/sla-exception')).toBe('MANAGE_TENANT');
+  expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/support/:id/diagnostics',route:'/marketing/support/id-acceptance/diagnostics'});
+  expect(permissionForMarketingRoute('GET','/marketing/support/id-acceptance/diagnostics')).toBe('MANAGE_TENANT');
   expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/knowledge/documents/vault',route:'/marketing/knowledge/documents/vault'});
   expect(permissionForMarketingRoute('GET','/marketing/knowledge/documents/vault')).toBe('READ_PORTFOLIO');
   expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/knowledge/documents/vault',route:'/marketing/knowledge/documents/vault'});
   expect(permissionForMarketingRoute('POST','/marketing/knowledge/documents/vault')).toBe('MANAGE_TENANT');
-  expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/knowledge/documents/vault/:id/download',route:'/marketing/knowledge/documents/vault/y2-fixture/download'});
-  expect(permissionForMarketingRoute('GET','/marketing/knowledge/documents/vault/y2-fixture/download')).toBe('MANAGE_TENANT');
-  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/knowledge/documents/vault/:id/ingest',route:'/marketing/knowledge/documents/vault/y2-fixture/ingest'});
-  expect(permissionForMarketingRoute('POST','/marketing/knowledge/documents/vault/y2-fixture/ingest')).toBe('MANAGE_TENANT'); // +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8
+  expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/knowledge/documents/vault/:id/download',route:'/marketing/knowledge/documents/vault/id-acceptance/download'});
+  expect(permissionForMarketingRoute('GET','/marketing/knowledge/documents/vault/id-acceptance/download')).toBe('MANAGE_TENANT');
+  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/knowledge/documents/vault/:id/ingest',route:'/marketing/knowledge/documents/vault/id-acceptance/ingest'});
+  expect(permissionForMarketingRoute('POST','/marketing/knowledge/documents/vault/id-acceptance/ingest')).toBe('MANAGE_TENANT'); // +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8
   expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/collateral/:id/compliance',route:'/marketing/collateral/id-acceptance/compliance'});
   expect(permissionForMarketingRoute('GET','/marketing/collateral/id-acceptance/compliance')).toBe('READ_PORTFOLIO');
   expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/collateral',route:'/marketing/collateral'});
