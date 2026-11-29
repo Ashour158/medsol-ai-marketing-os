@@ -532,7 +532,7 @@ export const TARGET_WORKFLOWS = [
     "release": "R1",
     "owner": "Tenancy & Commercial",
     "state": "PARTIAL",
-    "blocker": "Adjacent revocable delegation; subscription and complete offboarding workflow not established. Build-24 X4 (29 Nov 2026): delivered read-only active-seat and canonical model-budget usage projection. Remaining: entitlement management, seat limits, offboarding export and deletion approval; independent acceptance.",
+    "blocker": "Adjacent revocable delegation; subscription and complete offboarding workflow not established. Build-24 X4 (29 Nov 2026): delivered read-only active-seat and canonical model-budget usage projection. Remaining: entitlement management, seat limits, offboarding export and deletion approval; independent acceptance. Close-out Y2 (30 Nov 2026): Delivered internal entitlement and seat gate on invite/enable, bounded export and independently scheduled deletion. Remaining: full portable export, actual deletion not authorized, billing and independent acceptance.",
     "goal": "Subscription and offboarding; v2.5: subscription entitlements, seat/usage limits, billing dispute and safe offboarding"
   },
   {
@@ -1044,7 +1044,7 @@ export const TARGET_WORKFLOWS = [
     "owner": "MarketingWorkflowService",
     "state": "PARTIAL",
     "goal": "E37/E24/E26: versioned policy/calendar, reproducible clocks, warning, pause, breach, escalation and reporting",
-    "blocker": "Product-owner-requested v2.5 target. Delivered 29 Nov 2026 (PARTIAL): pure business-hours SLA clock with warning/breach candidate keys, applied to community case deadlines; no escalation dispatch or exception workflow yet. Remaining: Working-time/DST, historical deadlines, authorized exceptions, idempotent escalation and independent acceptance remain."
+    "blocker": "Product-owner-requested v2.5 target. Delivered 29 Nov 2026 (PARTIAL): pure business-hours SLA clock with warning/breach candidate keys, applied to community case deadlines; no escalation dispatch or exception workflow yet. Remaining: Working-time/DST, historical deadlines, authorized exceptions, idempotent escalation and independent acceptance remain. Close-out Y2 (30 Nov 2026): Delivered immutable calendar revisions, support deadline pins and audited pause/resume/extension. Remaining: automatic observance selection, K8 pause-aware cadence, full cross-owner escalation and acceptance."
   },
   {
     "id": "WF70",
@@ -1053,7 +1053,7 @@ export const TARGET_WORKFLOWS = [
     "owner": "MarketingWorkflowService",
     "state": "PARTIAL",
     "goal": "S10/S12/WF44: versioned installable configuration bundles, functional and all 22 industry kits, dry-run, customization, upgrade and uninstall",
-    "blocker": "Product-owner-requested v2.5 target. Signed references, compatible dependencies, owner approvals, restrictive overlays and no implicit grants; marketplace remains R5. Build-24 X4 (29 Nov 2026): delivered ten functional and all 22 industry starter kit suggestions with settings dry-run. Remaining: transactional installation, upgrades, customization and uninstall; independent acceptance."
+    "blocker": "Product-owner-requested v2.5 target. Signed references, compatible dependencies, owner approvals, restrictive overlays and no implicit grants; marketplace remains R5. Build-24 X4 (29 Nov 2026): delivered ten functional and all 22 industry starter kit suggestions with settings dry-run. Remaining: transactional installation, upgrades, customization and uninstall; independent acceptance. Close-out Y2 (30 Nov 2026): Delivered atomic reviewed install of native task templates/settings and drift-preserving uninstall. Remaining: approved version upgrade when catalog advances, native layout/rule defaults and full uninstall reconciliation."
   },
   {
     "id": "WF71",
@@ -1062,7 +1062,7 @@ export const TARGET_WORKFLOWS = [
     "owner": "MarketingLearningService",
     "state": "PARTIAL",
     "goal": "E05/E14/E33: scoped upload/download, file revision, quarantine, extraction, SOP review, indexed approved sources and revocation",
-    "blocker": "Product-owner-requested v2.5 target. DAM storage owner retained; malware, ACL, rights, expiry, deletion, traceable retrieval and independent acceptance remain. Build-24 X5 (29 Nov 2026): delivered tenant-scoped text ingestion, review and revocation through the existing knowledge owner. Remaining: secure file storage, extraction, download and richer formats; independent acceptance."
+    "blocker": "Product-owner-requested v2.5 target. DAM storage owner retained; malware, ACL, rights, expiry, deletion, traceable retrieval and independent acceptance remain. Build-24 X5 (29 Nov 2026): delivered tenant-scoped text ingestion, review and revocation through the existing knowledge owner. Remaining: secure file storage, extraction, download and richer formats; independent acceptance. Close-out Y2 (30 Nov 2026): Delivered encrypted bounded local file vault, authenticated download and text intake. Remaining: PDF/DOCX extraction gated Y6, production key rotation, revocation linkage and acceptance."
   },
   {
     "id": "WF72",
@@ -1089,7 +1089,7 @@ export const TARGET_WORKFLOWS = [
     "owner": "Integration Hub",
     "state": "PARTIAL",
     "goal": "E16/E33/WF44: authorized staged imports, mapping, preview, dedupe, conflict and reconciliation with authoritative systems",
-    "blocker": "Product-owner-requested v2.5 target. Source authority, row permissions, idempotency, secret-free export and independent acceptance remain; no unauthorized ERP/CRM writes. Build-24 X4 (29 Nov 2026): delivered bounded prepared-row import preview, normalized deduplication and explicit consent evidence validation. Remaining: CSV upload/mapping, authoritative batched commit and reconciliation; independent acceptance."
+    "blocker": "Product-owner-requested v2.5 target. Source authority, row permissions, idempotency, secret-free export and independent acceptance remain; no unauthorized ERP/CRM writes. Build-24 X4 (29 Nov 2026): delivered bounded prepared-row import preview, normalized deduplication and explicit consent evidence validation. Remaining: CSV upload/mapping, authoritative batched commit and reconciliation; independent acceptance. Close-out Y2 (30 Nov 2026): Delivered mapped CSV staging, independent review, native synthetic contact/product/event batch commits and idempotent row reports. Remaining: approved updates, complete row-error isolation, load acceptance."
   },
   {
     "id": "WF75",
@@ -1107,7 +1107,7 @@ export const TARGET_WORKFLOWS = [
     "owner": "MarketingIncidentResponseService",
     "state": "PARTIAL",
     "goal": "S12/S13/WF41/WF69: help, tickets, SLA, investigation, resolution, acknowledgment, reopen and privacy-safe diagnostics",
-    "blocker": "Product-owner-requested v2.5 target. Existing incident and tenancy owners retained; scoped operator support, evidence, redaction and independent acceptance remain. Build-24 X4 (29 Nov 2026): delivered requester-scoped support tickets, WF69 deadline, assignment, resolution, acknowledgment and reopen. Close-out K8 (29 Nov 2026): delivered overdue support notifications to the assignee (or support managers when unassigned) and resolution notices to the requester. Remaining: operator diagnostics and service-level coverage; independent acceptance."
+    "blocker": "Product-owner-requested v2.5 target. Existing incident and tenancy owners retained; scoped operator support, evidence, redaction and independent acceptance remain. Build-24 X4 (29 Nov 2026): delivered requester-scoped support tickets, WF69 deadline, assignment, resolution, acknowledgment and reopen. Close-out K8 (29 Nov 2026): delivered overdue support notifications to the assignee (or support managers when unassigned) and resolution notices to the requester. Remaining: operator diagnostics and service-level coverage; independent acceptance. Close-out Y2 (30 Nov 2026): Delivered support clock history and privacy-safe worker diagnostics. Remaining: full cadence integration and independent acceptance."
   },
   {
     "id": "WF77",
