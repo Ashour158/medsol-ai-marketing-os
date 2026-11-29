@@ -35,6 +35,7 @@ export function assertMarketingPermission(identity: VerifiedIdentity | undefined
 
 export function permissionForMarketingRoute(method: string, path: string): MarketingPermission | null {
  // Close-out Y3
+ if(method==='POST'&&/^\/marketing\/plans\/closeouts\/[A-Za-z0-9_-]+\/lessons$/.test(path))return 'MANAGE_TENANT';
  if(method==='POST'&&/^\/marketing\/work\/gates\/[A-Za-z0-9_-]+\/reassign$/.test(path))return 'DECIDE_APPROVAL';
  if(method==='GET'&&/^\/marketing\/work\/recurrence$/.test(path))return 'MANAGE_CAMPAIGN';
  if(method==='POST'&&/^\/marketing\/work\/recurrence$/.test(path))return 'MANAGE_CAMPAIGN';
