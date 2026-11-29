@@ -1,5 +1,6 @@
 import {describe,it,expect} from 'vitest';
 import {readFileSync} from 'node:fs';
+import {resolve} from 'node:path';
 import {normalizeEmail,leadTransition,websiteUrl,websiteFindings,adsFixture,educationPreview} from './x6-channel-operations.js';
 import {adapter,SIMULATION_CATALOG} from './x6-simulation-adapter.js';
 describe('X6 offline channel operations',()=>{
@@ -26,7 +27,7 @@ describe('X6 offline channel operations',()=>{
  it('has a distinct fixture catalog and no transport calls',()=>{
  expect(new Set(SIMULATION_CATALOG.map(x=>x[0])).size).toBe(SIMULATION_CATALOG.length);
  expect(adapter.benchmark('SIMULATION','fixture')).toMatchObject({realCalls:0,fallbackUsed:false,externalEffectsAuthorized:false});
- const source=readFileSync(new URL('./x6-simulation-adapter.ts',import.meta.url),'utf8');
+ const source=readFileSync(resolve(process.cwd(),'src/x6-simulation-adapter.ts'),'utf8');
  expect(source).not.toMatch(/\bfetch\s*\(|from\s+['"](?:node:)?(?:http|https|net|tls)/);
  });
 });

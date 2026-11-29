@@ -109,6 +109,7 @@ function x3RouteAllowed(method:string,path:readonly string[]){return (
  (method==="POST"&&path.length===3&&path[0]==="ugc"&&!!path[1]&&path[2]==="withdraw")||
  (method==="GET"&&path.length===2&&path[0]==="media"&&path[1]==="edit-proposals")||
  (method==="POST"&&path.length===2&&path[0]==="media"&&path[1]==="edit-proposals")
+);}
 const X4_RESOURCES=new Set(['support']);
 function x4RouteAllowed(method:string,path:readonly string[]){return (
  (method==="GET"&&path.length===2&&path[0]==="admin"&&path[1]==="kits")||
@@ -122,6 +123,7 @@ function x4RouteAllowed(method:string,path:readonly string[]){return (
  (method==="GET"&&path.length===1&&path[0]==="support")||
  (method==="POST"&&path.length===1&&path[0]==="support")||
  (method==="POST"&&path.length===3&&path[0]==="support"&&!!path[1]&&path[2]==="action")
+);}
 const X5_RESOURCES=new Set(['workforce','knowledge']);
 function x5RouteAllowed(method:string,path:readonly string[]){return (
  (method==="GET"&&path.length===1&&path[0]==="workforce")||
@@ -140,6 +142,7 @@ function x5RouteAllowed(method:string,path:readonly string[]){return (
  (method==="POST"&&path.length===2&&path[0]==="knowledge"&&path[1]==="documents")||
  (method==="POST"&&path.length===4&&path[0]==="knowledge"&&path[1]==="documents"&&!!path[2]&&path[3]==="review")||
  (method==="POST"&&path.length===4&&path[0]==="knowledge"&&path[1]==="documents"&&!!path[2]&&path[3]==="revoke")
+);}
 const X6_RESOURCES=new Set(['connections','ai-providers','leads','web','ads','education']);
 function x6RouteAllowed(method:string,path:readonly string[]){return (
  (method==="GET"&&path.length===1&&path[0]==="connections")||

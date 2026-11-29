@@ -19,6 +19,15 @@ import GoalsAndKpis from "../../features/planning/GoalsAndKpis";
 import EventsHome from "../../features/events/EventsHome";
 import FieldMarketing from "../../features/field/FieldMarketing";
 import ProfessionalEngagement from "../../features/engagements/ProfessionalEngagement";
+import CollateralStudio from "../../features/collateral/CollateralStudio";
+import MediaEditor from "../../features/media/MediaEditor";
+import UgcRights from "../../features/ugc/UgcRights";
+import ConfigurationCenter from "../../features/configuration/ConfigurationCenter";
+import SupportDesk from "../../features/support/SupportDesk";
+import AiWorkforce from "../../features/workforce/AiWorkforce";
+import AdvertisingMonitor from "../../features/ads/AdvertisingMonitor";
+import WebsiteMaintenance from "../../features/web/WebsiteMaintenance";
+import LeadsPipeline from "../../features/leads/LeadsPipeline";
 
 /** Users & roles tab: C1 user administration plus the role editor. */
 function UsersAndRoles({session}:{session:WorkspaceSession}){
@@ -57,5 +66,18 @@ export const FEATURE_TABS:Readonly<Record<string,ComponentType<{session:Workspac
  // Build-24 X2 (Codex)
  events:EventsHome,
  field:FieldMarketing,
- engagements:ProfessionalEngagement
+ engagements:ProfessionalEngagement,
+ // Build-24 X3 (Codex)
+ collateral:CollateralStudio,
+ media:MediaEditor,
+ ugc:UgcRights,
+ // Build-24 X4 (Codex)
+ configuration:ConfigurationCenter,
+ support:SupportDesk,
+ // Build-24 X5 (Codex); knowledge documents sit on the Knowledge tab in tab-content.tsx
+ workforce:AiWorkforce,
+ // Build-24 X6 (Codex); connections sit on Integrations and education on Email in tab-content.tsx
+ ads:AdvertisingMonitor,
+ web:WebsiteMaintenance,
+ leads:LeadsPipeline
 };

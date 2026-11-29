@@ -16,6 +16,9 @@ import PerformanceConsole from "../performance-console";
 import HomeTab from "./home-tab";
 import TabManagement from "./tab-management";
 import {FEATURE_TABS} from "./feature-tabs";
+import KnowledgeDocuments from "../../features/knowledge-docs/KnowledgeDocuments";
+import ConnectionsCenter from "../../features/integrations/ConnectionsCenter";
+import EducationJourneys from "../../features/education/EducationJourneys";
 
 /** Maps a managed tab to its owning component. Feature tranches register in feature-tabs.tsx. */
 type Props={tab:VisibleTab;session:ResolvedSession;layout:TabLayout;layoutVersion:number;onLayoutSaved:()=>void};
@@ -28,17 +31,8 @@ const CLASSIC:Record<string,{panel:string;what:string}>={
  journey:{panel:"journey",what:"the end-to-end campaign journey"},
  acceptance:{panel:"acceptance",what:"release acceptance evidence"}
 };
-const PENDING:Record<string,{tranche:string;what:string}>={
- collateral:{tranche:"X3 (build-24)",what:"Flyers, brochures, leaflets and presentations from your brand kit"},
- media:{tranche:"X3 (build-24)",what:"Photo and video editing that creates new approved versions"},
- ugc:{tranche:"X3 (build-24)",what:"User-generated content, permissions and reuse rights"},
- configuration:{tranche:"X4 (build-24)",what:"Management kits, custom fields and forms, imports, configuration releases"},
- support:{tranche:"X4 (build-24)",what:"Application help desk and administrative requests"},
- workforce:{tranche:"X5 (build-24)",what:"AI workforce: conversations, teaching, supervision and performance"},
- ads:{tranche:"X6 (build-24)",what:"Advertising accounts and paid-media recommendations (no spend)"},
- web:{tranche:"X6 (build-24)",what:"Website maintenance and optimization"},
- leads:{tranche:"X6 (build-24)",what:"Lead lifecycle and sales feedback"}
-};
+/** Tabs registered in workspace-tabs.ts whose screen has not landed yet (none after Build-24 X6). */
+const PENDING:Record<string,{tranche:string;what:string}>={};
 /** Heading and one-line orientation for older studios that open on collapsed sections. */
 function TabIntro({title,text,simulation}:{title:string;text:string;simulation?:boolean}){
  return <section className="alpha-card" style={{marginBottom:12}}><h2 style={{marginTop:0}}>{title}{simulation&&<span className="alpha-pill" style={{marginLeft:8}}>Simulation</span>}</h2><p className="alpha-subtle" style={{margin:0}}>{text}</p></section>;
@@ -53,12 +47,12 @@ export default function TabContent({tab,session,layout,layoutVersion,onLayoutSav
   case "calendar":return <ObservanceCalendarStudio identity={identity}/>;
   case "creative":return <><TabIntro title="Creative studio" text="Creative assets with exact, version-bound approvals. Open a section below to work with assets, revisions and approvals."/><CreativeGovernanceStudio identity={identity}/></>;
   case "social":return <><TabIntro title="Social publishing" text="Prepare and reconcile approved posts. Simulation: no provider is connected, so nothing is posted." simulation/><CampaignPublicationStudio identity={identity}/></>;
-  case "email":return <><TabIntro title="Email & journeys" text="Consent-checked audiences and email journeys. Simulation: nothing is sent to customers." simulation/><SyntheticEmailStudio identity={identity}/></>;
-  case "integrations":return <><IntegrationsOverview session={session}/><IntegrationGovernanceStudio identity={identity}/></>;
+  case "email":return <><TabIntro title="Email & journeys" text="Consent-checked audiences and email journeys. Simulation: nothing is sent to customers." simulation/><SyntheticEmailStudio identity={identity}/><div style={{marginTop:16}}><EducationJourneys session={session}/></div></>;
+  case "integrations":return <><IntegrationsOverview session={session}/><div style={{margin:"16px 0"}}><ConnectionsCenter session={session}/></div><IntegrationGovernanceStudio identity={identity}/></>;
   case "readiness":return <CampaignReadinessBoard identity={identity} onNavigate={id=>{window.location.href="/#"+id;}} onOpenCampaign={()=>{window.location.href="/#journey";}}/>;
   case "operations":return <OperationsConsole identity={identity} onRunSelected={()=>{window.location.href="/#agent-brain";}}/>;
   case "market-intelligence":return <MarketIntelligenceStudio identity={identity}/>;
-  case "knowledge":return <><KnowledgeFabricStudio identity={identity}/><MemoryGraphStudio identity={identity}/></>;
+  case "knowledge":return <><div style={{marginBottom:16}}><KnowledgeDocuments session={session}/></div><KnowledgeFabricStudio identity={identity}/><MemoryGraphStudio identity={identity}/></>;
   case "performance":return <PerformanceConsole enabled={true}/>;
  }
  const classic=CLASSIC[tab.id];
