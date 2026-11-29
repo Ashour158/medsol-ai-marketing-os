@@ -801,7 +801,7 @@ export const TARGET_WORKFLOWS = [
     "release": "R2",
     "owner": "MarketingWorkflowService",
     "state": "PARTIAL",
-    "blocker": "Approved in v2.2 (28 Nov 2026). Build-24 X1 (29 Nov 2026): delivered advisory weekly task, calendar, KPI and budget exception plan with deterministic priority. Close-out K8 (29 Nov 2026): delivered one cadence source for X1–X6 (tasks, budget, events and field, rights, support, leads) feeding the hourly notification sweep and the daily brief, assignee-scoped where personal. Remaining: per-user digest scheduling and email delivery of the brief; independent acceptance.",
+    "blocker": "Approved in v2.2 (28 Nov 2026). Build-24 X1 (29 Nov 2026): delivered advisory weekly task, calendar, KPI and budget exception plan with deterministic priority. Close-out K8 (29 Nov 2026): delivered one cadence source for X1–X6 (tasks, budget, events and field, rights, support, leads) feeding the hourly notification sweep and the daily brief, assignee-scoped where personal. Close-out Z4 (29 Nov 2026): delivered a personal UTC schedule for the in-app daily brief. Remaining: email delivery and independent acceptance.",
     "goal": "Daily and weekly operating cadence; v2.4: actionable daily/weekly/monthly rhythms, queue, exception handover and calendar; E37 owns work; v2.5: role-scoped work inbox, SLA escalation, workforce capacity"
   },
   {
@@ -909,7 +909,7 @@ export const TARGET_WORKFLOWS = [
     "owner": "MarketingWorkflowService",
     "state": "PARTIAL",
     "goal": "E37/E24/E25: internal service catalog, request triage, capacity/dependencies, accepted task graph, independent review, delivery acceptance and SLA/coverage; v2.5: custom service forms, versioned SLA, scoped workflow and acceptance",
-    "blocker": "Product-owner-requested v2.4 target. Delivered 29 Nov 2026 (PARTIAL): workflow start holds, pinned deadlines and request replay, assigned independent reviewer pins, and finite opt-in recurring offline DAG series (2-7 runs) with admin read/cancel, all on the canonical workflow, lease and approval owners. Remaining: Canonical HUMAN_TASK integration, request-to-task lineage, restart/duplicate, lockout/access and independent operator acceptance remain. Close-out Y3: Request deduplication, linked task lineage, delivery decision and signed gate reassignment. Remaining: end-to-end rehearsal of reassignment and recurrence."
+    "blocker": "Product-owner-requested v2.4 target. Delivered 29 Nov 2026 (PARTIAL): workflow start holds, pinned deadlines and request replay, assigned independent reviewer pins, and finite opt-in recurring offline DAG series (2-7 runs) with admin read/cancel, all on the canonical workflow, lease and approval owners. Close-out Y3: Request deduplication, linked task lineage, delivery decision and signed gate reassignment. Close-out Z4 (29 Nov 2026): added a PostgreSQL rehearsal covering reassignment during recurring dispatch. Remaining: execute the rehearsal and obtain independent operator acceptance."
   },
   {
     "id": "WF55",

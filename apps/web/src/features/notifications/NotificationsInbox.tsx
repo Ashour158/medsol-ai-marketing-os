@@ -5,11 +5,12 @@ import {SEVERITY_STYLE,groupByDay,inAppEnabled,safeAppLink,toggleInApp,type Inbo
 
 /** K2 Inbox: personal, tenant-scoped notifications derived from approvals, AI runs, incidents, moments and reports. */
 type ListResponse={organizationId:string;userId:string;unreadCount:number;items:InboxItem[];nextCursor:string|null;authorizesActions:false};
-type PrefResponse={version:number;preferences:Prefs;events:{type:string;label:string;severity:string;mutable:boolean;defaultChannels:string[]}[]};
+type PrefResponse={version:number;briefHourUtc?:number|null;preferences:Prefs;events:{type:string;label:string;severity:string;mutable:boolean;defaultChannels:string[]}[]};
 export default function NotificationsInbox({session}:{session:WorkspaceSession}){
  const [data,setData]=useState<ListResponse|null>(null);
  const [unreadOnly,setUnreadOnly]=useState(false);
  const [prefs,setPrefs]=useState<PrefResponse|null>(null),[draft,setDraft]=useState<Prefs>({});
+ const [briefHour,setBriefHour]=useState("");
  const [showPrefs,setShowPrefs]=useState(false);
  const [busy,setBusy]=useState(false),[error,setError]=useState(""),[message,setMessage]=useState("");
  const load=useCallback(async(cursor?:string)=>{
@@ -31,14 +32,23 @@ export default function NotificationsInbox({session}:{session:WorkspaceSession})
  async function openPrefs(){
   setShowPrefs(s=>!s);
   if(prefs)return;
-  try{const p=await apiJson<PrefResponse>("notifications/preferences");setPrefs(p);setDraft(p.preferences);}
+  try{
+   const next=await apiJson<PrefResponse>("notifications/preferences");
+   setPrefs(next);
+   setDraft(next.preferences);
+   setBriefHour(next.briefHourUtc==null?"":String(next.briefHourUtc));
+  }
   catch(e){setError(e instanceof Error?e.message:"Preferences unavailable");}
  }
  async function savePrefs(){
   if(!prefs)return;
   setBusy(true);setMessage("");
-  try{const r=await apiJson<{version:number;preferences:Prefs}>("notifications/preferences",{method:"POST",body:{preferences:draft,expectedVersion:prefs.version}});
-   setPrefs({...prefs,version:r.version,preferences:r.preferences});setMessage("Preferences saved.");}
+  try{
+   const body={preferences:draft,expectedVersion:prefs.version,briefHourUtc:briefHour===""?null:Number(briefHour)};
+   const saved=await apiJson<{version:number;preferences:Prefs;briefHourUtc:number|null}>("notifications/preferences",{method:"POST",body});
+   setPrefs({...prefs,...saved});
+   setMessage("Preferences saved.");
+  }
   catch(e){setError(e instanceof Error?e.message:"Could not save preferences");}finally{setBusy(false);}
  }
  return <section className="alpha-card" aria-label="Inbox and notifications">
@@ -57,6 +67,13 @@ export default function NotificationsInbox({session}:{session:WorkspaceSession})
    {prefs.events.map(e=><label key={e.type} style={{display:"block",fontSize:".85rem",padding:"3px 0"}}>
     <input type="checkbox" checked={inAppEnabled(draft,e.type,e.defaultChannels)} disabled={!e.mutable}
      onChange={x=>setDraft(d=>toggleInApp(d,e.type,x.target.checked,e.mutable,e.defaultChannels))}/> {e.label}{!e.mutable&&<span className="alpha-subtle"> (critical, always on)</span>}</label>)}
+   {prefs.events.some(event=>event.type==="brief.daily")&&<label>
+    Daily brief time (UTC)
+    <select value={briefHour} onChange={event=>setBriefHour(event.target.value)}>
+     <option value="">Off</option>
+     {Array.from({length:24},(_,hour)=><option key={hour} value={hour}>{String(hour).padStart(2,"0")}:00 UTC</option>)}
+    </select>
+   </label>}
    <button type="button" disabled={busy} onClick={()=>void savePrefs()} style={{marginTop:8}}>Save preferences</button>
   </div>}
   {data&&data.items.length===0&&<p className="alpha-subtle" style={{marginTop:16}}>{unreadOnly?"No unread notifications.":"Nothing here yet. You'll see approvals waiting for you, AI runs that need attention, incidents and scheduled reports."}</p>}

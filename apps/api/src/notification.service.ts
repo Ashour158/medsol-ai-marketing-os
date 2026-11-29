@@ -1,13 +1,15 @@
-import {BadRequestException,ForbiddenException,Injectable,Logger,type OnModuleDestroy,type OnModuleInit} from '@nestjs/common';
+import {BadRequestException,ConflictException,ForbiddenException,Injectable,Logger,type OnModuleDestroy,type OnModuleInit} from '@nestjs/common';
 import {Prisma} from '@prisma/client';
 import {NOTIFICATION_EVENT_TYPES,effectiveChannels,notificationEventType,searchObservances,type NotificationChannel,type PermissionId} from '@medsol/contracts';
 import {PrismaService,withMarketingTenant} from './prisma.service.js';
-import {fallbackFinePermissions} from './effective-permissions.js';
+import {assignedRole,fallbackFinePermissions,resolveEffectivePermissions} from './effective-permissions.js';
 import {nextRunAt,reportDefinition,scheduledPeriod,type Cadence} from './report-catalog.js';
 import type {VerifiedIdentity} from './oidc-identity.js';
 import {approverPermission,cadenceSignals} from './agent-cadence.js';
 // Close-out Z4
 import {sweepRecurringWork} from './y3-work-operations.js';
+import {dueBriefDay,parseBriefHour} from './personal-brief-schedule.js';
+import {exact,lock} from './x1-work-planning-domain.js';
 
 /**
  * K2 notification owner. Notifications are DERIVED from canonical owners
@@ -51,9 +53,14 @@ export class NotificationService implements OnModuleInit,OnModuleDestroy{
   this.lastSweep.set(organizationId,now.getTime());
   if(this.lastSweep.size>5000)this.lastSweep.clear();
   return withMarketingTenant(this.db,organizationId,async tx=>{
-   const members:Member[]=await tx.user.findMany({where:{organizationId,disabledAt:null},select:{id:true,role:true,tenantRoleDefinitionId:true,templateKey:true,tenantRole:{select:{status:true,permissions:true}}},take:5000});
-   const prefs=new Map((await tx.notificationPreference.findMany({where:{organizationId},select:{userId:true,preferences:true}}))
-    .map(p=>[p.userId,(p.preferences??{}) as Record<string,NotificationChannel[]>]));
+   const members=await tx.user.findMany({
+    where:{organizationId,disabledAt:null},take:5000,
+    select:{id:true,role:true,tenantRoleDefinitionId:true,templateKey:true,tenantRole:{select:{status:true,permissions:true}}},
+   });
+   const preferenceRows=await tx.notificationPreference.findMany({
+    where:{organizationId},select:{id:true,userId:true,preferences:true,briefHourUtc:true},
+   });
+   const prefs=new Map(preferenceRows.map(p=>[p.userId,(p.preferences??{}) as Record<string,NotificationChannel[]>]));
    const drafts:Draft[]=[];
    const since=new Date(now.getTime()-7*DAY);
    for(const a of await tx.approval.findMany({where:{organizationId,decision:'PENDING'},take:500,orderBy:{createdAt:'desc'},
@@ -92,6 +99,24 @@ export class NotificationService implements OnModuleInit,OnModuleDestroy{
    for(const sig of await cadenceSignals(tx,organizationId,now))if(sig.type)
     drafts.push({type:sig.type,title:clip(sig.title,200),body:clip(sig.detail,1000),link:sig.link,sourceType:sig.sourceType,sourceId:sig.sourceId,
      dedupeKey:sig.dedupeKey,audience:sig.userIds?{userIds:sig.userIds.filter(id=>members.some(m=>m.id===id&&fallbackFinePermissions(m).includes(sig.permission)))}:{permission:sig.permission}});
+   // Close-out Z4: a daily brief entry opens the role-scoped workspace projection.
+   const membersById=new Map(members.map(member=>[member.id,member]));
+   for(const preference of preferenceRows){
+    const day=dueBriefDay(preference.briefHourUtc,now);
+    if(!day)continue;
+    const member=membersById.get(preference.userId);
+    if(!member)continue;
+    const requiresTenantRole=process.env.MARKETING_REQUIRE_TENANT_ROLE==='true'&&!['ADMIN','SUPER_ADMIN'].includes(member.role.toUpperCase());
+    if(requiresTenantRole&&!assignedRole(member))continue;
+    const permissions=fallbackFinePermissions(member);
+    if(!permissions.includes('dashboard:view')||!permissions.includes('notifications:view'))continue;
+    drafts.push({
+     type:'brief.daily',title:'Your daily operating brief is ready',
+     body:'Open your workspace home to review your priorities and pending actions.',
+     link:'/app/home',sourceType:'NotificationPreference',sourceId:preference.id,dedupeKey:'brief.daily:'+day,
+     audience:{userIds:[preference.userId]},
+    });
+   }
    return{created:await this.materialize(tx,organizationId,drafts,members,prefs)};
   });
  }
@@ -159,6 +184,7 @@ export class NotificationService implements OnModuleInit,OnModuleDestroy{
    const p=await tx.notificationPreference.findUnique({where:{organizationId_userId:{organizationId:identity.organizationId,userId:identity.userId}}});
    const fine=fallbackFinePermissions(identity);
    return{organizationId:identity.organizationId,userId:identity.userId,version:p?.version??0,
+    briefHourUtc:p?.briefHourUtc??null,externalEffectsAuthorized:false as const,
     preferences:(p?.preferences??{}) as Record<string,NotificationChannel[]>,
     events:NOTIFICATION_EVENT_TYPES.filter(e=>fine.includes(e.audiencePermission)||e.audiencePermission==='notifications:view')
      .map(e=>({type:e.type,label:e.label,severity:e.severity,mutable:e.mutable,defaultChannels:e.defaultChannels})),
@@ -166,7 +192,8 @@ export class NotificationService implements OnModuleInit,OnModuleDestroy{
   });
  }
  async savePreferences(identity:VerifiedIdentity,body:unknown){
-  const b=(body??{}) as {preferences?:unknown;expectedVersion?:unknown};
+  const b=exact(body,['preferences','expectedVersion'],['briefHourUtc']);
+  const briefHourUtc=parseBriefHour(b.briefHourUtc);
   if(!Number.isInteger(b.expectedVersion)||(b.expectedVersion as number)<0)throw new BadRequestException('expectedVersion required');
   if(!b.preferences||typeof b.preferences!=='object'||Array.isArray(b.preferences))throw new BadRequestException('preferences object required');
   const clean:Record<string,NotificationChannel[]>={};
@@ -178,12 +205,27 @@ export class NotificationService implements OnModuleInit,OnModuleDestroy{
    clean[type]=[...new Set(channels as NotificationChannel[])];
   }
   return withMarketingTenant(this.db,identity.organizationId,async tx=>{
-   const key={organizationId_userId:{organizationId:identity.organizationId,userId:identity.userId}};
+   const organizationId=identity.organizationId;
+   const userId=identity.userId;
+   const {permissions}=await resolveEffectivePermissions(tx,identity);
+   if(!permissions.includes('notifications:view'))throw new ForbiddenException('Marketing permission denied: notifications:view');
+   if(briefHourUtc!==undefined&&briefHourUtc!==null&&!permissions.includes('dashboard:view'))
+    throw new ForbiddenException('Marketing permission denied: dashboard:view');
+   await lock(tx,organizationId,'notification-preferences:'+userId);
+   const key={organizationId_userId:{organizationId,userId}};
    const current=await tx.notificationPreference.findUnique({where:key});
-   if((current?.version??0)!==b.expectedVersion)throw new BadRequestException('Preferences changed; reload and retry');
-   const saved=current?await tx.notificationPreference.update({where:key,data:{preferences:clean as Prisma.InputJsonValue,version:{increment:1}}}):
-    await tx.notificationPreference.create({data:{organizationId:identity.organizationId,userId:identity.userId,preferences:clean as Prisma.InputJsonValue}});
-   return{version:saved.version,preferences:clean};
+   if((current?.version??0)!==b.expectedVersion)throw new ConflictException('Preferences changed; reload and retry');
+   const data={preferences:clean as Prisma.InputJsonValue,...(briefHourUtc===undefined?{}:{briefHourUtc})};
+   const saved=current
+    ?await tx.notificationPreference.update({where:key,data:{...data,version:{increment:1}}})
+    :await tx.notificationPreference.create({data:{organizationId,userId,...data}});
+   await tx.auditEvent.create({data:{
+    organizationId,actorType:'HUMAN',actorId:userId,action:'NOTIFICATION_PREFERENCES_SAVED',
+    objectType:'NotificationPreference',objectId:saved.id,correlationId:saved.id+':'+saved.version,
+    before:{version:current?.version??0,briefHourUtc:current?.briefHourUtc??null},
+    after:{version:saved.version,briefHourUtc:saved.briefHourUtc,externalEffectsAuthorized:false},
+   }});
+   return{version:saved.version,preferences:clean,briefHourUtc:saved.briefHourUtc,externalEffectsAuthorized:false as const};
   });
  }
 }

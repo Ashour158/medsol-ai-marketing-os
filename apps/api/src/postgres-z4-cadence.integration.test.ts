@@ -87,6 +87,41 @@ describe.skipIf(!enabled)('Z4 operating cadence on PostgreSQL',()=>{
   expect(event.after).toMatchObject({data:{created:1,trigger:'CADENCE'}});
  },45000);
 
+ it('delivers the in-app brief once at the personal UTC hour',async()=>{
+  const preferences={expectedVersion:0,preferences:{},briefHourUtc:8};
+  await notifications.savePreferences(owner,preferences);
+  const at=new Date(now.getTime()-day);
+  at.setUTCHours(8,0,0,0);
+  const briefs=(organizationId:string)=>withMarketingTenant(db,organizationId,tx=>tx.notification.findMany({
+   where:{organizationId,type:'brief.daily'},select:{userId:true,link:true},
+  }));
+  await notifications.sweep(org,new Date(at.getTime()-60_000),true);
+  expect(await briefs(org)).toEqual([]);
+  await notifications.sweep(org,at,true);
+  await notifications.sweep(org,new Date(at.getTime()+60_000),true);
+  expect(await briefs(org)).toEqual([{userId:owner.userId,link:'/app/home'}]);
+  await notifications.sweep(foreignOrg,at,true);
+  expect(await briefs(foreignOrg)).toEqual([]);
+ },45000);
+
+ it('version-fences and audits edits to a personal brief schedule',async()=>{
+  const current=await notifications.preferences(assignee);
+  const input={expectedVersion:current.version,preferences:{},briefHourUtc:18};
+  const saved=await notifications.savePreferences(assignee,input);
+  await expect(notifications.savePreferences(assignee,input)).rejects.toMatchObject({status:409});
+  await expect(notifications.savePreferences(assignee,{...input,organizationId:foreignOrg}))
+   .rejects.toMatchObject({status:400});
+  await notifications.savePreferences(assignee,{...input,expectedVersion:saved.version,briefHourUtc:null});
+  const events=await withMarketingTenant(db,org,tx=>tx.auditEvent.findMany({
+   where:{organizationId:org,actorId:assignee.userId,action:'NOTIFICATION_PREFERENCES_SAVED'},
+  }));
+  expect(events).toHaveLength(2);
+  expect(events.map(event=>event.after)).toEqual(expect.arrayContaining([
+   {version:saved.version,briefHourUtc:18,externalEffectsAuthorized:false},
+   {version:saved.version+1,briefHourUtc:null,externalEffectsAuthorized:false},
+  ]));
+ });
+
  it('suppresses overdue support notification while the canonical clock is paused',async()=>{
   const support=new Y2AdminOperations(db,new MarketingLearningService(db));
   const ticket=await withMarketingTenant(db,org,tx=>tx.marketingSupportTicket.create({

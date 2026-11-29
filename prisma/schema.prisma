@@ -1389,6 +1389,8 @@ model NotificationPreference {
   organizationId String
   userId String
   preferences Json
+  // Close-out Z4
+  briefHourUtc Int?
   version Int @default(1)
   updatedAt DateTime @updatedAt
   organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
