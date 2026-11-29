@@ -34,6 +34,38 @@ export function assertMarketingPermission(identity: VerifiedIdentity | undefined
 }
 
 export function permissionForMarketingRoute(method: string, path: string): MarketingPermission | null {
+ // Build-24 X1 — work and planning
+  if(method==='GET'&&/^\/marketing\/work$/.test(path))return 'READ_PORTFOLIO';
+  if(method==='POST'&&/^\/marketing\/work\/catalog$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/work\/requests$/.test(path))return 'READ_PORTFOLIO';
+  if(method==='POST'&&/^\/marketing\/work\/requests\/[A-Za-z0-9_-]+\/triage$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/work\/tasks$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/work\/tasks\/[A-Za-z0-9_-]+\/edit$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/work\/tasks\/[A-Za-z0-9_-]+\/transition$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/work\/tasks\/[A-Za-z0-9_-]+\/decide$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/work\/capacity$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='GET'&&/^\/marketing\/work\/weekly-plan$/.test(path))return 'READ_PORTFOLIO';
+  if(method==='GET'&&/^\/marketing\/plans$/.test(path))return 'READ_AUDIT';
+  if(method==='POST'&&/^\/marketing\/plans\/lines$/.test(path))return 'MANAGE_OBJECTIVE';
+  if(method==='POST'&&/^\/marketing\/plans\/lines\/[A-Za-z0-9_-]+\/submit$/.test(path))return 'MANAGE_OBJECTIVE';
+  if(method==='POST'&&/^\/marketing\/plans\/lines\/[A-Za-z0-9_-]+\/decide$/.test(path))return 'MANAGE_OBJECTIVE';
+  if(method==='POST'&&/^\/marketing\/plans\/purchases$/.test(path))return 'MANAGE_OBJECTIVE';
+  if(method==='POST'&&/^\/marketing\/plans\/purchases\/[A-Za-z0-9_-]+\/quotes$/.test(path))return 'MANAGE_OBJECTIVE';
+  if(method==='POST'&&/^\/marketing\/plans\/purchases\/[A-Za-z0-9_-]+\/submit$/.test(path))return 'MANAGE_OBJECTIVE';
+  if(method==='POST'&&/^\/marketing\/plans\/purchases\/[A-Za-z0-9_-]+\/decide$/.test(path))return 'MANAGE_OBJECTIVE';
+  if(method==='POST'&&/^\/marketing\/plans\/purchases\/[A-Za-z0-9_-]+\/po$/.test(path))return 'MANAGE_OBJECTIVE';
+  if(method==='POST'&&/^\/marketing\/plans\/purchases\/[A-Za-z0-9_-]+\/delivery$/.test(path))return 'MANAGE_OBJECTIVE';
+  if(method==='POST'&&/^\/marketing\/plans\/purchases\/[A-Za-z0-9_-]+\/invoice$/.test(path))return 'MANAGE_OBJECTIVE';
+  if(method==='GET'&&/^\/marketing\/goals$/.test(path))return 'READ_AUDIT';
+  if(method==='POST'&&/^\/marketing\/goals\/kpis$/.test(path))return 'MANAGE_OBJECTIVE';
+  if(method==='POST'&&/^\/marketing\/goals\/kpis\/[A-Za-z0-9_-]+\/observe$/.test(path))return 'MANAGE_OBJECTIVE';
+  if(method==='POST'&&/^\/marketing\/goals\/kpis\/[A-Za-z0-9_-]+\/corrective$/.test(path))return 'MANAGE_OBJECTIVE';
+  if(method==='POST'&&/^\/marketing\/launches$/.test(path))return 'MANAGE_OBJECTIVE';
+  if(method==='POST'&&/^\/marketing\/launches\/[A-Za-z0-9_-]+\/submit$/.test(path))return 'MANAGE_OBJECTIVE';
+  if(method==='POST'&&/^\/marketing\/launches\/[A-Za-z0-9_-]+\/decide$/.test(path))return 'MANAGE_OBJECTIVE';
+  if(method==='POST'&&/^\/marketing\/plans\/closeouts$/.test(path))return 'MANAGE_OBJECTIVE';
+  if(method==='POST'&&/^\/marketing\/plans\/closeouts\/[A-Za-z0-9_-]+\/submit$/.test(path))return 'MANAGE_OBJECTIVE';
+  if(method==='POST'&&/^\/marketing\/plans\/closeouts\/[A-Za-z0-9_-]+\/decide$/.test(path))return 'MANAGE_OBJECTIVE';
  // ── Build-24 K6: company context, brand voice, regulated review, trends, quality ──
  // Coarse floor = the legacy permission behind each route's fine permission (services check the fine one).
  {
