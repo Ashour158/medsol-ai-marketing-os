@@ -43,6 +43,8 @@ export const WORKSPACE_TABS:readonly WorkspaceTab[]=[
  t('collateral','Collateral & presentations','Create','collateral:view','BETA',222),
  t('media','Photo & video editor','Create','creative:view','BETA',224),
  t('ugc','UGC & content rights','Create','ugc:view','BETA',226),
+ t('localization','Localization & regional release','Create','creative:view','BETA',227),
+ t('templates','Editable templates','Create','creative:view','BETA',228),
  t('compliance','Regulated review','Create','compliance:view','BETA',235),
  t('approvals','Approvals','Create','approvals:view','LIVE',230,{legacyPanelId:'approvals'}),
  t('social','Social publishing','Publish','social:view','SIMULATION',310,{legacyPanelId:'social'}),

@@ -31,8 +31,11 @@ const CLASSIC:Record<string,{panel:string;what:string}>={
  journey:{panel:"journey",what:"the end-to-end campaign journey"},
  acceptance:{panel:"acceptance",what:"release acceptance evidence"}
 };
-/** Tabs registered in workspace-tabs.ts whose screen has not landed yet (none after Build-24 X6). */
-const PENDING:Record<string,{tranche:string;what:string}>={};
+/** Tabs registered in workspace-tabs.ts whose screen has not landed yet. */
+const PENDING:Record<string,{tranche:string;what:string}>={
+ localization:{tranche:"Y1 (close-out)",what:"Locale variants with local claim and product rights, independent translation review and version-bound regional release"},
+ templates:{tranche:"Y1 (close-out)",what:"Qualified editable templates whose reuse creates a new draft that needs its own approval"}
+};
 /** Heading and one-line orientation for older studios that open on collapsed sections. */
 function TabIntro({title,text,simulation}:{title:string;text:string;simulation?:boolean}){
  return <section className="alpha-card" style={{marginBottom:12}}><h2 style={{marginTop:0}}>{title}{simulation&&<span className="alpha-pill" style={{marginLeft:8}}>Simulation</span>}</h2><p className="alpha-subtle" style={{margin:0}}>{text}</p></section>;

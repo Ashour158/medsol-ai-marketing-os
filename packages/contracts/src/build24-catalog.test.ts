@@ -3,7 +3,8 @@ import {PERMISSION_CATALOG,ROLE_TEMPLATES,validateRolePermissions,isPermissionId
 import {WORKSPACE_TABS,validateTabLayout,defaultTabLayout} from './workspace-tabs.js';
 
 const NEW_TABS=['support','company','goals','events','field','engagements','brand','collateral','media','ugc','compliance',
- 'ads','web','leads','trends','workforce','configuration','quality'];
+ 'ads','web','leads','trends','workforce','configuration','quality',
+ 'localization','templates']; // + Close-out K8 tabs for Y1
 describe('Build-24 shared catalog (blueprint v2.3–v2.5 modules)',()=>{
  it('registers every new workspace tab once, with a catalog permission',()=>{
   const ids=WORKSPACE_TABS.map(t=>t.id);

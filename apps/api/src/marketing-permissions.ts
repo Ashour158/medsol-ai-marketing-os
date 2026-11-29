@@ -34,6 +34,8 @@ export function assertMarketingPermission(identity: VerifiedIdentity | undefined
 }
 
 export function permissionForMarketingRoute(method: string, path: string): MarketingPermission | null {
+ // Close-out K8
+  if(method==='GET'&&/^\/marketing\/collateral\/[A-Za-z0-9_-]+\/compliance$/.test(path))return 'READ_PORTFOLIO';
  // Build-24 X3
   if(method==='GET'&&/^\/marketing\/collateral$/.test(path))return 'READ_PORTFOLIO';
   if(method==='POST'&&/^\/marketing\/collateral$/.test(path))return 'MANAGE_CAMPAIGN';

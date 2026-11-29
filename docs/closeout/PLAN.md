@@ -178,7 +178,7 @@ Codex works the vertical tranches in its own namespaces. Claude owns the cross-c
 - **Shared files.** Route registry, BFF allowlist, inventory tests, schema, registry and `agent-wiring.ts` take **additive blocks only**:
   - one comment-headed block per tranche;
   - closing tokens on their own line;
-  - counts from the 404 API / 400 BFF base.
+  - counts from the 405 API / 401 BFF base (after K8).
 - **Readable code.** Keep lines at most 160 characters and one statement per line. X3–X6 put whole functions on single lines, which makes review and merges harder.
 - **Tests.**
   - API tests must not use `import.meta`; the API build is CommonJS. Use `resolve(process.cwd(),'src/…')`.

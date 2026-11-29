@@ -92,7 +92,11 @@ export const NOTIFICATION_EVENT_TYPES:readonly NotificationEventType[]=[
  n('material.recalled','Withdrawn or expired field material recall','CRITICAL','field:view',['IN_APP']),
  n('material.withdrawn','Regulated material withdrawn or re-opened','WARNING','compliance:view',['IN_APP','EMAIL']),
  n('trend.window_open','Relevant rising trend — window to act','INFO','trends:view',['IN_APP']),
- n('quality.overdue','Corrective action or quality case overdue','WARNING','quality:view',['IN_APP'])
+ n('quality.overdue','Corrective action or quality case overdue','WARNING','quality:view',['IN_APP']),
+ // Close-out K8
+ n('event.follow_up','Event ended — record outcome and follow-ups','ACTION','events:view',['IN_APP']),
+ n('rights.expiring','Content rights or creator agreement expiring','WARNING','ugc:view',['IN_APP','EMAIL']),
+ n('lead.sla_breached','Lead follow-up overdue','WARNING','leads:view',['IN_APP'])
 ];
 export function notificationEventType(type:string):NotificationEventType{
  const e=NOTIFICATION_EVENT_TYPES.find(x=>x.type===type);

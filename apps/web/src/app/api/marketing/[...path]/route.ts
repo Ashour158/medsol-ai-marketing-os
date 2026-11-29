@@ -100,6 +100,7 @@ function x3RouteAllowed(method:string,path:readonly string[]){return (
  (method==="GET"&&path.length===1&&path[0]==="collateral")||
  (method==="POST"&&path.length===1&&path[0]==="collateral")||
  (method==="GET"&&path.length===3&&path[0]==="collateral"&&!!path[1]&&path[2]==="preview")||
+ (method==="GET"&&path.length===3&&path[0]==="collateral"&&!!path[1]&&path[2]==="compliance")||
  (method==="POST"&&path.length===3&&path[0]==="collateral"&&!!path[1]&&path[2]==="submit")||
  (method==="POST"&&path.length===3&&path[0]==="collateral"&&!!path[1]&&path[2]==="decide")||
  (method==="GET"&&path.length===1&&path[0]==="ugc")||

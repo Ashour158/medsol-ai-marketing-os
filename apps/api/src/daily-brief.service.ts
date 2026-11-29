@@ -52,7 +52,7 @@ export class DailyBriefService{
     attention.push({label:'Incident: '+i.kind,detail:'Unacknowledged.',link:'/app/operations',severity:'CRITICAL'});
    if(attention.length)sections.push({id:'attention',title:'Needs attention',count:attention.length,items:attention});
    // Build-24 K7: the new engines' cadence (company setup, regulated materials, trends, safety/quality), permission-gated.
-   const signals=(await cadenceSignals(tx,org,now)).filter(x=>fine.includes(x.permission));
+   const signals=(await cadenceSignals(tx,org,now)).filter(x=>fine.includes(x.permission)&&(!x.userIds||x.userIds.includes(identity.userId)));
    for(const [id,title] of Object.entries(CADENCE_SECTIONS)){
     const items=signals.filter(x=>x.section===id);
     if(items.length)sections.push({id,title,count:items.length,items:items.slice(0,6).map(x=>({label:x.title,detail:x.detail,link:x.link,severity:x.severity}))});

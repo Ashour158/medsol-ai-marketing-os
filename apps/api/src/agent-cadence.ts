@@ -4,6 +4,7 @@ import {GovernedProfileService} from './k6-profiles.service.js';
 import {contextCompleteness,type MarketingContext} from './k6-context.js';
 import {trendCards,type Observation} from './k6-intel.js';
 import {TERMINAL} from './k6-quality.js';
+import {OPERATIONS_SECTIONS,operationsSignals,type OperationsSection} from './cadence-operations.js';
 
 /**
  * Build-24 K7: one source of truth for the daily/weekly operating cadence (WF42) of the
@@ -15,13 +16,15 @@ export interface CadenceSignal{
  /** Notification type (launch-settings) raised for this signal, if any. */
  type:string|null;
  /** Daily-brief section id. */
- section:'setup'|'compliance'|'trends'|'safety-quality';
+ section:'setup'|'compliance'|'trends'|'safety-quality'|OperationsSection;
  permission:PermissionId;severity:'INFO'|'ACTION'|'WARNING'|'CRITICAL';
+ /** When set, only these users receive it (e.g. the task assignee); permission still gates them. */
+ userIds?:string[];
  title:string;detail:string;link:string;sourceType:string;sourceId:string;dedupeKey:string;
  /** Hook that owns the signal (K6_AGENT_HOOKS id), for the AI workforce view. */
  hookId:string;
 }
-export const CADENCE_SECTIONS:Record<CadenceSignal['section'],string>={setup:'Company setup',compliance:'Regulated materials',trends:'Trends to act on','safety-quality':'Safety and quality'};
+export const CADENCE_SECTIONS:Record<CadenceSignal['section'],string>={...OPERATIONS_SECTIONS,setup:'Company setup',compliance:'Regulated materials',trends:'Trends to act on','safety-quality':'Safety and quality'};
 const DAY=86400000;
 const iso=(d:Date)=>d.toISOString().slice(0,10);
 
@@ -68,6 +71,8 @@ export async function cadenceSignals(tx:Prisma.TransactionClient,organizationId:
    title:(safety?'Safety signal: ':'Overdue: ')+q.title,detail:(q.dueAt?'Due '+q.dueAt.toISOString().slice(0,16).replace('T',' ')+' UTC · ':'')+q.status.toLowerCase().replace(/_/g,' '),
    link:'/app/quality',sourceType:'QualityCase',sourceId:q.id,dedupeKey:(safety?'safety.signal:':'quality.overdue:')+q.id,hookId:safety?'k6-safety-signal-routing':q.kind==='DATA_QUALITY'?'k6-data-quality-check':'k6-capa-follow-up'});
  }
+ // Close-out K8: department operations (X1–X6): tasks, budget, events and field, rights, support and leads.
+ out.push(...await operationsSignals(tx,organizationId,now));
  return out;
 }
 

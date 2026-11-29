@@ -84,7 +84,7 @@ export class NotificationService implements OnModuleInit,OnModuleDestroy{
    // Build-24 K7: cadence signals of the new engines (same source as the daily brief).
    for(const sig of await cadenceSignals(tx,organizationId,now))if(sig.type)
     drafts.push({type:sig.type,title:clip(sig.title,200),body:clip(sig.detail,1000),link:sig.link,sourceType:sig.sourceType,sourceId:sig.sourceId,
-     dedupeKey:sig.dedupeKey,audience:{permission:sig.permission}});
+     dedupeKey:sig.dedupeKey,audience:sig.userIds?{userIds:sig.userIds.filter(id=>members.some(m=>m.id===id&&fallbackFinePermissions(m).includes(sig.permission)))}:{permission:sig.permission}});
    return{created:await this.materialize(tx,organizationId,drafts,members,prefs)};
   });
  }

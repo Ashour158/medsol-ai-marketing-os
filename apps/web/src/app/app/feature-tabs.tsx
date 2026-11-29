@@ -20,6 +20,7 @@ import EventsHome from "../../features/events/EventsHome";
 import FieldMarketing from "../../features/field/FieldMarketing";
 import ProfessionalEngagement from "../../features/engagements/ProfessionalEngagement";
 import CollateralStudio from "../../features/collateral/CollateralStudio";
+import RegulatedCollateralCheck from "../../features/collateral/RegulatedCollateralCheck";
 import MediaEditor from "../../features/media/MediaEditor";
 import UgcRights from "../../features/ugc/UgcRights";
 import ConfigurationCenter from "../../features/configuration/ConfigurationCenter";
@@ -32,6 +33,10 @@ import LeadsPipeline from "../../features/leads/LeadsPipeline";
 /** Users & roles tab: C1 user administration plus the role editor. */
 function UsersAndRoles({session}:{session:WorkspaceSession}){
  return <div className="ws-form"><UsersAdmin session={session}/><div style={{marginTop:16}}><RolesAdmin session={session}/></div></div>;
+}
+/** Collateral tab: X3 studio plus the K8 regulated release check. */
+function CollateralTab({session}:{session:WorkspaceSession}){
+ return <><CollateralStudio session={session}/><RegulatedCollateralCheck session={session}/></>;
 }
 function ApprovalRules({session}:{session:WorkspaceSession}){
  return <div className="ws-form"><RulesAdmin session={session}/></div>;
@@ -68,7 +73,7 @@ export const FEATURE_TABS:Readonly<Record<string,ComponentType<{session:Workspac
  field:FieldMarketing,
  engagements:ProfessionalEngagement,
  // Build-24 X3 (Codex)
- collateral:CollateralStudio,
+ collateral:CollateralTab,
  media:MediaEditor,
  ugc:UgcRights,
  // Build-24 X4 (Codex)

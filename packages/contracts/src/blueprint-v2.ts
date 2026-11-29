@@ -343,7 +343,7 @@ export const TARGET_ENGINES = [
     "release": "R1",
     "owner": "MarketingWorkflowService",
     "state": "PARTIAL",
-    "blocker": "Approved in v2.2 (28 Nov 2026). Build-24 X1 (29 Nov 2026): delivered request catalog and intake, canonical standalone human task ledger, dependency and checklist controls, capacity and reviewed acceptance using WF69 deadline arithmetic. Remaining: signed DAG gate reassignment, service delivery acceptance, recurring standalone work, calendar-policy review, automatic notification delivery and coverage."
+    "blocker": "Approved in v2.2 (28 Nov 2026). Build-24 X1 (29 Nov 2026): delivered request catalog and intake, canonical standalone human task ledger, dependency and checklist controls, capacity and reviewed acceptance using WF69 deadline arithmetic. Remaining: signed DAG gate reassignment, service delivery acceptance, recurring standalone work, calendar-policy review, coverage. Close-out K8 (29 Nov 2026): delivered automatic task.assigned and task.overdue delivery to the assignee only, plus due-soon brief items."
   },
   {
     "id": "E38",
@@ -352,7 +352,7 @@ export const TARGET_ENGINES = [
     "release": "R2",
     "owner": "CampaignService",
     "state": "PARTIAL",
-    "blocker": "Approved in v2.2 (28 Nov 2026). Build-24 X1 (29 Nov 2026): delivered versioned annual/quarterly program allocations with currency, independently approved commitments and invoice variance, and product/channel/quarter allocation projection. Remaining: allocation amendments, scenarios, finance role separation, accounting and multi-currency reconciliation."
+    "blocker": "Approved in v2.2 (28 Nov 2026). Build-24 X1 (29 Nov 2026): delivered versioned annual/quarterly program allocations with currency, independently approved commitments and invoice variance, and product/channel/quarter allocation projection. Close-out K8 (29 Nov 2026): delivered budget.threshold at 90 % of plan and over plan from committed or forecast spend. Remaining: allocation amendments, scenarios, finance role separation, accounting and multi-currency reconciliation."
   },
   {
     "id": "E39",
@@ -361,7 +361,7 @@ export const TARGET_ENGINES = [
     "release": "R2",
     "owner": "CampaignService",
     "state": "PARTIAL",
-    "blocker": "Approved in v2.2 (28 Nov 2026). Gives the existing Events agent an engine owner; consent-gated lead capture via Audience & Consent. Build-24 X2 (29 Nov 2026): delivered Event lifecycle, readiness, vendor review, synthetic registration and manual ROI. Remaining: integrated task/finance/CRM handoff, industry templates, operational acceptance and any applicable external release gates."
+    "blocker": "Approved in v2.2 (28 Nov 2026). Gives the existing Events agent an engine owner; consent-gated lead capture via Audience & Consent. Build-24 X2 (29 Nov 2026): delivered Event lifecycle, readiness, vendor review, synthetic registration and manual ROI. Close-out K8 (29 Nov 2026): delivered event follow-up notifications for events ended without an outcome and starting-soon brief items. Remaining: integrated task/finance/CRM handoff, industry templates, operational acceptance and any applicable external release gates."
   },
   {
     "id": "E40",
@@ -370,7 +370,7 @@ export const TARGET_ENGINES = [
     "release": "R2",
     "owner": "ApprovalService",
     "state": "PARTIAL",
-    "blocker": "Approved in v2.3 (28 Nov 2026). Build-24 K6 (29 Nov 2026): delivered versioned tenant rulebooks (jurisdiction x product type x audience) adopted from labelled starter templates only after a named validator and independent approval; deterministic checks (claim references, required sections, forbidden terms, blocked audiences, human-only checks) that never certify compliance. Remaining: qualified regulatory validation of each market rulebook, regulator submission tracking, MLR annotation rounds and collateral export wiring (X3 seam). Earlier note: Routes into the existing Approval & Policy owner (E25); no second approval engine. Flags and routes only, never certifies compliance; each market rulebook needs validation by a qualified regulatory reviewer before use."
+    "blocker": "Approved in v2.3 (28 Nov 2026). Build-24 K6 (29 Nov 2026): delivered versioned tenant rulebooks (jurisdiction x product type x audience) adopted from labelled starter templates only after a named validator and independent approval; deterministic checks (claim references, required sections, forbidden terms, blocked audiences, human-only checks) that never certify compliance. Close-out K8 (29 Nov 2026): delivered the X3 collateral seam: regulated tenants cannot approve collateral unless the approved rulebook for its market, product type and audience passes with no blocker; optional regulated sections on collateral; a pre-decision check route and screen. Remaining: qualified regulatory validation of each market rulebook, regulator submission tracking, MLR annotation rounds and export gating once rendering lands (Y6). Earlier note: Routes into the existing Approval & Policy owner (E25); no second approval engine. Flags and routes only, never certifies compliance; each market rulebook needs validation by a qualified regulatory reviewer before use."
   },
   {
     "id": "E41",
@@ -397,7 +397,7 @@ export const TARGET_ENGINES = [
     "release": "R3",
     "owner": "DigitalAssetManagement",
     "state": "PARTIAL",
-    "blocker": "Approved in v2.3 (28 Nov 2026). Rights and consent records extend E14 LicenseRight and E29 consent; no reuse without a recorded grant; outreach is human-sent until R5. Build-24 X3 (29 Nov 2026): delivered manual rights and licence evidence, independent approval, withdrawal and scope/expiry/minor checks. Remaining: where-used and actual attachment enforcement, advocacy and expiry sweep; independent acceptance."
+    "blocker": "Approved in v2.3 (28 Nov 2026). Rights and consent records extend E14 LicenseRight and E29 consent; no reuse without a recorded grant; outreach is human-sent until R5. Build-24 X3 (29 Nov 2026): delivered manual rights and licence evidence, independent approval, withdrawal and scope/expiry/minor checks. Close-out K8 (29 Nov 2026): delivered rights.expiring notifications for granted rights and creator agreements within 30 days or expired. Remaining: where-used and actual attachment enforcement and advocacy; independent acceptance."
   },
   {
     "id": "E44",
@@ -415,7 +415,7 @@ export const TARGET_ENGINES = [
     "release": "R4",
     "owner": "CampaignService",
     "state": "PARTIAL",
-    "blocker": "Approved in v2.3 (28 Nov 2026). Spend sits in E38, tasks in E37, measurement as manual observations in E20; sample handling follows the tenant industry pack rules. Build-24 X2 (29 Nov 2026): delivered Offline proof, approved stock movements, holder recall and trade observations. Remaining: integrated task/finance/CRM handoff, industry templates, operational acceptance and any applicable external release gates."
+    "blocker": "Approved in v2.3 (28 Nov 2026). Spend sits in E38, tasks in E37, measurement as manual observations in E20; sample handling follows the tenant industry pack rules. Build-24 X2 (29 Nov 2026): delivered Offline proof, approved stock movements, holder recall and trade observations. Close-out K8 (29 Nov 2026): delivered material.recalled until each holder acknowledges, and field stock expiry brief items. Remaining: integrated task/finance/CRM handoff, industry templates, operational acceptance and any applicable external release gates."
   },
   {
     "id": "E46",
@@ -801,7 +801,7 @@ export const TARGET_WORKFLOWS = [
     "release": "R2",
     "owner": "MarketingWorkflowService",
     "state": "PARTIAL",
-    "blocker": "Approved in v2.2 (28 Nov 2026). Build-24 X1 (29 Nov 2026): delivered advisory weekly task, calendar, KPI and budget exception plan with deterministic priority. Remaining: scheduled cadence and daily brief/notification integration.",
+    "blocker": "Approved in v2.2 (28 Nov 2026). Build-24 X1 (29 Nov 2026): delivered advisory weekly task, calendar, KPI and budget exception plan with deterministic priority. Close-out K8 (29 Nov 2026): delivered one cadence source for X1–X6 (tasks, budget, events and field, rights, support, leads) feeding the hourly notification sweep and the daily brief, assignee-scoped where personal. Remaining: per-user digest scheduling and email delivery of the brief; independent acceptance.",
     "goal": "Daily and weekly operating cadence; v2.4: actionable daily/weekly/monthly rhythms, queue, exception handover and calendar; E37 owns work; v2.5: role-scoped work inbox, SLA escalation, workforce capacity"
   },
   {
@@ -828,7 +828,7 @@ export const TARGET_WORKFLOWS = [
     "owner": "ApprovalService",
     "state": "PARTIAL",
     "goal": "Claim referencing, rulebook checks, reviewer routing, approval code, expiry, periodic re-review and withdrawal/recall of regulated materials under E40; v2.4: region/locale and source change, withdrawal and restricted safety routing",
-    "blocker": "Approved in v2.3 (28 Nov 2026). Build-24 K6 (29 Nov 2026): delivered regulated material lifecycle: checks bound to the exact content digest, independent claims review, approval code, validity limited by reference expiry, re-review dates, expiry sweep, withdrawal and automatic re-open when a claim reference is retired. Remaining: distribution recall for printed copies (X2 E45), periodic re-review scheduling notifications (K7). Earlier note: Advisory and human-approved; no external effect until its release gate."
+    "blocker": "Approved in v2.3 (28 Nov 2026). Build-24 K6 (29 Nov 2026): delivered regulated material lifecycle: checks bound to the exact content digest, independent claims review, approval code, validity limited by reference expiry, re-review dates, expiry sweep, withdrawal and automatic re-open when a claim reference is retired. Close-out K8 (29 Nov 2026): delivered printed-copy recall notifications until each holder acknowledges (with K7 re-review notices). Remaining: linking a withdrawn regulated material to its field stock automatically; independent acceptance. Earlier note: Advisory and human-approved; no external effect until its release gate."
   },
   {
     "id": "WF46",
@@ -936,7 +936,7 @@ export const TARGET_WORKFLOWS = [
     "owner": "Conversion & Growth",
     "state": "PARTIAL",
     "goal": "E09/E29/E20/WF33/WF40: consented inquiry, account/lead dedupe, MQL/SAL/SQL, owner routing, SLA, CRM ack, recycle and verified sales outcome",
-    "blocker": "Product-owner-requested v2.4 target. Actual CRM and territory ownership, consent, acceptance and reconciliation; no fabricated stages/revenue; independent acceptance remains. Build-24 X6 (29 Nov 2026): delivered synthetic lead pipeline, consent, deduplication, event intake and CRM rehearsal. Remaining: real CRM reconciliation and communications; independent acceptance."
+    "blocker": "Product-owner-requested v2.4 target. Actual CRM and territory ownership, consent, acceptance and reconciliation; no fabricated stages/revenue; independent acceptance remains. Build-24 X6 (29 Nov 2026): delivered synthetic lead pipeline, consent, deduplication, event intake and CRM rehearsal. Close-out K8 (29 Nov 2026): delivered lead.sla_breached to the lead owner for open leads past follow-up. Remaining: real CRM reconciliation and communications; independent acceptance."
   },
   {
     "id": "WF58",
@@ -1107,7 +1107,7 @@ export const TARGET_WORKFLOWS = [
     "owner": "MarketingIncidentResponseService",
     "state": "PARTIAL",
     "goal": "S12/S13/WF41/WF69: help, tickets, SLA, investigation, resolution, acknowledgment, reopen and privacy-safe diagnostics",
-    "blocker": "Product-owner-requested v2.5 target. Existing incident and tenancy owners retained; scoped operator support, evidence, redaction and independent acceptance remain. Build-24 X4 (29 Nov 2026): delivered requester-scoped support tickets, WF69 deadline, assignment, resolution, acknowledgment and reopen. Remaining: scheduled notification delivery, operator diagnostics and service-level coverage; independent acceptance."
+    "blocker": "Product-owner-requested v2.5 target. Existing incident and tenancy owners retained; scoped operator support, evidence, redaction and independent acceptance remain. Build-24 X4 (29 Nov 2026): delivered requester-scoped support tickets, WF69 deadline, assignment, resolution, acknowledgment and reopen. Close-out K8 (29 Nov 2026): delivered overdue support notifications to the assignee (or support managers when unassigned) and resolution notices to the requester. Remaining: operator diagnostics and service-level coverage; independent acceptance."
   },
   {
     "id": "WF77",

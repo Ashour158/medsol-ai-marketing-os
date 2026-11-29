@@ -84,6 +84,24 @@ export class CompanyBrandService{
 
 // ── E40 + WF45 ──────────────────────────────────────────────────────────
 type MaterialRow=Prisma.RegulatedMaterialGetPayload<{}>;
+/** Rulebook selector shared by regulated materials and any owner that releases regulated content. */
+export type RegulatedSelector={jurisdiction:string;productType:string;audience:string};
+/** The approved rulebook for one jurisdiction / product type / audience, or null. */
+export async function approvedRulebookFor(tx:Prisma.TransactionClient,org:string,j:string,p:string,a:string){
+ const pr=await GovernedProfileService.approvedIn(tx,org,'RULEBOOK',j+':'+p+':'+a);
+ return pr?{id:pr.id,rulebook:pr.content as Rulebook}:null;
+}
+/**
+ * E40 check inside the caller's tenant transaction. Used by ComplianceService and by the
+ * Close-out K8 seam that gates regulated collateral (X3) release. Advisory: never certifies.
+ */
+export async function evaluateRegulatedContent(tx:Prisma.TransactionClient,org:string,m:RegulatedSelector&{content:unknown}){
+ const content=validateMaterialContent(m.content);
+ const rb=await approvedRulebookFor(tx,org,m.jurisdiction,m.productType,m.audience);
+ const refIds=content.claims.map(c=>c.claimRefId).filter((x):x is string=>!!x);
+ const refs=refIds.length?await tx.claimReference.findMany({where:{organizationId:org,id:{in:refIds}}}):[];
+ return{content,rb,refs,refIds,checks:runRulebookChecks(rb?.rulebook??null,content,refs)};
+}
 @Injectable()
 export class ComplianceService{
  constructor(private readonly db:PrismaService,private readonly profiles:GovernedProfileService){}
@@ -149,15 +167,10 @@ export class ComplianceService{
 
  // Materials
  private async rulebookFor(tx:Prisma.TransactionClient,org:string,j:string,p:string,a:string){
-  const pr=await GovernedProfileService.approvedIn(tx,org,'RULEBOOK',j+':'+p+':'+a);
-  return pr?{id:pr.id,rulebook:pr.content as Rulebook}:null;
+  return approvedRulebookFor(tx,org,j,p,a);
  }
- private async evaluate(tx:Prisma.TransactionClient,org:string,m:{jurisdiction:string;productType:string;audience:string;content:unknown}){
-  const content=validateMaterialContent(m.content);
-  const rb=await this.rulebookFor(tx,org,m.jurisdiction,m.productType,m.audience);
-  const refIds=content.claims.map(c=>c.claimRefId).filter((x):x is string=>!!x);
-  const refs=refIds.length?await tx.claimReference.findMany({where:{organizationId:org,id:{in:refIds}}}):[];
-  return{content,rb,refs,refIds,checks:runRulebookChecks(rb?.rulebook??null,content,refs)};
+ private async evaluate(tx:Prisma.TransactionClient,org:string,m:RegulatedSelector&{content:unknown}){
+  return evaluateRegulatedContent(tx,org,m);
  }
  /** Stateless check used by collateral (X3) and drafting before a material exists. */
  async check(identity:VerifiedIdentity,body:unknown){
