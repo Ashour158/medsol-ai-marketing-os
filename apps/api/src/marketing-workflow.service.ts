@@ -22,6 +22,7 @@ import { WorkflowLeaseService, type WorkflowLease } from './workflow-lease.servi
 import {hasMarketingPermission} from './marketing-permissions.js';
 import type {VerifiedIdentity} from './oidc-identity.js';
 import {assertActorPermissionInTenantTransaction} from './tenant-role-policy.service.js';
+import {createStandaloneTask} from './x1-work-operations.js';
 
 type WorkflowResult = { workflowExecutionId: string; status: string; currentStep: string; correlationId: string; output?: unknown };
 
@@ -509,6 +510,19 @@ export class MarketingWorkflowService {
     const result=await this.dagAdvance(organizationId,rows[0].id,true);
     return{status:result.status,observed:1};
   }
+  /** Close-out Z2: resumes runs whose SCHEDULE step is due (called by the opted-in DAG worker pass). */
+  async runDueSchedules(organizationId:string){
+    const now=Date.now();
+    const due=await this.dagTransaction(organizationId,async tx=>{
+     const steps=await tx.workflowStepExecution.findMany({where:{organizationId,status:'RUNNING',workflow:{workflowType:'BLUEPRINT_OFFLINE_DAG',status:'RUNNING'}},
+      select:{workflowExecutionId:true,output:true},take:200});
+     return [...new Set(steps.filter(st=>{const d=(st.output as {scheduleDueAt?:unknown}|null)?.scheduleDueAt;return typeof d==='string'&&Date.parse(d)<=now;})
+      .map(st=>st.workflowExecutionId))].slice(0,10);
+    });
+    let resumed=0,failed=0;
+    for(const id of due){try{await this.dagAdvance(organizationId,id,false);resumed++;}catch{failed++;}}
+    return{observed:due.length,resumed,failed};
+  }
   private async dagAdvance(organizationId:string,id:string,automatic:boolean){
     this.dagEnabled();
     if(automatic&&!dagRecurringConfigured())throw new ForbiddenException('Recurring offline worker disabled');
@@ -542,6 +556,9 @@ export class MarketingWorkflowService {
             return{kind:'BLOCKED' as const};
           }
           const plan=planOfflineDag(release.manifest);
+          // Close-out Z2: node parameters and step contracts come from the signed manifest only.
+          const signed=parseOfflineDagManifest(release.manifest);
+          const nodeOf=(nodeId:string)=>signed.draft.nodes.find(n=>n.id===nodeId)!;
           const steps=await tx.workflowStepExecution.findMany({where:{
            workflowExecutionId:id,organizationId}});
           let ledger:Map<string,typeof steps[number]>,control:WorkControl|null;
@@ -637,6 +654,28 @@ export class MarketingWorkflowService {
            throw new ConflictException('Workflow is deadlocked or has inconsistent join');
           }
           const current=ledger.get(ready.id)!;
+          // Close-out Z2: a SCHEDULE step waits (RUNNING with a due time) and completes once due.
+          if(ready.type==='SCHEDULE'){
+           const node=nodeOf(ready.id),now=new Date(),out=current.output as {scheduleDueAt?:string}|null;
+           if(current.status==='PENDING'){
+            const due=new Date(now.getTime()+(node.delayMinutes??1)*60000).toISOString();
+            const claimed=await tx.workflowStepExecution.updateMany({where:{id:current.id,organizationId,status:'PENDING'},
+             data:{status:'RUNNING',startedAt:now,output:{scheduleDueAt:due,delayMinutes:node.delayMinutes??1,externalEffectsAuthorized:false}}});
+            if(claimed.count!==1)throw new ConflictException('Concurrent schedule claim');
+            await tx.workflowExecution.updateMany({where:{id,organizationId,leaseOwner:lease.owner,leaseGeneration:lease.generation,status:'RUNNING'},
+             data:{currentStep:ready.id,version:{increment:1}}});
+            await tx.auditEvent.create({data:{organizationId,actorType:'SYSTEM',actorId:'z2-dag-schedule',action:'DAG_SCHEDULE_WAITING',objectType:'WorkflowExecution',
+             objectId:id,correlationId:wf.correlationId,after:{stepKey:ready.id,dueAt:due,externalEffectsAuthorized:false}}});
+            return{kind:'SCHEDULED' as const};
+           }
+           if(current.status==='RUNNING'&&typeof out?.scheduleDueAt==='string'){
+            if(new Date(out.scheduleDueAt)>now)return{kind:'SCHEDULED' as const};
+            const done=await tx.workflowStepExecution.updateMany({where:{id:current.id,organizationId,status:'RUNNING'},
+             data:{status:'COMPLETED',completedAt:now,output:{...out,releasedAt:now.toISOString(),externalEffectsAuthorized:false}}});
+            if(done.count!==1)throw new ConflictException('Concurrent schedule release');
+            return{kind:'CONTINUE' as const};
+           }
+          }
           if(current.status!=='PENDING'){
            // A crashed AGENT_TASK may have produced an internal decision.
            // Never blindly rerun an in-flight or unknown task.
@@ -667,6 +706,9 @@ export class MarketingWorkflowService {
             scopeDigest:release.digest,
             scope:{deploymentId:release.id,releaseDigest:release.digest,
              stepId:current.id,nodeId:ready.id,outputPin,...(assigned?{assignmentPin:assigned}:{}),
+             // Close-out Z2: the signed step contract travels with the gate (acceptance enforced at decision time).
+             ...(signed.stepContracts?.[ready.id]?{contract:{label:signed.stepContracts[ready.id]!.label,acceptance:signed.stepContracts[ready.id]!.acceptance,
+              dueAt:signed.stepContracts[ready.id]!.slaHours?new Date(Date.now()+signed.stepContracts[ready.id]!.slaHours!*3600000).toISOString():null}}:{}),
              externalEffectsAuthorized:false}
            }});
            await tx.workflowStepExecution.updateMany({where:{
@@ -709,6 +751,44 @@ export class MarketingWorkflowService {
            return{kind:'AGENT_TASK' as const,stepId:current.id,
             agentId,objective:meta.objective??'',market:meta.market??'',
             correlationId:wf.correlationId,knowledgeMode:meta.knowledgeMode??'DISABLED'};
+          }
+          if(ready.type==='DOMAIN_COMMAND'||ready.type==='LOOP_BOUNDED'){
+           // Close-out Z2: allowlisted internal command(s), executed atomically in this fenced tenant transaction
+           // on behalf of the run's requester, who must still be an active user allowed to execute workflows.
+           const node=nodeOf(ready.id),items=ready.type==='LOOP_BOUNDED'?node.items??[]:[node.title??''];
+           const owner=await tx.user.findFirst({where:{organizationId,id:meta.requestedBy??'',disabledAt:null},select:{id:true,role:true,email:true,oidcSubject:true}});
+           let actor:VerifiedIdentity|null=null;
+           if(owner?.oidcSubject){
+            actor={organizationId,userId:owner.id,role:owner.role,email:owner.email,subject:owner.oidcSubject};
+            try{await assertActorPermissionInTenantTransaction(tx,actor,'EXECUTE_WORKFLOW');}catch(e){if(!(e instanceof ForbiddenException))throw e;actor=null;}
+           }
+           if(!actor){
+            await tx.workflowExecution.updateMany({where:{id,organizationId,leaseOwner:lease.owner,leaseGeneration:lease.generation,status:'RUNNING'},data:{status:'BLOCKED',
+             currentStep:'COMMAND_REQUESTER_UNAVAILABLE',error:{reason:'The run requester can no longer execute workflows',stepKey:ready.id,externalEffectsAuthorized:false},
+             completedAt:new Date(),version:{increment:1}}});
+            return{kind:'BLOCKED' as const};
+           }
+           const results:string[]=[];
+           for(const [i,item] of items.entries()){
+            if(node.command==='CREATE_TASK'){
+             const task=await createStandaloneTask(tx,actor,{title:item,description:'Created by workflow '+(meta.blueprintId??'')+' step '+ready.id+' ('+(i+1)+'/'+items.length+')',
+              type:'STANDARD',priority:'NORMAL',assignee:actor.userId,estimateMinutes:30});
+             results.push(task.id);
+            }else{
+             const n=await tx.notification.createMany({data:[{organizationId,userId:actor.userId,type:'workflow.notice',severity:'INFO',title:item.slice(0,160),
+              body:'From workflow '+(meta.blueprintId??'')+', step '+ready.id+'.',link:'/app/studio',sourceType:'WorkflowExecution',sourceId:id,
+              dedupeKey:('workflow.notice:'+id+':'+ready.id+':'+i).slice(0,300)}],skipDuplicates:true});
+             results.push(n.count?'notified':'already-notified');
+            }
+           }
+           const done=await tx.workflowStepExecution.updateMany({where:{id:current.id,organizationId,status:'PENDING'},data:{status:'COMPLETED',completedAt:new Date(),
+            output:{command:node.command,items:items.length,results,actorId:actor.userId,offlineOnly:true,externalEffectsAuthorized:false}}});
+           if(done.count!==1)throw new ConflictException('Concurrent domain command');
+           await tx.workflowExecution.updateMany({where:{id,organizationId,leaseOwner:lease.owner,leaseGeneration:lease.generation,status:'RUNNING'},
+            data:{currentStep:ready.id,version:{increment:1}}});
+           await tx.auditEvent.create({data:{organizationId,actorType:'SYSTEM',actorId:'z2-dag-domain-command',action:'DAG_DOMAIN_COMMAND_EXECUTED',objectType:'WorkflowExecution',
+            objectId:id,correlationId:wf.correlationId,after:{stepKey:ready.id,command:node.command,items:items.length,results,onBehalfOf:actor.userId,externalEffectsAuthorized:false}}});
+           return{kind:'CONTINUE' as const};
           }
           const claimed=await tx.workflowStepExecution.updateMany({where:{
            id:current.id,organizationId,status:'PENDING'},data:{

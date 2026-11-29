@@ -94,7 +94,9 @@ export function compileStudioDraft(graph:unknown,stepSettingsRaw?:unknown,canary
  let manifest:OfflineDagManifest|null=null;
  if(sim?.status==='SIMULATED'){
   try{
-   manifest=parseOfflineDagManifest({draft:graph,canaryPercent,maxSteps:Math.min(32,Math.max(2,nodes.length)),executionMode:'DETERMINISTIC_NO_MODEL'});
+   // Close-out Z2: step settings become signed step contracts (deadline + acceptance enforced at run time).
+   manifest=parseOfflineDagManifest({draft:graph,canaryPercent,maxSteps:Math.min(32,Math.max(2,nodes.length)),executionMode:'DETERMINISTIC_NO_MODEL',
+    ...(Object.keys(settings).length?{stepContracts:settings}:{})});
   }catch(e){issues.push({code:'OUTSIDE_OFFLINE_PROFILE',detail:'Outside the executable offline profile: '+messageOf(e)});}
  }
  const stageIssues=(stage:CompileStage)=>issues.filter(i=>(STAGE_OF[i.code]??'GRAPH_CHECK')===stage);

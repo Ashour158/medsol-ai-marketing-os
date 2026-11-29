@@ -1,13 +1,15 @@
 import {createHash,createPublicKey,verify} from 'node:crypto';
 import {BadRequestException,ForbiddenException} from '@nestjs/common';
-import {simulateBlueprintDraft,type BlueprintDraft,type BlueprintNode} from '@medsol/contracts';
+import {INTERNAL_DOMAIN_COMMANDS,isInternalDomainCommand,simulateBlueprintDraft,type BlueprintDraft,type BlueprintNode} from '@medsol/contracts';
 import {AGENT_ROSTER} from '@medsol/agent-runtime';
 
 /** R3-G is a restricted executable profile of the existing compiler, not a new DSL.
  * Any graph requiring an effectful connector, clock, loop or domain write is rejected.
  */
 export const OFFLINE_DAG_TYPES=['TRIGGER','PARALLEL','JOIN','AGENT_TASK',
- 'HUMAN_TASK','APPROVAL','END'] as const;
+ 'HUMAN_TASK','APPROVAL','END',
+ // Close-out Z2: internal clock and domain nodes (no external effect; see INTERNAL_DOMAIN_COMMANDS).
+ 'SCHEDULE','DOMAIN_COMMAND','LOOP_BOUNDED'] as const;
 const supported=new Set<string>(OFFLINE_DAG_TYPES);
 export const SAFE_DAG_CAPABILITY:Readonly<Record<string,string>>=Object.freeze({
  'MKT-CMO-001':'ASSESS_OBJECTIVE',
@@ -24,8 +26,10 @@ export const SAFE_DAG_CAPABILITY:Readonly<Record<string,string>>=Object.freeze({
  'MKT-EVENT-001':'SCORE_EVENT',
  'MKT-SCI-001':'CHECK_EVIDENCE'
 });
+/** Close-out Z2: signed per-step contract (deadline and acceptance criteria), enforced at run time. */
+export type StepContract={label:string;slaHours:number|null;acceptance:string[]};
 export type OfflineDagManifest={draft:BlueprintDraft;canaryPercent:number;
- maxSteps:number;executionMode:'DETERMINISTIC_NO_MODEL'};
+ maxSteps:number;executionMode:'DETERMINISTIC_NO_MODEL';stepContracts?:Record<string,StepContract>};
 export type PlannedDagStep={id:string;type:BlueprintNode['type'];
  agentId:string|null;predecessors:string[];successors:string[];order:number};
 export function parseOfflineDagManifest(raw:unknown):OfflineDagManifest{
@@ -33,8 +37,7 @@ export function parseOfflineDagManifest(raw:unknown):OfflineDagManifest{
   throw new BadRequestException('Offline DAG release manifest required');
  const v=raw as Record<string,unknown>;
  const fields=['draft','canaryPercent','maxSteps','executionMode'];
- if(Object.keys(v).length!==fields.length||
-    fields.some(k=>!Object.hasOwn(v,k))||Object.keys(v).some(k=>!fields.includes(k)))
+ if(fields.some(k=>!Object.hasOwn(v,k))||Object.keys(v).some(k=>![...fields,'stepContracts'].includes(k)))
   throw new BadRequestException('Unknown or missing offline DAG release fields');
  if(v.executionMode!=='DETERMINISTIC_NO_MODEL')
   throw new ForbiddenException('Remote or autonomous workflow execution prohibited');
@@ -63,6 +66,13 @@ export function parseOfflineDagManifest(raw:unknown):OfflineDagManifest{
  for(const n of draft.nodes){
   if(n.sideEffect!==undefined&&n.sideEffect!=='NONE')
    throw new ForbiddenException('DAG effects explicitly forbidden');
+  // Close-out Z2: clock and internal command nodes must carry complete, bounded parameters.
+  if(n.type==='SCHEDULE'&&(!Number.isInteger(n.delayMinutes)||(n.delayMinutes as number)<1||(n.delayMinutes as number)>43200))
+   throw new ForbiddenException('Schedule node needs a bounded delay');
+  if(n.type==='DOMAIN_COMMAND'&&(!isInternalDomainCommand(n.command)||n.engineId!==INTERNAL_DOMAIN_COMMANDS[n.command]||typeof n.title!=='string'))
+   throw new ForbiddenException('Only allowlisted internal domain commands are executable');
+  if(n.type==='LOOP_BOUNDED'&&(!isInternalDomainCommand(n.command)||!Array.isArray(n.items)||!n.items.length||n.items.length>(n.maxIterations??0)))
+   throw new ForbiddenException('Bounded loop needs an internal command and its item list');
   if(n.type==='AGENT_TASK'&&(!n.agentId||
      !SAFE_DAG_CAPABILITY[n.agentId]||
      !AGENT_ROSTER.some(a=>a.id===n.agentId&&
@@ -94,13 +104,35 @@ export function parseOfflineDagManifest(raw:unknown):OfflineDagManifest{
   ...(n.workflowId!==undefined?{workflowId:n.workflowId}:{}),
   ...(n.sideEffect!==undefined?{sideEffect:n.sideEffect}:{}),
   ...(n.maxIterations!==undefined?{maxIterations:n.maxIterations}:{}),
-  ...(n.maxSeconds!==undefined?{maxSeconds:n.maxSeconds}:{})
+  ...(n.maxSeconds!==undefined?{maxSeconds:n.maxSeconds}:{}),
+  ...(n.command!==undefined?{command:n.command}:{}),
+  ...(n.title!==undefined?{title:n.title}:{}),
+  ...(n.items!==undefined?{items:[...n.items]}:{}),
+  ...(n.delayMinutes!==undefined?{delayMinutes:n.delayMinutes}:{})
  })).sort((a,b)=>a.id.localeCompare(b.id));
  const edges=draft.edges.map(e=>({from:e.from,to:e.to})).sort((a,b)=>
   (a.from+':'+a.to).localeCompare(b.from+':'+b.to));
+ const stepContracts=v.stepContracts===undefined?undefined:parseStepContracts(v.stepContracts,draft.nodes);
  return{draft:{id:draft.id,version:draft.version,nodes,edges},
   canaryPercent:v.canaryPercent as number,maxSteps:v.maxSteps as number,
-  executionMode:'DETERMINISTIC_NO_MODEL'};
+  executionMode:'DETERMINISTIC_NO_MODEL',...(stepContracts&&Object.keys(stepContracts).length?{stepContracts}:{})};
+}
+/** Close-out Z2: contracts only for agent, human and approval steps; keys sorted so the signature is stable. */
+function parseStepContracts(raw:unknown,nodes:readonly {id:string;type:string}[]):Record<string,StepContract>{
+ if(!raw||typeof raw!=='object'||Array.isArray(raw))throw new BadRequestException('stepContracts must be an object');
+ const out:Record<string,StepContract>={};
+ for(const id of Object.keys(raw as object).sort()){
+  const node=nodes.find(n=>n.id===id),c=(raw as Record<string,unknown>)[id] as Record<string,unknown>|null;
+  if(!node||!['AGENT_TASK','HUMAN_TASK','APPROVAL'].includes(node.type))throw new BadRequestException('stepContracts: '+id+' is not an agent, human or approval step');
+  if(!c||typeof c!=='object'||Array.isArray(c)||Object.keys(c).some(k=>!['label','slaHours','acceptance'].includes(k)))throw new BadRequestException('stepContracts.'+id+' has unknown fields');
+  const label=typeof c.label==='string'?c.label.trim():'';
+  const sla=c.slaHours===null||c.slaHours===undefined?null:c.slaHours;
+  const acc=Array.isArray(c.acceptance)?c.acceptance:[];
+  if(label.length<2||label.length>80||(sla!==null&&(!Number.isInteger(sla)||(sla as number)<1||(sla as number)>720))||acc.length>10||
+   acc.some(a=>typeof a!=='string'||a.trim().length<3||a.length>200))throw new BadRequestException('stepContracts.'+id+' is out of bounds');
+  out[id]={label,slaHours:sla as number|null,acceptance:(acc as string[]).map(a=>a.trim())};
+ }
+ return out;
 }
 export function offlineDagDigest(raw:unknown):string{
  const m=parseOfflineDagManifest(raw);

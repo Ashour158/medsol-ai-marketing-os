@@ -112,6 +112,13 @@ import {EXACT_APPROVAL_EXECUTION_GRACE_MS,exactCreativeScopeHash,isExactCreative
       if(a.requestedBy!==(workflow.input as {requestedBy?:string}).requestedBy)throw new ConflictException('Assigned review requester changed');
       await assertAssignedReviewer(tx,cmd.organizationId,a.requestedBy??'',cmd.approverUserId);
     }
+    // Close-out Z2: mandatory acceptance criteria from the signed step contract cannot be skipped by the reviewer.
+    const acceptance=((a.scope as {contract?:{acceptance?:unknown}}|null)?.contract?.acceptance??[]) as string[];
+    if(cmd.decision!=='REJECTED'&&acceptance.length){
+     const confirmed=new Set(cmd.acceptanceConfirmed??[]);
+     const missing=acceptance.filter(c=>!confirmed.has(c));
+     if(missing.length)throw new ConflictException('Confirm every acceptance criterion before approving: '+missing.join('; '));
+    }
     // R3-J: an approval must not launder a revoked or untrusted release back
     // into RUNNING. This transaction rechecks provenance at decision time.
     if(cmd.decision==='APPROVED'){
@@ -330,7 +337,8 @@ import {EXACT_APPROVAL_EXECUTION_GRACE_MS,exactCreativeScopeHash,isExactCreative
     }
    }
    await tx.commandReceipt.create({data:{organizationId:cmd.organizationId,commandId:cmd.commandId,commandType:'ApproveObject',correlationId:cmd.correlationId,status:'COMPLETED',response:{approvalId:a.id,decision:next.decision,workflowExecutionId:a.workflowExecutionId}}});
-   await tx.auditEvent.create({data:{organizationId:cmd.organizationId,actorType:'HUMAN',actorId:cmd.approverUserId,action:'APPROVAL_DECIDED',objectType:a.objectType,objectId:a.objectId,before:{decision:a.decision},after:{decision:next.decision,rationale:cmd.rationale},correlationId:cmd.correlationId}});
+   await tx.auditEvent.create({data:{organizationId:cmd.organizationId,actorType:'HUMAN',actorId:cmd.approverUserId,action:'APPROVAL_DECIDED',objectType:a.objectType,objectId:a.objectId,before:{decision:a.decision},after:{decision:next.decision,rationale:cmd.rationale,
+    ...(cmd.acceptanceConfirmed?.length?{acceptanceConfirmed:cmd.acceptanceConfirmed}:{})},correlationId:cmd.correlationId}});
    if(a.objectType==='CreativeAssetRevision')await tx.auditEvent.create({data:{
     organizationId:cmd.organizationId,actorType:'HUMAN',actorId:cmd.approverUserId,
     action:'CREATIVE_SCOPE_DECIDED',objectType:'CreativeAssetRevision',objectId:a.objectId,
