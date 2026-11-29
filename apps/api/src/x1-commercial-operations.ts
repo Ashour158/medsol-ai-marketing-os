@@ -53,7 +53,7 @@ async function closeoutSnapshot(tx:Prisma.TransactionClient,org:string,campaignI
  const lines=await tx.marketingPlanLine.findMany({where:{organizationId:org,campaignId},orderBy:{id:'asc'}});
  const purchases=await tx.marketingPurchase.findMany({where:{organizationId:org,planLineId:{in:lines.map(l=>l.id)}},orderBy:{id:'asc'}});
  const kpis=await tx.marketingKpiTarget.findMany({where:{organizationId:org,campaignId},orderBy:{id:'asc'}});
- const assets=await tx.creativeAsset.findMany({where:{organizationId:org,campaignId},select:{id:true,status:true,version:true},orderBy:{id:'asc'}});
+ const assets=await tx.creativeAsset.findMany({where:{organizationId:org,revisions:{some:{publications:{some:{organizationId:org,campaignId}}}}},select:{id:true,status:true,version:true},orderBy:{id:'asc'}});
  const publications=await tx.campaignPublication.findMany({where:{organizationId:org,campaignId},select:{id:true,status:true},orderBy:{id:'asc'}});
  return{campaignStatus:campaign.status,campaignVersion:campaign.version,work,allocations:lines.map(l=>{const p=sum(purchases.filter(r=>r.planLineId===l.id));return{id:l.id,version:l.version,currency:l.currency,...budgetMath(l.plannedMinor,p.committed,p.actual)};}),purchases:purchases.map(p=>({id:p.id,status:p.status,version:p.version})),outcomes:kpis.map(k=>({id:k.id,version:k.version,name:k.name,target:k.target,actual:k.actual,state:kpiStatus(k.direction,k.target,k.actual),source:k.actual===null?'unknown':'manual entry'})),assets,publications};
 }
@@ -184,7 +184,7 @@ export class X1CommercialOperations{
   return withMarketingTenant(this.db,org,async tx=>{await authorize(tx,actor,'budget:manage');await lock(tx,org,'planning');const l=await getLaunch(tx,org,id);assertVersion(l,b.expectedVersion);
    if(decide){if(l.status!=='IN_REVIEW'||l.createdBy===actor.userId)throw new ForbiddenException('Independent launch reviewer required');
     const go=l.decisionReason?.startsWith('GO:')===true;
-    if(go&&decision(b)==='APPROVED')await launchChecks(tx,org,l.checklist as unknown as LaunchItem[],l.productId,l.launchDate);
+    if(go&&decision(b)==='APPROVED'){if(l.launchDate<=new Date())throw new ConflictException('Launch date passed; resubmit');await launchChecks(tx,org,l.checklist as unknown as LaunchItem[],l.productId,l.launchDate);}
     const a=await decideReview(tx,actor,'MarketingLaunchReadiness',l.id,l.approvalId,launchDigest(l),b),status=a.decision==='APPROVED'?(go?'GO_APPROVED':'HOLD'):'DRAFT';
     const row=await tx.marketingLaunchReadiness.update({where:{id:l.id},data:{status,version:{increment:1}}});await audit(tx,actor,'LAUNCH_DECIDED','MarketingLaunchReadiness',row.id,{status,approvalId:a.id});return{...row,...offline};
    }
@@ -213,7 +213,7 @@ export class X1CommercialOperations{
     const row=await tx.marketingCampaignCloseout.update({where:{id:c.id},data:{status,version:{increment:1}}});await audit(tx,actor,'CLOSEOUT_DECIDED','MarketingCampaignCloseout',row.id,{status,approvalId:a.id});return{...row,...offline};
    }
    if(c.status!=='DRAFT'||c.createdBy!==actor.userId)throw new ConflictException('Creator must submit draft closeout');
-   if(snapshot.work.some(w=>!['DONE','CANCELLED'].includes(w.currentStep))||snapshot.purchases.some(p=>!['INVOICED','REJECTED'].includes(p.status))||snapshot.assets.some(a=>a.status==='ACTIVE')||snapshot.publications.some(p=>!['RECONCILED','CANCELLED','FAILED'].includes(p.status)))throw new ConflictException('Outstanding tasks, commitments, assets or publications require reconciliation');
+   if(snapshot.work.some(w=>!['DONE','CANCELLED'].includes(w.currentStep))||snapshot.purchases.some(p=>!['INVOICED','REJECTED'].includes(p.status))||snapshot.assets.some(a=>a.status==='ACTIVE')||snapshot.publications.some(p=>!['RECONCILED','CANCELLED','BLOCKED'].includes(p.status)))throw new ConflictException('Outstanding tasks, commitments, assets or publications require reconciliation');
    const a=await requestReview(tx,actor,'MarketingCampaignCloseout',c.id,closeoutDigest({...c,version:c.version+1}),c.version+1);
    const row=await tx.marketingCampaignCloseout.update({where:{id:c.id},data:{status:'IN_REVIEW',approvalId:a.id,version:{increment:1}}});await audit(tx,actor,'CLOSEOUT_SUBMITTED','MarketingCampaignCloseout',row.id,{approvalId:a.id});return{...row,...offline};
   });
