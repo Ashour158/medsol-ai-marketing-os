@@ -339,50 +339,7 @@ export class MarketingLearningService {
    const doc=await tx.knowledgeDocument.findFirst({where:{organizationId:org,id}});
    if(!doc)throw new NotFoundException('Knowledge document not found in tenant');
    if(doc.status==='REVOKED')return{documentId:id,status:'REVOKED',replayed:true};
-   const changed=await tx.knowledgeDocument.updateMany({where:{
-    id,organizationId:org,status:doc.status},data:{
-    status:'REVOKED',title:'[REVOKED]',sourceUrl:null,
-    revokedBy:identity.userId,revokedAt:new Date()
-   }});
-   if(changed.count!==1)throw new ConflictException('Concurrent knowledge revocation');
-   const scrub=await tx.knowledgeChunk.updateMany({where:{
-    organizationId:org,documentId:id},data:{content:'',terms:[],vector:[]}});
-   // Revoke every dependent memory and graph edge atomically with the source.
-   // Historical agent execution records and backups require separate retention.
-   const memoryScrub=await tx.agentKnowledgeMemory.updateMany({where:{
-    organizationId:org,documentId:id,status:{not:'REVOKED'}},data:{
-    status:'REVOKED',content:'',revokedBy:identity.userId,revokedAt:new Date()}});
-   const edgeScrub=await tx.knowledgeRelation.updateMany({where:{
-    organizationId:org,status:{not:'REVOKED'},
-    OR:[{fromDocumentId:id},{toDocumentId:id}]},data:{
-    status:'REVOKED',note:'',revokedBy:identity.userId,revokedAt:new Date()}});
-   const signals=await tx.learningSignal.findMany({where:{
-    organizationId:org,knowledgeDocumentId:id},select:{id:true}});
-   await tx.learningSignal.updateMany({where:{
-    organizationId:org,knowledgeDocumentId:id},data:{
-    status:'REVOKED',sourceUrl:'https://revoked.invalid/',sourceTitle:'[REVOKED]',
-    topic:'[REVOKED]',sector:'[REVOKED]',evidence:{revoked:true}
-   }});
-   if(signals.length){
-    await tx.agentSkillProposal.updateMany({where:{
-     organizationId:org,evidenceSignalId:{in:signals.map(x=>x.id)}},
-     data:{status:'WITHDRAWN_SOURCE_REVOKED',
-      evaluation:{evaluationStatus:'SOURCE_REVOKED',requiresNewCodeReview:true}}});
-   }
-   await tx.auditEvent.create({data:{organizationId:org,actorType:'HUMAN',
-    actorId:identity.userId,action:'KNOWLEDGE_SOURCE_REVOKED_AND_SCRUBBED',
-    objectType:'KnowledgeDocument',objectId:id,correlationId:id,
-    after:{reason,contentDigest:doc.contentDigest,
-     scrubbedChunks:scrub.count,scrubbedMemories:memoryScrub.count,
-     revokedGraphEdges:edgeScrub.count,linkedSignals:signals.length,
-     requiresHistoricalRetentionReview:true,externalEffectsAuthorized:false}}});
-   await tx.outboxEvent.create({data:{organizationId:org,eventId:randomUUID(),
-    eventType:'KnowledgeSourceRevokedInternal',aggregateType:'KnowledgeDocument',
-    aggregateId:id,correlationId:id,
-    payload:{documentId:id,sourceRevoked:true,externalEffectsAuthorized:false}}});
-   return{documentId:id,status:'REVOKED',scrubbedChunks:scrub.count,
-    scrubbedMemories:memoryScrub.count,revokedGraphEdges:edgeScrub.count,
-    withdrawnSignals:signals.length,replayed:false};
+   return revokeKnowledgeDocumentIn(tx,org,identity.userId,doc,reason);
   });
  }
  /**
@@ -1176,4 +1133,55 @@ export class MarketingLearningService {
    return{signalId,status:'REVIEWED'};
   });
  }
+}
+
+/** Revokes a knowledge source and scrubs every dependent (chunks, memories, graph edges, signals, skill proposals) in the
+ * caller's tenant transaction. Close-out Z3: shared by manual revocation and governed conflict resolution (WF84). */
+export async function revokeKnowledgeDocumentIn(tx:Prisma.TransactionClient,org:string,actorId:string,
+ doc:{id:string;status:string;contentDigest:string},reason:string){
+ const id=doc.id;
+   const changed=await tx.knowledgeDocument.updateMany({where:{
+    id,organizationId:org,status:doc.status},data:{
+    status:'REVOKED',title:'[REVOKED]',sourceUrl:null,
+    revokedBy:actorId,revokedAt:new Date()
+   }});
+   if(changed.count!==1)throw new ConflictException('Concurrent knowledge revocation');
+   const scrub=await tx.knowledgeChunk.updateMany({where:{
+    organizationId:org,documentId:id},data:{content:'',terms:[],vector:[]}});
+   // Revoke every dependent memory and graph edge atomically with the source.
+   // Historical agent execution records and backups require separate retention.
+   const memoryScrub=await tx.agentKnowledgeMemory.updateMany({where:{
+    organizationId:org,documentId:id,status:{not:'REVOKED'}},data:{
+    status:'REVOKED',content:'',revokedBy:actorId,revokedAt:new Date()}});
+   const edgeScrub=await tx.knowledgeRelation.updateMany({where:{
+    organizationId:org,status:{not:'REVOKED'},
+    OR:[{fromDocumentId:id},{toDocumentId:id}]},data:{
+    status:'REVOKED',note:'',revokedBy:actorId,revokedAt:new Date()}});
+   const signals=await tx.learningSignal.findMany({where:{
+    organizationId:org,knowledgeDocumentId:id},select:{id:true}});
+   await tx.learningSignal.updateMany({where:{
+    organizationId:org,knowledgeDocumentId:id},data:{
+    status:'REVOKED',sourceUrl:'https://revoked.invalid/',sourceTitle:'[REVOKED]',
+    topic:'[REVOKED]',sector:'[REVOKED]',evidence:{revoked:true}
+   }});
+   if(signals.length){
+    await tx.agentSkillProposal.updateMany({where:{
+     organizationId:org,evidenceSignalId:{in:signals.map(x=>x.id)}},
+     data:{status:'WITHDRAWN_SOURCE_REVOKED',
+      evaluation:{evaluationStatus:'SOURCE_REVOKED',requiresNewCodeReview:true}}});
+   }
+   await tx.auditEvent.create({data:{organizationId:org,actorType:'HUMAN',
+    actorId:actorId,action:'KNOWLEDGE_SOURCE_REVOKED_AND_SCRUBBED',
+    objectType:'KnowledgeDocument',objectId:id,correlationId:id,
+    after:{reason,contentDigest:doc.contentDigest,
+     scrubbedChunks:scrub.count,scrubbedMemories:memoryScrub.count,
+     revokedGraphEdges:edgeScrub.count,linkedSignals:signals.length,
+     requiresHistoricalRetentionReview:true,externalEffectsAuthorized:false}}});
+   await tx.outboxEvent.create({data:{organizationId:org,eventId:randomUUID(),
+    eventType:'KnowledgeSourceRevokedInternal',aggregateType:'KnowledgeDocument',
+    aggregateId:id,correlationId:id,
+    payload:{documentId:id,sourceRevoked:true,externalEffectsAuthorized:false}}});
+   return{documentId:id,status:'REVOKED' as const,scrubbedChunks:scrub.count,
+    scrubbedMemories:memoryScrub.count,revokedGraphEdges:edgeScrub.count,
+    withdrawnSignals:signals.length,replayed:false};
 }

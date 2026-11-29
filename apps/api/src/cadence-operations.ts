@@ -102,6 +102,11 @@ export async function operationsSignals(tx:Prisma.TransactionClient,organization
   out.push({type:null,section:'events-field',permission:'field:view',severity:m.expiresAt<=now?'WARNING':'ACTION',title:'Field material '+expiryLabel(m.expiresAt,now)+': '+m.name,
    detail:'Plan a replacement, or recall remaining stock when it expires.',link:'/app/field',sourceType:'MarketingMaterialStock',sourceId:m.id,
    dedupeKey:'material.expiring:'+m.id,hookId:H.material});
+ // Close-out Z3 (WF45): stock whose regulated material was withdrawn must be recalled.
+ for(const m of await tx.marketingMaterialStock.findMany({where:{organizationId:org,status:'RECALL_REQUIRED'},select:{id:true,name:true},take:100}))
+  out.push({type:'material.recalled',section:'events-field',permission:'field:view',severity:'CRITICAL',title:'Recall required: '+m.name,
+   detail:'Its regulated material was withdrawn. Record the recall so holders are told to return it.',link:'/app/field',sourceType:'MarketingMaterialStock',
+   sourceId:m.id,dedupeKey:'material.recall_required:'+m.id,hookId:H.material});
  // E46: approved professional engagements past their planned date without delivery evidence (brief only).
  for(const g of await tx.professionalEngagement.findMany({where:{organizationId:org,status:{in:['APPROVED','CONTRACT_RECORDED']},deliveredAt:null,plannedDate:{lt:now}},
   select:{id:true,engagementType:true,plannedDate:true},take:100}))
