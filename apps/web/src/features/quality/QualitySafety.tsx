@@ -1,4 +1,5 @@
 "use client";
+import QualityDepth from "./QualityDepth";
 import {useCallback,useEffect,useState} from "react";
 import {apiJson,can,type WorkspaceSession} from "../../lib/workspace-session";
 import {friendlyError,statusLabel} from "../../lib/k6";
@@ -55,5 +56,6 @@ export default function QualitySafety({session}:{session:WorkspaceSession}){
      title={["CLOSED","CLOSED_NOT_SAFETY"].includes(s)&&c.createdBy===session.userId?"Someone other than the reporter must close it":undefined} onClick={()=>void move(c,s)}>{statusLabel(s)}</button>)}
    </article>)}
   </section>
+  <QualityDepth session={session}/>
  </div>;
 }

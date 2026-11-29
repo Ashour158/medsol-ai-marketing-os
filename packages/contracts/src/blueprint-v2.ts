@@ -19,7 +19,7 @@ export const TARGET_ENGINES = [
     "release": "R1",
     "owner": "Business & Brand Knowledge",
     "state": "PARTIAL",
-    "blocker": "Merged structured reviewed manual-source business-profile intake; authorized website/document extraction, authoritative revision selection and independent acceptance remain."
+    "blocker": "Merged structured reviewed manual-source business-profile intake; authorized website/document extraction, authoritative revision selection and independent acceptance remain. Close-out Y5 (30 Nov 2026): delivered authorized pasted text or reviewed knowledge-document context proposal with provenance. Remaining: authorized website extraction and source authority verification."
   },
   {
     "id": "E02",
@@ -406,7 +406,7 @@ export const TARGET_ENGINES = [
     "release": "R3",
     "owner": "MarketingLearningService",
     "state": "PARTIAL",
-    "blocker": "Approved in v2.3 (28 Nov 2026). Build-24 K6 (29 Nov 2026): delivered trend radar from recorded observations (velocity, relevance to the approved context, brand-safety flags, act-by date) and competitor benchmarks with response ideas. Remaining: licensed or authorized data sources and connectors (E33), automated collection and statistical baselines. Earlier note: Builds on E03/E17/E33 governed acquisition; lawful sources and platform terms only; observations are labelled estimates, not competitor-confirmed data."
+    "blocker": "Approved in v2.3 (28 Nov 2026). Build-24 K6 (29 Nov 2026): delivered trend radar from recorded observations (velocity, relevance to the approved context, brand-safety flags, act-by date) and competitor benchmarks with response ideas. Remaining: licensed or authorized data sources and connectors (E33), automated collection and statistical baselines. Earlier note: Builds on E03/E17/E33 governed acquisition; lawful sources and platform terms only; observations are labelled estimates, not competitor-confirmed data. Close-out Y5 (30 Nov 2026): delivered rolling observed baselines and seasonal comparison, minimum sample and uncertainty labels. Remaining: licensed data sources, automated collection and operational validation."
   },
   {
     "id": "E45",
@@ -657,7 +657,7 @@ export const TARGET_WORKFLOWS = [
     "release": "R4",
     "owner": "Loyalty & Retention",
     "state": "PARTIAL",
-    "blocker": "Channel-specific synthetic retention, renewal and win-back rehearsals; loyalty/reward ledger, actual customer lifecycle and financial liability remain.",
+    "blocker": "Channel-specific synthetic retention, renewal and win-back rehearsals; loyalty/reward ledger, actual customer lifecycle and financial liability remain. Close-out Y5 (30 Nov 2026): delivered balanced synthetic journal projected from canonical independent approvals and reviewed reward catalogue. Remaining: reward redemption integration, liability valuation and real customer lifecycle.",
     "goal": "Loyalty and retention journey; v2.4: retention and loyalty authority; customer education WF68 complements it"
   },
   {
@@ -819,7 +819,7 @@ export const TARGET_WORKFLOWS = [
     "owner": "Business & Brand Knowledge",
     "state": "PARTIAL",
     "goal": "Guided first-run setup (industry pack, markets, products, audiences, competitors, goals, budget, channels, brand, regulatory regime, team) producing one versioned marketing context every agent reads before planning; v2.4: scoped brand/product/market context, revision pin, overlays only tighten and impact review; v2.5: organization/industry context, document sources, guided agent setup and kit overlays",
-    "blocker": "Approved in v2.3 (28 Nov 2026). Build-24 K6 (29 Nov 2026): delivered company setup wizard data model: strictly validated, versioned marketing context with completeness, unknowns, independent approval and an agent brief. Remaining: guided multi-step UI polish, import from website/documents (E01), reminders for stale sections. Earlier note: Advisory and human-approved; no external effect until its release gate."
+    "blocker": "Approved in v2.3 (28 Nov 2026). Build-24 K6 (29 Nov 2026): delivered company setup wizard data model: strictly validated, versioned marketing context with completeness, unknowns, independent approval and an agent brief. Remaining: guided multi-step UI polish, import from website/documents (E01), reminders for stale sections. Earlier note: Advisory and human-approved; no external effect until its release gate. Close-out Y5 (30 Nov 2026): delivered source-line context extraction with selective native draft save and exact source digest, approved-profile review dates. Remaining: per-section historical review timestamps, additional extraction formats and operator acceptance."
   },
   {
     "id": "WF45",
@@ -873,7 +873,7 @@ export const TARGET_WORKFLOWS = [
     "owner": "BrandMasterRevision",
     "state": "PARTIAL",
     "goal": "Positioning, personality, palette/typography and logo direction, guidelines document, structured voice profile and voice scoring calibrated from human edits under E02; v2.4: versioned glossary and approved local voice context; v2.5: good/bad approved examples and voice calibration",
-    "blocker": "Approved in v2.3 (28 Nov 2026). Build-24 K6 (29 Nov 2026): delivered structured brand voice profile (traits, preferred and banned words, examples, tone by channel and audience) with independent approval; heuristic voice score on every new draft; brand-foundation proposal from the approved context. Remaining: learning from approved human edits, guidelines document export, per-brand voice in the drafting UI. Earlier note: Advisory and human-approved; no external effect until its release gate."
+    "blocker": "Approved in v2.3 (28 Nov 2026). Build-24 K6 (29 Nov 2026): delivered structured brand voice profiles with independent approval, heuristic voice scoring, and brand-foundation proposals from approved context. Close-out Y5 (30 Nov 2026): delivered per-brand approved guidelines export, automatic capture of changed AI draft content into pending voice evidence, independent evidence review and proposed term updates. Remaining: reviewer acceptance, per-brand drafting UI selection, exact brand version pinning and revalidation."
   },
   {
     "id": "WF51",
@@ -990,7 +990,7 @@ export const TARGET_WORKFLOWS = [
     "owner": "MarketingIncidentResponseService",
     "state": "PARTIAL",
     "goal": "E26/E23/E37/E19: defect containment, root cause, corrective/preventive tasks, effectiveness verification and reopen/close; v2.5: support, agent diagnostics and corrective action",
-    "blocker": "Product-owner-requested v2.4 target. Build-24 K6 (29 Nov 2026): delivered corrective and preventive action cases with a state machine, audit trail and independent closure. Remaining: root-cause templates, effectiveness checks and links to incidents. Earlier note: Existing incident/workflow and QMS owners retained, no certification; evidence-backed remediation and independent effectiveness acceptance remain."
+    "blocker": "Product-owner-requested v2.4 target. Build-24 K6 (29 Nov 2026): delivered corrective and preventive action cases with a state machine, audit trail and independent closure. Remaining: root-cause templates, effectiveness checks and links to incidents. Earlier note: Existing incident/workflow and QMS owners retained, no certification; evidence-backed remediation and independent effectiveness acceptance remain. Close-out Y5 (30 Nov 2026): delivered native CAPA root-cause template evidence, linked incident and independent timed effectiveness review. Remaining: reopen and corrective follow-up scheduling, operational acceptance."
   },
   {
     "id": "WF64",
@@ -999,7 +999,7 @@ export const TARGET_WORKFLOWS = [
     "owner": "Social & Community",
     "state": "PARTIAL",
     "goal": "E18/E19/E40/E25/E26: restricted intake of potential safety/product complaints, urgent qualified-human routing, acknowledgment and escalation evidence",
-    "blocker": "Product-owner-requested v2.4 target. Build-24 K6 (29 Nov 2026): delivered safety and complaint intake for every signed-in user: keyword screen (English and Arabic) that only routes, never assesses; CRITICAL cases due in 4 hours; forwarding requires a reference; independent closure. Remaining: connection to social/community intake (K7), tenant pharmacovigilance procedure configuration. Earlier note: Tenant-validated safety protocol and restricted access, no clinical/legal assessment or automated regulatory reporting; independent acceptance remains."
+    "blocker": "Product-owner-requested v2.4 target. Build-24 K6 (29 Nov 2026): delivered safety and complaint intake for every signed-in user: keyword screen (English and Arabic) that only routes, never assesses; CRITICAL cases due in 4 hours; forwarding requires a reference; independent closure. Remaining: connection to social/community intake (K7), tenant pharmacovigilance procedure configuration. Earlier note: Tenant-validated safety protocol and restricted access, no clinical/legal assessment or automated regulatory reporting; independent acceptance remains. Close-out Y5 (30 Nov 2026): delivered independently reviewed tenant safety procedure and linked community intake. Remaining: restricted specialist routing and applying procedure to all native intake surfaces."
   },
   {
     "id": "WF65",
@@ -1017,7 +1017,7 @@ export const TARGET_WORKFLOWS = [
     "owner": "MarketingPerformanceService",
     "state": "PARTIAL",
     "goal": "E20/E21/E16/E26/WF11: versioned taxonomy, UTM/QR, source mappings, deduplication, freshness, metric lineage and audited corrections; v2.5: governed metric/report definition and source lineage",
-    "blocker": "Product-owner-requested v2.4 target. Build-24 K6 (29 Nov 2026): delivered data-quality rules (stale AI reservations, old pending approvals, expired claim references and materials, future-dated observations) opening deduplicated cases. Remaining: scheduled runs (K7) and metric-level reconciliation against provider data. Earlier note: Source authorization, metric/currency/window semantics, missing vs zero, data quality and independent reconciliation acceptance remain."
+    "blocker": "Product-owner-requested v2.4 target. Build-24 K6 (29 Nov 2026): delivered data-quality rules (stale AI reservations, old pending approvals, expired claim references and materials, future-dated observations) opening deduplicated cases. Remaining: scheduled runs (K7) and metric-level reconciliation against provider data. Earlier note: Source authorization, metric/currency/window semantics, missing vs zero, data quality and independent reconciliation acceptance remain. Close-out Y5 (30 Nov 2026): delivered reviewed stored-source comparison with missing-versus-zero distinction and native discrepancy case. Remaining: scheduled reconciliation and verified provider mappings."
   },
   {
     "id": "WF67",
@@ -1179,7 +1179,7 @@ export const TARGET_WORKFLOWS = [
     "owner": "MarketingLearningService",
     "state": "PARTIAL",
     "goal": "E05/E23/WF71: missing, stale or contradictory evidence, source owner clarification, reviewed replacement, impact and revalidation",
-    "blocker": "Product-owner-requested v2.5 target. Delivered 29 Nov 2026 (PARTIAL): an independently reviewed conflict between knowledge sources holds agent context retrieval and DAG evidence until a human resolves it. Remaining: No invented fact or silent overwrite; authority precedence, revoked context, dependency review and independent acceptance remain."
+    "blocker": "Product-owner-requested v2.5 target. Delivered 29 Nov 2026 (PARTIAL): an independently reviewed conflict between knowledge sources holds agent context retrieval and DAG evidence until a human resolves it. Remaining: No invented fact or silent overwrite; authority precedence, revoked context, dependency review and independent acceptance remain. Close-out Y5 (30 Nov 2026): delivered deterministic conflict scan and advisory precedence, existing reviewed graph hold path. Remaining: explicit conflict resolution/replacement and dependent-draft impact revalidation."
   },
   {
     "id": "WF85",

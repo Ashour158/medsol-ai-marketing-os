@@ -13,7 +13,8 @@ describe('Build-24 K7 wiring',()=>{
   expect(w).toMatchObject({mode:'ADVISORY',createsAgents:false,externalEffectsAuthorized:false});
   // Every PARTIAL Build-24 item must be wired; unbuilt items are reported honestly as not wired.
   for(const c of w.coverage)if(c.state==='PARTIAL')expect(c.wired,c.id).toBe(true);
-  expect(w.coverage.some(c=>!c.wired)).toBe(true);
+  // Close-out: every E37+/WF42+ item is now built; anything unwired must still be honestly NOT_IMPLEMENTED.
+  for(const c of w.coverage)if(!c.wired)expect(c.state,c.id).toBe('NOT_IMPLEMENTED');
   expect(permissionForMarketingRoute('GET','/marketing/brain/wiring')).toBe('READ_PORTFOLIO');
  });
  it('routes governed approvals to the reviewer permission of their owner',()=>{

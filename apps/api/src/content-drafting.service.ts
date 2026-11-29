@@ -1,6 +1,7 @@
 import {BadRequestException,ConflictException,ForbiddenException,Injectable,Logger,NotFoundException} from '@nestjs/common';
 import {Prisma} from '@prisma/client';
 import {randomUUID} from 'node:crypto';
+import {isDeepStrictEqual} from 'node:util';
 import {searchObservances,type ObservanceOccurrence} from '@medsol/contracts';
 import {PrismaService,withMarketingTenant} from './prisma.service.js';
 import {GovernedModelService} from './governed-model.service.js';
@@ -11,6 +12,8 @@ import {CHANNELS,buildDraftPrompt,evaluateDraft,momentTimeline,parseModelDraft,t
 import type {VerifiedIdentity} from './oidc-identity.js';
 import {GovernedProfileService} from './k6-profiles.service.js';
 import {contextBriefForAgents,scoreVoice,type MarketingContext,type VoiceProfile} from './k6-context.js';
+import {createGovernedApproval} from './approval.service.js';
+import {voiceEditScopeDigest} from './y5-intelligence-domain.js';
 
 /**
  * K3 content drafting owner. Uses the canonical GovernedModelService (budget
@@ -174,10 +177,32 @@ export class ContentDraftingService{
     observanceId:d.observanceId??undefined,observanceDate:d.observanceDate??undefined,channels:kind==='MOMENT_PLAN'?(content as PlanContent).posts.map(p=>p.channel):undefined});
    const flags=evaluateDraft(input,content,this.moment(input));
    const title=typeof b.title==='string'&&b.title.trim().length>0&&b.title.length<=200?b.title.trim():d.title;
-   const saved=await tx.contentDraft.update({where:{id},data:{content:content as unknown as Prisma.InputJsonValue,qualityFlags:flags as unknown as Prisma.InputJsonValue,
-    title,version:{increment:1},updatedBy:identity.userId}});
+   const revisedContent=content as unknown as Prisma.InputJsonObject;
+   const [saved]=await tx.contentDraft.updateManyAndReturn({
+    where:{id,organizationId:identity.organizationId,status:'DRAFT',version:d.version},
+    data:{content:revisedContent,qualityFlags:flags as unknown as Prisma.InputJsonValue,title,version:{increment:1},updatedBy:identity.userId}
+   });
+   if(!saved)throw new ConflictException('Draft changed; reload and retry');
+   const correlationId=randomUUID();
    await tx.auditEvent.create({data:{organizationId:identity.organizationId,actorType:'HUMAN',actorId:identity.userId,action:'CONTENT_DRAFT_REVISED',
-    objectType:'ContentDraft',objectId:id,correlationId:randomUUID(),before:{version:d.version},after:{version:saved.version,flags:flags.map(f=>f.code)}}});
+    objectType:'ContentDraft',objectId:id,correlationId,before:{version:d.version},after:{version:saved.version,flags:flags.map(f=>f.code)}}});
+   if(d.source==='AI_MODEL'&&!isDeepStrictEqual(d.content,revisedContent)){
+    const evidence=await tx.voiceEditEvidence.create({data:{
+     organizationId:identity.organizationId,draftId:id,draftVersion:saved.version,brandId:d.brandId,
+     beforeContent:d.content as Prisma.InputJsonObject,afterContent:revisedContent,createdBy:identity.userId,status:'IN_REVIEW'
+    }});
+    const approval=await createGovernedApproval(tx,{
+     organizationId:identity.organizationId,objectType:'VoiceEditEvidence',objectId:evidence.id,requestedBy:identity.userId,
+     requiredAuthority:'BRAND_OWNER',riskLevel:'R2',
+     scopeDigest:voiceEditScopeDigest(evidence,evidence.version),scope:{version:evidence.version}
+    });
+    await tx.voiceEditEvidence.update({where:{id:evidence.id},data:{approvalId:approval.id}});
+    await tx.auditEvent.create({data:{
+     organizationId:identity.organizationId,actorType:'HUMAN',actorId:identity.userId,action:'CONTENT_DRAFT_VOICE_EDIT_CAPTURED',
+     objectType:'VoiceEditEvidence',objectId:evidence.id,correlationId,
+     after:{draftId:id,draftVersion:saved.version,status:evidence.status,approvalId:approval.id}
+    }});
+   }
    return this.view(saved);
   });
  }

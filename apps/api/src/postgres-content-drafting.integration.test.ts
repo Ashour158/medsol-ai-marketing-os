@@ -68,7 +68,11 @@ describe.skipIf(!enabled)('K3 PostgreSQL governed drafting and daily brief',()=>
    await db.approval.create({data:{organizationId:a,objectType:'Campaign',objectId:'c1',requiredAuthority:'HUMAN_MARKETING_AUTHORITY',riskLevel:'R2',requestedBy:manager.userId}});
    const briefs=new DailyBriefService(db as any);
    const mine=await briefs.daily(manager,{countries:'EG'},new Date('2026-03-15T08:00:00Z'));
-   expect(mine.sections.find(s=>s.id==='your-submissions')!.count).toBe(1);
+   const pending=await db.approval.findMany({where:{
+    organizationId:a,requestedBy:manager.userId,decision:'PENDING'
+   },orderBy:{objectType:'asc'},select:{objectType:true}});
+   expect(pending.map(item=>item.objectType)).toEqual(['Campaign','Governed:VoiceEditEvidence']);
+   expect(mine.sections.find(s=>s.id==='your-submissions')!.count).toBe(pending.length);
    expect(mine.sections.some(s=>s.id==='approvals-for-you')).toBe(false);
    expect(mine.sections.find(s=>s.id==='moments-this-week')!.items.map(i=>i.label)).toContain('Eid al-Fitr');
    expect(mine.aiGenerated).toBe(false);
@@ -76,6 +80,7 @@ describe.skipIf(!enabled)('K3 PostgreSQL governed drafting and daily brief',()=>
    await expect(briefs.daily(manager,{countries:'EGY'})).rejects.toThrow('ISO');
   }finally{
    await db.approval.deleteMany({where:{organizationId:{in:[a,b]}}}).catch(()=>undefined);
+   await db.voiceEditEvidence.deleteMany({where:{organizationId:{in:[a,b]}}});
    await db.contentDraft.deleteMany({where:{organizationId:{in:[a,b]}}});
    await db.auditEvent.deleteMany({where:{organizationId:{in:[a,b]}}});
    await db.user.deleteMany({where:{organizationId:{in:[a,b]}}});
