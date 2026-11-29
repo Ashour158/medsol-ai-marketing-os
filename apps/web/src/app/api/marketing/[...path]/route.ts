@@ -213,6 +213,7 @@ function y3RouteAllowed(method:string,path:readonly string[]){return (
  (method==="GET"&&path.length===2&&path[0]==="launches"&&path[1]==="readiness")||
  (method==="POST"&&path.length===3&&path[0]==="launches"&&!!path[1]&&path[2]==="territory-action")||
  (method==="POST"&&path.length===4&&path[0]==="plans"&&path[1]==="closeouts"&&!!path[2]&&path[3]==="archive")
+);}
 // Close-out Y1
 const Y1_RESOURCES=new Set(['repurposing','localization','templates','copy-variants']);
 function y1RouteAllowed(method:string,path:readonly string[]){return (
@@ -253,7 +254,6 @@ async function forward(request: NextRequest, context: { params: Promise<{ path: 
 (X6_RESOURCES.has(resource)&&!x6RouteAllowed(request.method,path)) ||
 (X1_RESOURCES.has(resource)&&!x1RouteAllowed(request.method,path)&&!y3RouteAllowed(request.method,path)) ||
 (Y1_RESOURCES.has(resource)&&!y1RouteAllowed(request.method,path)) ||
-(X1_RESOURCES.has(resource)&&!x1RouteAllowed(request.method,path)) ||
 (X2_RESOURCES.has(resource)&&!x2RouteAllowed(request.method,path)) ||
 (K6_RESOURCES.has(resource) && !k6RouteAllowed(request.method,path)) ||
 (resource === "dashboards" && !((request.method==="GET"&&path.length===2&&["executive","campaigns","approvals","workload","ai-usage","layouts","custom-kpis"].includes(path[1]??""))||(request.method==="POST"&&path[1]==="layouts"&&(path.length===2||path.length===3&&path[2]==="shared")))) ||
