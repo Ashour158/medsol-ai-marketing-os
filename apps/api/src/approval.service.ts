@@ -5,7 +5,8 @@ import {Prisma} from '@prisma/client';
 import {resolveEffectivePermissions} from './effective-permissions.js';
 import {countApprovalVote,type CountedVote} from './c1-approval-steps.js';
 import {dagOutputPinMatches} from './wf80-dag-output-pin.js';
-import {matchesAssignment,assertAssignedReviewer} from './wf54-assignment.js';
+import {assertAssignedReviewer} from './wf54-assignment.js';
+import {matchesCurrentAssignment} from './y3-gate-reassignment.js'; // Close-out Y3
 import {assertCampaignTransition} from '@medsol/domain';
 import {randomUUID} from 'node:crypto';
 import {SYNTHETIC_LEAD_REVIEW,currentSyntheticLeadTarget,matchSyntheticQualification} from './synthetic-lead-qualification.js';
@@ -105,7 +106,7 @@ import {EXACT_APPROVAL_EXECUTION_GRACE_MS,exactCreativeScopeHash,isExactCreative
        scope.externalEffectsAuthorized!==false||
        a.scopeDigest!==input?.releaseDigest)
       throw new ConflictException('Human review must match a pending pinned offline DAG step');
-    if(!matchesAssignment({organizationId:cmd.organizationId,workflowExecutionId:workflow.id,gateStepId:step.id,stepKey:step.stepKey,releaseDigest:a.scopeDigest!,requestedBy:(workflow.input as {requestedBy?:string}).requestedBy??''},(workflow.input as {workControl?:unknown}).workControl,a.scope,step.output,cmd.approverUserId))
+    if(!await matchesCurrentAssignment(tx,{organizationId:cmd.organizationId,workflowExecutionId:workflow.id,gateStepId:step.id,stepKey:step.stepKey,releaseDigest:a.scopeDigest!,requestedBy:(workflow.input as {requestedBy?:string}).requestedBy??''},(workflow.input as {workControl?:unknown}).workControl,a.id,a.scope,step.output,cmd.approverUserId))
       throw new ForbiddenException('Decision must match exact independent assigned reviewer');
     if((a.scope as {assignmentPin?:unknown}|null)?.assignmentPin){
       if(a.requestedBy!==(workflow.input as {requestedBy?:string}).requestedBy)throw new ConflictException('Assigned review requester changed');

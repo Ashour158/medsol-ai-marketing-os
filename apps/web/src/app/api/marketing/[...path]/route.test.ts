@@ -74,7 +74,7 @@ describe("R3-U authenticated web boundary contract across actual API inventory",
   // The marketing-moments calendar adds exactly three read-only GET routes.
   // +2 K1 workspace layout routes, +11 K2 notification and report routes.
   // +8 K3 drafting, daily brief and moment plan routes.
-  expect(endpoints).toHaveLength(418); // +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +11 Close-out K10
+  expect(endpoints).toHaveLength(437); // +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +11 Close-out K10
   expect(endpoints).toContainEqual({method:'GET',template:'/marketing/admin/releases/:id',path:'/marketing/admin/releases/id-acceptance'});
   expect(endpoints).toContainEqual({method:'POST',template:'/marketing/admin/releases/:id/apply',path:'/marketing/admin/releases/id-acceptance/apply'});
   expect(endpoints).toContainEqual({method:'POST',template:'/marketing/admin/releases/:id/rollback',path:'/marketing/admin/releases/id-acceptance/rollback'});
@@ -86,6 +86,26 @@ describe("R3-U authenticated web boundary contract across actual API inventory",
   expect(endpoints).toContainEqual({method:'POST',template:'/marketing/kpis/custom/:id/decide',path:'/marketing/kpis/custom/id-acceptance/decide'});
   expect(endpoints).toContainEqual({method:'POST',template:'/marketing/kpis/custom/:id/retire',path:'/marketing/kpis/custom/id-acceptance/retire'});
   expect(endpoints).toContainEqual({method:'GET',template:'/marketing/dashboards/custom-kpis',path:'/marketing/dashboards/custom-kpis'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/plans/closeouts/:id/lessons',path:'/marketing/plans/closeouts/id-acceptance/lessons'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/work/gates/:id/reassign',path:'/marketing/work/gates/id-acceptance/reassign'});
+  // Close-out Y3
+  expect(endpoints).toContainEqual({method:'GET',template:'/marketing/work/recurrence',path:'/marketing/work/recurrence'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/work/recurrence',path:'/marketing/work/recurrence'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/work/recurrence/:id/action',path:'/marketing/work/recurrence/id-acceptance/action'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/work/requests/:id/delivery',path:'/marketing/work/requests/id-acceptance/delivery'});
+  expect(endpoints).toContainEqual({method:'GET',template:'/marketing/plans/finance-depth',path:'/marketing/plans/finance-depth'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/plans/amendments',path:'/marketing/plans/amendments'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/plans/amendments/:id/decide',path:'/marketing/plans/amendments/id-acceptance/decide'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/plans/scenarios',path:'/marketing/plans/scenarios'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/plans/scenarios/:id/decide',path:'/marketing/plans/scenarios/id-acceptance/decide'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/plans/fx-preview',path:'/marketing/plans/fx-preview'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/plans/purchases/:id/reconcile',path:'/marketing/plans/purchases/id-acceptance/reconcile'});
+  expect(endpoints).toContainEqual({method:'GET',template:'/marketing/goals/history',path:'/marketing/goals/history'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/goals/rollup',path:'/marketing/goals/rollup'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/goals/monthly-review',path:'/marketing/goals/monthly-review'});
+  expect(endpoints).toContainEqual({method:'GET',template:'/marketing/launches/readiness',path:'/marketing/launches/readiness'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/launches/:id/territory-action',path:'/marketing/launches/id-acceptance/territory-action'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/plans/closeouts/:id/archive',path:'/marketing/plans/closeouts/id-acceptance/archive'}); // +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9
   expect(endpoints).toContainEqual({method:'GET',template:'/marketing/studio',path:'/marketing/studio'});
   expect(endpoints).toContainEqual({method:'POST',template:'/marketing/studio/compile',path:'/marketing/studio/compile'});
   expect(endpoints).toContainEqual({method:'POST',template:'/marketing/studio/drafts',path:'/marketing/studio/drafts'});

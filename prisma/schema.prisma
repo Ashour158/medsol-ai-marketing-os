@@ -152,6 +152,13 @@ model Organization {
   customKpiDefinitions CustomKpiDefinition[]
   customFieldValues CustomFieldValue[]
   configReleaseApplications ConfigReleaseApplication[]
+  recurringWorkRules RecurringWorkRule[]
+  planAmendments PlanAmendment[]
+  planScenarios PlanScenario[]
+  purchaseReconciliationEntries PurchaseReconciliationEntry[]
+  kpiObservationHistory KpiObservationHistory[]
+  kpiMonthlyReviews KpiMonthlyReview[]
+  launchTerritoryEvidence LaunchTerritoryEvidence[]
 }
 model User {
   id String @id @default(cuid())
@@ -1713,6 +1720,7 @@ model MarketingLaunchReadiness {
  createdAt DateTime @default(now())
  updatedAt DateTime @updatedAt
  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ territoryEvidenceDigest String?
  @@unique([organizationId,id])
  @@index([organizationId,updatedAt])
 }
@@ -2306,4 +2314,124 @@ model ConfigReleaseApplication {
   organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
   @@unique([organizationId,id])
   @@index([organizationId,packageId,createdAt])
+}
+
+// Close-out Y3 — Work, plans and finance evidence
+model RecurringWorkRule {
+  id String @id @default(cuid())
+  organizationId String
+  title String
+  frequency String
+  firstAt DateTime
+  endAt DateTime
+  task Json
+  enabled Boolean @default(true)
+  createdBy String
+  version Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@index([organizationId,updatedAt])
+}
+model PlanAmendment {
+  id String @id @default(cuid())
+  organizationId String
+  planLineId String
+  planVersion Int
+  beforeMinor Int
+  afterMinor Int
+  reason String
+  approvalId String?
+  status String
+  createdBy String
+  version Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@index([organizationId,updatedAt])
+}
+model PlanScenario {
+  id String @id @default(cuid())
+  organizationId String
+  title String
+  allocations Json
+  status String
+  approvalId String?
+  createdBy String
+  version Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@index([organizationId,updatedAt])
+}
+model PurchaseReconciliationEntry {
+  id String @id @default(cuid())
+  organizationId String
+  purchaseId String
+  kind String
+  reference String
+  amountMinor Int
+  evidence String
+  createdBy String
+  version Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@unique([organizationId,kind,reference])
+  @@index([organizationId,updatedAt])
+}
+model KpiObservationHistory {
+  id String @id @default(cuid())
+  organizationId String
+  kpiId String
+  targetVersion Int
+  value Float?
+  period String
+  evidence String
+  createdBy String
+  version Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@unique([organizationId,kpiId,targetVersion])
+  @@index([organizationId,updatedAt])
+}
+model KpiMonthlyReview {
+  id String @id @default(cuid())
+  organizationId String
+  objectiveId String
+  period String
+  snapshot Json
+  notes String
+  taskIds Json
+  createdBy String
+  version Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@index([organizationId,updatedAt])
+}
+model LaunchTerritoryEvidence {
+  id String @id @default(cuid())
+  organizationId String
+  launchId String
+  launchVersion Int
+  market String
+  stockEvidence String
+  priceEvidence String
+  verifiedAt DateTime
+  createdBy String
+  version Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@unique([organizationId,launchId,market])
+  @@index([organizationId,updatedAt])
 }

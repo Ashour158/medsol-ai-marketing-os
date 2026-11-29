@@ -2,7 +2,8 @@ import {X1WorkOperations} from './x1-work-operations.js';
 import {WORK_TYPE} from './x1-work-planning-domain.js';
 import {AGENT_ROSTER} from '@medsol/agent-runtime';
 import {parseWorkControl,validateNewWorkControl,startWindowState,assertWorkLedger,projectWorkControl,type WorkControl} from './wf54-work-control.js';
-import {assignmentPin,assertAssignedReviewer,matchesAssignment} from './wf54-assignment.js';
+import {assignmentPin,assertAssignedReviewer} from './wf54-assignment.js';
+import {matchesCurrentAssignment} from './y3-gate-reassignment.js'; // Close-out Y3
 import {DAG_SERIES,dagRecurringConfigured,parseRecurrence,recurrenceWindows,seriesIdFor,occurrenceKey,ownerSubjectDigest,sealSeries,readSeries,occurrenceControl,matchesOccurrence,type Recurrence,type SeriesGrant} from './wf54-recurring-dag.js';
 import {createDagOutputPin,dagOutputPinMatches} from './wf80-dag-output-pin.js';
 import {parseOfflineDagManifest,offlineDagDigest,verifyOfflineDagSignature,
@@ -1015,7 +1016,7 @@ export class MarketingWorkflowService {
       evidenceCurrent=dagOutputPinMatches({organizationId,workflowExecutionId:wf.id,
        gateStepId:step.id,releaseDigest:approval.scopeDigest!},rows,approval.scope,step.output,(wf.input as {outputPinRequired?:boolean}).outputPinRequired===true);
      }
-     let assignmentCurrent=matchesAssignment({organizationId,workflowExecutionId:wf.id,gateStepId:step.id,stepKey:step.stepKey,releaseDigest:approval.scopeDigest!,requestedBy:(wf.input as {requestedBy?:string}).requestedBy??''},(wf.input as {workControl?:unknown}).workControl,approval.scope,step.output,approval.decidedBy);
+     let assignmentCurrent=await matchesCurrentAssignment(tx,{organizationId,workflowExecutionId:wf.id,gateStepId:step.id,stepKey:step.stepKey,releaseDigest:approval.scopeDigest!,requestedBy:(wf.input as {requestedBy?:string}).requestedBy??''},(wf.input as {workControl?:unknown}).workControl,approval.id,approval.scope,step.output,approval.decidedBy);
      if(assignmentCurrent&&decision==='APPROVED'&&(approval.scope as {assignmentPin?:unknown}|null)?.assignmentPin){
       if(approval.requestedBy!==(wf.input as {requestedBy?:string}).requestedBy)assignmentCurrent=false;
       try{await assertAssignedReviewer(tx,organizationId,approval.requestedBy??'',approval.decidedBy??'');}catch(e){if(!(e instanceof ForbiddenException))throw e;assignmentCurrent=false;}

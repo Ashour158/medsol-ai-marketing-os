@@ -10,10 +10,21 @@ const decision=(b:Record<string,unknown>)=>choice(b.decision,['APPROVED','REJECT
 const period=(v:unknown)=>{const s=str(v,7);if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(s))throw new BadRequestException('Period must be YYYY-MM');return s;};
 const planDigest=(p:MarketingPlanLine)=>hash([p.id,p.version,p.year,p.quarter,p.program,p.tactic,p.campaignId,p.brandId,p.productId,p.market,p.channel,p.currency,p.plannedMinor]);
 const purchaseDigest=(p:MarketingPurchase)=>hash([p.id,p.version,p.planLineId,p.title,p.quotes,p.selectedQuote,p.selectionReason]);
-const launchDigest=(p:MarketingLaunchReadiness)=>hash([p.id,p.version,p.productId,p.markets,p.launchDate.toISOString(),p.checklist,p.decisionReason]);
+const launchDigest=(p:MarketingLaunchReadiness)=>hash([p.id,p.version,p.productId,p.markets,p.launchDate.toISOString(),
+ p.checklist,p.decisionReason,...(p.territoryEvidenceDigest?[p.territoryEvidenceDigest]:[])]);
+// Close-out Y3: every GO proposal pins exact manual territory evidence.
+async function territoryPin(tx:Prisma.TransactionClient,org:string,l:MarketingLaunchReadiness,version:number){
+ const markets=l.markets as string[];
+ const rows=await tx.launchTerritoryEvidence.findMany({where:{organizationId:org,launchId:l.id,launchVersion:version},
+  orderBy:{market:'asc'}});
+ if(!markets.length||rows.length!==markets.length||markets.some(m=>!rows.some(r=>r.market===m))||
+    rows.some(r=>r.verifiedAt.getTime()<Date.now()-30*86400000||r.verifiedAt>new Date()))
+  throw new ConflictException('Current manually recorded stock and price evidence required for every territory');
+ return hash(rows.map(r=>[r.id,r.version,r.market,r.stockEvidence,r.priceEvidence,r.createdBy,r.verifiedAt.toISOString()]));
+}
 const closeoutDigest=(p:MarketingCampaignCloseout)=>hash([p.id,p.version,p.campaignId,p.snapshot,p.lessons,p.obligations]);
 const reserved=['APPROVED','PO_RECORDED','DELIVERED','INVOICED'];
-const sum=(rows:readonly MarketingPurchase[])=>({committed:rows.filter(r=>reserved.includes(r.status)).reduce((s,r)=>s+r.committedMinor,0),actual:rows.filter(r=>r.status==='INVOICED').reduce((s,r)=>s+r.actualMinor,0)});
+const sum=(rows:readonly MarketingPurchase[])=>({committed:rows.filter(r=>reserved.includes(r.status)).reduce((s,r)=>s+r.committedMinor,0),actual:rows.filter(r=>reserved.includes(r.status)).reduce((s,r)=>s+r.actualMinor,0)});
 type Quote={supplier:string;minor:number;scope:string;attachments:string[]};
 type LaunchItem={key:string;owner:string;evidence:string;approvalId:string|null};
 async function getPlan(tx:Prisma.TransactionClient,org:string,id:unknown){const r=await tx.marketingPlanLine.findFirst({where:{organizationId:org,id:identifier(id)}});if(!r)throw new NotFoundException('Plan line not found');return r;}
@@ -104,6 +115,9 @@ export class X1CommercialOperations{
   return withMarketingTenant(this.db,org,async tx=>{await authorize(tx,actor,'budget:manage');await lock(tx,org,'planning');
    const p=await getPurchase(tx,org,id);assertVersion(p,b.expectedVersion);const plan=await getPlan(tx,org,p.planLineId);
    if(plan.status!=='APPROVED')throw new ConflictException('Approved allocation required');
+   // Close-out Y3: a purchase uses either the legacy receipt path or the partial-receipt ledger.
+   if((kind==='delivery'||kind==='invoice')&&await tx.purchaseReconciliationEntry.findFirst({
+    where:{organizationId:org,purchaseId:p.id}}))throw new ConflictException('Use the partial receipt reconciliation workspace');
    let data:Prisma.MarketingPurchaseUpdateInput={version:{increment:1}};
    if(kind==='quotes'){
     purchaseNext(p.status,'QUOTED');if(p.requestedBy!==actor.userId)throw new ForbiddenException('Requester records quotes');
@@ -153,7 +167,17 @@ export class X1CommercialOperations{
   return withMarketingTenant(this.db,org,async tx=>{await authorize(tx,actor,'budget:manage');await lock(tx,org,'planning');const k=await getKpi(tx,org,id);assertVersion(k,b.expectedVersion);
    if(k.period>new Date().toISOString().slice(0,7))throw new BadRequestException('Cannot observe future period');
    if(k.correctiveTaskId)throw new ConflictException('Accepted corrective action pins this observation; use a new KPI period');
-   const row=await tx.marketingKpiTarget.update({where:{id:k.id},data:{actual:finite(b.actual),evidence:str(b.evidence,2000,3),observedAt:new Date(),version:{increment:1}}});
+   // Close-out Y3: append evidence before projecting the latest native KPI value.
+   const actual=finite(b.actual),evidence=str(b.evidence,2000,3);
+   if(k.actual!==null&&k.evidence&&!await tx.kpiObservationHistory.findFirst({
+    where:{organizationId:org,kpiId:k.id,targetVersion:k.version}})){
+    await tx.kpiObservationHistory.create({data:{organizationId:org,kpiId:k.id,targetVersion:k.version,
+     value:k.actual,period:k.period,evidence:k.evidence,createdBy:actor.userId}});
+   }
+   const row=await tx.marketingKpiTarget.update({where:{id:k.id},
+    data:{actual,evidence,observedAt:new Date(),version:{increment:1}}});
+   await tx.kpiObservationHistory.create({data:{organizationId:org,kpiId:k.id,targetVersion:row.version,
+    value:actual,period:k.period,evidence,createdBy:actor.userId}});
    await audit(tx,actor,'KPI_OBSERVED','MarketingKpiTarget',row.id,{actual:row.actual,source:'manual entry',evidence:row.evidence,version:row.version},{actual:k.actual,evidence:k.evidence});return kpiView(row);
   });
  }
@@ -173,7 +197,7 @@ export class X1CommercialOperations{
   return withMarketingTenant(this.db,org,async tx=>{await authorize(tx,actor,'budget:manage');await lock(tx,org,'planning');await links(tx,org,null,null,productId);for(const i of checklist)await user(tx,org,i.owner);
    const id=optionalId(b.id),prior=id?await getLaunch(tx,org,id):null;if((prior?.version??0)!==integer(b.expectedVersion,0))throw new ConflictException('Launch version changed');
    if(prior&&prior.status!=='DRAFT'&&prior.status!=='HOLD')throw new ConflictException('Launch under review or decided');
-   const data={productId,markets:json(markets),launchDate,checklist:json(checklist),status:'DRAFT',approvalId:null,decisionReason:null};
+   const data={productId,markets:json(markets),launchDate,checklist:json(checklist),status:'DRAFT',approvalId:null,decisionReason:null,territoryEvidenceDigest:null};
    const row=prior?await tx.marketingLaunchReadiness.update({where:{id:prior.id},data:{...data,version:{increment:1}}}):await tx.marketingLaunchReadiness.create({data:{organizationId:org,createdBy:actor.userId,...data}});
    await audit(tx,actor,'LAUNCH_SAVED','MarketingLaunchReadiness',row.id,{version:row.version,productId,markets});return{...row,...offline};
   });
@@ -183,14 +207,25 @@ export class X1CommercialOperations{
   return withMarketingTenant(this.db,org,async tx=>{await authorize(tx,actor,'budget:manage');await lock(tx,org,'planning');const l=await getLaunch(tx,org,id);assertVersion(l,b.expectedVersion);
    if(decide){if(l.status!=='IN_REVIEW'||l.createdBy===actor.userId)throw new ForbiddenException('Independent launch reviewer required');
     const go=l.decisionReason?.startsWith('GO:')===true;
-    if(go&&decision(b)==='APPROVED'){if(l.launchDate<=new Date())throw new ConflictException('Launch date passed; resubmit');await launchChecks(tx,org,l.checklist as unknown as LaunchItem[],l.productId,l.launchDate);}
+    if(go&&decision(b)==='APPROVED'){
+     if(l.launchDate<=new Date())throw new ConflictException('Launch date passed; resubmit');
+     await launchChecks(tx,org,l.checklist as unknown as LaunchItem[],l.productId,l.launchDate);
+     if(!l.territoryEvidenceDigest||l.territoryEvidenceDigest!==await territoryPin(tx,org,l,l.version-1))
+      throw new ConflictException('Territory evidence changed; resubmit launch');
+    }
     const a=await decideReview(tx,actor,'MarketingLaunchReadiness',l.id,l.approvalId,launchDigest(l),b),status=a.decision==='APPROVED'?(go?'GO_APPROVED':'HOLD'):'DRAFT';
     const row=await tx.marketingLaunchReadiness.update({where:{id:l.id},data:{status,version:{increment:1}}});await audit(tx,actor,'LAUNCH_DECIDED','MarketingLaunchReadiness',row.id,{status,approvalId:a.id});return{...row,...offline};
    }
    if(l.status!=='DRAFT'||l.createdBy!==actor.userId)throw new ConflictException('Creator must submit draft launch');const outcome=choice(b.outcome,['GO','HOLD'] as const),decisionReason=outcome+':'+str(b.reason,1000,3);
-   if(outcome==='GO'){if(l.launchDate<=new Date())throw new ConflictException('Future launch date required');await launchChecks(tx,org,l.checklist as unknown as LaunchItem[],l.productId,l.launchDate);}
-   const a=await requestReview(tx,actor,'MarketingLaunchReadiness',l.id,launchDigest({...l,version:l.version+1,decisionReason}),l.version+1);
-   const row=await tx.marketingLaunchReadiness.update({where:{id:l.id},data:{status:'IN_REVIEW',decisionReason,approvalId:a.id,version:{increment:1}}});await audit(tx,actor,'LAUNCH_SUBMITTED','MarketingLaunchReadiness',row.id,{outcome,approvalId:a.id});return{...row,...offline};
+   let territoryEvidenceDigest:string|null=null;
+   if(outcome==='GO'){
+    if(l.launchDate<=new Date())throw new ConflictException('Future launch date required');
+    await launchChecks(tx,org,l.checklist as unknown as LaunchItem[],l.productId,l.launchDate);
+    territoryEvidenceDigest=await territoryPin(tx,org,l,l.version);
+   }
+   const a=await requestReview(tx,actor,'MarketingLaunchReadiness',l.id,
+    launchDigest({...l,version:l.version+1,decisionReason,territoryEvidenceDigest}),l.version+1);
+   const row=await tx.marketingLaunchReadiness.update({where:{id:l.id},data:{status:'IN_REVIEW',decisionReason,territoryEvidenceDigest,approvalId:a.id,version:{increment:1}}});await audit(tx,actor,'LAUNCH_SUBMITTED','MarketingLaunchReadiness',row.id,{outcome,approvalId:a.id});return{...row,...offline};
   });
  }
  async saveCloseout(actor:VerifiedIdentity,raw:unknown){
