@@ -100,7 +100,7 @@ export const TARGET_ENGINES = [
     "release": "R2",
     "owner": "Creative & DAM",
     "state": "PARTIAL",
-    "blocker": "Stored layered title/body variants; standalone copy variant lifecycle and approvals remain."
+    "blocker": "Stored layered title/body variants; standalone copy variant lifecycle and approvals remain. Close-out Y1 (30 Nov 2026): delivered standalone campaign copy variants with version-bound independent review and retirement. Remaining: verified E22 experiment reference and comparative acceptance; independent acceptance."
   },
   {
     "id": "E11",
@@ -118,7 +118,7 @@ export const TARGET_ENGINES = [
     "release": "R2",
     "owner": "Creative & DAM",
     "state": "PARTIAL",
-    "blocker": "Versioned locale drafts and Arabic RTL rendering merged; independent translation validation, provider rendition and release approval remain"
+    "blocker": "Versioned locale drafts and Arabic RTL rendering merged; independent translation validation, provider rendition and release approval remain Close-out Y1 (30 Nov 2026): delivered independent exact translation review with glossary and locale direction. Remaining: translation memory and native localized rendition QA; independent acceptance."
   },
   {
     "id": "E13",
@@ -127,7 +127,7 @@ export const TARGET_ENGINES = [
     "release": "R2",
     "owner": "BrandMasterService",
     "state": "PARTIAL",
-    "blocker": "Stored revision-bound brand-policy advisory checks phrases, disclaimers, accents and contrast; independent factual, accessibility, translation and rights validation remain"
+    "blocker": "Stored revision-bound brand-policy advisory checks phrases, disclaimers, accents and contrast; independent factual, accessibility, translation and rights validation remain Close-out Y1 (30 Nov 2026): delivered stored advisory factual, contrast, alt text, link and source-rights checks. Remaining: asset-wide attachment guard and qualified independent acceptance; independent acceptance."
   },
   {
     "id": "E14",
@@ -961,9 +961,9 @@ export const TARGET_WORKFLOWS = [
     "name": "Content repurposing and evergreen lifecycle",
     "release": "R2",
     "owner": "Creative & DAM",
-    "state": "NOT_IMPLEMENTED",
+    "state": "PARTIAL",
     "goal": "E07/E10/E12/E13/E14/E40/WF06/WF45/WF46: content pillar and recurring series, approved-source derivatives, rights/freshness review, use and retirement; v2.5: resource/template bank and rights-bound reuse",
-    "blocker": "Product-owner-requested v2.4 target. Versioned source/derivative, per-market rights, exact approval, where-used and withdrawal evidence; independent acceptance remains."
+    "blocker": "Product-owner-requested v2.4 target. Versioned source/derivative, per-market rights, exact approval, where-used and withdrawal evidence; independent acceptance remains. Close-out Y1 (30 Nov 2026): delivered source-pinned derivative draft/review, rights scope, evergreen proposals and source withdrawal flags. Remaining: scheduled sweep, multi-asset where-used and content-series scheduling; independent acceptance."
   },
   {
     "id": "WF61",
@@ -1024,9 +1024,9 @@ export const TARGET_WORKFLOWS = [
     "name": "Localization and regional release",
     "release": "R2",
     "owner": "Creative & DAM",
-    "state": "NOT_IMPLEMENTED",
+    "state": "PARTIAL",
     "goal": "E12/E13/E14/E40/WF06/WF45: translation request, glossary/memory, locale/market/rights checks, qualified local review and exact asset release; v2.5: localized template/industry rules and qualified acceptance",
-    "blocker": "Product-owner-requested v2.4 target. Local claim/product rights, RTL/accessibility and version-bound approval; no inherited source approval; independent acceptance remains."
+    "blocker": "Product-owner-requested v2.4 target. Local claim/product rights, RTL/accessibility and version-bound approval; no inherited source approval; independent acceptance remains. Close-out Y1 (30 Nov 2026): delivered source-pinned locale variants, separate translation and regional review and reused E40 checks. Remaining: market-specific product entitlement registry and rendered localization acceptance; independent acceptance."
   },
   {
     "id": "WF68",
@@ -1159,9 +1159,9 @@ export const TARGET_WORKFLOWS = [
     "name": "Editable template qualification and reuse",
     "release": "R2",
     "owner": "Creative & DAM",
-    "state": "NOT_IMPLEMENTED",
+    "state": "PARTIAL",
     "goal": "E11/E14/E32/E41/E42: template source/variables, render QA, independent rights review, version, local variants and delivery",
-    "blocker": "Product-owner-requested v2.5 target. No arbitrary script, flattened source misrepresentation or inherited approval; source lineage, compatibility and independent acceptance remain."
+    "blocker": "Product-owner-requested v2.5 target. No arbitrary script, flattened source misrepresentation or inherited approval; source lineage, compatibility and independent acceptance remain. Close-out Y1 (30 Nov 2026): delivered real layered text/colour slot qualification and new native draft from approved template. Remaining: image slots, professional source formats and production renderer acceptance; independent acceptance."
   },
   {
     "id": "WF83",
