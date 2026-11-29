@@ -244,7 +244,7 @@ export const TARGET_ENGINES = [
     "release": "R0",
     "owner": "MarketingIncidentResponseService",
     "state": "PARTIAL",
-    "blocker": "Internal worker health and incidents; full SRE drills absent"
+    "blocker": "Internal worker health and incidents; full SRE drills absent Close-out Z8 (29 Nov 2026): delivered SRE drills as repeatable PostgreSQL tests: lease takeover after a crashed worker (stale fencing token refused), outbox redelivery with exactly-once effect through the inbox, a crashed render reclaimed and fenced, and a full backup restored into a fresh database with every FORCE RLS table and migration intact. Remaining: production on-call rota, monitoring integration and independent acceptance."
   },
   {
     "id": "E27",
@@ -1170,7 +1170,7 @@ export const TARGET_WORKFLOWS = [
     "owner": "BrainRunLedgerService",
     "state": "PARTIAL",
     "goal": "E24/E26: scoped inspect, guidance, pause, resume, reassign, revision, termination, fencing and reconciliation",
-    "blocker": "Product-owner-requested v2.5 target. Typed audited controls, no retroactive changes or ambiguous effect replay; revocation, worker recovery and independent acceptance remain. Build-24 X5 (29 Nov 2026): delivered simulation profile pause and existing pending-run cancellation. Remaining: active run fencing, step controls and recovery; independent acceptance. Close-out K9 (30 Nov 2026): delivered supervisor pause, resume, guidance and terminate on offline DAG runs with lease fencing (lease cleared and generation bumped so in-flight workers fail their fence), an append-only supervision log enforced by trigger, and audit. Remaining: per-step controls (skip, retry, reassign within the run), brain-run parity and worker recovery drills; independent acceptance. Close-out Z2 (29 Nov 2026, in-house): delivered per-step controls inside a run: retry of a stuck or uncertain agent/command step, and skip of a non-gate step only after an independent supervisor's governed decision; every action audited and fenced (lease generation bumped). Remaining: brain-run parity and worker recovery drills (Z8); independent acceptance."
+    "blocker": "Product-owner-requested v2.5 target. Typed audited controls, no retroactive changes or ambiguous effect replay; revocation, worker recovery and independent acceptance remain. Build-24 X5 (29 Nov 2026): delivered simulation profile pause and existing pending-run cancellation. Remaining: active run fencing, step controls and recovery; independent acceptance. Close-out K9 (30 Nov 2026): delivered supervisor pause, resume, guidance and terminate on offline DAG runs with lease fencing (lease cleared and generation bumped so in-flight workers fail their fence), an append-only supervision log enforced by trigger, and audit. Remaining: per-step controls (skip, retry, reassign within the run), brain-run parity and worker recovery drills; independent acceptance. Close-out Z2 (29 Nov 2026, in-house): delivered per-step controls inside a run: retry of a stuck or uncertain agent/command step, and skip of a non-gate step only after an independent supervisor's governed decision; every action audited and fenced (lease generation bumped). Remaining: brain-run parity and worker recovery drills (Z8); independent acceptance. Close-out Z8 (29 Nov 2026): delivered worker recovery drills (lease takeover, crashed render reclaim). Remaining: brain-run parity for step controls and independent acceptance."
   },
   {
     "id": "WF84",
@@ -1300,6 +1300,7 @@ export const TARGET_STUDIOS = [
     "release": "R0",
     "owner": "MarketingIncidentResponseService",
     "state": "PARTIAL",
+    "blocker": "Close-out Z8 (29 Nov 2026): worker health, incidents, supervision and recovery exist, with SRE drills (lease takeover, outbox replay, crashed render, backup and restore) as tests. Remaining: independent acceptance.",
     "goal": "Operations & Reliability; v2.5: supervision/recovery, support, incidents, security and diagnostics"
   }
 ] as const satisfies readonly TargetDomain[];
