@@ -147,6 +147,12 @@ model Organization {
   marketingLeadRecords MarketingLeadRecord[]
   marketingWebSnapshots MarketingWebSnapshot[]
   marketingAdProposals MarketingAdProposal[]
+  managementKitInstallationRecords ManagementKitInstallation[]
+  masterDataImportRecords MasterDataImport[]
+  tenantEntitlementRecords TenantEntitlement[]
+  tenantDeletionRequestRecords TenantDeletionRequest[]
+  slaCalendarRevisionRecords SlaCalendarRevision[]
+  knowledgeVaultFileRecords KnowledgeVaultFile[]
 }
 model User {
   id String @id @default(cuid())
@@ -2054,6 +2060,11 @@ model MarketingSupportTicket {
   version Int @default(1)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  slaPolicy Json?
+  slaEvents Json?
+  slaStartAt DateTime?
+  originalDueAt DateTime?
+  pausedAt DateTime?
   organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
   @@unique([organizationId,id])
   @@index([organizationId,updatedAt])
@@ -2212,4 +2223,99 @@ model MarketingAdProposal {
   organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
   @@unique([organizationId,id])
   @@index([organizationId,updatedAt])
+}
+
+model ManagementKitInstallation {
+  id String @id @default(cuid())
+  organizationId String
+  kitId String
+  kitVersion Int
+  state String
+  manifest Json
+  proposal Json?
+  approvalId String?
+  requestedBy String
+  version Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@unique([organizationId,kitId])
+}
+
+model MasterDataImport {
+  id String @id @default(cuid())
+  organizationId String
+  kind String
+  rows Json
+  status String
+  approvalId String?
+  createdBy String
+  version Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
+
+}
+
+model TenantEntitlement {
+  id String @id @default(cuid())
+  organizationId String
+  plan String
+  seatLimit Int
+  features Json
+  version Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@unique([organizationId])
+}
+
+model TenantDeletionRequest {
+  id String @id @default(cuid())
+  organizationId String
+  status String
+  reason String
+  requestedBy String
+  approvalId String?
+  notBefore DateTime
+  version Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
+
+}
+
+model SlaCalendarRevision {
+  id String @id @default(cuid())
+  organizationId String
+  calendar Json
+  version Int
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@unique([organizationId,version])
+}
+
+model KnowledgeVaultFile {
+  id String @id @default(cuid())
+  organizationId String
+  name String
+  mime String
+  size Int
+  digest String
+  storageKey String
+  createdBy String
+  knowledgeDocumentId String?
+  status String
+  version Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
+
 }
