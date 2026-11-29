@@ -140,13 +140,14 @@ export class Y2ImportOperations{
    return {line,status:'CREATED',id:product.id};
   }
   if(kind==='CONTACT'){
-   if(!await tx.brand.findFirst({where:{organizationId:org,id:v.brandId,status:'ACTIVE'}})){
+   const brandId=identifier(v.brandId);
+   if(!await tx.brand.findFirst({where:{organizationId:org,id:brandId,status:'ACTIVE'}})){
     return {line,status:'FAILED',reason:'Unknown tenant brand'};
    }
    const contactKey='y2-contact:'+hash(item.key);
    const existing=await tx.commandReceipt.findFirst({where:{organizationId:org,commandId:contactKey}});
    if(existing)return {line,status:'SKIPPED',reason:'Synthetic fixture already imported'};
-   const contact=await this.audience.createSyntheticContactIn(tx,org,a,{brandId:v.brandId});
+   const contact=await this.audience.createSyntheticContactIn(tx,org,a,{brandId});
    if(v.consentEvidence)await this.audience.recordSyntheticConsentIn(tx,org,a,contact.contactId,
     {action:'SIMULATED_OPT_IN',requestKey:v.consentEvidence,channel:'EMAIL'});
    await tx.commandReceipt.create({data:{organizationId:org,commandId:contactKey,commandType:'Y2_CONTACT_IMPORT',

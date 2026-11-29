@@ -70,7 +70,8 @@ export class SettingsService{
  async update(actor:VerifiedIdentity,raw:unknown){
   if(!object(raw)||Object.keys(raw).sort().join(',')!=='expectedVersion,patch,ref,scope'||typeof raw.expectedVersion!=='number'||!Number.isSafeInteger(raw.expectedVersion)||raw.expectedVersion<0)throw new BadRequestException('Exact settings scope, ref, patch and expectedVersion required');
   const {scope,scopeRef}=settingsScope(actor,raw.scope,raw.ref),organizationId=actor.organizationId;
-  return withMarketingTenant(this.db,organizationId,tx=>applySettingsIn(tx,actor,scope,scopeRef,raw));
+  const update={patch:raw.patch,expectedVersion:raw.expectedVersion};
+  return withMarketingTenant(this.db,organizationId,tx=>applySettingsIn(tx,actor,scope,scopeRef,update));
  }
  async claimsReview(actor:VerifiedIdentity){const result=await this.get(actor,'ORGANIZATION','');const raw=result.values['org.industryPacks'];const ids=Array.isArray(raw)?raw.filter(isIndustryId):[];return{organizationId:actor.organizationId,industries:ids,...requiredClaimsReview(ids),externalEffectsAuthorized:false};}
 }
