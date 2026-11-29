@@ -79,10 +79,11 @@ export async function reassignPendingGate(db:PrismaService,a:VerifiedIdentity,id
   if(!release||release.digest!==input.releaseDigest||offlineDagDigest(release.manifest)!==release.digest||
      !verifyOfflineDagSignature(release.manifest,release.signature,release.signerKeyId,offlineDagTrust()))
    throw new ConflictException('Pinned DAG release no longer trusted');
-  const gate={organizationId:org,workflowExecutionId:id,gateStepId:step.id,stepKey:step.stepKey,
-   releaseDigest:input.releaseDigest,requestedBy:input.requestedBy};
+  // Close-out Z4: the output pin binds the output gate, while the assignment binds reviewer metadata separately.
+  const outputGate={organizationId:org,workflowExecutionId:id,gateStepId:step.id,releaseDigest:input.releaseDigest};
+  const gate={...outputGate,stepKey:step.stepKey,requestedBy:input.requestedBy};
   const rows=await tx.workflowStepExecution.findMany({where:{organizationId:org,workflowExecutionId:id}});
-  if(!dagOutputPinMatches(gate,rows,scope,output,input.outputPinRequired===true))
+  if(!dagOutputPinMatches(outputGate,rows,scope,output,input.outputPinRequired===true))
    throw new ConflictException('Output pin changed; reassignment refused');
   const resolved=await assignmentControlIn(tx,gate,input.workControl,approval.id);
   const before=assignmentPin(gate,resolved.control);
