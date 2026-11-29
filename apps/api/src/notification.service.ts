@@ -5,6 +5,7 @@ import {PrismaService,withMarketingTenant} from './prisma.service.js';
 import {fallbackFinePermissions} from './effective-permissions.js';
 import {nextRunAt,reportDefinition,scheduledPeriod,type Cadence} from './report-catalog.js';
 import type {VerifiedIdentity} from './oidc-identity.js';
+import {approverPermission,cadenceSignals} from './agent-cadence.js';
 
 /**
  * K2 notification owner. Notifications are DERIVED from canonical owners
@@ -50,7 +51,7 @@ export class NotificationService implements OnModuleInit,OnModuleDestroy{
    const since=new Date(now.getTime()-7*DAY);
    for(const a of await tx.approval.findMany({where:{organizationId,decision:'PENDING'},take:500,orderBy:{createdAt:'desc'},
     select:{id:true,objectType:true,riskLevel:true,requestedBy:true,scopeExpiresAt:true}})){
-    const approver:PermissionId=a.objectType==='CreativeAssetRevision'?'creative:approve':'campaign:approve';
+    const approver:PermissionId=approverPermission(a.objectType);
     drafts.push({type:'approval.requested',title:'Approval needed: '+a.objectType,body:'A '+a.riskLevel+' '+a.objectType+' is waiting for an independent decision.',
      link:'/app/approvals',sourceType:'Approval',sourceId:a.id,dedupeKey:'approval.requested:'+a.id,audience:{permission:approver},exclude:a.requestedBy?[a.requestedBy]:[]});
     if(a.scopeExpiresAt&&a.scopeExpiresAt.getTime()>now.getTime()&&a.scopeExpiresAt.getTime()-now.getTime()<DAY)
@@ -80,6 +81,10 @@ export class NotificationService implements OnModuleInit,OnModuleDestroy{
      drafts.push({type:'moment.upcoming',title:'Prep window open: '+m.name,body:clip(m.name+' starts '+m.startDate+(m.dateCertainty==='ESTIMATED'?' (estimated)':'')+'. '+m.guidance,1000),
       link:'/app/calendar',sourceType:'Observance',sourceId:m.observanceId,dedupeKey:'moment.upcoming:'+m.observanceId+':'+m.startDate,audience:{permission:'calendar:manage'}});
    drafts.push(...await this.dueReports(tx,organizationId,now,members));
+   // Build-24 K7: cadence signals of the new engines (same source as the daily brief).
+   for(const sig of await cadenceSignals(tx,organizationId,now))if(sig.type)
+    drafts.push({type:sig.type,title:clip(sig.title,200),body:clip(sig.detail,1000),link:sig.link,sourceType:sig.sourceType,sourceId:sig.sourceId,
+     dedupeKey:sig.dedupeKey,audience:{permission:sig.permission}});
    return{created:await this.materialize(tx,organizationId,drafts,members,prefs)};
   });
  }

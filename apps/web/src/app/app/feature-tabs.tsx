@@ -12,6 +12,7 @@ import BrandVoice from "../../features/brand/BrandVoice";
 import RegulatedReview from "../../features/compliance/RegulatedReview";
 import TrendsCompetitors from "../../features/trends/TrendsCompetitors";
 import QualitySafety from "../../features/quality/QualitySafety";
+import BrainWiring from "../../features/wiring/BrainWiring";
 
 /** Users & roles tab: C1 user administration plus the role editor. */
 function UsersAndRoles({session}:{session:WorkspaceSession}){
@@ -40,5 +41,7 @@ export const FEATURE_TABS:Readonly<Record<string,ComponentType<{session:Workspac
  brand:BrandVoice,
  compliance:RegulatedReview,
  trends:TrendsCompetitors,
- quality:QualitySafety
+ quality:QualitySafety,
+ // Build-24 K7
+ agents:BrainWiring
 };

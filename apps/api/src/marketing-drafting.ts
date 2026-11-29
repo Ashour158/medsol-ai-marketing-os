@@ -58,12 +58,14 @@ const SCHEMAS:Record<Exclude<DraftKind,'MOMENT_PLAN'>,string>={
  BLOG_OUTLINE:'{"title":string,"sections":[{"heading":string,"points":string[]}]}'
 };
 /** Prompt for one structured draft. User-provided fields are JSON data only. */
-export function buildDraftPrompt(input:DraftInput,moment:ObservanceOccurrence|null):string{
+export function buildDraftPrompt(input:DraftInput,moment:ObservanceOccurrence|null,company:{version:number;brief:string;voice:string|null}|null=null):string{
  const packs=INDUSTRY_PACKS.filter(p=>input.industries.includes(p.id));
  const data={kind:input.kind,channel:input.channel,characterLimit:input.channel?CHANNEL_LIMITS[input.channel]:null,language:input.language,
   brief:input.brief,brand:input.brandName,audience:input.audience,tone:input.tone,
   moment:moment?{name:moment.name,date:moment.startDate,sensitivity:moment.sensitivity,guidance:moment.guidance}:null,
-  claimsToAvoidWithoutEvidence:packs.flatMap(p=>p.sensitiveClaimTopics)};
+  claimsToAvoidWithoutEvidence:packs.flatMap(p=>p.sensitiveClaimTopics),
+  // Build-24 K7: the approved marketing context (WF44) and brand voice (WF50), as data only.
+  companyContext:company?{version:company.version,summary:company.brief}:null,brandVoice:company?.voice??null};
  const schema=input.kind==='MOMENT_PLAN'?SCHEMAS.SOCIAL_POST:SCHEMAS[input.kind];
  return['You are a senior marketing copywriter drafting an INTERNAL proposal that a human will review before any use.',
   'Rules: write in '+(input.language==='ar'?'Modern Standard Arabic':'English')+'; respect the character limit; make no medical, financial, safety, environmental or performance claim unless it appears in the brief; never invent statistics, prices, testimonials or awards; follow the moment guidance; no hashtags on EMAIL.',

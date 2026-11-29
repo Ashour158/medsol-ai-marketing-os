@@ -1,0 +1,82 @@
+import type {Prisma} from '@prisma/client';
+import type {PermissionId} from '@medsol/contracts';
+import {GovernedProfileService} from './k6-profiles.service.js';
+import {contextCompleteness,type MarketingContext} from './k6-context.js';
+import {trendCards,type Observation} from './k6-intel.js';
+import {TERMINAL} from './k6-quality.js';
+
+/**
+ * Build-24 K7: one source of truth for the daily/weekly operating cadence (WF42) of the
+ * new engines. The same signals feed the K2 notification sweep and the daily brief, so
+ * an alert and the brief never disagree. Signals are advisory and computed from the
+ * owning tables in the caller's tenant transaction; nothing here writes or calls out.
+ */
+export interface CadenceSignal{
+ /** Notification type (launch-settings) raised for this signal, if any. */
+ type:string|null;
+ /** Daily-brief section id. */
+ section:'setup'|'compliance'|'trends'|'safety-quality';
+ permission:PermissionId;severity:'INFO'|'ACTION'|'WARNING'|'CRITICAL';
+ title:string;detail:string;link:string;sourceType:string;sourceId:string;dedupeKey:string;
+ /** Hook that owns the signal (K6_AGENT_HOOKS id), for the AI workforce view. */
+ hookId:string;
+}
+export const CADENCE_SECTIONS:Record<CadenceSignal['section'],string>={setup:'Company setup',compliance:'Regulated materials',trends:'Trends to act on','safety-quality':'Safety and quality'};
+const DAY=86400000;
+const iso=(d:Date)=>d.toISOString().slice(0,10);
+
+export async function cadenceSignals(tx:Prisma.TransactionClient,organizationId:string,now=new Date()):Promise<CadenceSignal[]>{
+ const out:CadenceSignal[]=[];
+ // WF44: setup missing or incomplete.
+ const ctxProfile=await GovernedProfileService.approvedIn(tx,organizationId,'MARKETING_CONTEXT','org');
+ const ctx=ctxProfile?ctxProfile.content as MarketingContext:null;
+ if(!ctxProfile)out.push({type:null,section:'setup',permission:'company:view',severity:'ACTION',title:'Company setup not approved yet',
+  detail:'Agents plan without your company context until an administrator completes and a second administrator approves it.',link:'/app/company',
+  sourceType:'GovernedProfile',sourceId:'MARKETING_CONTEXT',dedupeKey:'setup.missing',hookId:'k6-context-gap-review'});
+ else{const c=contextCompleteness(ctx!);
+  if(c.unknown.length)out.push({type:null,section:'setup',permission:'company:view',severity:'INFO',title:'Company setup '+c.percent+'% complete',
+   detail:'Unknown to agents: '+c.unknown.join(', ')+'.',link:'/app/company',sourceType:'GovernedProfile',sourceId:ctxProfile.id,dedupeKey:'setup.unknown:'+ctxProfile.version,hookId:'k6-context-gap-review'});}
+ // WF45: re-review due, expiry within 14 days, withdrawn/re-opened in the last 7 days.
+ for(const m of await tx.regulatedMaterial.findMany({where:{organizationId,status:'APPROVED',OR:[{reviewDueAt:{lte:now}},{expiresAt:{lte:new Date(now.getTime()+14*DAY)}}]},
+  select:{id:true,title:true,approvalCode:true,expiresAt:true,reviewDueAt:true},take:100})){
+  const expired=!!m.expiresAt&&m.expiresAt<=now;
+  out.push({type:'material.review_due',section:'compliance',permission:'compliance:view',severity:expired?'CRITICAL':'WARNING',
+   title:(expired?'Expired: ':'Re-review due: ')+m.title,detail:(m.approvalCode?'Code '+m.approvalCode+' · ':'')+(m.expiresAt?'expires '+iso(m.expiresAt):'no expiry')+(expired?' — stop using it and run the expiry check.':''),
+   link:'/app/compliance',sourceType:'RegulatedMaterial',sourceId:m.id,dedupeKey:'material.review_due:'+m.id+':'+(expired?'expired':iso(m.reviewDueAt??now)),hookId:'k6-material-expiry-watch'});
+ }
+ for(const m of await tx.regulatedMaterial.findMany({where:{organizationId,status:{in:['WITHDRAWN','REVIEW_REQUIRED']},updatedAt:{gte:new Date(now.getTime()-7*DAY)}},
+  select:{id:true,title:true,status:true,withdrawnReason:true,version:true},take:100}))
+  out.push({type:'material.withdrawn',section:'compliance',permission:'compliance:view',severity:'WARNING',title:(m.status==='WITHDRAWN'?'Withdrawn: ':'Re-opened: ')+m.title,
+   detail:m.withdrawnReason??'Check where this material is in use.',link:'/app/compliance',sourceType:'RegulatedMaterial',sourceId:m.id,
+   dedupeKey:'material.withdrawn:'+m.id+':'+m.version,hookId:'k6-material-expiry-watch'});
+ for(const r of await tx.claimReference.findMany({where:{organizationId,status:'ACTIVE',validUntil:{gte:now,lte:new Date(now.getTime()+30*DAY)}},select:{id:true,claimText:true,validUntil:true},take:50}))
+  out.push({type:null,section:'compliance',permission:'compliance:view',severity:'ACTION',title:'Claim reference expires '+iso(r.validUntil!),detail:'"'+r.claimText.slice(0,80)+'" — renew or retire it; dependent materials will expire with it.',
+   link:'/app/compliance',sourceType:'ClaimReference',sourceId:r.id,dedupeKey:'claimref.expiring:'+r.id,hookId:'k6-material-expiry-watch'});
+ // E44 / WF47: relevant rising trends with an open window.
+ const obs=(await tx.marketObservation.findMany({where:{organizationId,kind:'TREND',observedAt:{gte:new Date(now.getTime()-14*DAY)}},take:2000}))
+  .map(o=>({kind:'TREND' as const,subject:o.subject,sourceLabel:o.sourceLabel,sourceRef:o.sourceRef,observedAt:o.observedAt,metrics:o.metrics as Record<string,number>,notes:o.notes}) as Observation);
+ for(const c of trendCards(obs,ctx,now).filter(c=>c.actBy&&(c.relevance===null||c.relevance>=25)).slice(0,5))
+  out.push({type:'trend.window_open',section:'trends',permission:'trends:view',severity:'ACTION',title:'Rising: '+c.subject,
+   detail:(c.velocityPct>0?'+':'')+c.velocityPct+'% week on week'+(c.relevance!==null?' · relevance '+c.relevance+'/100':'')+' · act by '+c.actBy,link:'/app/trends',
+   sourceType:'Trend',sourceId:c.subject.toLowerCase(),dedupeKey:'trend.window_open:'+c.subject.toLowerCase()+':'+c.actBy,hookId:'k6-trend-radar'});
+ // WF63 / WF64 / WF66: open safety signals and overdue cases.
+ for(const q of await tx.qualityCase.findMany({where:{organizationId,OR:[{kind:'SAFETY',status:{in:['REPORTED','ACKNOWLEDGED']}},{dueAt:{lt:now}}]},
+  select:{id:true,kind:true,title:true,status:true,severity:true,dueAt:true},take:100})){
+  if(TERMINAL.has(q.status))continue;
+  const safety=q.kind==='SAFETY'&&q.status!=='FORWARDED';
+  out.push({type:safety?'safety.signal':'quality.overdue',section:'safety-quality',permission:'quality:view',severity:safety?'CRITICAL':'WARNING',
+   title:(safety?'Safety signal: ':'Overdue: ')+q.title,detail:(q.dueAt?'Due '+q.dueAt.toISOString().slice(0,16).replace('T',' ')+' UTC · ':'')+q.status.toLowerCase().replace(/_/g,' '),
+   link:'/app/quality',sourceType:'QualityCase',sourceId:q.id,dedupeKey:(safety?'safety.signal:':'quality.overdue:')+q.id,hookId:safety?'k6-safety-signal-routing':q.kind==='DATA_QUALITY'?'k6-data-quality-check':'k6-capa-follow-up'});
+ }
+ return out;
+}
+
+/** Who may decide a governed approval (Build-24 objects use their own reviewer permission). */
+export function approverPermission(objectType:string):PermissionId{
+ if(objectType==='CreativeAssetRevision')return 'creative:approve';
+ if(objectType==='Governed:ProfileMarketingContext')return 'company:manage';
+ if(objectType==='Governed:ProfileBrandVoice')return 'brand:manage';
+ if(objectType==='Governed:ProfileRulebook'||objectType==='Governed:RegulatedMaterial')return 'claims:review';
+ if(objectType.startsWith('Governed:'))return 'campaign:approve';
+ return 'campaign:approve';
+}

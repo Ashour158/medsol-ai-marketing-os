@@ -246,6 +246,7 @@ export function permissionForMarketingRoute(method: string, path: string): Marke
   if (method === 'GET' && path === '/marketing/architecture/blueprint') return 'READ_AUDIT';
   if (method === 'POST' && path === '/marketing/architecture/blueprint/simulate') return 'EXECUTE_WORKFLOW';
   if (method === 'GET' && path === '/marketing/brain/plan') return 'READ_AUDIT';
+  if (method === 'GET' && path === '/marketing/brain/wiring') return 'READ_PORTFOLIO'; // Build-24 K7, fine agents:view
   if (method === 'POST' && path === '/marketing/brain/assess') return 'EXECUTE_WORKFLOW';
   if (method === 'GET' && path === '/marketing/approvals/pending') return 'READ_APPROVALS';
   if (method === 'POST' && path === '/marketing/approvals/decide') return 'DECIDE_APPROVAL';

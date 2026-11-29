@@ -10,7 +10,7 @@ import {CHANNELS,buildDraftPrompt,evaluateDraft,momentTimeline,parseModelDraft,t
  type Channel,type DraftContent,type DraftInput,type DraftKind,type PlanContent,type QualityFlag,type SocialContent} from './marketing-drafting.js';
 import type {VerifiedIdentity} from './oidc-identity.js';
 import {GovernedProfileService} from './k6-profiles.service.js';
-import {scoreVoice,type VoiceProfile} from './k6-context.js';
+import {contextBriefForAgents,scoreVoice,type MarketingContext,type VoiceProfile} from './k6-context.js';
 
 /**
  * K3 content drafting owner. Uses the canonical GovernedModelService (budget
@@ -59,9 +59,17 @@ export class ContentDraftingService{
  private async aiDraft(identity:VerifiedIdentity,input:DraftInput,moment:ObservanceOccurrence|null,correlationId:string):Promise<{content:DraftContent|null;source:Source;requestId:string|null;flag?:QualityFlag}>{
   if(aiMode()==='disabled')return{content:null,source:'TEMPLATE',requestId:null};
   const requestId='draft:'+randomUUID();
+  const company=await withMarketingTenant(this.db,identity.organizationId,async tx=>{
+   const ctx=await GovernedProfileService.approvedIn(tx,identity.organizationId,'MARKETING_CONTEXT','org');
+   const voice=await GovernedProfileService.approvedIn(tx,identity.organizationId,'BRAND_VOICE','org');
+   if(!ctx)return null;
+   const v=voice?voice.content as VoiceProfile:null;
+   return{version:ctx.version,brief:contextBriefForAgents(ctx.content as MarketingContext,ctx.version),
+    voice:v?[v.personality,v.preferredWords.length?'Prefer: '+v.preferredWords.join(', '):'',v.bannedWords.length?'Never use: '+v.bannedWords.join(', '):''].filter(Boolean).join('. '):null};
+  });
   try{
    const result=await this.models.complete(requestId,{organizationId:identity.organizationId,correlationId,agentId:CONTENT_AGENT,
-    purpose:'INTERNAL_MARKETING_DRAFT',input:buildDraftPrompt(input,moment),maxOutputTokens:1200,timeoutMs:25000,estimatedCostMicros:reserveMicros()});
+    purpose:'INTERNAL_MARKETING_DRAFT',input:buildDraftPrompt(input,moment,company),maxOutputTokens:1200,timeoutMs:25000,estimatedCostMicros:reserveMicros()});
    if(result.text.startsWith('[SYNTHETIC'))return{content:null,source:'SIMULATED_MODEL',requestId};
    const parsed=parseModelDraft(input.kind,result.text);
    if(!parsed)return{content:null,source:'TEMPLATE',requestId,flag:{code:'MODEL_OUTPUT_UNPARSEABLE',severity:'WARNING',message:'The AI reply did not match the expected format; a template draft is shown instead.'}};

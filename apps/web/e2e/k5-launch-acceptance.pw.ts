@@ -175,6 +175,14 @@ test('K5-5 Build-24 K6 screens: company setup, brand voice, regulated review, tr
  expect(check.result.certifiesCompliance).toBe(false);
  await openTab(page,'trends',/Trends & competitors/);
  await openTab(page,'quality',/Quality & safety/);
+ await openTab(page,'agents',/AI agents and brains/);
+ const wiring=await bff(page,'brain/wiring');
+ expect(wiring.status).toBe(200);
+ expect(wiring.result.brains).toHaveLength(10);
+ expect(wiring.result.createsAgents).toBe(false);
+ const brief=await bff(page,'brief/daily');
+ expect(brief.status).toBe(200);
+ expect(brief.result.sections.map((x:{id:string})=>x.id)).toContain('setup');
  const intake=await bff(page,'quality/safety-intake',{text:'Great service, thank you'});
  expect([200,201]).toContain(intake.status);
  expect(intake.result.escalated).toBe(false);

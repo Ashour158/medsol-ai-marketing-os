@@ -1,0 +1,34 @@
+import {AGENT_ROSTER} from '@medsol/agent-runtime';
+import {TARGET_BRAINS,TARGET_ENGINES,TARGET_WORKFLOWS,isPermissionId,validateAgentHooks,type AgentHook} from '@medsol/contracts';
+import {K6_AGENT_HOOKS} from './k6-agent-hooks.js';
+import {V25_AGENT_HOOKS} from './v25-agent-hooks.js';
+
+/**
+ * Build-24 K7: the single registry of advisory agent hooks from every tranche.
+ * Each tranche exports `<TRANCHE>_AGENT_HOOKS`; Claude appends one import + spread here
+ * when merging it. Validation runs at module load, so a bad or duplicate hook fails startup
+ * and tests instead of silently misrouting work. Hooks never create agents or authority.
+ */
+export const ALL_AGENT_HOOKS:readonly AgentHook[]=validateAgentHooks([
+ ...V25_AGENT_HOOKS,
+ ...K6_AGENT_HOOKS,
+],isPermissionId);
+
+/** IDs Build-24 must wire: every engine/workflow added since v2.2 (E37+ and WF42+). */
+const BUILD24_SCOPE=/^(E(3[7-9]|4\d)|WF(4[2-9]|[5-8]\d))$/;
+
+export function brainWiring(){
+ const agentName=new Map(AGENT_ROSTER.map(a=>[a.id,a.name]));
+ const brains=TARGET_BRAINS.map(b=>{
+  const hooks=ALL_AGENT_HOOKS.filter(h=>h.brainIds.includes(b.id as never));
+  return{id:b.id,name:b.name,canonicalAgentId:b.canonicalAgentId,canonicalAgentName:agentName.get(b.canonicalAgentId)??b.canonicalAgentId,
+   hooks:hooks.map(h=>({id:h.id,agentId:h.agentId,trigger:h.trigger,blueprintIds:h.blueprintIds,description:h.description}))};
+ });
+ const agents=AGENT_ROSTER.map(a=>({id:a.id,name:a.name,hooks:ALL_AGENT_HOOKS.filter(h=>h.agentId===a.id).map(h=>h.id)}));
+ const targets=[...TARGET_ENGINES,...TARGET_WORKFLOWS].filter(t=>BUILD24_SCOPE.test(t.id));
+ const covered=new Set(ALL_AGENT_HOOKS.flatMap(h=>h.blueprintIds));
+ const coverage=targets.map(t=>({id:t.id,name:t.name,state:t.state,wired:covered.has(t.id),
+  hooks:ALL_AGENT_HOOKS.filter(h=>h.blueprintIds.includes(t.id)).map(h=>h.id)}));
+ return{brains,agents,coverage,summary:{hooks:ALL_AGENT_HOOKS.length,targets:coverage.length,wired:coverage.filter(c=>c.wired).length,
+  partial:coverage.filter(c=>c.state==='PARTIAL').length},mode:'ADVISORY' as const,createsAgents:false as const,externalEffectsAuthorized:false as const};
+}

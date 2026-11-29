@@ -3,6 +3,7 @@ import {searchObservances} from '@medsol/contracts';
 import {PrismaService,withMarketingTenant} from './prisma.service.js';
 import {fallbackFinePermissions} from './effective-permissions.js';
 import type {VerifiedIdentity} from './oidc-identity.js';
+import {CADENCE_SECTIONS,approverPermission,cadenceSignals} from './agent-cadence.js';
 
 /**
  * K3 / WF42 daily operating brief. Computed from canonical owners at request
@@ -16,7 +17,9 @@ export function briefHeadline(sections:readonly BriefSection[]):string{
  const parts=[n('approvals-for-you')?n('approvals-for-you')+' approval'+(n('approvals-for-you')===1?'':'s')+' waiting for you':'',
   n('attention')?n('attention')+(n('attention')===1?' item needs':' items need')+' attention':'',
   n('prep-opening')?n('prep-opening')+' marketing moment'+(n('prep-opening')===1?'':'s')+' to start preparing':'',
-  n('moments-this-week')?n('moments-this-week')+' moment'+(n('moments-this-week')===1?'':'s')+' this week':''].filter(Boolean);
+  n('moments-this-week')?n('moments-this-week')+' moment'+(n('moments-this-week')===1?'':'s')+' this week':'',
+  n('safety-quality')?n('safety-quality')+' safety or quality item'+(n('safety-quality')===1?'':'s'):'',
+  n('compliance')?n('compliance')+' regulated material'+(n('compliance')===1?'':'s')+' to review':''].filter(Boolean);
  return parts.length?parts.join(' · ')+'.':'All clear: nothing needs your attention right now.';
 }
 @Injectable()
@@ -31,10 +34,10 @@ export class DailyBriefService{
   const sections:BriefSection[]=[];
   await withMarketingTenant(this.db,identity.organizationId,async tx=>{
    const org=identity.organizationId;
-   if(fine.includes('campaign:approve')||fine.includes('creative:approve')){
+   if(['campaign:approve','creative:approve','claims:review','company:manage','brand:manage'].some(p=>fine.includes(p))){
     const pending=await tx.approval.findMany({where:{organizationId:org,decision:'PENDING',NOT:{requestedBy:identity.userId}},orderBy:{createdAt:'asc'},take:50,
      select:{id:true,objectType:true,riskLevel:true,createdAt:true,scopeExpiresAt:true}});
-    const mine=pending.filter(a=>a.objectType==='CreativeAssetRevision'?fine.includes('creative:approve'):fine.includes('campaign:approve'));
+    const mine=pending.filter(a=>fine.includes(approverPermission(a.objectType)));
     sections.push({id:'approvals-for-you',title:'Approvals waiting for you',count:mine.length,items:mine.slice(0,5).map(a=>{
      const ageH=Math.round((now.getTime()-a.createdAt.getTime())/3600000);
      const expiring=a.scopeExpiresAt&&a.scopeExpiresAt.getTime()-now.getTime()<DAY;
@@ -48,6 +51,12 @@ export class DailyBriefService{
    if(fine.includes('operations:view'))for(const i of await tx.incidentResponse.findMany({where:{organizationId:org,acknowledgedAt:null},take:5,select:{kind:true}}))
     attention.push({label:'Incident: '+i.kind,detail:'Unacknowledged.',link:'/app/operations',severity:'CRITICAL'});
    if(attention.length)sections.push({id:'attention',title:'Needs attention',count:attention.length,items:attention});
+   // Build-24 K7: the new engines' cadence (company setup, regulated materials, trends, safety/quality), permission-gated.
+   const signals=(await cadenceSignals(tx,org,now)).filter(x=>fine.includes(x.permission));
+   for(const [id,title] of Object.entries(CADENCE_SECTIONS)){
+    const items=signals.filter(x=>x.section===id);
+    if(items.length)sections.push({id,title,count:items.length,items:items.slice(0,6).map(x=>({label:x.title,detail:x.detail,link:x.link,severity:x.severity}))});
+   }
    if(fine.includes('campaign:view')){
     const byStatus=await tx.campaign.groupBy({by:['status'],where:{organizationId:org},_count:{_all:true}});
     const active=byStatus.filter(s=>!['IDEA','CLOSED','CANCELLED','ARCHIVED'].includes(s.status));

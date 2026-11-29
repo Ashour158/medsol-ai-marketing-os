@@ -200,7 +200,7 @@ async function forward(request: NextRequest, context: { params: Promise<{ path: 
         ))
       )) ||
       (resource === "brain" && !(
-        (path.length === 2 && ((id === "plan" && request.method === "GET") || (id === "assess" && request.method === "POST") || (id === "runs" && (request.method === "GET" || request.method === "POST")))) ||
+        (path.length === 2 && ((id === "plan" && request.method === "GET") || (id === "wiring" && request.method === "GET") || (id === "assess" && request.method === "POST") || (id === "runs" && (request.method === "GET" || request.method === "POST")))) ||
         (path.length === 3 && id === "runs" && request.method === "GET") ||
         (path.length === 4 && id === "runs" && !!action && ((operation === "recovery" && request.method === "GET") || ((operation === "execute" || operation === "quarantine" || operation === "cancel") && request.method === "POST")))
       )) ||
