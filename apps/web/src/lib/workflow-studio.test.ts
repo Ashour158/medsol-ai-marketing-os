@@ -1,5 +1,5 @@
 import {describe,expect,it} from "vitest";
-import {allowedControls,diffGraphs,diffIsEmpty,edgesToText,exportPackage,handoverProblems,linearGraph,parseEdgesText,parsePackage,runStatusLabel} from "./workflow-studio";
+import {allowedControls,diffGraphs,diffIsEmpty,edgesToText,exportPackage,handoverProblems,linearGraph,parseEdgesText,parsePackage,runStatusLabel,connect,disconnect,layoutGraph,removeNode,withTypeDefaults} from "./workflow-studio";
 
 describe("workflow studio helpers",()=>{
  it("builds a linear starter graph with numbered steps",()=>{
@@ -36,5 +36,20 @@ describe("workflow studio helpers",()=>{
   expect(allowedControls({status:"BLOCKED",paused:false})).toEqual(["GUIDANCE"]);
   expect(allowedControls({status:"CANCELLED",paused:false})).toEqual([]);
   expect(runStatusLabel({status:"BLOCKED",paused:true,pausedFrom:"WAITING_APPROVAL"})).toBe("Paused by a supervisor (was waiting approval)");
+ });
+ it("Close-out Z2 canvas: lays out by depth, connects safely and removes cleanly",()=>{
+  const g={id:"w",version:1,nodes:[{id:"start",type:"TRIGGER"},{id:"a",type:"AGENT_TASK"},{id:"b",type:"HUMAN_TASK"},{id:"end",type:"END"}],
+   edges:[{from:"start",to:"a"},{from:"a",to:"b"},{from:"b",to:"end"}]};
+  const l=layoutGraph(g);
+  expect(l.pos.start!.x).toBeLessThan(l.pos.a!.x);expect(l.pos.a!.x).toBeLessThan(l.pos.b!.x);
+  expect(connect(g,"b","a").error).toContain("loop");
+  expect(connect(g,"a","start").error).toContain("start");
+  expect(connect(g,"end","a").error).toContain("end");
+  expect(connect(g,"a","b").error).toBe("Already connected");
+  expect(connect(g,"start","b").graph.edges).toHaveLength(4);
+  expect(removeNode(g,"a").edges).toEqual([{from:"b",to:"end"}]);
+  expect(disconnect(g,"a","b").edges).toHaveLength(2);
+  expect(withTypeDefaults({id:"x",type:"HUMAN_TASK"},"DOMAIN_COMMAND")).toMatchObject({command:"CREATE_TASK",engineId:"E37",title:"Follow up"});
+  expect(withTypeDefaults({id:"x",type:"HUMAN_TASK"},"SCHEDULE")).toEqual({id:"x",type:"SCHEDULE",delayMinutes:60});
  });
 });

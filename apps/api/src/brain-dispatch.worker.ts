@@ -171,6 +171,8 @@ export class BrainDispatchWorker implements OnModuleInit, OnModuleDestroy {
    for(const tenant of tenants){
     this.recurringCursor=tenant.id;
     try{const result=await this.workflows.runDueRecurringDag(tenant.id);observed+=result.observed;}catch{failed++;}
+    // Close-out Z2: due SCHEDULE steps of any offline run are resumed on the same opted-in worker pass.
+    try{observed+=(await this.workflows.runDueSchedules(tenant.id)).resumed;}catch{failed++;}
    }
    return{status:'OBSERVED',observed,failed};
   }finally{this.recurringBusy=false;}

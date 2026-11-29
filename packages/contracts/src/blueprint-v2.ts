@@ -226,7 +226,7 @@ export const TARGET_ENGINES = [
     "release": "R3",
     "owner": "MarketingWorkflowService",
     "state": "PARTIAL",
-    "blocker": "Bounded authored signed offline DAG with persisted execution, human gates; general executable orchestration remains. Close-out K9 (30 Nov 2026): delivered Workflow Studio, Blueprint Studio, agent teams and supervised run controls on the signed offline DAG. Remaining: effectful node types and general orchestration behind release gates."
+    "blocker": "Bounded authored signed offline DAG with persisted execution, human gates; general executable orchestration remains. Close-out K9 (30 Nov 2026): delivered Workflow Studio, Blueprint Studio, agent teams and supervised run controls on the signed offline DAG. Remaining: effectful node types and general orchestration behind release gates. Close-out Z2 (29 Nov 2026, in-house): delivered internal runtime node types in signed releases: SCHEDULE (durable wait, resumed by the opted-in DAG worker), DOMAIN_COMMAND (allowlisted internal commands CREATE_TASK by E37 and NOTIFY_REQUESTER by E24, run atomically in the fenced run transaction on behalf of a requester who must still hold EXECUTE_WORKFLOW) and LOOP_BOUNDED (one internal command over a signed list of at most 20 items). Remaining: MCP/A2A execution (bucket B), compensation/error-handler nodes and independent acceptance."
   },
   {
     "id": "E25",
@@ -684,7 +684,7 @@ export const TARGET_WORKFLOWS = [
     "release": "R3",
     "owner": "MarketingWorkflowService",
     "state": "PARTIAL",
-    "blocker": "Bounded signed offline workflow design and release; unrestricted execution remains blocked. Close-out K9 (30 Nov 2026): delivered the Workflow Studio authoring, compile and governed release screens with typed step contracts. Remaining: user migration and retirement of in-flight runs, runtime enforcement of step SLA/acceptance and independent acceptance.",
+    "blocker": "Bounded signed offline workflow design and release; unrestricted execution remains blocked. Close-out K9 (30 Nov 2026): delivered the Workflow Studio authoring, compile and governed release screens with typed step contracts. Remaining: user migration and retirement of in-flight runs, runtime enforcement of step SLA/acceptance and independent acceptance. Close-out Z2 (29 Nov 2026, in-house): delivered runtime enforcement of signed step contracts (deadline and acceptance criteria travel with the gate; approval refused until every criterion is confirmed; overdue gates escalate through the cadence/notification queue) and moving in-flight runs to a newer release (completed non-gate steps carry over with their prerequisites; review gates re-run because approvals are bound to their release). Remaining: independent acceptance.",
     "goal": "Workflow design and release; v2.5: user-managed no-code workflow and typed forms/acceptance/SLA, validate/simulate/approve/release/migrate/retire"
   },
   {
@@ -1134,7 +1134,7 @@ export const TARGET_WORKFLOWS = [
     "owner": "BrainRunLedgerService",
     "state": "PARTIAL",
     "goal": "S08/E24/E27/WF28: individual and group chat, scoped evidence, ASK/DISCUSS/PREPARE/EXECUTE modes, typed task preview and durable run linkage",
-    "blocker": "Product-owner-requested v2.5 target. No chat-based authority escalation; participant ACL, cost/limits, exact approval, interruption recovery and independent acceptance remain. Build-24 X5 (29 Nov 2026): delivered owned simulation conversations and explicitly confirmed canonical human tasks. Remaining: group threads and actual governed model responses; independent acceptance."
+    "blocker": "Product-owner-requested v2.5 target. No chat-based authority escalation; participant ACL, cost/limits, exact approval, interruption recovery and independent acceptance remain. Build-24 X5 (29 Nov 2026): delivered owned simulation conversations and explicitly confirmed canonical human tasks. Remaining: group threads and actual governed model responses; independent acceptance. Close-out Z2 (29 Nov 2026, in-house): delivered group threads: the owner adds members (may post) and viewers (read only), audited and version-fenced; membership never grants other authority (task confirmation stays with the owner). Remaining: actual governed model responses (bucket B) and independent acceptance."
   },
   {
     "id": "WF80",
@@ -1143,7 +1143,7 @@ export const TARGET_WORKFLOWS = [
     "owner": "ApprovalService",
     "state": "PARTIAL",
     "goal": "E13/E24/E25/E26: input/output contracts, exact version/digest, hard gates, weighted rubrics, independent review, rework and downstream eligibility",
-    "blocker": "Product-owner-requested v2.5 target. Delivered 29 Nov 2026 (PARTIAL): completed DAG output digest pinned to the approval scope so a changed output re-opens independent review. Remaining: No parallel approval engine; mandatory gates non-overridable, evaluator uncertainty, scoped exceptions and independent acceptance remain."
+    "blocker": "Product-owner-requested v2.5 target. Delivered 29 Nov 2026 (PARTIAL): completed DAG output digest pinned to the approval scope so a changed output re-opens independent review. Remaining: No parallel approval engine; mandatory gates non-overridable, evaluator uncertainty, scoped exceptions and independent acceptance remain. Close-out Z2 (29 Nov 2026, in-house): delivered mandatory, non-overridable acceptance gates at decision time and a skip path that can never skip review gates or steps with acceptance criteria. Remaining: evaluator uncertainty and independent acceptance."
   },
   {
     "id": "WF81",
@@ -1170,7 +1170,7 @@ export const TARGET_WORKFLOWS = [
     "owner": "BrainRunLedgerService",
     "state": "PARTIAL",
     "goal": "E24/E26: scoped inspect, guidance, pause, resume, reassign, revision, termination, fencing and reconciliation",
-    "blocker": "Product-owner-requested v2.5 target. Typed audited controls, no retroactive changes or ambiguous effect replay; revocation, worker recovery and independent acceptance remain. Build-24 X5 (29 Nov 2026): delivered simulation profile pause and existing pending-run cancellation. Remaining: active run fencing, step controls and recovery; independent acceptance. Close-out K9 (30 Nov 2026): delivered supervisor pause, resume, guidance and terminate on offline DAG runs with lease fencing (lease cleared and generation bumped so in-flight workers fail their fence), an append-only supervision log enforced by trigger, and audit. Remaining: per-step controls (skip, retry, reassign within the run), brain-run parity and worker recovery drills; independent acceptance."
+    "blocker": "Product-owner-requested v2.5 target. Typed audited controls, no retroactive changes or ambiguous effect replay; revocation, worker recovery and independent acceptance remain. Build-24 X5 (29 Nov 2026): delivered simulation profile pause and existing pending-run cancellation. Remaining: active run fencing, step controls and recovery; independent acceptance. Close-out K9 (30 Nov 2026): delivered supervisor pause, resume, guidance and terminate on offline DAG runs with lease fencing (lease cleared and generation bumped so in-flight workers fail their fence), an append-only supervision log enforced by trigger, and audit. Remaining: per-step controls (skip, retry, reassign within the run), brain-run parity and worker recovery drills; independent acceptance. Close-out Z2 (29 Nov 2026, in-house): delivered per-step controls inside a run: retry of a stuck or uncertain agent/command step, and skip of a non-gate step only after an independent supervisor's governed decision; every action audited and fenced (lease generation bumped). Remaining: brain-run parity and worker recovery drills (Z8); independent acceptance."
   },
   {
     "id": "WF84",
@@ -1266,7 +1266,7 @@ export const TARGET_STUDIOS = [
     "owner": "MarketingWorkflowService",
     "state": "PARTIAL",
     "goal": "Workflow Studio; v2.5: user no-code workflow, typed step acceptance, SLA and intervention",
-    "blocker": "Close-out K9 (30 Nov 2026): delivered a product Workflow Studio over the canonical blueprint draft: step table and flow editor, typed step contracts (label, SLA hours, acceptance criteria), the staged compile pipeline (parse, type, owner, policy, graph, cost, simulate, package) with an offline-signable digest, governed release (propose signed, independent approve, activate, revoke) and run supervision. Remaining: visual canvas editing, executable SLA/acceptance enforcement in the runtime, effectful node types (domain command, MCP/A2A, schedule, loop) and independent acceptance."
+    "blocker": "Close-out K9 (30 Nov 2026): delivered a product Workflow Studio over the canonical blueprint draft: step table and flow editor, typed step contracts (label, SLA hours, acceptance criteria), the staged compile pipeline (parse, type, owner, policy, graph, cost, simulate, package) with an offline-signable digest, governed release (propose signed, independent approve, activate, revoke) and run supervision. Remaining: visual canvas editing, executable SLA/acceptance enforcement in the runtime, effectful node types (domain command, MCP/A2A, schedule, loop) and independent acceptance. Close-out Z2 (29 Nov 2026, in-house): delivered a visual canvas (layered layout, click-to-connect with loop and start/end refusal, click-to-remove) editing the same graph JSON, parameter editors for wait/internal action/repeat nodes, and run controls for retry, independent skip and moving a run to the active release. Remaining: drag-to-position layouts, MCP/A2A nodes (bucket B) and independent acceptance."
   },
   {
     "id": "S10",

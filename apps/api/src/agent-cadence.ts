@@ -55,6 +55,17 @@ export async function cadenceSignals(tx:Prisma.TransactionClient,organizationId:
  for(const r of await tx.claimReference.findMany({where:{organizationId,status:'ACTIVE',validUntil:{gte:now,lte:new Date(now.getTime()+30*DAY)}},select:{id:true,claimText:true,validUntil:true},take:50}))
   out.push({type:null,section:'compliance',permission:'compliance:view',severity:'ACTION',title:'Claim reference expires '+iso(r.validUntil!),detail:'"'+r.claimText.slice(0,80)+'" — renew or retire it; dependent materials will expire with it.',
    link:'/app/compliance',sourceType:'ClaimReference',sourceId:r.id,dedupeKey:'claimref.expiring:'+r.id,hookId:'k6-material-expiry-watch'});
+ // Close-out Z2 (WF29/WF80): a workflow review gate past its signed deadline escalates to its requester and assigned reviewer.
+ for(const ap of await tx.approval.findMany({where:{organizationId,objectType:'BlueprintWorkflowStep',decision:'PENDING'},take:200,
+  select:{id:true,objectId:true,requestedBy:true,scope:true,workflowExecutionId:true}})){
+  const sc=(ap.scope??{}) as {contract?:{label?:string;dueAt?:string|null};assignmentPin?:{reviewerUserId?:string}};
+  const due=sc.contract?.dueAt;
+  if(!due||new Date(due)>now)continue;
+  const users=[ap.requestedBy,sc.assignmentPin?.reviewerUserId].filter((u):u is string=>typeof u==='string');
+  out.push({type:'workflow.step_overdue',section:'work',permission:'workflow:view',severity:'WARNING',title:'Overdue review: '+(sc.contract?.label??ap.objectId),
+   detail:'Was due '+due.slice(0,16).replace('T',' ')+' UTC. Decide it, reassign the reviewer or pause the run.',link:'/app/studio',sourceType:'Approval',sourceId:ap.id,
+   dedupeKey:'workflow.step_overdue:'+ap.id,...(users.length?{userIds:users}:{}),hookId:'k9-stalled-run-watch'});
+ }
  // E44 / WF47: relevant rising trends with an open window.
  const obs=(await tx.marketObservation.findMany({where:{organizationId,kind:'TREND',observedAt:{gte:new Date(now.getTime()-14*DAY)}},take:2000}))
   .map(o=>({kind:'TREND' as const,subject:o.subject,sourceLabel:o.sourceLabel,sourceRef:o.sourceRef,observedAt:o.observedAt,metrics:o.metrics as Record<string,number>,notes:o.notes}) as Observation);

@@ -1,7 +1,8 @@
 "use client";
 import {useEffect,useState} from "react";
 import {apiJson,can,type WorkspaceSession} from "../../lib/workspace-session";
-import {NODE_TYPES,allowedControls,edgesToText,linearGraph,nodeTypeLabel,parseEdgesText,runStatusLabel,
+import WorkflowCanvas from "./WorkflowCanvas";
+import {COMMAND_LABELS,COMMAND_OWNERS,withTypeDefaults,NODE_TYPES,allowedControls,edgesToText,linearGraph,nodeTypeLabel,parseEdgesText,runStatusLabel,
  type CompileReport,type Draft,type RunView,type StepSetting,type StudioGraph,type StudioNode} from "../../lib/workflow-studio";
 import {CompileReportView,Message,useStudio,type Release} from "./StudioParts";
 
@@ -69,9 +70,17 @@ export default function WorkflowStudio({session}:{session:WorkspaceSession}){
      <table className="alpha-table"><thead><tr><th>Step id</th><th>Type</th><th>Agent</th><th>Review contract</th></tr></thead><tbody>
       {graph.nodes.map((n,i)=><tr key={i}>
        <td><input value={n.id} onChange={e=>setNode(i,{id:e.target.value})}/></td>
-       <td><select value={n.type} onChange={e=>setNode(i,{type:e.target.value})}>{NODE_TYPES.map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></td>
+       <td><select value={n.type} onChange={e=>graph&&setGraph({...graph,nodes:graph.nodes.map((x,j)=>j===i?withTypeDefaults(x,e.target.value):x)})}>{NODE_TYPES.map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></td>
        <td>{n.type==="AGENT_TASK"?<select value={n.agentId??""} onChange={e=>setNode(i,{agentId:e.target.value})}>
-        {agents.map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</select>:"—"}</td>
+        {agents.map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</select>
+        :n.type==="SCHEDULE"?<label>Wait (minutes)<input type="number" min={1} max={43200} value={n.delayMinutes??60} onChange={e=>setNode(i,{delayMinutes:Number(e.target.value)})}/></label>
+        :n.type==="DOMAIN_COMMAND"||n.type==="LOOP_BOUNDED"?<>
+         <select value={n.command??"CREATE_TASK"} onChange={e=>{const c=e.target.value as "CREATE_TASK"|"NOTIFY_REQUESTER";setNode(i,n.type==="DOMAIN_COMMAND"?{command:c,engineId:COMMAND_OWNERS[c]}:{command:c});}}>
+          {Object.entries(COMMAND_LABELS).map(([v,l])=><option key={v} value={v}>{l}</option>)}</select>
+         {n.type==="DOMAIN_COMMAND"?<input placeholder="Title" maxLength={160} value={n.title??""} onChange={e=>setNode(i,{title:e.target.value})}/>
+          :<textarea rows={2} placeholder="One item per line" value={(n.items??[]).join("\n")}
+            onChange={e=>{const items=e.target.value.split("\n");setNode(i,{items,maxIterations:Math.min(20,Math.max(1,items.filter(x=>x.trim()).length))});}}/>}</>
+        :"—"}</td>
        <td>{REVIEW_TYPES.has(n.type)?<>
         <input placeholder="Label" value={settings[n.id]?.label??""} onChange={e=>setSettings({...settings,[n.id]:{...(settings[n.id]??{acceptance:[]}),label:e.target.value}})}/>
         <input type="number" min={1} max={720} placeholder="SLA hours" value={settings[n.id]?.slaHours??""}
@@ -81,6 +90,8 @@ export default function WorkflowStudio({session}:{session:WorkspaceSession}){
        </>:"—"}</td></tr>)}
      </tbody></table>
      <button type="button" onClick={()=>setGraph({...graph,nodes:[...graph.nodes,{id:"step-"+String(graph.nodes.length).padStart(2,"0"),type:"HUMAN_TASK"}]})}>Add step</button>
+     <WorkflowCanvas graph={{...graph,edges:parseEdgesText(edgeText).edges}} disabled={!manage||busy}
+      onChange={g=>{setGraph({...graph,nodes:g.nodes});setEdgeText(edgesToText(g.edges));}}/>
      <label>Flow (one connection per line: <code>from -&gt; to</code>)<textarea rows={6} value={edgeText} onChange={e=>setEdgeText(e.target.value)}/></label>
      <button type="button" onClick={()=>void save()}>Save draft</button>{" "}
      {editing&&<button type="button" onClick={()=>void compile()}>Compile</button>}
@@ -123,6 +134,13 @@ function Runs({runs,manage,reload,setMsg,runtimeEnabled,releases}:{runs:RunView[
  const control=async(r:RunView,action:string)=>{
   try{await apiJson("studio/runs/"+encodeURIComponent(r.id)+"/control",{method:"POST",body:{expectedVersion:r.version,action,reason:reason[r.id]??""}});
    setMsg({ok:true,text:"Recorded: "+action.toLowerCase()});await reload();}catch(e){setMsg({ok:false,text:(e as Error).message});}};
+ // Close-out Z2: per-step controls and moving a blocked run to the active release.
+ const stepAct=async(r:RunView,action:string,decision?:string)=>{
+  try{await apiJson("studio/runs/"+encodeURIComponent(r.id)+"/steps",{method:"POST",body:{expectedVersion:r.version,action,stepKey:r.currentStep,reason:reason[r.id]??"",...(decision?{decision}:{})}});
+   setMsg({ok:true,text:action==="SKIP_REQUEST"?"Skip requested; another supervisor must decide it.":"Recorded."});await reload();}catch(e){setMsg({ok:false,text:(e as Error).message});}};
+ const migrate=async(r:RunView,targetDeploymentId:string)=>{
+  try{const m=await apiJson<{newRunId:string;carried:string[];rerun:string[]}>("studio/runs/"+encodeURIComponent(r.id)+"/migrate",{method:"POST",body:{expectedVersion:r.version,targetDeploymentId,reason:reason[r.id]??""}});
+   setMsg({ok:true,text:"Moved to the new release. Kept: "+(m.carried.join(", ")||"none")+". Will run again: "+m.rerun.join(", ")+"."});await reload();}catch(e){setMsg({ok:false,text:(e as Error).message});}};
  const start=async()=>{try{await apiJson("architecture/runs",{method:"POST",body:{...launch,requestKey:"studio-"+Date.now().toString(36)+Math.random().toString(36).slice(2,8)}});
   setMsg({ok:true,text:"Run started on the offline runtime."});await reload();}catch(e){setMsg({ok:false,text:(e as Error).message});}};
  return <div className="alpha-card ws-form"><h3>Runs and supervision</h3>
@@ -139,6 +157,13 @@ function Runs({runs,manage,reload,setMsg,runtimeEnabled,releases}:{runs:RunView[
      <input placeholder="Reason (required)" value={reason[r.id]??""} onChange={e=>setReason({...reason,[r.id]:e.target.value})}/>
      {allowedControls(r).map(a=><button key={a} type="button" disabled={(reason[r.id]??"").trim().length<5} onClick={()=>void control(r,a)}>
       {({PAUSE:"Pause",RESUME:"Resume",TERMINATE:"Terminate",GUIDANCE:"Add guidance"} as Record<string,string>)[a]}</button>)}</>}
+     {manage&&r.status==="BLOCKED"&&<div>
+      <button type="button" disabled={(reason[r.id]??"").trim().length<5} onClick={()=>void stepAct(r,"RETRY")}>Retry “{r.currentStep}”</button>
+      <button type="button" disabled={(reason[r.id]??"").trim().length<5} onClick={()=>void stepAct(r,"SKIP_REQUEST")}>Request skip</button>
+      <button type="button" disabled={(reason[r.id]??"").trim().length<5} onClick={()=>void stepAct(r,"SKIP_DECIDE","APPROVED")}>Approve skip</button>
+      <button type="button" disabled={(reason[r.id]??"").trim().length<5} onClick={()=>void stepAct(r,"SKIP_DECIDE","REJECTED")}>Reject skip</button>
+      {releases.filter(x=>x.status==="ACTIVE"&&x.blueprintId===r.blueprintId).map(x=><button key={x.id} type="button" disabled={(reason[r.id]??"").trim().length<5}
+       onClick={()=>void migrate(r,x.id)}>Move to rev {x.revision}</button>)}</div>}
      {r.supervision.slice(0,3).map((s,i)=><div key={i} className="alpha-subtle">{s.action.toLowerCase()}: {s.reason}</div>)}</td></tr>)}
   </tbody></table>}
  </div>;

@@ -21,4 +21,9 @@ export class K9Controller{
  runs(@Req() r:any,@Query() q:Record<string,unknown>){noQuery(q);return this.studio.runs(r.identity);}
  @Post('marketing/studio/runs/:id/control')
  control(@Req() r:any,@Query() q:Record<string,unknown>,@Param('id') id:string,@Body() b:unknown){noQuery(q);return this.studio.control(r.identity,id,b);}
+ // Close-out Z2: per-step supervision and moving a run to a newer release.
+ @Post('marketing/studio/runs/:id/steps')
+ steps(@Req() r:any,@Query() q:Record<string,unknown>,@Param('id') id:string,@Body() b:unknown){noQuery(q);return this.studio.stepControl(r.identity,id,b);}
+ @Post('marketing/studio/runs/:id/migrate')
+ migrate(@Req() r:any,@Query() q:Record<string,unknown>,@Param('id') id:string,@Body() b:unknown){noQuery(q);return this.studio.migrateRun(r.identity,id,b);}
 }
