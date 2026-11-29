@@ -57,7 +57,7 @@ export class Y5IntelligenceOperations{
  async voice(a:VerifiedIdentity,brand:unknown){
   return withMarketingTenant(this.db,a.organizationId,async tx=>{
    await authorize(tx,a,'brand:view');
-   const brandId=brand===undefined||brand===''?null:identifier(brand);
+   const brandId=brand==null||brand===''?null:identifier(brand);
    if(brandId&&!await tx.brand.findFirst({where:{organizationId:a.organizationId,id:brandId,status:'ACTIVE'}}))
     throw new NotFoundException('Brand not found');
    const p=await approvedVoiceProfile(tx,a.organizationId,brandId);
