@@ -10,7 +10,18 @@ const decision=(b:Record<string,unknown>)=>choice(b.decision,['APPROVED','REJECT
 const period=(v:unknown)=>{const s=str(v,7);if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(s))throw new BadRequestException('Period must be YYYY-MM');return s;};
 const planDigest=(p:MarketingPlanLine)=>hash([p.id,p.version,p.year,p.quarter,p.program,p.tactic,p.campaignId,p.brandId,p.productId,p.market,p.channel,p.currency,p.plannedMinor]);
 const purchaseDigest=(p:MarketingPurchase)=>hash([p.id,p.version,p.planLineId,p.title,p.quotes,p.selectedQuote,p.selectionReason]);
-const launchDigest=(p:MarketingLaunchReadiness)=>hash([p.id,p.version,p.productId,p.markets,p.launchDate.toISOString(),p.checklist,p.decisionReason]);
+const launchDigest=(p:MarketingLaunchReadiness)=>hash([p.id,p.version,p.productId,p.markets,p.launchDate.toISOString(),
+ p.checklist,p.decisionReason,...(p.territoryEvidenceDigest?[p.territoryEvidenceDigest]:[])]);
+// Close-out Y3: every GO proposal pins exact manual territory evidence.
+async function territoryPin(tx:Prisma.TransactionClient,org:string,l:MarketingLaunchReadiness,version:number){
+ const markets=l.markets as string[];
+ const rows=await tx.launchTerritoryEvidence.findMany({where:{organizationId:org,launchId:l.id,launchVersion:version},
+  orderBy:{market:'asc'}});
+ if(!markets.length||rows.length!==markets.length||markets.some(m=>!rows.some(r=>r.market===m))||
+    rows.some(r=>r.verifiedAt.getTime()<Date.now()-30*86400000||r.verifiedAt>new Date()))
+  throw new ConflictException('Current manually recorded stock and price evidence required for every territory');
+ return hash(rows.map(r=>[r.id,r.version,r.market,r.stockEvidence,r.priceEvidence,r.createdBy,r.verifiedAt.toISOString()]));
+}
 const closeoutDigest=(p:MarketingCampaignCloseout)=>hash([p.id,p.version,p.campaignId,p.snapshot,p.lessons,p.obligations]);
 const reserved=['APPROVED','PO_RECORDED','DELIVERED','INVOICED'];
 const sum=(rows:readonly MarketingPurchase[])=>({committed:rows.filter(r=>reserved.includes(r.status)).reduce((s,r)=>s+r.committedMinor,0),actual:rows.filter(r=>reserved.includes(r.status)).reduce((s,r)=>s+r.actualMinor,0)});
@@ -186,7 +197,7 @@ export class X1CommercialOperations{
   return withMarketingTenant(this.db,org,async tx=>{await authorize(tx,actor,'budget:manage');await lock(tx,org,'planning');await links(tx,org,null,null,productId);for(const i of checklist)await user(tx,org,i.owner);
    const id=optionalId(b.id),prior=id?await getLaunch(tx,org,id):null;if((prior?.version??0)!==integer(b.expectedVersion,0))throw new ConflictException('Launch version changed');
    if(prior&&prior.status!=='DRAFT'&&prior.status!=='HOLD')throw new ConflictException('Launch under review or decided');
-   const data={productId,markets:json(markets),launchDate,checklist:json(checklist),status:'DRAFT',approvalId:null,decisionReason:null};
+   const data={productId,markets:json(markets),launchDate,checklist:json(checklist),status:'DRAFT',approvalId:null,decisionReason:null,territoryEvidenceDigest:null};
    const row=prior?await tx.marketingLaunchReadiness.update({where:{id:prior.id},data:{...data,version:{increment:1}}}):await tx.marketingLaunchReadiness.create({data:{organizationId:org,createdBy:actor.userId,...data}});
    await audit(tx,actor,'LAUNCH_SAVED','MarketingLaunchReadiness',row.id,{version:row.version,productId,markets});return{...row,...offline};
   });
@@ -196,14 +207,25 @@ export class X1CommercialOperations{
   return withMarketingTenant(this.db,org,async tx=>{await authorize(tx,actor,'budget:manage');await lock(tx,org,'planning');const l=await getLaunch(tx,org,id);assertVersion(l,b.expectedVersion);
    if(decide){if(l.status!=='IN_REVIEW'||l.createdBy===actor.userId)throw new ForbiddenException('Independent launch reviewer required');
     const go=l.decisionReason?.startsWith('GO:')===true;
-    if(go&&decision(b)==='APPROVED'){if(l.launchDate<=new Date())throw new ConflictException('Launch date passed; resubmit');await launchChecks(tx,org,l.checklist as unknown as LaunchItem[],l.productId,l.launchDate);}
+    if(go&&decision(b)==='APPROVED'){
+     if(l.launchDate<=new Date())throw new ConflictException('Launch date passed; resubmit');
+     await launchChecks(tx,org,l.checklist as unknown as LaunchItem[],l.productId,l.launchDate);
+     if(!l.territoryEvidenceDigest||l.territoryEvidenceDigest!==await territoryPin(tx,org,l,l.version-1))
+      throw new ConflictException('Territory evidence changed; resubmit launch');
+    }
     const a=await decideReview(tx,actor,'MarketingLaunchReadiness',l.id,l.approvalId,launchDigest(l),b),status=a.decision==='APPROVED'?(go?'GO_APPROVED':'HOLD'):'DRAFT';
     const row=await tx.marketingLaunchReadiness.update({where:{id:l.id},data:{status,version:{increment:1}}});await audit(tx,actor,'LAUNCH_DECIDED','MarketingLaunchReadiness',row.id,{status,approvalId:a.id});return{...row,...offline};
    }
    if(l.status!=='DRAFT'||l.createdBy!==actor.userId)throw new ConflictException('Creator must submit draft launch');const outcome=choice(b.outcome,['GO','HOLD'] as const),decisionReason=outcome+':'+str(b.reason,1000,3);
-   if(outcome==='GO'){if(l.launchDate<=new Date())throw new ConflictException('Future launch date required');await launchChecks(tx,org,l.checklist as unknown as LaunchItem[],l.productId,l.launchDate);}
-   const a=await requestReview(tx,actor,'MarketingLaunchReadiness',l.id,launchDigest({...l,version:l.version+1,decisionReason}),l.version+1);
-   const row=await tx.marketingLaunchReadiness.update({where:{id:l.id},data:{status:'IN_REVIEW',decisionReason,approvalId:a.id,version:{increment:1}}});await audit(tx,actor,'LAUNCH_SUBMITTED','MarketingLaunchReadiness',row.id,{outcome,approvalId:a.id});return{...row,...offline};
+   let territoryEvidenceDigest:string|null=null;
+   if(outcome==='GO'){
+    if(l.launchDate<=new Date())throw new ConflictException('Future launch date required');
+    await launchChecks(tx,org,l.checklist as unknown as LaunchItem[],l.productId,l.launchDate);
+    territoryEvidenceDigest=await territoryPin(tx,org,l,l.version);
+   }
+   const a=await requestReview(tx,actor,'MarketingLaunchReadiness',l.id,
+    launchDigest({...l,version:l.version+1,decisionReason,territoryEvidenceDigest}),l.version+1);
+   const row=await tx.marketingLaunchReadiness.update({where:{id:l.id},data:{status:'IN_REVIEW',decisionReason,territoryEvidenceDigest,approvalId:a.id,version:{increment:1}}});await audit(tx,actor,'LAUNCH_SUBMITTED','MarketingLaunchReadiness',row.id,{outcome,approvalId:a.id});return{...row,...offline};
   });
  }
  async saveCloseout(actor:VerifiedIdentity,raw:unknown){
