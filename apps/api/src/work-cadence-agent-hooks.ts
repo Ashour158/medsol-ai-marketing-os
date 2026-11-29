@@ -21,4 +21,9 @@ export const Z4_AGENT_HOOKS:readonly AgentHook[]=[
   trigger:'ON_REQUEST',reviewPermission:'tasks:view',mode:'ADVISORY',
   description:'Use signed recurring workflow and reassignment receipts to explain the active independent reviewer on a pending gate.',
  },
+ {
+  id:'z4-corrective-follow-up',blueprintIds:['WF63'],agentId:'MKT-OPS-001',brainIds:['B04'],
+  trigger:'DAILY',reviewPermission:'quality:manage',mode:'ADVISORY',
+  description:'Surface due independent effectiveness reviews and help operators trace reopened corrective actions.',
+ },
 ];

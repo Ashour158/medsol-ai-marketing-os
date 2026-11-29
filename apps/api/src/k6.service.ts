@@ -11,9 +11,12 @@ import {contextBriefForAgents,contextCompleteness,digestOf,proposeBrandFoundatio
 import {STARTER_RULEBOOKS,approvalCode,approvalWindow,rulebookScopeKey,runRulebookChecks,validateMaterialContent,validateRulebook,
  JURISDICTIONS,PRODUCT_TYPES,MATERIAL_AUDIENCES,type Rulebook} from './k6-compliance.js';
 import {competitorBenchmark,trendCards,trendDraftBrief,validateObservation,type Observation} from './k6-intel.js';
-import {FLOW,INDEPENDENT_CLOSE,INITIAL,QUALITY_KINDS,SEVERITIES,TERMINAL,assertTransition,dataQualityFindings,detectSafetySignals,type QualityKind} from './k6-quality.js';
+import {FLOW,INDEPENDENT_CLOSE,INITIAL,QUALITY_KINDS,SEVERITIES,TERMINAL,assertTransition,correctiveActionDueAt,
+ dataQualityFindings,detectSafetySignals,type QualityKind} from './k6-quality.js';
 import {createGovernedApproval,decideGovernedApproval} from './approval.service.js';
 import {ContentDraftingService} from './content-drafting.service.js';
+// Close-out Z4
+import {authorize,offline} from './x1-work-planning-domain.js';
 
 const ID=/^[A-Za-z0-9_-]{1,128}$/;
 const id=(v:unknown,label='id')=>{if(typeof v!=='string'||!ID.test(v))throw new BadRequestException('Invalid '+label);return v;};
@@ -374,7 +377,7 @@ export class QualityService{
   if(kind==='SAFETY'){const s=detectSafetySignals(title+'\n'+description);
    if(SEVERITIES.indexOf(s.severity)>SEVERITIES.indexOf(severity as typeof SEVERITIES[number]))severity=s.severity;
    dueAt=new Date(Date.now()+(severity==='CRITICAL'?4:24)*3600000);}
-  else if(kind==='CAPA')dueAt=new Date(Date.now()+30*86400000);
+  else if(kind==='CAPA')dueAt=correctiveActionDueAt(new Date());
   const sourceRef=b.sourceRef===undefined||b.sourceRef===null?null:t(b.sourceRef,'sourceRef',1,300);
   return withMarketingTenant(this.db,org,async tx=>{
    const row=await tx.qualityCase.create({data:{organizationId:org,kind,title,description,severity,status:INITIAL[kind],sourceRef,dueAt,
@@ -405,19 +408,28 @@ export class QualityService{
    assertTransition(c.kind as QualityKind,c.status,b.status as string);
    if(INDEPENDENT_CLOSE.has(b.status as string)&&c.createdBy===identity.userId)throw new ForbiddenException('Independent closure required: someone other than the reporter must close this case');
    const note=b.note===undefined?null:typeof b.note==='string'&&b.note.length<=4000?b.note.trim():(()=>{throw new BadRequestException('note up to 4000 characters');})();
+   // Close-out Z4
+   const reopening=c.kind==='CAPA'&&c.status==='CLOSED'&&b.status==='INVESTIGATING';
+   if(reopening){
+    await authorize(tx,identity,'quality:manage');
+    if(!note||note.length<3)throw new BadRequestException('Reason for reopening is required');
+   }
    if(b.status==='FORWARDED'&&!note)throw new BadRequestException('Record where the case was forwarded (note), e.g. the safety database reference');
    if((b.status==='CLOSED'||b.status==='RESOLVED')&&!note)throw new BadRequestException('A closure note is required');
-   const actions=[...(c.actions as unknown[]),{at:new Date().toISOString(),by:identity.userId,from:c.status,to:b.status,note}];
+   const now=new Date();
+   const actions=[...(c.actions as unknown[]),{at:now.toISOString(),by:identity.userId,from:c.status,to:b.status,note}];
    const rca=c.rootCauseEvidence as {effectivenessDays?:number}|null;
    const reviewDays=rca?.effectivenessDays;
    const effectivenessDueAt=c.kind==='CAPA'&&b.status==='CLOSED'&&Number.isInteger(reviewDays)&&reviewDays!>=1&&reviewDays!<=365
-    ?new Date(Date.now()+reviewDays!*86400000):null;
+    ?new Date(now.getTime()+reviewDays!*86400000):null;
    const u=await tx.qualityCase.update({where:{id:c.id},data:{status:b.status as string,actions:actions as Prisma.InputJsonValue,version:{increment:1},
-    ...(effectivenessDueAt?{effectivenessDueAt}:{}),
+    ...(c.kind==='CAPA'&&b.status==='CLOSED'?{effectivenessDueAt,effectivenessReview:Prisma.DbNull}:{}),
+    ...(reopening?{dueAt:correctiveActionDueAt(now),closure:null,closedBy:null,effectivenessDueAt:null,effectivenessReview:Prisma.DbNull}:{}),
     ...(b.rootCause!==undefined?{rootCause:String(b.rootCause).slice(0,4000)}:{}),
     ...(TERMINAL.has(b.status as string)?{closure:note,closedBy:identity.userId}:{})}});
-   await audit(tx,org,identity.userId,'QUALITY_CASE_'+String(b.status),'QualityCase',c.id,{to:b.status,note},{status:c.status});
-   return this.cview(u);
+   await audit(tx,org,identity.userId,reopening?'QUALITY_CASE_REOPENED':'QUALITY_CASE_'+String(b.status),'QualityCase',c.id,
+    {to:b.status,note,dueAt:u.dueAt?.toISOString()??null},{status:c.status});
+   return {...this.cview(u),...offline};
   });
  }
  /** WF66: runs data-quality rules and opens or refreshes one DATA_QUALITY case per finding (deduped by source). */

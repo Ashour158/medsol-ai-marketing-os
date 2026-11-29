@@ -10,7 +10,9 @@ export const QUALITY_KINDS=['CAPA','SAFETY','DATA_QUALITY'] as const;
 export type QualityKind=typeof QUALITY_KINDS[number];
 export const SEVERITIES=['LOW','MEDIUM','HIGH','CRITICAL'] as const;
 export const FLOW:Record<QualityKind,Record<string,readonly string[]>>={
- CAPA:{OPEN:['INVESTIGATING','REJECTED'],INVESTIGATING:['ACTION_PLANNED','REJECTED'],ACTION_PLANNED:['VERIFYING'],VERIFYING:['CLOSED','ACTION_PLANNED'],CLOSED:[],REJECTED:[]},
+ // Close-out Z4: a closed corrective action can reenter investigation.
+ CAPA:{OPEN:['INVESTIGATING','REJECTED'],INVESTIGATING:['ACTION_PLANNED','REJECTED'],ACTION_PLANNED:['VERIFYING'],
+  VERIFYING:['CLOSED','ACTION_PLANNED'],CLOSED:['INVESTIGATING'],REJECTED:[]},
  SAFETY:{REPORTED:['ACKNOWLEDGED'],ACKNOWLEDGED:['FORWARDED','CLOSED_NOT_SAFETY'],FORWARDED:['CLOSED'],CLOSED:[],CLOSED_NOT_SAFETY:[]},
  DATA_QUALITY:{OPEN:['FIXING','ACCEPTED_RISK'],FIXING:['RESOLVED','OPEN'],RESOLVED:['OPEN'],ACCEPTED_RISK:['OPEN']},
 };
@@ -20,6 +22,10 @@ export const TERMINAL=new Set(['CLOSED','REJECTED','CLOSED_NOT_SAFETY','RESOLVED
 export const INDEPENDENT_CLOSE=new Set(['CLOSED','CLOSED_NOT_SAFETY']);
 export function assertTransition(kind:QualityKind,from:string,to:string){
  if(!(FLOW[kind][from]??[]).includes(to))throw new BadRequestException('Cannot move a '+kind+' case from '+from+' to '+to);
+}
+
+export function correctiveActionDueAt(now:Date){
+ return new Date(now.getTime()+30*86_400_000);
 }
 
 const SIGNALS:{re:RegExp;signal:string}[]=[

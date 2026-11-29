@@ -10,6 +10,8 @@ import {createGovernedApproval,decideGovernedApproval} from './approval.service.
 import {extractContext,selectedContext,contextAge,voiceGuidelines,trendBaseline,reconcileMetric,
  conflictFacts,rcaTemplate,loyaltyJournal,voiceEditScopeDigest} from './y5-intelligence-domain.js';
 import {loyaltyBalance} from './synthetic-loyalty.js';
+// Close-out Z4
+import {correctiveActionDueAt} from './k6-quality.js';
 
 @Injectable()
 export class Y5IntelligenceOperations{
@@ -228,17 +230,28 @@ export class Y5IntelligenceOperations{
  async effectiveness(a:VerifiedIdentity,id:unknown,raw:unknown){
   const b=exact(raw,['expectedVersion','effective','evidence']);
   if(typeof b.effective!=='boolean')throw new BadRequestException('Explicit effectiveness result required');
+  const caseId=identifier(id);
   return withMarketingTenant(this.db,a.organizationId,async tx=>{
    await authorize(tx,a,'quality:manage');
-   await lock(tx,a.organizationId,'y5-quality');
-   const c=await tx.qualityCase.findFirst({where:{organizationId:a.organizationId,id:identifier(id),kind:'CAPA'}});
+   const org=a.organizationId;
+   await lock(tx,org,'y5-quality');
+   await tx.$queryRaw`SELECT "id" FROM "QualityCase" WHERE "organizationId"=${org} AND "id"=${caseId} FOR UPDATE`;
+   const c=await tx.qualityCase.findFirst({where:{organizationId:org,id:caseId,kind:'CAPA'}});
    if(!c)throw new NotFoundException('CAPA case not found');
    assertVersion(c,b.expectedVersion);
-   if(c.status!=='CLOSED'||!c.effectivenessDueAt||c.effectivenessDueAt>new Date())throw new ConflictException('Effectiveness review not due');
+   const now=new Date();
+   if(c.status!=='CLOSED'||!c.effectivenessDueAt||c.effectivenessDueAt>now||c.effectivenessReview!==null)
+    throw new ConflictException('Effectiveness review not due or already recorded');
    if(c.createdBy===a.userId||c.closedBy===a.userId)throw new ForbiddenException('Independent effectiveness reviewer required');
-   const result={effective:b.effective,evidence:str(b.evidence,2000,12),reviewer:a.userId,at:new Date().toISOString()};
-   const row=await tx.qualityCase.update({where:{id:c.id},data:{effectivenessReview:json(result),version:{increment:1}}});
+   const result={effective:b.effective,evidence:str(b.evidence,2000,12),reviewer:a.userId,at:now.toISOString()};
+   // Close-out Z4: a failed independent review starts a fresh corrective cycle.
+   const followUp=b.effective?{}:{
+    status:'INVESTIGATING',dueAt:correctiveActionDueAt(now),closure:null,closedBy:null,effectivenessDueAt:null,
+    actions:json([...(c.actions as unknown[]),{at:result.at,by:a.userId,from:c.status,to:'INVESTIGATING',note:result.evidence}]),
+   };
+   const row=await tx.qualityCase.update({where:{id:c.id},data:{...followUp,effectivenessReview:json(result),version:{increment:1}}});
    await audit(tx,a,'Y5_CAPA_EFFECTIVENESS','QualityCase',c.id,result);
+   if(!b.effective)await audit(tx,a,'Z4_CORRECTIVE_FOLLOW_UP','QualityCase',c.id,{dueAt:row.dueAt?.toISOString(),version:row.version});
    return{...row,requiresCorrectiveReview:!b.effective,...offline};
   });
  }

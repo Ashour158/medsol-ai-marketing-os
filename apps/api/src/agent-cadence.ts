@@ -1,4 +1,4 @@
-import type {Prisma} from '@prisma/client';
+import {Prisma} from '@prisma/client';
 import type {PermissionId} from '@medsol/contracts';
 import {GovernedProfileService} from './k6-profiles.service.js';
 import {contextCompleteness,type MarketingContext} from './k6-context.js';
@@ -67,9 +67,23 @@ export async function cadenceSignals(tx:Prisma.TransactionClient,organizationId:
   select:{id:true,kind:true,title:true,status:true,severity:true,dueAt:true},take:100})){
   if(TERMINAL.has(q.status))continue;
   const safety=q.kind==='SAFETY'&&q.status!=='FORWARDED';
+  const dedupeKey=(safety?'safety.signal:':'quality.overdue:')+q.id+(q.kind==='CAPA'&&q.dueAt?':'+q.dueAt.toISOString():'');
   out.push({type:safety?'safety.signal':'quality.overdue',section:'safety-quality',permission:'quality:view',severity:safety?'CRITICAL':'WARNING',
    title:(safety?'Safety signal: ':'Overdue: ')+q.title,detail:(q.dueAt?'Due '+q.dueAt.toISOString().slice(0,16).replace('T',' ')+' UTC · ':'')+q.status.toLowerCase().replace(/_/g,' '),
-   link:'/app/quality',sourceType:'QualityCase',sourceId:q.id,dedupeKey:(safety?'safety.signal:':'quality.overdue:')+q.id,hookId:safety?'k6-safety-signal-routing':q.kind==='DATA_QUALITY'?'k6-data-quality-check':'k6-capa-follow-up'});
+   link:'/app/quality',sourceType:'QualityCase',sourceId:q.id,dedupeKey,
+   hookId:safety?'k6-safety-signal-routing':q.kind==='DATA_QUALITY'?'k6-data-quality-check':'k6-capa-follow-up'});
+ }
+ // Close-out Z4: the existing queue and brief share the independent CAPA review deadline.
+ for(const c of await tx.qualityCase.findMany({
+  where:{organizationId,kind:'CAPA',status:'CLOSED',effectivenessDueAt:{lte:now},effectivenessReview:{equals:Prisma.DbNull}},
+  select:{id:true,title:true,effectivenessDueAt:true},orderBy:{effectivenessDueAt:'asc'},take:100,
+ })){
+  out.push({
+   type:'quality.overdue',section:'safety-quality',permission:'quality:manage',severity:'WARNING',
+   title:'Effectiveness review due: '+c.title,detail:'Record the independent effectiveness review in Quality and Safety.',
+   link:'/app/quality',sourceType:'QualityCase',sourceId:c.id,
+   dedupeKey:'quality.effectiveness:'+c.id+':'+c.effectivenessDueAt!.toISOString(),hookId:'z4-corrective-follow-up',
+  });
  }
  // Close-out K8: department operations (X1–X6): tasks, budget, events and field, rights, support and leads.
  out.push(...await operationsSignals(tx,organizationId,now));

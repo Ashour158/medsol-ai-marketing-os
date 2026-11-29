@@ -7,6 +7,9 @@ import {sweepRecurringWork,Y3WorkOperations} from './y3-work-operations.js';
 import {Y2AdminOperations} from './y2-admin-operations.js';
 import {MarketingLearningService} from './marketing-learning.service.js';
 import {hydrateIdentityForTest} from './test-helpers/hydrate-identity.js';
+import {QualityService} from './k6.service.js';
+import {Y5IntelligenceOperations} from './y5-intelligence-operations.js';
+import {GovernedProfileService} from './k6-profiles.service.js';
 
 const enabled=process.env.MARKETING_DB_INTEGRATION==='1';
 const day=86_400_000;
@@ -21,15 +24,18 @@ describe.skipIf(!enabled)('Z4 operating cadence on PostgreSQL',()=>{
  };
  const owner=identity('ADMIN');
  const assignee=identity('ADMIN');
+ const reviewer=identity('ADMIN');
  const viewer=identity('VIEWER');
  const foreign=identity('ADMIN',foreignOrg);
  const work=new Y3WorkOperations(db);
  const notifications=new NotificationService(db);
+ const quality=new QualityService(db);
+ const qualityOperations=new Y5IntelligenceOperations(db,new GovernedProfileService(db),new MarketingLearningService(db));
  const tick=()=>sweepRecurringWork(db,org,now,(_id,error)=>{throw error;});
 
  beforeAll(async()=>{
   await db.organization.createMany({data:[{id:org,name:'Z4'},{id:foreignOrg,name:'Z4 peer'}]});
-  for(const actor of [owner,assignee,viewer,foreign]){
+  for(const actor of [owner,assignee,reviewer,viewer,foreign]){
    await withMarketingTenant(db,actor.organizationId,tx=>tx.user.create({data:{
     id:actor.userId,organizationId:actor.organizationId,name:actor.role,role:actor.role,
     email:actor.email,oidcSubject:actor.subject,
@@ -121,6 +127,41 @@ describe.skipIf(!enabled)('Z4 operating cadence on PostgreSQL',()=>{
    {version:saved.version+1,briefHourUtc:null,externalEffectsAuthorized:false},
   ]));
  });
+
+ const closedCase=()=>withMarketingTenant(db,org,tx=>tx.qualityCase.create({data:{
+  organizationId:org,kind:'CAPA',status:'CLOSED',title:'Evaluate corrective work',description:'Internal process improvement',
+  severity:'MEDIUM',createdBy:owner.userId,closedBy:assignee.userId,closure:'Closure evidence',actions:[],
+  effectivenessDueAt:new Date(now.getTime()-day),
+ }}));
+
+ it('requires a reason to reopen a closed corrective action and creates a new due date',async()=>{
+  const c=await closedCase();
+  const change={expectedVersion:c.version,status:'INVESTIGATING'};
+  await expect(quality.transition(owner,c.id,change)).rejects.toMatchObject({status:400});
+  const updated=await quality.transition(owner,c.id,{...change,note:'Additional process defect'});
+  expect(updated).toMatchObject({status:'INVESTIGATING',version:c.version+1,closure:null,closedBy:null,effectivenessDueAt:null});
+  expect(Date.parse(updated.dueAt!)).toBeGreaterThan(now.getTime());
+ });
+
+ it('alerts for a due independent effectiveness review and reopens failed corrective work',async()=>{
+  const c=await closedCase();
+  const count=()=>withMarketingTenant(db,org,tx=>tx.notification.count({where:{
+   organizationId:org,sourceId:c.id,type:'quality.overdue',userId:reviewer.userId,
+  }}));
+  await notifications.sweep(org,new Date(now.getTime()-2*day),true);
+  expect(await count()).toBe(0);
+  await notifications.sweep(org,now,true);
+  await notifications.sweep(org,now,true);
+  expect(await count()).toBe(1);
+  const input={expectedVersion:c.version,effective:false,evidence:'The process issue recurred in the pilot.'};
+  await expect(qualityOperations.effectiveness(assignee,c.id,input)).rejects.toMatchObject({status:403});
+  const reopened=await qualityOperations.effectiveness(reviewer,c.id,input);
+  expect(reopened).toMatchObject({status:'INVESTIGATING',requiresCorrectiveReview:true,version:c.version+1,
+   effectivenessReview:{effective:false,reviewer:reviewer.userId}});
+  expect(await withMarketingTenant(db,org,tx=>tx.auditEvent.count({where:{
+   organizationId:org,objectId:c.id,action:'X1_Z4_CORRECTIVE_FOLLOW_UP',actorId:reviewer.userId,
+  }}))).toBe(1);
+ },45000);
 
  it('suppresses overdue support notification while the canonical clock is paused',async()=>{
   const support=new Y2AdminOperations(db,new MarketingLearningService(db));

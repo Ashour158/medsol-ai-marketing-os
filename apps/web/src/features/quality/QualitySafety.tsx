@@ -18,8 +18,10 @@ export default function QualitySafety({session}:{session:WorkspaceSession}){
  useEffect(()=>{void load();},[load]);
  async function act(fn:()=>Promise<unknown>,ok:string){setBusy(true);setError("");setMessage("");try{await fn();setMessage(ok);await load();}catch(e){setError(friendlyError(e));}finally{setBusy(false);}}
  async function move(c:Case,status:string){
-  const needsNote=["FORWARDED","CLOSED","RESOLVED","CLOSED_NOT_SAFETY"].includes(status);
-  const note=needsNote?window.prompt(status==="FORWARDED"?"Where was it forwarded? (e.g. safety database reference)":"Closure note"):null;
+  const reopening=c.kind==="CAPA"&&c.status==="CLOSED"&&status==="INVESTIGATING";
+  const needsNote=reopening||["FORWARDED","CLOSED","RESOLVED","CLOSED_NOT_SAFETY"].includes(status);
+  const prompt=reopening?"Reason for reopening":status==="FORWARDED"?"Where was it forwarded? (e.g. safety database reference)":"Closure note";
+  const note=needsNote?window.prompt(prompt):null;
   if(needsNote&&!note)return;
   await act(()=>apiJson("quality/cases/"+c.id+"/transition",{method:"POST",body:{status,expectedVersion:c.version,...(note?{note}:{})}}),"Updated.");
  }
@@ -53,7 +55,8 @@ export default function QualitySafety({session}:{session:WorkspaceSession}){
     <p className="alpha-subtle">{statusLabel(c.status)}{c.dueAt?" · due "+new Date(c.dueAt).toLocaleString():""}{c.overdue?" · OVERDUE":""}{c.sourceRef?" · "+c.sourceRef:""}</p>
     <p style={{whiteSpace:"pre-wrap"}}>{c.description.slice(0,600)}</p>
     {canManage&&c.nextStatuses.map(s=><button key={s} type="button" disabled={busy||(["CLOSED","CLOSED_NOT_SAFETY"].includes(s)&&c.createdBy===session.userId)}
-     title={["CLOSED","CLOSED_NOT_SAFETY"].includes(s)&&c.createdBy===session.userId?"Someone other than the reporter must close it":undefined} onClick={()=>void move(c,s)}>{statusLabel(s)}</button>)}
+     title={["CLOSED","CLOSED_NOT_SAFETY"].includes(s)&&c.createdBy===session.userId?"Someone other than the reporter must close it":undefined}
+     onClick={()=>void move(c,s)}>{c.kind==="CAPA"&&c.status==="CLOSED"&&s==="INVESTIGATING"?"Reopen corrective action":statusLabel(s)}</button>)}
    </article>)}
   </section>
   <QualityDepth session={session}/>

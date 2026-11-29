@@ -990,7 +990,7 @@ export const TARGET_WORKFLOWS = [
     "owner": "MarketingIncidentResponseService",
     "state": "PARTIAL",
     "goal": "E26/E23/E37/E19: defect containment, root cause, corrective/preventive tasks, effectiveness verification and reopen/close; v2.5: support, agent diagnostics and corrective action",
-    "blocker": "Product-owner-requested v2.4 target. Build-24 K6 (29 Nov 2026): delivered corrective and preventive action cases with a state machine, audit trail and independent closure. Remaining: root-cause templates, effectiveness checks and links to incidents. Earlier note: Existing incident/workflow and QMS owners retained, no certification; evidence-backed remediation and independent effectiveness acceptance remain. Close-out Y5 (30 Nov 2026): delivered native CAPA root-cause template evidence, linked incident and independent timed effectiveness review. Remaining: reopen and corrective follow-up scheduling, operational acceptance."
+    "blocker": "Product-owner-requested v2.4 target. Build-24 K6 (29 Nov 2026): delivered corrective and preventive action cases with a state machine, audit trail and independent closure. Close-out Y5 (30 Nov 2026): delivered native CAPA root-cause template evidence, linked incident and independent timed effectiveness review. Close-out Z4 (29 Nov 2026): added audited reopening, scheduled corrective follow-up and due effectiveness alerts in the existing cadence. Remaining: independent operational acceptance."
   },
   {
     "id": "WF64",

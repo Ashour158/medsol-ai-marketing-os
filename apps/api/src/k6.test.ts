@@ -100,6 +100,7 @@ describe('K6d quality and safety',()=>{
  });
  it('enforces case flows and builds data-quality findings',()=>{
   expect(()=>assertTransition('CAPA','OPEN','CLOSED')).toThrow();
+  expect(()=>assertTransition('CAPA','CLOSED','INVESTIGATING')).not.toThrow();
   expect(()=>assertTransition('SAFETY','ACKNOWLEDGED','FORWARDED')).not.toThrow();
   const d=new Date('2027-01-01T00:00:00Z');
   expect(dataQualityFindings({staleReservations:[{id:'u',agentId:'MKT-CONT-001',createdAt:d}],oldPendingApprovals:[],expiredActiveClaimRefs:[{id:'c',claimText:'Claim',validUntil:d}],
