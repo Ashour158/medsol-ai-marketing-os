@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { SESSION_COOKIE, sameOrigin, unseal, type Session } from "../../../../lib/marketing-auth";
 
-const routes = new Set(["custom-fields", "kpis", "studio", "collateral", "ugc", "work", "plans", "goals", "launches", "company", "brand-voice", "compliance", "trends", "competitors", "quality", "dashboards", "admin", "agents", "requests", "workflows", "approvals", "overview", "campaigns", "objectives", "products", "me", "brain", "operations", "learning", "brand", "command-center", "performance", "architecture", "tenancy", "assets", "publications", "integrations", "media", "audience", "email", "tools", "journeys", "social", "calendar", "workspace", "notifications", "reports", "ai", "brief", "drafts", "events", "field", "engagements", "creators", "internal-comms", "support", "workforce", "knowledge", "connections", "ai-providers", "leads", "web", "ads", "education"]);
+const routes = new Set(["custom-fields", "kpis", "studio", "collateral", "ugc", "work", "plans", "goals", "launches", "company", "brand-voice", "compliance", "trends", "competitors", "quality", "dashboards", "admin", "agents", "requests", "workflows", "approvals", "overview", "campaigns", "objectives", "products", "me", "brain", "operations", "learning", "brand", "command-center", "performance", "architecture", "tenancy", "assets", "publications", "integrations", "media", "audience", "email", "tools", "journeys", "social", "calendar", "workspace", "notifications", "reports", "ai", "brief", "drafts", "events", "field", "engagements", "creators", "internal-comms", "support", "workforce", "knowledge", "connections", "ai-providers", "leads", "web", "ads", "education", "repurposing", "localization", "templates", "copy-variants"]);
 /** Build-24 K6 resources: exact method and path shapes only (ids are pre-validated segments). */
 const K6_RESOURCES=new Set(["company","brand-voice","compliance","trends","competitors","quality"]);
 function k6RouteAllowed(method:string,path:readonly string[]):boolean{
@@ -213,6 +213,22 @@ function y3RouteAllowed(method:string,path:readonly string[]){return (
  (method==="GET"&&path.length===2&&path[0]==="launches"&&path[1]==="readiness")||
  (method==="POST"&&path.length===3&&path[0]==="launches"&&!!path[1]&&path[2]==="territory-action")||
  (method==="POST"&&path.length===4&&path[0]==="plans"&&path[1]==="closeouts"&&!!path[2]&&path[3]==="archive")
+// Close-out Y1
+const Y1_RESOURCES=new Set(['repurposing','localization','templates','copy-variants']);
+function y1RouteAllowed(method:string,path:readonly string[]){return (
+ (method==="GET"&&path.length===1&&path[0]==="repurposing")||
+ (method==="POST"&&path.length===1&&path[0]==="repurposing")||
+ (method==="POST"&&path.length===3&&path[0]==="repurposing"&&!!path[1]&&path[2]==="action")||
+ (method==="POST"&&path.length===4&&path[0]==="repurposing"&&path[1]==="source"&&!!path[2]&&path[3]==="withdraw")||
+ (method==="GET"&&path.length===1&&path[0]==="localization")||
+ (method==="POST"&&path.length===1&&path[0]==="localization")||
+ (method==="POST"&&path.length===3&&path[0]==="localization"&&!!path[1]&&path[2]==="action")||
+ (method==="GET"&&path.length===1&&path[0]==="templates")||
+ (method==="POST"&&path.length===1&&path[0]==="templates")||
+ (method==="POST"&&path.length===3&&path[0]==="templates"&&!!path[1]&&path[2]==="action")||
+ (method==="GET"&&path.length===1&&path[0]==="copy-variants")||
+ (method==="POST"&&path.length===1&&path[0]==="copy-variants")||
+ (method==="POST"&&path.length===3&&path[0]==="copy-variants"&&!!path[1]&&path[2]==="action")
 );}
 const apiBase = process.env.MARKETING_API_INTERNAL_URL ?? "http://localhost:3001";
 
@@ -236,6 +252,8 @@ async function forward(request: NextRequest, context: { params: Promise<{ path: 
 (X5_RESOURCES.has(resource)&&!x5RouteAllowed(request.method,path)) ||
 (X6_RESOURCES.has(resource)&&!x6RouteAllowed(request.method,path)) ||
 (X1_RESOURCES.has(resource)&&!x1RouteAllowed(request.method,path)&&!y3RouteAllowed(request.method,path)) ||
+(Y1_RESOURCES.has(resource)&&!y1RouteAllowed(request.method,path)) ||
+(X1_RESOURCES.has(resource)&&!x1RouteAllowed(request.method,path)) ||
 (X2_RESOURCES.has(resource)&&!x2RouteAllowed(request.method,path)) ||
 (K6_RESOURCES.has(resource) && !k6RouteAllowed(request.method,path)) ||
 (resource === "dashboards" && !((request.method==="GET"&&path.length===2&&["executive","campaigns","approvals","workload","ai-usage","layouts","custom-kpis"].includes(path[1]??""))||(request.method==="POST"&&path[1]==="layouts"&&(path.length===2||path.length===3&&path[2]==="shared")))) ||

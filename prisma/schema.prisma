@@ -160,6 +160,10 @@ model Organization {
   kpiMonthlyReviews KpiMonthlyReview[]
   launchTerritoryEvidence LaunchTerritoryEvidence[]
   operationalHandoffs OperationalHandoff[]
+  // Close-out Y1
+  contentDerivatives ContentDerivative[]
+  creativeTemplates CreativeTemplate[]
+  copyVariants CopyVariant[]
 }
 model User {
   id String @id @default(cuid())
@@ -2460,4 +2464,82 @@ model OperationalHandoff {
  @@unique([organizationId,id])
  @@unique([organizationId,sourceKind,sourceId,sourceVersion],map:"operational_handoff_source_version_key")
  @@index([organizationId,updatedAt])
+}
+
+// Close-out Y1
+model ContentDerivative {
+  id String @id @default(cuid())
+  organizationId String
+  sourceRevisionId String
+  sourceVersion Int
+  sourceDigest String
+  rightsRecordId String
+  rightsVersion Int
+  brandRevisionId String
+  kind String
+  market String
+  channel String
+  locale String
+  format String
+  content Json
+  checks Json
+  reviewDueAt DateTime
+  status String @default("DRAFT")
+  approvalId String?
+  createdBy String
+  version Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@index([organizationId,updatedAt])
+  @@index([organizationId,sourceRevisionId])
+}
+
+// Close-out Y1
+model CreativeTemplate {
+  id String @id @default(cuid())
+  organizationId String
+  sourceRevisionId String
+  sourceVersion Int
+  sourceDigest String
+  rightsRecordId String
+  rightsVersion Int
+  brandRevisionId String
+  title String
+  market String
+  channel String
+  slots Json
+  formats Json
+  locales Json
+  status String @default("DRAFT")
+  approvalId String?
+  createdBy String
+  version Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@index([organizationId,updatedAt])
+  @@index([organizationId,sourceRevisionId])
+}
+
+// Close-out Y1
+model CopyVariant {
+  id String @id @default(cuid())
+  organizationId String
+  campaignId String
+  channel String
+  experimentRef String?
+  content Json
+  status String @default("DRAFT")
+  approvalId String?
+  createdBy String
+  version Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@index([organizationId,updatedAt])
+  @@index([organizationId,campaignId])
 }

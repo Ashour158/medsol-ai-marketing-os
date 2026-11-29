@@ -3,6 +3,8 @@ import {TARGET_BRAINS,TARGET_ENGINES,TARGET_WORKFLOWS,isPermissionId,validateAge
 import {X3_AGENT_HOOKS} from './creative-rights-agent-hooks.js';
 import {X4_AGENT_HOOKS} from './admin-config-agent-hooks.js';
 import {X5_AGENT_HOOKS} from './workforce-agent-hooks.js';
+// Close-out Y1
+import {Y1_AGENT_HOOKS} from './content-lifecycle-agent-hooks.js';
 import {X6_AGENT_HOOKS} from './channel-agent-hooks.js';
 import {X2_AGENT_HOOKS,Y4_AGENT_HOOKS} from './events-field-agent-hooks.js';
 import {K6_AGENT_HOOKS} from './k6-agent-hooks.js';
@@ -30,6 +32,8 @@ export const ALL_AGENT_HOOKS:readonly AgentHook[]=validateAgentHooks([
  ...X6_AGENT_HOOKS,
  ...K9_AGENT_HOOKS,
  ...K10_AGENT_HOOKS,
+ // Close-out Y1
+ ...Y1_AGENT_HOOKS,
 ],isPermissionId);
 
 /** IDs Build-24 must wire: every engine/workflow added since v2.2 (E37+ and WF42+). */
