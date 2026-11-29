@@ -114,6 +114,14 @@ model Organization {
   regulatedMaterials RegulatedMaterial[]
   marketObservations MarketObservation[]
   qualityCases QualityCase[]
+  workServiceCatalogs WorkServiceCatalog[]
+  marketingWorkRequests MarketingWorkRequest[]
+  marketingWorkCapacities MarketingWorkCapacity[]
+  marketingPlanLines MarketingPlanLine[]
+  marketingPurchases MarketingPurchase[]
+  marketingKpiTargets MarketingKpiTarget[]
+  marketingLaunchReadiness MarketingLaunchReadiness[]
+  marketingCampaignCloseouts MarketingCampaignCloseout[]
 }
 model User {
   id String @id @default(cuid())
@@ -1542,4 +1550,157 @@ model QualityCase {
  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
  @@unique([organizationId,id])
  @@index([organizationId,kind,status])
+}
+
+// Build-24 X1 — work intake, capacity and commercial planning (standalone tasks use WorkflowExecution).
+model WorkServiceCatalog {
+ id String @id @default(cuid())
+ organizationId String
+ name String
+ policy Json
+ requiredFields Json
+ defaultAssigneeRole String
+ enabled Boolean @default(true)
+ version Int @default(1)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ @@unique([organizationId,id])
+ @@unique([organizationId,name])
+ @@index([organizationId,updatedAt])
+}
+model MarketingWorkRequest {
+ id String @id @default(cuid())
+ organizationId String
+ serviceId String
+ title String
+ details Json
+ status String @default("NEW")
+ taskId String?
+ requestedBy String
+ version Int @default(1)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ @@unique([organizationId,id])
+ @@index([organizationId,updatedAt])
+}
+model MarketingWorkCapacity {
+ id String @id @default(cuid())
+ organizationId String
+ userId String
+ weeklyMinutes Int
+ version Int @default(1)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ @@unique([organizationId,id])
+ @@unique([organizationId,userId])
+ @@index([organizationId,updatedAt])
+}
+model MarketingPlanLine {
+ id String @id @default(cuid())
+ organizationId String
+ year Int
+ quarter Int
+ program String
+ tactic String
+ campaignId String?
+ brandId String?
+ productId String?
+ market String
+ channel String
+ currency String
+ plannedMinor Int
+ status String @default("DRAFT")
+ approvalId String?
+ createdBy String
+ version Int @default(1)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ @@unique([organizationId,id])
+ @@index([organizationId,updatedAt])
+}
+model MarketingPurchase {
+ id String @id @default(cuid())
+ organizationId String
+ planLineId String
+ title String
+ status String @default("REQUESTED")
+ quotes Json
+ selectedQuote Int?
+ selectionReason String?
+ committedMinor Int @default(0)
+ actualMinor Int @default(0)
+ approvalId String?
+ poRef String?
+ deliveryEvidence String?
+ invoiceRef String?
+ requestedBy String
+ version Int @default(1)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ @@unique([organizationId,id])
+ @@index([organizationId,updatedAt])
+}
+model MarketingKpiTarget {
+ id String @id @default(cuid())
+ organizationId String
+ objectiveId String
+ planLineId String?
+ campaignId String?
+ name String
+ unit String
+ direction String
+ baseline Float
+ target Float
+ period String
+ actual Float?
+ evidence String?
+ observedAt DateTime?
+ correctiveTaskId String?
+ version Int @default(1)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ @@unique([organizationId,id])
+ @@index([organizationId,updatedAt])
+}
+model MarketingLaunchReadiness {
+ id String @id @default(cuid())
+ organizationId String
+ productId String
+ markets Json
+ launchDate DateTime
+ checklist Json
+ status String @default("DRAFT")
+ approvalId String?
+ decisionReason String?
+ createdBy String
+ version Int @default(1)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ @@unique([organizationId,id])
+ @@index([organizationId,updatedAt])
+}
+model MarketingCampaignCloseout {
+ id String @id @default(cuid())
+ organizationId String
+ campaignId String
+ snapshot Json
+ lessons Json
+ obligations String
+ status String @default("DRAFT")
+ approvalId String?
+ createdBy String
+ version Int @default(1)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ @@unique([organizationId,id])
+ @@unique([organizationId,campaignId])
+ @@index([organizationId,updatedAt])
 }
