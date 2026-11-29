@@ -71,7 +71,7 @@ describe("R3-U authenticated web boundary contract across actual API inventory",
   // The marketing-moments calendar adds exactly three read-only GET routes.
   // +2 K1 workspace layout routes, +11 K2 notification and report routes.
   // +8 K3 drafting, daily brief and moment plan routes.
-  expect(endpoints).toHaveLength(238)  // +8 C2 dashboards, +7 C3 settings;
+  expect(endpoints).toHaveLength(240)  // +8 C2 dashboards, +7 C3 settings, +2 WF54 recurring series;
   expect(endpoints).toContainEqual({method:'GET',template:'/marketing/dashboards/executive',path:'/marketing/dashboards/executive'});
   expect(endpoints).toContainEqual({method:'GET',template:'/marketing/dashboards/campaigns',path:'/marketing/dashboards/campaigns'});
   expect(endpoints).toContainEqual({method:'GET',template:'/marketing/dashboards/approvals',path:'/marketing/dashboards/approvals'});
@@ -87,6 +87,8 @@ describe("R3-U authenticated web boundary contract across actual API inventory",
   expect(endpoints).toContainEqual({method:'GET',template:'/marketing/admin/integrations-overview',path:'/marketing/admin/integrations-overview'});
   expect(endpoints).toContainEqual({method:'GET',template:'/marketing/admin/audit',path:'/marketing/admin/audit'});
   expect(endpoints).toContainEqual({method:'GET',template:'/marketing/admin/audit/export',path:'/marketing/admin/audit/export'});
+  expect(endpoints).toContainEqual({method:'GET',template:'/marketing/architecture/series/:id',path:'/marketing/architecture/series/id-acceptance'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/architecture/series/:id/cancel',path:'/marketing/architecture/series/id-acceptance/cancel'});
   expect(endpoints).toContainEqual({method:'GET',template:'/marketing/me/permissions',path:'/marketing/me/permissions'});
   expect(endpoints).toContainEqual({method:'GET',template:'/marketing/admin/users',path:'/marketing/admin/users'});
   expect(endpoints).toContainEqual({method:'POST',template:'/marketing/admin/users/invite',path:'/marketing/admin/users/invite'});

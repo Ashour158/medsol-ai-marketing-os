@@ -152,6 +152,30 @@ describe('R3-J cross-engine offline recovery and release acceptance',()=>{
     decision:'PENDING'},data:{
     decision:'APPROVED',decidedBy:checker,decidedAt:new Date(),
     rationale:'Simulated durable approval prior to crash and revocation'}});
+   // Separately simulate changed step evidence AFTER a durable decision, but
+   // BEFORE its reconciliation. No revoked-release condition masks this test.
+   const evidenceRun=await flow.dagLaunch(org,author,{
+    blueprintId:m.draft.id,requestKey:'wf80-output-race-'+randomUUID(),
+    objective:'Detect changed offline output after review'});
+   if(!evidenceRun.workflowExecutionId)throw Error('Evidence run must persist');
+   expect((await flow.dagTick(org,author,evidenceRun.workflowExecutionId)).status).toBe('WAITING_APPROVAL');
+   const evidenceApproval=await db.approval.findFirstOrThrow({where:{
+    organizationId:org,workflowExecutionId:evidenceRun.workflowExecutionId,
+    objectType:'BlueprintWorkflowStep',decision:'PENDING'}});
+   await db.approval.updateMany({where:{organizationId:org,id:evidenceApproval.id,decision:'PENDING'},
+    data:{decision:'APPROVED',decidedBy:checker,decidedAt:new Date(),
+     rationale:'Simulated crash after exact output review'}});
+   await db.workflowStepExecution.updateMany({where:{
+    organizationId:org,workflowExecutionId:evidenceRun.workflowExecutionId,stepKey:'science'},
+    data:{output:{changedFixture:true}}});
+   await flow.completeAfterApproval(evidenceRun.workflowExecutionId,org,{
+    approvalId:evidenceApproval.id,decision:'APPROVED'});
+   expect(await db.workflowExecution.findFirstOrThrow({where:{
+    organizationId:org,id:evidenceRun.workflowExecutionId}})).toMatchObject({
+    status:'BLOCKED',currentStep:'CHANGED_OUTPUT_APPROVAL_RECONCILIATION'});
+   expect(await db.auditEvent.findFirst({where:{organizationId:org,
+    objectId:evidenceRun.workflowExecutionId,action:'DAG_APPROVAL_RECEIPT_QUARANTINED'}}))
+    .toMatchObject({after:{evidenceChangedAfterHumanDecision:true,revokedAfterHumanDecision:false}});
    await flow.dagRevoke(org,reviewer,release.id,
     'Operator kill switch after adverse security review of release');
    await flow.completeAfterApproval(run3.workflowExecutionId,org,{

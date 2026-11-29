@@ -13,12 +13,15 @@ const actor=(role:string):VerifiedIdentity=>({
  email:"offline@example.invalid",subject:"oidc-offline",role
 });
 describe("R3-U exhaustive controller permission and danger-route matrix",()=>{
- it("T03-025 covers all 242 real API method/path decorators in the single permission registry",()=>{
+ it("T03-025 covers all 244 real API method/path decorators in the single permission registry",()=>{
   // +3 read-only marketing-moments calendar routes (observances, .ics export, industry packs).
   // +2 K1 workspace layout routes, +11 K2 notification and report routes.
   // +8 K3 drafting, daily brief and moment plan routes.
   // +8 C2 dashboard routes, +7 C3 settings and app management routes.
-  expect(endpoints).toHaveLength(242);
+  // +2 WF54 recurring offline DAG series read and cancel routes.
+  expect(endpoints).toHaveLength(244);
+  expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/architecture/series/:id',route:'/marketing/architecture/series/id-acceptance'});
+  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/architecture/series/:id/cancel',route:'/marketing/architecture/series/id-acceptance/cancel'});
   expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/dashboards/executive',route:'/marketing/dashboards/executive'});
   expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/dashboards/campaigns',route:'/marketing/dashboards/campaigns'});
   expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/dashboards/approvals',route:'/marketing/dashboards/approvals'});
