@@ -34,6 +34,23 @@ export function assertMarketingPermission(identity: VerifiedIdentity | undefined
 }
 
 export function permissionForMarketingRoute(method: string, path: string): MarketingPermission | null {
+ // Build-24 X5
+  if(method==='GET'&&/^\/marketing\/workforce$/.test(path))return 'READ_PORTFOLIO';
+  if(method==='POST'&&/^\/marketing\/workforce\/profiles$/.test(path))return 'MANAGE_TENANT';
+  if(method==='POST'&&/^\/marketing\/workforce\/profiles\/[A-Za-z0-9_-]+\/submit$/.test(path))return 'MANAGE_TENANT';
+  if(method==='POST'&&/^\/marketing\/workforce\/profiles\/[A-Za-z0-9_-]+\/decide$/.test(path))return 'MANAGE_TENANT';
+  if(method==='POST'&&/^\/marketing\/workforce\/profiles\/[A-Za-z0-9_-]+\/pause$/.test(path))return 'MANAGE_TENANT';
+  if(method==='POST'&&/^\/marketing\/workforce\/examples$/.test(path))return 'MANAGE_TENANT';
+  if(method==='POST'&&/^\/marketing\/workforce\/examples\/[A-Za-z0-9_-]+\/decide$/.test(path))return 'MANAGE_TENANT';
+  if(method==='POST'&&/^\/marketing\/workforce\/threads$/.test(path))return 'READ_PORTFOLIO';
+  if(method==='POST'&&/^\/marketing\/workforce\/threads\/[A-Za-z0-9_-]+\/messages$/.test(path))return 'READ_PORTFOLIO';
+  if(method==='POST'&&/^\/marketing\/workforce\/messages\/[A-Za-z0-9_-]+\/confirm$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='GET'&&/^\/marketing\/workforce\/performance$/.test(path))return 'READ_PORTFOLIO';
+  if(method==='POST'&&/^\/marketing\/workforce\/runs\/[A-Za-z0-9_-]+\/cancel$/.test(path))return 'MANAGE_TENANT';
+  if(method==='GET'&&/^\/marketing\/knowledge\/documents$/.test(path))return 'READ_AUDIT';
+  if(method==='POST'&&/^\/marketing\/knowledge\/documents$/.test(path))return 'MANAGE_TENANT';
+  if(method==='POST'&&/^\/marketing\/knowledge\/documents\/[A-Za-z0-9_-]+\/review$/.test(path))return 'MANAGE_TENANT';
+  if(method==='POST'&&/^\/marketing\/knowledge\/documents\/[A-Za-z0-9_-]+\/revoke$/.test(path))return 'MANAGE_TENANT';
  // Build-24 X1 — work and planning
   if(method==='GET'&&/^\/marketing\/work$/.test(path))return 'READ_PORTFOLIO';
   if(method==='POST'&&/^\/marketing\/work\/catalog$/.test(path))return 'MANAGE_CAMPAIGN';
