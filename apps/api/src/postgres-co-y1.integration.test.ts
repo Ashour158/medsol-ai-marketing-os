@@ -40,7 +40,7 @@ describe.skipIf(!enabled)('Y1 separate database acceptance cases',()=>{
    const expiry=new Date(Date.now()+30*86400000);
    const source=await tx.creativeAssetRevision.create({data:{organizationId:org,assetId,version:1,
     sourceKind:'FLATTENED_EXPORT',sourceRef:'internal:creative-source/fixture',renditionDigest:'sha256:'+'a'.repeat(64),
-    offlineEditableCopy:'Fixture source content',createdBy:maker.userId,rightsExpiresAt:expiry,
+    createdBy:maker.userId,rightsExpiresAt:expiry,
     rightsReviewedBy:reviewer.userId,rightsReviewedAt:new Date()}});
    revisionId=source.id;
    const grant=await tx.creativeRightsRecord.create({data:{organizationId:org,kind:'OWNED_RESOURCE',title:'Fixture rights',
@@ -131,6 +131,8 @@ describe.skipIf(!enabled)('Y1 separate database acceptance cases',()=>{
    action:'DECIDE',decision:'APPROVED',reason:'Regional review accepted'});
   expect(approved.status).toBe('APPROVED');
   await service.withdrawSource(reviewer,assetId,{expectedVersion:1,reason:'Withdraw test source'});
+  const asset=await withMarketingTenant(db,org,tx=>tx.creativeAsset.findUniqueOrThrow({where:{id:assetId}}));
+  expect(asset.status).toBe('RETIRED');
   const items=(await service.listDerivatives(maker,'LOCALIZATION')).items;
   expect(items.find(item=>item.id===row.id)).toMatchObject({status:'REVIEW_REQUIRED',sourceCurrent:false});
  });

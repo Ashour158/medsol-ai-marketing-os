@@ -229,13 +229,16 @@ export class ContentLifecycleOperations{
    const asset=await tx.creativeAsset.findFirst({where:{organizationId:org,id:identifier(id),status:'ACTIVE'}});
    if(!asset)throw new NotFoundException('Active source asset not found');
    assertVersion(asset,b.expectedVersion);
+   const retired=await tx.creativeAsset.updateMany({
+    where:{organizationId:org,id:asset.id,version:asset.version,status:'ACTIVE'},data:{status:'RETIRED'}
+   });
+   if(retired.count!==1)throw new ConflictException('Source changed before withdrawal');
    const revisionIds=(await tx.creativeAssetRevision.findMany({where:{organizationId:org,assetId:asset.id},
     select:{id:true}})).map(r=>r.id);
    const derivatives=await tx.contentDerivative.updateMany({where:{organizationId:org,sourceRevisionId:{in:revisionIds},
     status:{not:'RETIRED'}},data:{status:'REVIEW_REQUIRED',version:{increment:1}}});
    const templates=await tx.creativeTemplate.updateMany({where:{organizationId:org,sourceRevisionId:{in:revisionIds},
     status:{not:'RETIRED'}},data:{status:'REVIEW_REQUIRED',version:{increment:1}}});
-   await tx.creativeAsset.update({where:{id:asset.id},data:{status:'WITHDRAWN'}});
    await audit(tx,a,'SOURCE_WITHDRAWN','CreativeAsset',asset.id,
     {reason:str(b.reason,2000,3),revisionIds,derivatives:derivatives.count,templates:templates.count});
    return {assetId:asset.id,derivativesFlagged:derivatives.count,templatesFlagged:templates.count,...offline};
