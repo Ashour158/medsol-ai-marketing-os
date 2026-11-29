@@ -15,7 +15,7 @@ import {randomUUID} from 'node:crypto';
  async proposeChannelPlan(org:string,identity:VerifiedIdentity,campaignId:string,raw:unknown){
   if(!identity||identity.organizationId!==org||!identity.subject)throw new ForbiddenException('Verified tenant channel operator required');
   const input=normalizeChannelPlan(raw),approvalId=channelPlanId(org,input.requestKey);
-  for(let attempt=0;attempt<3;attempt++)try{
+  try{
    return await withMarketingTenant(this.db,org,async tx=>{
     await assertActorPermissionInTenantTransaction(tx,identity,'MANAGE_CAMPAIGN');
     const prior=await tx.approval.findFirst({where:{organizationId:org,id:approvalId}});
@@ -31,14 +31,12 @@ import {randomUUID} from 'node:crypto';
      objectType:SYNTHETIC_CAMPAIGN_PLAN,objectId:campaignId,correlationId:approvalId,after:{scopeDigest,kind:input.kind,externalEffectsAuthorized:false}}});
     return{approvalId,decision:'PENDING',...scope,replayed:false};
    },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable});
-  }catch(e){const code=(e as {code?:string})?.code;if(code==='P2034'&&attempt<2)continue;
-   if(code==='P2034'||code==='P2002')throw new ConflictException('Concurrent channel plan; refresh and retry same key');throw e;}
-  throw new ConflictException('Channel proposal retry limit');
+  }catch(e){const code=(e as {code?:string})?.code;if(code==='P2002')throw new ConflictException('Concurrent channel plan; refresh and retry same key');throw e;}
  }
  async rehearseChannelPlan(org:string,identity:VerifiedIdentity,campaignId:string,approvalId:string,raw:unknown){
   if(!identity||identity.organizationId!==org||!identity.subject)throw new ForbiddenException('Verified tenant channel operator required');
   const scenario=normalizeChannelRehearsal(raw),commandId=channelRehearsalCommandId(org,approvalId);
-  for(let attempt=0;attempt<3;attempt++)try{
+  try{
    return await withMarketingTenant(this.db,org,async tx=>{
     await assertActorPermissionInTenantTransaction(tx,identity,'MANAGE_CAMPAIGN');
     const a=await tx.approval.findFirst({where:{organizationId:org,id:approvalId,objectType:SYNTHETIC_CAMPAIGN_PLAN,objectId:campaignId}});
@@ -57,9 +55,7 @@ import {randomUUID} from 'node:crypto';
      objectType:SYNTHETIC_CAMPAIGN_PLAN,objectId:campaignId,correlationId:approvalId,after:result}});
     return{...result,replayed:false,historicalOnly:true};
    },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable});
-  }catch(e){const code=(e as {code?:string})?.code;if(code==='P2034'&&attempt<2)continue;
-   if(code==='P2034'||code==='P2002')throw new ConflictException('Concurrent synthetic rehearsal; refresh same scope');throw e;}
-  throw new ConflictException('Synthetic rehearsal retry limit');
+  }catch(e){const code=(e as {code?:string})?.code;if(code==='P2002')throw new ConflictException('Concurrent synthetic rehearsal; refresh same scope');throw e;}
  }
  async channelPlans(org:string,identity:VerifiedIdentity,campaignId:string){
   if(!identity||identity.organizationId!==org||!identity.subject)throw new ForbiddenException('Verified tenant channel reviewer required');
@@ -79,8 +75,7 @@ import {randomUUID} from 'node:crypto';
  }
  async create(cmd:CreateCampaignCommand,actorId?:string){
   const prior=await withMarketingTenant(this.db,cmd.organizationId,tx=>tx.commandReceipt.findUnique({where:{organizationId_commandId:{organizationId:cmd.organizationId,commandId:cmd.commandId}}}));if(prior)return prior.response;
-  return this.db.$transaction(async tx=>{
-   await tx.$queryRaw`SELECT set_config('app.marketing_tenant_id', ${cmd.organizationId}, true)`;
+  return withMarketingTenant(this.db,cmd.organizationId,async tx=>{
    const objective=await tx.marketingObjective.findFirst({where:{id:cmd.objectiveId,organizationId:cmd.organizationId}});if(!objective)throw new NotFoundException('Objective not found in tenant');
    if(cmd.productId){const p=await tx.marketingProduct.findFirst({where:{id:cmd.productId,organizationId:cmd.organizationId}});if(!p)throw new NotFoundException('Product not found in tenant')}
    if(cmd.brandId){const b=await tx.brand.findFirst({where:{organizationId:cmd.organizationId,id:cmd.brandId,status:'ACTIVE'}});if(!b)throw new NotFoundException('Active campaign brand not found in tenant')}
@@ -91,12 +86,11 @@ import {randomUUID} from 'node:crypto';
    await tx.auditEvent.create({data:{organizationId:cmd.organizationId,actorType:actorId?'HUMAN':'AGENT',actorId:actorId??'MKT-OPS-001',action:'CAMPAIGN_CREATED',objectType:'Campaign',objectId:c.id,after:c as any,correlationId:cmd.correlationId,...(cmd.causationId ? {causationId:cmd.causationId} : {})}});
    await this.outbox.enqueue(tx,{organizationId:cmd.organizationId,eventId:randomUUID(),eventType:'CampaignCreated',aggregateType:'Campaign',aggregateId:c.id,payload:{campaignId:c.id,code:c.code,status:c.status},correlationId:cmd.correlationId,...(cmd.causationId ? {causationId:cmd.causationId} : {})});
    return response;
-  });
+  },{retrySerialization:true});
  }
  async transition(cmd:TransitionCampaignCommand,actorId?:string){
   const prior=await withMarketingTenant(this.db,cmd.organizationId,tx=>tx.commandReceipt.findUnique({where:{organizationId_commandId:{organizationId:cmd.organizationId,commandId:cmd.commandId}}}));if(prior)return prior.response;
-  return this.db.$transaction(async tx=>{
-   await tx.$queryRaw`SELECT set_config('app.marketing_tenant_id', ${cmd.organizationId}, true)`;
+  return withMarketingTenant(this.db,cmd.organizationId,async tx=>{
    const c=await tx.campaign.findFirst({where:{id:cmd.campaignId,organizationId:cmd.organizationId}});if(!c)throw new NotFoundException('Campaign not found in tenant');
    if(cmd.expectedVersion!==undefined && c.version!==cmd.expectedVersion)throw new ConflictException('Campaign version is stale; refresh the authoritative campaign state before retrying');
    try{assertCampaignTransition(c.status,cmd.to)}catch(e){throw new BadRequestException((e as Error).message)}
@@ -114,6 +108,6 @@ import {randomUUID} from 'node:crypto';
    await tx.auditEvent.create({data:{organizationId:cmd.organizationId,actorType:actorId?'HUMAN':'AGENT',actorId:actorId??'MKT-OPS-001',action:'CAMPAIGN_STATUS_CHANGED',objectType:'Campaign',objectId:c.id,before:{status:c.status,version:c.version},after:{status:next.status,version:next.version},correlationId:cmd.correlationId,...(cmd.causationId ? {causationId:cmd.causationId} : {})}});
    await this.outbox.enqueue(tx,{organizationId:cmd.organizationId,eventId:randomUUID(),eventType:'CampaignStatusChanged',aggregateType:'Campaign',aggregateId:c.id,payload:{campaignId:c.id,from:c.status,to:next.status,version:next.version},correlationId:cmd.correlationId,...(cmd.causationId ? {causationId:cmd.causationId} : {}),version:next.version});
    return response;
-  });
+  },{retrySerialization:true});
  }
 }

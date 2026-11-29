@@ -34,7 +34,7 @@ import {chunkKnowledge,knowledgeTerms,sparseKnowledgeVector,knowledgeCosine,
  evidenceScore,knowledgeSourceDigest} from './knowledge-retrieval.js';
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { createHash, randomUUID } from 'node:crypto';
-import { PrismaService } from './prisma.service.js';
+import { PrismaService,withSerializableRetry } from './prisma.service.js';
 import { AGENT_ROSTER } from '@medsol/agent-runtime';
 import {isSpecialistId,assertReviewedSpecialist} from './offline-specialist.js';
 import {reviewedMarketSignals} from './market-signal-diagnostics.js';
@@ -90,10 +90,10 @@ export class MarketingLearningService {
   fn:(tx:Prisma.TransactionClient)=>Promise<T>){
   if(!organizationId||organizationId.length>160)
    throw new BadRequestException('Tenant identity required');
-  return this.db.$transaction(async tx=>{
+  return withSerializableRetry(()=>this.db.$transaction(async tx=>{
    await tx.$queryRaw`SELECT set_config('app.marketing_tenant_id', ${organizationId}, true)`;
    return fn(tx);
-  },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable});
+  },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable}));
  }
  private async knowledgeActor(tx:Prisma.TransactionClient,org:string,
   identity:VerifiedIdentity,action:'MANAGE_TENANT'|'READ_AUDIT'){

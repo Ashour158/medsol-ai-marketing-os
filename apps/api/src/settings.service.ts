@@ -81,7 +81,7 @@ export class SettingsService{
    const row=prior?await tx.settingsDocument.update({where:{id:prior.id},data:{values,version:{increment:1},updatedBy:actor.userId}}):await tx.settingsDocument.create({data:{organizationId,scope,scopeRef,values,updatedBy:actor.userId}});
    await tx.auditEvent.create({data:{organizationId,actorType:'HUMAN',actorId:actor.userId,action:'SETTINGS_UPDATED',objectType:'SettingsDocument',objectId:row.id,correlationId:randomUUID(),before:before as Prisma.InputJsonValue,after:after as Prisma.InputJsonValue}});
    return{organizationId,scope,scopeRef,values:row.values,version:row.version,updatedBy:row.updatedBy,updatedAt:row.updatedAt};
-  });
+  },{retrySerialization:true});
  }
  async claimsReview(actor:VerifiedIdentity){const result=await this.get(actor,'ORGANIZATION','');const raw=result.values['org.industryPacks'];const ids=Array.isArray(raw)?raw.filter(isIndustryId):[];return{organizationId:actor.organizationId,industries:ids,...requiredClaimsReview(ids),externalEffectsAuthorized:false};}
 }

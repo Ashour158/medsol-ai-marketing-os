@@ -119,6 +119,6 @@ export class DashboardService{
    const saved=prior?await tx.dashboardLayout.update({where:{id:prior.id},data:{widgets,version:{increment:1}}}):await tx.dashboardLayout.create({data:{organizationId,userId,dashboardId:input.dashboardId,widgets,shared}});
    await tx.auditEvent.create({data:{organizationId,actorType:'HUMAN',actorId:actor.userId,action:'DASHBOARD_LAYOUT_SAVED',objectType:'DashboardLayout',objectId:saved.id,correlationId:randomUUID(),after:{dashboardId:input.dashboardId,shared,version:saved.version}}});
    return saved;
-  });
+  },{retrySerialization:true});
  }
 }

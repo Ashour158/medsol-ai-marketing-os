@@ -59,10 +59,8 @@ import {EXACT_APPROVAL_EXECUTION_GRACE_MS,exactCreativeScopeHash,isExactCreative
  }
  async approve(cmd:ApproveObjectCommand){
   const prior=await withMarketingTenant(this.db,cmd.organizationId,tx=>tx.commandReceipt.findUnique({where:{organizationId_commandId:{organizationId:cmd.organizationId,commandId:cmd.commandId}}}));if(prior){await this.reconcile(cmd.organizationId,prior.response as any);return prior.response;}
-  const result=await this.db.$transaction(async tx=>{
-   // Creative DAM tables are FORCE-RLS; trusted tenant context must be
-   // transaction-local and cannot survive pool reuse between requests.
-   await tx.$queryRaw`SELECT set_config('app.marketing_tenant_id', ${cmd.organizationId}, true)`;
+  const result=await withMarketingTenant(this.db,cmd.organizationId,async tx=>{
+   // Tenant context is re-established on every retry by withMarketingTenant.
    await tx.$queryRaw`SELECT "id" FROM "Approval" WHERE "organizationId"=${cmd.organizationId} AND "id"=${cmd.approvalId} FOR UPDATE`;
    const a=await tx.approval.findFirst({where:{id:cmd.approvalId,organizationId:cmd.organizationId}});if(!a)throw new NotFoundException('Approval not found in tenant');
    if(a.decision!=='PENDING')throw new BadRequestException('Approval is already decided');
@@ -338,7 +336,7 @@ import {EXACT_APPROVAL_EXECUTION_GRACE_MS,exactCreativeScopeHash,isExactCreative
    }});
    if(next.decision==='REJECTED')await tx.auditEvent.create({data:{organizationId:cmd.organizationId,actorType:'HUMAN',actorId:cmd.approverUserId,action:'APPROVAL_BLOCKED_WORKFLOW',objectType:'WorkflowExecution',objectId:a.workflowExecutionId??a.id,before:{status:'WAITING_APPROVAL'},after:{status:'BLOCKED',approvalId:a.id},correlationId:cmd.correlationId}});
    return{approvalId:a.id,decision:next.decision,workflowExecutionId:a.workflowExecutionId};
-  });
+  },{retrySerialization:true});
   await this.reconcile(cmd.organizationId,result);
   return result;
  }

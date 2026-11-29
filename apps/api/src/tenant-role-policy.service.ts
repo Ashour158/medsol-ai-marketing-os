@@ -6,7 +6,7 @@ import {revokeUserSessionsInTransaction} from './auth-session.service.js';
 import {assertNoLockout,assertSelfProtection,assertFreshGrant} from './c1-access-guards.js';
 import {validateApprovalRuleInput} from './c1-rule-validation.js';
 import {randomUUID} from 'node:crypto';
-import {PrismaService} from './prisma.service.js';
+import {PrismaService,withSerializableRetry} from './prisma.service.js';
 import {hasMarketingPermission,isMarketingPermission,type MarketingPermission} from './marketing-permissions.js';
 import type {VerifiedIdentity} from './oidc-identity.js';
 
@@ -55,10 +55,10 @@ export class TenantRolePolicyService{
  constructor(private readonly db:PrismaService){}
  private transaction<T>(organizationId:string,work:(tx:Prisma.TransactionClient)=>Promise<T>):Promise<T>{
   identifier(organizationId,'organization');
-  return this.db.$transaction(async tx=>{
+  return withSerializableRetry(()=>this.db.$transaction(async tx=>{
    await tx.$queryRaw`SELECT set_config('app.marketing_tenant_id', ${organizationId}, true)`;
    return work(tx);
-  },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable});
+  },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable}));
  }
  private async assertAdmin(tx:Prisma.TransactionClient,actor:VerifiedIdentity){
   await this.assertFine(tx,actor,'roles:manage');
