@@ -9,7 +9,7 @@ You are working in `Ashour158/medsol-ai-marketing-os`. Before starting, read:
 - `docs/blueprint-v2/README.md`;
 - `docs/launch/LAUNCH_PLAN.md`.
 
-You own tranche **C4: pilot hardening**. Every launch tranche is already merged into `claude/stoic-hawking-uj6x8o` (PR #202): K1–K4 plus C1 access control, C2 dashboards and C3 settings. Claude integrated and validated them and mounted C2/C3 in the workspace. PR #202 is not yet merged into `main`, so **work from that branch, not `main`**.
+You own tranche **C4: pilot hardening**. Every launch tranche is already merged into `claude/stoic-hawking-uj6x8o` (PR #202): K1–K5, C1 access control, C2 dashboards and C3 settings, plus the approved blueprint v2.4/v2.5 and the WF54/WF69/WF80/WF84 tranches (PRs #208–#214). Claude integrated and validated them and mounted C2/C3 in the workspace. PR #202 is not yet merged into `main`, so **work from that branch, not `main`**.
 
 ## Branch
 1. Run `git fetch origin claude/stoic-hawking-uj6x8o`.
@@ -57,7 +57,7 @@ Extend the existing setup: `@playwright/test` is already in `apps/web/package.js
 
 ### 4. Security checks
 - **Secrets:** add a test that scans the built web bundle (`apps/web/.next/static`) and representative API responses for token, secret and password fields, and for `sk-`, `ghp_` and `Bearer` patterns.
-- **Route registry:** confirm that every `/marketing/*` decorator in `apps/api/src/main.ts` is in the permission registry and the BFF allowlist. The inventory tests enforce this, and the counts are currently **242 API / 238 BFF**; keep them passing.
+- **Route registry:** confirm that every `/marketing/*` decorator in `apps/api/src/main.ts` is in the permission registry and the BFF allowlist. The inventory tests enforce this, and the counts are currently **244 API / 240 BFF**; keep them passing.
 
 ### 5. Fix every acceptance finding below, each with a regression test
 
@@ -125,7 +125,27 @@ Fix each finding, with a test where logic is involved. Put display helpers in `a
 **5d. Navigation**
 - For admins the sidebar is taller than the viewport. The Admin group (Settings, Users & roles, Audit trail, Integrations) sits below the fold of a sticky, scrollable nav with no visible cue. Add a visible scroll affordance (fade or shadow), or let the page scroll the nav instead of using a fixed max-height. Check this at 1280×720 and on mobile.
 
-### 6. More findings
+### 6. Findings from integrating v2.5 (WF54, WF69, WF80, WF84) on 29 Nov
+Claude merged PRs #208–#214 into `claude/stoic-hawking-uj6x8o` and fixed the problems below during integration. Do not reintroduce them.
+
+**6a. The API route inventory was not updated.** The WF54 branch added two routes (`GET /marketing/architecture/series/:id` and `POST .../cancel`) but left `r3u-route-authorization-matrix.test.ts` at 227, so the full suite failed on that branch. Claude set it to 244 API / 240 BFF. Always run the whole `pnpm -r test`, not only the files you touched.
+
+**6b. A test expected `null` for an unknown route.** `postgres-wf54-recurring.integration.test.ts` expected `permissionForMarketingRoute(... '/execute')` to be `null`. The registry throws for unknown routes (AGENTS rule 3), and that behaviour is required. Claude fixed the test to expect the throw.
+
+**6c. Finding 1 is now more urgent.** Run together, `postgres-wf54-recurring` and `postgres-wf54-work-control` fail with Prisma `P2034` ("write conflict or a deadlock") in 2 of 3 runs; alone, they pass 3/3. Adopt `withSerializableRetry` in `MarketingWorkflowService` (including the WF54 paths), `ApprovalService` and `MarketingLearningService` too. Add a regression test that runs the three WF54/WF84 Postgres files concurrently 5 times without failure.
+
+**6d. The WF54 reviewer check hard-codes legacy roles.** `assertAssignedReviewer` in `apps/api/src/wf54-assignment.ts` requires the role to be one of `ADMIN`, `SUPER_ADMIN`, `MARKETING_DIRECTOR` or `CMO` before checking `DECIDE_APPROVAL`. A C1 custom role that holds the approval permission is wrongly refused. Remove the role list and rely on the C1 fine permission (`approvals:decide` via the C1 resolver for that user in the same tenant transaction), keeping:
+- the active-user check;
+- the OIDC-bound check;
+- requester ≠ reviewer.
+
+Add a test with a custom role that holds the permission (allowed) and one without it (refused).
+
+**6e. Registry states.** AGENTS.md requires a tranche to update its registry `state` and `blocker`. The v2.5 tranches left WF54/WF69/WF80/WF84 as NOT_IMPLEMENTED. Claude set them to PARTIAL, with "Delivered … Remaining: …" blockers. Do the same for every future tranche, in the same PR.
+
+**6f. Blueprint numbering.** Only the v2.5 numbering from `codex/blueprint-v2.5-app-ai-governance` (WF54–WF85, AG-ADS) is valid. The alternative drafts on `codex/blueprint-v2.4-marketing-operations` (PR #207) and `codex/blueprint-v2.5-application-workforce` use different WF numbers from WF69 on and are superseded. Never cite their IDs.
+
+### 7. More findings
 Claude will append any further findings to this file and tell the product owner. Re-read this file before finishing.
 
 ## Done when
