@@ -2785,6 +2785,7 @@ model MotionRenderJob {
   storyboardDigest String
   format String
   proof Boolean
+  locale String?
   status String @default("QUEUED")
   error String?
   artifactId String?

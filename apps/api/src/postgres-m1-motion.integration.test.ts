@@ -124,7 +124,7 @@ describe.skipIf(!enabled)('Close-out M1 PostgreSQL: Motion Studio governance and
   await svc.runJob(a,finalJob.id); // already done: the lease claim makes a second run a no-op
   const done=await svc.job(author,finalJob.id);
   expect(done).toMatchObject({status:'DONE',proof:false});
-  expect((done.qa as any).checks.map((c:any)=>c.id)).toEqual(['SIZE','DURATION','BLACK_FRAMES','AUDIO','LOUDNESS']);
+  expect((done.qa as any).checks.map((c:any)=>c.id)).toEqual(['SIZE','DURATION','BLACK_FRAMES','AUDIO','TEXT_FIT','LOUDNESS']);
   expect((done.qa as any).passed).toBe(true);
   await expect(svc.job(foreign,finalJob.id)).rejects.toThrow('Render job not found');
 
