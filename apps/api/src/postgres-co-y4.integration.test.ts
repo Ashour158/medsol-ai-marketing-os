@@ -32,7 +32,7 @@ describe.skipIf(process.env.MARKETING_DB_INTEGRATION!=='1')('Y4 PostgreSQL',()=>
   expect((first.taskIds as string[]).length).toBeGreaterThan(0);
  });
  it('rejects viewer mutation',async()=>await expect(ops.create(viewer,'events',input(await event()))).rejects.toThrow());
- it('rejects foreign tenant source',async()=>await expect(ops.create(foreign,'events',input(await event()))).rejects.toThrow('not found'));
+ it('rejects foreign tenant source',async()=>await expect(ops.create(foreign,'events',{...input(await event()),ownerId:foreign.userId})).rejects.toThrow('not found'));
  it('rejects stale source version',async()=>await expect(ops.create(maker,'events',{...input(await event()),sourceVersion:2})).rejects.toThrow());
  it('records audit against native handoff',async()=>{
   const first=await ops.create(maker,'events',input(await event()));
