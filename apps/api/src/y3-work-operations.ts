@@ -5,6 +5,7 @@ import type {VerifiedIdentity} from './oidc-identity.js';
 import {audit,authorize,lock,exact,str,choice,identifier,integer,assertVersion,json,hash,offline,user,
  WORK_TYPE,taskInput,parsePolicy,taskDeadline,record} from './x1-work-planning-domain.js';
 import {createStandaloneTask} from './x1-work-operations.js';
+import {holdsFine} from './effective-permissions.js';
 import {occurrenceDates,recurrenceInput} from './y3-work-finance-domain.js';
 const serial={isolationLevel:Prisma.TransactionIsolationLevel.Serializable};
 export class Y3WorkOperations{
@@ -12,17 +13,18 @@ export class Y3WorkOperations{
  async list(a:VerifiedIdentity){
   const org=a.organizationId;
   return withMarketingTenant(this.db,org,async tx=>{
-   await authorize(tx,a,'tasks:manage');
-   const rules=await tx.recurringWorkRule.findMany({where:{organizationId:org},take:100,orderBy:{createdAt:'desc'}});
-   const requests=await tx.marketingWorkRequest.findMany({where:{organizationId:org},take:100});
+   await authorize(tx,a,'tasks:view');
+   const manage=holdsFine(a,'tasks:manage');
+   const rules=manage?await tx.recurringWorkRule.findMany({where:{organizationId:org},take:100,orderBy:{createdAt:'desc'}}):[];
+   const requests=await tx.marketingWorkRequest.findMany({where:{organizationId:org,...(manage?{}:{requestedBy:a.userId})},take:100});
    const tasks=await tx.workflowExecution.findMany({where:{organizationId:org,workflowType:WORK_TYPE},take:501});
    if(tasks.length>500)throw new ConflictException('Task inventory exceeds bounded projection');
-   const users=await tx.user.findMany({where:{organizationId:org,disabledAt:null},select:{id:true,name:true},take:500});
+   const users=manage?await tx.user.findMany({where:{organizationId:org,disabledAt:null},select:{id:true,name:true},take:500}):[];
    const lineage=requests.map(r=>({...r,tasks:tasks.filter(t=>taskInput(t.input).requestId===r.id)
     .map(t=>({id:t.id,title:taskInput(t.input).title,status:t.currentStep,version:t.version}))}));
-   const gates=await tx.workflowStepExecution.findMany({where:{organizationId:org,status:'WAITING_APPROVAL',
+   const gates=manage&&holdsFine(a,'approvals:decide')?await tx.workflowStepExecution.findMany({where:{organizationId:org,status:'WAITING_APPROVAL',
     workflow:{workflowType:'BLUEPRINT_OFFLINE_DAG',organizationId:org,status:'WAITING_APPROVAL'}},
-    select:{id:true,stepKey:true,workflowExecutionId:true,output:true,workflow:{select:{version:true}}},take:100});
+    select:{id:true,stepKey:true,workflowExecutionId:true,output:true,workflow:{select:{version:true}}},take:100}):[];
    return {rules,requests:lineage,users,gates:gates.flatMap(g=>{
     const o=g.output as {approvalId?:string;assignmentPin?:{reviewerUserId?:string}}|null;
     return o?.approvalId&&o.assignmentPin?.reviewerUserId?[{id:g.id,workflowId:g.workflowExecutionId,
