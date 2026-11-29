@@ -1,5 +1,5 @@
 import {BadRequestException,ConflictException,ForbiddenException,NotFoundException} from '@nestjs/common';
-import {Prisma,type PlanAmendment,type PlanScenario} from '@prisma/client';
+import {Prisma,type PlanAmendment,type PlanExchangeRate,type PlanScenario} from '@prisma/client';
 import {PrismaService,withMarketingTenant} from './prisma.service.js';
 import type {VerifiedIdentity} from './oidc-identity.js';
 import {audit,authorize,lock,exact,str,choice,identifier,integer,assertVersion,json,hash,offline,
@@ -8,6 +8,9 @@ import {createGovernedApproval,decideGovernedApproval} from './approval.service.
 import {MarketingLearningService} from './marketing-learning.service.js';
 import {createStandaloneTask} from './x1-work-operations.js';
 import {conversionTotal,reconcilePurchase,rollup,readinessAge} from './y3-work-finance-domain.js';
+// Close-out Z6
+import {approvedConversion,approvedCurrencyRows,exchangeDate,exchangeNumerator,exchangeRateText,
+ type ApprovedExchangeRate} from './plan-exchange-rate.js';
 const serial={isolationLevel:Prisma.TransactionIsolationLevel.Serializable};
 const currency=(value:unknown)=>{
  const code=str(value,3);
@@ -33,6 +36,12 @@ async function floorForLine(tx:Prisma.TransactionClient,org:string,id:string){
 const amendmentDigest=(a:PlanAmendment)=>hash([a.id,a.version,a.planLineId,a.planVersion,a.beforeMinor,a.afterMinor,a.reason]);
 const scenarioDigest=(s:PlanScenario)=>hash([s.id,s.version,s.title,s.allocations]);
 type Allocation={id:string;version:number;currency:string;beforeMinor:number;afterMinor:number};
+const rateDigest=(row:PlanExchangeRate)=>hash([
+ row.id,row.version,row.fromCurrency,row.toCurrency,row.effectiveOn.toISOString(),row.rateNumerator.toString(),row.sourceReference,
+]);
+function rateView({rateNumerator,effectiveOn,createdAt,...row}:PlanExchangeRate){
+ return {...row,createdAt:createdAt.toISOString(),effectiveOn:effectiveOn.toISOString().slice(0,10),rate:exchangeRateText(rateNumerator)};
+}
 export class Y3FinanceOperations{
  constructor(private readonly db:PrismaService){}
  async plans(a:VerifiedIdentity){
@@ -160,10 +169,82 @@ export class Y3FinanceOperations{
   },serial);
  }
  async fx(a:VerifiedIdentity,raw:unknown){
-  const b=exact(raw,['target','rows']);
+  const b=exact(raw,['target','rows'],['asOf']);
+  const target=currency(b.target);
   return withMarketingTenant(this.db,a.organizationId,async tx=>{
    await authorize(tx,a,'budget:view');
-   return conversionTotal(b.rows,currency(b.target));
+   if(b.asOf===undefined)return {...conversionTotal(b.rows,target),authority:'UNAPPROVED_ESTIMATE' as const};
+   const asOf=exchangeDate(b.asOf);
+   const rows=approvedCurrencyRows(b.rows);
+   const currencies=[...new Set(rows.map(row=>row.currency).filter(code=>code!==target))];
+   const rates=currencies.length?await tx.$queryRaw<ApprovedExchangeRate[]>`
+    SELECT DISTINCT ON ("fromCurrency") "id","fromCurrency","effectiveOn","rateNumerator","sourceReference"
+    FROM "PlanExchangeRate"
+    WHERE "organizationId"=${a.organizationId} AND "toCurrency"=${target} AND "status"='APPROVED'
+      AND "effectiveOn"<=${asOf} AND "fromCurrency" IN (${Prisma.join(currencies)})
+    ORDER BY "fromCurrency","effectiveOn" DESC
+   `:[];
+   return {...approvedConversion(rows,target,rates),asOf:asOf.toISOString().slice(0,10)};
+  });
+ }
+ // Close-out Z6: the existing finance owner manages manual rate proposals and approval evidence.
+ async exchangeRates(a:VerifiedIdentity){
+  return withMarketingTenant(this.db,a.organizationId,async tx=>{
+   await authorize(tx,a,'budget:view');
+   const rows=await tx.planExchangeRate.findMany({where:{organizationId:a.organizationId},orderBy:{createdAt:'desc'},take:200});
+   return {rates:rows.map(rateView),...offline};
+  });
+ }
+ async proposeExchangeRate(a:VerifiedIdentity,raw:unknown){
+  const b=exact(raw,['fromCurrency','toCurrency','effectiveOn','rate','sourceReference']);
+  const fromCurrency=currency(b.fromCurrency),toCurrency=currency(b.toCurrency);
+  if(fromCurrency===toCurrency)throw new BadRequestException('Choose two distinct currencies');
+  const org=a.organizationId,effectiveOn=exchangeDate(b.effectiveOn),rateNumerator=exchangeNumerator(b.rate);
+  const sourceReference=str(b.sourceReference,300,3);
+  const key={organizationId:org,fromCurrency,toCurrency,effectiveOn};
+  return withMarketingTenant(this.db,org,async tx=>{
+   await authorize(tx,a,'budget:manage');
+   await lock(tx,org,'planning-fx');
+   if(await tx.planExchangeRate.findFirst({where:{...key,status:'IN_REVIEW'}}))
+    throw new ConflictException('A rate for this pair and date is already in review');
+   const row=await tx.planExchangeRate.create({data:{...key,rateNumerator,sourceReference,status:'IN_REVIEW',createdBy:a.userId}});
+   const approval=await createGovernedApproval(tx,{
+    organizationId:org,objectType:'PlanExchangeRate',objectId:row.id,scopeDigest:rateDigest(row),requestedBy:a.userId,
+    requiredAuthority:'FINANCE_REVIEW',riskLevel:'R2',
+    scope:{fromCurrency,toCurrency,effectiveOn:String(b.effectiveOn),rate:exchangeRateText(rateNumerator)},
+   });
+   const saved=await tx.planExchangeRate.update({where:{id:row.id},data:{approvalId:approval.id}});
+   await audit(tx,a,'Z6_FX_RATE_SUBMITTED','PlanExchangeRate',row.id,rateView(saved));
+   return {...rateView(saved),...offline};
+  });
+ }
+ async decideExchangeRate(a:VerifiedIdentity,id:unknown,raw:unknown){
+  const b=exact(raw,['expectedVersion','decision','rationale']);
+  const rowId=identifier(id),org=a.organizationId,decision=choice(b.decision,['APPROVED','REJECTED'] as const);
+  const rationale=str(b.rationale,2000,3);
+  return withMarketingTenant(this.db,org,async tx=>{
+   await authorize(tx,a,'budget:manage');
+   await authorize(tx,a,'approvals:decide');
+   await lock(tx,org,'planning-fx');
+   const row=await tx.planExchangeRate.findFirst({where:{id:rowId,organizationId:org}});
+   if(!row)throw new NotFoundException('Exchange rate not found');
+   assertVersion(row,b.expectedVersion);
+   if(row.status!=='IN_REVIEW'||!row.approvalId)throw new ConflictException('A pending rate is required');
+   await decideGovernedApproval(tx,{
+    organizationId:org,objectType:'PlanExchangeRate',objectId:row.id,approvalId:row.approvalId,scopeDigest:rateDigest(row),
+    deciderUserId:a.userId,decision,rationale,
+   });
+   if(decision==='APPROVED'){
+    const prior=await tx.planExchangeRate.findFirst({where:{organizationId:org,fromCurrency:row.fromCurrency,
+     toCurrency:row.toCurrency,effectiveOn:row.effectiveOn,status:'APPROVED'}});
+    if(prior){
+     await tx.planExchangeRate.update({where:{id:prior.id},data:{status:'SUPERSEDED',version:{increment:1}}});
+     await audit(tx,a,'Z6_FX_RATE_SUPERSEDED','PlanExchangeRate',prior.id,{replacementId:row.id});
+    }
+   }
+   const saved=await tx.planExchangeRate.update({where:{id:row.id},data:{status:decision,version:{increment:1}}});
+   await audit(tx,a,'Z6_FX_RATE_DECIDED','PlanExchangeRate',row.id,{decision,approvalId:row.approvalId,version:saved.version});
+   return {...rateView(saved),...offline};
   });
  }
  async purchaseEntry(a:VerifiedIdentity,id:string,raw:unknown){

@@ -154,6 +154,8 @@ model Organization {
   configReleaseApplications ConfigReleaseApplication[]
   recurringWorkRules RecurringWorkRule[]
   planAmendments PlanAmendment[]
+  // Close-out Z6
+  planExchangeRates PlanExchangeRate[]
   planScenarios PlanScenario[]
   purchaseReconciliationEntries PurchaseReconciliationEntry[]
   kpiObservationHistory KpiObservationHistory[]
@@ -2383,6 +2385,24 @@ model PlanAmendment {
   organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
   @@unique([organizationId,id])
   @@index([organizationId,updatedAt])
+}
+// Close-out Z6: manually sourced rates require independent finance approval.
+model PlanExchangeRate {
+  id String @id @default(cuid())
+  organizationId String
+  fromCurrency String
+  toCurrency String
+  effectiveOn DateTime @db.Date
+  rateNumerator BigInt
+  sourceReference String
+  approvalId String?
+  status String
+  createdBy String
+  version Int @default(1)
+  createdAt DateTime @default(now())
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@index([organizationId,toCurrency,status,fromCurrency,effectiveOn(sort: Desc)],map:"PlanExchangeRate_lookup_idx")
 }
 model PlanScenario {
   id String @id @default(cuid())

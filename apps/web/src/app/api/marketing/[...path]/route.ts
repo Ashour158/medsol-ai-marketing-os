@@ -259,6 +259,12 @@ function y3RouteAllowed(method:string,path:readonly string[]){return (
 );}
 // Close-out Y1
 const Y1_RESOURCES=new Set(['repurposing','localization','templates','copy-variants']);
+// Close-out Z6
+function z6RouteAllowed(method:string,path:readonly string[]){return (
+ (path.length===2&&path[0]==="plans"&&path[1]==="exchange-rates"&&(method==="GET"||method==="POST"))||
+ (path.length===4&&path[0]==="plans"&&path[1]==="exchange-rates"&&/^[A-Za-z0-9_-]+$/.test(path[2]??"")&&
+  path[3]==="decide"&&method==="POST")
+);}
 function y1RouteAllowed(method:string,path:readonly string[]){return (
  (method==="GET"&&path.length===1&&path[0]==="repurposing")||
  (method==="POST"&&path.length===1&&path[0]==="repurposing")||
@@ -323,7 +329,7 @@ async function forward(request: NextRequest, context: { params: Promise<{ path: 
 (X4_RESOURCES.has(resource)&&!x4RouteAllowed(request.method,path)&&!y2RouteAllowed(request.method,path)) ||
 (X5_RESOURCES.has(resource)&&!x5RouteAllowed(request.method,path)&&!y2RouteAllowed(request.method,path)&&!y5RouteAllowed(request.method,path)) ||
 (X6_RESOURCES.has(resource)&&!x6RouteAllowed(request.method,path)) ||
-(X1_RESOURCES.has(resource)&&!x1RouteAllowed(request.method,path)&&!y3RouteAllowed(request.method,path)) ||
+(X1_RESOURCES.has(resource)&&!x1RouteAllowed(request.method,path)&&!y3RouteAllowed(request.method,path)&&!z6RouteAllowed(request.method,path)) ||
 (Y1_RESOURCES.has(resource)&&!y1RouteAllowed(request.method,path)) ||
 (X2_RESOURCES.has(resource)&&!x2RouteAllowed(request.method,path)) ||
 (K6_RESOURCES.has(resource) && !k6RouteAllowed(request.method,path) && !y5RouteAllowed(request.method,path)) ||

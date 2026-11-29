@@ -17,4 +17,5 @@ it('checks every pinned policy component',()=>{
  expect(sameBrandDraftPin({...pin,brandName:'Other'},pin)).toBe(false);
  expect(sameBrandDraftPin(null,pin)).toBe(false);
  expect(()=>validateAgentHooks(Z6_AGENT_HOOKS,isPermissionId)).not.toThrow();
+ expect(Z6_AGENT_HOOKS.flatMap(hook=>hook.blueprintIds)).toEqual(['WF50','E38']);
 });

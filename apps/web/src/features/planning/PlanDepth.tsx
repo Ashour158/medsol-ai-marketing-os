@@ -4,13 +4,17 @@ import {apiJson,can,type WorkspaceSession} from "../../lib/workspace-session";
 import {useX2,val,num,label,type Versioned} from "../../lib/x2-events-field";
 import {Feedback,Form,Field,Area,Select,Review} from "../events/X2Fields";
 import {moneyLabel,scenarioRows} from "../../lib/y3-depth";
+import {parseConversionRows,type ConversionPreview} from "../../lib/plan-exchange-rate";
 type Line=Versioned&{program:string;tactic:string;currency:string;plannedMinor:number};
 type Amendment=Versioned&{planLineId:string;beforeMinor:number;afterMinor:number;createdBy:string;reason:string};
 type Scenario=Versioned&{title:string;createdBy:string;allocations:{id:string;beforeMinor:number;afterMinor:number;currency:string}[]};
+type ExchangeRate=Versioned&{fromCurrency:string;toCurrency:string;rate:string;effectiveOn:string;sourceReference:string;createdBy:string};
 export default function PlanDepth({session}:{session:WorkspaceSession}){
  const allowed=can(session,"budget:view"),manage=can(session,"budget:manage"),review=can(session,"approvals:decide");
  const w=useX2<{lines:Line[];amendments:Amendment[];scenarios:Scenario[]}>("plans/finance-depth",allowed);
- const [preview,setPreview]=useState<unknown>(null),[error,setError]=useState("");
+ const exchange=useX2<{rates:ExchangeRate[]}>("plans/exchange-rates",allowed);
+ const [preview,setPreview]=useState<ConversionPreview|null>(null),[error,setError]=useState("");
+ const [previewing,setPreviewing]=useState(false);
  if(!allowed)return <p role="alert">You need budget:view.</p>;
  const d=w.data,post=(p:string,b:unknown)=>void w.post(p,b);
  return <section className="alpha-card"><h3>Allocation changes and scenario planning</h3><Feedback {...w}/>
@@ -37,12 +41,44 @@ export default function PlanDepth({session}:{session:WorkspaceSession}){
   {s.allocations.map(a=><p key={a.id}>{moneyLabel(a.beforeMinor,a.currency)} → {moneyLabel(a.afterMinor,a.currency)}</p>)}
   {manage&&review&&s.createdBy!==session.userId&&<Review path={"plans/scenarios/"+s.id} row={s} post={post} busy={w.busy}/>}
  </article>)}
- <Form busy={w.busy} button="Preview recorded currency conversion" onSubmit={f=>void(async()=>{
-  try{setPreview(await apiJson("plans/fx-preview",{method:"POST",body:{target:val(f,"target"),rows:JSON.parse(val(f,"rates"))}}));setError("");}
+ <h3>Manual exchange rates</h3><Feedback {...exchange}/>
+ {manage&&<Form busy={exchange.busy} button="Submit rate for independent review" onSubmit={f=>void exchange.post("plans/exchange-rates",{
+  fromCurrency:val(f,"from"),toCurrency:val(f,"to"),effectiveOn:val(f,"effectiveOn"),rate:val(f,"rate"),sourceReference:val(f,"source"),
+ })}>
+  <Field name="from" title="Source currency"/>
+  <Field name="to" title="Target currency"/>
+  <Field name="effectiveOn" title="Effective date" type="date"/>
+  <Field name="rate" title="Target minor units per source minor unit"/>
+  <Area name="source" title="Internal source reference"/>
+ </Form>}
+ {exchange.data?.rates.length===0&&<p>No exchange-rate proposals have been recorded.</p>}
+ {exchange.data?.rates.map(rate=><article key={rate.id}>
+  <p>{rate.fromCurrency} to {rate.toCurrency} · {rate.rate} · {rate.effectiveOn} · {label(rate.status)}</p>
+  <p>{rate.sourceReference}</p>
+  {manage&&review&&rate.createdBy!==session.userId&&<Review path={"plans/exchange-rates/"+rate.id} row={rate}
+   post={(path,body)=>void exchange.post(path,body)} busy={exchange.busy}/>}
+ </article>)}
+ <Form busy={previewing} button="Preview conversion with approved rates" onSubmit={f=>void(async()=>{
+  setPreviewing(true);setPreview(null);setError("");
+  try{
+   setPreview(await apiJson<ConversionPreview>("plans/fx-preview",{method:"POST",body:{
+    target:val(f,"target"),asOf:val(f,"asOf"),rows:parseConversionRows(val(f,"amounts")),
+   }}));
+  }
   catch(e){setError(e instanceof Error?e.message:"Invalid conversion");}
+  finally{setPreviewing(false);}
  })()}>
   <Field name="target" title="Target currency" value="EGP"/>
-  <Area name="rates" title="Rows: currency, minor, optional rate, rateSource and rateDate" value='[{"currency":"USD","minor":1000}]'/>
- </Form>{error&&<p role="alert">{error}</p>}{preview!==null&&<pre style={{whiteSpace:"pre-wrap"}}>{JSON.stringify(preview,null,2)}</pre>}
+  <Field name="asOf" title="Rates as of" type="date" value={new Date().toISOString().slice(0,10)}/>
+  <Area name="amounts" title="Currency amounts in minor units (JSON)" value='[{"currency":"USD","minor":1000}]'/>
+ </Form>
+ {error&&<p role="alert">{error}</p>}
+ {preview&&<div aria-live="polite">
+  <p>{preview.totalMinor===null?"An approved rate is missing.":"Total "+moneyLabel(preview.totalMinor,preview.target)}</p>
+  <ul>{preview.rows.map((row,index)=><li key={index}>
+   {moneyLabel(row.minor,row.currency)} → {row.convertedMinor===null?"Rate unavailable":moneyLabel(row.convertedMinor,preview.target)}
+   {row.rateSource&&<> · {row.rateSource}{row.rateDate&&<> · {row.rateDate}</>}</>}
+  </li>)}</ul>
+ </div>}
  </section>;
 }
