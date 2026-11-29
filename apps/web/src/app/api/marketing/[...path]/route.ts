@@ -173,6 +173,7 @@ function x6RouteAllowed(method:string,path:readonly string[]){return (
 );}
 // Close-out Y3
 function y3RouteAllowed(method:string,path:readonly string[]){return (
+ (method==='POST'&&path.length===4&&path[0]==='plans'&&path[1]==='closeouts'&&!!path[2]&&path[3]==='lessons')||
  (method==='POST'&&path.length===4&&path[0]==='work'&&path[1]==='gates'&&!!path[2]&&path[3]==='reassign')||
  (method==="GET"&&path.length===2&&path[0]==="work"&&path[1]==="recurrence")||
  (method==="POST"&&path.length===2&&path[0]==="work"&&path[1]==="recurrence")||
