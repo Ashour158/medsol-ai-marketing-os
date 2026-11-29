@@ -37,6 +37,9 @@ export function permissionForMarketingRoute(method: string, path: string): Marke
  if(method==='GET'&&path==='/marketing/dashboards/ai-usage')return 'READ_AUDIT';
  if(method==='GET'&&/^\/marketing\/dashboards\/(executive|campaigns|approvals|workload|layouts)$/.test(path)||method==='POST'&&path==='/marketing/dashboards/layouts')return 'READ_PORTFOLIO';
  if(method==='POST'&&path==='/marketing/dashboards/layouts/shared')return 'MANAGE_CAMPAIGN';
+ if(method==='GET'&&['/marketing/admin/settings','/marketing/admin/settings/schema'].includes(path)||method==='POST'&&path==='/marketing/admin/settings/update')return 'READ_PORTFOLIO';
+ if(method==='GET'&&['/marketing/admin/settings/claims-review','/marketing/admin/integrations-overview'].includes(path))return 'READ_TENANCY';
+ if(method==='GET'&&['/marketing/admin/audit','/marketing/admin/audit/export'].includes(path))return 'READ_AUDIT';
   if(method==='GET'&&/^\/marketing\/journeys\/[A-Za-z0-9_-]+$/.test(path))
    return 'READ_AUDIT';
   if(method==='GET'&&/^\/marketing\/journeys\/[A-Za-z0-9_-]+\/dossier$/.test(path))

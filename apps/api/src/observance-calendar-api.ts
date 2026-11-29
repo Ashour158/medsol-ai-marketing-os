@@ -9,7 +9,7 @@ const list=(v:unknown,max:number)=>{
  return v.split(',').map(s=>s.trim()).filter(Boolean);
 };
 const flag=(v:unknown)=>v==='true'||v==='1';
-export function observanceSearchFromQuery(organizationId:string,q:Record<string,unknown>|undefined):ObservanceSearchResult&{organizationId:string}{
+export function observanceSearchFromQuery(organizationId:string,q:Record<string,unknown>|undefined,settings:Record<string,unknown>={}):ObservanceSearchResult&{organizationId:string}{
  const query=q??{};
  const today=new Date().toISOString().slice(0,10);
  const plusDays=(n:number)=>new Date(Date.now()+n*86400000).toISOString().slice(0,10);
@@ -17,7 +17,7 @@ export function observanceSearchFromQuery(organizationId:string,q:Record<string,
   const result=searchObservances({
    from:typeof query.from==='string'&&query.from?query.from:today,
    to:typeof query.to==='string'&&query.to?query.to:plusDays(90),
-   countries:list(query.countries,400),industries:list(query.industries,800),categories:list(query.categories,200),
+   countries:query.countries===undefined&&Array.isArray(settings['org.countries'])?settings['org.countries'].filter((v):v is string=>typeof v==='string'):list(query.countries,400),industries:query.industries===undefined&&Array.isArray(settings['org.industryPacks'])?settings['org.industryPacks'].filter((v):v is string=>typeof v==='string'):list(query.industries,800),categories:list(query.categories,200),
    query:typeof query.q==='string'?query.q:'',includeGlobal:query.includeGlobal===undefined?true:flag(query.includeGlobal),
    excludeSomber:flag(query.excludeSomber)
   });
@@ -27,8 +27,8 @@ export function observanceSearchFromQuery(organizationId:string,q:Record<string,
   throw new BadRequestException(error instanceof Error?error.message:'Invalid calendar search');
  }
 }
-export function observanceIcsFromQuery(organizationId:string,q:Record<string,unknown>|undefined){
- const result=observanceSearchFromQuery(organizationId,q);
+export function observanceIcsFromQuery(organizationId:string,q:Record<string,unknown>|undefined,settings:Record<string,unknown>={}){
+ const result=observanceSearchFromQuery(organizationId,q,settings);
  return{organizationId,filename:'marketing-moments-'+result.from+'-to-'+result.to+'.ics',contentType:'text/calendar',
   events:result.occurrences.length,ics:observancesToIcs(result.occurrences),externalEffectsAuthorized:false as const};
 }

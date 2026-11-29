@@ -1,3 +1,4 @@
+import {effectiveSettingsInTransaction,externalEffectsDenied} from './settings.service.js';
 import {BadRequestException,ConflictException,ForbiddenException,Injectable,NotFoundException} from '@nestjs/common';
 import {Prisma} from '@prisma/client';
 import {createHash,randomUUID} from 'node:crypto';
@@ -509,6 +510,8 @@ export class CampaignPublicationService{
      pub.status==='PREPARED',
     noProviderKillSwitch:false
    };
+   const settings=await effectiveSettingsInTransaction(tx,organizationId);
+   const settingsKillSwitch=externalEffectsDenied(settings,false);
    const gate=evaluateSocialPublishingRelease(evidence);
    // R1 canonical commercial policy is additional AND authorization. Its
    // subscription and provider context are deliberately absent here.
@@ -529,6 +532,7 @@ export class CampaignPublicationService{
     ...(isObserved?[]:['trusted_provider_observation_not_current']),
     ...(media?.evidenceOrigin==='OFFLINE_DB_RASTER'?
        ['synthetic_db_raster_cannot_authorize_real_provider_delivery']:[]),
+    ...(settingsKillSwitch?['organization_external_effects_kill_switch']:[]),
     'real_provider_dispatch_and_receipt_adapter_not_activated'
    ])];
    return{
@@ -538,7 +542,7 @@ export class CampaignPublicationService{
     candidateEncryptedTokenPresent:pendingProviderCredential,
     trustedAccountObservationFresh:isObserved,
     mediaReadbackClean:cleanMedia,mediaObjectVersionVerified:!!knownVersion,
-    releasePrerequisitesMet:gate.eligible,
+    releasePrerequisitesMet:gate.eligible&&!settingsKillSwitch,
     commercialPolicyEligible:commercial.allowed,
     externalReady:false as const,externalEffectsAuthorized:false as const,
     outgoingProviderCallsMade:0 as const,

@@ -108,6 +108,7 @@ model Organization {
   reportSchedules ReportSchedule[]
   contentDrafts ContentDraft[]
   dashboardLayouts DashboardLayout[]
+  settingsDocuments SettingsDocument[]
 }
 model User {
   id String @id @default(cuid())
@@ -1408,4 +1409,18 @@ model DashboardLayout {
  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
  @@unique([organizationId,id])
  @@unique([organizationId,userId,dashboardId])
+}
+ // C3 — versioned typed settings (no credentials).
+model SettingsDocument {
+ id String @id @default(cuid())
+ organizationId String
+ scope String
+ scopeRef String
+ values Json
+ version Int @default(1)
+ updatedBy String
+ updatedAt DateTime @updatedAt
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ @@unique([organizationId,id])
+ @@unique([organizationId,scope,scopeRef])
 }
