@@ -40,7 +40,7 @@ Branch: `codex/b24-x2-events-field`. Draft PR "X2: events, field & professional 
   - item with approval code and expiry date;
   - stock movements (received, distributed to rep/location, returned, destroyed) with quantities and a running balance; a negative balance is rejected;
   - distribution receipts.
-- **Recall:** when an item is withdrawn or expired, generate a recall list of holders with quantities and track acknowledgements. Emit `MATERIAL_RECALLED` (CRITICAL).
+- **Recall:** when an item is withdrawn or expired, generate a recall list of holders with quantities and track acknowledgements. Add notification type `material.recalled` (CRITICAL).
 - **Trade/retail activities:** retailer or pharmacy, activity, display and photo-audit reference, and outcome.
 
 **E46 + WF52 Professional & opinion-leader engagement** (tab `engagements`; permissions `engagements:view` / `engagements:manage`)

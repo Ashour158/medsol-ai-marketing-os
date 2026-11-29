@@ -54,7 +54,7 @@ Add them to `apps/api` only, with `pnpm add`. Confirm the Docker build in `infra
 - **UGC item:** source platform, creator handle, URL reference (stored, never fetched), captured-at, and description.
 - Statuses: `DISCOVERED → PERMISSION_REQUESTED → GRANTED → IN_USE → EXPIRED`, plus `DECLINED` and `WITHDRAWN`.
 - **Rights record:** scope (channels, territories, duration), expiry, model release reference, minor flag (blocks use unless guardian consent is recorded), and evidence text.
-- **Reuse guard:** an item cannot be attached to collateral or posts unless `GRANTED` and unexpired. A daily expiry check emits `CONTENT_RIGHTS_EXPIRING` / `CONTENT_RIGHTS_EXPIRED`.
+- **Reuse guard:** an item cannot be attached to collateral or posts unless `GRANTED` and unexpired. A daily expiry check raises notification types `rights.expiring` / `rights.expired`.
 - **Employee advocacy:** a list of approved posts that employees may share (reference only; no posting), with share-intent tracking marked simulated.
 
 **WF60 Content repurposing and evergreen lifecycle**

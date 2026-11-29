@@ -79,8 +79,10 @@ Claude mounts your screens and wires your hooks.
    - Each hook must be backed by a pure function that produces its advisory output, e.g. `proposeWeeklyPlan(input)`, exported from your domain logic.
    - Add a test that `validateAgentHooks(<TRANCHE>_AGENT_HOOKS,isPermissionId)` passes and that every registry ID you deliver has at least one hook.
 6. **Notification event types** your workflows raise:
-   - Add them to `NOTIFICATION_EVENT_TYPES` in `packages/contracts/src/launch-settings.ts` (append only; keep `CRITICAL` events unmutable).
-   - Emit them through the existing outbox or notification pattern.
+   - They use the existing **lowercase dotted** format in `NOTIFICATION_EVENT_TYPES` (`packages/contracts/src/launch-settings.ts`), e.g. `task.overdue`.
+   - Reuse existing types first (`task.assigned`, `task.overdue`, `approval.requested`, `approval.decided`, `budget.threshold`, `incident.opened`). Append new ones only when none fits, and keep `CRITICAL` events unmutable.
+   - Do not build delivery yourself: record the domain state, and Claude's K7 extends the K2 notification sweep to raise them.
+   - Agent-hook `eventType` values are separate **UPPER_SNAKE domain event names** (e.g. `CAMPAIGN_CLOSED`), validated by `validateAgentHooks`.
 7. **Registry update** in `packages/contracts/src/blueprint-v2.ts`, for **your IDs only**:
    - set `state: "PARTIAL"`;
    - set the blocker to `"Build-24 <tranche> (29 Nov 2026): delivered <what>. Remaining: <what is not done>."`;

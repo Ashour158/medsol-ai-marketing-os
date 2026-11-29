@@ -22,7 +22,7 @@ Branch: `codex/b24-x1-work-planning`. Draft PR "X1: work, planning & commercial 
 - **Tasks:** title, description, type, status, priority, assignee (a user in the tenant, or a canonical agent id for agent-prepared work that a human accepts), due date, estimate (hours), dependencies (no cycles), checklist items, linked campaign/event/brand ids, and watchers.
   - Status machine: `TODO → IN_PROGRESS → IN_REVIEW → DONE`, plus `BLOCKED` and `CANCELLED`, with reasons.
   - Reuse the canonical `WorkflowExecution` HUMAN_TASK owner where a task belongs to a workflow; do not build a second workflow engine.
-- **SLA:** compute due and breach with the WF69 business-hours clock in `apps/api/src/wf69-sla-clock.ts`. Show warning and breach states, and emit notification events `TASK_ASSIGNED`, `TASK_DUE_SOON` and `TASK_OVERDUE`.
+- **SLA:** compute due and breach with the WF69 business-hours clock in `apps/api/src/wf69-sla-clock.ts`. Show warning and breach states, and raise notification types `task.assigned`, `task.due_soon` (new) and `task.overdue`.
 - **Capacity:** per-assignee open estimate versus weekly capacity hours (a setting per user). Show over-allocation warnings.
 - **Agency and freelancer briefs:** a task type `AGENCY_BRIEF` with supplier name, deliverables and rating (1–5) at completion.
 - **UI:** "My work" (assigned to me), team board (Kanban by status), request form and request queue.

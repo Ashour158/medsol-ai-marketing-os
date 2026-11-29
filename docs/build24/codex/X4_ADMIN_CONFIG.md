@@ -67,7 +67,7 @@ Existing owners to extend, not duplicate:
 **WF76 Application support and administrative service** (tab `support`; `support:view` raise/follow, `support:manage` triage)
 - Ticket: category, priority, description, screenshot reference and privacy-safe diagnostics (app version, tab, last error code; never tokens or personal data).
 - SLA via the WF69 clock; assignment, status, resolution, acknowledgement and reopen.
-- Emit `SUPPORT_TICKET_UPDATED`.
+- Add notification type `support.ticket_updated`.
 
 **WF12 Subscription and offboarding** (`configuration`, admin only)
 - Entitlements record: plan name, seat limit, AI budget cap (read from the existing model budget) and module flags.
