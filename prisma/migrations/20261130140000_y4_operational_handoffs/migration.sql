@@ -16,5 +16,5 @@ ALTER TABLE "OperationalHandoff" ADD CONSTRAINT "OperationalHandoff_organization
 ALTER TABLE "OperationalHandoff" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "OperationalHandoff" FORCE ROW LEVEL SECURITY;
 CREATE POLICY "tenant_isolation" ON "OperationalHandoff"
- USING ("organizationId" = current_setting('app.organization_id', true))
- WITH CHECK ("organizationId" = current_setting('app.organization_id', true));
+ USING ("organizationId" = current_setting('app.marketing_tenant_id', true))
+ WITH CHECK ("organizationId" = current_setting('app.marketing_tenant_id', true));
