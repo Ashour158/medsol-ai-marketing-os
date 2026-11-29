@@ -233,6 +233,8 @@ model AgentExecution {
   agent Agent @relation(fields:[organizationId,agentId],references:[organizationId,id],onDelete:Restrict)
   organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
   @@index([organizationId,correlationId])
+  // Close-out Z7
+  @@index([organizationId,startedAt])
 }
 model MarketingObjective {
   id String @id @default(cuid())
