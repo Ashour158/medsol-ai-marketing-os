@@ -91,7 +91,12 @@ describe.skipIf(!enabled)('Close-out Z8 SRE drills',()=>{
    try{execFileSync('pg_dump',['-Fc','-f',file,url.split('?')[0]!],{stdio:'pipe'});}
    catch(e){if(/version mismatch/i.test(String((e as {stderr?:Buffer}).stderr??'')))ctx.skip();throw e;}
    execFileSync('psql',[url.split('?')[0]!,'-qc',`CREATE DATABASE ${target}`]);
-   execFileSync('pg_restore',['--exit-on-error','-d',targetUrl.split('?')[0]!,file],{stdio:'pipe'});
+   // A newer pg_dump (e.g. 17) writes settings an older server (e.g. 16) rejects, such as transaction_timeout.
+   // Restore through SQL and drop only settings the target server does not know, as an operator would.
+   const sql=execFileSync('pg_restore',['-f','-',file],{maxBuffer:512*1024*1024}).toString();
+   const known=new Set(execFileSync('psql',[targetUrl.split('?')[0]!,'-Atc','SELECT name FROM pg_settings']).toString().split('\n').filter(Boolean));
+   const cleaned=sql.split('\n').filter(line=>{const m=/^SET (\w+) =/.exec(line);return !m||known.has(m[1]!);}).join('\n');
+   execFileSync('psql',['-q','-v','ON_ERROR_STOP=1','-d',targetUrl.split('?')[0]!],{input:cleaned,stdio:['pipe','pipe','pipe'],maxBuffer:512*1024*1024});
    expect(forced(targetUrl)).toBe(forced(url));
    expect(Number(forced(targetUrl))).toBeGreaterThanOrEqual(128);
    expect(orgs(targetUrl)).toBe('1');
