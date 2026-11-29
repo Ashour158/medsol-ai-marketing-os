@@ -152,3 +152,5 @@ ALTER TABLE "LaunchTerritoryEvidence" FORCE ROW LEVEL SECURITY;
 CREATE POLICY "LaunchTerritoryEvidence_select" ON "LaunchTerritoryEvidence" FOR SELECT USING ("organizationId"=nullif(current_setting('app.marketing_tenant_id',true),''));
 CREATE POLICY "LaunchTerritoryEvidence_insert" ON "LaunchTerritoryEvidence" FOR INSERT WITH CHECK ("organizationId"=nullif(current_setting('app.marketing_tenant_id',true),''));
 CREATE POLICY "LaunchTerritoryEvidence_update" ON "LaunchTerritoryEvidence" FOR UPDATE USING ("organizationId"=nullif(current_setting('app.marketing_tenant_id',true),'')) WITH CHECK ("organizationId"=nullif(current_setting('app.marketing_tenant_id',true),''));
+
+ALTER TABLE "MarketingLaunchReadiness" ADD COLUMN "territoryEvidenceDigest" TEXT;
