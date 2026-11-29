@@ -1,6 +1,8 @@
 import {AGENT_ROSTER} from '@medsol/agent-runtime';
 import {TARGET_BRAINS,TARGET_ENGINES,TARGET_WORKFLOWS,isPermissionId,validateAgentHooks,type AgentHook} from '@medsol/contracts';
 import {X3_AGENT_HOOKS} from './creative-rights-agent-hooks.js';
+// Close-out Y2
+import {Y2_AGENT_HOOKS} from './admin-data-agent-hooks.js';
 import {X4_AGENT_HOOKS} from './admin-config-agent-hooks.js';
 import {X5_AGENT_HOOKS} from './workforce-agent-hooks.js';
 import {X6_AGENT_HOOKS} from './channel-agent-hooks.js';
@@ -22,6 +24,8 @@ export const ALL_AGENT_HOOKS:readonly AgentHook[]=validateAgentHooks([
  ...X2_AGENT_HOOKS,
  ...X3_AGENT_HOOKS,
  ...X4_AGENT_HOOKS,
+ // Close-out Y2
+ ...Y2_AGENT_HOOKS,
  ...X5_AGENT_HOOKS,
  ...X6_AGENT_HOOKS,
 ],isPermissionId);
