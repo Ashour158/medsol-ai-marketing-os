@@ -5,7 +5,7 @@ import {useX2,val,num,split,label} from "../../lib/x2-events-field";
 import {Feedback,Form,Field,Select,Area} from "./X2Fields";
 type Scope="events"|"field"|"engagements";
 type Source={id:string;version:number;kind:string;name:string};
-type Handoff={id:string;sourceKind:string;sourceId:string;sourceVersion:number;version:number;status:string;taskCount:number;doneTasks:number;leadIds:string[];planLineId:string|null;organizerId:string;createdBy:string};
+type Handoff={id:string;sourceKind:string;sourceId:string;sourceVersion:number;version:number;status:string;taskCount:number;doneTasks:number;leadIds:string[];planLineId:string|null;organizerId:string;createdBy:string;currentSource:boolean};
 type Data={handoffs:Handoff[];templates:{id:string;kind:string;tasks:[string,number][]}[];regulated:boolean;users:{id:string;name:string}[]};
 export default function HandoffPanel({session,scope,sources}:{session:WorkspaceSession;scope:Scope;sources:Source[]}){
  const allowed=can(session,scope==="events"?"events:view":scope==="field"?"field:view":"engagements:view");
@@ -31,8 +31,9 @@ export default function HandoffPanel({session,scope,sources}:{session:WorkspaceS
  {!x.data.handoffs.length&&<p>No handoffs recorded.</p>}
  {x.data.handoffs.map(h=><article key={h.id}><h4>{label(h.sourceKind)} · {sources.find(s=>s.id===h.sourceId)?.name??h.sourceId}</h4>
  <p>Source v{h.sourceVersion} · {label(h.status)} · Tasks {h.doneTasks}/{h.taskCount} complete · {h.leadIds.length} simulated lead links</p>
+ {!h.currentSource&&<p>Source evidence is out of date. Review the current source and any linked consent before continuing.</p>}
  {h.planLineId&&can(session,"budget:view")&&<button onClick={()=>void inspect(scope+"/handoffs/"+h.id+"/budget")}>Review linked budget</button>}
- {manage&&h.status==="OPEN"&&session.userId!==h.organizerId&&session.userId!==h.createdBy&&<Form busy={x.busy} button="Record independent acceptance" onSubmit={f=>void x.post(scope+"/handoffs/"+h.id+"/accept",{expectedVersion:h.version,status:val(f,"status"),evidence:val(f,"evidence"),deviations:val(f,"deviation")?[{description:val(f,"deviation"),ownerId:val(f,"owner")}]:[]})}>
+ {manage&&h.currentSource&&h.status==="OPEN"&&session.userId!==h.organizerId&&session.userId!==h.createdBy&&<Form busy={x.busy} button="Record independent acceptance" onSubmit={f=>void x.post(scope+"/handoffs/"+h.id+"/accept",{expectedVersion:h.version,status:val(f,"status"),evidence:val(f,"evidence"),deviations:val(f,"deviation")?[{description:val(f,"deviation"),ownerId:val(f,"owner")}]:[]})}>
  <Select name="status" title="Acceptance outcome" options={["DELIVERED","DEVIATION","CANCELLED"]}/><Area name="evidence" title="Acceptance evidence"/>
  <Area name="deviation" title="Deviation (if any)" required={false}/><Select name="owner" title="Deviation owner" options={x.data!.users} optional/>
  </Form>}</article>)}

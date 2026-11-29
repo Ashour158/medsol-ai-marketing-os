@@ -1,5 +1,5 @@
 import {BadRequestException,ConflictException,ForbiddenException,NotFoundException} from '@nestjs/common';
-import {Prisma} from '@prisma/client';
+import {Prisma,type OperationalHandoff} from '@prisma/client';
 import {isIndustryId,requiredClaimsReview} from '@medsol/contracts';
 import {PrismaService,withMarketingTenant} from './prisma.service.js';
 import type {VerifiedIdentity} from './oidc-identity.js';
@@ -9,10 +9,32 @@ import {planProjection} from './x1-commercial-operations.js';
 import {createLeadIn,normalizeEmail} from './x6-channel-operations.js';
 import {effectiveSettingsInTransaction} from './settings.service.js';
 import {sourceKinds,sourcePermission,handoffTemplates,checklist,relativeDue,mayConvert,acceptanceStatus,type SourceKind} from './y4-handoff-domain.js';
+import {lock as lockX2} from './x2-events-field-domain.js';
 const serial={isolationLevel:Prisma.TransactionIsolationLevel.Serializable};
-const sourceLock:Record<SourceKind,string>={EVENT:'events',PLACEMENT:'field',STOCK:'field',TRADE:'field',ENGAGEMENT:'engagements',
+const sourceLock:Record<SourceKind,string>={EVENT:'events',PLACEMENT:'field',STOCK:'stock',TRADE:'field',ENGAGEMENT:'engagements',
  CREATOR:'creators',COFUND:'cofund',COMMUNICATION:'internal-comms'};
+const sourceTable:Record<SourceKind,Prisma.Sql>={
+ EVENT:Prisma.sql`"MarketingEvent"`,
+ PLACEMENT:Prisma.sql`"MarketingOfflinePlacement"`,
+ STOCK:Prisma.sql`"MarketingMaterialStock"`,
+ TRADE:Prisma.sql`"MarketingTradeActivity"`,
+ ENGAGEMENT:Prisma.sql`"ProfessionalEngagement"`,
+ CREATOR:Prisma.sql`"MarketingCreatorAgreement"`,
+ COFUND:Prisma.sql`"MarketingCoopClaim"`,
+ COMMUNICATION:Prisma.sql`"MarketingInternalCommunication"`
+};
 type Source={id:string;version:number;title:string;organizerId:string;anchor:Date;currency?:string;amount?:number;lineId?:string|null};
+type SourceBinding=Pick<OperationalHandoff,'sourceId'|'sourceVersion'|'sourceDigest'|'leadIds'>;
+const sourceDigest=(kind:SourceKind,s:Source)=>hash([kind,s.id,s.version,s.organizerId,s.anchor.toISOString()]);
+async function fenceSource(tx:Prisma.TransactionClient,org:string,kind:SourceKind,id:string){
+ await lockX2(tx,org,kind==='STOCK'?'stock:'+id:sourceLock[kind]);
+ // The serializable snapshot can predate the advisory lock. A row lock forces a retry when the source changed meanwhile.
+ await tx.$queryRaw`SELECT id FROM ${sourceTable[kind]} WHERE "organizationId" = ${org} AND id = ${id} FOR SHARE`;
+ if(kind==='STOCK'){
+  await tx.$queryRaw`SELECT m.id FROM "RegulatedMaterial" m JOIN "MarketingMaterialStock" s ON s."regulatedMaterialId" = m.id
+   WHERE m."organizationId" = ${org} AND s."organizationId" = ${org} AND s.id = ${id} FOR SHARE OF m`;
+ }
+}
 async function approved(tx:Prisma.TransactionClient,org:string,row:{id:string;approvalId:string|null;createdBy:string},type:string){
  const decision=row.approvalId&&await tx.approval.findFirst({where:{organizationId:org,id:row.approvalId,
   objectType:'Governed:'+type,objectId:row.id,decision:'APPROVED'}});
@@ -72,6 +94,45 @@ async function regulated(tx:Prisma.TransactionClient,org:string){
  return requiredClaimsReview(Array.isArray(raw)?raw.filter(isIndustryId):[]).level!=='STANDARD';
 }
 function ids(value:unknown){return list(value,identifier,100);}
+
+async function fenceRegistrations(tx:Prisma.TransactionClient,org:string,eventId:string,registrationIds:string[]){
+ if(!registrationIds.length)return;
+ await tx.$queryRaw`SELECT id FROM "MarketingEventRegistration" WHERE "organizationId" = ${org}
+   AND "eventId" = ${eventId} AND id IN (${Prisma.join(registrationIds)}) ORDER BY id FOR SHARE`;
+}
+
+async function assertCurrentSource(tx:Prisma.TransactionClient,org:string,kind:SourceKind,row:SourceBinding,lockLinks=false){
+ const current=await source(tx,org,kind,row.sourceId);
+ if(current.version!==row.sourceVersion||sourceDigest(kind,current)!==row.sourceDigest){
+  throw new ConflictException('Source version changed; create a handoff for the current version');
+ }
+ const leadIds=ids(row.leadIds);
+ if(!leadIds.length)return;
+ if(lockLinks){
+  await tx.$queryRaw`SELECT id FROM "MarketingLeadRecord" WHERE "organizationId" = ${org}
+    AND id IN (${Prisma.join(leadIds)}) ORDER BY id FOR SHARE`;
+ }
+ const leads=await tx.marketingLeadRecord.findMany({
+  where:{organizationId:org,id:{in:leadIds}},select:{source:true,consentEvidence:true}
+ });
+ const registrationIds=leads.filter(lead=>lead.consentEvidence&&lead.source.startsWith('EVENT:')).map(lead=>lead.source.slice(6));
+ if(lockLinks)await fenceRegistrations(tx,org,row.sourceId,registrationIds);
+ const currentRegistrations=await tx.marketingEventRegistration.count({
+  where:{organizationId:org,eventId:row.sourceId,id:{in:registrationIds},consent:true,consentAt:{not:null},status:'CHECKED_IN'}
+ });
+ if(currentRegistrations!==leadIds.length)throw new ConflictException('Linked lead registration consent is no longer current');
+}
+
+async function sourceIsCurrent(tx:Prisma.TransactionClient,org:string,kind:SourceKind,row:SourceBinding){
+ try{
+  await assertCurrentSource(tx,org,kind,row);
+  return true;
+ }catch(error){
+  if(error instanceof ConflictException||error instanceof NotFoundException)return false;
+  throw error;
+ }
+}
+
 export class Y4HandoffOperations{
  constructor(private readonly db:PrismaService){}
  async list(a:VerifiedIdentity,scope:'events'|'field'|'engagements'){
@@ -83,7 +144,8 @@ export class Y4HandoffOperations{
    const result=[];
    for(const r of rows){
     const tasks=await tx.workflowExecution.findMany({where:{organizationId:org,workflowType:WORK_TYPE,id:{in:ids(r.taskIds)}},select:{id:true,currentStep:true}});
-    result.push({...r,taskCount:ids(r.taskIds).length,doneTasks:tasks.filter(t=>t.currentStep==='DONE').length,simulated:true});
+    const currentSource=await sourceIsCurrent(tx,org,choice(r.sourceKind,sourceKinds),r);
+    result.push({...r,taskCount:ids(r.taskIds).length,doneTasks:tasks.filter(t=>t.currentStep==='DONE').length,currentSource,simulated:true});
    }
    return {handoffs:result,templates:handoffTemplates.filter(t=>kinds.includes(t.kind)),regulated:await regulated(tx,org),
     users:await tx.user.findMany({where:{organizationId:org,disabledAt:null},select:{id:true,name:true},take:200}),...offline};
@@ -101,11 +163,16 @@ export class Y4HandoffOperations{
    await authorize(tx,a,scope+':manage');await authorize(tx,a,'tasks:manage');
    if(planLineId)await authorize(tx,a,'budget:manage');
    if(registrationIds.length)await authorize(tx,a,'leads:manage');
-   await lock(tx,org,sourceLock[kind]);await lock(tx,org,'y4:'+kind+':'+id);
+   await fenceSource(tx,org,kind,id);
+   await lock(tx,org,'y4:'+kind+':'+id);
    await user(tx,org,ownerId);
    const s=await source(tx,org,kind,id);assertVersion(s,sourceVersion);
    const prior=await tx.operationalHandoff.findFirst({where:{organizationId:org,sourceKind:kind,sourceId:id,sourceVersion}});
-   if(prior){if(prior.requestDigest!==requestDigest)throw new ConflictException('Handoff already exists with different inputs');return {...prior,replayed:true,...offline};}
+   if(prior){
+    if(prior.requestDigest!==requestDigest)throw new ConflictException('Handoff already exists with different inputs');
+    await assertCurrentSource(tx,org,kind,prior,true);
+    return {...prior,replayed:true,...offline};
+   }
    const needsReview=await regulated(tx,org),items=checklist(kind,b.templateId,needsReview);
    const lineId=planLineId??s.lineId??null;
    if(s.lineId&&lineId!==s.lineId)throw new ConflictException('Existing placement allocation cannot be replaced');
@@ -125,6 +192,7 @@ export class Y4HandoffOperations{
      warningAt:new Date(Date.parse(dueAt)-86400000).toISOString(),...offline})}});
     taskIds.push(task.id);
    }
+   await fenceRegistrations(tx,org,id,registrationIds);
    for(const regId of registrationIds){
     const reg=await tx.marketingEventRegistration.findFirst({where:{organizationId:org,id:regId,eventId:id}});
     if(!reg||!mayConvert(reg))throw new ConflictException('Current checked-in registration consent required');
@@ -135,8 +203,9 @@ export class Y4HandoffOperations{
     }else leadIds.push((await createLeadIn(tx,a,{ownerId,eventRegistrationId:reg.id})).id);
    }
    const row=await tx.operationalHandoff.create({data:{organizationId:org,sourceKind:kind,sourceId:id,sourceVersion,
-    sourceDigest:hash([kind,id,sourceVersion,s.organizerId,s.anchor.toISOString()]),templateId:str(b.templateId,100),
+    sourceDigest:sourceDigest(kind,s),templateId:str(b.templateId,100),
     planLineId:lineId,taskIds:json(taskIds),leadIds:json(leadIds),requestDigest,organizerId:s.organizerId,createdBy:a.userId}});
+   if(leadIds.length)await assertCurrentSource(tx,org,kind,row,true);
    await audit(tx,a,'Y4_HANDOFF_CREATED','OperationalHandoff',row.id,{kind,sourceId:id,sourceVersion,taskIds,leadIds,lineId});
    return {...row,replayed:false,...offline};
   },serial);
@@ -150,13 +219,13 @@ export class Y4HandoffOperations{
    const initial=await tx.operationalHandoff.findFirst({where:{organizationId:org,id:identifier(id)}});
    if(!initial||sourcePermission(choice(initial.sourceKind,sourceKinds))!==scope)throw new NotFoundException('Handoff not found');
    const kind=choice(initial.sourceKind,sourceKinds);
-   await lock(tx,org,sourceLock[kind]);await lock(tx,org,'y4:'+kind+':'+initial.sourceId);
+   await fenceSource(tx,org,kind,initial.sourceId);
+   await lock(tx,org,'y4:'+kind+':'+initial.sourceId);
    const row=await tx.operationalHandoff.findFirstOrThrow({where:{organizationId:org,id}});
    assertVersion(row,b.expectedVersion);
    if(row.status!=='OPEN')throw new ConflictException('Handoff already accepted');
    if(row.organizerId===a.userId||row.createdBy===a.userId)throw new ForbiddenException('Independent acceptance owner required');
-   const s=await source(tx,org,kind,row.sourceId);
-   if(s.version!==row.sourceVersion)throw new ConflictException('Source version changed; create current handoff');
+   await assertCurrentSource(tx,org,kind,row,true);
    if(await regulated(tx,org))await authorize(tx,a,'claims:review');
    for(const d of deviations)await user(tx,org,d.ownerId);
    const count=await tx.workflowExecution.count({where:{organizationId:org,id:{in:ids(row.taskIds)},workflowType:WORK_TYPE,currentStep:'DONE'}});
