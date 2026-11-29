@@ -74,7 +74,23 @@ describe("R3-U authenticated web boundary contract across actual API inventory",
   // The marketing-moments calendar adds exactly three read-only GET routes.
   // +2 K1 workspace layout routes, +11 K2 notification and report routes.
   // +8 K3 drafting, daily brief and moment plan routes.
-  expect(endpoints).toHaveLength(345); // +31 Build-24 X1, +38 X2
+  expect(endpoints).toHaveLength(361); // +16 Build-24 X5
+  expect(endpoints).toContainEqual({method:'GET',template:'/marketing/workforce',path:'/marketing/workforce'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/workforce/profiles',path:'/marketing/workforce/profiles'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/workforce/profiles/:id/submit',path:'/marketing/workforce/profiles/id-acceptance/submit'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/workforce/profiles/:id/decide',path:'/marketing/workforce/profiles/id-acceptance/decide'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/workforce/profiles/:id/pause',path:'/marketing/workforce/profiles/id-acceptance/pause'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/workforce/examples',path:'/marketing/workforce/examples'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/workforce/examples/:id/decide',path:'/marketing/workforce/examples/id-acceptance/decide'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/workforce/threads',path:'/marketing/workforce/threads'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/workforce/threads/:id/messages',path:'/marketing/workforce/threads/id-acceptance/messages'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/workforce/messages/:id/confirm',path:'/marketing/workforce/messages/id-acceptance/confirm'});
+  expect(endpoints).toContainEqual({method:'GET',template:'/marketing/workforce/performance',path:'/marketing/workforce/performance'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/workforce/runs/:id/cancel',path:'/marketing/workforce/runs/id-acceptance/cancel'});
+  expect(endpoints).toContainEqual({method:'GET',template:'/marketing/knowledge/documents',path:'/marketing/knowledge/documents'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/knowledge/documents',path:'/marketing/knowledge/documents'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/knowledge/documents/:id/review',path:'/marketing/knowledge/documents/id-acceptance/review'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/knowledge/documents/:id/revoke',path:'/marketing/knowledge/documents/id-acceptance/revoke'});
   expect(endpoints).toContainEqual({method:'GET',template:'/marketing/work',path:'/marketing/work'});
   expect(endpoints).toContainEqual({method:'POST',template:'/marketing/work/catalog',path:'/marketing/work/catalog'});
   expect(endpoints).toContainEqual({method:'POST',template:'/marketing/work/requests',path:'/marketing/work/requests'});
