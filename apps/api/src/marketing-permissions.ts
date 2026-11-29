@@ -34,6 +34,30 @@ export function assertMarketingPermission(identity: VerifiedIdentity | undefined
 }
 
 export function permissionForMarketingRoute(method: string, path: string): MarketingPermission | null {
+ // Close-out Y5
+  if(method==='POST'&&/^\/marketing\/company\/context\/import\/preview$/.test(path))return 'MANAGE_TENANT';
+  if(method==='POST'&&/^\/marketing\/company\/context\/import\/save$/.test(path))return 'MANAGE_TENANT';
+  if(method==='GET'&&/^\/marketing\/company\/context\/review-dates$/.test(path))return 'READ_PORTFOLIO';
+  if(method==='GET'&&/^\/marketing\/brand-voice\/guidelines$/.test(path))return 'READ_PORTFOLIO';
+  if(method==='GET'&&/^\/marketing\/brand-voice\/guidelines\/[A-Za-z0-9_-]+$/.test(path))return 'READ_PORTFOLIO';
+  if(method==='GET'&&/^\/marketing\/brand-voice\/examples$/.test(path))return 'READ_PORTFOLIO';
+  if(method==='POST'&&/^\/marketing\/brand-voice\/examples\/[A-Za-z0-9_-]+\/submit$/.test(path))return 'MANAGE_TENANT';
+  if(method==='POST'&&/^\/marketing\/brand-voice\/examples\/[A-Za-z0-9_-]+\/decide$/.test(path))return 'MANAGE_TENANT';
+  if(method==='POST'&&/^\/marketing\/brand-voice\/term-proposal$/.test(path))return 'MANAGE_TENANT';
+  if(method==='GET'&&/^\/marketing\/trends\/baselines$/.test(path))return 'READ_PORTFOLIO';
+  if(method==='POST'&&/^\/marketing\/quality\/reconciliation$/.test(path))return 'MANAGE_TENANT';
+  if(method==='GET'&&/^\/marketing\/knowledge\/conflicts$/.test(path))return 'MANAGE_TENANT';
+  if(method==='POST'&&/^\/marketing\/knowledge\/conflicts$/.test(path))return 'MANAGE_TENANT';
+  if(method==='POST'&&/^\/marketing\/knowledge\/conflicts\/[A-Za-z0-9_-]+\/review$/.test(path))return 'MANAGE_TENANT';
+  if(method==='GET'&&/^\/marketing\/quality\/operations$/.test(path))return 'MANAGE_TENANT';
+  if(method==='POST'&&/^\/marketing\/quality\/cases\/[A-Za-z0-9_-]+\/root-cause$/.test(path))return 'MANAGE_TENANT';
+  if(method==='POST'&&/^\/marketing\/quality\/cases\/[A-Za-z0-9_-]+\/effectiveness$/.test(path))return 'MANAGE_TENANT';
+  if(method==='POST'&&/^\/marketing\/quality\/safety-procedure$/.test(path))return 'MANAGE_TENANT';
+  if(method==='POST'&&/^\/marketing\/quality\/safety-procedure\/[A-Za-z0-9_-]+\/decide$/.test(path))return 'MANAGE_TENANT';
+  if(method==='POST'&&/^\/marketing\/quality\/community\/[A-Za-z0-9_-]+\/safety$/.test(path))return 'MANAGE_TENANT';
+  if(method==='GET'&&/^\/marketing\/loyalty\/ledger$/.test(path))return 'MANAGE_TENANT';
+  if(method==='POST'&&/^\/marketing\/loyalty\/rewards$/.test(path))return 'MANAGE_TENANT';
+  if(method==='POST'&&/^\/marketing\/loyalty\/rewards\/[A-Za-z0-9_-]+\/decide$/.test(path))return 'MANAGE_TENANT';
  // Close-out K9 (fine workflow:view / workflow:manage checked in WorkflowStudioService)
   if(method==='GET'&&(path==='/marketing/studio'||path==='/marketing/studio/runs'))return 'READ_PORTFOLIO';
   if(method==='POST'&&(path==='/marketing/studio/compile'||path==='/marketing/studio/drafts'))return 'EXECUTE_WORKFLOW';
