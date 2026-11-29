@@ -38,7 +38,7 @@ describe("R3-U exhaustive controller permission and danger-route matrix",()=>{
   expect(permissionForMarketingRoute('POST','/marketing/work/gates/id-acceptance/reassign')).toBe('DECIDE_APPROVAL');
   // Close-out Y3
   expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/work/recurrence',route:'/marketing/work/recurrence'});
-  expect(permissionForMarketingRoute('GET','/marketing/work/recurrence')).toBe('MANAGE_CAMPAIGN');
+  expect(permissionForMarketingRoute('GET','/marketing/work/recurrence')).toBe('READ_PORTFOLIO');
   expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/work/recurrence',route:'/marketing/work/recurrence'});
   expect(permissionForMarketingRoute('POST','/marketing/work/recurrence')).toBe('MANAGE_CAMPAIGN');
   expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/work/recurrence/:id/action',route:'/marketing/work/recurrence/id-acceptance/action'});
