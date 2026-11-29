@@ -74,7 +74,7 @@ describe("R3-U authenticated web boundary contract across actual API inventory",
   // The marketing-moments calendar adds exactly three read-only GET routes.
   // +2 K1 workspace layout routes, +11 K2 notification and report routes.
   // +8 K3 drafting, daily brief and moment plan routes.
-  expect(endpoints).toHaveLength(307);
+  expect(endpoints).toHaveLength(345); // +31 Build-24 X1, +38 X2
   expect(endpoints).toContainEqual({method:'GET',template:'/marketing/work',path:'/marketing/work'});
   expect(endpoints).toContainEqual({method:'POST',template:'/marketing/work/catalog',path:'/marketing/work/catalog'});
   expect(endpoints).toContainEqual({method:'POST',template:'/marketing/work/requests',path:'/marketing/work/requests'});
@@ -106,6 +106,44 @@ describe("R3-U authenticated web boundary contract across actual API inventory",
   expect(endpoints).toContainEqual({method:'POST',template:'/marketing/plans/closeouts',path:'/marketing/plans/closeouts'});
   expect(endpoints).toContainEqual({method:'POST',template:'/marketing/plans/closeouts/:id/submit',path:'/marketing/plans/closeouts/id-acceptance/submit'});
   expect(endpoints).toContainEqual({method:'POST',template:'/marketing/plans/closeouts/:id/decide',path:'/marketing/plans/closeouts/id-acceptance/decide'});  // +8 C2 dashboards, +7 C3 settings, +2 WF54 recurring series, +35 Build-24 K6, +1 K7;
+  expect(endpoints).toContainEqual({method:'GET',template:'/marketing/events',path:'/marketing/events'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/events',path:'/marketing/events'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/events/:id/schedule',path:'/marketing/events/id-acceptance/schedule'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/events/:id/transition',path:'/marketing/events/id-acceptance/transition'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/events/:id/vendors',path:'/marketing/events/id-acceptance/vendors'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/events/:id/registrations',path:'/marketing/events/id-acceptance/registrations'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/events/:id/outcomes',path:'/marketing/events/id-acceptance/outcomes'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/events/vendors/:id/submit',path:'/marketing/events/vendors/id-acceptance/submit'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/events/vendors/:id/decide',path:'/marketing/events/vendors/id-acceptance/decide'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/events/registrations/:id/action',path:'/marketing/events/registrations/id-acceptance/action'});
+  expect(endpoints).toContainEqual({method:'GET',template:'/marketing/field',path:'/marketing/field'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/field/placements',path:'/marketing/field/placements'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/field/stock',path:'/marketing/field/stock'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/field/trade',path:'/marketing/field/trade'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/field/placements/:id/evidence',path:'/marketing/field/placements/id-acceptance/evidence'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/field/stock/:id/move',path:'/marketing/field/stock/id-acceptance/move'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/field/stock/:id/recall',path:'/marketing/field/stock/id-acceptance/recall'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/field/recalls/:id/acknowledge',path:'/marketing/field/recalls/id-acceptance/acknowledge'});
+  expect(endpoints).toContainEqual({method:'GET',template:'/marketing/engagements',path:'/marketing/engagements'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/engagements',path:'/marketing/engagements'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/engagements/:id/submit',path:'/marketing/engagements/id-acceptance/submit'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/engagements/:id/decide',path:'/marketing/engagements/id-acceptance/decide'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/engagements/:id/contract',path:'/marketing/engagements/id-acceptance/contract'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/engagements/:id/delivery',path:'/marketing/engagements/id-acceptance/delivery'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/engagements/disclosure',path:'/marketing/engagements/disclosure'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/creators',path:'/marketing/creators'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/creators/:id/submit',path:'/marketing/creators/id-acceptance/submit'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/creators/:id/decide',path:'/marketing/creators/id-acceptance/decide'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/creators/:id/content',path:'/marketing/creators/id-acceptance/content'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/internal-comms',path:'/marketing/internal-comms'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/internal-comms/:id/submit',path:'/marketing/internal-comms/id-acceptance/submit'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/internal-comms/:id/decide',path:'/marketing/internal-comms/id-acceptance/decide'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/internal-comms/:id/feedback',path:'/marketing/internal-comms/id-acceptance/feedback'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/field/cofund',path:'/marketing/field/cofund'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/field/cofund/:id/submit',path:'/marketing/field/cofund/id-acceptance/submit'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/field/cofund/:id/decide',path:'/marketing/field/cofund/id-acceptance/decide'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/field/cofund/:id/settlement',path:'/marketing/field/cofund/id-acceptance/settlement'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/field/cofund/:id/dispute',path:'/marketing/field/cofund/id-acceptance/dispute'});  // +8 C2 dashboards, +7 C3 settings, +2 WF54 recurring series, +35 Build-24 K6, +1 K7;
   expect(endpoints).toContainEqual({method:'GET',template:'/marketing/brain/wiring',path:'/marketing/brain/wiring'});
   expect(endpoints).toContainEqual({method:'GET',template:'/marketing/company/context',path:'/marketing/company/context'});
   expect(endpoints).toContainEqual({method:'POST',template:'/marketing/company/context',path:'/marketing/company/context'});

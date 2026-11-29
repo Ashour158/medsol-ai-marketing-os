@@ -122,6 +122,18 @@ model Organization {
   marketingKpiTargets MarketingKpiTarget[]
   marketingLaunchReadiness MarketingLaunchReadiness[]
   marketingCampaignCloseouts MarketingCampaignCloseout[]
+  marketingEvents MarketingEvent[]
+  marketingEventVendors MarketingEventVendor[]
+  marketingEventRegistrations MarketingEventRegistration[]
+  marketingOfflinePlacements MarketingOfflinePlacement[]
+  marketingMaterialStocks MarketingMaterialStock[]
+  marketingMaterialMovements MarketingMaterialMovement[]
+  marketingMaterialRecalls MarketingMaterialRecall[]
+  marketingTradeActivities MarketingTradeActivity[]
+  professionalEngagements ProfessionalEngagement[]
+  marketingCreatorAgreements MarketingCreatorAgreement[]
+  marketingCoopClaims MarketingCoopClaim[]
+  marketingInternalCommunications MarketingInternalCommunication[]
 }
 model User {
   id String @id @default(cuid())
@@ -1578,6 +1590,104 @@ model MarketingWorkRequest {
  status String @default("NEW")
  taskId String?
  requestedBy String
+// Build-24 X2 — events, field and professional engagement.
+model MarketingEvent {
+ id String @id @default(cuid())
+ organizationId String
+ title String
+ eventType String
+ purpose String
+ audience String
+ venue String
+ virtual Boolean
+ startsAt DateTime
+ endsAt DateTime
+ timeZone String
+ capacity Int
+ goals Json
+ budget Json
+ checklist Json
+ runOfShow Json
+ currency String
+ outcome Json?
+ status String @default("IDEA")
+ createdBy String
+ version Int @default(1)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ @@unique([organizationId,id])
+ @@index([organizationId,updatedAt])
+}
+model MarketingEventVendor {
+ id String @id @default(cuid())
+ organizationId String
+ eventId String
+ category String
+ supplier String
+ quoteMinor Int
+ criteria Json
+ selectionReason String?
+ status String @default("CANDIDATE")
+ approvalId String?
+ createdBy String
+ version Int @default(1)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ @@unique([organizationId,id])
+ @@index([organizationId,updatedAt])
+}
+model MarketingEventRegistration {
+ id String @id @default(cuid())
+ organizationId String
+ eventId String
+ name String
+ email String
+ company String
+ consent Boolean
+ consentAt DateTime?
+ status String
+ checkedInAt DateTime?
+ createdBy String
+ version Int @default(1)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ @@unique([organizationId,id])
+ @@unique([organizationId,eventId,email])
+ @@index([organizationId,updatedAt])
+}
+model MarketingOfflinePlacement {
+ id String @id @default(cuid())
+ organizationId String
+ channel String
+ market String
+ startsAt DateTime
+ endsAt DateTime
+ costMinor Int
+ currency String
+ planLineId String?
+ proofRef String?
+ results Json?
+ createdBy String
+ version Int @default(1)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ @@unique([organizationId,id])
+ @@index([organizationId,updatedAt])
+}
+model MarketingMaterialStock {
+ id String @id @default(cuid())
+ organizationId String
+ name String
+ materialKind String
+ regulatedMaterialId String
+ approvalCode String
+ expiresAt DateTime
+ status String @default("ACTIVE")
+ createdBy String
  version Int @default(1)
  createdAt DateTime @default(now())
  updatedAt DateTime @updatedAt
@@ -1590,6 +1700,16 @@ model MarketingWorkCapacity {
  organizationId String
  userId String
  weeklyMinutes Int
+model MarketingMaterialMovement {
+ id String @id @default(cuid())
+ organizationId String
+ stockId String
+ kind String
+ holder String
+ quantity Int
+ sequence Int
+ receiptRef String
+ createdBy String
  version Int @default(1)
  createdAt DateTime @default(now())
  updatedAt DateTime @updatedAt
@@ -1612,6 +1732,82 @@ model MarketingPlanLine {
  channel String
  currency String
  plannedMinor Int
+ @@unique([organizationId,stockId,receiptRef])
+ @@unique([organizationId,stockId,sequence])
+ @@index([organizationId,updatedAt])
+}
+model MarketingMaterialRecall {
+ id String @id @default(cuid())
+ organizationId String
+ stockId String
+ holder String
+ quantity Int
+ reason String
+ status String @default("PENDING")
+ acknowledgedBy String?
+ acknowledgedAt DateTime?
+ evidence String?
+ version Int @default(1)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ @@unique([organizationId,id])
+ @@unique([organizationId,stockId,holder])
+ @@index([organizationId,updatedAt])
+}
+model MarketingTradeActivity {
+ id String @id @default(cuid())
+ organizationId String
+ retailer String
+ activity String
+ market String
+ displayRef String
+ photoAuditRef String
+ outcome String
+ observedAt DateTime
+ createdBy String
+ version Int @default(1)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ @@unique([organizationId,id])
+ @@index([organizationId,updatedAt])
+}
+model ProfessionalEngagement {
+ id String @id @default(cuid())
+ organizationId String
+ engagementType String
+ professional Json
+ purpose String
+ deliverables String
+ fmvRef String
+ compensationMinor Int
+ currency String
+ plannedDate DateTime
+ status String @default("DRAFT")
+ approvalId String?
+ deliveryEvidence String?
+ deliveredAt DateTime?
+ createdBy String
+ version Int @default(1)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ @@unique([organizationId,id])
+ @@index([organizationId,updatedAt])
+}
+model MarketingCreatorAgreement {
+ id String @id @default(cuid())
+ organizationId String
+ handle String
+ platform String
+ audience String
+ safetyNotes String
+ deliverables String
+ disclosure String
+ rights Json
+ expiresAt DateTime
+ contentRef String?
  status String @default("DRAFT")
  approvalId String?
  createdBy String
@@ -1678,6 +1874,22 @@ model MarketingLaunchReadiness {
  status String @default("DRAFT")
  approvalId String?
  decisionReason String?
+model MarketingCoopClaim {
+ id String @id @default(cuid())
+ organizationId String
+ productId String
+ partner String
+ jointPlan String
+ eligibilityRef String
+ fundMinor Int
+ claimMinor Int
+ currency String
+ deliveryEvidence String
+ expenseRef String
+ status String @default("DRAFT")
+ approvalId String?
+ settlementRef String?
+ disputeReason String?
  createdBy String
  version Int @default(1)
  createdAt DateTime @default(now())
@@ -1695,6 +1907,19 @@ model MarketingCampaignCloseout {
  obligations String
  status String @default("DRAFT")
  approvalId String?
+ @@unique([organizationId,expenseRef])
+ @@index([organizationId,updatedAt])
+}
+model MarketingInternalCommunication {
+ id String @id @default(cuid())
+ organizationId String
+ title String
+ brief String
+ audienceClass String
+ draftRef String
+ status String @default("DRAFT")
+ approvalId String?
+ feedback String?
  createdBy String
  version Int @default(1)
  createdAt DateTime @default(now())

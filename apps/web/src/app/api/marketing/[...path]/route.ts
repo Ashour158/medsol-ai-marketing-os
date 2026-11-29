@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { SESSION_COOKIE, sameOrigin, unseal, type Session } from "../../../../lib/marketing-auth";
 
-const routes = new Set(["work", "plans", "goals", "launches", "company", "brand-voice", "compliance", "trends", "competitors", "quality", "dashboards", "admin", "agents", "requests", "workflows", "approvals", "overview", "campaigns", "objectives", "products", "me", "brain", "operations", "learning", "brand", "command-center", "performance", "architecture", "tenancy", "assets", "publications", "integrations", "media", "audience", "email", "tools", "journeys", "social", "calendar", "workspace", "notifications", "reports", "ai", "brief", "drafts"]);
+const routes = new Set(["work", "plans", "goals", "launches", "company", "brand-voice", "compliance", "trends", "competitors", "quality", "dashboards", "admin", "agents", "requests", "workflows", "approvals", "overview", "campaigns", "objectives", "products", "me", "brain", "operations", "learning", "brand", "command-center", "performance", "architecture", "tenancy", "assets", "publications", "integrations", "media", "audience", "email", "tools", "journeys", "social", "calendar", "workspace", "notifications", "reports", "ai", "brief", "drafts", "events", "field", "engagements", "creators", "internal-comms"]);
 /** Build-24 K6 resources: exact method and path shapes only (ids are pre-validated segments). */
 const K6_RESOURCES=new Set(["company","brand-voice","compliance","trends","competitors","quality"]);
 function k6RouteAllowed(method:string,path:readonly string[]):boolean{
@@ -53,6 +53,46 @@ function x1RouteAllowed(method:string,path:readonly string[]){return (
  (method==="POST"&&path.length===2&&path[0]==="plans"&&path[1]==="closeouts")||
  (method==="POST"&&path.length===4&&path[0]==="plans"&&path[1]==="closeouts"&&!!path[2]&&path[3]==="submit")||
  (method==="POST"&&path.length===4&&path[0]==="plans"&&path[1]==="closeouts"&&!!path[2]&&path[3]==="decide")
+const X2_RESOURCES=new Set(['events','field','engagements','creators','internal-comms']);
+function x2RouteAllowed(method:string,path:readonly string[]){return (
+ (method==="GET"&&path.length===1&&path[0]==="events")||
+ (method==="POST"&&path.length===1&&path[0]==="events")||
+ (method==="POST"&&path.length===3&&path[0]==="events"&&!!path[1]&&path[2]==="schedule")||
+ (method==="POST"&&path.length===3&&path[0]==="events"&&!!path[1]&&path[2]==="transition")||
+ (method==="POST"&&path.length===3&&path[0]==="events"&&!!path[1]&&path[2]==="vendors")||
+ (method==="POST"&&path.length===3&&path[0]==="events"&&!!path[1]&&path[2]==="registrations")||
+ (method==="POST"&&path.length===3&&path[0]==="events"&&!!path[1]&&path[2]==="outcomes")||
+ (method==="POST"&&path.length===4&&path[0]==="events"&&path[1]==="vendors"&&!!path[2]&&path[3]==="submit")||
+ (method==="POST"&&path.length===4&&path[0]==="events"&&path[1]==="vendors"&&!!path[2]&&path[3]==="decide")||
+ (method==="POST"&&path.length===4&&path[0]==="events"&&path[1]==="registrations"&&!!path[2]&&path[3]==="action")||
+ (method==="GET"&&path.length===1&&path[0]==="field")||
+ (method==="POST"&&path.length===2&&path[0]==="field"&&path[1]==="placements")||
+ (method==="POST"&&path.length===2&&path[0]==="field"&&path[1]==="stock")||
+ (method==="POST"&&path.length===2&&path[0]==="field"&&path[1]==="trade")||
+ (method==="POST"&&path.length===4&&path[0]==="field"&&path[1]==="placements"&&!!path[2]&&path[3]==="evidence")||
+ (method==="POST"&&path.length===4&&path[0]==="field"&&path[1]==="stock"&&!!path[2]&&path[3]==="move")||
+ (method==="POST"&&path.length===4&&path[0]==="field"&&path[1]==="stock"&&!!path[2]&&path[3]==="recall")||
+ (method==="POST"&&path.length===4&&path[0]==="field"&&path[1]==="recalls"&&!!path[2]&&path[3]==="acknowledge")||
+ (method==="GET"&&path.length===1&&path[0]==="engagements")||
+ (method==="POST"&&path.length===1&&path[0]==="engagements")||
+ (method==="POST"&&path.length===3&&path[0]==="engagements"&&!!path[1]&&path[2]==="submit")||
+ (method==="POST"&&path.length===3&&path[0]==="engagements"&&!!path[1]&&path[2]==="decide")||
+ (method==="POST"&&path.length===3&&path[0]==="engagements"&&!!path[1]&&path[2]==="contract")||
+ (method==="POST"&&path.length===3&&path[0]==="engagements"&&!!path[1]&&path[2]==="delivery")||
+ (method==="POST"&&path.length===2&&path[0]==="engagements"&&path[1]==="disclosure")||
+ (method==="POST"&&path.length===1&&path[0]==="creators")||
+ (method==="POST"&&path.length===3&&path[0]==="creators"&&!!path[1]&&path[2]==="submit")||
+ (method==="POST"&&path.length===3&&path[0]==="creators"&&!!path[1]&&path[2]==="decide")||
+ (method==="POST"&&path.length===3&&path[0]==="creators"&&!!path[1]&&path[2]==="content")||
+ (method==="POST"&&path.length===1&&path[0]==="internal-comms")||
+ (method==="POST"&&path.length===3&&path[0]==="internal-comms"&&!!path[1]&&path[2]==="submit")||
+ (method==="POST"&&path.length===3&&path[0]==="internal-comms"&&!!path[1]&&path[2]==="decide")||
+ (method==="POST"&&path.length===3&&path[0]==="internal-comms"&&!!path[1]&&path[2]==="feedback")||
+ (method==="POST"&&path.length===2&&path[0]==="field"&&path[1]==="cofund")||
+ (method==="POST"&&path.length===4&&path[0]==="field"&&path[1]==="cofund"&&!!path[2]&&path[3]==="submit")||
+ (method==="POST"&&path.length===4&&path[0]==="field"&&path[1]==="cofund"&&!!path[2]&&path[3]==="decide")||
+ (method==="POST"&&path.length===4&&path[0]==="field"&&path[1]==="cofund"&&!!path[2]&&path[3]==="settlement")||
+ (method==="POST"&&path.length===4&&path[0]==="field"&&path[1]==="cofund"&&!!path[2]&&path[3]==="dispute")
 );}
 const apiBase = process.env.MARKETING_API_INTERNAL_URL ?? "http://localhost:3001";
 
@@ -70,6 +110,7 @@ async function forward(request: NextRequest, context: { params: Promise<{ path: 
        [6,7].includes(path.length))) ||
       (resource === "me" && !(request.method==="GET"&&(path.length===1||(path.length===2&&path[1]==="permissions")))) ||
 (X1_RESOURCES.has(resource)&&!x1RouteAllowed(request.method,path)) ||
+(X2_RESOURCES.has(resource)&&!x2RouteAllowed(request.method,path)) ||
 (K6_RESOURCES.has(resource) && !k6RouteAllowed(request.method,path)) ||
 (resource === "dashboards" && !((request.method==="GET"&&path.length===2&&["executive","campaigns","approvals","workload","ai-usage","layouts"].includes(path[1]??""))||(request.method==="POST"&&path[1]==="layouts"&&(path.length===2||path.length===3&&path[2]==="shared")))) ||
 (resource === "admin" && !((request.method==="GET"&&((path.length===2&&["settings","audit","integrations-overview"].includes(path[1]??""))||(path.length===3&&path[1]==="settings"&&["schema","claims-review"].includes(path[2]??""))||(path.length===3&&path[1]==="audit"&&path[2]==="export")))||(request.method==="POST"&&path.length===3&&path[1]==="settings"&&path[2]==="update")||(request.method==="GET"&&path.length===2&&["users","roles","rules"].includes(path[1]??""))||(request.method==="POST"&&((path.length===2&&["roles","rules"].includes(path[1]??""))||(path.length===3&&path[1]==="users"&&path[2]==="invite")||(path.length===4&&/^[A-Za-z0-9_-]{1,128}$/.test(path[2]??"")&&((path[1]==="users"&&["role","disable","enable"].includes(path[3]??""))||(path[1]==="roles"&&["update","disable"].includes(path[3]??""))||(path[1]==="rules"&&path[3]==="update"))))))) ||
