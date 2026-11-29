@@ -111,6 +111,29 @@ function x3RouteAllowed(method:string,path:readonly string[]){return (
  (method==="GET"&&path.length===2&&path[0]==="media"&&path[1]==="edit-proposals")||
  (method==="POST"&&path.length===2&&path[0]==="media"&&path[1]==="edit-proposals")
 );}
+// Close-out Y2
+function y2RouteAllowed(method:string,path:readonly string[]){return (
+ (method==='GET'&&path.length===3&&path[0]==='admin'&&path[1]==='kits'&&path[2]==='installations') ||
+ (method==='POST'&&path.length===3&&path[0]==='admin'&&path[1]==='kits'&&path[2]==='installations') ||
+ (method==='POST'&&path.length===5&&path[0]==='admin'&&path[1]==='kits'&&path[2]==='installations'&&/^[A-Za-z0-9_-]{1,128}$/.test(path[3]??'')&&path[4]==='decide') ||
+ (method==='GET'&&path.length===2&&path[0]==='admin'&&path[1]==='imports') ||
+ (method==='POST'&&path.length===2&&path[0]==='admin'&&path[1]==='imports') ||
+ (method==='POST'&&path.length===4&&path[0]==='admin'&&path[1]==='imports'&&/^[A-Za-z0-9_-]{1,128}$/.test(path[2]??'')&&path[3]==='action') ||
+ (method==='GET'&&path.length===2&&path[0]==='admin'&&path[1]==='subscription') ||
+ (method==='POST'&&path.length===2&&path[0]==='admin'&&path[1]==='subscription') ||
+ (method==='GET'&&path.length===3&&path[0]==='admin'&&path[1]==='subscription'&&path[2]==='deletion') ||
+ (method==='POST'&&path.length===3&&path[0]==='admin'&&path[1]==='subscription'&&path[2]==='deletion') ||
+ (method==='POST'&&path.length===5&&path[0]==='admin'&&path[1]==='subscription'&&path[2]==='deletion'&&/^[A-Za-z0-9_-]{1,128}$/.test(path[3]??'')&&path[4]==='decide') ||
+ (method==='POST'&&path.length===3&&path[0]==='admin'&&path[1]==='subscription'&&path[2]==='export') ||
+ (method==='GET'&&path.length===3&&path[0]==='admin'&&path[1]==='sla'&&path[2]==='calendar') ||
+ (method==='POST'&&path.length===3&&path[0]==='admin'&&path[1]==='sla'&&path[2]==='calendar') ||
+ (method==='POST'&&path.length===3&&path[0]==='support'&&/^[A-Za-z0-9_-]{1,128}$/.test(path[1]??'')&&path[2]==='sla-exception') ||
+ (method==='GET'&&path.length===3&&path[0]==='support'&&/^[A-Za-z0-9_-]{1,128}$/.test(path[1]??'')&&path[2]==='diagnostics') ||
+ (method==='GET'&&path.length===3&&path[0]==='knowledge'&&path[1]==='documents'&&path[2]==='vault') ||
+ (method==='POST'&&path.length===3&&path[0]==='knowledge'&&path[1]==='documents'&&path[2]==='vault') ||
+ (method==='GET'&&path.length===5&&path[0]==='knowledge'&&path[1]==='documents'&&path[2]==='vault'&&/^[A-Za-z0-9_-]{1,128}$/.test(path[3]??'')&&path[4]==='download') ||
+ (method==='POST'&&path.length===5&&path[0]==='knowledge'&&path[1]==='documents'&&path[2]==='vault'&&/^[A-Za-z0-9_-]{1,128}$/.test(path[3]??'')&&path[4]==='ingest')
+);}
 const X4_RESOURCES=new Set(['support']);
 function x4RouteAllowed(method:string,path:readonly string[]){return (
  (method==="GET"&&path.length===2&&path[0]==="admin"&&path[1]==="kits")||
@@ -179,14 +202,14 @@ async function forward(request: NextRequest, context: { params: Promise<{ path: 
        [6,7].includes(path.length))) ||
       (resource === "me" && !(request.method==="GET"&&(path.length===1||(path.length===2&&path[1]==="permissions")))) ||
 (X3_RESOURCES.has(resource)&&!x3RouteAllowed(request.method,path)) ||
-(X4_RESOURCES.has(resource)&&!x4RouteAllowed(request.method,path)) ||
-(X5_RESOURCES.has(resource)&&!x5RouteAllowed(request.method,path)) ||
+(X4_RESOURCES.has(resource)&&!x4RouteAllowed(request.method,path)&&!y2RouteAllowed(request.method,path)) ||
+(X5_RESOURCES.has(resource)&&!x5RouteAllowed(request.method,path)&&!y2RouteAllowed(request.method,path)) ||
 (X6_RESOURCES.has(resource)&&!x6RouteAllowed(request.method,path)) ||
 (X1_RESOURCES.has(resource)&&!x1RouteAllowed(request.method,path)) ||
 (X2_RESOURCES.has(resource)&&!x2RouteAllowed(request.method,path)) ||
 (K6_RESOURCES.has(resource) && !k6RouteAllowed(request.method,path)) ||
 (resource === "dashboards" && !((request.method==="GET"&&path.length===2&&["executive","campaigns","approvals","workload","ai-usage","layouts"].includes(path[1]??""))||(request.method==="POST"&&path[1]==="layouts"&&(path.length===2||path.length===3&&path[2]==="shared")))) ||
-(resource === "admin" && !x4RouteAllowed(request.method,path) && !((request.method==="GET"&&((path.length===2&&["settings","audit","integrations-overview"].includes(path[1]??""))||(path.length===3&&path[1]==="settings"&&["schema","claims-review"].includes(path[2]??""))||(path.length===3&&path[1]==="audit"&&path[2]==="export")))||(request.method==="POST"&&path.length===3&&path[1]==="settings"&&path[2]==="update")||(request.method==="GET"&&path.length===2&&["users","roles","rules"].includes(path[1]??""))||(request.method==="POST"&&((path.length===2&&["roles","rules"].includes(path[1]??""))||(path.length===3&&path[1]==="users"&&path[2]==="invite")||(path.length===4&&/^[A-Za-z0-9_-]{1,128}$/.test(path[2]??"")&&((path[1]==="users"&&["role","disable","enable"].includes(path[3]??""))||(path[1]==="roles"&&["update","disable"].includes(path[3]??""))||(path[1]==="rules"&&path[3]==="update"))))))) ||
+(resource === "admin" && !x4RouteAllowed(request.method,path) && !y2RouteAllowed(request.method,path) && !((request.method==="GET"&&((path.length===2&&["settings","audit","integrations-overview"].includes(path[1]??""))||(path.length===3&&path[1]==="settings"&&["schema","claims-review"].includes(path[2]??""))||(path.length===3&&path[1]==="audit"&&path[2]==="export")))||(request.method==="POST"&&path.length===3&&path[1]==="settings"&&path[2]==="update")||(request.method==="GET"&&path.length===2&&["users","roles","rules"].includes(path[1]??""))||(request.method==="POST"&&((path.length===2&&["roles","rules"].includes(path[1]??""))||(path.length===3&&path[1]==="users"&&path[2]==="invite")||(path.length===4&&/^[A-Za-z0-9_-]{1,128}$/.test(path[2]??"")&&((path[1]==="users"&&["role","disable","enable"].includes(path[3]??""))||(path[1]==="roles"&&["update","disable"].includes(path[3]??""))||(path[1]==="rules"&&path[3]==="update"))))))) ||
       (resource === "journeys" && !((path.length === 2 || (path.length === 3 && action === "dossier")) &&
         !!id && /^[A-Za-z0-9_-]{1,128}$/.test(id) && request.method === "GET")) ||
       (resource === "architecture" && !(
@@ -387,7 +410,9 @@ async function forward(request: NextRequest, context: { params: Promise<{ path: 
   // encoded). Bound the *actual* incoming body, not the spoofable header.
   // Larger requests must never reach upstream or consume the API quota.
   const postBody = request.method === "POST" ? await request.text() : undefined;
-  if (postBody !== undefined && new TextEncoder().encode(postBody).byteLength > 1_500_000)
+  // Close-out Y2
+  const maxBody=path.join('/')==='knowledge/documents/vault'?14_000_000:path.join('/')==='admin/imports'?6_000_000:1_500_000;
+  if (postBody !== undefined && new TextEncoder().encode(postBody).byteLength > maxBody)
     return NextResponse.json({ error: "Marketing request too large" }, { status: 413 });
   try {
     const response = await fetch(new URL("/marketing/" + path.map(encodeURIComponent).join("/") + (request.nextUrl.searchParams.toString()?"?"+request.nextUrl.searchParams.toString():""), apiBase), {
