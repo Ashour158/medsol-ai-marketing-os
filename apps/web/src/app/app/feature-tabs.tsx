@@ -16,6 +16,9 @@ import BrainWiring from "../../features/wiring/BrainWiring";
 import WorkflowStudio from "../../features/studio/WorkflowStudio";
 import BlueprintStudio from "../../features/studio/BlueprintStudio";
 import TeamBuilder from "../../features/studio/TeamBuilder";
+import ConfigReleaseControls from "../../features/configuration-k10/ConfigReleaseControls";
+import CustomFieldValues from "../../features/configuration-k10/CustomFieldValues";
+import CustomKpis from "../../features/configuration-k10/CustomKpis";
 import WorkHome from "../../features/work/WorkHome";
 import PlansAndBudget from "../../features/planning/PlansAndBudget";
 import GoalsAndKpis from "../../features/planning/GoalsAndKpis";
@@ -36,6 +39,14 @@ import LeadsPipeline from "../../features/leads/LeadsPipeline";
 /** Users & roles tab: C1 user administration plus the role editor. */
 function UsersAndRoles({session}:{session:WorkspaceSession}){
  return <div className="ws-form"><UsersAdmin session={session}/><div style={{marginTop:16}}><RolesAdmin session={session}/></div></div>;
+}
+/** Configuration tab: X4 centre plus K10 release apply/rollback and custom field values. */
+function ConfigurationTab({session}:{session:WorkspaceSession}){
+ return <><ConfigurationCenter session={session}/><ConfigReleaseControls session={session}/><CustomFieldValues session={session}/></>;
+}
+/** Goals tab: X1 goals and KPI targets plus K10 custom KPIs. */
+function GoalsTab({session}:{session:WorkspaceSession}){
+ return <><GoalsAndKpis session={session}/><CustomKpis session={session}/></>;
 }
 /** AI agents tab: K7 brain wiring plus K9 agent teams. */
 function AgentsTab({session}:{session:WorkspaceSession}){
@@ -77,7 +88,7 @@ export const FEATURE_TABS:Readonly<Record<string,ComponentType<{session:Workspac
  // Build-24 X1 (Codex)
  tasks:WorkHome,
  budget:PlansAndBudget,
- goals:GoalsAndKpis,
+ goals:GoalsTab,
  // Build-24 X2 (Codex)
  events:EventsHome,
  field:FieldMarketing,
@@ -87,7 +98,7 @@ export const FEATURE_TABS:Readonly<Record<string,ComponentType<{session:Workspac
  media:MediaEditor,
  ugc:UgcRights,
  // Build-24 X4 (Codex)
- configuration:ConfigurationCenter,
+ configuration:ConfigurationTab,
  support:SupportDesk,
  // Build-24 X5 (Codex); knowledge documents sit on the Knowledge tab in tab-content.tsx
  workforce:AiWorkforce,

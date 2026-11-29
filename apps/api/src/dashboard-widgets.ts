@@ -1,5 +1,5 @@
 import {BadRequestException} from '@nestjs/common';
-export const DASHBOARD_SOURCES=['executive','campaigns','approvals','workload','ai-usage'] as const;
+export const DASHBOARD_SOURCES=['executive','campaigns','approvals','workload','ai-usage','custom-kpis'] as const;
 export type DashboardSource=typeof DASHBOARD_SOURCES[number];
 export const WIDGET_CATALOG=[
  {source:'executive',field:'campaigns',type:'bar',title:'Campaigns by status'},
@@ -18,7 +18,9 @@ export const WIDGET_CATALOG=[
  {source:'workload',field:'rows',type:'table',title:'Workload by requester'},
  {source:'ai-usage',field:'runs',type:'table',title:'Agent runs by status'},
  {source:'ai-usage',field:'daily',type:'line',title:'Daily estimated cost'},
- {source:'ai-usage',field:'cost',type:'kpi',title:'Estimated vs verified billed'}
+ {source:'ai-usage',field:'cost',type:'kpi',title:'Estimated vs verified billed'},
+ // Close-out K10
+ {source:'custom-kpis',field:'kpis',type:'table',title:'Custom KPIs'}
 ] as const;
 export type DashboardWidget={id:string;type:string;source:DashboardSource;field:string;title:string};
 export function validateWidgets(raw:unknown):DashboardWidget[]{

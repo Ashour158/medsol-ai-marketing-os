@@ -82,6 +82,9 @@ export function approverPermission(objectType:string):PermissionId{
  if(objectType==='Governed:ProfileMarketingContext')return 'company:manage';
  if(objectType==='Governed:ProfileBrandVoice')return 'brand:manage';
  if(objectType==='Governed:ProfileRulebook'||objectType==='Governed:RegulatedMaterial')return 'claims:review';
+ // Close-out K10: custom KPIs and configuration packages go to their own reviewers.
+ if(objectType==='Governed:CustomKpi')return 'reports:manage';
+ if(objectType==='Governed:MarketingConfigPackage')return 'config:manage';
  if(objectType.startsWith('Governed:'))return 'campaign:approve';
  return 'campaign:approve';
 }

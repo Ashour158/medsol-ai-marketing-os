@@ -1071,7 +1071,7 @@ export const TARGET_WORKFLOWS = [
     "owner": "Identity & Governance",
     "state": "PARTIAL",
     "goal": "WF22/E24/E25: typed tenant extension schema, forms, validation, safe expressions, version and migration",
-    "blocker": "Product-owner-requested v2.5 target. No arbitrary code or policy bypass; owner-reviewed schemas, permissions, compatibility and independent acceptance remain. Build-24 X4 (29 Nov 2026): delivered versioned typed field definitions, reserved-key protection and server-side form validation preview. Remaining: custom values on object saves, layouts and bounded expression rules; independent acceptance."
+    "blocker": "Product-owner-requested v2.5 target. No arbitrary code or policy bypass; owner-reviewed schemas, permissions, compatibility and independent acceptance remain. Build-24 X4 (29 Nov 2026): delivered versioned typed field definitions, reserved-key protection and server-side form validation preview. Remaining: custom values on object saves, layouts and bounded expression rules; independent acceptance. Close-out K10 (30 Nov 2026): delivered typed custom field values on campaign, task, event, asset, lead and engagement records, validated against the field definitions, owner-permission gated, versioned and audited. Remaining: values inside each owner's own save form, layouts and bounded expression rules; independent acceptance."
   },
   {
     "id": "WF73",
@@ -1080,7 +1080,7 @@ export const TARGET_WORKFLOWS = [
     "owner": "MarketingWorkflowService",
     "state": "PARTIAL",
     "goal": "WF22/WF29/WF30/WF31: versioned change package, impact, isolated simulation, owner approvals, staged release, monitoring and rollback",
-    "blocker": "Product-owner-requested v2.5 target. No parallel configuration owner or authority; signed dependencies, partial activation recovery, runtime version pinning and independent acceptance remain. Build-24 X4 (29 Nov 2026): delivered version-bound organization settings package preview and independent exact review. Remaining: staged application, monitoring and rollback across owners; independent acceptance."
+    "blocker": "Product-owner-requested v2.5 target. No parallel configuration owner or authority; signed dependencies, partial activation recovery, runtime version pinning and independent acceptance remain. Build-24 X4 (29 Nov 2026): delivered version-bound organization settings package preview and independent exact review. Remaining: staged application, monitoring and rollback across owners; independent acceptance. Close-out K10 (30 Nov 2026): delivered atomic apply of an independently approved package through the single settings writer, post-apply verification, and rollback that restores the prior values only when nothing changed since, with an append-only release log. Remaining: packages spanning owners beyond organization settings, staged/canary application and independent acceptance."
   },
   {
     "id": "WF74",
@@ -1096,9 +1096,9 @@ export const TARGET_WORKFLOWS = [
     "name": "Custom KPI, dashboard and report lifecycle",
     "release": "R2",
     "owner": "MarketingPerformanceService",
-    "state": "NOT_IMPLEMENTED",
+    "state": "PARTIAL",
     "goal": "E20/E21: metric definitions, approved dimensions, target and report layouts, scheduling, snapshot/export and access recheck",
-    "blocker": "Product-owner-requested v2.5 target. No arbitrary query or duplicate analytics; source lineage, missing versus zero, recipient ACL and independent acceptance remain."
+    "blocker": "Product-owner-requested v2.5 target. No arbitrary query or duplicate analytics; source lineage, missing versus zero, recipient ACL and independent acceptance remain. Close-out K10 (30 Nov 2026): delivered custom KPIs over a governed metric catalog (9 metrics from owner tables, no arbitrary queries), bounded filters, target, direction and warning level, independent approval (maker ≠ checker), retirement, values with source lineage where NO_DATA is never zero, a Custom KPIs report and dashboard source. Remaining: user-defined dashboards beyond catalogued widgets, recipient ACL per KPI, historical KPI snapshots and independent acceptance."
   },
   {
     "id": "WF76",
@@ -1292,7 +1292,7 @@ export const TARGET_STUDIOS = [
     "owner": "Identity & Governance",
     "state": "PARTIAL",
     "goal": "Administration & Settings; v2.5: organization/access, SLA, configuration, industry kits, forms, data, reports, support and subscription administration" ,
-    "blocker": "Build-24 X4 (29 Nov 2026): delivered configuration and support workspace components over existing settings, role and approval owners. Remaining: integrated releases, imports, KPI/report lifecycle, subscriptions and offboarding; independent acceptance."
+    "blocker": "Build-24 X4 (29 Nov 2026): delivered configuration and support workspace components over existing settings, role and approval owners. Remaining: integrated releases, imports, KPI/report lifecycle, subscriptions and offboarding; independent acceptance. Close-out K10 (30 Nov 2026): delivered configuration release apply/rollback, custom field values and custom KPIs in the configuration and goals workspaces."
   },
   {
     "id": "S13",

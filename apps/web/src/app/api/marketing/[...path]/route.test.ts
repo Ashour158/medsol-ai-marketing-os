@@ -74,7 +74,18 @@ describe("R3-U authenticated web boundary contract across actual API inventory",
   // The marketing-moments calendar adds exactly three read-only GET routes.
   // +2 K1 workspace layout routes, +11 K2 notification and report routes.
   // +8 K3 drafting, daily brief and moment plan routes.
-  expect(endpoints).toHaveLength(407); // +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9
+  expect(endpoints).toHaveLength(418); // +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +11 Close-out K10
+  expect(endpoints).toContainEqual({method:'GET',template:'/marketing/admin/releases/:id',path:'/marketing/admin/releases/id-acceptance'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/admin/releases/:id/apply',path:'/marketing/admin/releases/id-acceptance/apply'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/admin/releases/:id/rollback',path:'/marketing/admin/releases/id-acceptance/rollback'});
+  expect(endpoints).toContainEqual({method:'GET',template:'/marketing/custom-fields/:objectType',path:'/marketing/custom-fields/id-acceptance'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/custom-fields/:objectType/:objectId',path:'/marketing/custom-fields/id-acceptance/id-acceptance'});
+  expect(endpoints).toContainEqual({method:'GET',template:'/marketing/kpis/custom',path:'/marketing/kpis/custom'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/kpis/custom',path:'/marketing/kpis/custom'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/kpis/custom/:id/submit',path:'/marketing/kpis/custom/id-acceptance/submit'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/kpis/custom/:id/decide',path:'/marketing/kpis/custom/id-acceptance/decide'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/kpis/custom/:id/retire',path:'/marketing/kpis/custom/id-acceptance/retire'});
+  expect(endpoints).toContainEqual({method:'GET',template:'/marketing/dashboards/custom-kpis',path:'/marketing/dashboards/custom-kpis'});
   expect(endpoints).toContainEqual({method:'GET',template:'/marketing/studio',path:'/marketing/studio'});
   expect(endpoints).toContainEqual({method:'POST',template:'/marketing/studio/compile',path:'/marketing/studio/compile'});
   expect(endpoints).toContainEqual({method:'POST',template:'/marketing/studio/drafts',path:'/marketing/studio/drafts'});

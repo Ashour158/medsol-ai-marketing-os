@@ -34,6 +34,13 @@ export function assertMarketingPermission(identity: VerifiedIdentity | undefined
 }
 
 export function permissionForMarketingRoute(method: string, path: string): MarketingPermission | null {
+ // Close-out K10 (fine config:*, reports:*, per-object view/edit checked in ConfigReportingService)
+  if(method==='GET'&&/^\/marketing\/admin\/releases\/[A-Za-z0-9_-]+$/.test(path))return 'READ_TENANCY';
+  if(method==='POST'&&/^\/marketing\/admin\/releases\/[A-Za-z0-9_-]+\/(apply|rollback)$/.test(path))return 'MANAGE_TENANT';
+  if(method==='GET'&&/^\/marketing\/custom-fields\/[A-Za-z0-9_-]+$/.test(path))return 'READ_PORTFOLIO';
+  if(method==='POST'&&/^\/marketing\/custom-fields\/[A-Za-z0-9_-]+\/[A-Za-z0-9_-]+$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='GET'&&(path==='/marketing/kpis/custom'||path==='/marketing/dashboards/custom-kpis'))return 'READ_PORTFOLIO';
+  if(method==='POST'&&(path==='/marketing/kpis/custom'||/^\/marketing\/kpis\/custom\/[A-Za-z0-9_-]+\/(submit|decide|retire)$/.test(path)))return 'MANAGE_CAMPAIGN';
  // Close-out K9 (fine workflow:view / workflow:manage checked in WorkflowStudioService)
   if(method==='GET'&&(path==='/marketing/studio'||path==='/marketing/studio/runs'))return 'READ_PORTFOLIO';
   if(method==='POST'&&(path==='/marketing/studio/compile'||path==='/marketing/studio/drafts'))return 'EXECUTE_WORKFLOW';

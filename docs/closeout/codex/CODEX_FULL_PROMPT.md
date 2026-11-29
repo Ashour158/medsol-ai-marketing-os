@@ -59,7 +59,7 @@ Claude works in parallel on K8 (cadence and notifications) and K9 (Workflow/Blue
   - put them in your own `apps/api/src/controllers/<tranche>.controller.ts`, with `@Controller()` and no prefix, `@Get`/`@Post` only;
   - use only your tranche's namespace;
   - add every route to `permissionForMarketingRoute`, the BFF allowlist and **both** route-inventory tests, with explicit `toContainEqual` lines;
-  - counts start from **411 API / 407 BFF** (after Claude K8 and K9); add only your own routes. If Claude has merged more routes when you branch, start from the counts in your base.
+  - counts start from **422 API / 418 BFF** (after Claude K8–K10); add only your own routes. If Claude has merged more routes when you branch, start from the counts in your base.
 - **Permissions:**
   - check fine permissions with `authorize(tx, identity, '<perm>')`;
   - use only permissions already in `access-catalog.ts`;

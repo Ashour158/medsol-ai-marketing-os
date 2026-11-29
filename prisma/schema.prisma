@@ -149,6 +149,9 @@ model Organization {
   marketingAdProposals MarketingAdProposal[]
   workflowStudioDrafts WorkflowStudioDraft[]
   workflowSupervisionActions WorkflowSupervisionAction[]
+  customKpiDefinitions CustomKpiDefinition[]
+  customFieldValues CustomFieldValue[]
+  configReleaseApplications ConfigReleaseApplication[]
 }
 model User {
   id String @id @default(cuid())
@@ -2255,4 +2258,52 @@ model WorkflowSupervisionAction {
   organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
   @@unique([organizationId,id])
   @@index([organizationId,workflowExecutionId,createdAt])
+}
+
+// Close-out K10 — custom KPIs, custom field values and staged configuration release
+model CustomKpiDefinition {
+  id String @id @default(cuid())
+  organizationId String
+  name String
+  definition Json
+  status String @default("DRAFT")
+  approvalId String?
+  createdBy String
+  version Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@index([organizationId,status])
+}
+model CustomFieldValue {
+  id String @id @default(cuid())
+  organizationId String
+  objectType String
+  objectId String
+  values Json
+  updatedBy String
+  version Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@unique([organizationId,objectType,objectId])
+}
+model ConfigReleaseApplication {
+  id String @id @default(cuid())
+  organizationId String
+  packageId String
+  action String
+  settingsVersionBefore Int
+  settingsVersionAfter Int
+  before Json
+  after Json
+  verification Json
+  reason String
+  actorId String
+  createdAt DateTime @default(now())
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@index([organizationId,packageId,createdAt])
 }

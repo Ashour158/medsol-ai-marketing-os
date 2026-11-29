@@ -5,6 +5,7 @@ import {searchObservances} from '@medsol/contracts';
 import {PrismaService,withMarketingTenant} from './prisma.service.js';
 import {fallbackFinePermissions,holdsFine} from './effective-permissions.js';
 import {REPORT_CATALOG,nextRunAt,parseReportParams,reportDefinition,type Cadence,type ReportParams,type ReportResult} from './report-catalog.js';
+import {evaluateKpi,metricById,type KpiDefinitionInput} from './custom-kpi.js';
 import type {VerifiedIdentity} from './oidc-identity.js';
 
 /** K2 reporting owner: read-only reports over canonical owners plus audited schedules. */
@@ -85,6 +86,24 @@ export class ReportingService{
     return{...base,columns:[{key:'action',label:'Action'},{key:'actorType',label:'Actor type'},{key:'count',label:'Events'}],
      rows:rows.map(r=>({action:r.action,actorType:r.actorType,count:r._count._all})),
      summary:{events:rows.reduce((s,r)=>s+r._count._all,0),distinctActions:rows.length,mostActiveActor:actors[0]?.actorId??'n/a'},notes:[],truncated:rows.length>=500};
+   }
+   case 'custom-kpis':{
+    // Values are computed for "now" with each KPI's own window; the report period only labels the run.
+    // Scheduled recipients are filtered by reports:view only, so finance-sourced values are withheld here.
+    const kpis=await tx.customKpiDefinition.findMany({where:{organizationId,status:'APPROVED'},orderBy:{name:'asc'},take:200});
+    const rows:Record<string,string|number|null>[]=[];
+    for(const k of kpis){
+     const d=k.definition as KpiDefinitionInput,metric=metricById(d.metricId);
+     if(!metric)continue;
+     const withheld=metric.permission==='budget:view';
+     const r=withheld?null:await evaluateKpi(tx,organizationId,d);
+     rows.push({kpi:k.name,metric:metric.label,value:r?r.value:null,target:d.target,status:withheld?'WITHHELD_SEE_KPI_SCREEN':r!.status,
+      window:r?r.period.from+' to '+r.period.to:d.windowDays+' days',source:metric.source+(metric.simulated?' (synthetic)':'')});
+    }
+    return{...base,columns:[{key:'kpi',label:'KPI'},{key:'metric',label:'Metric'},{key:'value',label:'Value'},{key:'target',label:'Target'},{key:'status',label:'Status'},
+     {key:'window',label:'Window'},{key:'source',label:'Source'}],rows,summary:{kpis:rows.length,onTrack:rows.filter(r=>r.status==='ON_TRACK').length,
+     noData:rows.filter(r=>r.status==='NO_DATA').length},notes:['Each KPI uses its own approved rolling window.','No data means the source has no records yet; it is never shown as zero.',
+     ...(rows.some(r=>r.status==='WITHHELD_SEE_KPI_SCREEN')?['Budget-sourced KPI values are withheld from reports; open the KPI screen with budget access.']:[])],truncated:kpis.length>=200};
    }
    case 'publication-simulations':{
     const rows=await tx.campaignPublication.groupBy({by:['status'],where:{organizationId,createdAt:range(p)},_count:{_all:true}});

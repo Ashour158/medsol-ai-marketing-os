@@ -11,7 +11,9 @@ export const REPORT_CATALOG:readonly ReportDefinition[]=[
  {id:'marketing-moments',title:'Marketing moments plan',description:'National, religious, commercial and awareness moments with prep dates.',permission:'calendar:view',maxDays:366,params:['countries','industries'],simulated:false},
  {id:'ai-usage',title:'AI usage and cost',description:'Model requests, tokens and cost per agent. Estimated cost is separate from verified billed cost.',permission:'budget:view',maxDays:366,params:[],simulated:false},
  {id:'audit-activity',title:'Audit activity',description:'Audited actions in the period by type and actor.',permission:'audit:view',maxDays:92,params:[],simulated:false},
- {id:'publication-simulations',title:'Publication simulations',description:'Sandbox publication intents by status. No real posts are made at launch.',permission:'social:view',maxDays:366,params:[],simulated:true}
+ {id:'publication-simulations',title:'Publication simulations',description:'Sandbox publication intents by status. No real posts are made at launch.',permission:'social:view',maxDays:366,params:[],simulated:true},
+ // Close-out K10 (WF75): approved custom KPIs over the governed metric catalog.
+ {id:'custom-kpis',title:'Custom KPIs',description:'Approved custom KPIs with value, target, status and source lineage. No data is never shown as zero.',permission:'reports:view',maxDays:366,params:[],simulated:false}
 ];
 export function reportDefinition(id:string):ReportDefinition{
  const d=REPORT_CATALOG.find(r=>r.id===id);
