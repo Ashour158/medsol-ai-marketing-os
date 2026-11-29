@@ -7,6 +7,11 @@ import ContentStudio from "../../features/content/ContentStudio";
 import {UsersAdmin,RolesAdmin,RulesAdmin} from "../../features/admin-access";
 import {DashboardsHome} from "../../features/dashboards";
 import {SettingsCenter,AuditViewer} from "../../features/settings";
+import CompanySetup from "../../features/company/CompanySetup";
+import BrandVoice from "../../features/brand/BrandVoice";
+import RegulatedReview from "../../features/compliance/RegulatedReview";
+import TrendsCompetitors from "../../features/trends/TrendsCompetitors";
+import QualitySafety from "../../features/quality/QualitySafety";
 
 /** Users & roles tab: C1 user administration plus the role editor. */
 function UsersAndRoles({session}:{session:WorkspaceSession}){
@@ -29,5 +34,11 @@ export const FEATURE_TABS:Readonly<Record<string,ComponentType<{session:Workspac
  rules:ApprovalRules,
  dashboards:DashboardsHome,
  settings:SettingsCenter,
- audit:AuditViewer
+ audit:AuditViewer,
+ // Build-24 K6
+ company:CompanySetup,
+ brand:BrandVoice,
+ compliance:RegulatedReview,
+ trends:TrendsCompetitors,
+ quality:QualitySafety
 };

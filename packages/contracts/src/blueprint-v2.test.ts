@@ -2,6 +2,11 @@ import {describe,expect,it} from 'vitest';
 import {TARGET_ENGINES,TARGET_WORKFLOWS,TARGET_STUDIOS,TARGET_BRAINS,TARGET_PERSONAS,
   TARGET_COUNTS,RELEASE_GATES,getBlueprintV2Inventory,type TargetDomain} from './blueprint-v2.js';
 
+/** Registry IDs promoted to PARTIAL by delivered tranches. Each tranche APPENDS its own line (merge: keep every line). */
+const DELIVERED_PARTIAL:readonly string[]=[
+ 'WF54','WF69','WF80','WF84', // v2.5 tranches (29 Nov)
+ 'E40','E44','WF44','WF45','WF47','WF50','WF63','WF64','WF66','WF77', // Build-24 K6
+];
 describe('Master Blueprint v2.5 complete declarative coverage',()=>{
  it('keeps every unique blueprint identifier in one canonical target register',()=>{
   const expectIds=(rows:readonly {id:string}[],expected:number,regex:RegExp)=>{
@@ -84,7 +89,7 @@ describe('Master Blueprint v2.5 complete declarative coverage',()=>{
   ];
   const added:readonly TargetDomain[]=TARGET_WORKFLOWS.filter(x=>x.blocker?.startsWith('Product-owner-requested v2.4 target.'));
   expect(added.map(x=>[x.id,x.owner,x.release])).toEqual(expected);
-  expect(added.every(x=>(x.state==='NOT_IMPLEMENTED'||['WF54','WF69','WF80','WF84'].includes(x.id)&&x.state==='PARTIAL')&&(x.goal?.length??0)>20&&(x.blocker?.length??0)>30)).toBe(true);
+  expect(added.every(x=>(x.state==='NOT_IMPLEMENTED'||DELIVERED_PARTIAL.includes(x.id)&&x.state==='PARTIAL')&&(x.goal?.length??0)>20&&(x.blocker?.length??0)>30)).toBe(true);
   expect(TARGET_COUNTS).toEqual({engines:46,workflows:85,studios:13,brains:10,personas:13});
   expect(TARGET_WORKFLOWS.find(x=>x.id==='WF34')?.release).toBe('R5');
   expect(TARGET_WORKFLOWS.find(x=>x.id==='WF35')?.release).toBe('R5');
@@ -104,7 +109,7 @@ describe('Master Blueprint v2.5 complete declarative coverage',()=>{
    ['WF83','BrainRunLedgerService','R3'],['WF84','MarketingLearningService','R1'],
    ['WF85','AgentRuntime','R3']
   ]);
-  expect(additions.every(x=>(x.state==='NOT_IMPLEMENTED'||['WF54','WF69','WF80','WF84'].includes(x.id)&&x.state==='PARTIAL')&&(x.goal?.length??0)>20&&(x.blocker?.length??0)>30)).toBe(true);
+  expect(additions.every(x=>(x.state==='NOT_IMPLEMENTED'||DELIVERED_PARTIAL.includes(x.id)&&x.state==='PARTIAL')&&(x.goal?.length??0)>20&&(x.blocker?.length??0)>30)).toBe(true);
   expect(TARGET_PERSONAS.find(x=>x.id==='AG-ADS')).toEqual({id:'AG-ADS',name:'Advertising and Paid Media Manager',canonicalAgentId:'MKT-ANA-001',state:'PERSONA_ALIAS_TARGET'});
   expect(TARGET_WORKFLOWS.find(x=>x.id==='WF34')?.release).toBe('R5');
   expect(TARGET_WORKFLOWS.find(x=>x.id==='WF59')?.release).toBe('R3');
@@ -116,19 +121,20 @@ describe('Master Blueprint v2.5 complete declarative coverage',()=>{
   const v23=[...TARGET_ENGINES,...TARGET_WORKFLOWS].filter(x=>x.blocker?.startsWith('Approved in v2.3'));
   expect(v23.map(x=>x.id)).toEqual(['E40','E41','E42','E43','E44','E45','E46',
    ...Array.from({length:10},(_,i)=>'WF'+(44+i))]);
-  expect(v23.every(x=>x.state==='NOT_IMPLEMENTED')).toBe(true);
+  expect(v23.every(x=>x.state==='NOT_IMPLEMENTED'||DELIVERED_PARTIAL.includes(x.id)&&x.state==='PARTIAL')).toBe(true);
   const review=TARGET_ENGINES.find(e=>e.id==='E40')!;
   expect(review.owner).toBe('ApprovalService');
   expect(review.blocker).toContain('no second approval engine');
   expect(review.blocker).toContain('never certifies compliance');
  });
- it('records only the delivered v2.5 tranche slices as PARTIAL, never verified',()=>{
-  for(const id of ['WF54','WF69','WF80','WF84']){
-   const w=TARGET_WORKFLOWS.find(x=>x.id===id)!;
-   expect(w.state).toBe('PARTIAL');
-   expect(w.blocker).toContain('Delivered 29 Nov 2026 (PARTIAL)');
-   expect(w.blocker).toContain('Remaining:');
+ it('records only delivered tranche slices as PARTIAL, never verified, with remaining gates',()=>{
+  for(const id of DELIVERED_PARTIAL){
+   const w=[...TARGET_ENGINES,...TARGET_WORKFLOWS].find(x=>x.id===id)!;
+   expect(w.state,id).toBe('PARTIAL');
+   expect(w.blocker,id).toMatch(/Delivered|delivered/);
+   expect(w.blocker,id).toContain('Remaining:');
   }
-  expect(TARGET_WORKFLOWS.filter(x=>x.state==='PARTIAL'&&/^WF(5[4-9]|[6-8]\d)$/.test(x.id)).map(x=>x.id)).toEqual(['WF54','WF69','WF80','WF84']);
+  const newer=[...TARGET_ENGINES,...TARGET_WORKFLOWS].filter(x=>/^(E(3[7-9]|4\d)|WF(4[2-9]|[5-8]\d))$/.test(x.id));
+  expect(newer.filter(x=>x.state==='PARTIAL').map(x=>x.id).sort()).toEqual([...DELIVERED_PARTIAL].sort());
  });
 });

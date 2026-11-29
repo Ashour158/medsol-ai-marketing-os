@@ -66,6 +66,7 @@ import {EXACT_APPROVAL_EXECUTION_GRACE_MS,exactCreativeScopeHash,isExactCreative
    await tx.$queryRaw`SELECT "id" FROM "Approval" WHERE "organizationId"=${cmd.organizationId} AND "id"=${cmd.approvalId} FOR UPDATE`;
    const a=await tx.approval.findFirst({where:{id:cmd.approvalId,organizationId:cmd.organizationId}});if(!a)throw new NotFoundException('Approval not found in tenant');
    if(a.decision!=='PENDING')throw new BadRequestException('Approval is already decided');
+   if(a.objectType.startsWith(GOVERNED_PREFIX))throw new ConflictException('Decide this approval in its own workspace so its object state changes with the decision');
    if(a.requiredAuthority==='AGENT')throw new ForbiddenException('Human authority is required for this approval');
    const reviewer=await tx.user.findFirst({where:{id:cmd.approverUserId,organizationId:cmd.organizationId,disabledAt:null}});
    if(!reviewer || !['ADMIN','SUPER_ADMIN','MARKETING_DIRECTOR','CMO'].includes(reviewer.role.toUpperCase()))throw new ForbiddenException('Approver lacks authorized marketing approval role');
@@ -341,4 +342,45 @@ import {EXACT_APPROVAL_EXECUTION_GRACE_MS,exactCreativeScopeHash,isExactCreative
   await this.reconcile(cmd.organizationId,result);
   return result;
  }
+}
+
+// ── Build-24: governed-object approvals ────────────────────────────────
+// Owners such as the company context, brand voice, regulated materials and quality
+// closures keep their state machine, but every decision is an Approval row on this
+// single approval owner. The generic decide path above refuses these rows so a
+// decision always moves the owning object in the same transaction.
+export const GOVERNED_PREFIX='Governed:';
+export interface GovernedApprovalRequest{organizationId:string;objectType:string;objectId:string;scopeDigest:string;
+ requestedBy:string;requiredAuthority:string;riskLevel:'R1'|'R2'|'R3';scope:Record<string,unknown>}
+export async function createGovernedApproval(tx:Prisma.TransactionClient,r:GovernedApprovalRequest){
+ if(!/^[A-Za-z][A-Za-z0-9]{2,40}$/.test(r.objectType))throw new BadRequestException('Invalid governed object type');
+ // One open review per object: a resubmission supersedes the older pending request.
+ await tx.approval.updateMany({where:{organizationId:r.organizationId,objectType:GOVERNED_PREFIX+r.objectType,objectId:r.objectId,decision:'PENDING'},
+  data:{decision:'REJECTED',rationale:'Superseded by a newer submission',decidedAt:new Date()}});
+ return tx.approval.create({data:{organizationId:r.organizationId,objectType:GOVERNED_PREFIX+r.objectType,objectId:r.objectId,
+  requiredAuthority:r.requiredAuthority,riskLevel:r.riskLevel,requestedBy:r.requestedBy,scopeDigest:r.scopeDigest,
+  scope:{...r.scope,externalEffectsAuthorized:false} as Prisma.InputJsonValue}});
+}
+/**
+ * Decides a governed approval inside the caller's tenant transaction. The caller has
+ * already checked the decider's fine permission; this enforces the invariants that
+ * no configuration can relax: exact object and digest, still pending, active decider,
+ * and maker ≠ checker.
+ */
+export async function decideGovernedApproval(tx:Prisma.TransactionClient,d:{organizationId:string;approvalId:string;objectType:string;
+ objectId:string;scopeDigest:string;deciderUserId:string;decision:'APPROVED'|'REJECTED';rationale:string}){
+ await tx.$queryRaw`SELECT "id" FROM "Approval" WHERE "organizationId"=${d.organizationId} AND "id"=${d.approvalId} FOR UPDATE`;
+ const a=await tx.approval.findFirst({where:{id:d.approvalId,organizationId:d.organizationId}});
+ if(!a||a.objectType!==GOVERNED_PREFIX+d.objectType||a.objectId!==d.objectId)throw new NotFoundException('Approval not found for this item');
+ if(a.decision!=='PENDING')throw new ConflictException('Approval is already decided');
+ if(a.scopeDigest!==d.scopeDigest)throw new ConflictException('The item changed after review was requested; resubmit it');
+ if(!a.requestedBy||a.requestedBy===d.deciderUserId)throw new ForbiddenException('Independent reviewer required: you cannot approve your own submission');
+ const decider=await tx.user.findFirst({where:{id:d.deciderUserId,organizationId:d.organizationId,disabledAt:null},select:{id:true}});
+ if(!decider)throw new ForbiddenException('Active reviewer in this organization required');
+ const rationale=d.rationale.trim();
+ if(d.decision==='REJECTED'&&rationale.length<3)throw new BadRequestException('A reason is required to reject');
+ const updated=await tx.approval.update({where:{id:a.id},data:{decision:d.decision,decidedBy:d.deciderUserId,rationale:rationale||null,decidedAt:new Date()}});
+ await tx.auditEvent.create({data:{organizationId:d.organizationId,actorType:'HUMAN',actorId:d.deciderUserId,action:'APPROVAL_'+d.decision,
+  objectType:'Approval',objectId:a.id,correlationId:randomUUID(),before:{decision:'PENDING'},after:{decision:d.decision,objectType:a.objectType,objectId:a.objectId}}});
+ return updated;
 }

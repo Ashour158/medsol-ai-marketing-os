@@ -74,7 +74,42 @@ describe("R3-U authenticated web boundary contract across actual API inventory",
   // The marketing-moments calendar adds exactly three read-only GET routes.
   // +2 K1 workspace layout routes, +11 K2 notification and report routes.
   // +8 K3 drafting, daily brief and moment plan routes.
-  expect(endpoints).toHaveLength(240)  // +8 C2 dashboards, +7 C3 settings, +2 WF54 recurring series;
+  expect(endpoints).toHaveLength(275)  // +8 C2 dashboards, +7 C3 settings, +2 WF54 recurring series, +35 Build-24 K6;
+  expect(endpoints).toContainEqual({method:'GET',template:'/marketing/company/context',path:'/marketing/company/context'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/company/context',path:'/marketing/company/context'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/company/context/:id/submit',path:'/marketing/company/context/id-acceptance/submit'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/company/context/:id/decide',path:'/marketing/company/context/id-acceptance/decide'});
+  expect(endpoints).toContainEqual({method:'GET',template:'/marketing/brand-voice',path:'/marketing/brand-voice'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/brand-voice',path:'/marketing/brand-voice'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/brand-voice/:id/submit',path:'/marketing/brand-voice/id-acceptance/submit'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/brand-voice/:id/decide',path:'/marketing/brand-voice/id-acceptance/decide'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/brand-voice/score',path:'/marketing/brand-voice/score'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/brand-voice/foundation',path:'/marketing/brand-voice/foundation'});
+  expect(endpoints).toContainEqual({method:'GET',template:'/marketing/compliance/rulebooks',path:'/marketing/compliance/rulebooks'});
+  expect(endpoints).toContainEqual({method:'GET',template:'/marketing/compliance/rulebooks/starters',path:'/marketing/compliance/rulebooks/starters'});
+  expect(endpoints).toContainEqual({method:'GET',template:'/marketing/compliance/rulebook',path:'/marketing/compliance/rulebook'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/compliance/rulebooks',path:'/marketing/compliance/rulebooks'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/compliance/rulebooks/:id/submit',path:'/marketing/compliance/rulebooks/id-acceptance/submit'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/compliance/rulebooks/:id/decide',path:'/marketing/compliance/rulebooks/id-acceptance/decide'});
+  expect(endpoints).toContainEqual({method:'GET',template:'/marketing/compliance/claims',path:'/marketing/compliance/claims'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/compliance/claims',path:'/marketing/compliance/claims'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/compliance/claims/:id/retire',path:'/marketing/compliance/claims/id-acceptance/retire'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/compliance/check',path:'/marketing/compliance/check'});
+  expect(endpoints).toContainEqual({method:'GET',template:'/marketing/compliance/materials',path:'/marketing/compliance/materials'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/compliance/materials',path:'/marketing/compliance/materials'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/compliance/materials/:id/submit',path:'/marketing/compliance/materials/id-acceptance/submit'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/compliance/materials/:id/decide',path:'/marketing/compliance/materials/id-acceptance/decide'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/compliance/materials/:id/withdraw',path:'/marketing/compliance/materials/id-acceptance/withdraw'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/compliance/sweep',path:'/marketing/compliance/sweep'});
+  expect(endpoints).toContainEqual({method:'GET',template:'/marketing/trends',path:'/marketing/trends'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/trends/observations',path:'/marketing/trends/observations'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/trends/fast-lane',path:'/marketing/trends/fast-lane'});
+  expect(endpoints).toContainEqual({method:'GET',template:'/marketing/competitors',path:'/marketing/competitors'});
+  expect(endpoints).toContainEqual({method:'GET',template:'/marketing/quality/cases',path:'/marketing/quality/cases'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/quality/cases',path:'/marketing/quality/cases'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/quality/cases/:id/transition',path:'/marketing/quality/cases/id-acceptance/transition'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/quality/safety-intake',path:'/marketing/quality/safety-intake'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/quality/data-checks',path:'/marketing/quality/data-checks'});
   expect(endpoints).toContainEqual({method:'GET',template:'/marketing/dashboards/executive',path:'/marketing/dashboards/executive'});
   expect(endpoints).toContainEqual({method:'GET',template:'/marketing/dashboards/campaigns',path:'/marketing/dashboards/campaigns'});
   expect(endpoints).toContainEqual({method:'GET',template:'/marketing/dashboards/approvals',path:'/marketing/dashboards/approvals'});

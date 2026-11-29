@@ -9,6 +9,8 @@ import {holdsFine} from './effective-permissions.js';
 import {CHANNELS,buildDraftPrompt,evaluateDraft,momentTimeline,parseModelDraft,templateDraft,validateDraftInput,
  type Channel,type DraftContent,type DraftInput,type DraftKind,type PlanContent,type QualityFlag,type SocialContent} from './marketing-drafting.js';
 import type {VerifiedIdentity} from './oidc-identity.js';
+import {GovernedProfileService} from './k6-profiles.service.js';
+import {scoreVoice,type VoiceProfile} from './k6-context.js';
 
 /**
  * K3 content drafting owner. Uses the canonical GovernedModelService (budget
@@ -97,6 +99,16 @@ export class ContentDraftingService{
   if(source!=='AI_MODEL')flags.unshift({code:'TEMPLATE_DRAFT',severity:'INFO',message:source==='SIMULATED_MODEL'?'Simulated AI is configured: this is a template draft, not AI-written text.':'AI is not connected: this is a template draft to edit, not AI-written text.'});
   const title=(input.kind==='MOMENT_PLAN'?moment!.name+' content plan':('headline' in content?content.headline:'subject' in content?content.subject:'title' in content?content.title:input.brief)).slice(0,200)||'Draft';
   return withMarketingTenant(this.db,identity.organizationId,async tx=>{
+   // WF50: every draft is scored against the approved brand voice when one exists.
+   const voice=await GovernedProfileService.approvedIn(tx,identity.organizationId,'BRAND_VOICE','org');
+   if(voice){
+    const strings:string[]=[];const walk=(v:unknown,k='')=>{if(typeof v==='string'){if(!['id','startDate','endDate','date','sensitivity','dateCertainty','channel'].includes(k))strings.push(v);}
+     else if(Array.isArray(v))v.forEach(x=>walk(x,k));else if(v&&typeof v==='object')for(const [kk,vv] of Object.entries(v))walk(vv,kk);};
+    walk(content);
+    const vs=scoreVoice(strings.join('\n'),voice.content as VoiceProfile);
+    flags.push({code:'VOICE_SCORE',severity:vs.band==='OFF_VOICE'?'WARNING':'INFO',message:'Brand voice score '+vs.score+'/100 ('+vs.band.replace('_',' ').toLowerCase()+', heuristic, voice v'+voice.version+').'});
+    for(const r of vs.reasons)flags.push({code:r.code,severity:r.severity,message:r.message});
+   }
    const d=await tx.contentDraft.create({data:{organizationId:identity.organizationId,kind:input.kind,channel:input.channel,language:input.language,title,source,
     content:content as unknown as Prisma.InputJsonValue,qualityFlags:flags as unknown as Prisma.InputJsonValue,brief:input.brief,brandId:null,
     observanceId:input.observanceId,observanceDate:input.observanceDate,modelRequestId:requestId,createdBy:identity.userId,updatedBy:identity.userId}});

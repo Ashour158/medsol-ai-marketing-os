@@ -23,13 +23,49 @@ const actor=(role:string):VerifiedIdentity=>({
  email:"offline@example.invalid",subject:"oidc-offline",role
 });
 describe("R3-U exhaustive controller permission and danger-route matrix",()=>{
- it("T03-025 covers all 244 real API method/path decorators in the single permission registry",()=>{
+ it("T03-025 covers all 279 real API method/path decorators in the single permission registry",()=>{
   // +3 read-only marketing-moments calendar routes (observances, .ics export, industry packs).
   // +2 K1 workspace layout routes, +11 K2 notification and report routes.
   // +8 K3 drafting, daily brief and moment plan routes.
   // +8 C2 dashboard routes, +7 C3 settings and app management routes.
   // +2 WF54 recurring offline DAG series read and cancel routes.
-  expect(endpoints).toHaveLength(244);
+  // +35 Build-24 K6 routes (apps/api/src/controllers/k6.controller.ts).
+  expect(endpoints).toHaveLength(279);
+  expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/company/context',route:'/marketing/company/context'});
+  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/company/context',route:'/marketing/company/context'});
+  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/company/context/:id/submit',route:'/marketing/company/context/id-acceptance/submit'});
+  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/company/context/:id/decide',route:'/marketing/company/context/id-acceptance/decide'});
+  expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/brand-voice',route:'/marketing/brand-voice'});
+  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/brand-voice',route:'/marketing/brand-voice'});
+  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/brand-voice/:id/submit',route:'/marketing/brand-voice/id-acceptance/submit'});
+  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/brand-voice/:id/decide',route:'/marketing/brand-voice/id-acceptance/decide'});
+  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/brand-voice/score',route:'/marketing/brand-voice/score'});
+  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/brand-voice/foundation',route:'/marketing/brand-voice/foundation'});
+  expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/compliance/rulebooks',route:'/marketing/compliance/rulebooks'});
+  expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/compliance/rulebooks/starters',route:'/marketing/compliance/rulebooks/starters'});
+  expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/compliance/rulebook',route:'/marketing/compliance/rulebook'});
+  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/compliance/rulebooks',route:'/marketing/compliance/rulebooks'});
+  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/compliance/rulebooks/:id/submit',route:'/marketing/compliance/rulebooks/id-acceptance/submit'});
+  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/compliance/rulebooks/:id/decide',route:'/marketing/compliance/rulebooks/id-acceptance/decide'});
+  expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/compliance/claims',route:'/marketing/compliance/claims'});
+  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/compliance/claims',route:'/marketing/compliance/claims'});
+  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/compliance/claims/:id/retire',route:'/marketing/compliance/claims/id-acceptance/retire'});
+  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/compliance/check',route:'/marketing/compliance/check'});
+  expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/compliance/materials',route:'/marketing/compliance/materials'});
+  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/compliance/materials',route:'/marketing/compliance/materials'});
+  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/compliance/materials/:id/submit',route:'/marketing/compliance/materials/id-acceptance/submit'});
+  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/compliance/materials/:id/decide',route:'/marketing/compliance/materials/id-acceptance/decide'});
+  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/compliance/materials/:id/withdraw',route:'/marketing/compliance/materials/id-acceptance/withdraw'});
+  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/compliance/sweep',route:'/marketing/compliance/sweep'});
+  expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/trends',route:'/marketing/trends'});
+  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/trends/observations',route:'/marketing/trends/observations'});
+  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/trends/fast-lane',route:'/marketing/trends/fast-lane'});
+  expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/competitors',route:'/marketing/competitors'});
+  expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/quality/cases',route:'/marketing/quality/cases'});
+  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/quality/cases',route:'/marketing/quality/cases'});
+  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/quality/cases/:id/transition',route:'/marketing/quality/cases/id-acceptance/transition'});
+  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/quality/safety-intake',route:'/marketing/quality/safety-intake'});
+  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/quality/data-checks',route:'/marketing/quality/data-checks'});
   expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/architecture/series/:id',route:'/marketing/architecture/series/id-acceptance'});
   expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/architecture/series/:id/cancel',route:'/marketing/architecture/series/id-acceptance/cancel'});
   expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/dashboards/executive',route:'/marketing/dashboards/executive'});

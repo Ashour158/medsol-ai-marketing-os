@@ -109,6 +109,11 @@ model Organization {
   contentDrafts ContentDraft[]
   dashboardLayouts DashboardLayout[]
   settingsDocuments SettingsDocument[]
+  governedProfiles GovernedProfile[]
+  claimReferences ClaimReference[]
+  regulatedMaterials RegulatedMaterial[]
+  marketObservations MarketObservation[]
+  qualityCases QualityCase[]
 }
 model User {
   id String @id @default(cuid())
@@ -1423,4 +1428,118 @@ model SettingsDocument {
  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
  @@unique([organizationId,id])
  @@unique([organizationId,scope,scopeRef])
+}
+
+// Build-24 K6 — company context, brand voice, regulated review, trends & competitors, quality & safety.
+// Versioned governed profiles: MARKETING_CONTEXT (WF44), BRAND_VOICE (WF50), RULEBOOK (E40). Each kind has one owning service.
+model GovernedProfile {
+ id String @id @default(cuid())
+ organizationId String
+ kind String
+ scopeKey String
+ version Int
+ status String
+ content Json
+ digest String
+ submittedBy String
+ approvalId String?
+ decidedBy String?
+ decidedAt DateTime?
+ createdAt DateTime @default(now())
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ @@unique([organizationId,id])
+ @@unique([organizationId,kind,scopeKey,version])
+ @@index([organizationId,kind,scopeKey,status])
+}
+// E40 claim substantiation: every regulated claim points to an approved reference.
+model ClaimReference {
+ id String @id @default(cuid())
+ organizationId String
+ claimText String
+ referenceType String
+ citation String
+ documentRef String?
+ productRef String?
+ validUntil DateTime?
+ status String @default("ACTIVE")
+ version Int @default(1)
+ createdBy String
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ @@unique([organizationId,id])
+ @@index([organizationId,status])
+}
+// E40/WF45 regulated material lifecycle, bound to the exact content digest it was reviewed on.
+model RegulatedMaterial {
+ id String @id @default(cuid())
+ organizationId String
+ title String
+ materialType String
+ objectRef String?
+ contentDigest String
+ content Json
+ jurisdiction String
+ productType String
+ audience String
+ rulebookProfileId String?
+ checks Json
+ claimRefIds Json
+ status String
+ approvalId String?
+ approvalCode String?
+ validFrom DateTime?
+ expiresAt DateTime?
+ reviewDueAt DateTime?
+ withdrawnReason String?
+ version Int @default(1)
+ createdBy String
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ @@unique([organizationId,id])
+ @@unique([organizationId,approvalCode])
+ @@index([organizationId,status])
+}
+// E44 trend and competitor observations (manual or imported; never scraped).
+model MarketObservation {
+ id String @id @default(cuid())
+ organizationId String
+ kind String
+ subject String
+ sourceLabel String
+ sourceRef String?
+ observedAt DateTime
+ metrics Json
+ notes String?
+ createdBy String
+ createdAt DateTime @default(now())
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ @@unique([organizationId,id])
+ @@index([organizationId,kind,subject,observedAt])
+}
+// WF63 corrective actions, WF64 safety/complaint escalations, WF66 data-quality issues.
+model QualityCase {
+ id String @id @default(cuid())
+ organizationId String
+ kind String
+ title String
+ severity String
+ status String
+ description String
+ sourceRef String?
+ ownerUserId String?
+ dueAt DateTime?
+ escalatedAt DateTime?
+ rootCause String?
+ actions Json
+ closure String?
+ closedBy String?
+ version Int @default(1)
+ createdBy String
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ @@unique([organizationId,id])
+ @@index([organizationId,kind,status])
 }

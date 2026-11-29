@@ -72,7 +72,7 @@ export const PERMISSION_CATALOG:readonly PermissionDefinition[]=[
  perm('company:manage','Run company setup and change the marketing context','HIGH','MANAGE_TENANT'),
  perm('brand:view','View brand kits and voice profiles','LOW','READ_PORTFOLIO'),
  perm('brand:manage','Edit brand kits, brand builder and voice profiles','HIGH','MANAGE_CAMPAIGN'),
- perm('compliance:view','View regulated rulebooks, claim references and material status','MEDIUM','READ_APPROVALS'),
+ perm('compliance:view','View regulated rulebooks, claim references and material status','MEDIUM','READ_PORTFOLIO'),
  perm('compliance:manage','Manage rulebooks, claim references and material withdrawal','CRITICAL','MANAGE_TENANT'),
  perm('trends:view','View trend radar and competitor benchmarks','LOW','READ_PORTFOLIO'),
  perm('trends:manage','Record trend and competitor observations','MEDIUM','SUBMIT_EVIDENCE'),

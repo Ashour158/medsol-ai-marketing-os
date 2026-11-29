@@ -369,8 +369,8 @@ export const TARGET_ENGINES = [
     "goal": "Jurisdiction- and audience-specific promotional rulebooks (e.g. FDA Rx/device, EU MDR/CE, EFPIA/IFPMA, local authority codes), claim-to-reference substantiation, fair-balance/safety-information checks, approval codes, expiry and withdrawal of regulated materials; v2.4: regional material release and qualified safety handoff; no automatic regulatory reporting; v2.5: industry overlays, qualified reviewers, exact acceptance and regulated claims floor",
     "release": "R2",
     "owner": "ApprovalService",
-    "state": "NOT_IMPLEMENTED",
-    "blocker": "Approved in v2.3 (28 Nov 2026). Routes into the existing Approval & Policy owner (E25); no second approval engine. Flags and routes only, never certifies compliance; each market rulebook needs validation by a qualified regulatory reviewer before use."
+    "state": "PARTIAL",
+    "blocker": "Approved in v2.3 (28 Nov 2026). Build-24 K6 (29 Nov 2026): delivered versioned tenant rulebooks (jurisdiction x product type x audience) adopted from labelled starter templates only after a named validator and independent approval; deterministic checks (claim references, required sections, forbidden terms, blocked audiences, human-only checks) that never certify compliance. Remaining: qualified regulatory validation of each market rulebook, regulator submission tracking, MLR annotation rounds and collateral export wiring (X3 seam). Earlier note: Routes into the existing Approval & Policy owner (E25); no second approval engine. Flags and routes only, never certifies compliance; each market rulebook needs validation by a qualified regulatory reviewer before use."
   },
   {
     "id": "E41",
@@ -405,8 +405,8 @@ export const TARGET_ENGINES = [
     "goal": "Trend radar (rising topic, velocity, brand relevance and safety, window to act) and competitor benchmarking (cadence, formats, engagement, share of voice, ad-library observations) feeding content proposals with deadlines; v2.4: trend-to-work proposals, source freshness and follow-up; v2.5: full competitive intelligence center and reviewed response (WF77)",
     "release": "R3",
     "owner": "MarketingLearningService",
-    "state": "NOT_IMPLEMENTED",
-    "blocker": "Approved in v2.3 (28 Nov 2026). Builds on E03/E17/E33 governed acquisition; lawful sources and platform terms only; observations are labelled estimates, not competitor-confirmed data."
+    "state": "PARTIAL",
+    "blocker": "Approved in v2.3 (28 Nov 2026). Build-24 K6 (29 Nov 2026): delivered trend radar from recorded observations (velocity, relevance to the approved context, brand-safety flags, act-by date) and competitor benchmarks with response ideas. Remaining: licensed or authorized data sources and connectors (E33), automated collection and statistical baselines. Earlier note: Builds on E03/E17/E33 governed acquisition; lawful sources and platform terms only; observations are labelled estimates, not competitor-confirmed data."
   },
   {
     "id": "E45",
@@ -817,18 +817,18 @@ export const TARGET_WORKFLOWS = [
     "name": "Company setup and marketing context",
     "release": "R1",
     "owner": "Business & Brand Knowledge",
-    "state": "NOT_IMPLEMENTED",
+    "state": "PARTIAL",
     "goal": "Guided first-run setup (industry pack, markets, products, audiences, competitors, goals, budget, channels, brand, regulatory regime, team) producing one versioned marketing context every agent reads before planning; v2.4: scoped brand/product/market context, revision pin, overlays only tighten and impact review; v2.5: organization/industry context, document sources, guided agent setup and kit overlays",
-    "blocker": "Approved in v2.3 (28 Nov 2026). Advisory and human-approved; no external effect until its release gate."
+    "blocker": "Approved in v2.3 (28 Nov 2026). Build-24 K6 (29 Nov 2026): delivered company setup wizard data model: strictly validated, versioned marketing context with completeness, unknowns, independent approval and an agent brief. Remaining: guided multi-step UI polish, import from website/documents (E01), reminders for stale sections. Earlier note: Advisory and human-approved; no external effect until its release gate."
   },
   {
     "id": "WF45",
     "name": "Regulated material review and lifecycle",
     "release": "R2",
     "owner": "ApprovalService",
-    "state": "NOT_IMPLEMENTED",
+    "state": "PARTIAL",
     "goal": "Claim referencing, rulebook checks, reviewer routing, approval code, expiry, periodic re-review and withdrawal/recall of regulated materials under E40; v2.4: region/locale and source change, withdrawal and restricted safety routing",
-    "blocker": "Approved in v2.3 (28 Nov 2026). Advisory and human-approved; no external effect until its release gate."
+    "blocker": "Approved in v2.3 (28 Nov 2026). Build-24 K6 (29 Nov 2026): delivered regulated material lifecycle: checks bound to the exact content digest, independent claims review, approval code, validity limited by reference expiry, re-review dates, expiry sweep, withdrawal and automatic re-open when a claim reference is retired. Remaining: distribution recall for printed copies (X2 E45), periodic re-review scheduling notifications (K7). Earlier note: Advisory and human-approved; no external effect until its release gate."
   },
   {
     "id": "WF46",
@@ -844,9 +844,9 @@ export const TARGET_WORKFLOWS = [
     "name": "Trend to content fast lane",
     "release": "R3",
     "owner": "MarketingLearningService",
-    "state": "NOT_IMPLEMENTED",
+    "state": "PARTIAL",
     "goal": "Trend detected, relevance and safety triage, time-boxed content proposal and expedited human approval under E44",
-    "blocker": "Approved in v2.3 (28 Nov 2026). Advisory and human-approved; no external effect until its release gate."
+    "blocker": "Approved in v2.3 (28 Nov 2026). Build-24 K6 (29 Nov 2026): delivered trend-to-draft fast lane that refuses sensitive topics and produces a normal reviewed draft (template or governed AI), never a publication. Remaining: expedited reviewer routing and SLA (K7). Earlier note: Advisory and human-approved; no external effect until its release gate."
   },
   {
     "id": "WF48",
@@ -871,9 +871,9 @@ export const TARGET_WORKFLOWS = [
     "name": "Brand building and voice calibration",
     "release": "R1",
     "owner": "BrandMasterRevision",
-    "state": "NOT_IMPLEMENTED",
+    "state": "PARTIAL",
     "goal": "Positioning, personality, palette/typography and logo direction, guidelines document, structured voice profile and voice scoring calibrated from human edits under E02; v2.4: versioned glossary and approved local voice context; v2.5: good/bad approved examples and voice calibration",
-    "blocker": "Approved in v2.3 (28 Nov 2026). Advisory and human-approved; no external effect until its release gate."
+    "blocker": "Approved in v2.3 (28 Nov 2026). Build-24 K6 (29 Nov 2026): delivered structured brand voice profile (traits, preferred and banned words, examples, tone by channel and audience) with independent approval; heuristic voice score on every new draft; brand-foundation proposal from the approved context. Remaining: learning from approved human edits, guidelines document export, per-brand voice in the drafting UI. Earlier note: Advisory and human-approved; no external effect until its release gate."
   },
   {
     "id": "WF51",
@@ -988,18 +988,18 @@ export const TARGET_WORKFLOWS = [
     "name": "Marketing quality and corrective action",
     "release": "R1",
     "owner": "MarketingIncidentResponseService",
-    "state": "NOT_IMPLEMENTED",
+    "state": "PARTIAL",
     "goal": "E26/E23/E37/E19: defect containment, root cause, corrective/preventive tasks, effectiveness verification and reopen/close; v2.5: support, agent diagnostics and corrective action",
-    "blocker": "Product-owner-requested v2.4 target. Existing incident/workflow and QMS owners retained, no certification; evidence-backed remediation and independent effectiveness acceptance remain."
+    "blocker": "Product-owner-requested v2.4 target. Build-24 K6 (29 Nov 2026): delivered corrective and preventive action cases with a state machine, audit trail and independent closure. Remaining: root-cause templates, effectiveness checks and links to incidents. Earlier note: Existing incident/workflow and QMS owners retained, no certification; evidence-backed remediation and independent effectiveness acceptance remain."
   },
   {
     "id": "WF64",
     "name": "Safety and product complaint escalation",
     "release": "R2",
     "owner": "Social & Community",
-    "state": "NOT_IMPLEMENTED",
+    "state": "PARTIAL",
     "goal": "E18/E19/E40/E25/E26: restricted intake of potential safety/product complaints, urgent qualified-human routing, acknowledgment and escalation evidence",
-    "blocker": "Product-owner-requested v2.4 target. Tenant-validated safety protocol and restricted access, no clinical/legal assessment or automated regulatory reporting; independent acceptance remains."
+    "blocker": "Product-owner-requested v2.4 target. Build-24 K6 (29 Nov 2026): delivered safety and complaint intake for every signed-in user: keyword screen (English and Arabic) that only routes, never assesses; CRITICAL cases due in 4 hours; forwarding requires a reference; independent closure. Remaining: connection to social/community intake (K7), tenant pharmacovigilance procedure configuration. Earlier note: Tenant-validated safety protocol and restricted access, no clinical/legal assessment or automated regulatory reporting; independent acceptance remains."
   },
   {
     "id": "WF65",
@@ -1015,9 +1015,9 @@ export const TARGET_WORKFLOWS = [
     "name": "Marketing measurement operations and data quality",
     "release": "R2",
     "owner": "MarketingPerformanceService",
-    "state": "NOT_IMPLEMENTED",
+    "state": "PARTIAL",
     "goal": "E20/E21/E16/E26/WF11: versioned taxonomy, UTM/QR, source mappings, deduplication, freshness, metric lineage and audited corrections; v2.5: governed metric/report definition and source lineage",
-    "blocker": "Product-owner-requested v2.4 target. Source authorization, metric/currency/window semantics, missing vs zero, data quality and independent reconciliation acceptance remain."
+    "blocker": "Product-owner-requested v2.4 target. Build-24 K6 (29 Nov 2026): delivered data-quality rules (stale AI reservations, old pending approvals, expired claim references and materials, future-dated observations) opening deduplicated cases. Remaining: scheduled runs (K7) and metric-level reconciliation against provider data. Earlier note: Source authorization, metric/currency/window semantics, missing vs zero, data quality and independent reconciliation acceptance remain."
   },
   {
     "id": "WF67",
@@ -1114,9 +1114,9 @@ export const TARGET_WORKFLOWS = [
     "name": "Competitor intelligence and competitive response",
     "release": "R3",
     "owner": "MarketingLearningService",
-    "state": "NOT_IMPLEMENTED",
+    "state": "PARTIAL",
     "goal": "E03/E17/E33/E44/WF36: scoped competitor profiles, market/product/price/ad/web/event observations, historical comparisons, evidence and response proposals",
-    "blocker": "Product-owner-requested v2.5 target. Lawful acquisition and freshness, evidence versus inference, no invented competitor metrics, reviewed response and independent acceptance remain."
+    "blocker": "Product-owner-requested v2.5 target. Build-24 K6 (29 Nov 2026): delivered competitor benchmark against our own latest observation with gap analysis and response ideas; fast-lane drafts for responses. Remaining: authorized competitor data sources and ad-library observations. Earlier note: Lawful acquisition and freshness, evidence versus inference, no invented competitor metrics, reviewed response and independent acceptance remain."
   },
   {
     "id": "WF78",

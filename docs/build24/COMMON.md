@@ -86,7 +86,7 @@ Claude mounts your screens and wires your hooks.
 7. **Registry update** in `packages/contracts/src/blueprint-v2.ts`, for **your IDs only**:
    - set `state: "PARTIAL"`;
    - set the blocker to `"Build-24 <tranche> (29 Nov 2026): delivered <what>. Remaining: <what is not done>."`;
-   - update `packages/contracts/src/blueprint-v2.test.ts` so it pins exactly the IDs that are now PARTIAL.
+   - **append** your IDs as one line to `DELIVERED_PARTIAL` at the top of `packages/contracts/src/blueprint-v2.test.ts`, keeping the `Delivered … Remaining:` wording the test checks.
 8. **Evidence note** `docs/build24/evidence/<tranche>.md`: what was built, routes, tables, hooks, test commands and results, known limitations.
 
 ## Done when

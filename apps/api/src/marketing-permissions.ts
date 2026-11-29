@@ -34,6 +34,31 @@ export function assertMarketingPermission(identity: VerifiedIdentity | undefined
 }
 
 export function permissionForMarketingRoute(method: string, path: string): MarketingPermission | null {
+ // ── Build-24 K6: company context, brand voice, regulated review, trends, quality ──
+ // Coarse floor = the legacy permission behind each route's fine permission (services check the fine one).
+ {
+  const K6:[string,RegExp,MarketingPermission][]=[
+   ['GET',/^\/marketing\/company\/context$/,'READ_PORTFOLIO'],
+   ['POST',/^\/marketing\/company\/context(\/[A-Za-z0-9_-]+\/(submit|decide))?$/,'MANAGE_TENANT'],
+   ['GET',/^\/marketing\/brand-voice$/,'READ_PORTFOLIO'],
+   ['POST',/^\/marketing\/brand-voice\/score$/,'READ_PORTFOLIO'],
+   ['POST',/^\/marketing\/brand-voice(\/foundation|\/[A-Za-z0-9_-]+\/(submit|decide))?$/,'MANAGE_CAMPAIGN'],
+   ['GET',/^\/marketing\/compliance\/(rulebooks|rulebooks\/starters|rulebook|claims|materials)$/,'READ_PORTFOLIO'],
+   ['POST',/^\/marketing\/compliance\/check$/,'READ_PORTFOLIO'],
+   ['POST',/^\/marketing\/compliance\/rulebooks\/[A-Za-z0-9_-]+\/decide$/,'DECIDE_APPROVAL'],
+   ['POST',/^\/marketing\/compliance\/materials\/[A-Za-z0-9_-]+\/decide$/,'DECIDE_APPROVAL'],
+   ['POST',/^\/marketing\/compliance\/(rulebooks|rulebooks\/[A-Za-z0-9_-]+\/submit|claims|claims\/[A-Za-z0-9_-]+\/retire|materials\/[A-Za-z0-9_-]+\/withdraw|sweep)$/,'MANAGE_TENANT'],
+   ['POST',/^\/marketing\/compliance\/materials(\/[A-Za-z0-9_-]+\/submit)?$/,'MANAGE_CAMPAIGN'],
+   ['GET',/^\/marketing\/(trends|competitors)$/,'READ_PORTFOLIO'],
+   ['POST',/^\/marketing\/trends\/observations$/,'SUBMIT_EVIDENCE'],
+   ['POST',/^\/marketing\/trends\/fast-lane$/,'EXECUTE_WORKFLOW'],
+   ['GET',/^\/marketing\/quality\/cases$/,'READ_AUDIT'],
+   ['POST',/^\/marketing\/quality\/safety-intake$/,'READ_PORTFOLIO'],
+   ['POST',/^\/marketing\/quality\/(cases|cases\/[A-Za-z0-9_-]+\/transition|data-checks)$/,'READ_AUDIT'],
+  ];
+  const hit=K6.find(([m,re])=>m===method&&re.test(path));
+  if(hit)return hit[2];
+ }
  if(method==='GET'&&path==='/marketing/dashboards/ai-usage')return 'READ_AUDIT';
  if(method==='GET'&&/^\/marketing\/dashboards\/(executive|campaigns|approvals|workload|layouts)$/.test(path)||method==='POST'&&path==='/marketing/dashboards/layouts')return 'READ_PORTFOLIO';
  if(method==='POST'&&path==='/marketing/dashboards/layouts/shared')return 'MANAGE_CAMPAIGN';

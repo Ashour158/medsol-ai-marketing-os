@@ -84,7 +84,13 @@ export const NOTIFICATION_EVENT_TYPES:readonly NotificationEventType[]=[
  n('report.ready','Scheduled report ready','INFO','reports:view',['IN_APP','EMAIL']),
  n('brief.daily','Daily operating brief','INFO','dashboard:view',['IN_APP']),
  n('security.role_changed','Your role or permissions changed','WARNING','notifications:view',['IN_APP','EMAIL']),
- n('mention','You were mentioned','ACTION','notifications:view',['IN_APP'])
+ n('mention','You were mentioned','ACTION','notifications:view',['IN_APP']),
+ // Build-24 K6
+ n('safety.signal','Possible safety signal reported — route within your procedure','CRITICAL','quality:view',['IN_APP','EMAIL','WEBHOOK']),
+ n('material.review_due','Regulated material due for re-review or expiring','WARNING','compliance:view',['IN_APP','EMAIL']),
+ n('material.withdrawn','Regulated material withdrawn or re-opened','WARNING','compliance:view',['IN_APP','EMAIL']),
+ n('trend.window_open','Relevant rising trend — window to act','INFO','trends:view',['IN_APP']),
+ n('quality.overdue','Corrective action or quality case overdue','WARNING','quality:view',['IN_APP'])
 ];
 export function notificationEventType(type:string):NotificationEventType{
  const e=NOTIFICATION_EVENT_TYPES.find(x=>x.type===type);

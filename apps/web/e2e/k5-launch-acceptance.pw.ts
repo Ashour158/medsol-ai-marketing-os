@@ -161,3 +161,22 @@ test('K5-4 a user from another company is refused, and tenant spoofing is ignore
  expect([400,403]).toContain(spoof.status);
  expect(problems,'server errors or page crashes').toEqual([]);
 });
+
+test('K5-5 Build-24 K6 screens: company setup, brand voice, regulated review, trends and quality load and work',async({page,request})=>{
+ const problems=watch(page);
+ await signIn(page,request,'admin');
+ await openTab(page,'company',/Company setup/);
+ const ctx=await bff(page,'company/context');
+ expect(ctx.status).toBe(200);
+ await openTab(page,'brand',/Brand & voice/);
+ await openTab(page,'compliance',/Regulated review/);
+ const check=await bff(page,'compliance/check',{jurisdiction:'EU',productType:'RX_DRUG',audience:'PATIENT_CONSUMER',content:{headline:'Ask your doctor'}});
+ expect(check.status).toBe(201);
+ expect(check.result.certifiesCompliance).toBe(false);
+ await openTab(page,'trends',/Trends & competitors/);
+ await openTab(page,'quality',/Quality & safety/);
+ const intake=await bff(page,'quality/safety-intake',{text:'Great service, thank you'});
+ expect([200,201]).toContain(intake.status);
+ expect(intake.result.escalated).toBe(false);
+ expect(problems,'server errors or page crashes').toEqual([]);
+});

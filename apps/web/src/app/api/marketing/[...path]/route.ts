@@ -1,7 +1,25 @@
 import { NextRequest, NextResponse } from "next/server";
 import { SESSION_COOKIE, sameOrigin, unseal, type Session } from "../../../../lib/marketing-auth";
 
-const routes = new Set(["dashboards", "admin", "agents", "requests", "workflows", "approvals", "overview", "campaigns", "objectives", "products", "me", "brain", "operations", "learning", "brand", "command-center", "performance", "architecture", "tenancy", "assets", "publications", "integrations", "media", "audience", "email", "tools", "journeys", "social", "calendar", "workspace", "notifications", "reports", "ai", "brief", "drafts"]);
+const routes = new Set(["company", "brand-voice", "compliance", "trends", "competitors", "quality", "dashboards", "admin", "agents", "requests", "workflows", "approvals", "overview", "campaigns", "objectives", "products", "me", "brain", "operations", "learning", "brand", "command-center", "performance", "architecture", "tenancy", "assets", "publications", "integrations", "media", "audience", "email", "tools", "journeys", "social", "calendar", "workspace", "notifications", "reports", "ai", "brief", "drafts"]);
+/** Build-24 K6 resources: exact method and path shapes only (ids are pre-validated segments). */
+const K6_RESOURCES=new Set(["company","brand-voice","compliance","trends","competitors","quality"]);
+function k6RouteAllowed(method:string,path:readonly string[]):boolean{
+ const [r,a,,c]=path,n=path.length,get=method==="GET",post=method==="POST";
+ const one=(v:string|undefined,list:readonly string[])=>v!==undefined&&list.includes(v);
+ switch(r){
+  case "company":return a==="context"&&((get&&n===2)||(post&&(n===2||(n===4&&one(c,["submit","decide"])))));
+  case "brand-voice":return (get&&n===1)||(post&&(n===1||(n===2&&one(a,["score","foundation"]))||(n===3&&one(path[2],["submit","decide"]))));
+  case "compliance":
+   if(get)return (n===2&&one(a,["rulebooks","rulebook","claims","materials"]))||(n===3&&a==="rulebooks"&&path[2]==="starters");
+   if(post)return (n===2&&one(a,["rulebooks","claims","check","materials","sweep"]))||(n===4&&((a==="rulebooks"&&one(c,["submit","decide"]))||(a==="claims"&&c==="retire")||(a==="materials"&&one(c,["submit","decide","withdraw"]))));
+   return false;
+  case "trends":return (get&&n===1)||(post&&n===2&&one(a,["observations","fast-lane"]));
+  case "competitors":return get&&n===1;
+  case "quality":return (get&&n===2&&a==="cases")||(post&&((n===2&&one(a,["cases","safety-intake","data-checks"]))||(n===4&&a==="cases"&&c==="transition")));
+  default:return false;
+ }
+}
 const apiBase = process.env.MARKETING_API_INTERNAL_URL ?? "http://localhost:3001";
 
 async function forward(request: NextRequest, context: { params: Promise<{ path: string[] }> }) {
@@ -17,6 +35,7 @@ async function forward(request: NextRequest, context: { params: Promise<{ path: 
   if (!resource || !routes.has(resource) || (path.length > 5 && !(resource==="tenancy" && request.method==="GET" &&
        [6,7].includes(path.length))) ||
       (resource === "me" && !(request.method==="GET"&&(path.length===1||(path.length===2&&path[1]==="permissions")))) ||
+(K6_RESOURCES.has(resource) && !k6RouteAllowed(request.method,path)) ||
 (resource === "dashboards" && !((request.method==="GET"&&path.length===2&&["executive","campaigns","approvals","workload","ai-usage","layouts"].includes(path[1]??""))||(request.method==="POST"&&path[1]==="layouts"&&(path.length===2||path.length===3&&path[2]==="shared")))) ||
 (resource === "admin" && !((request.method==="GET"&&((path.length===2&&["settings","audit","integrations-overview"].includes(path[1]??""))||(path.length===3&&path[1]==="settings"&&["schema","claims-review"].includes(path[2]??""))||(path.length===3&&path[1]==="audit"&&path[2]==="export")))||(request.method==="POST"&&path.length===3&&path[1]==="settings"&&path[2]==="update")||(request.method==="GET"&&path.length===2&&["users","roles","rules"].includes(path[1]??""))||(request.method==="POST"&&((path.length===2&&["roles","rules"].includes(path[1]??""))||(path.length===3&&path[1]==="users"&&path[2]==="invite")||(path.length===4&&/^[A-Za-z0-9_-]{1,128}$/.test(path[2]??"")&&((path[1]==="users"&&["role","disable","enable"].includes(path[3]??""))||(path[1]==="roles"&&["update","disable"].includes(path[3]??""))||(path[1]==="rules"&&path[3]==="update"))))))) ||
       (resource === "journeys" && !((path.length === 2 || (path.length === 3 && action === "dossier")) &&
