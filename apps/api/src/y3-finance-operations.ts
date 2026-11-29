@@ -5,6 +5,7 @@ import type {VerifiedIdentity} from './oidc-identity.js';
 import {audit,authorize,lock,exact,str,choice,identifier,integer,assertVersion,json,hash,offline,
  list,record,date,finite,WORK_TYPE} from './x1-work-planning-domain.js';
 import {createGovernedApproval,decideGovernedApproval} from './approval.service.js';
+import {MarketingLearningService} from './marketing-learning.service.js';
 import {createStandaloneTask} from './x1-work-operations.js';
 import {conversionTotal,reconcilePurchase,rollup,readinessAge} from './y3-work-finance-domain.js';
 const serial={isolationLevel:Prisma.TransactionIsolationLevel.Serializable};
@@ -328,5 +329,28 @@ export class Y3FinanceOperations{
    await audit(tx,a,'Y3_CLOSEOUT_ARCHIVED','MarketingCampaignCloseout',id,{digest:hash(bundle)});
    return bundle;
   },serial);
+ }
+ async lessons(a:VerifiedIdentity,id:string,raw:unknown){
+  const b=exact(raw,['expectedVersion']),org=a.organizationId;
+  const closeout=await withMarketingTenant(this.db,org,async tx=>{
+   await authorize(tx,a,'budget:manage');
+   await authorize(tx,a,'knowledge:manage');
+   const row=await tx.marketingCampaignCloseout.findFirst({where:{organizationId:org,id:identifier(id)}});
+   if(!row)throw new NotFoundException('Closeout not found');
+   assertVersion(row,b.expectedVersion);
+   if(row.status!=='REVIEW_ACCEPTED')throw new ConflictException('Accepted closeout required');
+   return row;
+  });
+  const sourceKey='y3-closeout-'+closeout.id+'-'+closeout.version;
+  const existing=await withMarketingTenant(this.db,org,tx=>tx.knowledgeDocument.findFirst({
+   where:{organizationId:org,sourceKey},select:{id:true,status:true}}));
+  if(existing)return {document:existing,replayed:true,...offline};
+  const text=list(closeout.lessons,x=>{
+   const lesson=record(x);
+   return str(lesson.text,2000);
+  },20,1).join('\n').slice(0,24000);
+  const document=await new MarketingLearningService(this.db).ingestKnowledge(org,a,{sourceKey,
+   title:'Reviewed campaign closeout lessons',text,accessMode:'REVIEWERS_ONLY',agentScope:[]});
+  return {document,replayed:false,...offline};
  }
 }
