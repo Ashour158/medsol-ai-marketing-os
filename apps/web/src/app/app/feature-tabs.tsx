@@ -19,6 +19,14 @@ import TeamBuilder from "../../features/studio/TeamBuilder";
 import ConfigReleaseControls from "../../features/configuration-k10/ConfigReleaseControls";
 import CustomFieldValues from "../../features/configuration-k10/CustomFieldValues";
 import CustomKpis from "../../features/configuration-k10/CustomKpis";
+import KitLifecycle from "../../features/configuration/KitLifecycle";
+import ImportWizard from "../../features/configuration/ImportWizard";
+import CopyVariants from "../../features/content/CopyVariants";
+import LocalizationRelease from "../../features/localization/LocalizationRelease";
+import TemplateLibrary from "../../features/templates/TemplateLibrary";
+import BusinessCalendar from "../../features/settings/BusinessCalendar";
+import SubscriptionSeats from "../../features/settings/SubscriptionSeats";
+import SupportDepth from "../../features/support/SupportDepth";
 import WorkHome from "../../features/work/WorkHome";
 import PlansAndBudget from "../../features/planning/PlansAndBudget";
 import GoalsAndKpis from "../../features/planning/GoalsAndKpis";
@@ -42,11 +50,22 @@ function UsersAndRoles({session}:{session:WorkspaceSession}){
 }
 /** Configuration tab: X4 centre plus K10 release apply/rollback and custom field values. */
 function ConfigurationTab({session}:{session:WorkspaceSession}){
- return <><ConfigurationCenter session={session}/><ConfigReleaseControls session={session}/><CustomFieldValues session={session}/></>;
+ return <><ConfigurationCenter session={session}/><KitLifecycle session={session}/><ImportWizard session={session}/>
+  <ConfigReleaseControls session={session}/><CustomFieldValues session={session}/></>;
 }
 /** Goals tab: X1 goals and KPI targets plus K10 custom KPIs. */
 function GoalsTab({session}:{session:WorkspaceSession}){
  return <><GoalsAndKpis session={session}/><CustomKpis session={session}/></>;
+}
+/** Close-out Y1/Y2 compositions (Claude mounts Codex screens next to the owners they extend). */
+function ContentTab({session}:{session:WorkspaceSession}){
+ return <><ContentStudio session={session}/><CopyVariants session={session}/></>;
+}
+function SettingsTab({session}:{session:WorkspaceSession}){
+ return <><SettingsCenter session={session}/><BusinessCalendar session={session}/><SubscriptionSeats session={session}/></>;
+}
+function SupportTab({session}:{session:WorkspaceSession}){
+ return <><SupportDesk session={session}/><SupportDepth session={session}/></>;
 }
 /** AI agents tab: K7 brain wiring plus K9 agent teams. */
 function AgentsTab({session}:{session:WorkspaceSession}){
@@ -68,11 +87,11 @@ function ApprovalRules({session}:{session:WorkspaceSession}){
 export const FEATURE_TABS:Readonly<Record<string,ComponentType<{session:WorkspaceSession}>>>={
  inbox:NotificationsInbox,
  reports:ReportsCenter,
- content:ContentStudio,
+ content:ContentTab,
  users:UsersAndRoles,
  rules:ApprovalRules,
  dashboards:DashboardsHome,
- settings:SettingsCenter,
+ settings:SettingsTab,
  audit:AuditViewer,
  // Build-24 K6
  company:CompanySetup,
@@ -99,11 +118,14 @@ export const FEATURE_TABS:Readonly<Record<string,ComponentType<{session:Workspac
  ugc:UgcRights,
  // Build-24 X4 (Codex)
  configuration:ConfigurationTab,
- support:SupportDesk,
+ support:SupportTab,
  // Build-24 X5 (Codex); knowledge documents sit on the Knowledge tab in tab-content.tsx
  workforce:AiWorkforce,
  // Build-24 X6 (Codex); connections sit on Integrations and education on Email in tab-content.tsx
  ads:AdvertisingMonitor,
  web:WebsiteMaintenance,
- leads:LeadsPipeline
+ leads:LeadsPipeline,
+ // Close-out Y1 (Codex)
+ localization:LocalizationRelease,
+ templates:TemplateLibrary
 };

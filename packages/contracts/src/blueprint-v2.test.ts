@@ -152,7 +152,7 @@ describe('Master Blueprint v2.5 complete declarative coverage',()=>{
   const v23=[...TARGET_ENGINES,...TARGET_WORKFLOWS].filter(x=>x.blocker?.startsWith('Approved in v2.3'));
   expect(v23.map(x=>x.id)).toEqual(['E40','E41','E42','E43','E44','E45','E46',
    ...Array.from({length:10},(_,i)=>'WF'+(44+i))]);
-  expect(v23.every(x=>x.state==='NOT_IMPLEMENTED'||DELIVERED_PARTIAL.includes(x.id)&&x.state==='PARTIAL')).toBe(true);
+  expect(v23.every(x=>(x.state as string)==='NOT_IMPLEMENTED'||DELIVERED_PARTIAL.includes(x.id)&&x.state==='PARTIAL')).toBe(true);
   const review=TARGET_ENGINES.find(e=>e.id==='E40')!;
   expect(review.owner).toBe('ApprovalService');
   expect(review.blocker).toContain('no second approval engine');

@@ -19,6 +19,10 @@ import {FEATURE_TABS} from "./feature-tabs";
 import KnowledgeDocuments from "../../features/knowledge-docs/KnowledgeDocuments";
 import ConnectionsCenter from "../../features/integrations/ConnectionsCenter";
 import EducationJourneys from "../../features/education/EducationJourneys";
+import DocumentVault from "../../features/knowledge/DocumentVault";
+import KnowledgeConflicts from "../../features/knowledge-docs/KnowledgeConflicts";
+import RepurposingBoard from "../../features/repurposing/RepurposingBoard";
+import LoyaltyLedger from "../../features/loyalty/LoyaltyLedger";
 
 /** Maps a managed tab to its owning component. Feature tranches register in feature-tabs.tsx. */
 type Props={tab:VisibleTab;session:ResolvedSession;layout:TabLayout;layoutVersion:number;onLayoutSaved:()=>void};
@@ -32,10 +36,7 @@ const CLASSIC:Record<string,{panel:string;what:string}>={
  acceptance:{panel:"acceptance",what:"release acceptance evidence"}
 };
 /** Tabs registered in workspace-tabs.ts whose screen has not landed yet. */
-const PENDING:Record<string,{tranche:string;what:string}>={
- localization:{tranche:"Y1 (close-out)",what:"Locale variants with local claim and product rights, independent translation review and version-bound regional release"},
- templates:{tranche:"Y1 (close-out)",what:"Qualified editable templates whose reuse creates a new draft that needs its own approval"}
-};
+const PENDING:Record<string,{tranche:string;what:string}>={};
 /** Heading and one-line orientation for older studios that open on collapsed sections. */
 function TabIntro({title,text,simulation}:{title:string;text:string;simulation?:boolean}){
  return <section className="alpha-card" style={{marginBottom:12}}><h2 style={{marginTop:0}}>{title}{simulation&&<span className="alpha-pill" style={{marginLeft:8}}>Simulation</span>}</h2><p className="alpha-subtle" style={{margin:0}}>{text}</p></section>;
@@ -48,14 +49,14 @@ export default function TabContent({tab,session,layout,layoutVersion,onLayoutSav
   case "home":return <HomeTab session={session} layout={layout}/>;
   case "tab-management":return <TabManagement session={session} layout={layout} version={layoutVersion} onSaved={onLayoutSaved}/>;
   case "calendar":return <ObservanceCalendarStudio identity={identity}/>;
-  case "creative":return <><TabIntro title="Creative studio" text="Creative assets with exact, version-bound approvals. Open a section below to work with assets, revisions and approvals."/><CreativeGovernanceStudio identity={identity}/></>;
+  case "creative":return <><TabIntro title="Creative studio" text="Creative assets with exact, version-bound approvals. Open a section below to work with assets, revisions and approvals."/><CreativeGovernanceStudio identity={identity}/><div style={{marginTop:16}}><RepurposingBoard session={session}/></div></>;
   case "social":return <><TabIntro title="Social publishing" text="Prepare and reconcile approved posts. Simulation: no provider is connected, so nothing is posted." simulation/><CampaignPublicationStudio identity={identity}/></>;
-  case "email":return <><TabIntro title="Email & journeys" text="Consent-checked audiences and email journeys. Simulation: nothing is sent to customers." simulation/><SyntheticEmailStudio identity={identity}/><div style={{marginTop:16}}><EducationJourneys session={session}/></div></>;
+  case "email":return <><TabIntro title="Email & journeys" text="Consent-checked audiences and email journeys. Simulation: nothing is sent to customers." simulation/><SyntheticEmailStudio identity={identity}/><div style={{marginTop:16}}><EducationJourneys session={session}/></div><div style={{marginTop:16}}><LoyaltyLedger session={session}/></div></>;
   case "integrations":return <><IntegrationsOverview session={session}/><div style={{margin:"16px 0"}}><ConnectionsCenter session={session}/></div><IntegrationGovernanceStudio identity={identity}/></>;
   case "readiness":return <CampaignReadinessBoard identity={identity} onNavigate={id=>{window.location.href="/#"+id;}} onOpenCampaign={()=>{window.location.href="/#journey";}}/>;
   case "operations":return <OperationsConsole identity={identity} onRunSelected={()=>{window.location.href="/#agent-brain";}}/>;
   case "market-intelligence":return <MarketIntelligenceStudio identity={identity}/>;
-  case "knowledge":return <><div style={{marginBottom:16}}><KnowledgeDocuments session={session}/></div><KnowledgeFabricStudio identity={identity}/><MemoryGraphStudio identity={identity}/></>;
+  case "knowledge":return <><div style={{marginBottom:16}}><KnowledgeDocuments session={session}/><DocumentVault session={session}/><KnowledgeConflicts session={session}/></div><KnowledgeFabricStudio identity={identity}/><MemoryGraphStudio identity={identity}/></>;
   case "performance":return <PerformanceConsole enabled={true}/>;
  }
  const classic=CLASSIC[tab.id];
