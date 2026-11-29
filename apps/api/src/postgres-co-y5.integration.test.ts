@@ -61,8 +61,10 @@ describe.skipIf(process.env.MARKETING_DB_INTEGRATION!=='1')('Y5 PostgreSQL inter
  it('preserves field import provenance and does not approve a draft',async()=>{
   const text='Company: Fixture\nCountries: EG';
   const p=await ops.importContext(maker,{text});
+  expect(p).toHaveProperty('sourceDigest');
+  if(!('sourceDigest' in p))throw new Error('Expected import preview');
   const draft=await ops.importContext(maker,{text,selectedLines:[1,2],expectedVersion:0,sourceDigest:p.sourceDigest},true);
-  expect(draft.applied).toBe(false);
+  expect(draft).toMatchObject({applied:false,externalEffectsAuthorized:false});
   expect(await withMarketingTenant(db,org,tx=>tx.governedProfile.count({where:{organizationId:org,
    kind:'MARKETING_CONTEXT',status:'APPROVED'}}))).toBe(0);
  });
