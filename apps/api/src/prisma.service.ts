@@ -21,12 +21,14 @@ export function isSerializationFailure(error:unknown):boolean{
  if(pg==='40001'||pg==='40P01')return true;
  return typeof e.message==='string'&&/could not serialize access|deadlock detected|write conflict or a deadlock/i.test(e.message);
 }
-export async function withSerializableRetry<T>(run:()=>Promise<T>,attempts=3,baseDelayMs=25):Promise<T>{
+/** Six attempts with exponential backoff and jitter (about 0.8s at most): long SERIALIZABLE
+ * transactions under concurrent load can lose several SSI pivots in a row. */
+export async function withSerializableRetry<T>(run:()=>Promise<T>,attempts=6,baseDelayMs=25):Promise<T>{
  for(let attempt=1;;attempt++){
   try{return await run();}
   catch(error){
    if(attempt>=attempts||!isSerializationFailure(error))throw error;
-   await new Promise(r=>setTimeout(r,baseDelayMs*attempt+Math.floor(Math.random()*baseDelayMs)));
+   await new Promise(r=>setTimeout(r,baseDelayMs*2**(attempt-1)+Math.floor(Math.random()*baseDelayMs*attempt)));
   }
  }
 }

@@ -16,4 +16,12 @@ describe('withSerializableRetry (C4 finding 1)',()=>{
   expect(isSerializationFailure({code:'P2002'})).toBe(false);
   expect(isSerializationFailure(null)).toBe(false);
  });
+ it('retries up to six attempts by default before giving up',async()=>{
+  let n=0;
+  await expect(withSerializableRetry(async()=>{if(++n<6)throw Object.assign(new Error('x'),{code:'P2034'});return 'ok';},undefined,1)).resolves.toBe('ok');
+  expect(n).toBe(6);
+  n=0;
+  await expect(withSerializableRetry(async()=>{n++;throw Object.assign(new Error('x'),{code:'P2034'});},undefined,1)).rejects.toThrow('x');
+  expect(n).toBe(6);
+ });
 });
