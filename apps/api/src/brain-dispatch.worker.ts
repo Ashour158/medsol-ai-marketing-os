@@ -13,6 +13,9 @@ import {specialistScheduleConfigured} from './specialist-schedule.js';
 import {dagRecurringConfigured} from './wf54-recurring-dag.js';
 import {MarketingWorkflowService} from './marketing-workflow.service.js';
 
+/** Tenants visited per scheduled-work pass and tick (bounded; each visit is one due-check query). */
+export const TENANTS_PER_PULSE=25;
+
 /**
  * Optional polling scheduler. Run only on explicitly opted-in workers.
  * Each run is CAS-claimed by BrainRunExecutorService; ambiguous RUNNING runs are never retried.
@@ -155,7 +158,9 @@ export class BrainDispatchWorker implements OnModuleInit, OnModuleDestroy {
   this.specialistBusy=true;
   let observed=0,failed=0;
   try{
-   const tenants=await this.db.organization.findMany({where:this.specialistCursor?{id:{gt:this.specialistCursor}}:{},orderBy:{id:'asc'},take:5,select:{id:true}});
+   // Close-out Z8: the due-check per tenant is one cheap query, so visit more tenants per tick; with only five,
+   // a scheduled batch waited O(tenants/5) ticks and stalled on deployments with many organizations.
+   const tenants=await this.db.organization.findMany({where:this.specialistCursor?{id:{gt:this.specialistCursor}}:{},orderBy:{id:'asc'},take:TENANTS_PER_PULSE,select:{id:true}});
    if(!tenants.length)this.specialistCursor=null;
    for(const tenant of tenants){this.specialistCursor=tenant.id;try{const result=await this.agents.runDueSpecialistSchedule(tenant.id);observed++;if(result.status==='NEEDS_INTERVENTION')failed++;}catch{failed++;}}
    return{status:'OBSERVED',observed,failed};
@@ -166,7 +171,7 @@ export class BrainDispatchWorker implements OnModuleInit, OnModuleDestroy {
   this.recurringBusy=true;
   let observed=0,failed=0;
   try{
-   const tenants=await this.db.organization.findMany({where:this.recurringCursor?{id:{gt:this.recurringCursor}}:{},orderBy:{id:'asc'},take:5,select:{id:true}});
+   const tenants=await this.db.organization.findMany({where:this.recurringCursor?{id:{gt:this.recurringCursor}}:{},orderBy:{id:'asc'},take:TENANTS_PER_PULSE,select:{id:true}});
    if(!tenants.length)this.recurringCursor=null;
    for(const tenant of tenants){
     this.recurringCursor=tenant.id;
