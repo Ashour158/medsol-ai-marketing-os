@@ -1,3 +1,4 @@
+import {X4AdminOperations} from './x4-admin-operations.js';
 import {BadRequestException,ConflictException,ForbiddenException,Injectable} from '@nestjs/common';
 import {Prisma} from '@prisma/client';
 import {randomUUID} from 'node:crypto';
@@ -44,6 +45,7 @@ export async function effectiveSettingsInTransaction(tx:Prisma.TransactionClient
 export function externalEffectsDenied(values:Record<string,unknown>,existingDenied:boolean){return existingDenied||values['features.killSwitchExternalEffects']!==false;}
 @Injectable()
 export class SettingsService{
+ configurationOperations(){return new X4AdminOperations(this.db);}
  constructor(private readonly db:PrismaService){}
  async effectiveSettings(organizationId:string){return withMarketingTenant(this.db,organizationId,tx=>effectiveSettingsInTransaction(tx,organizationId));}
  private async allowed(tx:Prisma.TransactionClient,actor:VerifiedIdentity,scope:SettingScope,ref:string,permission:string){
