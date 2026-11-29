@@ -1,11 +1,14 @@
 import {describe,it,expect,beforeAll,afterAll} from 'vitest';
 import {PrismaClient} from '@prisma/client';
 import {randomUUID} from 'node:crypto';
-import {withMarketingTenant} from './prisma.service.js';
+import {withMarketingTenant,type PrismaService} from './prisma.service.js';
 import {hydrateIdentityForTest} from './test-helpers/hydrate-identity.js';
 import {Y5IntelligenceOperations} from './y5-intelligence-operations.js';
 import {GovernedProfileService} from './k6-profiles.service.js';
 import {MarketingLearningService} from './marketing-learning.service.js';
+import {ContentDraftingService} from './content-drafting.service.js';
+import {ModelBudgetService} from './model-budget.service.js';
+import {GovernedModelService} from './governed-model.service.js';
 
 describe.skipIf(process.env.MARKETING_DB_INTEGRATION!=='1')('Y5 PostgreSQL internal intelligence',()=>{
  const db=new PrismaClient();
@@ -16,11 +19,20 @@ describe.skipIf(process.env.MARKETING_DB_INTEGRATION!=='1')('Y5 PostgreSQL inter
   return {userId:id,organizationId,role,email:id+'@example.invalid',subject:id};
  };
  const maker=actor('ADMIN'),checker=actor('ADMIN'),viewer=actor('VIEWER'),foreign=actor('ADMIN',other);
+ const editor=actor('MARKETING_MANAGER');
  const profiles=new GovernedProfileService(db as any);
  const ops=new Y5IntelligenceOperations(db as any,profiles,new MarketingLearningService(db as any));
+ const budgets=new ModelBudgetService(db as PrismaService);
+ const drafts=new ContentDraftingService(db as PrismaService,new GovernedModelService(budgets),budgets);
+ const original={headline:'Fictional event',body:'Find out about our fictional event.',cta:'Read more',hashtags:['#Event']};
+ const edited={...original,body:'See the schedule for our fictional event.'};
+ const seedDraft=(source:string)=>withMarketingTenant(db,org,tx=>tx.contentDraft.create({data:{
+  organizationId:org,kind:'SOCIAL_POST',channel:'LINKEDIN',source,title:original.headline,content:original,
+  qualityFlags:[],brief:'Invite visitors to a fictional event.',createdBy:maker.userId,updatedBy:maker.userId
+ }}));
  beforeAll(async()=>{
   await db.organization.createMany({data:[{id:org,name:'Y5 A'},{id:other,name:'Y5 B'}]});
-  for(const a of [maker,checker,viewer,foreign]){
+  for(const a of [maker,checker,viewer,foreign,editor]){
    await withMarketingTenant(db,a.organizationId,tx=>tx.user.create({data:{id:a.userId,
     organizationId:a.organizationId,email:a.email,name:a.userId,role:a.role,oidcSubject:a.subject}}));
    await hydrateIdentityForTest(db,a);
@@ -76,5 +88,55 @@ describe.skipIf(process.env.MARKETING_DB_INTEGRATION!=='1')('Y5 PostgreSQL inter
   const ledger=await ops.ledger(maker);
   expect(ledger.debits).toBe(ledger.credits);
   expect(ledger.financialLiabilityCreated).toBe(false);
+ });
+ it('captures an exact AI draft edit and requires independent approval before learning from it',async()=>{
+  const draft=await seedDraft('AI_MODEL');
+  const saved=await drafts.revise(maker,draft.id,{expectedVersion:draft.version,content:edited});
+  const examples=(await ops.voiceExamples(maker)).examples;
+  const example=examples.find(e=>e.draftId===draft.id)!;
+  expect(example).toMatchObject({
+   status:'IN_REVIEW',draftVersion:saved.version,createdBy:maker.userId,beforeContent:original,afterContent:edited
+  });
+  const audit=await withMarketingTenant(db,org,tx=>tx.auditEvent.findFirst({where:{
+   organizationId:org,action:'CONTENT_DRAFT_VOICE_EDIT_CAPTURED',objectType:'VoiceEditEvidence',
+   objectId:example.id,actorId:maker.userId
+  }}));
+  expect(audit?.after).toMatchObject({draftId:draft.id,draftVersion:saved.version,status:'IN_REVIEW',approvalId:example.approvalId});
+  const term={exampleId:example.id,expectedVersion:0,word:'schedule',kind:'PREFERRED'};
+  await expect(ops.voiceTerm(maker,term)).rejects.toMatchObject({status:404});
+  expect((await ops.voiceExamples(foreign)).examples).toEqual([]);
+  await expect(ops.voiceReview(maker,example.id,{expectedVersion:example.version,...decision},true))
+   .rejects.toMatchObject({status:403});
+  const approved=await ops.voiceReview(checker,example.id,{expectedVersion:example.version,...decision},true);
+  expect(approved).toMatchObject({status:'APPROVED',automaticallyApplied:false,externalEffectsAuthorized:false});
+ });
+ it('sends an authorized draft editor’s example to a brand reviewer',async()=>{
+  const draft=await seedDraft('AI_MODEL');
+  await expect(ops.voiceExamples(editor)).rejects.toMatchObject({status:403});
+  await drafts.revise(editor,draft.id,{expectedVersion:draft.version,content:edited});
+  const example=(await ops.voiceExamples(checker)).examples.find(e=>e.draftId===draft.id)!;
+  expect(example).toMatchObject({createdBy:editor.userId,status:'IN_REVIEW'});
+  const approved=await ops.voiceReview(checker,example.id,{expectedVersion:example.version,...decision},true);
+  expect(approved).toMatchObject({status:'APPROVED',automaticallyApplied:false});
+ });
+ it('excludes template edits and title-only AI revisions from voice evidence',async()=>{
+  const template=await seedDraft('TEMPLATE');
+  const ai=await seedDraft('AI_MODEL');
+  await drafts.revise(maker,template.id,{expectedVersion:template.version,content:edited});
+  await drafts.revise(maker,ai.id,{expectedVersion:ai.version,content:original,title:'A new title'});
+  expect((await ops.voiceExamples(maker)).examples.filter(e=>e.draftId===template.id||e.draftId===ai.id)).toEqual([]);
+ });
+ it('captures only the winning revision when two editors start from the same version',async()=>{
+  const draft=await seedDraft('AI_MODEL');
+  const results=await Promise.allSettled([
+   drafts.revise(maker,draft.id,{expectedVersion:draft.version,content:edited}),
+   drafts.revise(checker,draft.id,{expectedVersion:draft.version,content:{...edited,body:'Review our fictional agenda.'}})
+  ]);
+  expect(results.filter(r=>r.status==='fulfilled')).toHaveLength(1);
+  expect(results.find(r=>r.status==='rejected')).toMatchObject({reason:{status:409}});
+  const examples=(await ops.voiceExamples(maker)).examples.filter(e=>e.draftId===draft.id);
+  expect(examples).toHaveLength(1);
+  const saved=await drafts.get(maker,draft.id);
+  expect(examples[0]).toMatchObject({draftVersion:saved.version,beforeContent:original,afterContent:saved.content});
  });
 });

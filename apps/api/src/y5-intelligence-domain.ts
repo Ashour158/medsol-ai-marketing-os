@@ -1,6 +1,12 @@
 import {BadRequestException} from '@nestjs/common';
-import {validateMarketingContext,validateVoiceProfile,type MarketingContext,type VoiceProfile} from './k6-context.js';
+import {digestOf,validateMarketingContext,validateVoiceProfile,type MarketingContext,type VoiceProfile} from './k6-context.js';
 import {finite,str,offline} from './x1-work-planning-domain.js';
+
+export function voiceEditScopeDigest(
+ evidence:{id:string;draftId:string;draftVersion:number;beforeContent:unknown;afterContent:unknown},version:number
+){
+ return digestOf([evidence.id,version,evidence.draftId,evidence.draftVersion,evidence.beforeContent,evidence.afterContent]);
+}
 
 const keys:Record<string,keyof MarketingContext>={
  'company':'companyName','company name':'companyName','description':'description','brand summary':'brandSummary',

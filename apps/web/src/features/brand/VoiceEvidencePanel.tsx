@@ -24,7 +24,7 @@ export default function VoiceEvidencePanel({session}:{session:WorkspaceSession})
  {data?.export&&<><p>Approved voice version {data.voice?.version}</p>
  <button onClick={()=>downloadText(data.export!.markdown,"brand-guidelines.md","text/markdown")}>Download Markdown</button>
  <button onClick={()=>downloadText(data.export!.html,"brand-guidelines.html","text/html")}>Download HTML</button></>}
- {manage&&<><Feedback {...w}/>{!w.data?.examples.length&&<p>No captured edit evidence available.</p>}
+ {manage&&<><Feedback {...w}/>{w.data?.examples.length===0&&<p>Editing an AI-generated draft creates an example for independent review.</p>}
  {w.data?.examples.map(e=><article key={e.id}><p>Draft revision {e.draftVersion} · {e.status}</p>
  <p>Before: {JSON.stringify(e.beforeContent)}</p><p>After: {JSON.stringify(e.afterContent)}</p>
  {e.status==="PENDING"&&e.createdBy===session.userId&&<button onClick={()=>void w.post("brand-voice/examples/"+e.id+"/submit",{expectedVersion:e.version})}>Submit example</button>}

@@ -76,6 +76,7 @@ describe.skipIf(!enabled)('K3 PostgreSQL governed drafting and daily brief',()=>
    await expect(briefs.daily(manager,{countries:'EGY'})).rejects.toThrow('ISO');
   }finally{
    await db.approval.deleteMany({where:{organizationId:{in:[a,b]}}}).catch(()=>undefined);
+   await db.voiceEditEvidence.deleteMany({where:{organizationId:{in:[a,b]}}});
    await db.contentDraft.deleteMany({where:{organizationId:{in:[a,b]}}});
    await db.auditEvent.deleteMany({where:{organizationId:{in:[a,b]}}});
    await db.user.deleteMany({where:{organizationId:{in:[a,b]}}});

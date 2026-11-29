@@ -8,7 +8,7 @@ import {CONTEXT_SECTIONS,validateMarketingContext,validateVoiceProfile,type Mark
 import {authorize,exact,str,choice,list,identifier,integer,assertVersion,json,hash,offline,lock,audit,date} from './x1-work-planning-domain.js';
 import {createGovernedApproval,decideGovernedApproval} from './approval.service.js';
 import {extractContext,selectedContext,contextAge,voiceGuidelines,trendBaseline,reconcileMetric,
- conflictFacts,rcaTemplate,loyaltyJournal} from './y5-intelligence-domain.js';
+ conflictFacts,rcaTemplate,loyaltyJournal,voiceEditScopeDigest} from './y5-intelligence-domain.js';
 import {loyaltyBalance} from './synthetic-loyalty.js';
 
 @Injectable()
@@ -81,18 +81,18 @@ export class Y5IntelligenceOperations{
    const row=await tx.voiceEditEvidence.findFirst({where:{organizationId:org,id:identifier(id)}});
    if(!row)throw new NotFoundException('Voice example not found');
    assertVersion(row,b.expectedVersion);
-   const digest=(v:number)=>hash([row.id,v,row.draftId,row.draftVersion,row.beforeContent,row.afterContent]);
    if(!decide){
     if(row.status!=='PENDING'||row.createdBy!==a.userId)throw new ForbiddenException('Edit author submits example');
     const ap=await createGovernedApproval(tx,{organizationId:org,objectType:'VoiceEditEvidence',objectId:row.id,
-     requestedBy:a.userId,requiredAuthority:'BRAND_OWNER',riskLevel:'R2',scopeDigest:digest(row.version+1),scope:{version:row.version+1}});
+     requestedBy:a.userId,requiredAuthority:'BRAND_OWNER',riskLevel:'R2',
+     scopeDigest:voiceEditScopeDigest(row,row.version+1),scope:{version:row.version+1}});
     const updated=await tx.voiceEditEvidence.update({where:{id:row.id},data:{status:'IN_REVIEW',approvalId:ap.id,version:{increment:1}}});
     await audit(tx,a,'Y5_VOICE_SUBMITTED','VoiceEditEvidence',row.id,{version:updated.version});
     return{...updated,...offline};
    }
    if(row.status!=='IN_REVIEW'||!row.approvalId)throw new ConflictException('Pending review required');
    const ap=await decideGovernedApproval(tx,{organizationId:org,objectType:'VoiceEditEvidence',objectId:row.id,
-    approvalId:row.approvalId,scopeDigest:digest(row.version),deciderUserId:a.userId,
+    approvalId:row.approvalId,scopeDigest:voiceEditScopeDigest(row,row.version),deciderUserId:a.userId,
     decision:choice(b.decision,['APPROVED','REJECTED'] as const),rationale:str(b.rationale,2000,3)});
    const updated=await tx.voiceEditEvidence.update({where:{id:row.id},data:{status:ap.decision,version:{increment:1}}});
    await audit(tx,a,'Y5_VOICE_DECIDED','VoiceEditEvidence',row.id,{status:ap.decision});

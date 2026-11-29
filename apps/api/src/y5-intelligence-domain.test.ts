@@ -1,7 +1,8 @@
 import {describe,it,expect} from 'vitest';
 import {isPermissionId,validateAgentHooks} from '@medsol/contracts';
 import {Y5_AGENT_HOOKS} from './intelligence-quality-agent-hooks.js';
-import {extractContext,selectedContext,contextAge,trendBaseline,reconcileMetric,conflictFacts,rcaTemplate,loyaltyJournal} from './y5-intelligence-domain.js';
+import {extractContext,selectedContext,contextAge,trendBaseline,reconcileMetric,conflictFacts,rcaTemplate,loyaltyJournal,
+ voiceEditScopeDigest} from './y5-intelligence-domain.js';
 describe('Y5 deterministic intelligence',()=>{
  it('extracts provenance without treating unknown fields as facts',()=>{
   const p=extractContext('Company: Example\nCountries: EG, AE\nUnrecognized: fixture\nLanguages: en, ar');
@@ -27,6 +28,14 @@ describe('Y5 deterministic intelligence',()=>{
  it('requires human review even with a preferred authority',()=>{
   const rows=conflictFacts([{id:'approved',authority:3,content:'Market: EG'},{id:'observation',authority:1,content:'Market: AE'}]);
   expect(rows[0]).toMatchObject({proposedSourceId:'approved',reviewRequired:true,externalEffectsAuthorized:false});
+ });
+ it('pins voice review to the exact edit and evidence revision',()=>{
+  const pair={id:'example',draftId:'draft',draftVersion:2,beforeContent:{body:'Before'},afterContent:{body:'After',title:'Title'}};
+  const digest=voiceEditScopeDigest(pair,1);
+  expect(voiceEditScopeDigest({...pair,afterContent:{title:'Title',body:'After'}},1)).toBe(digest);
+  expect(voiceEditScopeDigest({...pair,draftVersion:3},1)).not.toBe(digest);
+  expect(voiceEditScopeDigest({...pair,afterContent:{...pair.afterContent,body:'Changed'}},1)).not.toBe(digest);
+  expect(voiceEditScopeDigest(pair,2)).not.toBe(digest);
  });
  it('checks RCA shape and balances fictional double entry',()=>{
   expect(()=>rcaTemplate('FIVE_WHYS',['one'])).toThrow();

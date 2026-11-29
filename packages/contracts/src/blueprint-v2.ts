@@ -873,7 +873,7 @@ export const TARGET_WORKFLOWS = [
     "owner": "BrandMasterRevision",
     "state": "PARTIAL",
     "goal": "Positioning, personality, palette/typography and logo direction, guidelines document, structured voice profile and voice scoring calibrated from human edits under E02; v2.4: versioned glossary and approved local voice context; v2.5: good/bad approved examples and voice calibration",
-    "blocker": "Approved in v2.3 (28 Nov 2026). Build-24 K6 (29 Nov 2026): delivered structured brand voice profile (traits, preferred and banned words, examples, tone by channel and audience) with independent approval; heuristic voice score on every new draft; brand-foundation proposal from the approved context. Remaining: learning from approved human edits, guidelines document export, per-brand voice in the drafting UI. Earlier note: Advisory and human-approved; no external effect until its release gate. Close-out Y5 (30 Nov 2026): delivered per-brand approved guidelines export, governed voice-evidence review and proposed term updates. Remaining: automatic draft-edit capture integration blocked by tool; reviewer acceptance, drafting UI selection."
+    "blocker": "Approved in v2.3 (28 Nov 2026). Build-24 K6 (29 Nov 2026): delivered structured brand voice profiles with independent approval, heuristic voice scoring, and brand-foundation proposals from approved context. Close-out Y5 (30 Nov 2026): delivered per-brand approved guidelines export, automatic capture of changed AI draft content into pending voice evidence, independent evidence review and proposed term updates. Remaining: reviewer acceptance, per-brand drafting UI selection, exact brand version pinning and revalidation."
   },
   {
     "id": "WF51",
