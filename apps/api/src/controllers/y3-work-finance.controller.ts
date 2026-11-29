@@ -3,12 +3,13 @@ import type {VerifiedIdentity} from '../oidc-identity.js';
 import {PrismaService} from '../prisma.service.js';
 import {Y3WorkOperations} from '../y3-work-operations.js';
 import {Y3FinanceOperations} from '../y3-finance-operations.js';
+import {reassignPendingGate} from '../y3-gate-reassignment.js';
 import {exact} from '../x1-work-planning-domain.js';
 @Controller()
 export class Y3WorkFinanceController{
  private readonly work:Y3WorkOperations;
  private readonly finance:Y3FinanceOperations;
- constructor(db:PrismaService){
+ constructor(private readonly db:PrismaService){
   this.work=new Y3WorkOperations(db);
   this.finance=new Y3FinanceOperations(db);
  }
@@ -97,5 +98,10 @@ export class Y3WorkFinanceController{
   if(Object.keys(q??{}).length)throw new BadRequestException('Unexpected query fields');
   exact(body,[]);
   return this.finance.archive(r.identity,id);
+ }
+ @Post('marketing/work/gates/:id/reassign')
+ reassign(@Req() r:{identity:VerifiedIdentity},@Query() q:Record<string,unknown>,@Param('id') id:string,@Body() body:unknown){
+  if(Object.keys(q??{}).length)throw new BadRequestException('Unexpected query fields');
+  return reassignPendingGate(this.db,r.identity,id,body);
  }
 }
