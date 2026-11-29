@@ -177,9 +177,10 @@ export class ContentDraftingService{
   }
   const flags=[...extra,...evaluateDraft(input,content,moment)];
   if(source!=='AI_MODEL'){
-   const message=brand?'This brand draft uses a local template and the approved voice score.':
-    source==='SIMULATED_MODEL'?'Simulated AI is configured. This draft uses a template.':
-    'AI is not connected. This draft uses a template.';
+   // Honest status: a template draft is always labelled as not AI-written.
+   const message=brand?'This brand draft uses a local template and the approved voice score; it is not AI-written text.':
+    source==='SIMULATED_MODEL'?'Simulated AI is configured: this is a template draft, not AI-written text.':
+    'AI is not connected: this is a template draft to edit, not AI-written text.';
    flags.unshift({code:'TEMPLATE_DRAFT',severity:'INFO',message});
   }
   const title=(input.kind==='MOMENT_PLAN'?moment!.name+' content plan':('headline' in content?content.headline:'subject' in content?content.subject:'title' in content?content.title:input.brief)).slice(0,200)||'Draft';
