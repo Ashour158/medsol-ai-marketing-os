@@ -1,6 +1,7 @@
 import {BadRequestException,ConflictException,ForbiddenException,NotFoundException} from '@nestjs/common';
 import {Prisma} from '@prisma/client';
-import {randomUUID,createHash} from 'node:crypto';
+import {randomUUID} from 'node:crypto';
+import {digestOf} from './k6-context.js';
 import {resolveEffectivePermissions,holdsFine} from './effective-permissions.js';
 import type {VerifiedIdentity} from './oidc-identity.js';
 import {addSlaTime,validateSlaPolicy,type SlaPolicy} from './wf69-sla-clock.js';
@@ -20,7 +21,7 @@ export function date(v:unknown){const s=str(v,30);const d=new Date(s);if(!/^\d{4
 export const version=(raw:unknown)=>integer(raw,1);
 export function assertVersion(row:{version:number},expected:unknown){if(row.version!==version(expected))throw new ConflictException('Version changed; reload before retrying');}
 export const json=(x:unknown)=>x as Prisma.InputJsonValue;
-export const hash=(x:unknown)=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
+export const hash=digestOf;
 export async function authorize(tx:Prisma.TransactionClient,actor:VerifiedIdentity,permission:string){const p=await resolveEffectivePermissions(tx,actor);if(p.brandScope!=='ALL'||!holdsFine(actor,permission))throw new ForbiddenException('Marketing permission denied: '+permission);}
 export async function lock(tx:Prisma.TransactionClient,org:string,key:string){await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${'x1:'+org+':'+key}))::text`;}
 export async function audit(tx:Prisma.TransactionClient,actor:VerifiedIdentity,action:string,objectType:string,objectId:string,after:unknown,before?:unknown){
