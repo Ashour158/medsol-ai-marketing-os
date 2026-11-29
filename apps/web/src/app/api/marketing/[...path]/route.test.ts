@@ -78,24 +78,24 @@ describe("R3-U authenticated web boundary contract across actual API inventory",
   // Close-out Y2
   expect(endpoints).toContainEqual({method:'GET',template:'/marketing/admin/kits/installations',path:'/marketing/admin/kits/installations'});
   expect(endpoints).toContainEqual({method:'POST',template:'/marketing/admin/kits/installations',path:'/marketing/admin/kits/installations'});
-  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/admin/kits/installations/:id/decide',path:'/marketing/admin/kits/installations/y2-fixture/decide'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/admin/kits/installations/:id/decide',path:'/marketing/admin/kits/installations/id-acceptance/decide'});
   expect(endpoints).toContainEqual({method:'GET',template:'/marketing/admin/imports',path:'/marketing/admin/imports'});
   expect(endpoints).toContainEqual({method:'POST',template:'/marketing/admin/imports',path:'/marketing/admin/imports'});
-  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/admin/imports/:id/action',path:'/marketing/admin/imports/y2-fixture/action'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/admin/imports/:id/action',path:'/marketing/admin/imports/id-acceptance/action'});
   expect(endpoints).toContainEqual({method:'GET',template:'/marketing/admin/subscription',path:'/marketing/admin/subscription'});
   expect(endpoints).toContainEqual({method:'POST',template:'/marketing/admin/subscription',path:'/marketing/admin/subscription'});
   expect(endpoints).toContainEqual({method:'GET',template:'/marketing/admin/subscription/deletion',path:'/marketing/admin/subscription/deletion'});
   expect(endpoints).toContainEqual({method:'POST',template:'/marketing/admin/subscription/deletion',path:'/marketing/admin/subscription/deletion'});
-  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/admin/subscription/deletion/:id/decide',path:'/marketing/admin/subscription/deletion/y2-fixture/decide'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/admin/subscription/deletion/:id/decide',path:'/marketing/admin/subscription/deletion/id-acceptance/decide'});
   expect(endpoints).toContainEqual({method:'POST',template:'/marketing/admin/subscription/export',path:'/marketing/admin/subscription/export'});
   expect(endpoints).toContainEqual({method:'GET',template:'/marketing/admin/sla/calendar',path:'/marketing/admin/sla/calendar'});
   expect(endpoints).toContainEqual({method:'POST',template:'/marketing/admin/sla/calendar',path:'/marketing/admin/sla/calendar'});
-  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/support/:id/sla-exception',path:'/marketing/support/y2-fixture/sla-exception'});
-  expect(endpoints).toContainEqual({method:'GET',template:'/marketing/support/:id/diagnostics',path:'/marketing/support/y2-fixture/diagnostics'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/support/:id/sla-exception',path:'/marketing/support/id-acceptance/sla-exception'});
+  expect(endpoints).toContainEqual({method:'GET',template:'/marketing/support/:id/diagnostics',path:'/marketing/support/id-acceptance/diagnostics'});
   expect(endpoints).toContainEqual({method:'GET',template:'/marketing/knowledge/documents/vault',path:'/marketing/knowledge/documents/vault'});
   expect(endpoints).toContainEqual({method:'POST',template:'/marketing/knowledge/documents/vault',path:'/marketing/knowledge/documents/vault'});
-  expect(endpoints).toContainEqual({method:'GET',template:'/marketing/knowledge/documents/vault/:id/download',path:'/marketing/knowledge/documents/vault/y2-fixture/download'});
-  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/knowledge/documents/vault/:id/ingest',path:'/marketing/knowledge/documents/vault/y2-fixture/ingest'}); // +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8
+  expect(endpoints).toContainEqual({method:'GET',template:'/marketing/knowledge/documents/vault/:id/download',path:'/marketing/knowledge/documents/vault/id-acceptance/download'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/knowledge/documents/vault/:id/ingest',path:'/marketing/knowledge/documents/vault/id-acceptance/ingest'}); // +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8
   expect(endpoints).toContainEqual({method:'GET',template:'/marketing/collateral/:id/compliance',path:'/marketing/collateral/id-acceptance/compliance'});
   expect(endpoints).toContainEqual({method:'GET',template:'/marketing/collateral',path:'/marketing/collateral'});
   expect(endpoints).toContainEqual({method:'POST',template:'/marketing/collateral',path:'/marketing/collateral'});
