@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { SESSION_COOKIE, sameOrigin, unseal, type Session } from "../../../../lib/marketing-auth";
 
-const routes = new Set(["work", "plans", "goals", "launches", "company", "brand-voice", "compliance", "trends", "competitors", "quality", "dashboards", "admin", "agents", "requests", "workflows", "approvals", "overview", "campaigns", "objectives", "products", "me", "brain", "operations", "learning", "brand", "command-center", "performance", "architecture", "tenancy", "assets", "publications", "integrations", "media", "audience", "email", "tools", "journeys", "social", "calendar", "workspace", "notifications", "reports", "ai", "brief", "drafts", "events", "field", "engagements", "creators", "internal-comms"]);
+const routes = new Set(["connections","ai-providers","leads","web","ads","education", "work", "plans", "goals", "launches", "company", "brand-voice", "compliance", "trends", "competitors", "quality", "dashboards", "admin", "agents", "requests", "workflows", "approvals", "overview", "campaigns", "objectives", "products", "me", "brain", "operations", "learning", "brand", "command-center", "performance", "architecture", "tenancy", "assets", "publications", "integrations", "media", "audience", "email", "tools", "journeys", "social", "calendar", "workspace", "notifications", "reports", "ai", "brief", "drafts", "events", "field", "engagements", "creators", "internal-comms"]);
 /** Build-24 K6 resources: exact method and path shapes only (ids are pre-validated segments). */
 const K6_RESOURCES=new Set(["company","brand-voice","compliance","trends","competitors","quality"]);
 function k6RouteAllowed(method:string,path:readonly string[]):boolean{
@@ -95,6 +95,25 @@ function x2RouteAllowed(method:string,path:readonly string[]){return (
  (method==="POST"&&path.length===4&&path[0]==="field"&&path[1]==="cofund"&&!!path[2]&&path[3]==="settlement")||
  (method==="POST"&&path.length===4&&path[0]==="field"&&path[1]==="cofund"&&!!path[2]&&path[3]==="dispute")
 );}
+const X6_RESOURCES=new Set(['connections','ai-providers','leads','web','ads','education']);
+function x6RouteAllowed(method:string,path:readonly string[]){return (
+ (method==="GET"&&path.length===1&&path[0]==="connections")||
+ (method==="POST"&&path.length===3&&path[0]==="connections"&&!!path[1]&&path[2]==="submit")||
+ (method==="POST"&&path.length===3&&path[0]==="connections"&&!!path[1]&&path[2]==="decide")||
+ (method==="POST"&&path.length===3&&path[0]==="connections"&&!!path[1]&&path[2]==="revoke")||
+ (method==="GET"&&path.length===1&&path[0]==="ai-providers")||
+ (method==="POST"&&path.length===2&&path[0]==="ai-providers"&&path[1]==="benchmark")||
+ (method==="GET"&&path.length===1&&path[0]==="leads")||
+ (method==="POST"&&path.length===1&&path[0]==="leads")||
+ (method==="POST"&&path.length===3&&path[0]==="leads"&&!!path[1]&&path[2]==="action")||
+ (method==="GET"&&path.length===1&&path[0]==="web")||
+ (method==="POST"&&path.length===2&&path[0]==="web"&&path[1]==="snapshots")||
+ (method==="POST"&&path.length===4&&path[0]==="web"&&path[1]==="snapshots"&&!!path[2]&&path[3]==="task")||
+ (method==="GET"&&path.length===1&&path[0]==="ads")||
+ (method==="POST"&&path.length===2&&path[0]==="ads"&&path[1]==="proposals")||
+ (method==="POST"&&path.length===4&&path[0]==="ads"&&path[1]==="proposals"&&!!path[2]&&path[3]==="decide")||
+ (method==="POST"&&path.length===2&&path[0]==="education"&&path[1]==="preview")
+);}
 const apiBase = process.env.MARKETING_API_INTERNAL_URL ?? "http://localhost:3001";
 
 async function forward(request: NextRequest, context: { params: Promise<{ path: string[] }> }) {
@@ -110,6 +129,7 @@ async function forward(request: NextRequest, context: { params: Promise<{ path: 
   if (!resource || !routes.has(resource) || (path.length > 5 && !(resource==="tenancy" && request.method==="GET" &&
        [6,7].includes(path.length))) ||
       (resource === "me" && !(request.method==="GET"&&(path.length===1||(path.length===2&&path[1]==="permissions")))) ||
+(X6_RESOURCES.has(resource)&&!x6RouteAllowed(request.method,path)) ||
 (X1_RESOURCES.has(resource)&&!x1RouteAllowed(request.method,path)) ||
 (X2_RESOURCES.has(resource)&&!x2RouteAllowed(request.method,path)) ||
 (K6_RESOURCES.has(resource) && !k6RouteAllowed(request.method,path)) ||
