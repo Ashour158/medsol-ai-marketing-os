@@ -18,6 +18,16 @@ type Actor=VerifiedIdentity;
 type Kind='REPURPOSING'|'LOCALIZATION';
 type Item=ContentDerivative|CreativeTemplate|CopyVariant;
 const options={isolationLevel:Prisma.TransactionIsolationLevel.Serializable};
+async function references(tx:Tx,org:string){
+ const [revisions,rights]=await Promise.all([
+  tx.creativeAssetRevision.findMany({where:{organizationId:org,asset:{status:'ACTIVE'}},select:{
+   id:true,version:true,sourceKind:true,sourceRef:true,assetId:true,
+   asset:{select:{title:true,version:true}},rightsExpiresAt:true,rightsReviewedAt:true},take:200}),
+  tx.creativeRightsRecord.findMany({where:{organizationId:org,status:'GRANTED',expiresAt:{gt:new Date()}},
+   select:{id:true,title:true,sourceRef:true,expiresAt:true},take:200})
+ ]);
+ return {revisions:revisions.filter(r=>r.version===r.asset.version&&r.rightsReviewedAt),rights};
+}
 const audit=async(tx:Tx,a:Actor,action:string,type:string,id:string,after:unknown)=>{
  await tx.auditEvent.create({data:{organizationId:a.organizationId,actorType:'HUMAN',actorId:a.userId,
   action:'Y1_'+action,objectType:type,objectId:id,correlationId:randomUUID(),after:json({data:after,...offline})}});
@@ -123,7 +133,8 @@ export class ContentLifecycleOperations{
     items.push({...row,sourceCurrent:current,approvalInherited:false,
      proposedAction:evergreenProposal(row.status,current,current,row.reviewDueAt,new Date())});
    }
-   return {items,...offline};
+   await authorize(tx,a,'ugc:view');
+   return {items,...await references(tx,a.organizationId),...offline};
   });
  }
  async saveDerivative(a:Actor,kind:Kind,raw:unknown){
@@ -226,7 +237,8 @@ export class ContentLifecycleOperations{
  async templates(a:Actor){
   return withMarketingTenant(this.db,a.organizationId,async tx=>{
    await authorize(tx,a,'creative:view');
-   return {items:await tx.creativeTemplate.findMany({where:{organizationId:a.organizationId},
+   await authorize(tx,a,'ugc:view');
+   return {...await references(tx,a.organizationId),items:await tx.creativeTemplate.findMany({where:{organizationId:a.organizationId},
     take:200,orderBy:{updatedAt:'desc'}}),...offline};
   });
  }
@@ -308,7 +320,8 @@ export class ContentLifecycleOperations{
  async copies(a:Actor){
   return withMarketingTenant(this.db,a.organizationId,async tx=>{
    await authorize(tx,a,'creative:view');
-   return {items:await tx.copyVariant.findMany({where:{organizationId:a.organizationId},
+   const campaigns=await tx.campaign.findMany({where:{organizationId:a.organizationId},select:{id:true,name:true},take:200});
+   return {campaigns,items:await tx.copyVariant.findMany({where:{organizationId:a.organizationId},
     take:200,orderBy:{updatedAt:'desc'}}),...offline};
   });
  }
