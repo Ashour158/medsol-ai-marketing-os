@@ -65,6 +65,8 @@ Also apply every migration to a fresh database and run `prisma migrate diff --ex
 - Registry: set your IDs to PARTIAL with `Build-24 <tranche> (29 Nov 2026): delivered …. Remaining: …`, and **append one line** with your IDs to `DELIVERED_PARTIAL` in `packages/contracts/src/blueprint-v2.test.ts`.
 - Write the evidence note `docs/build24/evidence/<tranche>.md`.
 
+**No working toolchain?** If your environment has no network, pnpm or PostgreSQL, still implement and push each tranche with a draft PR titled `[UNVALIDATED] …` that lists the checks you could not run (see COMMON.md). Claude validates on real PostgreSQL before merging. Never stop with nothing pushed.
+
 **Honesty:** if a check fails and you cannot fix it, say so in the PR. Do not skip or weaken tests. Do not create alternative versions of a tranche or of the blueprint.
 
 ## Known pitfalls (found while merging earlier Codex work; do not repeat)

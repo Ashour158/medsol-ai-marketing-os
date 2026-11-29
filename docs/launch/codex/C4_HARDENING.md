@@ -134,7 +134,7 @@ Claude merged PRs #208–#214 into `claude/stoic-hawking-uj6x8o` and fixed the p
 
 **6c. Finding 1 is now more urgent.** Run together, `postgres-wf54-recurring` and `postgres-wf54-work-control` fail with Prisma `P2034` ("write conflict or a deadlock") in 2 of 3 runs; alone, they pass 3/3. Adopt `withSerializableRetry` in `MarketingWorkflowService` (including the WF54 paths), `ApprovalService` and `MarketingLearningService` too. Add a regression test that runs the three WF54/WF84 Postgres files concurrently 5 times without failure.
 
-**6d. The WF54 reviewer check hard-codes legacy roles.** `assertAssignedReviewer` in `apps/api/src/wf54-assignment.ts` requires the role to be one of `ADMIN`, `SUPER_ADMIN`, `MARKETING_DIRECTOR` or `CMO` before checking `DECIDE_APPROVAL`. A C1 custom role that holds the approval permission is wrongly refused. Remove the role list and rely on the C1 fine permission (`approvals:decide` via the C1 resolver for that user in the same tenant transaction), keeping:
+**6d. The WF54 reviewer check hard-codes legacy roles.** `assertAssignedReviewer` in `apps/api/src/wf54-assignment.ts` requires the role to be one of `ADMIN`, `SUPER_ADMIN`, `MARKETING_DIRECTOR` or `CMO` before checking `DECIDE_APPROVAL`. A C1 custom role that holds the approval permission is wrongly refused. Remove the role list and rely on the fine permission **`approvals:decide`** (added to `access-catalog.ts` by Claude on 29 Nov: HIGH, legacy `DECIDE_APPROVAL`, held by org-admin, marketing-director and claims-reviewer templates), resolved for that reviewer user with the C1 resolver in the same tenant transaction, keeping:
 - the active-user check;
 - the OIDC-bound check;
 - requester ≠ reviewer.

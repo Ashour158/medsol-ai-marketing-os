@@ -41,3 +41,11 @@ describe('Build-24 agent hook contract',()=>{
   expect(()=>validateAgentHooks([ok,ok],isPermissionId)).toThrow('duplicate');
  });
 });
+describe('approvals:decide (generic assigned/governed reviewer capability)',()=>{
+ it('exists, is HIGH risk on DECIDE_APPROVAL, and is held by directors, claims reviewers and admins only',()=>{
+  expect(PERMISSION_CATALOG.find(p=>p.id==='approvals:decide')).toMatchObject({legacy:'DECIDE_APPROVAL',risk:'HIGH',reauthToGrant:true});
+  const holders=ROLE_TEMPLATES.filter(t=>t.permissions.includes('approvals:decide')).map(t=>t.key).sort();
+  expect(holders).toEqual(['claims-reviewer','marketing-director','org-admin']);
+ });
+});
+

@@ -21,6 +21,20 @@ MARKETING_DB_INTEGRATION=1 DATABASE_URL=postgresql://marketing_test:...@localhos
 - Run the **whole** suite, not only your files. The route-inventory tests count every route.
 - Paste the result lines into the PR.
 
+### If your environment cannot run the checks
+Some Codex environments have no network, pnpm or PostgreSQL. **Do not stop and do not push nothing.** Instead:
+1. Implement the tranche fully.
+2. Run whatever does work locally (e.g. `tsc` if available).
+3. Push the branch, and open the draft PR with the title prefixed `[UNVALIDATED]`.
+4. List exactly which checks could not run and why.
+
+Claude validates every PR on a real PostgreSQL before merging and reports failures back. Never claim a check passed that you did not run.
+
+To run the checks yourself, the Codex environment needs:
+- internet access to `registry.npmjs.org` and `github.com`;
+- a setup script: `corepack enable && pnpm install --frozen-lockfile`;
+- a PostgreSQL 16 service.
+
 ## Architecture rules (non-negotiable)
 1. **Extend owners, never duplicate them.** Approvals go through `ApprovalService`. Workflows and human tasks go through `MarketingWorkflowService`. Notifications use the K2 `NotificationService` and `OutboxEvent`. Audit uses `AuditEvent`. Assets use the existing creative/DAM services. Never create a second approval engine, workflow engine, role system, audit log or notification queue.
 2. **Tenancy.**
