@@ -1,4 +1,5 @@
 "use client";
+import {isBusy,withBusyRetry} from "../../lib/busy-retry";
 import {useCallback,useEffect,useMemo,useRef,useState} from "react";
 import {defaultTabLayout,visibleTabs,type TabLayout} from "@medsol/contracts";
 import {buildSession,groupTabs,isMe,parseLayoutResponse,tabAccess,type ResolvedSession} from "../../lib/workspace-shell";
@@ -14,7 +15,7 @@ const GROUP_ICON:Record<string,string>={Home:"M3 10.5 10 4l7 6.5V17a1 1 0 0 1-1 
 function GroupIcon({group}:{group:string}){return <svg className="ui-nav-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={GROUP_ICON[group]??GROUP_ICON.Home}/></svg>;}
 
 /** K1 workspace shell: permission-aware, admin-managed tabs. Navigation is not authorization. */
-type Load={state:"loading"}|{state:"signed-out";message?:string}|{state:"ready";session:ResolvedSession;layout:TabLayout;version:number};
+type Load={state:"loading"}|{state:"busy"}|{state:"signed-out";message?:string}|{state:"ready";session:ResolvedSession;layout:TabLayout;version:number};
 
 
 export default function WorkspaceShell({tabId}:{tabId:string}){
@@ -29,8 +30,10 @@ export default function WorkspaceShell({tabId}:{tabId:string}){
  const [navOpen,setNavOpen]=useState(false),[navFilter,setNavFilter]=useState("");
  const refresh=useCallback(async()=>{
   try{
-   const meRes=await fetch("/api/marketing/me",{cache:"no-store",credentials:"same-origin"});
+   const meRes=await withBusyRetry(()=>fetch("/api/marketing/me",{cache:"no-store",credentials:"same-origin"}));
    if(meRes.status===401||meRes.status===403){setLoad({state:"signed-out"});return;}
+   // Too many requests or a briefly unavailable API is not a sign-out: say so and offer a retry.
+   if(isBusy(meRes.status)){setLoad({state:"busy"});return;}
    const me=await meRes.json() as unknown;
    if(!meRes.ok||!isMe(me)){setLoad({state:"signed-out",message:"Your session could not be verified."});return;}
    const [permRes,layoutRes,workspacePreferences]=await Promise.all([
@@ -74,6 +77,9 @@ export default function WorkspaceShell({tabId}:{tabId:string}){
  },[load]);
 
  if(load.state==="loading")return <main className="alpha-shell"><p role="status">{words.loading}</p></main>;
+ if(load.state==="busy")return <main className="alpha-shell" style={{gridTemplateColumns:"minmax(0,1fr)"}}><section className="alpha-card" role="alert">
+  <h2>The workspace is busy</h2><p>Too many requests arrived at once. You are still signed in.</p>
+  <button type="button" className="ui-btn ui-btn-primary" onClick={()=>{setLoad({state:"loading"});void refresh();}}>Try again</button></section></main>;
  if(load.state==="signed-out")return <main className="alpha-shell" style={{gridTemplateColumns:"minmax(0,1fr)"}}>
   <section className="alpha-card" style={{maxWidth:520,margin:"10vh auto"}}>
    <div className="alpha-kicker">Marketing OS</div>

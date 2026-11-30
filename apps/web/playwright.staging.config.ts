@@ -22,6 +22,8 @@ const base={
  MARKETING_OIDC_AUDIENCE:'api://medsol-r3y',
  MARKETING_AUTH_MODE:'oidc',
  MARKETING_REQUIRE_TENANT_ROLE:'false',
+ // R3e limits suit people; these suites drive one synthetic user through every tab in seconds. The limiter has its own unit tests.
+ MARKETING_RATE_LIMIT_USER_PER_MINUTE:'6000',
  MARKETING_ENTRA_CLIENT_SECRET:'',
  MARKETING_EXTERNAL_EFFECTS_ENABLED:'false',
  MARKETING_AI_REASONING_ENABLED:'false',
