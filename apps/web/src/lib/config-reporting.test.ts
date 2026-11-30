@@ -1,5 +1,5 @@
 import {describe,expect,it} from "vitest";
-import {changeSummary,fieldValues,formatKpiValue,kpiDefinition,kpiStatusLabel,releaseStatusLabel} from "./config-reporting";
+import {groupOwnerFields,releaseServiceInputs,changeSummary,fieldValues,formatKpiValue,kpiDefinition,kpiStatusLabel,releaseStatusLabel} from "./config-reporting";
 
 const metric={id:"budget.actual_spend",label:"Actual spend",unit:"minor_currency" as const,source:"MarketingPurchase",permission:"budget:view",filters:["currency"],simulated:false,description:""};
 describe("configuration and reporting helpers",()=>{
@@ -26,4 +26,26 @@ describe("configuration and reporting helpers",()=>{
   expect(fieldValues(defs,{region:" North ",booth:"",vip:"true"})).toEqual({region:"North",vip:true});
   expect(fieldValues(defs,{region:"N",booth:"12"})).toEqual({region:"N",booth:12});
  });
+});
+
+it('keeps the canary entry first and pins current catalog versions',()=>{
+ const options=[{id:'main',version:4,enabled:true},{id:'other',version:2,enabled:false}];
+ const form=new FormData();
+ form.set('canary','main');
+ form.append('remaining','other');
+ form.append('remaining','main');
+ expect(releaseServiceInputs(options,form)).toEqual([
+  {id:'main',expectedVersion:4,enabled:false},{id:'other',expectedVersion:2,enabled:true},
+ ]);
+});
+
+it('orders configured sections and fields with compatible defaults for older definitions',()=>{
+ const common={id:'field',label:'Label',fieldType:'TEXT' as const,required:false,options:[]};
+ expect(groupOwnerFields([
+  {...common,key:'later',sectionLabel:'Review',position:20},
+  {...common,key:'legacy'},
+  {...common,key:'early',sectionLabel:'Review',position:10},
+ ]).map(([section,fields])=>[section,fields.map(field=>field.key)])).toEqual([
+  ['Review',['early','later']],['Additional details',['legacy']],
+ ]);
 });

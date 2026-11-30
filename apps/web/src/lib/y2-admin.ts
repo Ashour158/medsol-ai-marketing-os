@@ -17,3 +17,19 @@ export function parseObject(value:string){
  return obj;
 }
 export const batchCount=(rows:number)=>Math.ceil(rows/100);
+
+// Close-out Z5b
+export function offboardingLabel(status:string){
+ const label:Record<string,string>={
+  IN_REVIEW:'Awaiting independent approval',
+  SCHEDULED:'Scheduled for readiness review',
+  READY_FOR_HANDOFF:'Ready for internal handoff',
+  REJECTED:'Rejected',
+  CANCELLED:'Cancelled',
+ };
+ return label[status]??status;
+}
+
+export function importPreviewPath(id:string,batch:number){
+ return 'admin/imports/'+encodeURIComponent(id)+'/preview?batch='+batch;
+}

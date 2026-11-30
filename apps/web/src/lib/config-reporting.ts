@@ -1,6 +1,10 @@
 /** Close-out K10: pure helpers for configuration release, custom field values and custom KPIs. */
-export type ConfigPackage={id:string;title:string;status:string;version:number;createdBy:string;changes:{baseVersion:number;before:Record<string,unknown>;patch:Record<string,unknown>}};
-export type FieldDefinition={id:string;key:string;label:string;fieldType:"TEXT"|"NUMBER"|"DATE"|"ENUM"|"BOOLEAN";required:boolean;options:string[]};
+export type ServiceReleaseChange={id:string;name:string;version:number;enabled:boolean;before:boolean};
+export type ConfigPackage={
+ id:string;title:string;status:string;version:number;createdBy:string;
+ changes:{baseVersion:number;before:Record<string,unknown>;patch:Record<string,unknown>;serviceChanges?:ServiceReleaseChange[]};
+};
+export type FieldDefinition={id:string;key:string;label:string;fieldType:"TEXT"|"NUMBER"|"DATE"|"ENUM"|"BOOLEAN";required:boolean;options:string[];sectionLabel?:string;position?:number};
 export type Metric={id:string;label:string;unit:"count"|"minor_currency"|"hours";source:string;permission:string;filters:string[];simulated:boolean;description:string};
 export type KpiResult={value:number|null;status:"ON_TRACK"|"AT_RISK"|"OFF_TRACK"|"NO_DATA";unit:string;period:{from:string;to:string};lineage:{source:string;computedAt:string;simulatedSource:boolean}}
  |{status:"PERMISSION_REQUIRED";permission:string|null};
@@ -10,10 +14,26 @@ export type Kpi={id:string;name:string;status:string;version:number;createdBy:st
 
 export function releaseStatusLabel(s:string){
  return({DRAFT:"Draft",IN_REVIEW:"Waiting for independent review",REVIEW_ACCEPTED_NOT_APPLIED:"Approved — not applied yet",APPLIED:"Applied",ROLLED_BACK:"Rolled back",
-  REJECTED:"Rejected"} as Record<string,string>)[s]??s.toLowerCase().replace(/_/g," ");
+  REJECTED:"Rejected",CANARY_APPLIED:"Canary applied"} as Record<string,string>)[s]??s.toLowerCase().replace(/_/g," ");
 }
 export function changeSummary(p:Pick<ConfigPackage,"changes">){
- return Object.entries(p.changes?.patch??{}).map(([k,v])=>k.replace(/^org\./,"")+": "+JSON.stringify(p.changes.before?.[k]??null)+" → "+JSON.stringify(v));
+ const settings=Object.entries(p.changes.patch).map(([key,value])=>
+  key.replace(/^org\./,"")+": "+JSON.stringify(p.changes.before[key]??null)+" → "+JSON.stringify(value));
+ const services=(p.changes.serviceChanges??[]).map((service,index)=>
+  service.name+" · "+(service.enabled?"Enable":"Disable")+(index===0?" · Canary":""));
+ return [...settings,...services];
+}
+
+export function releaseServiceInputs(services:readonly {id:string;version:number;enabled:boolean}[],form:FormData){
+ const canary=String(form.get('canary')??'');
+ if(!canary&&form.getAll('remaining').length)throw Error('Select a canary service first');
+ if(!canary)return [];
+ const ids=[...new Set([canary,...form.getAll('remaining').map(String)])];
+ return ids.map(id=>{
+  const service=services.find(entry=>entry.id===id);
+  if(!service)throw Error('A selected service is no longer available');
+  return {id,expectedVersion:service.version,enabled:!service.enabled};
+ });
 }
 export function kpiStatusLabel(s:string){
  return({ON_TRACK:"On track",AT_RISK:"At risk",OFF_TRACK:"Off track",NO_DATA:"No data yet (not zero)",PERMISSION_REQUIRED:"You lack access to this source"} as Record<string,string>)[s]??s;
@@ -48,4 +68,20 @@ export function fieldValues(defs:readonly FieldDefinition[],form:Record<string,s
   out[d.key]=d.fieldType==="NUMBER"?Number(raw):d.fieldType==="BOOLEAN"?raw==="true":raw;
  }
  return out;
+}
+
+// Close-out Z5b
+export const ownerFieldPermissions={
+ CAMPAIGN:'campaign:view',TASK:'tasks:view',EVENT:'events:view',ASSET:'creative:view',LEAD:'leads:view',ENGAGEMENT:'engagements:view',
+} as const;
+export type OwnerFieldType=keyof typeof ownerFieldPermissions;
+export function groupOwnerFields(definitions:readonly FieldDefinition[]){
+ const groups=new Map<string,FieldDefinition[]>();
+ for(const field of [...definitions].sort((a,b)=>(a.position??100)-(b.position??100)||a.key.localeCompare(b.key))){
+  const section=field.sectionLabel??'Additional details';
+  const group=groups.get(section)??[];
+  group.push(field);
+  groups.set(section,group);
+ }
+ return [...groups];
 }

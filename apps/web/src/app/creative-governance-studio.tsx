@@ -1,6 +1,10 @@
 "use client";
 import {useEffect,useState} from "react";
 
+// Close-out Z5b
+import {apiJson,type WorkspaceSession} from '../lib/workspace-session';
+import OwnerRecordFields from '../features/configuration-k10/OwnerRecordFields';
+
 type Identity={userId:string;organizationId:string;email:string;role:string};
 type Asset={id:string;brandId:string;title:string;version:number;status:string};
 type Revision={id:string;version:number;sourceKind:string;renditionDigest:string;
@@ -25,6 +29,16 @@ function iso(v:string):string{
  * All server actions use OIDC session, current tenant and DB policy enforcement.
  */
 export default function CreativeGovernanceStudio({identity}:{identity:Identity|null}){
+ const [permissions,setPermissions]=useState<Pick<WorkspaceSession,'organizationId'|'userId'|'permissions'>|null>(null);
+ useEffect(()=>{
+  let active=true;
+  setPermissions(null);
+  if(identity)void apiJson<NonNullable<typeof permissions>>('me/permissions')
+   .then(result=>{if(active)setPermissions(result);}).catch(()=>undefined);
+  return ()=>{active=false;};
+ },[identity?.organizationId,identity?.userId]);
+ const fieldSession=identity&&permissions?.userId===identity.userId&&permissions.organizationId===identity.organizationId
+  ?{...identity,permissions:permissions.permissions}:null;
  const [assets,setAssets]=useState<Asset[]>([]);
  const [brands,setBrands]=useState<Array<{id:string;name:string}>>([]);
  const [brandId,setBrandId]=useState("");
@@ -136,6 +150,7 @@ export default function CreativeGovernanceStudio({identity}:{identity:Identity|n
      </select>
     </label>
     {detail&&<>
+     {fieldSession&&<OwnerRecordFields key={detail.id} session={fieldSession} objectType="ASSET" objectId={detail.id}/>}
      <p style={{fontSize:13}}>Current version: <strong>v{detail.version}</strong> · Brand: {detail.brandId}</p>
      <div style={group}>
       <label>Source kind<select style={field} value={sourceKind} onChange={e=>setSourceKind(e.target.value)}>

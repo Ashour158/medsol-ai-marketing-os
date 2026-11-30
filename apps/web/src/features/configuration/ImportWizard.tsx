@@ -3,7 +3,7 @@ import {useState} from 'react';
 import {apiJson,can,type WorkspaceSession} from '../../lib/workspace-session';
 import {useX1} from '../../lib/x1-work-planning';
 import {Feedback,Submit,Area,Select,Field} from '../work/X1Fields';
-import {batchCount,parseObject} from '../../lib/y2-admin';
+import {batchCount,importPreviewPath,parseObject} from '../../lib/y2-admin';
 type Import={id:string;kind:string;status:string;version:number;rowCount:number};
 export default function ImportWizard({session}:{session:WorkspaceSession}){
  const view=can(session,'config:view'),manage=can(session,'config:manage');
@@ -11,11 +11,16 @@ export default function ImportWizard({session}:{session:WorkspaceSession}){
  const [kind,setKind]=useState('PRODUCT'),[report,setReport]=useState<unknown>(null),[error,setError]=useState('');
  if(!view)return <p role="alert">You need configuration viewing permission.</p>;
  async function run(path:string,body:unknown){
-  try{setReport(await apiJson(path,{method:'POST',body}));setError('');await x.refresh();}
+  try{
+   setReport(await apiJson(path,body===undefined?undefined:{method:'POST',body}));
+   setError('');
+   if(body!==undefined)await x.refresh();
+  }
   catch(e){setError(String(e));}
  }
  return <section className="alpha-card"><h3>Master-data import</h3><Feedback {...x}/>{error&&<p role="alert">{error}</p>}
- <p>CSV mapping, reviewed batch commit, synthetic contacts only. Existing records are retained.</p>
+ <p>Stage up to 10,000 rows and review them in batches of 100. Contact consent records are simulated.</p>
+ <p>For explicit updates, map both targetId and expectedVersion. Use the latest consent sequence for a synthetic contact.</p>
  {manage&&<Submit busy={x.busy} button="Stage import" onSubmit={f=>{
   try{void run('admin/imports',{kind,csv:String(f.get('csv')),mapping:parseObject(String(f.get('mapping')))});}
   catch(e){setError(String(e));}
@@ -25,6 +30,9 @@ export default function ImportWizard({session}:{session:WorkspaceSession}){
  <Area name="mapping" label="Column mapping (JSON object)"/><Area name="csv" label="CSV contents"/></Submit>}
  {!x.data?.imports.length&&<p>No import sessions.</p>}
  {x.data?.imports.map(i=><div key={i.id}><strong>{i.kind} — {i.status} — {i.rowCount} rows</strong>
+ {manage&&<Submit busy={x.busy} button="Preview batch" onSubmit={f=>void run(importPreviewPath(i.id,Number(f.get('batch'))),undefined)}>
+ <Field name="batch" label="Batch index" type="number" min={0} max={batchCount(i.rowCount)-1} value={0}/>
+ </Submit>}
  {manage&&<Submit busy={x.busy} button="Run reviewed import action" onSubmit={f=>void run('admin/imports/'+i.id+'/action',{
   expectedVersion:i.version,action:f.get('action'),decision:f.get('decision'),rationale:f.get('reason'),batch:Number(f.get('batch'))})}>
  <Select name="action" label="Action" options={['SUBMIT','DECIDE','COMMIT'].map(id=>({id,name:id.toLowerCase()}))}/>

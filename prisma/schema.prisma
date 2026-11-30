@@ -170,6 +170,8 @@ model Organization {
   copyVariants CopyVariant[]
   managementKitInstallationRecords ManagementKitInstallation[]
   masterDataImportRecords MasterDataImport[]
+  // Close-out Z5b
+  customKpiSnapshots CustomKpiSnapshot[]
   tenantEntitlementRecords TenantEntitlement[]
   tenantDeletionRequestRecords TenantDeletionRequest[]
   slaCalendarRevisionRecords SlaCalendarRevision[]
@@ -265,6 +267,8 @@ model MarketingProduct {
   name String
   vendor String?
   lifecycle String @default("ACTIVE")
+  // Close-out Z5b
+  version Int @default(1)
   marketingProfile Json?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -1487,6 +1491,8 @@ model DashboardLayout {
  organizationId String
  userId String
  dashboardId String
+ // Close-out Z5b
+ title String?
  widgets Json
  shared Boolean @default(false)
  version Int @default(1)
@@ -2129,6 +2135,9 @@ model MarketingFieldDefinition {
   options Json
   // Close-out Z5
   requiredWhen Json?
+  // Close-out Z5b
+  sectionLabel String @default("Additional details")
+  position Int @default(100)
   createdBy String
   version Int @default(1)
   createdAt DateTime @default(now())
@@ -2326,6 +2335,8 @@ model CustomKpiDefinition {
   organizationId String
   name String
   definition Json
+  // Close-out Z5b
+  recipientIds String[] @default([])
   status String @default("DRAFT")
   approvalId String?
   createdBy String
@@ -2333,8 +2344,24 @@ model CustomKpiDefinition {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  snapshots CustomKpiSnapshot[]
   @@unique([organizationId,id])
   @@index([organizationId,status])
+}
+// Close-out Z5b
+model CustomKpiSnapshot {
+ id String @id @default(cuid())
+ organizationId String
+ kpiId String
+ definitionVersion Int
+ day String
+ result Json
+ recordedAt DateTime @default(now())
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ kpi CustomKpiDefinition @relation(fields:[organizationId,kpiId],references:[organizationId,id],onDelete:Restrict)
+ @@unique([organizationId,id])
+ @@unique([organizationId,kpiId,definitionVersion,day])
+ @@index([organizationId,kpiId,day])
 }
 model CustomFieldValue {
   id String @id @default(cuid())
@@ -2669,6 +2696,8 @@ model TenantDeletionRequest {
   requestedBy String
   approvalId String?
   notBefore DateTime
+  // Close-out Z5b
+  readiness Json?
   version Int @default(1)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

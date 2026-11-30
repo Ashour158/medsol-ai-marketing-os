@@ -1,10 +1,12 @@
 import {X2CoopOperations} from './x2-engagement-agreements.js';
-import { Injectable, BadRequestException, ForbiddenException, ConflictException } from '@nestjs/common';
+import { Injectable, BadRequestException, ForbiddenException, ConflictException, NotFoundException } from '@nestjs/common';
 import {Prisma} from '@prisma/client';
 import type {VerifiedIdentity} from './oidc-identity.js';
 import {assertActorPermissionInTenantTransaction} from './tenant-role-policy.service.js';
 import {SYNTHETIC_PRICING,normalizePriceProposal,priceProposalId,readPriceProposal,buildPriceProposal} from './synthetic-price-proposal.js';
 import { PrismaService,withMarketingTenant } from './prisma.service.js';
+// Close-out Z5b
+import {authorize,identifier,str} from './x1-work-planning-domain.js';
 
 @Injectable()
 export class MarketingCatalogService {
@@ -59,12 +61,35 @@ export class MarketingCatalogService {
 
 // Close-out Y2: canonical product catalog write for approved master-data import.
 export async function createImportedProductIn(tx:Prisma.TransactionClient,actor:VerifiedIdentity,input:Record<string,string>){
- const {authorize,identifier,str}=await import('./x1-work-planning-domain.js');
  await authorize(tx,actor,'config:manage');
  const organizationId=actor.organizationId;
  const row=await tx.marketingProduct.create({data:{organizationId,code:identifier(input.code),name:str(input.name,160),
   vendor:str(input.vendor,160,0)||null}});
  await tx.auditEvent.create({data:{organizationId,actorType:'HUMAN',actorId:actor.userId,action:'Y2_PRODUCT_IMPORTED',
   objectType:'MarketingProduct',objectId:row.id,correlationId:row.id,after:{code:row.code,externalEffectsAuthorized:false}}});
+ return row;
+}
+
+// Close-out Z5b: approve only the native catalog fields supported by the import mapping.
+export async function updateImportedProductIn(
+ tx:Prisma.TransactionClient,actor:VerifiedIdentity,id:string,expectedVersion:number,input:Record<string,string>,
+){
+ await authorize(tx,actor,'config:manage');
+ const organizationId=actor.organizationId;
+ const prior=await tx.marketingProduct.findFirst({where:{organizationId,id}});
+ if(!prior)throw new NotFoundException('Tenant product not found');
+ if(prior.code.toLowerCase()!==identifier(input.code).toLowerCase())
+  throw new ConflictException('Product code does not match the mapped update target');
+ if(prior.version!==expectedVersion)throw new ConflictException('Product version changed');
+ const row=await tx.marketingProduct.update({
+  where:{organizationId_id:{organizationId,id},version:expectedVersion},
+  data:{name:str(input.name,160),vendor:str(input.vendor,160,0)||null,version:{increment:1}},
+ });
+ await tx.auditEvent.create({data:{
+  organizationId,actorType:'HUMAN',actorId:actor.userId,action:'Y2_PRODUCT_IMPORT_UPDATED',
+  objectType:'MarketingProduct',objectId:id,correlationId:id,
+  before:{version:prior.version,name:prior.name,vendor:prior.vendor},
+  after:{version:row.version,name:row.name,vendor:row.vendor,externalEffectsAuthorized:false},
+ }});
  return row;
 }

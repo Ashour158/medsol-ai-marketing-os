@@ -18,6 +18,7 @@ const DELIVERED_PARTIAL:readonly string[]=[
  // Close-out Y2: WF70, WF74, WF12, WF69, WF71 and WF76 already present above.
  'E37','WF42','WF54','WF63','WF69','WF76', // Close-out Z4
  'WF72','WF44', // Close-out Z5
+ 'WF44','WF70','WF72','WF73','WF74','WF75','S11','S12', // Close-out Z5b
  'WF50','E38', // Close-out Z6
  'WF85', // Close-out Z7
  'E37','WF47','WF64','WF66','WF69', // Close-out Z4b

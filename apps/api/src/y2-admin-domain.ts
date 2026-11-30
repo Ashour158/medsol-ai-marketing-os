@@ -5,13 +5,13 @@ import {exact,integer,str,list} from './x1-work-planning-domain.js';
 // Close-out Z4b
 import {marketCode,type MarketCalendar} from './market-sla-calendar.js';
 
-export function parseCsv(input:unknown):string[][]{
+export function parseCsv(input:unknown,maxDataRows=5000):string[][]{
  if(typeof input!=='string'||Buffer.byteLength(input,'utf8')>5_000_000)throw new BadRequestException('CSV limit is 5 MB');
  const text=input.replace(/^\uFEFF/,'');
  const rows:string[][]=[];
  let row:string[]=[],value='',quoted=false,closed=false;
  const cell=()=>{row.push(value);value='';closed=false;if(row.length>100)throw new BadRequestException('CSV column limit');};
- const line=()=>{cell();if(row.some(Boolean))rows.push(row);row=[];if(rows.length>5001)throw new BadRequestException('CSV row limit');};
+ const line=()=>{cell();if(row.some(Boolean))rows.push(row);row=[];if(rows.length>maxDataRows+1)throw new BadRequestException('CSV row limit');};
  for(let i=0;i<text.length;i++){
   const ch=text[i]!;
   if(quoted){
@@ -33,8 +33,10 @@ export function parseCsv(input:unknown):string[][]{
  if(rows.some(x=>x.length!==headers.length))throw new BadRequestException('Inconsistent CSV column count');
  return [headers,...rows.slice(1)];
 }
-export function mappedRows(csv:unknown,rawMapping:unknown,fields:readonly string[]){
- const rows=parseCsv(csv),header=rows[0]!,mapping=exact(rawMapping,fields);
+// Close-out Z5b
+export function mappedRows(csv:unknown,rawMapping:unknown,required:readonly string[],optional:readonly string[]=[],maxDataRows=5000){
+ const rows=parseCsv(csv,maxDataRows),header=rows[0]!,mapping=exact(rawMapping,required,optional);
+ const fields=[...required,...optional.filter(field=>Object.hasOwn(mapping,field))];
  const indices=fields.map(f=>header.indexOf(str(mapping[f],200)));
  if(indices.some(i=>i<0)||new Set(indices).size!==indices.length)throw new BadRequestException('Invalid column mapping');
  return rows.slice(1).map((r,i)=>({line:i+2,values:Object.fromEntries(fields.map((f,j)=>[f,r[indices[j]!]!.trim()]))}));

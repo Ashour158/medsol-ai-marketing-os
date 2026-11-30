@@ -286,7 +286,10 @@ export async function saveServiceCatalogIn(tx:Prisma.TransactionClient,actor:Ver
    const id=optionalId(b.id),prior=id?await tx.workServiceCatalog.findFirst({where:{organizationId:org,id}}):null;
    if(id&&!prior)throw new NotFoundException('Service not found');
    if((prior?.version??0)!==integer(b.expectedVersion,0))throw new ConflictException('Service version changed');
-   if(!await tx.user.findFirst({where:{organizationId:org,role:defaultAssigneeRole,disabledAt:null},select:{id:true}}))throw new BadRequestException('Default role has no active tenant member');
+   // Close-out Z5b: a catalog entry can be retired after its assignee role becomes vacant.
+   if((enabled||!prior||prior.defaultAssigneeRole!==defaultAssigneeRole)
+    &&!await tx.user.findFirst({where:{organizationId:org,role:defaultAssigneeRole,disabledAt:null},select:{id:true}}))
+    throw new BadRequestException('Default role has no active tenant member');
    const data={name,policy:json(policy),requiredFields:json(requiredFields),defaultAssigneeRole,enabled};
    const duplicate=await tx.workServiceCatalog.findFirst({where:{organizationId:org,name,...(prior?{id:{not:prior.id}}:{})}});if(duplicate)throw new ConflictException('Service name already used');
    const row=prior?await tx.workServiceCatalog.update({where:{id:prior.id},data:{...data,version:{increment:1}}}):await tx.workServiceCatalog.create({data:{organizationId:org,...data}});
