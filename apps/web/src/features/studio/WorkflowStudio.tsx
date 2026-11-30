@@ -1,4 +1,5 @@
 "use client";
+import StructuredJson from "../shared/StructuredJson";
 import {useEffect,useState} from "react";
 import {apiJson,can,type WorkspaceSession} from "../../lib/workspace-session";
 import WorkflowCanvas from "./WorkflowCanvas";
@@ -125,7 +126,7 @@ function Releases({releases,visible,manage,activeRevision,onChange,setMsg}:{rele
     {manage&&r.status==="ACTIVE"&&<button type="button" onClick={()=>void act("architecture/deployments/"+r.id+"/revoke",{reason:"Retired from the workflow studio"},"Revoked. Runs on it block at their next step.")}>Revoke</button>}
    </td></tr>)}</tbody></table>:<p>No releases yet. Compile a draft, sign its digest offline, then submit it here.</p>}
   {manage&&<details><summary>Submit a signed release</summary>
-   <label>Manifest (from the compile package)<textarea rows={4} value={manifest} onChange={e=>setManifest(e.target.value)}/></label>
+   <StructuredJson label="Compiled workflow manifest" value={manifest} onChange={setManifest} file/>
    <label>Signature (base64url, Ed25519)<input value={signature} onChange={e=>setSignature(e.target.value)}/></label>
    <label>Signer key id<input value={keyId} onChange={e=>setKeyId(e.target.value)}/></label>
    <button type="button" onClick={()=>{let m:unknown;try{m=JSON.parse(manifest);}catch{setMsg({ok:false,text:"Manifest is not valid JSON"});return;}

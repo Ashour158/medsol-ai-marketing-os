@@ -1,8 +1,10 @@
 "use client";
+import StructuredJson from "../shared/StructuredJson";
 import {useState} from 'react';
 import {apiJson,can,type WorkspaceSession} from '../../lib/workspace-session';
 import {useX1} from '../../lib/x1-work-planning';
 import {Feedback,Submit,Area,Select,Field} from '../work/X1Fields';
+import {previewLabel} from "../../lib/structured-form";
 import {batchCount,importPreviewPath,parseObject} from '../../lib/y2-admin';
 type Import={id:string;kind:string;status:string;version:number;rowCount:number};
 export default function ImportWizard({session}:{session:WorkspaceSession}){
@@ -27,7 +29,9 @@ export default function ImportWizard({session}:{session:WorkspaceSession}){
  }}><label>Dataset<select value={kind} onChange={e=>setKind(e.target.value)}>
  {['PRODUCT','CONTACT','EVENT'].map(k=><option key={k}>{k}</option>)}</select></label>
  <p>Required mapped fields: {x.data?.fields[kind]?.join(', ')}</p>
- <Area name="mapping" label="Column mapping (JSON object)"/><Area name="csv" label="CSV contents"/></Submit>}
+ <StructuredJson key={kind} name="mapping" label="Column mapping" initial={{}} schema={{
+  fields:Object.fromEntries([...(x.data?.fields[kind]??[]),"targetId","expectedVersion"].map(name=>[name,{label:previewLabel(name)+" CSV heading"}])),
+ }}/><Area name="csv" label="CSV contents"/></Submit>}
  {!x.data?.imports.length&&<p>No import sessions.</p>}
  {x.data?.imports.map(i=><div key={i.id}><strong>{i.kind} — {i.status} — {i.rowCount} rows</strong>
  {manage&&<Submit busy={x.busy} button="Preview batch" onSubmit={f=>void run(importPreviewPath(i.id,Number(f.get('batch'))),undefined)}>

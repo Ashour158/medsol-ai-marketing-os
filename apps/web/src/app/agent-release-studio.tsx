@@ -1,4 +1,5 @@
 "use client";
+import StructuredJson from "../features/shared/StructuredJson";
 import {useState} from "react";
 import {releasePermissions} from "../lib/agent-release-ui";
 
@@ -94,12 +95,8 @@ export default function AgentReleaseStudio({identity}:{identity:Identity}){
     {([["capabilities","Canonical capabilities"],["knowledgeKeys","Knowledge scopes"],["skillKeys","Skill scopes"],["toolKeys","Allowed tool keys"]] as const).map(([key,label])=>{const v=baseline.manifest[key];const values=Array.isArray(v)?v.filter(x=>typeof x==="string") as string[]:[];return <div key={key} className="alpha-stage"><strong>{label}</strong>{values.length?<ul>{values.map(x=><li key={x}>{x}</li>)}</ul>:<p className="alpha-subtle">None in baseline</p>}</div>})}
    </div>
    <p className="alpha-subtle">Policy cards describe the canonical baseline, not the unsigned draft or installed release configuration. Signed revisions below remain authoritative.</p>
-   <label>Proposed signed manifest (strict JSON)
-    <textarea style={{...field,minHeight:210,fontFamily:"monospace",fontSize:12}}
-     value={draft} onChange={e=>{
-      setDraft(e.target.value);setPreview(null);setPreviewDraft("");setSignature("");
-     }}/>
-   </label>
+   <StructuredJson label="Agent manifest package" value={draft} disabled={busy} file
+    onChange={value=>{setDraft(value);setPreview(null);setPreviewDraft("");setSignature("");}}/>
    <button style={{...button,marginTop:12}} disabled={busy||!draft.trim()}
     onClick={()=>act(async()=>{
      const source=draft;

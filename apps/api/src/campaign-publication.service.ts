@@ -240,6 +240,19 @@ export class CampaignPublicationService{
  }
  /** Derive the editorial calendar from the existing immutable approval
   * schedule, not a parallel calendar database or mutable dispatch authority. */
+ async editorialCalendarBrands(identity:VerifiedIdentity){
+  const organizationId=identity.organizationId;
+  return this.scoped(organizationId,async tx=>{
+   await assertActorPermissionInTenantTransaction(tx,identity,'READ_AUDIT');
+   return {
+    brands:await tx.brand.findMany({
+     where:{organizationId,status:'ACTIVE'},select:{id:true,name:true},orderBy:[{name:'asc'},{id:'asc'}],take:200,
+    }),
+    externalEffectsAuthorized:false,
+   };
+  });
+ }
+
  async calendar(organizationId:string,identity:VerifiedIdentity,raw:unknown){
   if(!identity||identity.organizationId!==organizationId)throw new ForbiddenException('Verified editorial operator required');
   if(!raw||typeof raw!=='object'||Array.isArray(raw)||Object.keys(raw).some(k=>!['brandId','start','end','spacingMinutes'].includes(k)))

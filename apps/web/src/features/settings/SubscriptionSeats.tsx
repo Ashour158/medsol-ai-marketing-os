@@ -1,9 +1,11 @@
 "use client";
+import StructuredJson from "../shared/StructuredJson";
 // Close-out Z6b
 import PortableTenantArchive from './PortableTenantArchive';
 import {useState} from 'react';
 import {apiJson,can,type WorkspaceSession} from '../../lib/workspace-session';
 import {useX1} from '../../lib/x1-work-planning';
+import {readJsonValue,recordValue} from "../../lib/structured-form";
 import {Feedback,Submit,Field,Area,Select} from '../work/X1Fields';
 // Close-out Z5b
 import {offboardingLabel,parseObject} from '../../lib/y2-admin';
@@ -23,7 +25,7 @@ export default function SubscriptionSeats({session}:{session:WorkspaceSession}){
    features:parseObject(String(f.get('features'))),expectedVersion:x.data?.entitlement?.version??0});}
   catch(e){setError(String(e));}
  }}><Field name="plan" label="Plan name"/><Field name="limit" label="Seat limit" type="number" min={1}/>
- <Area name="features" label="Internal feature flags (JSON object)"/></Submit>}
+ <FeatureOptions current={x.data.entitlement?.features??{}}/></Submit>}
  {manage&&<><button onClick={async()=>{try{
   const data=await apiJson('admin/subscription/export',{method:'POST',body:{}});
   const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
@@ -52,4 +54,16 @@ export default function SubscriptionSeats({session}:{session:WorkspaceSession}){
  'admin/subscription/deletion/'+i.id+'/decide',{expectedVersion:i.version,decision:'CANCELLED',rationale:f.get('reason')})}>
  <Field name="reason" label="Cancellation rationale"/></Submit>}
  </div>)}</>}</section><PortableTenantArchive session={session}/></>;
+}
+
+function FeatureOptions({current}:{current:object}){
+ const [key,setKey]=useState(""),[values,setValues]=useState(()=>JSON.stringify(current));
+ const existing=recordValue(readJsonValue(values,{}));
+ return <fieldset className="ui-fieldset"><legend>Internal entitlements</legend>
+  <label>Feature name<input value={key} onChange={e=>setKey(e.target.value)}/></label>
+  <button type="button" className="ui-btn" disabled={!/^[A-Za-z][A-Za-z0-9._-]{0,79}$/.test(key)} onClick={()=>{
+   setValues(JSON.stringify({...existing,[key]:existing[key]??false}));setKey("");
+  }}>Add feature</button>
+  <StructuredJson name="features" label="Feature settings" initial={{}} value={values} onChange={setValues}/>
+ </fieldset>;
 }
