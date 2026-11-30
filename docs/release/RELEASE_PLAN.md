@@ -22,7 +22,7 @@ No item stays PARTIAL without a named next step. `TARGET_BLUEPRINT_VERSION` move
 | **R4b Usability completion** | Codex | Marketing-team top 8 (legacy `/#` hops, ID pickers, guided email journey, in-page dialogs instead of `window.prompt`, Social tab rebuild, jargon) | No raw JSON or typed IDs outside "Advanced"; screenshots |
 | **R4c Operations for multiple replicas** | Codex + Claude | Postgres-backed shared rate limit; per-IP limit before auth; metrics aggregated across replicas; worker supervision; tracing seam; HA/PITR and restore runbook with a drill; CI fails on high/critical audit | Restore drill evidence; E50/WF90 move to PARTIAL with evidence |
 | **R4d Pilot readiness** | Codex | Full Arabic for the pilot tabs; help centre; product-analytics funnels within the WF88 limits; plans/seats/quota entitlements (no payment provider) | Pilot tenant onboarded end to end in staging |
-| **R4e Independent acceptance** | Independent reviewer (not the builder) | Run the acceptance pack per release (R0→R5) and record evidence; flip items to VERIFIED_IMPLEMENTED | Release R0–R2 items verified for the pilot; R3–R5 verified or deferred |
+| **R4e Independent acceptance** | Independent reviewer (not the builder) | Follow `docs/release/ACCEPTANCE_GUIDE.md`: signed records in `packages/contracts/src/acceptance-records.ts` (CI keeps registry and records in agreement), then flip items to VERIFIED_IMPLEMENTED | Release R0–R2 items verified for the pilot; R3–R5 verified or deferred |
 | **R5 Release** | Owner | Go/no-go on the pilot | Checklist below all true |
 
 ## Owner decisions (gates; parked until the owner acts)
@@ -34,6 +34,8 @@ No item stays PARTIAL without a named next step. `TARGET_BLUEPRINT_VERSION` move
 6. **Legal:** DPA, medical-marketing review, data residency.
 
 ## Go/no-go checklist for the pilot release
+Run `node scripts/release/go-no-go.mjs` for the automated part. It checks the pilot path is verified, the registry matches the records, no in-house work is open, and owner decisions are recorded.
+
 - [ ] CI green on main: typecheck, unit tests, Postgres suite on a fresh database, migrations plus drift, FORCE RLS census, K5 real-stack, container rehearsal.
 - [ ] No high-severity open findings from the latest five-role review.
 - [ ] Part XII ratified; registry reconciled with no stale blockers.
