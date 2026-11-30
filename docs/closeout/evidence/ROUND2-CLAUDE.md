@@ -15,7 +15,7 @@
 | E32 | **Multimodal brief intake:**<ul><li>file types checked by signature;</li><li>files staged encrypted;</li><li>document text and image facts extracted;</li><li>labelled-field proposals with their sources.</li></ul> | `brief-intake.test.ts`, `postgres-c2-e32-brief-intake` |
 | E41 | **Unicode Bidirectional Algorithm (UAX #9) for collateral layout:**<ul><li>embeddings, isolates, numbers, brackets and mirroring;</li><li>Latin dosages are kept left to right (HL5).</li></ul> | `unicode-bidi.test.ts`, `z1-media-finish.test.ts`, visual check |
 
-**New routes:** 21, each registered in the permission map, the BFF allowlist and both route inventories. The API inventory has 558 endpoints and the BFF inventory 550.
+**New routes:** 21, each registered in the permission map, the BFF allowlist and both route inventories. The API inventory has 554 endpoints and the BFF inventory 550.
 
 **New tenant tables:** 4, each with FORCE RLS: MaterialAnnotation, RegulatorSubmission, CalendarReschedule and WorkRequestAttachment. WorkflowStudioDraft gains a `layout` column.
 
