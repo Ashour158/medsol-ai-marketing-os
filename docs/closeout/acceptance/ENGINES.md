@@ -1,6 +1,6 @@
 # Acceptance checklists — Engines
 
-Generated from the registry on 2026-11-30 (46 items). Do not edit by hand; regenerate with `node scripts/closeout/acceptance-pack.mjs`.
+Generated from the registry on 2026-11-30 (49 items). Do not edit by hand; regenerate with `node scripts/closeout/acceptance-pack.mjs`.
 
 Accept an item only when every box is ticked by someone other than its builder. An item can be marked COMPLETE in the registry only when it is accepted here, nothing is listed under "Not built yet", and every owner decision it needs has been made and verified.
 
@@ -974,6 +974,68 @@ Accept an item only when every box is ticked by someone other than its builder. 
 - [ ] Confirm nothing was sent, posted, charged or published outside the system (simulated features are labelled as such).
 
 **Needs an owner decision first (out of scope for this acceptance):** Name qualified professionals (regulatory, legal, crisis, PR) who sign off; Connect payments, inventory and accounting systems.
+
+**Evidence to attach:** screenshots of the main task and the refusals, the audit export filtered to the test records, and the test data used.
+
+**Sign-off:** Accepted ☐ Rejected ☐  Reviewer (not the builder): ____________  Role: ____________  Date: ________  Notes: ____________
+
+### E47 — Tenant self-service foundations
+
+**Goal:** Verified tenant provisioning, first administrator and existing company setup, with workspace preferences and help.
+
+**Delivered — verify each:**
+- [ ] verified tenant creation, first administrator setup and a handoff to Company Setup _(Close-out R3F)_
+
+**Standard checks:**
+- [ ] Sign in as a user who holds the permission for this capability and open its tab; it loads without an error.
+- [ ] Do the main task once with realistic (non-production) data and confirm the result is saved and shown.
+- [ ] Sign in as a user without the permission: the action is refused (not only hidden).
+- [ ] Sign in as a user of another company: the record cannot be seen or changed.
+- [ ] Edit the same record in two windows: the second save is refused with "changed since you opened it".
+- [ ] Where an approval applies, confirm the author cannot approve their own item and a second person can.
+- [ ] Open Settings → Audit and confirm each change above was recorded with who, what and when.
+- [ ] Confirm nothing was sent, posted, charged or published outside the system (simulated features are labelled as such).
+
+**Evidence to attach:** screenshots of the main task and the refusals, the audit export filtered to the test records, and the test data used.
+
+**Sign-off:** Accepted ☐ Rejected ☐  Reviewer (not the builder): ____________  Role: ____________  Date: ________  Notes: ____________
+
+### E48 — Product usage evidence
+
+**Goal:** Bounded opt-in internal tenant usage counts with an audited reporting boundary.
+
+**Delivered — verify each:**
+- [ ] audited daily tenant counts of authorized workspace opens and an internal report _(Close-out R3F)_
+
+**Standard checks:**
+- [ ] Sign in as a user who holds the permission for this capability and open its tab; it loads without an error.
+- [ ] Do the main task once with realistic (non-production) data and confirm the result is saved and shown.
+- [ ] Sign in as a user without the permission: the action is refused (not only hidden).
+- [ ] Sign in as a user of another company: the record cannot be seen or changed.
+- [ ] Edit the same record in two windows: the second save is refused with "changed since you opened it".
+- [ ] Where an approval applies, confirm the author cannot approve their own item and a second person can.
+- [ ] Open Settings → Audit and confirm each change above was recorded with who, what and when.
+- [ ] Confirm nothing was sent, posted, charged or published outside the system (simulated features are labelled as such).
+
+**Evidence to attach:** screenshots of the main task and the refusals, the audit export filtered to the test records, and the test data used.
+
+**Sign-off:** Accepted ☐ Rejected ☐  Reviewer (not the builder): ____________  Role: ____________  Date: ________  Notes: ____________
+
+### E49 — Workspace interface and design system
+
+**Goal:** Shared interface components, readable campaign and approvals experiences, and accessible guided input.
+
+**Standard checks:**
+- [ ] Sign in as a user who holds the permission for this capability and open its tab; it loads without an error.
+- [ ] Do the main task once with realistic (non-production) data and confirm the result is saved and shown.
+- [ ] Sign in as a user without the permission: the action is refused (not only hidden).
+- [ ] Sign in as a user of another company: the record cannot be seen or changed.
+- [ ] Edit the same record in two windows: the second save is refused with "changed since you opened it".
+- [ ] Where an approval applies, confirm the author cannot approve their own item and a second person can.
+- [ ] Open Settings → Audit and confirm each change above was recorded with who, what and when.
+- [ ] Confirm nothing was sent, posted, charged or published outside the system (simulated features are labelled as such).
+
+**Not built yet (do not test):** Integrate and review R3a–R3c workspace controls.
 
 **Evidence to attach:** screenshots of the main task and the refusals, the audit export filtered to the test records, and the test data used.
 

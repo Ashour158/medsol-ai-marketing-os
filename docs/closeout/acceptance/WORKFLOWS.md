@@ -1,6 +1,6 @@
 # Acceptance checklists — Workflows
 
-Generated from the registry on 2026-11-30 (85 items). Do not edit by hand; regenerate with `node scripts/closeout/acceptance-pack.mjs`.
+Generated from the registry on 2026-11-30 (89 items). Do not edit by hand; regenerate with `node scripts/closeout/acceptance-pack.mjs`.
 
 Accept an item only when every box is ticked by someone other than its builder. An item can be marked COMPLETE in the registry only when it is accepted here, nothing is listed under "Not built yet", and every owner decision it needs has been made and verified.
 
@@ -1831,6 +1831,89 @@ Accept an item only when every box is ticked by someone other than its builder. 
 - [ ] Where an approval applies, confirm the author cannot approve their own item and a second person can.
 - [ ] Open Settings → Audit and confirm each change above was recorded with who, what and when.
 - [ ] Confirm nothing was sent, posted, charged or published outside the system (simulated features are labelled as such).
+
+**Evidence to attach:** screenshots of the main task and the refusals, the audit export filtered to the test records, and the test data used.
+
+**Sign-off:** Accepted ☐ Rejected ☐  Reviewer (not the builder): ____________  Role: ____________  Date: ________  Notes: ____________
+
+### WF86 — Verified first administrator onboarding
+
+**Goal:** Provision the signed organization and its first administrator, then continue through company setup.
+
+**Delivered — verify each:**
+- [ ] first-administrator provisioning gated by a trusted, signed organization-owner claim _(Close-out R3F)_
+
+**Standard checks:**
+- [ ] Sign in as a user who holds the permission for this capability and open its tab; it loads without an error.
+- [ ] Do the main task once with realistic (non-production) data and confirm the result is saved and shown.
+- [ ] Sign in as a user without the permission: the action is refused (not only hidden).
+- [ ] Sign in as a user of another company: the record cannot be seen or changed.
+- [ ] Edit the same record in two windows: the second save is refused with "changed since you opened it".
+- [ ] Where an approval applies, confirm the author cannot approve their own item and a second person can.
+- [ ] Open Settings → Audit and confirm each change above was recorded with who, what and when.
+- [ ] Confirm nothing was sent, posted, charged or published outside the system (simulated features are labelled as such).
+
+**Evidence to attach:** screenshots of the main task and the refusals, the audit export filtered to the test records, and the test data used.
+
+**Sign-off:** Accepted ☐ Rejected ☐  Reviewer (not the builder): ____________  Role: ____________  Date: ________  Notes: ____________
+
+### WF87 — Localized and configurable workspace
+
+**Goal:** Arabic and English shell preferences, contextual help and tenant feature flags.
+
+**Delivered — verify each:**
+- [ ] English and Arabic shell navigation, per-tab help and settings-owned tenant flags _(Close-out R3F)_
+
+**Standard checks:**
+- [ ] Sign in as a user who holds the permission for this capability and open its tab; it loads without an error.
+- [ ] Do the main task once with realistic (non-production) data and confirm the result is saved and shown.
+- [ ] Sign in as a user without the permission: the action is refused (not only hidden).
+- [ ] Sign in as a user of another company: the record cannot be seen or changed.
+- [ ] Edit the same record in two windows: the second save is refused with "changed since you opened it".
+- [ ] Where an approval applies, confirm the author cannot approve their own item and a second person can.
+- [ ] Open Settings → Audit and confirm each change above was recorded with who, what and when.
+- [ ] Confirm nothing was sent, posted, charged or published outside the system (simulated features are labelled as such).
+
+**Evidence to attach:** screenshots of the main task and the refusals, the audit export filtered to the test records, and the test data used.
+
+**Sign-off:** Accepted ☐ Rejected ☐  Reviewer (not the builder): ____________  Role: ____________  Date: ________  Notes: ____________
+
+### WF88 — Internal workspace usage
+
+**Goal:** Record and read tenant-only counts of allowed workspace events.
+
+**Delivered — verify each:**
+- [ ] opt-in collection and tenant-scoped inspection of 30 days of daily workspace-open counts _(Close-out R3F)_
+
+**Standard checks:**
+- [ ] Sign in as a user who holds the permission for this capability and open its tab; it loads without an error.
+- [ ] Do the main task once with realistic (non-production) data and confirm the result is saved and shown.
+- [ ] Sign in as a user without the permission: the action is refused (not only hidden).
+- [ ] Sign in as a user of another company: the record cannot be seen or changed.
+- [ ] Edit the same record in two windows: the second save is refused with "changed since you opened it".
+- [ ] Where an approval applies, confirm the author cannot approve their own item and a second person can.
+- [ ] Open Settings → Audit and confirm each change above was recorded with who, what and when.
+- [ ] Confirm nothing was sent, posted, charged or published outside the system (simulated features are labelled as such).
+
+**Evidence to attach:** screenshots of the main task and the refusals, the audit export filtered to the test records, and the test data used.
+
+**Sign-off:** Accepted ☐ Rejected ☐  Reviewer (not the builder): ____________  Role: ____________  Date: ________  Notes: ____________
+
+### WF89 — Guided marketing workspace
+
+**Goal:** Use native workflow screens and shared controls for normal marketing work.
+
+**Standard checks:**
+- [ ] Sign in as a user who holds the permission for this capability and open its tab; it loads without an error.
+- [ ] Do the main task once with realistic (non-production) data and confirm the result is saved and shown.
+- [ ] Sign in as a user without the permission: the action is refused (not only hidden).
+- [ ] Sign in as a user of another company: the record cannot be seen or changed.
+- [ ] Edit the same record in two windows: the second save is refused with "changed since you opened it".
+- [ ] Where an approval applies, confirm the author cannot approve their own item and a second person can.
+- [ ] Open Settings → Audit and confirm each change above was recorded with who, what and when.
+- [ ] Confirm nothing was sent, posted, charged or published outside the system (simulated features are labelled as such).
+
+**Not built yet (do not test):** Integrate and review R3a–R3c workspace controls.
 
 **Evidence to attach:** screenshots of the main task and the refusals, the audit export filtered to the test records, and the test data used.
 

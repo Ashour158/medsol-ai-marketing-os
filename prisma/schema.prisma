@@ -376,6 +376,8 @@ model AuditEvent {
   organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
   @@index([organizationId,occurredAt])
   @@index([organizationId,objectType,objectId])
+  // E06/WF65: phase-change notifications read status changes by action.
+  @@index([organizationId,action,occurredAt])
 }
 model CommandReceipt {
   id String @id @default(cuid())

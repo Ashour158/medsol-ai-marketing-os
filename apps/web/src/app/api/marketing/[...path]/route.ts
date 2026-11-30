@@ -548,6 +548,7 @@ async function forward(request: NextRequest, context: { params: Promise<{ path: 
         (path.length===5&&!!id&&action==="strategy"&&!!operation&&["submit","decide"].includes(path[4]??"")&&request.method==="POST")||
         (path.length===5&&!!id&&action==="channel-plans"&&!!operation&&path[4]==="rehearse"&&request.method==="POST")||
         (path.length===3&&!!id&&action==="channel-plans"&&["GET","POST"].includes(request.method))||
+        (path.length===3&&!!id&&action==="phase"&&request.method==="GET")||
         (request.method === "GET" && (path.length === 1 || (path.length === 2 && !!id))) ||
         (request.method === "POST" && (path.length === 1 ||
           (path.length === 2 && id === "transition")))

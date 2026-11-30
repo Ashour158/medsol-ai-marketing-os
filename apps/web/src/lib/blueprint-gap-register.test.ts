@@ -12,7 +12,7 @@ const fixture=():GapInventory=>({
 describe('T8B blueprint gap export',()=>{
  it('retains exactly 50+90 target capabilities and does not claim certification',()=>{
   const csv=gapInventoryCsv(fixture());
-  expect(csv.split('\r\n').filter(Boolean)).toHaveLength(138);
+  expect(csv.split('\r\n').filter(Boolean)).toHaveLength(142);
   expect(csv).toContain('NOT_CERTIFIED');
   expect(csv).toContain('TARGET_REGISTER_NOT_RUNTIME_PROOF');
   expect(csv).toContain("'=HYPERLINK");

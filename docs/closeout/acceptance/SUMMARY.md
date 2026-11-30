@@ -4,10 +4,10 @@ Generated 2026-11-30 from `packages/contracts/src/closeout-remaining.ts`.
 
 | | Items |
 |---|---|
-| Acceptance only (built; needs independent sign-off) | 42 |
+| Acceptance only (built; needs independent sign-off) | 47 |
 | Built in-house; also needs owner decisions | 102 |
-| In-house work still to build | 0 |
-| Total PARTIAL items | 144 |
+| In-house work still to build | 2 |
+| Total PARTIAL items | 151 |
 
 ## Owner decisions and what each unlocks
 
@@ -29,3 +29,5 @@ Generated 2026-11-30 from `packages/contracts/src/closeout-remaining.ts`.
 
 | ID | Work |
 |---|---|
+| E49 | Integrate and review R3a–R3c workspace controls |
+| WF89 | Integrate and review R3a–R3c workspace controls |
