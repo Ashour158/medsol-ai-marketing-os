@@ -27,6 +27,8 @@ import {M1MotionController} from './controllers/m1-motion.controller.js';
 import {MotionStudioService} from './motion-studio.service.js';
 import {MotionRenderWorker} from './motion-render.worker.js';
 // Close-out Z6
+// Close-out Z6b
+import {Z6bPlanningController} from './controllers/z6b-planning.controller.js';
 import {Z6PlanningController} from './controllers/z6-planning.controller.js';
 import {ConfigReportingService} from './config-reporting.service.js';
 import {WorkflowStudioService} from './workflow-studio.service.js';
@@ -332,6 +334,8 @@ import {SyntheticAudienceEmailService} from './synthetic-audience-email.service.
  Z5bConfigurationController,
  // Close-out Z4b
  Z4bCadenceController,
+ // Close-out Z6b
+ Z6bPlanningController,
 ],providers:[{provide:APP_GUARD,useClass:BootstrapAuthGuard},PrismaService,WorkspaceLayoutService,NotificationService,ReportingService,DashboardService,SettingsService,AppManagementService,ContentDraftingService,DailyBriefService,MarketingReadService,MarketingCatalogService,AuthSessionService,ModelBudgetService,GovernedModelService,WorkflowLeaseService,DeliveryOperationsService,MarketingBrainService,MarketingLearningService,ScientificLiteratureConnector,BrandMasterService,TenantBrandService,TenantRolePolicyService,CreativeAssetService,CampaignPublicationService,PlatformIntegrationHubService,VerifiedMediaEvidenceService, SyntheticAudienceEmailService,GovernedToolRegistryService,ProviderContractTrialService,AgentManifestReleaseService,SocialCommunityCaseService,SyntheticConversionService,MarketingWorkerHealthService,MarketingIncidentResponseService,MarketingCommandCenterService,MarketingPerformanceService,SkillReleaseService,BrainRunLedgerService,BrainRunExecutorService,BrainDispatchWorker,BrainHandoffConsumer,OutboxService,OutboxPublisherService,InboxService,CampaignService,ApprovalService,AgentService,MarketingOrchestratorService,MarketingWorkflowService,GovernedProfileService,CompanyBrandService,ComplianceService,MarketIntelService,QualityService,WorkflowStudioService,ConfigReportingService,Y6RenderingService,Y5IntelligenceOperations,MotionStudioService,MotionRenderWorker,CampaignStrategyService]}) class AppModule{} async function bootstrap(){assertStartupAuthConfiguration(process.env);const app=await NestFactory.create<NestExpressApplication>(AppModule);
  // Close-out Y2: bounded parser; larger bodies allowed only on import and vault routes.
  const bodyParserOptions = {

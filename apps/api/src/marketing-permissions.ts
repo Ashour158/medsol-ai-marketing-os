@@ -71,6 +71,38 @@ export function permissionForMarketingRoute(method: string, path: string): Marke
  if(method==='POST'&&/^\/marketing\/plans\/scenarios$/.test(path))return 'MANAGE_CAMPAIGN';
  if(method==='POST'&&/^\/marketing\/plans\/scenarios\/[A-Za-z0-9_-]+\/decide$/.test(path))return 'DECIDE_APPROVAL';
  if(method==='POST'&&/^\/marketing\/plans\/fx-preview$/.test(path))return 'READ_PORTFOLIO';
+ // Close-out Z6b
+ if(method==='GET'&&/^\/marketing\/plans\/purchases\/[A-Za-z0-9_-]+\/order-amendments$/.test(path))return 'READ_PORTFOLIO';
+ if(method==='POST'&&/^\/marketing\/plans\/purchases\/[A-Za-z0-9_-]+\/order-amendments$/.test(path))return 'MANAGE_OBJECTIVE';
+ if(method==='GET'&&/^\/marketing\/plans\/closeouts\/[A-Za-z0-9_-]+\/settlement-evidence$/.test(path))return 'READ_PORTFOLIO';
+ if(method==='POST'&&/^\/marketing\/plans\/closeouts\/[A-Za-z0-9_-]+\/settlement-evidence$/.test(path))return 'MANAGE_OBJECTIVE';
+ if(method==='GET'&&/^\/marketing\/field\/cofund\/[A-Za-z0-9_-]+\/invoices$/.test(path))return 'READ_PORTFOLIO';
+ if(method==='POST'&&/^\/marketing\/field\/cofund\/[A-Za-z0-9_-]+\/invoices$/.test(path))return 'MANAGE_CAMPAIGN';
+ // Close-out Z6b
+ if(method==='GET'&&path==='/marketing/plans/portfolio')return 'READ_PORTFOLIO';
+ if(method==='POST'&&/^\/marketing\/plans\/portfolio\/[A-Za-z0-9_-]+\/revision$/.test(path))return 'MANAGE_OBJECTIVE';
+ if(method==='POST'&&/^\/marketing\/plans\/portfolio\/[A-Za-z0-9_-]+\/review$/.test(path))return 'DECIDE_APPROVAL';
+ if(method==='POST'&&/^\/marketing\/plans\/portfolio\/[A-Za-z0-9_-]+\/entitlements$/.test(path))return 'MANAGE_OBJECTIVE';
+ if(method==='POST'&&/^\/marketing\/plans\/portfolio\/[A-Za-z0-9_-]+\/entitlement-review$/.test(path))return 'DECIDE_APPROVAL';
+ if(method==='POST'&&/^\/marketing\/launches\/[A-Za-z0-9_-]+\/source-sync$/.test(path))return 'MANAGE_OBJECTIVE';
+ // Close-out Z6b
+ if(method==='GET'&&path==='/marketing/brand/policies')return 'READ_PORTFOLIO';
+ if(method==='POST'&&/^\/marketing\/brand\/policies\/[A-Za-z0-9_-]+$/.test(path))return 'MANAGE_CAMPAIGN';
+ if(method==='POST'&&/^\/marketing\/brand\/policies\/[A-Za-z0-9_-]+\/review$/.test(path))return 'MANAGE_CAMPAIGN';
+ if(method==='POST'&&/^\/marketing\/compliance\/branded-claims\/[A-Za-z0-9_-]+$/.test(path))return 'MANAGE_CAMPAIGN';
+ if(method==='POST'&&/^\/marketing\/compliance\/branded-claims\/[A-Za-z0-9_-]+\/review$/.test(path))return 'DECIDE_APPROVAL';
+ // Close-out Z6b
+ if(method==='GET'&&path==='/marketing/localization/memory')return 'READ_PORTFOLIO';
+ if(method==='POST'&&/^\/marketing\/localization\/memory\/[A-Za-z0-9_-]+$/.test(path))return 'DECIDE_APPROVAL';
+ if(method==='GET'&&path==='/marketing/repurposing/series')return 'READ_PORTFOLIO';
+ if(method==='POST'&&path==='/marketing/repurposing/series')return 'MANAGE_CAMPAIGN';
+ if(method==='POST'&&/^\/marketing\/repurposing\/series\/[A-Za-z0-9_-]+$/.test(path))return 'MANAGE_CAMPAIGN';
+ if(method==='GET'&&path==='/marketing/ugc/advocacy')return 'READ_PORTFOLIO';
+ if(method==='POST'&&path==='/marketing/ugc/advocacy')return 'MANAGE_CAMPAIGN';
+ if(method==='POST'&&/^\/marketing\/ugc\/advocacy\/[A-Za-z0-9_-]+\/share$/.test(path))return 'MANAGE_CAMPAIGN';
+ if(method==='GET'&&path==='/marketing/ugc/acquisitions')return 'READ_PORTFOLIO';
+ if(method==='POST'&&path==='/marketing/ugc/acquisitions')return 'MANAGE_CAMPAIGN';
+ if(method==='POST'&&/^\/marketing\/ugc\/acquisitions\/[A-Za-z0-9_-]+\/decide$/.test(path))return 'DECIDE_APPROVAL';
  // Close-out Z6
  if(method==='GET'&&path==='/marketing/plans/exchange-rates')return 'READ_PORTFOLIO';
  if(method==='POST'&&path==='/marketing/plans/exchange-rates')return 'MANAGE_CAMPAIGN';
@@ -142,6 +174,9 @@ export function permissionForMarketingRoute(method: string, path: string): Marke
  if(method==='GET'&&/^\/marketing\/admin\/subscription\/deletion$/.test(path))return 'MANAGE_TENANT';
  if(method==='POST'&&/^\/marketing\/admin\/subscription\/deletion$/.test(path))return 'MANAGE_TENANT';
  if(method==='POST'&&/^\/marketing\/admin\/subscription\/deletion\/[A-Za-z0-9_-]+\/decide$/.test(path))return 'MANAGE_TENANT';
+ // Close-out Z6b
+ if((method==='GET'||method==='POST')&&path==='/marketing/admin/subscription/portable-export')return 'MANAGE_TENANT';
+ if(method==='GET'&&/^\/marketing\/admin\/subscription\/portable-export\/[A-Za-z0-9_-]+$/.test(path))return 'MANAGE_TENANT';
  if(method==='POST'&&/^\/marketing\/admin\/subscription\/export$/.test(path))return 'MANAGE_TENANT';
  if(method==='GET'&&/^\/marketing\/admin\/sla\/calendar$/.test(path))return 'READ_TENANCY';
  if(method==='POST'&&/^\/marketing\/admin\/sla\/calendar$/.test(path))return 'MANAGE_TENANT';

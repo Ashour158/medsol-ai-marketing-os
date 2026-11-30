@@ -146,6 +146,11 @@ export async function cadenceSignals(tx:Prisma.TransactionClient,organizationId:
 export function approverPermission(objectType:string):PermissionId{
  if(objectType==='CreativeAssetRevision')return 'creative:approve';
  if(objectType==='Governed:ProfileMarketingContext')return 'company:manage';
+ // Close-out Z6b
+ if(objectType==='Governed:ProfileBrandPolicy')return 'brand:manage';
+ if(objectType==='Governed:BrandedClaimReference')return 'claims:review';
+ if(['Governed:PurchaseOrderAmendment','Governed:CampaignSettlementEvidence',
+  'Governed:ProductPortfolioRevision','Governed:MarketProductEntitlement'].includes(objectType))return 'budget:manage';
  if(objectType==='Governed:ProfileBrandVoice')return 'brand:manage';
  if(objectType==='Governed:ProfileRulebook'||objectType==='Governed:RegulatedMaterial')return 'claims:review';
  // Close-out K10: custom KPIs and configuration packages go to their own reviewers.

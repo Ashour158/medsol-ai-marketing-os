@@ -1,5 +1,8 @@
 import {BadRequestException,ConflictException,ForbiddenException,NotFoundException} from '@nestjs/common';
 import {Prisma,type PlanAmendment,type PlanExchangeRate,type PlanScenario} from '@prisma/client';
+// Close-out Z6b
+import {assertLaunchSourcePins,synchronizeLaunchEvidence} from './product-portfolio.js';
+import {FinanceEvidenceOperations} from './finance-evidence.js';
 import {PrismaService,withMarketingTenant} from './prisma.service.js';
 import type {VerifiedIdentity} from './oidc-identity.js';
 import {audit,authorize,lock,exact,str,choice,identifier,integer,assertVersion,json,hash,offline,
@@ -44,6 +47,8 @@ function rateView({rateNumerator,effectiveOn,createdAt,...row}:PlanExchangeRate)
 }
 export class Y3FinanceOperations{
  constructor(private readonly db:PrismaService){}
+ // Close-out Z6b
+ financeEvidence(){return new FinanceEvidenceOperations(this.db);}
  async plans(a:VerifiedIdentity){
   const org=a.organizationId;
   return withMarketingTenant(this.db,org,async tx=>{
@@ -274,6 +279,14 @@ export class Y3FinanceOperations{
    if(await tx.purchaseReconciliationEntry.findFirst({where:{organizationId:org,kind,reference}}))
     throw new ConflictException('Receipt reference already recorded');
    const reconciliation=reconcilePurchase(purchase.committedMinor,[...entries,{kind,amountMinor}]);
+   // Close-out Z6b: credits cannot move the net invoice below independently recorded settlements.
+   if(kind==='CREDIT'){
+    const settlements=await tx.campaignSettlementEvidence.aggregate({
+     where:{organizationId:org,purchaseId:id,status:'APPROVED'},_sum:{amountMinor:true},
+    });
+    if((settlements._sum.amountMinor??0)>reconciliation.netInvoiceMinor)
+     throw new ConflictException('Credit would reduce the net invoice below recorded settlement evidence');
+   }
    const entry=await tx.purchaseReconciliationEntry.create({data:{organizationId:org,purchaseId:id,kind,
     reference,amountMinor,evidence,createdBy:a.userId}});
    const status=reconciliation.matched?'INVOICED':reconciliation.deliveredMinor===purchase.committedMinor?'DELIVERED':'PO_RECORDED';
@@ -342,9 +355,33 @@ export class Y3FinanceOperations{
    const org=a.organizationId;
    const launches=await tx.marketingLaunchReadiness.findMany({where:{organizationId:org},take:200});
    const evidence=await tx.launchTerritoryEvidence.findMany({where:{organizationId:org},take:1000});
-   return {launches:launches.map(l=>({...l,evidence:evidence.filter(e=>e.launchId===l.id).map(e=>({...e,
-    stale:readinessAge(e.verifiedAt,new Date(),30)||e.launchVersion!==(l.status==='IN_REVIEW'?l.version-1:l.status==='GO_APPROVED'?l.version-2:l.version),manualUnverified:true}))})),...offline};
+   // Close-out Z6b
+   const now=new Date();
+   const views=[];
+   for(const launch of launches){
+    const entries=[];
+    for(const item of evidence.filter(row=>row.launchId===launch.id)){
+     const currentVersion=launch.status==='IN_REVIEW'?launch.version-1:launch.status==='GO_APPROVED'?launch.version-2:launch.version;
+     let stale=readinessAge(item.verifiedAt,now,30)||item.launchVersion!==currentVersion;
+     if(!stale&&item.sourcePin){
+      try{await assertLaunchSourcePins(tx,org,launch.productId,[item],now);}
+      catch(error){if(!(error instanceof ConflictException))throw error;stale=true;}
+     }
+     entries.push({...item,stale,manualUnverified:!item.sourcePin});
+    }
+    views.push({...launch,evidence:entries});
+   }
+   return {launches:views,...offline};
   });
+ }
+ // Close-out Z6b
+ async synchronizeLaunch(a:VerifiedIdentity,id:string,raw:unknown){
+  const organizationId=a.organizationId;
+  return withMarketingTenant(this.db,organizationId,async tx=>{
+   await authorize(tx,a,'budget:manage');
+   await lock(tx,organizationId,'planning');
+   return synchronizeLaunchEvidence(tx,a,id,raw);
+  },serial);
  }
  async launchAction(a:VerifiedIdentity,id:string,raw:unknown){
   const b=exact(raw,['expectedVersion','action','reason'],['market','stockEvidence','priceEvidence']),org=a.organizationId;
@@ -364,7 +401,7 @@ export class Y3FinanceOperations{
     await tx.launchTerritoryEvidence.updateMany({where:{organizationId:org,launchId:id,launchVersion:launch.version},
      data:{launchVersion:nextVersion}});
     const data={launchVersion:nextVersion,stockEvidence:str(b.stockEvidence,2000,3),
-     priceEvidence:str(b.priceEvidence,2000,3),verifiedAt:new Date(),createdBy:a.userId};
+     priceEvidence:str(b.priceEvidence,2000,3),verifiedAt:new Date(),createdBy:a.userId,sourcePin:Prisma.DbNull};
     const row=await tx.launchTerritoryEvidence.upsert({where:{organizationId_launchId_market:{organizationId:org,launchId:id,market}},
      create:{organizationId:org,launchId:id,market,...data},update:{...data,version:{increment:1}}});
     await audit(tx,a,'Y3_TERRITORY_EVIDENCE','MarketingLaunchReadiness',id,{market,evidenceId:row.id,reason,manualUnverified:true});
@@ -407,7 +444,12 @@ export class Y3FinanceOperations{
     select:{id:true,status:true,version:true},take:500});
    const openPurchases=purchases.filter(p=>!['INVOICED','REJECTED'].includes(p.status)).map(p=>({id:p.id,status:p.status}));
    const openTasks=tasks.filter(t=>!['DONE','CANCELLED'].includes(t.currentStep));
-   const bundle={closeout,openPurchases,openTasks,activeAssets:assets.filter(x=>x.status==='ACTIVE'),
+   // Close-out Z6b
+   const settlementEvidence=await tx.campaignSettlementEvidence.findMany({
+    where:{organizationId:org,closeoutId:id,status:'APPROVED'},orderBy:{createdAt:'asc'},take:501,
+   });
+   if(settlementEvidence.length>500)throw new ConflictException('Settlement evidence exceeds archive capacity');
+   const bundle={closeout,openPurchases,openTasks,settlementEvidence,activeAssets:assets.filter(x=>x.status==='ACTIVE'),
     paymentStatus:'UNKNOWN_NOT_ACCOUNTING_AUTHORITY',complete:false,...offline};
    await audit(tx,a,'Y3_CLOSEOUT_ARCHIVED','MarketingCampaignCloseout',id,{digest:hash(bundle)});
    return bundle;

@@ -3,6 +3,8 @@ import {Prisma,type MarketingPlanLine,type MarketingPurchase,type MarketingKpiTa
 import {PrismaService,withMarketingTenant} from './prisma.service.js';
 import type {VerifiedIdentity} from './oidc-identity.js';
 import {effectiveSettingsInTransaction} from './settings.service.js';
+// Close-out Z6b
+import {assertLaunchSourcePins} from './product-portfolio.js';
 import {createStandaloneTask} from './x1-work-operations.js';
 import {audit,authorize,lock,exact,str,identifier,optionalId,integer,ids,list,choice,assertVersion,json,hash,user,links,budgetMath,kpiStatus,correctiveProposal,readiness,readyKeys,purchaseNext,date,finite,taskInput,WORK_TYPE,offline} from './x1-work-planning-domain.js';
 const channels=['social','search','email','events','print','OOH','broadcast','sponsorship','trade','field','PR','website','other'] as const;
@@ -20,7 +22,11 @@ async function territoryPin(tx:Prisma.TransactionClient,org:string,l:MarketingLa
  if(!markets.length||rows.length!==markets.length||markets.some(m=>!rows.some(r=>r.market===m))||
     rows.some(r=>r.verifiedAt.getTime()<Date.now()-30*86400000||r.verifiedAt>new Date()))
   throw new ConflictException('Current manually recorded stock and price evidence required for every territory');
- return hash(rows.map(r=>[r.id,r.version,r.market,r.stockEvidence,r.priceEvidence,r.createdBy,r.verifiedAt.toISOString()]));
+ // Close-out Z6b
+ await assertLaunchSourcePins(tx,org,l.productId,rows,new Date());
+ return hash(rows.map(r=>[
+  r.id,r.version,r.market,r.stockEvidence,r.priceEvidence,r.createdBy,r.verifiedAt.toISOString(),...(r.sourcePin?[r.sourcePin]:[]),
+ ]));
 }
 const closeoutDigest=(p:MarketingCampaignCloseout)=>hash([p.id,p.version,p.campaignId,p.snapshot,p.lessons,p.obligations]);
 const reserved=['APPROVED','PO_RECORDED','DELIVERED','INVOICED'];

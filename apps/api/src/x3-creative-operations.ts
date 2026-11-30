@@ -1,5 +1,5 @@
 import {BadRequestException,ConflictException,ForbiddenException,NotFoundException} from '@nestjs/common';
-import type {Prisma,CollateralDocument,CreativeRightsRecord} from '@prisma/client';
+import {Prisma,type CollateralDocument,type CreativeRightsRecord} from '@prisma/client';
 import {randomUUID} from 'node:crypto';
 import {PrismaService,withMarketingTenant} from './prisma.service.js';
 import type {VerifiedIdentity} from './oidc-identity.js';
@@ -7,12 +7,18 @@ import {authorize,exact,str,choice,list,identifier,integer,date,assertVersion,js
 import {effectiveSettingsInTransaction} from './settings.service.js';
 import {isIndustryId,requiredClaimsReview} from '@medsol/contracts';
 import {gateRefusal,regulatedCollateralGate} from './regulated-release-gate.js';
+// Close-out Z6b
+import {enforceBrandClaimPolicy} from './brand-claim-policy.js';
 import {MATERIAL_SECTIONS} from './k6-compliance.js';
 export const FORMATS=[{id:'A4',width:210,height:297},{id:'A5',width:148,height:210},{id:'LETTER',width:216,height:279},{id:'TRIFOLD',width:297,height:210},{id:'LEAFLET',width:105,height:210},{id:'POSTER',width:420,height:594},{id:'ROLLUP',width:850,height:2000},{id:'SLIDES',width:320,height:180}] as const;
 const audiences=['PROFESSIONAL','PATIENT_CONSUMER','DISTRIBUTOR','TENDER','INTERNAL','GENERAL'] as const;
 export function collateralContent(raw:unknown){
- const b=exact(raw,['headline','body','bullets','footer','references'],['sections']);
- const base={headline:str(b.headline,180),body:str(b.body,4000),bullets:list(b.bullets,x=>str(x,240),12),footer:str(b.footer,600,0),references:list(b.references,x=>str(x,300),20)};
+ const b=exact(raw,['headline','body','bullets','footer','references'],['sections','claims']);
+ const claims=b.claims===undefined?undefined:list(b.claims,entry=>{
+  const claim=exact(entry,['text','claimRefId']);
+  return {text:str(claim.text,600),claimRefId:identifier(claim.claimRefId)};
+ },20);
+ const base={headline:str(b.headline,180),body:str(b.body,4000),bullets:list(b.bullets,x=>str(x,240),12),footer:str(b.footer,600,0),references:list(b.references,x=>str(x,300),20),...(claims?{claims}:{})};
  // Close-out K8: optional regulated sections (E40 names), so regulated collateral can pass its rulebook.
  if(b.sections===undefined)return base;
  if(!b.sections||typeof b.sections!=='object'||Array.isArray(b.sections))throw new BadRequestException('sections must be an object');
@@ -29,7 +35,8 @@ export function rightsInput(raw:unknown){const b=exact(raw,['channels','territor
 export function rightsUsable(row:{status:string;expiresAt:Date|null;rights:unknown},channel:string,territory:string,now=new Date()){if(row.status!=='GRANTED'||!row.expiresAt||row.expiresAt<=now||!row.rights)return false;const r=row.rights as ReturnType<typeof rightsInput>;return Array.isArray(r.channels)&&Array.isArray(r.territories)&&r.channels.includes(channel)&&r.territories.includes(territory)&&(!r.minor||!!r.guardianEvidence);}
 export function editRecipe(raw:unknown){const b=exact(raw,['kind','preset'],['rotation','crop','text','backgroundRemoval','trimStartMs','trimEndMs','captions']);const kind=choice(b.kind,['PHOTO','VIDEO'] as const),preset=choice(b.preset,['SQUARE','PORTRAIT','STORY','LANDSCAPE','A4'] as const);if(kind==='PHOTO'){if(b.trimStartMs!==undefined||b.trimEndMs!==undefined||b.captions!==undefined)throw new BadRequestException('Photo cannot include video trim');let crop=null;if(b.crop!==undefined){const c=exact(b.crop,['x','y','width','height']);crop={x:integer(c.x,0,9999),y:integer(c.y,0,9999),width:integer(c.width,1,10000),height:integer(c.height,1,10000)};if(crop.x+crop.width>10000||crop.y+crop.height>10000)throw new BadRequestException('Crop outside normalized canvas');}if(b.backgroundRemoval!==undefined&&typeof b.backgroundRemoval!=='boolean')throw new BadRequestException('Boolean background removal required');return{kind,preset,rotation:choice(String(b.rotation??0),['0','90','180','270'] as const),crop,text:str(b.text??'',500,0),backgroundRemoval:b.backgroundRemoval===true?'REQUIRES_ENGINE':'NONE'};}
  if(b.crop!==undefined||b.rotation!==undefined||b.text!==undefined||b.backgroundRemoval!==undefined)throw new BadRequestException('Video recipe only accepts trim and captions');const trimStartMs=integer(b.trimStartMs,0,3600000),trimEndMs=integer(b.trimEndMs,1,3600000);if(trimEndMs<=trimStartMs)throw new BadRequestException('Invalid trim interval');return{kind,preset,trimStartMs,trimEndMs,captions:str(b.captions??'',8000,0)};}
-const docDigest=(d:CollateralDocument)=>hash([d.id,d.version,d.brandId,d.brandRevisionId,d.title,d.format,d.locale,d.market,d.audience,d.content]);
+const docDigest=(d:CollateralDocument)=>hash([d.id,d.version,d.brandId,d.brandRevisionId,d.title,d.format,d.locale,d.market,d.audience,d.content,
+ ...(d.brandPolicyPin?[d.brandPolicyPin]:[])]);
 const rightsDigest=(r:CreativeRightsRecord)=>hash([r.id,r.version,r.kind,r.title,r.sourceRef,r.creator,r.rights,r.expiresAt?.toISOString()??null]);
 async function audit(tx:Prisma.TransactionClient,a:VerifiedIdentity,action:string,objectType:string,objectId:string,data:unknown){await tx.auditEvent.create({data:{organizationId:a.organizationId,actorType:'HUMAN',actorId:a.userId,action:'X3_'+action,objectType,objectId,correlationId:randomUUID(),after:json({data,...offline})}});}
 const lock=async(tx:Prisma.TransactionClient,org:string)=>{await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${'x3:'+org}))::text`;};
@@ -40,7 +47,7 @@ async function regulated(tx:Prisma.TransactionClient,org:string){const settings=
 export class X3CreativeOperations{
  constructor(private readonly db:PrismaService){}
  async collateral(a:VerifiedIdentity){const org=a.organizationId;return withMarketingTenant(this.db,org,async tx=>{await authorize(tx,a,'collateral:view');return{formats:FORMATS,documents:await tx.collateralDocument.findMany({where:{organizationId:org},take:100,orderBy:{updatedAt:'desc'}}),brands:await tx.brand.findMany({where:{organizationId:org,status:'ACTIVE'},select:{id:true,name:true},take:200}),...offline};});}
- async save(a:VerifiedIdentity,raw:unknown){const b=exact(raw,['brandId','title','format','locale','market','audience','content','expectedVersion'],['id']),org=a.organizationId,brandId=identifier(b.brandId),locale=str(b.locale,20);if(!/^[a-z]{2,3}(-[A-Z]{2})?$/.test(locale))throw new BadRequestException('Locale must use language or language-country');const data={brandId,title:str(b.title,160),format:choice(b.format,FORMATS.map(f=>f.id)),locale,market:str(b.market,100),audience:choice(b.audience,audiences),content:json(collateralContent(b.content))};return withMarketingTenant(this.db,org,async tx=>{await authorize(tx,a,'collateral:edit');await lock(tx,org);const master=await brandPin(tx,org,brandId),prior=b.id?await tx.collateralDocument.findFirst({where:{organizationId:org,id:identifier(b.id)}}):null;if(b.id&&!prior)throw new NotFoundException('Collateral not found');if((prior?.version??0)!==integer(b.expectedVersion))throw new ConflictException('Version changed');if(prior&&prior.createdBy!==a.userId)throw new ForbiddenException('Draft owner required');const patch={...data,brandRevisionId:master.id,status:'DRAFT',approvalId:null};const row=prior?await tx.collateralDocument.update({where:{id:prior.id},data:{...patch,version:{increment:1}}}):await tx.collateralDocument.create({data:{organizationId:org,createdBy:a.userId,...patch}});await audit(tx,a,'COLLATERAL_SAVED','CollateralDocument',row.id,{version:row.version,digest:docDigest(row)});return{...row,...offline};});}
+ async save(a:VerifiedIdentity,raw:unknown){const b=exact(raw,['brandId','title','format','locale','market','audience','content','expectedVersion'],['id']),org=a.organizationId,brandId=identifier(b.brandId),locale=str(b.locale,20);if(!/^[a-z]{2,3}(-[A-Z]{2})?$/.test(locale))throw new BadRequestException('Locale must use language or language-country');const data={brandId,title:str(b.title,160),format:choice(b.format,FORMATS.map(f=>f.id)),locale,market:str(b.market,100),audience:choice(b.audience,audiences),content:json(collateralContent(b.content))};return withMarketingTenant(this.db,org,async tx=>{await authorize(tx,a,'collateral:edit');await lock(tx,org);const master=await brandPin(tx,org,brandId),prior=b.id?await tx.collateralDocument.findFirst({where:{organizationId:org,id:identifier(b.id)}}):null;if(b.id&&!prior)throw new NotFoundException('Collateral not found');if((prior?.version??0)!==integer(b.expectedVersion))throw new ConflictException('Version changed');if(prior&&prior.createdBy!==a.userId)throw new ForbiddenException('Draft owner required');const patch={...data,brandRevisionId:master.id,brandPolicyPin:Prisma.DbNull,status:'DRAFT',approvalId:null};const row=prior?await tx.collateralDocument.update({where:{id:prior.id},data:{...patch,version:{increment:1}}}):await tx.collateralDocument.create({data:{organizationId:org,createdBy:a.userId,...patch}});await audit(tx,a,'COLLATERAL_SAVED','CollateralDocument',row.id,{version:row.version,digest:docDigest(row)});return{...row,...offline};});}
  /** Close-out K8: the E40 check a reviewer will face, before deciding (advisory, never certifies). */
  async collateralCompliance(a:VerifiedIdentity,id:unknown,q:Record<string,unknown>={}){
   const org=a.organizationId;
@@ -53,14 +60,56 @@ export class X3CreativeOperations{
   });
  }
  async preview(a:VerifiedIdentity,id:unknown){return withMarketingTenant(this.db,a.organizationId,async tx=>{await authorize(tx,a,'collateral:view');const d=await tx.collateralDocument.findFirst({where:{organizationId:a.organizationId,id:identifier(id)}});if(!d)throw new NotFoundException('Collateral not found');return draftPreview(d);});}
- async collateralReview(a:VerifiedIdentity,id:unknown,raw:unknown,decision=false){const b=decision?exact(raw,['expectedVersion','decision','rationale'],['regulatory']):exact(raw,['expectedVersion']),org=a.organizationId;return withMarketingTenant(this.db,org,async tx=>{await authorize(tx,a,decision?'creative:approve':'collateral:edit');await lock(tx,org);const d=await tx.collateralDocument.findFirst({where:{organizationId:org,id:identifier(id)}});if(!d)throw new NotFoundException('Collateral not found');assertVersion(d,b.expectedVersion);const m=await brandPin(tx,org,d.brandId);if(m.id!==d.brandRevisionId)throw new ConflictException('Brand Master changed; resave draft');if(decision){if(d.status!=='IN_REVIEW'||d.createdBy===a.userId)throw new ForbiddenException('Independent pending review required');// Close-out K8: regulated release needs the E40 rulebook check to pass (no blocker).
-let gate:Awaited<ReturnType<typeof regulatedCollateralGate>>|null=null;
-if(await regulated(tx,org)){
- await authorize(tx,a,'claims:review');
- if(b.decision==='APPROVED'){gate=await regulatedCollateralGate(tx,org,d,b.regulatory);if(!gate.releasable)throw new ConflictException(gateRefusal(gate));}
-}
-const approval=await decide(tx,a,'CollateralDocument',d.id,d.approvalId,docDigest(d),b);const row=await tx.collateralDocument.update({where:{id:d.id},data:{status:approval.decision==='APPROVED'?'INTERNAL_REVIEW_ACCEPTED':'DRAFT',version:{increment:1}}});await audit(tx,a,'COLLATERAL_DECIDED','CollateralDocument',row.id,{status:row.status,approvalId:approval.id,regulatedCheck:gate?{verdict:gate.verdict,rulebookId:gate.rulebookId,selector:gate.selector,needsHuman:gate.needsHuman}:null});
-return{...row,regulatedCheck:gate,externalExportAllowed:false,...offline};}if(d.status!=='DRAFT'||d.createdBy!==a.userId)throw new ConflictException('Owner submits draft');const approval=await review(tx,a,'CollateralDocument',d.id,docDigest({...d,version:d.version+1}),d.version+1,'COLLATERAL_INTERNAL_REVIEW');const row=await tx.collateralDocument.update({where:{id:d.id},data:{status:'IN_REVIEW',approvalId:approval.id,version:{increment:1}}});await audit(tx,a,'COLLATERAL_SUBMITTED','CollateralDocument',row.id,{approvalId:approval.id});return{...row,externalExportAllowed:false,...offline};});}
+ async collateralReview(a:VerifiedIdentity,id:unknown,raw:unknown,decision=false){
+  const b=decision?exact(raw,['expectedVersion','decision','rationale'],['regulatory']):exact(raw,['expectedVersion']);
+  const org=a.organizationId;
+  return withMarketingTenant(this.db,org,async tx=>{
+   await authorize(tx,a,decision?'creative:approve':'collateral:edit');
+   await lock(tx,org);
+   const d=await tx.collateralDocument.findFirst({where:{organizationId:org,id:identifier(id)}});
+   if(!d)throw new NotFoundException('Collateral not found');
+   assertVersion(d,b.expectedVersion);
+   const m=await brandPin(tx,org,d.brandId);
+   if(m.id!==d.brandRevisionId)throw new ConflictException('Brand Master changed; resave draft');
+   if(decision){
+    if(d.status!=='IN_REVIEW'||d.createdBy===a.userId)throw new ForbiddenException('Independent pending review required');
+    // Close-out Z6b
+    if(b.decision==='APPROVED'){
+     const current=await enforceBrandClaimPolicy(tx,org,d.brandId,d.content);
+     if(hash(current)!==hash(d.brandPolicyPin))throw new ConflictException('Brand policy changed; resubmit collateral');
+    }
+    // Close-out K8: regulated release needs the E40 rulebook check to pass.
+    let gate:Awaited<ReturnType<typeof regulatedCollateralGate>>|null=null;
+    if(await regulated(tx,org)){
+     await authorize(tx,a,'claims:review');
+     if(b.decision==='APPROVED'){
+      gate=await regulatedCollateralGate(tx,org,d,b.regulatory);
+      if(!gate.releasable)throw new ConflictException(gateRefusal(gate));
+     }
+    }
+    const approval=await decide(tx,a,'CollateralDocument',d.id,d.approvalId,docDigest(d),b);
+    const row=await tx.collateralDocument.update({where:{id:d.id},data:{
+     status:approval.decision==='APPROVED'?'INTERNAL_REVIEW_ACCEPTED':'DRAFT',version:{increment:1},
+    }});
+    await audit(tx,a,'COLLATERAL_DECIDED','CollateralDocument',row.id,{
+     status:row.status,approvalId:approval.id,regulatedCheck:gate?{
+      verdict:gate.verdict,rulebookId:gate.rulebookId,selector:gate.selector,needsHuman:gate.needsHuman,
+     }:null,
+    });
+    return {...row,regulatedCheck:gate,externalExportAllowed:false,...offline};
+   }
+   if(d.status!=='DRAFT'||d.createdBy!==a.userId)throw new ConflictException('Owner submits draft');
+   // Close-out Z6b
+   const brandPolicyPin=await enforceBrandClaimPolicy(tx,org,d.brandId,d.content);
+   const approval=await review(tx,a,'CollateralDocument',d.id,
+    docDigest({...d,brandPolicyPin,version:d.version+1}),d.version+1,'COLLATERAL_INTERNAL_REVIEW');
+   const row=await tx.collateralDocument.update({where:{id:d.id},data:{
+    status:'IN_REVIEW',approvalId:approval.id,brandPolicyPin:brandPolicyPin?json(brandPolicyPin):Prisma.DbNull,version:{increment:1},
+   }});
+   await audit(tx,a,'COLLATERAL_SUBMITTED','CollateralDocument',row.id,{approvalId:approval.id,brandPolicyPin});
+   return {...row,externalExportAllowed:false,...offline};
+  });
+ }
  async rights(a:VerifiedIdentity){return withMarketingTenant(this.db,a.organizationId,async tx=>{await authorize(tx,a,'ugc:view');return{items:(await tx.creativeRightsRecord.findMany({where:{organizationId:a.organizationId},take:200,orderBy:{updatedAt:'desc'}})).map(r=>({...r,effectiveStatus:r.expiresAt&&r.expiresAt<=new Date()?'EXPIRED':r.status})),...offline};});}
  async discover(a:VerifiedIdentity,raw:unknown){const b=exact(raw,['kind','title','sourceRef','creator']),org=a.organizationId;return withMarketingTenant(this.db,org,async tx=>{await authorize(tx,a,'ugc:manage');const sourceRef=str(b.sourceRef,500);if(/^(javascript|data|file):/i.test(sourceRef))throw new BadRequestException('Unsafe source reference');const row=await tx.creativeRightsRecord.create({data:{organizationId:org,kind:choice(b.kind,['UGC','LICENSED_RESOURCE','OWNED_RESOURCE'] as const),title:str(b.title,160),sourceRef,creator:str(b.creator,160),createdBy:a.userId}});await audit(tx,a,'RIGHTS_DISCOVERED','CreativeRightsRecord',row.id,{kind:row.kind});return{...row,...offline};});}
  async grant(a:VerifiedIdentity,id:unknown,raw:unknown){const b=exact(raw,['expectedVersion','rights']),rights=rightsInput(b.rights),org=a.organizationId;return withMarketingTenant(this.db,org,async tx=>{await authorize(tx,a,'ugc:manage');await lock(tx,org);const r=await tx.creativeRightsRecord.findFirst({where:{organizationId:org,id:identifier(id)}});if(!r)throw new NotFoundException('Rights record not found');assertVersion(r,b.expectedVersion);if(!['DISCOVERED','DECLINED'].includes(r.status)||r.createdBy!==a.userId)throw new ConflictException('Owner may submit discovered rights evidence');const expiresAt=new Date(rights.expiresAt),next={...r,rights:json(rights) as Prisma.JsonValue,expiresAt,version:r.version+1};const approval=await review(tx,a,'CreativeRightsRecord',r.id,rightsDigest(next),next.version,'CREATIVE_RIGHTS_REVIEW');const row=await tx.creativeRightsRecord.update({where:{id:r.id},data:{rights:json(rights),expiresAt,approvalId:approval.id,status:'IN_REVIEW',version:{increment:1}}});await audit(tx,a,'RIGHTS_SUBMITTED','CreativeRightsRecord',r.id,{approvalId:approval.id});return{...row,...offline};});}

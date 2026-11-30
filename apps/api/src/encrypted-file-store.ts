@@ -1,7 +1,7 @@
 import {ConflictException} from '@nestjs/common';
 import {randomUUID} from 'node:crypto';
 import {constants} from 'node:fs';
-import {mkdir,open} from 'node:fs/promises';
+import {mkdir,open,unlink} from 'node:fs/promises';
 import {resolve} from 'node:path';
 import {openFile,sealFile,storageKey} from './y2-admin-domain.js';
 
@@ -19,4 +19,10 @@ export async function load(row:{organizationId:string;id:string;mime:string;stor
  const f=await open(resolve(renderDir(),row.storageKey),constants.O_RDONLY|constants.O_NOFOLLOW);
  try{return openFile(await f.readFile(),storageKey(),aad(row.organizationId,row.id,row.mime),row.digest.replace(/^sha256:/,''),row.size);}
  finally{await f.close();}
+}
+
+// Close-out Z6b: remove an artifact whose metadata transaction never committed.
+export async function discardUncommittedArtifact(key:string){
+ if(!/^[a-f0-9-]{36}$/.test(key))throw new ConflictException('Invalid file reference');
+ await unlink(resolve(renderDir(),key));
 }

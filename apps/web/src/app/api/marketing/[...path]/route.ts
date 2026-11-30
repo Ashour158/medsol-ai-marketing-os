@@ -20,6 +20,40 @@ function k6RouteAllowed(method:string,path:readonly string[]):boolean{
   default:return false;
  }
 }
+
+// Close-out Z6b
+function z6bRouteAllowed(method:string,path:readonly string[]){
+ const id=/^[A-Za-z0-9_-]{1,128}$/;
+ return (
+  (method==='GET'&&path.length===2&&path[0]==='localization'&&path[1]==='memory') ||
+  (method==='POST'&&path.length===3&&path[0]==='localization'&&path[1]==='memory'&&id.test(path[2]??'')) ||
+  (method==='GET'&&path.length===2&&path[0]==='repurposing'&&path[1]==='series') ||
+  (method==='POST'&&path.length===2&&path[0]==='repurposing'&&path[1]==='series') ||
+  (method==='POST'&&path.length===3&&path[0]==='repurposing'&&path[1]==='series'&&id.test(path[2]??'')) ||
+  (method==='GET'&&path.length===2&&path[0]==='ugc'&&path[1]==='advocacy') ||
+  (method==='POST'&&path.length===2&&path[0]==='ugc'&&path[1]==='advocacy') ||
+  (method==='POST'&&path.length===4&&path[0]==='ugc'&&path[1]==='advocacy'&&id.test(path[2]??'')&&path[3]==='share') ||
+  (method==='GET'&&path.length===2&&path[0]==='ugc'&&path[1]==='acquisitions') ||
+  (method==='POST'&&path.length===2&&path[0]==='ugc'&&path[1]==='acquisitions') ||
+  (method==='POST'&&path.length===4&&path[0]==='ugc'&&path[1]==='acquisitions'&&id.test(path[2]??'')&&path[3]==='decide') ||
+  (method==='GET'&&path.length===2&&path[0]==='brand'&&path[1]==='policies') ||
+  (method==='POST'&&path.length===3&&path[0]==='brand'&&path[1]==='policies'&&id.test(path[2]??'')) ||
+  (method==='POST'&&path.length===4&&path[0]==='brand'&&path[1]==='policies'&&id.test(path[2]??'')&&path[3]==='review') ||
+  (method==='POST'&&path.length===3&&path[0]==='compliance'&&path[1]==='branded-claims'&&id.test(path[2]??'')) ||
+  (method==='POST'&&path.length===4&&path[0]==='compliance'&&path[1]==='branded-claims'&&id.test(path[2]??'')&&path[3]==='review') ||
+  (method==='GET'&&path.length===2&&path[0]==='plans'&&path[1]==='portfolio') ||
+  (method==='POST'&&path.length===4&&path[0]==='plans'&&path[1]==='portfolio'&&id.test(path[2]??'')&&path[3]==='revision') ||
+  (method==='POST'&&path.length===4&&path[0]==='plans'&&path[1]==='portfolio'&&id.test(path[2]??'')&&path[3]==='review') ||
+  (method==='POST'&&path.length===4&&path[0]==='plans'&&path[1]==='portfolio'&&id.test(path[2]??'')&&path[3]==='entitlements') ||
+  (method==='POST'&&path.length===4&&path[0]==='plans'&&path[1]==='portfolio'&&id.test(path[2]??'')&&path[3]==='entitlement-review') ||
+  (method==='POST'&&path.length===3&&path[0]==='launches'&&id.test(path[1]??'')&&path[2]==='source-sync') ||
+  (method==='GET'&&path.length===4&&path[0]==='plans'&&path[1]==='purchases'&&id.test(path[2]??'')&&path[3]==='order-amendments') ||
+  (method==='POST'&&path.length===4&&path[0]==='plans'&&path[1]==='purchases'&&id.test(path[2]??'')&&path[3]==='order-amendments') ||
+  (method==='GET'&&path.length===4&&path[0]==='plans'&&path[1]==='closeouts'&&id.test(path[2]??'')&&path[3]==='settlement-evidence') ||
+  (method==='POST'&&path.length===4&&path[0]==='plans'&&path[1]==='closeouts'&&id.test(path[2]??'')&&path[3]==='settlement-evidence') ||
+  (method==='GET'&&path.length===4&&path[0]==='field'&&path[1]==='cofund'&&id.test(path[2]??'')&&path[3]==='invoices') ||
+  (method==='POST'&&path.length===4&&path[0]==='field'&&path[1]==='cofund'&&id.test(path[2]??'')&&path[3]==='invoices')
+ );}
 const X1_RESOURCES=new Set(['work','plans','goals','launches']);
 function x1RouteAllowed(method:string,path:readonly string[]){return (
  (method==="GET"&&path.length===1&&path[0]==="work")||
@@ -179,6 +213,10 @@ function y2RouteAllowed(method:string,path:readonly string[]){return (
  (method==='GET'&&path.length===3&&path[0]==='admin'&&path[1]==='subscription'&&path[2]==='deletion') ||
  (method==='POST'&&path.length===3&&path[0]==='admin'&&path[1]==='subscription'&&path[2]==='deletion') ||
  (method==='POST'&&path.length===5&&path[0]==='admin'&&path[1]==='subscription'&&path[2]==='deletion'&&/^[A-Za-z0-9_-]{1,128}$/.test(path[3]??'')&&path[4]==='decide') ||
+ // Close-out Z6b
+ ((method==='GET'||method==='POST')&&path.length===3&&path[0]==='admin'&&path[1]==='subscription'&&path[2]==='portable-export') ||
+ (method==='GET'&&path.length===4&&path[0]==='admin'&&path[1]==='subscription'&&path[2]==='portable-export'&&
+  /^[A-Za-z0-9_-]{1,128}$/.test(path[3]??'')) ||
  (method==='POST'&&path.length===3&&path[0]==='admin'&&path[1]==='subscription'&&path[2]==='export') ||
  (method==='GET'&&path.length===3&&path[0]==='admin'&&path[1]==='sla'&&path[2]==='calendar') ||
  (method==='POST'&&path.length===3&&path[0]==='admin'&&path[1]==='sla'&&path[2]==='calendar') ||
@@ -338,16 +376,16 @@ async function forward(request: NextRequest, context: { params: Promise<{ path: 
       (resource === "me" && !(request.method==="GET"&&(path.length===1||(path.length===2&&path[1]==="permissions")))) ||
 (resource==="studio"&&!k9RouteAllowed(request.method,path)) ||
 ((resource==="custom-fields"||resource==="kpis")&&!k10RouteAllowed(request.method,path)) ||
-(X3_RESOURCES.has(resource)&&!x3RouteAllowed(request.method,path)&&!y6RouteAllowed(request.method,path)) ||
+(X3_RESOURCES.has(resource)&&!x3RouteAllowed(request.method,path)&&!y6RouteAllowed(request.method,path)&&!z6bRouteAllowed(request.method,path)) ||
 (resource==="renders"&&!y6RouteAllowed(request.method,path)) ||
 (resource==="motion"&&!m1RouteAllowed(request.method,path)) ||
 (X4_RESOURCES.has(resource)&&!x4RouteAllowed(request.method,path)&&!y2RouteAllowed(request.method,path)) ||
 (X5_RESOURCES.has(resource)&&!x5RouteAllowed(request.method,path)&&!y2RouteAllowed(request.method,path)&&!y5RouteAllowed(request.method,path)) ||
 (X6_RESOURCES.has(resource)&&!x6RouteAllowed(request.method,path)) ||
-(X1_RESOURCES.has(resource)&&!x1RouteAllowed(request.method,path)&&!y3RouteAllowed(request.method,path)&&!z6RouteAllowed(request.method,path)&&!z4bRouteAllowed(request.method,path)) ||
-(Y1_RESOURCES.has(resource)&&!y1RouteAllowed(request.method,path)) ||
-(X2_RESOURCES.has(resource)&&!x2RouteAllowed(request.method,path)) ||
-(K6_RESOURCES.has(resource) && !k6RouteAllowed(request.method,path) && !y5RouteAllowed(request.method,path)) ||
+(X1_RESOURCES.has(resource)&&!x1RouteAllowed(request.method,path)&&!y3RouteAllowed(request.method,path)&&!z6RouteAllowed(request.method,path)&&!z6bRouteAllowed(request.method,path)&&!z4bRouteAllowed(request.method,path)) ||
+(Y1_RESOURCES.has(resource)&&!y1RouteAllowed(request.method,path)&&!z6bRouteAllowed(request.method,path)) ||
+(X2_RESOURCES.has(resource)&&!x2RouteAllowed(request.method,path)&&!z6bRouteAllowed(request.method,path)) ||
+(K6_RESOURCES.has(resource) && !k6RouteAllowed(request.method,path) && !y5RouteAllowed(request.method,path)&&!z6bRouteAllowed(request.method,path)) ||
 (resource === "dashboards" && !((request.method==="GET"&&path.length===2&&["executive","campaigns","approvals","workload","ai-usage","layouts","custom-kpis"].includes(path[1]??""))||(request.method==="POST"&&path[1]==="layouts"&&(path.length===2||path.length===3&&path[2]==="shared")))) ||
 (resource === "admin" && !x4RouteAllowed(request.method,path) && !y2RouteAllowed(request.method,path) && !k10RouteAllowed(request.method,path) && !((request.method==="GET"&&((path.length===2&&["settings","audit","integrations-overview"].includes(path[1]??""))||(path.length===3&&path[1]==="settings"&&["schema","claims-review"].includes(path[2]??""))||(path.length===3&&path[1]==="audit"&&path[2]==="export")))||(request.method==="POST"&&path.length===3&&path[1]==="settings"&&path[2]==="update")||(request.method==="GET"&&path.length===2&&["users","roles","rules"].includes(path[1]??""))||(request.method==="POST"&&((path.length===2&&["roles","rules"].includes(path[1]??""))||(path.length===3&&path[1]==="users"&&path[2]==="invite")||(path.length===4&&/^[A-Za-z0-9_-]{1,128}$/.test(path[2]??"")&&((path[1]==="users"&&["role","disable","enable"].includes(path[3]??""))||(path[1]==="roles"&&["update","disable"].includes(path[3]??""))||(path[1]==="rules"&&path[3]==="update"))))))) ||
 (resource==='loyalty'&&!y5RouteAllowed(request.method,path)) ||
@@ -494,7 +532,7 @@ async function forward(request: NextRequest, context: { params: Promise<{ path: 
         (request.method === "POST" && (path.length === 1 ||
           (path.length === 2 && id === "transition")))
       )) ||
-      (resource === "brand" && !(path.length===2 && ((request.method==="GET"&&(id==="active"||id==="revisions"))||(request.method==="POST"&&(id==="propose"||id==="decide"))))) ||
+      (resource === "brand" && !z6bRouteAllowed(request.method,path) && !(path.length===2 && ((request.method==="GET"&&(id==="active"||id==="revisions"))||(request.method==="POST"&&(id==="propose"||id==="decide"))))) ||
       (resource === "learning" && !(
         (path.length===2&&id==="watches"&&["GET","POST"].includes(request.method))||
         (path.length===4&&id==="watches"&&!!action&&operation==="transition"&&request.method==="POST")||

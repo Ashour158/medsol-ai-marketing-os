@@ -8,6 +8,9 @@ import {holdsFine} from './effective-permissions.js';
 import {effectiveSettingsInTransaction} from './settings.service.js';
 import {isIndustryId,requiredClaimsReview} from '@medsol/contracts';
 import {regulatedCollateralGate,gateRefusal} from './regulated-release-gate.js';
+// Close-out Z6b
+import {enforceBrandClaimPolicy} from './brand-claim-policy.js';
+import {hash} from './x1-work-planning-domain.js';
 import {assertRightsClear,expireDueRights,rightsClearance} from './rights-clearance.js';
 import {renderCollateralPdf,renderCollateralPptx,renderPhoto,sha256,trimVideo,type CollateralForRender,type PhotoRecipe,type VideoRecipe} from './media-render.js';
 
@@ -68,7 +71,11 @@ export class Y6RenderingService{
     if(!gate.releasable)throw new ConflictException(gateRefusal(gate));
    }
    // Close-out Z3: a clean (releasable) export needs the collateral's attached rights to be current.
-   if(!proof)await assertRightsClear(tx,org,{collateralIds:[d.id]});
+   if(!proof){
+    await assertRightsClear(tx,org,{collateralIds:[d.id]});
+    const current=await enforceBrandClaimPolicy(tx,org,d.brandId,d.content);
+    if(hash(current)!==hash(d.brandPolicyPin))throw new ConflictException('Brand policy changed; resubmit collateral');
+   }
    return{d,proof,gate};
   });
   const content=doc.d.content as CollateralForRender['content'];
@@ -79,6 +86,10 @@ export class Y6RenderingService{
   return withMarketingTenant(this.db,org,async tx=>{
    const still=await tx.collateralDocument.findFirst({where:{organizationId:org,id,version:expected},select:{id:true}});
    if(!still)throw new ConflictException('Collateral changed while rendering; render again');
+   if(!doc.proof){
+    const current=await enforceBrandClaimPolicy(tx,org,doc.d.brandId,doc.d.content);
+    if(hash(current)!==hash(doc.d.brandPolicyPin))throw new ConflictException('Brand policy changed while rendering');
+   }
    const row=await tx.renderedArtifact.create({data:{id:artifactId,organizationId:org,kind:'COLLATERAL_'+format,sourceType:'CollateralDocument',sourceId:id,
     sourceVersion:expected,sourceDigest:sha256(Buffer.from(JSON.stringify([doc.d.content,doc.d.brandRevisionId,doc.d.format,doc.d.locale]))),
     name:doc.d.title.replace(/[^A-Za-z0-9 _-]/g,'').trim().replace(/\s+/g,'-').slice(0,60)+'-v'+expected+(doc.proof?'-PROOF':'')+'.'+format.toLowerCase(),

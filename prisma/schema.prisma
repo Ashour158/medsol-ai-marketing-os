@@ -172,6 +172,19 @@ model Organization {
   masterDataImportRecords MasterDataImport[]
   // Close-out Z5b
   customKpiSnapshots CustomKpiSnapshot[]
+  // Close-out Z6b
+  purchaseOrderAmendments PurchaseOrderAmendment[]
+  campaignSettlementEvidence CampaignSettlementEvidence[]
+  supplierInvoiceLinks SupplierInvoiceLink[]
+  portfolioRevisions ProductPortfolioRevision[]
+  marketEntitlements MarketProductEntitlement[]
+  translationMemory TranslationMemoryEntry[]
+  contentSeries ContentSeriesPlan[]
+  contentSeriesOccurrences ContentSeriesOccurrence[]
+  advocacyPrograms AdvocacyProgramme[]
+  advocacyShareRecords AdvocacyShareRecord[]
+  creativeAcquisitions CreativeResourceAcquisition[]
+  portableArchives TenantPortableArchive[]
   tenantEntitlementRecords TenantEntitlement[]
   tenantDeletionRequestRecords TenantDeletionRequest[]
   slaCalendarRevisionRecords SlaCalendarRevision[]
@@ -274,6 +287,9 @@ model MarketingProduct {
   updatedAt DateTime @updatedAt
   organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
   campaigns Campaign[]
+  // Close-out Z6b
+  portfolioRevisions ProductPortfolioRevision[]
+  marketEntitlements MarketProductEntitlement[]
   @@unique([organizationId,id])
   @@unique([organizationId,code])
 }
@@ -1548,6 +1564,13 @@ model ClaimReference {
  documentRef String?
  productRef String?
  validUntil DateTime?
+ // Close-out Z6b
+ brandId String?
+ brandPolicyId String?
+ evidenceDocumentId String?
+ evidenceDigest String?
+ priorClaimId String?
+ approvalId String?
  status String @default("ACTIVE")
  version Int @default(1)
  createdBy String
@@ -1727,6 +1750,9 @@ model MarketingPurchase {
  createdAt DateTime @default(now())
  updatedAt DateTime @updatedAt
  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ // Close-out Z6b
+ orderAmendments PurchaseOrderAmendment[]
+ settlementEvidence CampaignSettlementEvidence[]
  @@unique([organizationId,id])
  @@index([organizationId,updatedAt])
 }
@@ -1786,6 +1812,8 @@ model MarketingCampaignCloseout {
  createdAt DateTime @default(now())
  updatedAt DateTime @updatedAt
  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ // Close-out Z6b
+ settlementEvidence CampaignSettlementEvidence[]
  @@unique([organizationId,id])
  @@unique([organizationId,campaignId])
  @@index([organizationId,updatedAt])
@@ -2018,6 +2046,8 @@ model MarketingCoopClaim {
  createdAt DateTime @default(now())
  updatedAt DateTime @updatedAt
  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ // Close-out Z6b
+ invoiceLinks SupplierInvoiceLink[]
  @@unique([organizationId,id])
  @@unique([organizationId,expenseRef])
  @@index([organizationId,updatedAt])
@@ -2053,6 +2083,8 @@ model CollateralDocument {
   audience String
   content Json
   brandRevisionId String
+  // Close-out Z6b
+  brandPolicyPin Json?
   status String @default("DRAFT")
   approvalId String?
   createdBy String
@@ -2079,6 +2111,8 @@ model CreativeRightsRecord {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ // Close-out Z6b
+ acquisitions CreativeResourceAcquisition[]
   @@unique([organizationId,id])
   @@index([organizationId,updatedAt])
 }
@@ -2480,6 +2514,8 @@ model PurchaseReconciliationEntry {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ // Close-out Z6b
+ supplierInvoiceLinks SupplierInvoiceLink[]
   @@unique([organizationId,id])
   @@unique([organizationId,kind,reference])
   @@index([organizationId,updatedAt])
@@ -2523,6 +2559,8 @@ model LaunchTerritoryEvidence {
   launchId String
   launchVersion Int
   market String
+  // Close-out Z6b
+  sourcePin Json?
   stockEvidence String
   priceEvidence String
   verifiedAt DateTime
@@ -2586,6 +2624,10 @@ model ContentDerivative {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ // Close-out Z6b
+ translationMemory TranslationMemoryEntry[]
+ plannedSeries ContentSeriesPlan[]
+ advocacyPrograms AdvocacyProgramme[]
   @@unique([organizationId,id])
   @@index([organizationId,updatedAt])
   @@index([organizationId,sourceRevisionId])
@@ -3014,4 +3056,251 @@ model MetricReconciliationSchedule {
   organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
   @@unique([organizationId,id])
   @@index([organizationId,enabled,nextRunAt])
+}
+
+// Close-out Z6b
+model TenantPortableArchive {
+ id String @id
+ organizationId String
+ name String
+ mime String
+ size Int
+ digest String
+ storageKey String
+ manifest Json
+ createdBy String
+ createdAt DateTime @default(now())
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ @@unique([organizationId,id])
+ @@index([organizationId,createdAt])
+}
+
+// Close-out Z6b
+model PurchaseOrderAmendment {
+ id String @id @default(cuid())
+ organizationId String
+ purchaseId String
+ purchaseVersion Int
+ planVersion Int
+ beforeRef String
+ afterRef String
+ beforeMinor Int
+ afterMinor Int
+ reason String
+ status String @default("IN_REVIEW")
+ approvalId String?
+ createdBy String
+ version Int @default(1)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ purchase MarketingPurchase @relation(fields:[organizationId,purchaseId],references:[organizationId,id],onDelete:Restrict)
+ @@unique([organizationId,id])
+ @@index([organizationId,purchaseId,createdAt])
+}
+
+model CampaignSettlementEvidence {
+ id String @id @default(cuid())
+ organizationId String
+ closeoutId String
+ closeoutVersion Int
+ purchaseId String
+ purchaseVersion Int
+ amountMinor Int
+ currency String
+ reference String
+ recordedOn DateTime
+ paymentEvidence String
+ status String @default("IN_REVIEW")
+ approvalId String?
+ createdBy String
+ version Int @default(1)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ closeout MarketingCampaignCloseout @relation(fields:[organizationId,closeoutId],references:[organizationId,id],onDelete:Restrict)
+ purchase MarketingPurchase @relation(fields:[organizationId,purchaseId],references:[organizationId,id],onDelete:Restrict)
+ @@unique([organizationId,id])
+ @@unique([organizationId,reference])
+ @@index([organizationId,closeoutId,createdAt])
+}
+
+model SupplierInvoiceLink {
+ id String @id @default(cuid())
+ organizationId String
+ claimId String
+ invoiceId String
+ invoiceVersion Int
+ allocatedMinor Int
+ createdBy String
+ createdAt DateTime @default(now())
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ claim MarketingCoopClaim @relation(fields:[organizationId,claimId],references:[organizationId,id],onDelete:Restrict)
+ invoice PurchaseReconciliationEntry @relation(fields:[organizationId,invoiceId],references:[organizationId,id],onDelete:Restrict)
+ @@unique([organizationId,id])
+ @@unique([organizationId,invoiceId])
+ @@index([organizationId,claimId])
+}
+
+// Close-out Z6b
+model ProductPortfolioRevision {
+ id String @id @default(cuid())
+ organizationId String
+ productId String
+ stage String
+ investmentTier String
+ markets Json
+ rationale String
+ status String @default("IN_REVIEW")
+ approvalId String?
+ createdBy String
+ version Int @default(1)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ product MarketingProduct @relation(fields:[organizationId,productId],references:[organizationId,id],onDelete:Restrict)
+ @@unique([organizationId,id])
+ @@index([organizationId,productId,status])
+}
+
+model MarketProductEntitlement {
+ id String @id @default(cuid())
+ organizationId String
+ productId String
+ market String
+ availability String
+ currency String
+ stockUnits Int
+ priceMinor Int
+ stockSource String
+ priceSource String
+ commercialEvidence String
+ observedAt DateTime
+ validUntil DateTime
+ locale String
+ status String @default("IN_REVIEW")
+ approvalId String?
+ createdBy String
+ version Int @default(1)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ product MarketingProduct @relation(fields:[organizationId,productId],references:[organizationId,id],onDelete:Restrict)
+ @@unique([organizationId,id])
+ @@index([organizationId,productId,market,status])
+}
+
+// Close-out Z6b
+model TranslationMemoryEntry {
+ id String @id @default(cuid())
+ organizationId String
+ derivativeId String
+ derivativeVersion Int
+ brandId String
+ market String
+ sourceLocale String
+ targetLocale String
+ sourcePhrase String
+ targetPhrase String
+ sourceDigest String
+ keyDigest String
+ createdBy String
+ createdAt DateTime @default(now())
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ derivative ContentDerivative @relation(fields:[organizationId,derivativeId],references:[organizationId,id],onDelete:Restrict)
+ @@unique([organizationId,id])
+ @@unique([organizationId,derivativeId,keyDigest])
+ @@index([organizationId,brandId,market,targetLocale])
+}
+
+model ContentSeriesPlan {
+ id String @id @default(cuid())
+ organizationId String
+ derivativeId String
+ derivativeVersion Int
+ title String
+ intervalDays Int
+ nextAt DateTime?
+ endAt DateTime
+ status String @default("ACTIVE")
+ createdBy String
+ version Int @default(1)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ derivative ContentDerivative @relation(fields:[organizationId,derivativeId],references:[organizationId,id],onDelete:Restrict)
+ occurrences ContentSeriesOccurrence[]
+ @@unique([organizationId,id])
+ @@index([organizationId,status,nextAt])
+}
+
+model ContentSeriesOccurrence {
+ id String @id @default(cuid())
+ organizationId String
+ seriesId String
+ plannedAt DateTime
+ title String
+ sourceDigest String
+ status String @default("INTERNAL_PLANNED")
+ createdAt DateTime @default(now())
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ series ContentSeriesPlan @relation(fields:[organizationId,seriesId],references:[organizationId,id],onDelete:Restrict)
+ @@unique([organizationId,id])
+ @@unique([organizationId,seriesId,plannedAt])
+}
+
+model AdvocacyProgramme {
+ id String @id @default(cuid())
+ organizationId String
+ derivativeId String
+ derivativeVersion Int
+ title String
+ participantIds Json
+ rationale String
+ status String @default("ACTIVE")
+ createdBy String
+ version Int @default(1)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ derivative ContentDerivative @relation(fields:[organizationId,derivativeId],references:[organizationId,id],onDelete:Restrict)
+ records AdvocacyShareRecord[]
+ @@unique([organizationId,id])
+ @@index([organizationId,status])
+}
+
+model AdvocacyShareRecord {
+ id String @id @default(cuid())
+ organizationId String
+ programmeId String
+ participantId String
+ externalEvidenceRef String
+ recordedAt DateTime
+ createdBy String
+ createdAt DateTime @default(now())
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ programme AdvocacyProgramme @relation(fields:[organizationId,programmeId],references:[organizationId,id],onDelete:Restrict)
+ @@unique([organizationId,id])
+ @@unique([organizationId,programmeId,participantId])
+}
+
+model CreativeResourceAcquisition {
+ id String @id @default(cuid())
+ organizationId String
+ rightsRecordId String
+ rightsVersion Int
+ channel String
+ market String
+ purpose String
+ evidenceRef String
+ approvalId String?
+ status String @default("IN_REVIEW")
+ createdBy String
+ version Int @default(1)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ rightsRecord CreativeRightsRecord @relation(fields:[organizationId,rightsRecordId],references:[organizationId,id],onDelete:Restrict)
+ @@unique([organizationId,id])
+ @@index([organizationId,rightsRecordId,status])
 }

@@ -20,6 +20,7 @@ const DELIVERED_PARTIAL:readonly string[]=[
  'WF72','WF44', // Close-out Z5
  'WF44','WF70','WF72','WF73','WF74','WF75','S11','S12', // Close-out Z5b
  'WF50','E38', // Close-out Z6
+ 'E02','E12','E43','WF12','WF23','WF25','WF48','WF55','WF56','WF60','WF61','WF65','WF67','WF81', // Close-out Z6b
  'WF85', // Close-out Z7
  'E37','WF47','WF64','WF66','WF69', // Close-out Z4b
 ];

@@ -28,7 +28,7 @@ export const TARGET_ENGINES = [
     "release": "R1",
     "owner": "BrandMasterRevision",
     "state": "PARTIAL",
-    "blocker": "Tenant and brand entities plus approved tenant rule revisions; no brand-specific policy and claim-lineage completeness."
+    "blocker": "Tenant and brand entities plus approved tenant rule revisions; no brand-specific policy and claim-lineage completeness. Close-out Z6b (30 Nov 2026): delivered brand-specific governed policies and exact links between claims, reviewed source evidence and policy revisions. Remaining: independent acceptance."
   },
   {
     "id": "E03",
@@ -118,7 +118,7 @@ export const TARGET_ENGINES = [
     "release": "R2",
     "owner": "Creative & DAM",
     "state": "PARTIAL",
-    "blocker": "Versioned locale drafts and Arabic RTL rendering merged; independent translation validation, provider rendition and release approval remain Close-out Y1 (30 Nov 2026): delivered independent exact translation review with glossary and locale direction. Remaining: translation memory and native localized rendition QA; independent acceptance. Close-out Z1 (29 Nov 2026, in-house, no new packages): delivered rendered localization for motion: per-language versions of one storyboard (text and captions only; scenes, timing and images shared), all reviewed in one approval, each checked for reading time and rendered with text-fit QA and RTL layout. Remaining: translation memory and independent acceptance."
+    "blocker": "Versioned locale drafts and Arabic RTL rendering merged; independent translation validation, provider rendition and release approval remain Close-out Y1 (30 Nov 2026): delivered independent exact translation review with glossary and locale direction. Remaining: translation memory and native localized rendition QA; independent acceptance. Close-out Z1 (29 Nov 2026, in-house, no new packages): delivered rendered localization for motion: per-language versions of one storyboard (text and captions only; scenes, timing and images shared), all reviewed in one approval, each checked for reading time and rendered with text-fit QA and RTL layout. Remaining: translation memory and independent acceptance. Close-out Z6b (30 Nov 2026): delivered reviewed translation memory pairs pinned to exact approved localizations and current source rights. Remaining: independent acceptance."
   },
   {
     "id": "E13",
@@ -397,7 +397,7 @@ export const TARGET_ENGINES = [
     "release": "R3",
     "owner": "DigitalAssetManagement",
     "state": "PARTIAL",
-    "blocker": "Approved in v2.3 (28 Nov 2026). Rights and consent records extend E14 LicenseRight and E29 consent; no reuse without a recorded grant; outreach is human-sent until R5. Build-24 X3 (29 Nov 2026): delivered manual rights and licence evidence, independent approval, withdrawal and scope/expiry/minor checks. Close-out K8 (29 Nov 2026): delivered rights.expiring notifications for granted rights and creator agreements within 30 days or expired. Remaining: where-used and actual attachment enforcement and advocacy; independent acceptance. Close-out Y6 render (30 Nov 2026, approved packages pdf-lib, pptxgenjs, sharp, pdfjs-dist, mammoth, system ffmpeg; Noto fonts OFL): delivered rights-bound attachment to collateral, creative revisions and campaigns (grant status, expiry, channel and territory scope), a where-used index and an expiry sweep that expires grants and flags their uses for review. Remaining: attachment enforcement inside every publishing path, advocacy programmes and independent acceptance. Close-out Z3 (29 Nov 2026, in-house): delivered one rights owner (rights-clearance.ts) asked by every release path: social publication preflight, partner distribution (territory checked), final collateral export, media edit render and Motion Studio compile/final render; a test inventories the paths so a new one cannot skip it. Rights apply asset-wide (a right on any revision binds all revisions), and the expiry sweep now also runs on the scheduled cadence pass as a system action. Remaining: advocacy programmes, permission-request communications (human-sent until R5) and independent acceptance."
+    "blocker": "Approved in v2.3 (28 Nov 2026). Rights and consent records extend E14 LicenseRight and E29 consent; no reuse without a recorded grant; outreach is human-sent until R5. Build-24 X3 (29 Nov 2026): delivered manual rights and licence evidence, independent approval, withdrawal and scope/expiry/minor checks. Close-out K8 (29 Nov 2026): delivered rights.expiring notifications for granted rights and creator agreements within 30 days or expired. Remaining: where-used and actual attachment enforcement and advocacy; independent acceptance. Close-out Y6 render (30 Nov 2026, approved packages pdf-lib, pptxgenjs, sharp, pdfjs-dist, mammoth, system ffmpeg; Noto fonts OFL): delivered rights-bound attachment to collateral, creative revisions and campaigns (grant status, expiry, channel and territory scope), a where-used index and an expiry sweep that expires grants and flags their uses for review. Remaining: attachment enforcement inside every publishing path, advocacy programmes and independent acceptance. Close-out Z3 (29 Nov 2026, in-house): delivered one rights owner (rights-clearance.ts) asked by every release path: social publication preflight, partner distribution (territory checked), final collateral export, media edit render and Motion Studio compile/final render; a test inventories the paths so a new one cannot skip it. Rights apply asset-wide (a right on any revision binds all revisions), and the expiry sweep now also runs on the scheduled cadence pass as a system action. Remaining: advocacy programmes, permission-request communications (human-sent until R5) and independent acceptance. Close-out Z6b (30 Nov 2026): delivered approved-source employee advocacy and human-attested share records. Remaining: live channels and independent acceptance."
   },
   {
     "id": "E44",
@@ -532,7 +532,7 @@ export const TARGET_WORKFLOWS = [
     "release": "R1",
     "owner": "Tenancy & Commercial",
     "state": "PARTIAL",
-    "blocker": "Adjacent revocable delegation; subscription and complete offboarding workflow not established. Build-24 X4 (29 Nov 2026): delivered read-only active-seat and canonical model-budget usage projection. Remaining: entitlement management, seat limits, offboarding export and deletion approval; independent acceptance. Close-out Y2 (30 Nov 2026): Delivered internal entitlement and seat gate on invite/enable, bounded export and independently scheduled deletion. Remaining: full portable export, actual deletion not authorized, billing and independent acceptance.",
+    "blocker": "Adjacent revocable delegation; subscription and complete offboarding workflow not established. Build-24 X4 (29 Nov 2026): delivered read-only active-seat and canonical model-budget usage projection. Remaining: entitlement management, seat limits, offboarding export and deletion approval; independent acceptance. Close-out Y2 (30 Nov 2026): Delivered internal entitlement and seat gate on invite/enable, bounded export and independently scheduled deletion. Remaining: full portable export, actual deletion not authorized, billing and independent acceptance. Close-out Z6b (30 Nov 2026): delivered portable gzip archives with dataset and file checksums in the existing encrypted store. Remaining: commercial billing and independent acceptance.",
     "goal": "Subscription and offboarding; v2.5: subscription entitlements, seat/usage limits, billing dispute and safe offboarding"
   },
   {
@@ -631,7 +631,7 @@ export const TARGET_WORKFLOWS = [
     "release": "R1",
     "owner": "BrandMasterRevision",
     "state": "PARTIAL",
-    "blocker": "Versioned tenant master and independent approval; brand-specific policy remains.",
+    "blocker": "Versioned tenant master and independent approval; brand-specific policy remains. Close-out Z6b (30 Nov 2026): delivered independently reviewed brand policy versions pinned in collateral reviews and clean exports and checked in derivatives. Remaining: independent acceptance.",
     "goal": "Brand revision; v2.5: brand voice calibration, source revision and qualified review"
   },
   {
@@ -649,7 +649,7 @@ export const TARGET_WORKFLOWS = [
     "owner": "MarketingProduct",
     "state": "PARTIAL",
     "goal": "Product and portfolio lifecycle plus v2.3 portfolio strategy: lifecycle stage, investment and market priority per product, launch planning; v2.4: launch-readiness dependencies WF55, market/product change impact",
-    "blocker": "Catalog authority and scoped product linking; complete portfolio lifecycle remains."
+    "blocker": "Catalog authority and scoped product linking; complete portfolio lifecycle remains. Close-out Z6b (30 Nov 2026): delivered reviewed lifecycle transitions, investment priority, market prioritization and product retirement checks. Remaining: independent acceptance."
   },
   {
     "id": "WF26",
@@ -855,7 +855,7 @@ export const TARGET_WORKFLOWS = [
     "owner": "DigitalAssetManagement",
     "state": "PARTIAL",
     "goal": "Discover, request permission, record grant/release, reuse and expire user-generated content under E43; v2.4: release, license scope and expiry audit",
-    "blocker": "Approved in v2.3 (28 Nov 2026). Advisory and human-approved; no external effect until its release gate. Build-24 X3 (29 Nov 2026): delivered reviewed manual UGC rights scope, expiry and withdrawal. Remaining: attachment enforcement, permission request communication and advocacy; independent acceptance. Close-out Y6 render (30 Nov 2026, approved packages pdf-lib, pptxgenjs, sharp, pdfjs-dist, mammoth, system ffmpeg; Noto fonts OFL): delivered attachment enforcement and where-used for UGC rights. Remaining: permission request communication (human-sent until R5) and advocacy; independent acceptance."
+    "blocker": "Approved in v2.3 (28 Nov 2026). Advisory and human-approved; no external effect until its release gate. Build-24 X3 (29 Nov 2026): delivered reviewed manual UGC rights scope, expiry and withdrawal. Remaining: attachment enforcement, permission request communication and advocacy; independent acceptance. Close-out Y6 render (30 Nov 2026, approved packages pdf-lib, pptxgenjs, sharp, pdfjs-dist, mammoth, system ffmpeg; Noto fonts OFL): delivered attachment enforcement and where-used for UGC rights. Remaining: permission request communication (human-sent until R5) and advocacy; independent acceptance. Close-out Z6b (30 Nov 2026): delivered internal employee advocacy participation and share evidence. Remaining: human outbound work, live channels and independent acceptance."
   },
   {
     "id": "WF49",
@@ -918,7 +918,7 @@ export const TARGET_WORKFLOWS = [
     "owner": "CampaignService",
     "state": "PARTIAL",
     "goal": "E06/E37/E38/WF25/WF40/E40: portfolio and territorial readiness, verified stock/claims/price, training, coordinated channels, hold or withdrawal",
-    "blocker": "Product-owner-requested v2.4 target. Build-24 X1 (29 Nov 2026): delivered product/market readiness checklist, active human ownership and governed internal go/hold review with material approval validity recheck. Remaining: territory-specific stock and price verification, withdrawal, evidence refresh and coordinated downstream launch. Close-out Y3: Version-pinned territorial price and stock evidence with withdrawal and review. Remaining: authoritative source synchronization."
+    "blocker": "Product-owner-requested v2.4 target. Build-24 X1 (29 Nov 2026): delivered product/market readiness checklist, active human ownership and governed internal go/hold review with material approval validity recheck. Remaining: territory-specific stock and price verification, withdrawal, evidence refresh and coordinated downstream launch. Close-out Y3: Version-pinned territorial price and stock evidence with withdrawal and review. Remaining: authoritative source synchronization. Close-out Z6b (30 Nov 2026): delivered approved internal stock and price source synchronization with version-bound launch readiness. Remaining: independent acceptance."
   },
   {
     "id": "WF56",
@@ -927,7 +927,7 @@ export const TARGET_WORKFLOWS = [
     "owner": "CampaignService",
     "state": "PARTIAL",
     "goal": "E38/E25/E37: purchase request, quote and SOW comparison, finance approval, external PO reference, delivery, invoice/credit reconciliation and variance",
-    "blocker": "Product-owner-requested v2.4 target. Build-24 X1 (29 Nov 2026): delivered purchase requests, 1–3 quotations, selected scope, independent approval within allocation, PO reference, independent delivery and invoice reconciliation. Remaining: partial deliveries, multiple invoices/credits, amendments, verified supplier/finance roles and ERP readback. Close-out Y3: Partial delivery, invoice and credit evidence with three-way variance. Remaining: accounting reconciliation and independently governed purchase-order amendments."
+    "blocker": "Product-owner-requested v2.4 target. Build-24 X1 (29 Nov 2026): delivered purchase requests, 1–3 quotations, selected scope, independent approval within allocation, PO reference, independent delivery and invoice reconciliation. Remaining: partial deliveries, multiple invoices/credits, amendments, verified supplier/finance roles and ERP readback. Close-out Y3: Partial delivery, invoice and credit evidence with three-way variance. Remaining: accounting reconciliation and independently governed purchase-order amendments. Close-out Z6b (30 Nov 2026): delivered maker-checker purchase-order revisions with allocation and receipt reconciliation checks. Remaining: accounting integration and independent acceptance."
   },
   {
     "id": "WF57",
@@ -963,7 +963,7 @@ export const TARGET_WORKFLOWS = [
     "owner": "Creative & DAM",
     "state": "PARTIAL",
     "goal": "E07/E10/E12/E13/E14/E40/WF06/WF45/WF46: content pillar and recurring series, approved-source derivatives, rights/freshness review, use and retirement; v2.5: resource/template bank and rights-bound reuse",
-    "blocker": "Product-owner-requested v2.4 target. Versioned source/derivative, per-market rights, exact approval, where-used and withdrawal evidence; independent acceptance remains. Close-out Y1 (30 Nov 2026): delivered source-pinned derivative draft/review, rights scope, evergreen proposals and source withdrawal flags. Remaining: scheduled sweep, multi-asset where-used and content-series scheduling; independent acceptance. Close-out Z3 (29 Nov 2026, in-house): delivered the scheduled sweep (lapsed rights expire and flag their uses; approved derivatives past review date return to review) on the cadence pass, and multi-asset where-used (derivatives, templates, publications, renders, motion storyboards, designs pinning the image, rights attachments, with current clearance). Remaining: content-series scheduling and independent acceptance."
+    "blocker": "Product-owner-requested v2.4 target. Versioned source/derivative, per-market rights, exact approval, where-used and withdrawal evidence; independent acceptance remains. Close-out Y1 (30 Nov 2026): delivered source-pinned derivative draft/review, rights scope, evergreen proposals and source withdrawal flags. Remaining: scheduled sweep, multi-asset where-used and content-series scheduling; independent acceptance. Close-out Z3 (29 Nov 2026, in-house): delivered the scheduled sweep (lapsed rights expire and flag their uses; approved derivatives past review date return to review) on the cadence pass, and multi-asset where-used (derivatives, templates, publications, renders, motion storyboards, designs pinning the image, rights attachments, with current clearance). Remaining: content-series scheduling and independent acceptance. Close-out Z6b (30 Nov 2026): delivered bounded recurring internal plans from current approved derivative versions through the native cadence. Remaining: independent acceptance."
   },
   {
     "id": "WF61",
@@ -972,7 +972,7 @@ export const TARGET_WORKFLOWS = [
     "owner": "MarketingProduct",
     "state": "PARTIAL",
     "goal": "WF40/E38/E25/E14: joint plan, partner territory/rights, fund eligibility, approved delivery evidence, reimbursement claim and dispute reconciliation",
-    "blocker": "Product-owner-requested v2.4 target. External supplier contract and finance authority, fund caps, duplicate expense prevention and verified settlement; independent acceptance remains. Build-24 X2 (29 Nov 2026): delivered Product-linked supplier funding draft, claim cap, duplicate expense check, independent decision and settlement reference. Remaining: integrated task/finance/CRM handoff, industry templates, operational acceptance and any applicable external release gates. Close-out Y4: Approved supplier co-funding handoff linked to allocation evidence. Remaining: detailed invoice linkage and verified settlement."
+    "blocker": "Product-owner-requested v2.4 target. External supplier contract and finance authority, fund caps, duplicate expense prevention and verified settlement; independent acceptance remains. Build-24 X2 (29 Nov 2026): delivered Product-linked supplier funding draft, claim cap, duplicate expense check, independent decision and settlement reference. Remaining: integrated task/finance/CRM handoff, industry templates, operational acceptance and any applicable external release gates. Close-out Y4: Approved supplier co-funding handoff linked to allocation evidence. Remaining: detailed invoice linkage and verified settlement. Close-out Z6b (30 Nov 2026): delivered exact recorded invoice allocation links bound into supplier claim review. Remaining: provider reconciliation and independent acceptance."
   },
   {
     "id": "WF62",
@@ -1008,7 +1008,7 @@ export const TARGET_WORKFLOWS = [
     "owner": "CampaignService",
     "state": "PARTIAL",
     "goal": "E06/E20/E21/E23/E38/WF11: reconcile tasks, assets, receipts, budget, outcomes, retained obligations and reviewed learning; v2.5: accepted exact output and evidence, review of unresolved obligations",
-    "blocker": "Product-owner-requested v2.4 target. Build-24 X1 (29 Nov 2026): delivered snapshot-bound campaign closeout of linked tasks, commercial allocations, KPI observations, assets and publication references, tagged lessons, retained obligations and independent review. Remaining: full receipt and obligation reconciliation, archive/handover and governed learning ingestion. Close-out Y3: Bounded closeout obligations, archive preview and quarantined learning submission. Remaining: evidence-backed payment settlement and operational acceptance."
+    "blocker": "Product-owner-requested v2.4 target. Build-24 X1 (29 Nov 2026): delivered snapshot-bound campaign closeout of linked tasks, commercial allocations, KPI observations, assets and publication references, tagged lessons, retained obligations and independent review. Remaining: full receipt and obligation reconciliation, archive/handover and governed learning ingestion. Close-out Y3: Bounded closeout obligations, archive preview and quarantined learning submission. Remaining: evidence-backed payment settlement and operational acceptance. Close-out Z6b (30 Nov 2026): delivered independently approved campaign settlement evidence linked to the matched invoice and closeout archive. Remaining: accounting settlement and independent acceptance."
   },
   {
     "id": "WF66",
@@ -1026,7 +1026,7 @@ export const TARGET_WORKFLOWS = [
     "owner": "Creative & DAM",
     "state": "PARTIAL",
     "goal": "E12/E13/E14/E40/WF06/WF45: translation request, glossary/memory, locale/market/rights checks, qualified local review and exact asset release; v2.5: localized template/industry rules and qualified acceptance",
-    "blocker": "Product-owner-requested v2.4 target. Local claim/product rights, RTL/accessibility and version-bound approval; no inherited source approval; independent acceptance remains. Close-out Y1 (30 Nov 2026): delivered source-pinned locale variants, separate translation and regional review and reused E40 checks. Remaining: market-specific product entitlement registry and rendered localization acceptance; independent acceptance. Close-out Z1 (29 Nov 2026, in-house, no new packages): delivered rendered localization acceptance for motion: every language version must be complete, pass reading-time checks and fit the frame before it renders. Remaining: market-specific product entitlement registry and independent acceptance."
+    "blocker": "Product-owner-requested v2.4 target. Local claim/product rights, RTL/accessibility and version-bound approval; no inherited source approval; independent acceptance remains. Close-out Y1 (30 Nov 2026): delivered source-pinned locale variants, separate translation and regional review and reused E40 checks. Remaining: market-specific product entitlement registry and rendered localization acceptance; independent acceptance. Close-out Z1 (29 Nov 2026, in-house, no new packages): delivered rendered localization acceptance for motion: every language version must be complete, pass reading-time checks and fit the frame before it renders. Remaining: market-specific product entitlement registry and independent acceptance. Close-out Z6b (30 Nov 2026): delivered independent market entitlement approval with exact product and locale checks during regional content review. Remaining: independent acceptance."
   },
   {
     "id": "WF68",
@@ -1152,7 +1152,7 @@ export const TARGET_WORKFLOWS = [
     "owner": "Creative & DAM",
     "state": "PARTIAL",
     "goal": "E14/E16/E43: owned and authorized external discovery, license and purpose proof, scoped acquisition, scan, expiry and withdrawal",
-    "blocker": "Product-owner-requested v2.5 target. No unauthorized asset download or training; project rights, receipts and revocation verified; actual external purchase/marketplace separately gated. Build-24 X3 (29 Nov 2026): delivered manual owned/licensed resource registry with independent evidence review. Remaining: rights-bound acquisition/download and actual reuse guard; independent acceptance. Close-out Y6 render (30 Nov 2026, approved packages pdf-lib, pptxgenjs, sharp, pdfjs-dist, mammoth, system ffmpeg; Noto fonts OFL): delivered the reuse guard: a licensed or UGC asset can only be attached inside its recorded grant. Remaining: rights-bound acquisition or download from stock providers (no provider calls); independent acceptance."
+    "blocker": "Product-owner-requested v2.5 target. No unauthorized asset download or training; project rights, receipts and revocation verified; actual external purchase/marketplace separately gated. Build-24 X3 (29 Nov 2026): delivered manual owned/licensed resource registry with independent evidence review. Remaining: rights-bound acquisition/download and actual reuse guard; independent acceptance. Close-out Y6 render (30 Nov 2026, approved packages pdf-lib, pptxgenjs, sharp, pdfjs-dist, mammoth, system ffmpeg; Noto fonts OFL): delivered the reuse guard: a licensed or UGC asset can only be attached inside its recorded grant. Remaining: rights-bound acquisition or download from stock providers (no provider calls); independent acceptance. Close-out Z6b (30 Nov 2026): delivered purpose- and territory-bound acquisition evidence over current owned and licensed resource rights. Remaining: licensed data, provider acquisition and independent acceptance."
   },
   {
     "id": "WF82",
