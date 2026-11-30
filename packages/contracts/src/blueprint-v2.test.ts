@@ -3,6 +3,19 @@ import {TARGET_ENGINES,TARGET_WORKFLOWS,TARGET_STUDIOS,TARGET_BRAINS,TARGET_PERS
   TARGET_COUNTS,RELEASE_GATES,getBlueprintV2Inventory,type TargetDomain} from './blueprint-v2.js';
 
 /** Registry IDs promoted to PARTIAL by delivered tranches. Each tranche APPENDS its own line (merge: keep every line). */
+describe('Round 3 capability scope',()=>{
+ it('records boundaries for reviewed workflows, dashboards and skill canaries',()=>{
+  expect(TARGET_WORKFLOWS.find(row=>row.id==='WF54')).toMatchObject({
+   state:'PARTIAL',blocker:expect.stringContaining('finite series of two to seven runs'),
+  });
+  expect(TARGET_WORKFLOWS.find(row=>row.id==='WF75')).toMatchObject({
+   state:'PARTIAL',blocker:expect.stringContaining('dashboard layouts assemble catalogued widgets'),
+  });
+  expect(TARGET_ENGINES.find(row=>row.id==='E23')).toMatchObject({
+   state:'PARTIAL',blocker:expect.stringContaining('same built-in implementation'),
+  });
+ });
+});
 const DELIVERED_PARTIAL:readonly string[]=[
  'E23','WF31','WF78','WF27','WF30','S10','S08','WF85', // Close-out Z7b
  'WF54','WF69','WF80','WF84', // v2.5 tranches (29 Nov)

@@ -1123,6 +1123,11 @@ Accept an item only when every box is ticked by someone other than its builder. 
 
 **Goal:** E37/E24/E25: internal service catalog, request triage, capacity/dependencies, accepted task graph, independent review, delivery acceptance and SLA/coverage; v2.5: custom service forms, versioned SLA, scoped workflow and acceptance
 
+**Delivered — verify each:**
+- [ ] internal request deduplication, linked human work, delivery review and versioned SLA. Independently reviewed reassignment applies to a pending signed workflow gate within the tenant. Opt-in recurring offline signed workflows have a finite series of two to seven runs, with an admin view and cancellation _(Close-out R3H)_
+
+**Scope limits:** general scheduling, independently accepted operator workflows and end-to-end service coverage.
+
 **Standard checks:**
 - [ ] Sign in as a user who holds the permission for this capability and open its tab; it loads without an error.
 - [ ] Do the main task once with realistic (non-production) data and confirm the result is saved and shown.
@@ -1592,7 +1597,9 @@ Accept an item only when every box is ticked by someone other than its builder. 
 **Goal:** E20/E21: metric definitions, approved dimensions, target and report layouts, scheduling, snapshot/export and access recheck
 
 **Delivered — verify each:**
-- [ ] custom KPIs over a governed metric catalog (9 metrics from owner tables, no arbitrary queries), bounded filters, target, direction and warning level, independent approval (maker ≠ checker), retirement, values with source lineage where NO_DATA is never zero, a Custom KPIs report and dashboard source _(Close-out K10)_
+- [ ] independently reviewed KPI definitions for nine approved owner metrics with bounded filters, source lineage, recipient and source permission checks, and daily internal history. Named dashboard layouts assemble catalogued widgets. Reports use separately defined report types and schedules _(Close-out R3H)_
+
+**Scope limits:** user-authored metrics, widgets and report templates outside the existing catalogs, and independent acceptance.
 
 **Standard checks:**
 - [ ] Sign in as a user who holds the permission for this capability and open its tab; it loads without an error.

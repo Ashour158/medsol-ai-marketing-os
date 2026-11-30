@@ -217,7 +217,7 @@ export const TARGET_ENGINES = [
     "release": "R3",
     "owner": "MarketingLearningService",
     "state": "PARTIAL",
-    "blocker": "Skill proposals have fixed safety tests, no runtime rollout Close-out Z7b (30 Nov 2026): delivered a per-tenant skill rollout with independent approval and runtime-triggered fallback to a still-current predecessor. Remaining: Independent acceptance."
+    "blocker": "Close-out R3H (30 Nov 2026): delivered fixed regression tests on reviewed proposals, tenant canaries for existing canonical capabilities and independent promotion after passing local runtime evaluations. A safety failure can remove the rollout pin and restore a still-current predecessor. Promotion records an evidence and dispatch-policy change for the same built-in implementation. Remaining: new executable skill or prompt releases, model training, quality benchmarking and independent acceptance."
   },
   {
     "id": "E24",
@@ -909,7 +909,7 @@ export const TARGET_WORKFLOWS = [
     "owner": "MarketingWorkflowService",
     "state": "PARTIAL",
     "goal": "E37/E24/E25: internal service catalog, request triage, capacity/dependencies, accepted task graph, independent review, delivery acceptance and SLA/coverage; v2.5: custom service forms, versioned SLA, scoped workflow and acceptance",
-    "blocker": "Product-owner-requested v2.4 target. Delivered 29 Nov 2026 (PARTIAL): workflow start holds, pinned deadlines and request replay, assigned independent reviewer pins, and finite opt-in recurring offline DAG series (2-7 runs) with admin read/cancel, all on the canonical workflow, lease and approval owners. Close-out Y3: Request deduplication, linked task lineage, delivery decision and signed gate reassignment. Close-out Z4 (29 Nov 2026): added a PostgreSQL rehearsal covering reassignment during recurring dispatch. Remaining: execute the rehearsal and obtain independent operator acceptance."
+    "blocker": "Product-owner-requested v2.4 target. Close-out Y3: scoped service intake and delivery. Close-out R3H (30 Nov 2026): delivered internal request deduplication, linked human work, delivery review and versioned SLA. Independently reviewed reassignment applies to a pending signed workflow gate within the tenant. Opt-in recurring offline signed workflows have a finite series of two to seven runs, with an admin view and cancellation. Remaining: general scheduling, independently accepted operator workflows and end-to-end service coverage."
   },
   {
     "id": "WF55",
@@ -1098,7 +1098,7 @@ export const TARGET_WORKFLOWS = [
     "owner": "MarketingPerformanceService",
     "state": "PARTIAL",
     "goal": "E20/E21: metric definitions, approved dimensions, target and report layouts, scheduling, snapshot/export and access recheck",
-    "blocker": "Product-owner-requested v2.5 target. No arbitrary query or duplicate analytics; source lineage, missing versus zero, recipient ACL and independent acceptance remain. Close-out K10 (30 Nov 2026): delivered custom KPIs over a governed metric catalog (9 metrics from owner tables, no arbitrary queries), bounded filters, target, direction and warning level, independent approval (maker ≠ checker), retirement, values with source lineage where NO_DATA is never zero, a Custom KPIs report and dashboard source. Remaining: user-defined dashboards beyond catalogued widgets, recipient ACL per KPI, historical KPI snapshots and independent acceptance. Close-out Z5b (30 Nov 2026): delivered named dashboards, governed per-KPI recipient and source access, and versioned daily history. Remaining: independent acceptance."
+    "blocker": "Product-owner-requested v2.5 target. Close-out R3H (30 Nov 2026): delivered independently reviewed KPI definitions for nine approved owner metrics with bounded filters, source lineage, recipient and source permission checks, and daily internal history. Named dashboard layouts assemble catalogued widgets. Reports use separately defined report types and schedules. Remaining: user-authored metrics, widgets and report templates outside the existing catalogs, and independent acceptance."
   },
   {
     "id": "WF76",

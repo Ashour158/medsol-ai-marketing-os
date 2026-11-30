@@ -455,6 +455,11 @@ Accept an item only when every box is ticked by someone other than its builder. 
 
 **Goal:** Versioned evaluated skill changes and rollbacks; v2.4: reviewed campaign lessons, correction outcomes and skills feedback (WF63/WF65); v2.5: approved example teaching, prompt and skill release, benchmark and reviewed corrections
 
+**Delivered — verify each:**
+- [ ] fixed regression tests on reviewed proposals, tenant canaries for existing canonical capabilities and independent promotion after passing local runtime evaluations. A safety failure can remove the rollout pin and restore a still-current predecessor. Promotion records an evidence and dispatch-policy change for the same built-in implementation _(Close-out R3H)_
+
+**Scope limits:** new executable skill or prompt releases, model training, quality benchmarking and independent acceptance.
+
 **Standard checks:**
 - [ ] Sign in as a user who holds the permission for this capability and open its tab; it loads without an error.
 - [ ] Do the main task once with realistic (non-production) data and confirm the result is saved and shown.
