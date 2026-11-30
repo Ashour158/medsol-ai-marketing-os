@@ -1,4 +1,6 @@
 "use client";
+// Close-out Z6b
+import PurchaseOrderAmendments from "./PurchaseOrderAmendments";
 import {can,type WorkspaceSession} from "../../lib/workspace-session";
 import {useX2,val,num,label,type Versioned} from "../../lib/x2-events-field";
 import {Feedback,Form,Field,Area,Select} from "../events/X2Fields";
@@ -14,6 +16,7 @@ export default function ProcurementDesk({session}:{session:WorkspaceSession}){
  {w.data?.purchases.map(p=><article key={p.id}><h4>{p.title}</h4><p>{label(p.status)} · Ordered {p.committedMinor} minor units</p>
  {p.reconciliation&&<p>Delivered {p.reconciliation.deliveredMinor} · Net invoices {p.reconciliation.netInvoiceMinor} ·
  Delivery variance {p.reconciliation.deliveryVarianceMinor} · Invoice variance {p.reconciliation.invoiceVarianceMinor}</p>}
+ <PurchaseOrderAmendments session={session} purchase={p} onChanged={w.reload}/>
  {manage&&p.poRef&&<Form busy={w.busy} button="Record manual receipt" onSubmit={f=>void w.post(
   "plans/purchases/"+p.id+"/reconcile",{expectedVersion:p.version,kind:val(f,"kind"),reference:val(f,"reference"),
    amountMinor:num(f,"amount"),evidence:val(f,"evidence")})}>

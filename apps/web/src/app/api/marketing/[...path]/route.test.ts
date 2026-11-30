@@ -74,7 +74,7 @@ describe("R3-U authenticated web boundary contract across actual API inventory",
   // The marketing-moments calendar adds exactly three read-only GET routes.
   // +2 K1 workspace layout routes, +11 K2 notification and report routes.
   // +8 K3 drafting, daily brief and moment plan routes.
-  expect(endpoints).toHaveLength(550); // +1 Close-out round 2 E32; +4 Close-out round 2 E06; +3 Close-out round 2 E07/E08; +1 Close-out round 2 WF28; +1 Close-out round 2 WF83; +1 Close-out round 2 WF80; +6 Close-out round 2 E40; +1 Close-out Z7 runtime; +3 Close-out Z6 exchange rates; +2 Close-out Z3 conflicts; +1 Close-out Z3; +1 Close-out Z2 threads; +2 Close-out Z2; +1 Close-out Z1 captions; +8 Close-out M1 motion; +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +11 Close-out K10; Close-out Y4; +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +20 Close-out Y2; Close-out Y5 +23; +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +1 Close-out Y6; +7 Close-out Y6 render
+  expect(endpoints).toHaveLength(581); // +1 Close-out round 2 E32; +4 Close-out round 2 E06; +3 Close-out round 2 E07/E08; +1 Close-out round 2 WF28; +1 Close-out round 2 WF83; +1 Close-out round 2 WF80; +6 Close-out round 2 E40; +1 Close-out Z7 runtime; +3 Close-out Z6 exchange rates; +2 Close-out Z3 conflicts; +1 Close-out Z3; +1 Close-out Z2 threads; +2 Close-out Z2; +1 Close-out Z1 captions; +8 Close-out M1 motion; +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +11 Close-out K10; Close-out Y4; +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +20 Close-out Y2; Close-out Y5 +23; +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +1 Close-out Y6; +7 Close-out Y6 render
   // Close-out Z6
   expect(endpoints).toContainEqual({
    method:'GET',template:'/marketing/plans/exchange-rates',
@@ -195,6 +195,73 @@ describe("R3-U authenticated web boundary contract across actual API inventory",
   expect(endpoints).toContainEqual({method:'GET',template:'/marketing/admin/subscription/deletion',path:'/marketing/admin/subscription/deletion'});
   expect(endpoints).toContainEqual({method:'POST',template:'/marketing/admin/subscription/deletion',path:'/marketing/admin/subscription/deletion'});
   expect(endpoints).toContainEqual({method:'POST',template:'/marketing/admin/subscription/deletion/:id/decide',path:'/marketing/admin/subscription/deletion/id-acceptance/decide'});
+  // Close-out Z6b
+  expect(endpoints).toContainEqual({method:'GET',template:'/marketing/localization/memory',
+   path:'/marketing/localization/memory'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/localization/memory/:id',
+   path:'/marketing/localization/memory/id-acceptance'});
+  expect(endpoints).toContainEqual({method:'GET',template:'/marketing/repurposing/series',
+   path:'/marketing/repurposing/series'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/repurposing/series',
+   path:'/marketing/repurposing/series'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/repurposing/series/:id',
+   path:'/marketing/repurposing/series/id-acceptance'});
+  expect(endpoints).toContainEqual({method:'GET',template:'/marketing/ugc/advocacy',
+   path:'/marketing/ugc/advocacy'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/ugc/advocacy',
+   path:'/marketing/ugc/advocacy'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/ugc/advocacy/:id/share',
+   path:'/marketing/ugc/advocacy/id-acceptance/share'});
+  expect(endpoints).toContainEqual({method:'GET',template:'/marketing/ugc/acquisitions',
+   path:'/marketing/ugc/acquisitions'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/ugc/acquisitions',
+   path:'/marketing/ugc/acquisitions'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/ugc/acquisitions/:id/decide',
+   path:'/marketing/ugc/acquisitions/id-acceptance/decide'});
+  // Close-out Z6b
+  expect(endpoints).toContainEqual({method:'GET',template:'/marketing/brand/policies',
+   path:'/marketing/brand/policies'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/brand/policies/:id',
+   path:'/marketing/brand/policies/id-acceptance'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/brand/policies/:id/review',
+   path:'/marketing/brand/policies/id-acceptance/review'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/compliance/branded-claims/:id',
+   path:'/marketing/compliance/branded-claims/id-acceptance'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/compliance/branded-claims/:id/review',
+   path:'/marketing/compliance/branded-claims/id-acceptance/review'});
+  // Close-out Z6b
+  expect(endpoints).toContainEqual({method:'GET',template:'/marketing/plans/portfolio',
+   path:'/marketing/plans/portfolio'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/plans/portfolio/:id/revision',
+   path:'/marketing/plans/portfolio/id-acceptance/revision'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/plans/portfolio/:id/review',
+   path:'/marketing/plans/portfolio/id-acceptance/review'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/plans/portfolio/:id/entitlements',
+   path:'/marketing/plans/portfolio/id-acceptance/entitlements'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/plans/portfolio/:id/entitlement-review',
+   path:'/marketing/plans/portfolio/id-acceptance/entitlement-review'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/launches/:id/source-sync',
+   path:'/marketing/launches/id-acceptance/source-sync'});
+  // Close-out Z6b
+  expect(endpoints).toContainEqual({method:'GET',template:'/marketing/plans/purchases/:id/order-amendments',
+   path:'/marketing/plans/purchases/id-acceptance/order-amendments'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/plans/purchases/:id/order-amendments',
+   path:'/marketing/plans/purchases/id-acceptance/order-amendments'});
+  expect(endpoints).toContainEqual({method:'GET',template:'/marketing/plans/closeouts/:id/settlement-evidence',
+   path:'/marketing/plans/closeouts/id-acceptance/settlement-evidence'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/plans/closeouts/:id/settlement-evidence',
+   path:'/marketing/plans/closeouts/id-acceptance/settlement-evidence'});
+  expect(endpoints).toContainEqual({method:'GET',template:'/marketing/field/cofund/:id/invoices',
+   path:'/marketing/field/cofund/id-acceptance/invoices'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/field/cofund/:id/invoices',
+   path:'/marketing/field/cofund/id-acceptance/invoices'});
+  // Close-out Z6b
+  expect(endpoints).toContainEqual({method:'GET',template:'/marketing/admin/subscription/portable-export',
+   path:'/marketing/admin/subscription/portable-export'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/admin/subscription/portable-export',
+   path:'/marketing/admin/subscription/portable-export'});
+  expect(endpoints).toContainEqual({method:'GET',template:'/marketing/admin/subscription/portable-export/:id',
+   path:'/marketing/admin/subscription/portable-export/id-acceptance'});
   expect(endpoints).toContainEqual({method:'POST',template:'/marketing/admin/subscription/export',path:'/marketing/admin/subscription/export'});
   expect(endpoints).toContainEqual({method:'GET',template:'/marketing/admin/sla/calendar',path:'/marketing/admin/sla/calendar'});
   expect(endpoints).toContainEqual({method:'POST',template:'/marketing/admin/sla/calendar',path:'/marketing/admin/sla/calendar'});

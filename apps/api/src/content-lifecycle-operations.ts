@@ -1,3 +1,6 @@
+// Close-out Z6b
+import {enforceBrandClaimPolicy} from './brand-claim-policy.js';
+import {assertRegionalEntitlement} from './product-portfolio.js';
 import {BadRequestException,ConflictException,ForbiddenException,NotFoundException} from '@nestjs/common';
 import {Prisma,type ContentDerivative,type CreativeTemplate,type CopyVariant} from '@prisma/client';
 import {randomUUID} from 'node:crypto';
@@ -72,6 +75,24 @@ function assertPin(row:ContentDerivative|CreativeTemplate,s:Source){
   row.rightsVersion!==s.grant.version||row.brandRevisionId!==s.master.id)
   throw new ConflictException('Source, rights or brand pin changed; prepare a new draft');
 }
+// Close-out Z6b
+export async function reusableContentIn(tx:Tx,org:string,derivativeId:string,version:number|undefined,now=new Date()){
+ const row=await tx.contentDerivative.findFirst({where:{organizationId:org,id:derivativeId}});
+ if(!row)throw new NotFoundException('Tenant content derivative not found');
+ if(version!==undefined&&row.version!==version)throw new ConflictException('Content derivative version changed');
+ if(row.status!=='APPROVED'||row.reviewDueAt<=now)throw new ConflictException('Current approved derivative required');
+ const pinned=await source(tx,org,row.sourceRevisionId,row.rightsRecordId,row.market,row.channel,true);
+ assertPin(row,pinned);
+ const snapshot=record(row.content);
+ const copy=snapshot.copy;
+ const policy=await enforceBrandClaimPolicy(tx,org,pinned.revision.asset.brandId,copy);
+ const productId=typeof snapshot.productId==='string'?snapshot.productId:null;
+ const entitlement=productId?await assertRegionalEntitlement(tx,org,productId,row.market,row.locale,now):null;
+ const checked=record(row.checks);
+ if(hash(policy)!==hash(checked.policy??null)||hash(entitlement)!==hash(checked.entitlement??null))
+  throw new ConflictException('Content policy or entitlement changed; review the source again');
+ return {row,pinned,copy};
+}
 const digest=(row:Item)=>{
  const {status,approvalId,updatedAt,createdAt,...scope}=row;
  return hash({...scope,...('reviewDueAt' in scope?{reviewDueAt:scope.reviewDueAt.toISOString()}:{} )});
@@ -97,6 +118,7 @@ async function derivativeChecks(tx:Tx,org:string,s:Source,market:string,language
  const productId=b.productId===null?null:identifier(b.productId);
  if(productId&&!await tx.marketingProduct.findFirst({where:{organizationId:org,id:productId,lifecycle:'ACTIVE'}}))
   throw new BadRequestException('Active tenant product required');
+ const entitlement=productId?await assertRegionalEntitlement(tx,org,productId,market,language):null;
  const refs=await tx.claimReference.findMany({where:{organizationId:org,status:'ACTIVE',
   id:{in:content.claims.flatMap(c=>c.claimRefId?[c.claimRefId]:[])},
   OR:[{validUntil:null},{validUntil:{gt:new Date()}}]}});
@@ -104,12 +126,13 @@ async function derivativeChecks(tx:Tx,org:string,s:Source,market:string,language
  const voice=await approvedVoiceProfile(tx,org,s.revision.asset.brandId);
  const text=s.revision.offlineEditableCopy??JSON.stringify(s.revision.offlineLayeredSpec??'');
  const quality=contentQuality(content,text,language,active,voice?.profile.bannedWords??[],voice?.profile.preferredWords??[]);
+ const policy=await enforceBrandClaimPolicy(tx,org,s.revision.asset.brandId,content);
  const regulatedPack=await regulated(tx,org);
  const material={headline:content.headline,body:content.body,claims:content.claims,sections:content.sections};
  const result=regulatedPack?await compliance.checkContentIn(tx,org,{jurisdiction:market,
   productType:b.productType,audience:b.audience,content:material}):null;
  const normalized={copy:content,productType:str(b.productType,40),audience:str(b.audience,40),productId};
- return {normalized,quality,regulatedPack,compliance:result};
+ return {normalized,quality,regulatedPack,compliance:result,...(entitlement?{entitlement}:{}),...(policy?{policy}:{})};
 }
 function ready(checks:Awaited<ReturnType<typeof derivativeChecks>>){
  if(!checks.quality.directionMatches||!checks.quality.contrastPass||!checks.quality.altTextPresent||

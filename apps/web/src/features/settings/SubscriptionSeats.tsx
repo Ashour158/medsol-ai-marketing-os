@@ -1,4 +1,6 @@
 "use client";
+// Close-out Z6b
+import PortableTenantArchive from './PortableTenantArchive';
 import {useState} from 'react';
 import {apiJson,can,type WorkspaceSession} from '../../lib/workspace-session';
 import {useX1} from '../../lib/x1-work-planning';
@@ -12,7 +14,7 @@ export default function SubscriptionSeats({session}:{session:WorkspaceSession}){
  const d=useX1<{requests:Deletion[]}>('admin/subscription/deletion',manage);
  const [error,setError]=useState('');
  if(!view)return <p role="alert">You need settings viewing permission.</p>;
- return <section className="alpha-card"><h3>Internal subscription and offboarding</h3><Feedback {...x}/>
+ return <><section className="alpha-card"><h3>Internal subscription and offboarding</h3><Feedback {...x}/>
  <p>Occupied seats: {x.data?.occupied??'—'} / {x.data?.entitlement?.seatLimit??'not configured'}</p>
  <p>No billing or actual deletion is performed.</p>{error&&<p role="alert">{error}</p>}
  {manage&&x.data&&<Submit busy={x.busy} button="Save internal entitlement" onSubmit={f=>{
@@ -32,5 +34,5 @@ export default function SubscriptionSeats({session}:{session:WorkspaceSession}){
  {i.status==='IN_REVIEW'&&<Submit busy={d.busy} button="Decide independently" onSubmit={f=>void d.post(
  'admin/subscription/deletion/'+i.id+'/decide',{expectedVersion:i.version,decision:f.get('decision'),rationale:f.get('reason')})}>
  <Select name="decision" label="Decision" options={['APPROVED','REJECTED'].map(id=>({id,name:id.toLowerCase()}))}/>
- <Field name="reason" label="Rationale"/></Submit>}</div>)}</>}</section>;
+ <Field name="reason" label="Rationale"/></Submit>}</div>)}</>}</section><PortableTenantArchive session={session}/></>;
 }

@@ -1,4 +1,6 @@
 import {BadRequestException,ConflictException,ForbiddenException,Injectable,Logger,type OnModuleDestroy,type OnModuleInit} from '@nestjs/common';
+// Close-out Z6b
+import {materializeContentSeries} from './content-reuse-plans.js';
 import {evergreenSweep,expireDueRights} from './rights-clearance.js';
 import {Prisma} from '@prisma/client';
 import {NOTIFICATION_EVENT_TYPES,effectiveChannels,notificationEventType,searchObservances,type NotificationChannel,type PermissionId} from '@medsol/contracts';
@@ -51,8 +53,13 @@ export class NotificationService implements OnModuleInit,OnModuleDestroy{
  }
  /** Close-out Z3: expire lapsed rights (flagging their uses) and return overdue evergreen derivatives to review. System actions, audited. */
  async maintain(organizationId:string,now=new Date()){
-  return withMarketingTenant(this.db,organizationId,async tx=>({rights:await expireDueRights(tx,organizationId,{type:'SYSTEM',id:'rights-expiry-sweep'},now),
-   evergreen:await evergreenSweep(tx,organizationId,now)}));
+  return withMarketingTenant(this.db,organizationId,async tx=>{
+   const rights=await expireDueRights(tx,organizationId,{type:'SYSTEM',id:'rights-expiry-sweep'},now);
+   const evergreen=await evergreenSweep(tx,organizationId,now);
+   // Close-out Z6b
+   await materializeContentSeries(tx,organizationId,now);
+   return {rights,evergreen};
+  });
  }
  /** Idempotent: re-running never duplicates a notification for the same user and dedupe key. */
  async sweep(organizationId:string,now=new Date(),force=false):Promise<{created:number}>{

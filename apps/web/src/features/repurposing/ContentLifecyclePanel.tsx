@@ -1,4 +1,7 @@
 "use client";
+// Close-out Z6b
+import TranslationMemory from "./TranslationMemory";
+import ContentSeriesPlans from "./ContentSeriesPlans";
 import {useState} from "react";
 import {can,type WorkspaceSession} from "../../lib/workspace-session";
 import {useX2,val,utc} from "../../lib/x2-events-field";
@@ -16,6 +19,8 @@ export default function ContentLifecyclePanel({session,kind}:{session:WorkspaceS
  const [source,setSource]=useState(""),[locale,setLocale]=useState(kind==="localization"?"ar-EG":"en-EG");
  const [editing,setEditing]=useState<string|null>(null);
  if(!allowed)return <p role="alert">Requires creative:view and ugc:view.</p>;
+ const reusable=x.data?.items.filter(i=>i.status==='APPROVED'&&i.sourceCurrent)
+  .map(i=>({id:i.id,version:i.version,name:i.content.copy.headline}))??[];
  const d=x.data,selected=d?.revisions.find(r=>r.id===source),prior=d?.items.find(r=>r.id===editing);
  function save(f:FormData){
   const body={sourceRevisionId:source,rightsRecordId:val(f,"right"),market:val(f,"market"),channel:val(f,"channel"),
@@ -72,5 +77,6 @@ export default function ContentLifecyclePanel({session,kind}:{session:WorkspaceS
    {expectedVersion:src.version,reason:val(f,"reason")});}}>
  <Select name="revision" title="Source to withdraw" options={d.revisions.map(r=>({id:r.id,name:r.asset.title+" v"+r.version}))}/>
  <Area name="reason" title="Withdrawal evidence"/></Form>}
+ {kind==='localization'?<TranslationMemory session={session} sources={reusable}/>:<ContentSeriesPlans session={session} sources={reusable}/>}
  </section>;
 }

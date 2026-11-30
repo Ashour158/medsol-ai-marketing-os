@@ -32,7 +32,8 @@ const directory=()=>{
 };
 const pathFor=(key:string)=>{if(!/^[a-f0-9-]{36}$/.test(key))throw new ConflictException('Invalid file reference');return resolve(directory(),key);};
 const aad=(org:string,id:string,mime:string)=>JSON.stringify([org,id,mime]);
-async function loadBytes(row:{organizationId:string;id:string;mime:string;storageKey:string;digest:string;size:number}){
+// Close-out Z6b
+export async function loadVaultBytes(row:{organizationId:string;id:string;mime:string;storageKey:string;digest:string;size:number}){
  const f=await open(pathFor(row.storageKey),constants.O_RDONLY|constants.O_NOFOLLOW);
  try{
   const stat=await f.stat();
@@ -219,7 +220,7 @@ export class Y2AdminOperations{
    const row=await tx.knowledgeVaultFile.findFirst({where:{organizationId:a.organizationId,id:identifier(id)}});
    if(!row)throw new NotFoundException('Document not found');
    if(row.status==='REVOKED')throw new ForbiddenException('Document withdrawn');
-   const bytes=await loadBytes(row);
+   const bytes=await loadVaultBytes(row);
    await auditY2(tx,a,'VAULT_DOWNLOADED','KnowledgeVaultFile',id,{digest:row.digest});
    return {name:row.name,mime:row.mime,base64:bytes.toString('base64'),digest:row.digest,...offline};
   });
@@ -236,7 +237,7 @@ export class Y2AdminOperations{
     throw new ConflictException('Extraction is available for text, PDF and DOCX documents');
    return found;
   });
-  const bytes=await loadBytes(row);
+  const bytes=await loadVaultBytes(row);
   const text=(await extractDocumentText(bytes,row.mime)).text;
   if(!text.trim())throw new BadRequestException('No extractable text (scanned documents need OCR, which is not enabled)');
   if(text.length>24000)throw new BadRequestException('Text exceeds knowledge intake limit; split into reviewed documents');

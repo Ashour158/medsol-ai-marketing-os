@@ -1,4 +1,6 @@
 "use client";
+// Close-out Z6b
+import BrandClaimPolicy from "./BrandClaimPolicy";
 import VoiceEvidencePanel from "./VoiceEvidencePanel";
 import {useCallback,useEffect,useState} from "react";
 import {apiJson,can,type WorkspaceSession} from "../../lib/workspace-session";
@@ -78,5 +80,6 @@ export default function BrandVoice({session}:{session:WorkspaceSession}){
     <button type="button" disabled={busy} onClick={()=>{const r=window.prompt("Reason for rejecting");if(r)void act(()=>apiJson("brand-voice/"+working.id+"/decide",{method:"POST",body:{decision:"REJECTED",rationale:r}}),"Rejected.");}}>Reject</button></>)}
   </section>
   <VoiceEvidencePanel session={session}/>
+  <BrandClaimPolicy session={session}/>
  </div>;
 }

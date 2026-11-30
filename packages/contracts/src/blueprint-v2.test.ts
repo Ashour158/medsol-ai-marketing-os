@@ -19,6 +19,7 @@ const DELIVERED_PARTIAL:readonly string[]=[
  'E37','WF42','WF54','WF63','WF69','WF76', // Close-out Z4
  'WF72','WF44', // Close-out Z5
  'WF50','E38', // Close-out Z6
+ 'E02','E12','E43','WF12','WF23','WF25','WF48','WF55','WF56','WF60','WF61','WF65','WF67','WF81', // Close-out Z6b
  'WF85', // Close-out Z7
 ];
 describe('Master Blueprint v2.5 complete declarative coverage',()=>{

@@ -3,10 +3,16 @@ import {Prisma,type ProfessionalEngagement,type MarketingCreatorAgreement,type M
 import {PrismaService,withMarketingTenant} from './prisma.service.js';
 import type {VerifiedIdentity} from './oidc-identity.js';
 import {exact,str,id,number,list,choice,date,dates,expected,authorize,regulated,currency,lock,audit,digest,json,offline,submitReview,decideReview,disclosureCsv,cofundEligible} from './x2-events-field-domain.js';
+// Close-out Z6b
+import {pinnedSupplierInvoiceLinks,SupplierInvoiceLinkage} from './supplier-invoice-linkage.js';
+import {lock as financeLock} from './x1-work-planning-domain.js';
 type Professional={name:string;specialty:string;institution:string;country:string};
 const profDigest=(p:ProfessionalEngagement)=>digest([p.id,p.version,p.engagementType,p.professional,p.purpose,p.deliverables,p.fmvRef,p.compensationMinor,p.currency,p.plannedDate.toISOString()]);
 const creatorDigest=(p:MarketingCreatorAgreement)=>digest([p.id,p.version,p.handle,p.platform,p.audience,p.safetyNotes,p.deliverables,p.disclosure,p.rights,p.expiresAt.toISOString()]);
-const coopDigest=(p:MarketingCoopClaim)=>digest([p.id,p.version,p.productId,p.partner,p.jointPlan,p.eligibilityRef,p.fundMinor,p.claimMinor,p.currency,p.deliveryEvidence,p.expenseRef]);
+const coopDigest=(p:MarketingCoopClaim,links:unknown[]=[])=>digest([
+ p.id,p.version,p.productId,p.partner,p.jointPlan,p.eligibilityRef,p.fundMinor,p.claimMinor,p.currency,p.deliveryEvidence,p.expenseRef,
+ ...(links.length?[links]:[]),
+]);
 const commDigest=(p:MarketingInternalCommunication)=>digest([p.id,p.version,p.title,p.brief,p.audienceClass,p.draftRef]);
 export class X2EngagementOperations{
  constructor(private readonly db:PrismaService){}
@@ -85,6 +91,8 @@ export class X2AgreementOperations{
 }
 export class X2CoopOperations{
  constructor(private readonly db:PrismaService){}
+ // Close-out Z6b
+ invoices(){return new SupplierInvoiceLinkage(this.db);}
  async create(actor:VerifiedIdentity,raw:unknown){
   const b=exact(raw,['productId','partner','jointPlan','eligibilityRef','fundMinor','claimMinor','deliveryEvidence','expenseRef']),org=actor.organizationId,productId=id(b.productId),fundMinor=number(b.fundMinor,1),claimMinor=number(b.claimMinor,1),deliveryEvidence=str(b.deliveryEvidence,2000,3),eligibilityRef=str(b.eligibilityRef,200),expenseRef=str(b.expenseRef,200);
   if(!cofundEligible(fundMinor,claimMinor,deliveryEvidence,eligibilityRef))throw new BadRequestException('Claim exceeds eligible fund or evidence is missing');
@@ -99,9 +107,15 @@ export class X2CoopOperations{
   const action=choice(rawAction,['submit','decide','settlement','dispute'] as const),b=exact(raw,action==='decide'?['expectedVersion','decision','rationale']:action==='settlement'?['expectedVersion','settlementRef']:action==='dispute'?['expectedVersion','reason']:['expectedVersion']),org=actor.organizationId;
   return withMarketingTenant(this.db,org,async tx=>{await authorize(tx,actor,'field:manage');await lock(tx,org,'cofund');
    const p=await tx.marketingCoopClaim.findFirst({where:{organizationId:org,id:id(rawId)}});if(!p)throw new NotFoundException('Claim not found');expected(p,b.expectedVersion);
+   // Close-out Z6b: review pins detailed invoice links and cannot outlive source eligibility.
+   const hasLinks=await tx.supplierInvoiceLink.count({where:{organizationId:org,claimId:p.id}});
+   if(hasLinks)await financeLock(tx,org,'planning');
+   const linked=hasLinks?await pinnedSupplierInvoiceLinks(tx,p):[];
+   if(action==='submit'&&linked.length&&linked.reduce((sum,row)=>sum+row.allocationMinor,0)!==p.claimMinor)
+    throw new ConflictException('Linked invoices must cover the exact supplier claim before review');
    let data:Prisma.MarketingCoopClaimUpdateInput={version:{increment:1}};
-   if(action==='submit'){if(p.status!=='DRAFT'||p.createdBy!==actor.userId)throw new ConflictException('Claim maker must submit draft');const a=await submitReview(tx,actor,'MarketingCoopClaim',p,coopDigest({...p,version:p.version+1}),'SUPPLIER_CLAIM_REVIEW');data={...data,status:'IN_REVIEW',approvalId:a.id};}
-   else if(action==='decide'){if(p.status!=='IN_REVIEW'||p.createdBy===actor.userId)throw new ForbiddenException('Independent funding reviewer required');const a=await decideReview(tx,actor,'MarketingCoopClaim',p,coopDigest(p),b);data={...data,status:a.decision==='APPROVED'?'APPROVED':'REJECTED'};}
+   if(action==='submit'){if(p.status!=='DRAFT'||p.createdBy!==actor.userId)throw new ConflictException('Claim maker must submit draft');const a=await submitReview(tx,actor,'MarketingCoopClaim',p,coopDigest({...p,version:p.version+1},linked),'SUPPLIER_CLAIM_REVIEW');data={...data,status:'IN_REVIEW',approvalId:a.id};}
+   else if(action==='decide'){if(p.status!=='IN_REVIEW'||p.createdBy===actor.userId)throw new ForbiddenException('Independent funding reviewer required');const a=await decideReview(tx,actor,'MarketingCoopClaim',p,coopDigest(p,linked),b);data={...data,status:a.decision==='APPROVED'?'APPROVED':'REJECTED'};}
    else if(action==='settlement'){if(!['APPROVED','DISPUTED'].includes(p.status)||actor.userId===p.createdBy)throw new ConflictException('Independent approved claim settlement required');const ref=str(b.settlementRef,200);if(await tx.marketingCoopClaim.findFirst({where:{organizationId:org,settlementRef:ref,id:{not:p.id}}}))throw new ConflictException('Settlement reference already recorded');data={...data,status:'SETTLEMENT_RECORDED',settlementRef:ref};}
    else {if(p.status!=='APPROVED')throw new ConflictException('Approved claim required');data={...data,status:'DISPUTED',disputeReason:str(b.reason,2000,3)};}
    const row=await tx.marketingCoopClaim.update({where:{id:p.id},data});await audit(tx,actor,'COFUND_'+action.toUpperCase(),'MarketingCoopClaim',row.id,{status:row.status,version:row.version});return{...row,...offline};

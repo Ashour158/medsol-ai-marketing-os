@@ -17,6 +17,8 @@ import {K6_AGENT_HOOKS} from './k6-agent-hooks.js';
 // Close-out Y5
 // Close-out Z6
 import {Z6_AGENT_HOOKS} from './brand-draft-agent-hooks.js';
+// Close-out Z6b
+import {Z6B_AGENT_HOOKS} from './brand-planning-agent-hooks.js';
 import {Y5_AGENT_HOOKS} from './intelligence-quality-agent-hooks.js';
 import {K9_AGENT_HOOKS} from './k9-agent-hooks.js';
 import {K10_AGENT_HOOKS} from './k10-agent-hooks.js';
@@ -54,6 +56,8 @@ export const ALL_AGENT_HOOKS:readonly AgentHook[]=validateAgentHooks([
  // Close-out Y5
  ...Y5_AGENT_HOOKS,
  ...Z6_AGENT_HOOKS,
+ // Close-out Z6b
+ ...Z6B_AGENT_HOOKS,
 ],isPermissionId);
 
 /** IDs Build-24 must wire: every engine/workflow added since v2.2 (E37+ and WF42+). */

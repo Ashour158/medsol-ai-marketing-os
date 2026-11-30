@@ -12,12 +12,14 @@ import {digestOf} from './k6-context.js';
  * own permissions and validator; agents only ever read an APPROVED version.
  * Lifecycle: DRAFT -> IN_REVIEW -> APPROVED (previous APPROVED becomes SUPERSEDED) | REJECTED.
  */
-export type ProfileKind='MARKETING_CONTEXT'|'BRAND_VOICE'|'RULEBOOK'|'CAMPAIGN_STRATEGY';
+export type ProfileKind='MARKETING_CONTEXT'|'BRAND_VOICE'|'RULEBOOK'|'CAMPAIGN_STRATEGY'|'BRAND_POLICY';
 export interface ProfileKindPolicy{view:string;edit:string;decide:string;risk:'R1'|'R2'|'R3';authority:string;label:string}
 export const PROFILE_POLICIES:Record<ProfileKind,ProfileKindPolicy>={
  MARKETING_CONTEXT:{view:'company:view',edit:'company:manage',decide:'company:manage',risk:'R2',authority:'TENANT_ADMIN',label:'Marketing context'},
  BRAND_VOICE:{view:'brand:view',edit:'brand:manage',decide:'brand:manage',risk:'R2',authority:'BRAND_OWNER',label:'Brand voice'},
  RULEBOOK:{view:'compliance:view',edit:'compliance:manage',decide:'claims:review',risk:'R3',authority:'CLAIMS_REVIEW',label:'Regulated rulebook'},
+ // Close-out Z6b
+ BRAND_POLICY:{view:'brand:view',edit:'brand:manage',decide:'brand:manage',risk:'R2',authority:'BRAND_OWNER',label:'Brand policy'},
  // Close-out round 2 (E06): one strategy plan per campaign (scope key = campaign id).
  CAMPAIGN_STRATEGY:{view:'campaign:view',edit:'campaign:edit',decide:'campaign:approve',risk:'R2',authority:'CAMPAIGN_APPROVER',label:'Campaign strategy'},
 };
@@ -75,12 +77,15 @@ export class GovernedProfileService{
    return view(row);
   });
  }
- async submit(identity:VerifiedIdentity,kind:ProfileKind,id:unknown,extraCheck?:(content:unknown)=>void){
+ async submit(identity:VerifiedIdentity,kind:ProfileKind,id:unknown,extraCheck?:(content:unknown)=>void,expectedVersion?:number){
   need(identity,PROFILE_POLICIES[kind].edit);
   const org=identity.organizationId;
   return withMarketingTenant(this.db,org,async tx=>{
    const row=await this.find(tx,org,kind,id);
+   // Close-out Z6b
+   if(expectedVersion!==undefined&&row.version!==expectedVersion)throw new ConflictException('Profile version changed');
    if(row.status!=='DRAFT')throw new ConflictException('Only a draft can be submitted for approval');
+   if(kind==='BRAND_POLICY'&&row.submittedBy!==identity.userId)throw new ForbiddenException('Brand policy author is required for submission');
    extraCheck?.(row.content);
    const approval=await createGovernedApproval(tx,{organizationId:org,objectType:approvalObjectType(kind),objectId:row.id,scopeDigest:row.digest,
     requestedBy:identity.userId,requiredAuthority:PROFILE_POLICIES[kind].authority,riskLevel:PROFILE_POLICIES[kind].risk,
@@ -91,7 +96,7 @@ export class GovernedProfileService{
    return view(updated);
   });
  }
- async decide(identity:VerifiedIdentity,kind:ProfileKind,id:unknown,body:unknown){
+ async decide(identity:VerifiedIdentity,kind:ProfileKind,id:unknown,body:unknown,expectedVersion?:number){
   need(identity,PROFILE_POLICIES[kind].decide);
   const b=(body??{}) as {decision?:unknown;rationale?:unknown};
   if(b.decision!=='APPROVED'&&b.decision!=='REJECTED')throw new BadRequestException('decision must be APPROVED or REJECTED');
@@ -99,6 +104,8 @@ export class GovernedProfileService{
   const org=identity.organizationId;
   return withMarketingTenant(this.db,org,async tx=>{
    const row=await this.find(tx,org,kind,id);
+   // Close-out Z6b
+   if(expectedVersion!==undefined&&row.version!==expectedVersion)throw new ConflictException('Profile version changed');
    if(row.status!=='IN_REVIEW'||!row.approvalId)throw new ConflictException('This version is not waiting for review');
    await decideGovernedApproval(tx,{organizationId:org,approvalId:row.approvalId,objectType:approvalObjectType(kind),objectId:row.id,scopeDigest:row.digest,
     deciderUserId:identity.userId,decision:b.decision as 'APPROVED'|'REJECTED',rationale:(b.rationale as string|undefined)??''});
