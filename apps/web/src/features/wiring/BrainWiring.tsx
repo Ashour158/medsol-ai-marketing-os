@@ -1,6 +1,7 @@
 "use client";
 import {useEffect,useState} from "react";
 import {apiJson,type WorkspaceSession} from "../../lib/workspace-session";
+import BrainRuns from "./BrainRuns";
 import {friendlyError} from "../../lib/k6";
 
 /** Build-24 K7: which engines each brain and agent uses, and which blueprint items are wired. Advisory only. */
@@ -14,7 +15,7 @@ export default function BrainWiring({session:_session}:{session:WorkspaceSession
  return <div className="ws-form">
   <section><h2>AI agents and brains</h2>
    <p className="alpha-subtle">The 13 AI agents and their 10 brains use these engines. Every output is a proposal for a person to review; nothing is published, sent or spent automatically.</p>
-   <p><a href="/#agent-brain">Open the agent console (runs, plans and recovery)</a></p>
+
    {error&&<p role="alert" aria-live="assertive" style={{color:"#9b1c1c"}}>{error}</p>}
    {!w&&!error&&<p role="status">Loading wiring…</p>}
    {w&&<div className="alpha-grid" style={{maxWidth:640}}>
@@ -22,6 +23,7 @@ export default function BrainWiring({session:_session}:{session:WorkspaceSession
     <div className="alpha-stat"><strong>{w.summary.wired}/{w.summary.targets}</strong><span>New blueprint items wired</span></div>
     <div className="alpha-stat"><strong>{w.summary.partial}</strong><span>New items built (partial)</span></div></div>}
   </section>
+  <BrainRuns/>
   {w&&<section><h3>Brains</h3>
    {w.brains.map(b=><details key={b.id} open={b.hooks.length>0}>
     <summary><strong>{b.name}</strong> · {b.canonicalAgentName} · {b.hooks.length} connection{b.hooks.length===1?"":"s"}</summary>

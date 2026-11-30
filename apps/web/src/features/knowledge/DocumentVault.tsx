@@ -5,7 +5,7 @@ import {useX1} from '../../lib/x1-work-planning';
 import {Feedback,Submit,Field} from '../work/X1Fields';
 import {fileToBase64,saveDownload} from '../../lib/y2-admin';
 // Close-out Z5b
-import {CANONICAL_AGENT_IDS} from '@medsol/contracts';
+import {useWorkspaceOptions} from '../../lib/workspace-options';
 import {vaultCanExtract,vaultIngestBody,vaultReviewLabel} from '../../lib/knowledge-studio';
 import KnowledgeStudio from './KnowledgeStudio';
 type FileRow={id:string;name:string;mime:string;size:number;status:string;version:number;review:{status:string;expiresAt:string|null}|null};
@@ -13,6 +13,7 @@ export default function DocumentVault({session}:{session:WorkspaceSession}){
  const view=can(session,'knowledge:view'),manage=can(session,'knowledge:manage');
  const x=useX1<{documents:FileRow[]}>('knowledge/documents/vault',view);
  const [error,setError]=useState(''),[busy,setBusy]=useState(false);
+ const agents=useWorkspaceOptions("agents",view);
  if(!view)return <p role="alert">You need knowledge viewing permission.</p>;
  return <><section className="alpha-card"><h3>Encrypted document vault</h3><Feedback {...x}/>
  <p>Documents are encrypted in local storage. Extracted text from supported files enters independent knowledge review.</p>
@@ -35,7 +36,7 @@ export default function DocumentVault({session}:{session:WorkspaceSession}){
    'knowledge/documents/vault/'+i.id+'/ingest',vaultIngestBody(i.version,form),
   )}>
    <label>Eligible agents after approval
-    <select name="agent" multiple>{CANONICAL_AGENT_IDS.map(id=><option key={id}>{id}</option>)}</select>
+    <select name="agent" multiple>{agents.data?.map(agent=><option key={agent.id} value={agent.id}>{agent.name}</option>)}</select>
    </label>
    <p>Leave agents blank to restrict access to reviewers. Agent-scoped documents require an expiry.</p>
    <Field name="expires" label="Expires (local time)" type="datetime-local" required={false}/>

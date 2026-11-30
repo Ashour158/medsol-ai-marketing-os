@@ -40,20 +40,39 @@ export function resultsFor(rows:PortfolioInput['metrics']):Results{
   returnOnSpend:!mixed&&spend!==null&&spend>0n&&revenue!==null?Number(revenue*100n/spend)/100:null,
   spendMicrosPerLead:!mixed&&spend!==null&&leads!==null&&leads>0n?(spend/leads).toString():null,status};
 }
+function currencies<T extends {currency:string|null}>(rows:readonly T[]){
+ return [...new Set(rows.map(row=>row.currency).filter((currency):currency is string=>!!currency))].sort();
+}
+function budgetBreakdown(lines:PortfolioInput['planLines'],purchases:PortfolioInput['purchases']){
+ return currencies(lines).flatMap(currency=>{
+  const budget=moneyFor(lines.filter(line=>line.currency===currency),purchases);
+  return budget&&'plannedMinor' in budget?[budget]:[];
+ });
+}
+function resultsBreakdown(rows:PortfolioInput['metrics']){
+ const moneyRows=rows.filter(metric=>metric.metricKey==='spend_micros'||metric.metricKey==='reported_revenue_micros');
+ return currencies(moneyRows).map(currency=>{
+  const results=resultsFor(moneyRows.filter(metric=>metric.currency===currency));
+  return {currency,spendMicros:results.spendMicros,revenueMicros:results.revenueMicros,returnOnSpend:results.returnOnSpend};
+ });
+}
 export function assemblePortfolio(input:PortfolioInput){
  const rows=input.campaigns.map(c=>{
   const facts=input.facts.get(c.id)??empty;
   const moves=(CAMPAIGN_TRANSITIONS[c.status]??[]).filter(to=>to!=='APPROVED').map(to=>{const gates=gatesFor(to,facts);return{to,gates,ready:gates.every(g=>g.ok||!g.blocking)};});
+  const planLines=input.planLines.filter(line=>line.campaignId===c.id);
+  const metrics=input.metrics.filter(metric=>metric.campaignId===c.id);
   return{campaignId:c.id,status:c.status,version:c.version,strategyApproved:facts.strategyApproved,next:NEXT_ACTION[c.status]??null,moves,
-   money:moneyFor(input.planLines.filter(l=>l.campaignId===c.id),input.purchases),
-   results:resultsFor(input.metrics.filter(m=>m.campaignId===c.id))};
+   money:moneyFor(planLines,input.purchases),budgetsByCurrency:budgetBreakdown(planLines,input.purchases),
+   results:resultsFor(metrics),resultsByCurrency:resultsBreakdown(metrics)};
  });
  // Board totals only where every budgeted campaign shares one currency.
  const budgets=rows.map(r=>r.money).filter((m):m is Exclude<Money,null|{currency:'MIXED'}>=>!!m&&m.currency!=='MIXED');
  const mixedBudget=rows.some(r=>r.money?.currency==='MIXED')||new Set(budgets.map(b=>b.currency)).size>1;
  const totals=!budgets.length||mixedBudget?null:{currency:budgets[0]!.currency,
   plannedMinor:budgets.reduce((a,b)=>a+b.plannedMinor,0),committedMinor:budgets.reduce((a,b)=>a+b.committedMinor,0),actualMinor:budgets.reduce((a,b)=>a+b.actualMinor,0)};
- return{campaigns:rows,totals,mixedBudgetCurrencies:mixedBudget};
+ return{campaigns:rows,totals,mixedBudgetCurrencies:mixedBudget,
+  budgetsByCurrency:budgetBreakdown(input.planLines,input.purchases),resultsByCurrency:resultsBreakdown(input.metrics)};
 }
 
 const count=(rows:{campaignId:string|null;_count:{_all:number}}[])=>new Map(rows.filter(r=>r.campaignId).map(r=>[r.campaignId!,r._count._all]));

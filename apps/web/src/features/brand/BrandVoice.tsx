@@ -1,4 +1,5 @@
 "use client";
+import {useConfirmDialog} from "../shared/ConfirmDialog";
 // Close-out Z6b
 import BrandClaimPolicy from "./BrandClaimPolicy";
 import VoiceEvidencePanel from "./VoiceEvidencePanel";
@@ -16,6 +17,7 @@ type Score={scored:boolean;message?:string;score?:number;band?:string;reasons?:{
 const EMPTY:Voice={personality:"",traits:{formality:0,warmth:0,energy:0,technicality:0,humor:0},preferredWords:[],bannedWords:[],examples:[],channelTone:{},audienceTone:{},foundation:null};
 
 export default function BrandVoice({session}:{session:WorkspaceSession}){
+ const {askReason}=useConfirmDialog();
  const [state,setState]=useState<State|null>(null),[voice,setVoice]=useState<Voice>(EMPTY),[busy,setBusy]=useState(false);
  const [error,setError]=useState(""),[message,setMessage]=useState(""),[sample,setSample]=useState(""),[score,setScore]=useState<Score|null>(null);
  const [values,setValues]=useState(""),[personality,setPersonality]=useState("trustworthy");
@@ -77,7 +79,7 @@ export default function BrandVoice({session}:{session:WorkspaceSession}){
    {canEdit&&working?.status==="DRAFT"&&<button type="button" disabled={busy} onClick={()=>void act(()=>apiJson("brand-voice/"+working.id+"/submit",{method:"POST"}),"Sent for approval.")}>Submit for approval</button>}
    {state?.canDecide&&working?.status==="IN_REVIEW"&&(working.submittedBy===session.userId?<p className="alpha-subtle">Someone else must approve your submission.</p>:<>
     <button type="button" disabled={busy} onClick={()=>void act(()=>apiJson("brand-voice/"+working.id+"/decide",{method:"POST",body:{decision:"APPROVED"}}),"Approved.")}>Approve voice v{working.version}</button>
-    <button type="button" disabled={busy} onClick={()=>{const r=window.prompt("Reason for rejecting");if(r)void act(()=>apiJson("brand-voice/"+working.id+"/decide",{method:"POST",body:{decision:"REJECTED",rationale:r}}),"Rejected.");}}>Reject</button></>)}
+    <button type="button" disabled={busy} onClick={async()=>{const r=await askReason("Reason for rejecting");if(r)void act(()=>apiJson("brand-voice/"+working.id+"/decide",{method:"POST",body:{decision:"REJECTED",rationale:r}}),"Rejected.");}}>Reject</button></>)}
   </section>
   <VoiceEvidencePanel session={session}/>
   <BrandClaimPolicy session={session}/>

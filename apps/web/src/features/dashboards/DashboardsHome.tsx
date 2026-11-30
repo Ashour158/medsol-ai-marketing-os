@@ -56,25 +56,35 @@ export default function DashboardsHome({session}:{session:WorkspaceSession}){
  {data[tab]?.tasksSource&&<p>Task engine not yet available. Workload counts recorded approvals and campaign creation only.</p>}{data[tab]&&<p>As of {new Date(data[tab]!.asOf).toLocaleString()}</p>}<div className="alpha-grid">{visibleWidgets.map(w=><WidgetCard key={w.id} w={w} d={data[w.source]?.widgets[w.field]}/>)}</div>{!widgets.length&&!busy&&<p className="ui-empty">Add widgets to customize this dashboard.</p>}</section>;
 }
 
-type Portfolio={campaigns:PortfolioResultRow[];totals:{currency:string;plannedMinor:number;committedMinor:number;actualMinor:number}|null;mixedBudgetCurrencies:boolean};
+type CurrencyBudget={currency:string;plannedMinor:number;committedMinor:number;actualMinor:number};
+type CurrencyResults={currency:string;spendMicros:string|null;revenueMicros:string|null;returnOnSpend:number|null};
+type Portfolio={campaigns:PortfolioResultRow[];budgetsByCurrency?:CurrencyBudget[];resultsByCurrency?:CurrencyResults[];totals:{currency:string;plannedMinor:number;committedMinor:number;actualMinor:number}|null;mixedBudgetCurrencies:boolean};
 /** E06/WF65 money for the CMO: approved budget against spend, and reported results (not attribution). */
 function PortfolioMoney(){
  const [p,setP]=useState<Portfolio|null>(null),[error,setError]=useState("");
  useEffect(()=>{apiJson<Portfolio>("campaigns/portfolio").then(setP).catch(e=>setError((e as Error).message));},[]);
  if(error)return <p role="alert">{error}</p>;
  if(!p)return <div className="ui-skeleton-line" aria-busy="true"/>;
- const r=portfolioReturn(p.campaigns),t=p.totals;
- const cards:[string,string][]=[
-  ["Approved budget",t?formatMoney(t.plannedMinor,t.currency):p.mixedBudgetCurrencies?"Several currencies":"No approved budget"],
-  ["Spent so far",t?formatMoney(t.actualMinor,t.currency)+" ("+(percentOf(t.actualMinor,t.plannedMinor)??0)+"%)":"—"],
-  ["Committed",t?formatMoney(t.committedMinor,t.currency):"—"],
-  ["Live campaigns",String(r.live)],
-  ["Reported leads",r.leads??"No reviewed results"],
-  ["Reported revenue per spend",r.returnOnSpend!==null?r.returnOnSpend.toFixed(2)+"×":r.mixedCurrency?"Several currencies":"No reviewed results"],
- ];
+ const r=portfolioReturn(p.campaigns);
+ const budgets=p.budgetsByCurrency??(p.totals?[p.totals]:[]);
+ const reported=p.resultsByCurrency??(r.currency?[{currency:r.currency,spendMicros:r.spendMicros,revenueMicros:r.revenueMicros,returnOnSpend:r.returnOnSpend}]:[]);
  return <section className="alpha-card"><h3>Budget and results</h3>
-  <div className="ui-stats">{cards.map(([label,value])=><div key={label} className="ui-stat"><span>{label}</span><strong>{value}</strong></div>)}</div>
-  <p className="ui-muted">{r.spendMicros!==null?"Reported spend "+formatMicros(r.spendMicros,r.currency)+" and revenue "+formatMicros(r.revenueMicros,r.currency)+" across "+r.campaignsWithResults+" campaigns. ":""}Results are reviewed, reported figures, not attribution. Amounts are never converted between currencies.</p>
+  <div className="ui-stats">
+   <div className="ui-stat"><span>Live campaigns</span><strong>{r.live}</strong></div>
+   <div className="ui-stat"><span>Reported leads</span><strong>{r.leads??"No reviewed results"}</strong></div>
+   {budgets.map(total=><div key={total.currency} className="ui-stat">
+    <span>Approved budget · {total.currency}</span><strong>{formatMoney(total.plannedMinor,total.currency)}</strong>
+    <small>Spent {formatMoney(total.actualMinor,total.currency)} · {percentOf(total.actualMinor,total.plannedMinor)??0}% of budget</small>
+    <small>Committed {formatMoney(total.committedMinor,total.currency)}</small>
+   </div>)}
+   {reported.map(total=><div key={total.currency} className="ui-stat">
+    <span>Reported revenue · {total.currency}</span><strong>{formatMicros(total.revenueMicros,total.currency)}</strong>
+    <small>Reported spend {formatMicros(total.spendMicros,total.currency)}</small>
+    {total.returnOnSpend!==null&&<small>Reported revenue per spend {total.returnOnSpend.toFixed(2)}×</small>}
+   </div>)}
+  </div>
+  {!budgets.length&&<p className="ui-muted">No approved budget</p>}
+  <p className="ui-muted">Results are reviewed, reported figures. Amounts stay in their original currency.</p>
  </section>;
 }
 function CmoSummary({widgets}:{widgets:Record<string,DashboardValue>}){

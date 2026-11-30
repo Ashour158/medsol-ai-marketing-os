@@ -3,7 +3,8 @@ import {apiJson} from "./workspace-session";
 
 export type Choice={id:string;name:string};
 export function useWorkspaceOptions(path:string,enabled:boolean,key?:string){
- const [state,setState]=useState<{data:Choice[]|null;error:string}>({data:null,error:""});
+ const requestKey=JSON.stringify([path,key]);
+ const [state,setState]=useState<{requestKey:string;data:Choice[]|null;error:string}>({requestKey:"",data:null,error:""});
  useEffect(()=>{
   if(!enabled)return;
   let active=true;
@@ -15,9 +16,9 @@ export function useWorkspaceOptions(path:string,enabled:boolean,key?:string){
     const name=row.name??row.title??row.email;
     return typeof name==="string"?[{id:row.id,name}]:[];
    });
-   if(active)setState({data:choices,error:""});
-  }).catch(error=>{if(active)setState({data:null,error:error instanceof Error?error.message:"Could not load choices"});});
+   if(active)setState({requestKey,data:choices,error:""});
+  }).catch(error=>{if(active)setState({requestKey,data:null,error:error instanceof Error?error.message:"Could not load choices"});});
   return()=>{active=false;};
- },[path,enabled,key]);
- return state;
+ },[path,enabled,key,requestKey]);
+ return enabled&&state.requestKey===requestKey?state:{data:null,error:""};
 }

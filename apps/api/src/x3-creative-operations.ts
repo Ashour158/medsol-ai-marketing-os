@@ -1,3 +1,4 @@
+import {holdsFine} from './effective-permissions.js';
 import {BadRequestException,ConflictException,ForbiddenException,NotFoundException} from '@nestjs/common';
 import {Prisma,type CollateralDocument,type CreativeRightsRecord} from '@prisma/client';
 import {randomUUID} from 'node:crypto';
@@ -110,7 +111,23 @@ export class X3CreativeOperations{
    return {...row,externalExportAllowed:false,...offline};
   });
  }
- async rights(a:VerifiedIdentity){return withMarketingTenant(this.db,a.organizationId,async tx=>{await authorize(tx,a,'ugc:view');return{items:(await tx.creativeRightsRecord.findMany({where:{organizationId:a.organizationId},take:200,orderBy:{updatedAt:'desc'}})).map(r=>({...r,effectiveStatus:r.expiresAt&&r.expiresAt<=new Date()?'EXPIRED':r.status})),...offline};});}
+ async rights(a:VerifiedIdentity){
+  const organizationId=a.organizationId;
+  return withMarketingTenant(this.db,organizationId,async tx=>{
+   await authorize(tx,a,'ugc:view');
+   const now=new Date(),canAttach=holdsFine(a,'ugc:manage');
+   const [items,collateral,revisions,campaigns]=await Promise.all([
+    tx.creativeRightsRecord.findMany({where:{organizationId},take:200,orderBy:{updatedAt:'desc'}}),
+    canAttach&&holdsFine(a,'collateral:view')?tx.collateralDocument.findMany({where:{organizationId},select:{id:true,title:true},orderBy:{title:'asc'},take:200}):[],
+    canAttach&&holdsFine(a,'creative:view')?tx.creativeAssetRevision.findMany({where:{organizationId},select:{id:true,version:true,asset:{select:{title:true}}},orderBy:{createdAt:'desc'},take:200}):[],
+    canAttach&&holdsFine(a,'campaign:view')?tx.campaign.findMany({where:{organizationId},select:{id:true,name:true},orderBy:{name:'asc'},take:200}):[],
+   ]);
+   return {items:items.map(row=>({...row,effectiveStatus:row.expiresAt&&row.expiresAt<=now?'EXPIRED':row.status})),
+    COLLATERAL:collateral.map(row=>({id:row.id,name:row.title})),
+    ASSET_REVISION:revisions.map(row=>({id:row.id,name:row.asset.title+' · v'+row.version})),
+    CAMPAIGN:campaigns,...offline};
+  });
+ }
  async discover(a:VerifiedIdentity,raw:unknown){const b=exact(raw,['kind','title','sourceRef','creator']),org=a.organizationId;return withMarketingTenant(this.db,org,async tx=>{await authorize(tx,a,'ugc:manage');const sourceRef=str(b.sourceRef,500);if(/^(javascript|data|file):/i.test(sourceRef))throw new BadRequestException('Unsafe source reference');const row=await tx.creativeRightsRecord.create({data:{organizationId:org,kind:choice(b.kind,['UGC','LICENSED_RESOURCE','OWNED_RESOURCE'] as const),title:str(b.title,160),sourceRef,creator:str(b.creator,160),createdBy:a.userId}});await audit(tx,a,'RIGHTS_DISCOVERED','CreativeRightsRecord',row.id,{kind:row.kind});return{...row,...offline};});}
  async grant(a:VerifiedIdentity,id:unknown,raw:unknown){const b=exact(raw,['expectedVersion','rights']),rights=rightsInput(b.rights),org=a.organizationId;return withMarketingTenant(this.db,org,async tx=>{await authorize(tx,a,'ugc:manage');await lock(tx,org);const r=await tx.creativeRightsRecord.findFirst({where:{organizationId:org,id:identifier(id)}});if(!r)throw new NotFoundException('Rights record not found');assertVersion(r,b.expectedVersion);if(!['DISCOVERED','DECLINED'].includes(r.status)||r.createdBy!==a.userId)throw new ConflictException('Owner may submit discovered rights evidence');const expiresAt=new Date(rights.expiresAt),next={...r,rights:json(rights) as Prisma.JsonValue,expiresAt,version:r.version+1};const approval=await review(tx,a,'CreativeRightsRecord',r.id,rightsDigest(next),next.version,'CREATIVE_RIGHTS_REVIEW');const row=await tx.creativeRightsRecord.update({where:{id:r.id},data:{rights:json(rights),expiresAt,approvalId:approval.id,status:'IN_REVIEW',version:{increment:1}}});await audit(tx,a,'RIGHTS_SUBMITTED','CreativeRightsRecord',r.id,{approvalId:approval.id});return{...row,...offline};});}
  async rightsDecision(a:VerifiedIdentity,id:unknown,raw:unknown){const b=exact(raw,['expectedVersion','decision','rationale']),org=a.organizationId;return withMarketingTenant(this.db,org,async tx=>{await authorize(tx,a,'ugc:manage');await authorize(tx,a,'creative:approve');await lock(tx,org);const r=await tx.creativeRightsRecord.findFirst({where:{organizationId:org,id:identifier(id)}});if(!r)throw new NotFoundException('Rights record not found');assertVersion(r,b.expectedVersion);if(r.status!=='IN_REVIEW'||r.createdBy===a.userId)throw new ForbiddenException('Independent pending rights review required');if(!r.expiresAt||r.expiresAt<=new Date())throw new ConflictException('Rights expired');const approval=await decide(tx,a,'CreativeRightsRecord',r.id,r.approvalId,rightsDigest(r),b);const row=await tx.creativeRightsRecord.update({where:{id:r.id},data:{status:approval.decision==='APPROVED'?'GRANTED':'DECLINED',version:{increment:1}}});await audit(tx,a,'RIGHTS_DECIDED','CreativeRightsRecord',r.id,{status:row.status});return{...row,...offline};});}

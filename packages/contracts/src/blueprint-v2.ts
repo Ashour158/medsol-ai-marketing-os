@@ -451,7 +451,7 @@ export const TARGET_ENGINES = [
     "release": "R1",
     "owner": "Marketing Workspace",
     "state": "PARTIAL",
-    "blocker": "Proposed Round 3 design-system amendment (Part XII). Delivered: shared UI classes and native Campaigns, Approvals, Strategy, Calendar and Community tabs (55ebf3b); R3a ISO-correct money inputs, R3b structured forms and pickers, R3c shared field kit (merged 30 Nov 2026, PR #227); R4a ISO 4217 currency exponents for every money field. Remaining: R4b usability completion (legacy console hops, ID pickers, guided email journey, in-page dialogs, Social tab), owner ratification of Part XII and independent acceptance."
+    "blocker": "Proposed Round 3 design-system amendment (Part XII). Delivered: shared UI classes and native Campaigns, Approvals, Strategy, Calendar and Community tabs (55ebf3b); R3a ISO-correct money inputs, R3b structured forms and pickers, R3c shared field kit (merged 30 Nov 2026, PR #227); R4a ISO 4217 currency exponents for every money field. R4b adds native journey and activity links, named options, guided email inputs, shared decisions and currency-specific totals. Remaining: independent usability acceptance, K5 browser verification and owner ratification of Part XII."
   },
   {
     "id": "E50",
@@ -1260,7 +1260,7 @@ export const TARGET_WORKFLOWS = [
     "release": "R1",
     "owner": "Marketing Workspace",
     "state": "PARTIAL",
-    "blocker": "Proposed Round 3 design-system amendment (Part XII). Delivered the native campaign, review, strategy and scheduling surfaces (55ebf3b) and the merged R3a\u2013R3c money, structured-form and field-kit work (PR #227). Remaining: R4b usability completion, owner ratification of Part XII and independent acceptance."
+    "blocker": "Proposed Round 3 design-system amendment (Part XII). Delivered the native campaign, review, strategy and scheduling surfaces (55ebf3b) and the merged R3a\u2013R3c money, structured-form and field-kit work (PR #227). R4b adds guided publication controls, scheduling links and disclosure choices. Remaining: K5 browser verification and independent usability acceptance."
   },
   {
     "id": "WF90",

@@ -1,4 +1,5 @@
 "use client";
+import {useConfirmDialog} from "../features/shared/ConfirmDialog";
 import StructuredJson from "../features/shared/StructuredJson";
 import {useState} from "react";
 
@@ -19,6 +20,7 @@ const field={width:"100%",boxSizing:"border-box" as const,
 const button={padding:"9px 13px",background:"#124d83",color:"white",
  border:0,borderRadius:8,cursor:"pointer"};
 export default function GovernedToolRegistryStudio({identity}:{identity:Identity}){
+ const {confirm}=useConfirmDialog();
  const [rows,setRows]=useState<ToolRow[]>([]);
  const [manifest,setManifest]=useState(sample);
  const [signature,setSignature]=useState("");
@@ -98,7 +100,7 @@ export default function GovernedToolRegistryStudio({identity}:{identity:Identity
      {row.status!=="REVOKED"&&
       <button style={{...button,background:"#9f3030"}} disabled={busy||reason.trim().length<12}
        onClick={()=>perform(async()=>{
-        if(!window.confirm("Permanently revoke this tool manifest?"))return;
+        if(!await confirm("Permanently revoke this tool manifest?"))return;
         await call("registrations/"+encodeURIComponent(row.id)+"/revoke",
          {expectedVersion:row.version,reason});
         await refresh();setReason("");

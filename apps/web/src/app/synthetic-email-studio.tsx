@@ -1,5 +1,6 @@
 "use client";
 import {useWorkspaceOptions} from "../lib/workspace-options";
+import type {FormSchema} from "../lib/structured-form";
 import StructuredJson from "../features/shared/StructuredJson";
 import {useState} from "react";
 import {emailSimulationCsv,saveOfflineCsv,type EmailTrialExport}
@@ -15,6 +16,23 @@ const field={padding:"8px",border:"1px solid #cbd5e1",borderRadius:7,
  width:"100%",boxSizing:"border-box" as const,marginTop:5};
 const safeRole=(identity:Identity|null)=>!!identity&&
  ["ADMIN","SUPER_ADMIN"].includes(identity.role.toUpperCase());
+const journeySchema:FormSchema={fields:{
+ timeZone:{label:"Time zone",sample:"Africa/Cairo"},
+ startAt:{label:"Start time (ISO 8601 with time zone)"},
+ quietHours:{label:"Quiet hours",fields:{start:{label:"From",type:"time"},end:{label:"Until",type:"time"}}},
+ dailyCap:{label:"Daily messages per contact",type:"number"},
+ rolling7DayCap:{label:"Seven-day messages per contact",type:"number"},
+ steps:{label:"Journey steps",item:{sample:{key:"",delayMinutes:0,scenario:"ACCEPTED"},fields:{
+  key:{label:"Step name"},delayMinutes:{label:"Wait in minutes",type:"number"},
+  scenario:{label:"Simulated provider outcome",options:[
+   {id:"ACCEPTED",name:"Accepted"},{id:"BOUNCED",name:"Bounced"},{id:"COMPLAINT",name:"Complaint"},
+   {id:"RATE_LIMITED",name:"Rate limited"},{id:"ESP_5XX",name:"Provider unavailable"},
+   {id:"TIMEOUT_AFTER_ACCEPT",name:"Timed out after acceptance"},{id:"DUPLICATE_CALLBACK",name:"Duplicate confirmation"},
+   {id:"UNSUBSCRIBE_BEFORE_SEND",name:"Unsubscribed before send"},{id:"DELAYED_WEBHOOK",name:"Delayed confirmation"},
+   {id:"TEMPLATE_REJECTED",name:"Template rejected"},{id:"TOKEN_EXPIRED",name:"Token expired"},{id:"READBACK_MISMATCH",name:"Readback mismatch"},
+  ]},
+ }}},
+}};
 export default function SyntheticEmailStudio({identity}:{identity:Identity|null}){
  const enabled=safeRole(identity);
  const brands=useWorkspaceOptions("tenancy/brands",enabled);
@@ -221,7 +239,7 @@ export default function SyntheticEmailStudio({identity}:{identity:Identity|null}
      setJourneyEnabled(e.target.checked);setMailKey("");setResult(null);
     }}/> Simulate multi-step quiet hours, DST and frequency caps
    </label>
-   {journeyEnabled&&<StructuredJson label="Virtual journey" value={journeyJson}
+   {journeyEnabled&&<StructuredJson label="Virtual journey" schema={journeySchema} value={journeyJson}
     onChange={value=>{setJourneyJson(value);setMailKey("");setResult(null);}}/>}
   </div>
   <button style={{...btn,marginTop:12}}

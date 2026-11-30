@@ -482,6 +482,7 @@ export function permissionForMarketingRoute(method: string, path: string): Marke
   if(method==='GET'&&path==='/marketing/publications/reschedules')return 'READ_PORTFOLIO';
   if(method==='POST'&&(path==='/marketing/publications/reschedules'||path==='/marketing/publications/reschedules/propose'))return 'MANAGE_CAMPAIGN';
   if(method==='GET'&&path==='/marketing/publications/editorial-calendar/brands')return 'READ_AUDIT';
+  if(method==='GET'&&path==='/marketing/publications/creative-choices')return 'MANAGE_CAMPAIGN';
   if(method==='GET'&&path==='/marketing/publications')return 'READ_PORTFOLIO';
   if(method==='GET'&&/^\/marketing\/publications\/[^/]+$/.test(path))return 'READ_AUDIT';
   if(method==='GET'&&/^\/marketing\/publications\/[^/]+\/(preflight|performance|reconciliation|release-readiness)$/.test(path))

@@ -170,8 +170,8 @@ export const CLOSEOUT_REMAINING:readonly RemainingWork[]=[
  {id:'WF86',internal:null,external:[]},
  {id:'WF87',internal:null,external:[]},
  {id:'WF88',internal:null,external:[]},
- {id:'E49',internal:'R4b usability completion: legacy console hops, ID pickers, guided email journey, in-page dialogs, Social tab',external:[]},
- {id:'WF89',internal:'R4b usability completion: legacy console hops, ID pickers, guided email journey, in-page dialogs, Social tab',external:[]},
+ {id:'E49',internal:null,external:[]},
+ {id:'WF89',internal:null,external:[]},
  {id:'E50',internal:'R4c multi-replica rate limits and metrics, worker supervision, restore drill evidence',external:[]},
  {id:'WF90',internal:'R4c multi-replica rate limits and metrics, worker supervision, restore drill evidence',external:[]},
 ];

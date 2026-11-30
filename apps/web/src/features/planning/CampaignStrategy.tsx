@@ -1,4 +1,5 @@
 "use client";
+import {useConfirmDialog} from "../shared/ConfirmDialog";
 // Close-out Z5b
 import OwnerRecordFields from "../configuration-k10/OwnerRecordFields";
 import {useState} from "react";
@@ -21,6 +22,7 @@ function Summary({s}:{s:StrategySummary}){
  </div>;
 }
 export default function CampaignStrategy({session,campaigns}:{session:WorkspaceSession;campaigns:{id:string;name:string}[]}){
+ const {askReason}=useConfirmDialog();
  const [campaignId,setCampaignId]=useState(""),[state,setState]=useState<StrategyState|null>(null),[text,setText]=useState("");
  const [plan,setPlan]=useState(normalizePlan(null)),[advanced,setAdvanced]=useState(false);
  const [busy,setBusy]=useState(false),[msg,setMsg]=useState<{ok:boolean;text:string}|null>(null);
@@ -45,7 +47,7 @@ export default function CampaignStrategy({session,campaigns}:{session:WorkspaceS
     {w.status==="DRAFT"&&state.canEdit&&<button type="button" disabled={busy||!state.workingSummary.readyForReview} onClick={()=>void act(()=>apiJson(base+"/"+w.id+"/submit",{method:"POST"}),"Sent for approval.")}>Submit for approval</button>}
     {w.status==="IN_REVIEW"&&state.canDecide&&(w.submittedBy===session.userId?<p className="alpha-subtle">Another approver must decide your plan.</p>:<>
      <button type="button" disabled={busy} onClick={()=>void act(()=>apiJson(base+"/"+w.id+"/decide",{method:"POST",body:{decision:"APPROVED"}}),"Plan approved.")}>Approve plan</button>
-     <button type="button" disabled={busy} onClick={()=>{const r=window.prompt("What needs to change?");if(r)void act(()=>apiJson(base+"/"+w.id+"/decide",{method:"POST",body:{decision:"REJECTED",rationale:r}}),"Sent back.");}}>Send back</button></>)}
+     <button type="button" disabled={busy} onClick={async()=>{const r=await askReason("What needs to change?");if(r)void act(()=>apiJson(base+"/"+w.id+"/decide",{method:"POST",body:{decision:"REJECTED",rationale:r}}),"Sent back.");}}>Send back</button></>)}
    </details>}
    {state.canEdit&&<div className="ws-form">
     {!advanced?<StrategyForm value={plan} onChange={setPlan}/>

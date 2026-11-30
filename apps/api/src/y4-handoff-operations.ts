@@ -1,3 +1,4 @@
+import {holdsFine} from './effective-permissions.js';
 import {BadRequestException,ConflictException,ForbiddenException,NotFoundException} from '@nestjs/common';
 import {Prisma,type OperationalHandoff} from '@prisma/client';
 import {isIndustryId,requiredClaimsReview} from '@medsol/contracts';
@@ -6,7 +7,7 @@ import type {VerifiedIdentity} from './oidc-identity.js';
 import {authorize,lock,audit,exact,choice,identifier,integer,str,list,json,hash,offline,user,assertVersion,record,WORK_TYPE,taskInput} from './x1-work-planning-domain.js';
 import {createStandaloneTask} from './x1-work-operations.js';
 import {planProjection} from './x1-commercial-operations.js';
-import {createLeadIn,normalizeEmail} from './x6-channel-operations.js';
+import {consentedRegistrationChoices,createLeadIn,normalizeEmail} from './x6-channel-operations.js';
 import {effectiveSettingsInTransaction} from './settings.service.js';
 import {sourceKinds,sourcePermission,handoffTemplates,checklist,relativeDue,mayConvert,acceptanceStatus,type SourceKind} from './y4-handoff-domain.js';
 import {lock as lockX2} from './x2-events-field-domain.js';
@@ -147,7 +148,13 @@ export class Y4HandoffOperations{
     const currentSource=await sourceIsCurrent(tx,org,choice(r.sourceKind,sourceKinds),r);
     result.push({...r,taskCount:ids(r.taskIds).length,doneTasks:tasks.filter(t=>t.currentStep==='DONE').length,currentSource,simulated:true});
    }
-   return {handoffs:result,templates:handoffTemplates.filter(t=>kinds.includes(t.kind)),regulated:await regulated(tx,org),
+   const allocations=holdsFine(a,'budget:manage')?await tx.marketingPlanLine.findMany({
+    where:{organizationId:org,status:'APPROVED'},select:{id:true,program:true,tactic:true,currency:true},
+    orderBy:[{program:'asc'},{tactic:'asc'},{id:'asc'}],take:200,
+   }):[];
+   const registrations=scope==='events'&&holdsFine(a,'leads:manage')?await consentedRegistrationChoices(tx,org):[];
+   return {handoffs:result,registrations,
+    allocations:allocations.map(row=>({id:row.id,name:row.program+' · '+row.tactic+' ('+row.currency+')'})),templates:handoffTemplates.filter(t=>kinds.includes(t.kind)),regulated:await regulated(tx,org),
     users:await tx.user.findMany({where:{organizationId:org,disabledAt:null},select:{id:true,name:true},take:200}),...offline};
   });
  }

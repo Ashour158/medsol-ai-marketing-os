@@ -55,6 +55,8 @@ import AdvertisingMonitor from "../../features/ads/AdvertisingMonitor";
 import WebsiteMaintenance from "../../features/web/WebsiteMaintenance";
 import LeadsPipeline from "../../features/leads/LeadsPipeline";
 
+import SocialPublishing from "../../features/social/SocialPublishing";
+
 /** Users & roles tab: C1 user administration plus the role editor. */
 function UsersAndRoles({session}:{session:WorkspaceSession}){
  return <div className="ws-form"><UsersAdmin session={session}/><div style={{marginTop:16}}><RolesAdmin session={session}/></div></div>;
@@ -103,6 +105,7 @@ function ApprovalRules({session}:{session:WorkspaceSession}){
  * K2 notifications/reports) is merged. Feature components receive only the session.
  */
 export const FEATURE_TABS:Readonly<Record<string,ComponentType<{session:WorkspaceSession}>>>={
+ social:SocialPublishing,
  inbox:NotificationsInbox,
  reports:ReportsCenter,
  content:ContentTab,

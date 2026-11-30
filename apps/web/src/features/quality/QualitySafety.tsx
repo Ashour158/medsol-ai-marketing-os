@@ -1,4 +1,5 @@
 "use client";
+import {useConfirmDialog} from "../shared/ConfirmDialog";
 import QualityDepth from "./QualityDepth";
 import {useCallback,useEffect,useState} from "react";
 import {apiJson,can,type WorkspaceSession} from "../../lib/workspace-session";
@@ -9,6 +10,7 @@ type Case={id:string;kind:string;title:string;severity:string;status:string;desc
 const KIND_LABEL:Record<string,string>={CAPA:"Corrective action",SAFETY:"Safety signal",DATA_QUALITY:"Data quality"};
 const SEV:Record<string,string>={LOW:"#52667b",MEDIUM:"#8a4b00",HIGH:"#b3261e",CRITICAL:"#7f1d1d"};
 export default function QualitySafety({session}:{session:WorkspaceSession}){
+ const {askReason}=useConfirmDialog();
  const [cases,setCases]=useState<Case[]|null>(null),[summary,setSummary]=useState({open:0,overdue:0,safetyOpen:0}),[kind,setKind]=useState("");
  const [busy,setBusy]=useState(false),[error,setError]=useState(""),[message,setMessage]=useState("");
  const [escalations,setEscalations]=useState<{id:string;version:number;dueAt:string}[]>([]);
@@ -25,7 +27,7 @@ export default function QualitySafety({session}:{session:WorkspaceSession}){
   const reopening=c.kind==="CAPA"&&c.status==="CLOSED"&&status==="INVESTIGATING";
   const needsNote=reopening||["FORWARDED","CLOSED","RESOLVED","CLOSED_NOT_SAFETY"].includes(status);
   const prompt=reopening?"Reason for reopening":status==="FORWARDED"?"Where was it forwarded? (e.g. safety database reference)":"Closure note";
-  const note=needsNote?window.prompt(prompt):null;
+  const note=needsNote?await askReason(prompt):null;
   if(needsNote&&!note)return;
   await act(()=>apiJson("quality/cases/"+c.id+"/transition",{method:"POST",body:{status,expectedVersion:c.version,...(note?{note}:{})}}),"Updated.");
  }

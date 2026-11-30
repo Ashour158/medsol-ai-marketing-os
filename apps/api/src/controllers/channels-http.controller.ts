@@ -186,6 +186,9 @@ export class ChannelsHttpController {
   return this.publications.calendar(req.identity.organizationId,req.identity,req.query);
  }
 
+ @Get('marketing/publications/creative-choices')
+ publicationCreativeChoices(@Req() req:MarketingHttpRequest){return this.publications.creativeChoices(req.identity,req.query)}
+
  @Get('marketing/publications/:id')
  getPublicationIntent(@Req() req:MarketingHttpRequest,@Param('id') id:string){return this.publications.detail(req.identity.organizationId,id)}
 

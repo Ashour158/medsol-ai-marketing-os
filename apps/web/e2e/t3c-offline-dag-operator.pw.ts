@@ -70,7 +70,7 @@ async function launch(page:Page,id:string){
  await page.getByRole("button",{name:"Launch canary-assigned run"}).click();
  const text=page.getByText("Run ID:",{exact:false}).first();
  await expect(text).toBeVisible();
- const ids=await page.locator("section[aria-label='R3-G governed offline DAG console']")
+ const ids=await page.locator("section[aria-label='Signed offline workflow console']")
   .locator("p").allTextContents();
  const m=ids.join(" ").match(/Run ID:\s*([0-9a-f-]{36})/i);
  expect(m).toBeTruthy();
@@ -81,6 +81,7 @@ async function launch(page:Page,id:string){
  return runId;
 }
 async function inspect(page:Page,runId:string){
+ await page.locator("summary").filter({hasText:"look up a run or recurring series by reference"}).click();
  await page.getByRole("textbox",{name:"Inspect existing offline workflow ID"}).fill(runId);
  await page.getByRole("button",{name:"Open offline workflow timeline"}).click();
  await expect(page.getByRole("table",{name:"Durable offline workflow steps"}))
@@ -155,7 +156,7 @@ test("T18-003 foreign signed identity denied; same-tenant viewer can only read, 
 test("T18-004 operator run key invalidates when workflow input scope changes",async({page})=>{
  test.setTimeout(180000); // Expanded acceptance journey; no retries or skipped assertions.
  await login(page,"admin");
- const studio=page.locator("section[aria-label='R3-G governed offline DAG console']");
+ const studio=page.locator("section[aria-label='Signed offline workflow console']");
  const key=studio.getByRole("textbox",{name:"Stable request key"});
  const objective=studio.getByRole("textbox",{name:"Objective",exact:true});
  const market=studio.getByRole("textbox",{name:"Market (optional)"});

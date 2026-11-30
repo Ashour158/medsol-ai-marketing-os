@@ -1,4 +1,5 @@
 "use client";
+import {useConfirmDialog} from "../features/shared/ConfirmDialog";
 import StructuredJson from "../features/shared/StructuredJson";
 import {useState} from "react";
 import {releasePermissions} from "../lib/agent-release-ui";
@@ -19,6 +20,7 @@ const button={padding:"9px 13px",borderRadius:8,border:0,
  background:"#124d83",color:"#fff",cursor:"pointer",fontWeight:700 as const};
 
 export default function AgentReleaseStudio({identity}:{identity:Identity}){
+ const {confirm}=useConfirmDialog();
  const [roster,setRoster]=useState<Agent[]>([]);
  const [rows,setRows]=useState<ManifestRow[]>([]);
  const [agentId,setAgentId]=useState("");
@@ -176,7 +178,7 @@ export default function AgentReleaseStudio({identity}:{identity:Identity}){
      {controls.revoke&&<button style={{...button,background:"#9b2525"}}
       disabled={busy||reason.trim().length<12}
       onClick={()=>act(async()=>{
-       if(!window.confirm("Revoke this signed agent revision and roll back if active?"))return;
+       if(!await confirm("Revoke this signed agent revision and roll back if active?"))return;
        await api("manifests/"+encodeURIComponent(row.id)+"/revoke",{reason:reason.trim()});
        if(agentId===row.agentId)await selectAgent(row.agentId);
        await refresh();setReason("");setNotice("Revision revoked.");
@@ -191,7 +193,7 @@ export default function AgentReleaseStudio({identity}:{identity:Identity}){
     This does not erase audit history.</p>
    <button style={{...button,background:"#9b2525"}} disabled={busy||reason.trim().length<12}
     onClick={()=>act(async()=>{
-     if(!window.confirm("Roll back "+agentId+" to signed baseline version 1?"))return;
+     if(!await confirm("Roll back "+agentId+" to signed baseline version 1?"))return;
      await api("manifests/"+encodeURIComponent(agentId)+"/rollback",
       {expectedAgentVersion:baseline.activeVersion,reason:reason.trim()});
      await selectAgent(agentId);await refresh();setReason("");

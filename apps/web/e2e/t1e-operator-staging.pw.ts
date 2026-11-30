@@ -102,7 +102,7 @@ test('T1E-001 real browser self-hosted staging OIDC login binds signed subject a
  await bp.getByRole('button',{name:'Simulate blueprint · No execution'}).click();
  await expect(bp.getByRole('status').filter({hasText:'SIMULATED'})).toBeVisible();
  await bp.getByRole('button',{name:'Prepare for signed offline Workflow Studio'}).click();
- const dag=page.getByRole('region',{name:'R3-G governed offline DAG console'});
+ const dag=page.getByRole('region',{name:'Signed offline workflow console'});
  await expect(dag.getByRole('status').filter({hasText:'Unsigned draft imported'})).toBeVisible();
  await expect(dag.getByRole('textbox',{name:'Ed25519 signature (base64url)'})).toHaveValue('');
  await expect(dag.getByRole('textbox',{name:'Blueprint ID'})).toHaveValue('offline-science-review');

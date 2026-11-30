@@ -24,3 +24,15 @@ describe('campaign portfolio',()=>{
   expect(p.totals).toEqual({currency:'EGP',plannedMinor:10,committedMinor:0,actualMinor:0});
  });
 });
+
+it('lists currencies independently even when one campaign uses more than one',()=>{
+ const result=assemblePortfolio({campaigns:[{id:'c',status:'LIVE',version:1}],facts:new Map(),
+  planLines:[{id:'l1',campaignId:'c',currency:'EGP',plannedMinor:1000},
+   {id:'l2',campaignId:'c',currency:'KWD',plannedMinor:15000}],purchases:[],
+  metrics:[{campaignId:'c',metricKey:'spend_micros',currency:'EGP',value:3_000_000n},
+   {campaignId:'c',metricKey:'spend_micros',currency:'KWD',value:1_200_000n}]});
+ expect(result.totals).toBeNull();
+ expect(result.budgetsByCurrency.map(row=>[row.currency,row.plannedMinor])).toEqual([['EGP',1000],['KWD',15000]]);
+ expect(result.campaigns[0]?.resultsByCurrency.map(row=>[row.currency,row.spendMicros]))
+  .toEqual([['EGP','3000000'],['KWD','1200000']]);
+});

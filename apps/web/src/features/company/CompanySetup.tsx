@@ -1,4 +1,5 @@
 "use client";
+import {useConfirmDialog} from "../shared/ConfirmDialog";
 import {currencyPrecision} from "../../lib/ui-format";
 import ContextImportPanel from "./ContextImportPanel";
 import {useCallback,useEffect,useState} from "react";
@@ -19,6 +20,7 @@ const EMPTY:Ctx={companyName:"",description:"",industries:[],countries:[],langua
 const LIFECYCLE=["PIPELINE","LAUNCH","GROWTH","MATURE","DECLINE"];
 
 export default function CompanySetup({session}:{session:WorkspaceSession}){
+ const {askReason}=useConfirmDialog();
  const [state,setState]=useState<State|null>(null),[ctx,setCtx]=useState<Ctx>(EMPTY),[busy,setBusy]=useState(false);
  const [error,setError]=useState(""),[message,setMessage]=useState("");
  const latestVersion=Math.max(state?.working?.version??0,state?.approved?.version??0,...(state?.history.map(h=>h.version)??[0]));
@@ -108,7 +110,7 @@ export default function CompanySetup({session}:{session:WorkspaceSession}){
    {state?.canDecide&&working?.status==="IN_REVIEW"&&<>
     {working.submittedBy===session.userId?<p className="alpha-subtle">You submitted this version; another administrator must approve it.</p>:<>
      <button type="button" disabled={busy} onClick={()=>void act(()=>apiJson("company/context/"+working.id+"/decide",{method:"POST",body:{decision:"APPROVED"}}),"Approved. Agents now use this version.")}>Approve version {working.version}</button>
-     <button type="button" disabled={busy} onClick={()=>{const r=window.prompt("Reason for rejecting");if(r)void act(()=>apiJson("company/context/"+working.id+"/decide",{method:"POST",body:{decision:"REJECTED",rationale:r}}),"Rejected.");}}>Reject</button></>}
+     <button type="button" disabled={busy} onClick={async()=>{const r=await askReason("Reason for rejecting");if(r)void act(()=>apiJson("company/context/"+working.id+"/decide",{method:"POST",body:{decision:"REJECTED",rationale:r}}),"Rejected.");}}>Reject</button></>}
    </>}
   </section>
   {state?.agentBrief&&<section><h3>What the agents read</h3><pre style={{whiteSpace:"pre-wrap",fontSize:".82rem"}}>{state.agentBrief}</pre></section>}

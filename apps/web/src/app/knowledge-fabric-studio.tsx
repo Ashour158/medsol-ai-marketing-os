@@ -1,4 +1,5 @@
 "use client";
+import {useWorkspaceOptions} from "../lib/workspace-options";
 import {useEffect,useState} from "react";
 
 type Identity={userId:string;organizationId:string;role:string};
@@ -19,6 +20,7 @@ const field={boxSizing:"border-box" as const,width:"100%",
 const button={background:"#124d83",color:"#fff",border:0,
  borderRadius:8,padding:"9px 13px",fontWeight:650,cursor:"pointer"} as const;
 export default function KnowledgeFabricStudio({identity}:{identity:Identity|null}){
+ const agents=useWorkspaceOptions("agents",!!identity);
  const [docs,setDocs]=useState<Document[]>([]);
  const [profile,setProfile]=useState<BusinessProfile>(emptyProfile),[profileUrl,setProfileUrl]=useState(''),[profileExpiry,setProfileExpiry]=useState(''),[profileKey,setProfileKey]=useState(''),[profileAgents,setProfileAgents]=useState(false),[profileAttested,setProfileAttested]=useState(false);
  const [feedbackCounts,setFeedbackCounts]=useState<FeedbackCounts>(initialFeedback),[feedbackBrand,setFeedbackBrand]=useState(''),[feedbackKey,setFeedbackKey]=useState(''),[feedbackExpiry,setFeedbackExpiry]=useState(''),[feedbackConfirmed,setFeedbackConfirmed]=useState(false);
@@ -129,11 +131,17 @@ export default function KnowledgeFabricStudio({identity}:{identity:Identity|null
      </select></label>
    </div>
    {accessMode==="AGENT_SCOPED"&&<label style={{display:"block",
-    fontSize:13,marginTop:9}}>Allowed agent IDs (comma separated)
-    <input style={field} value={scope} onChange={e=>setScope(e.target.value)}/></label>}
+    fontSize:13,marginTop:9}}>Allowed agents
+    <select multiple className="ui-select" value={scope.split(",").filter(Boolean)}
+     onChange={e=>setScope(Array.from(e.target.selectedOptions,option=>option.value).join(","))}>
+     {agents.data?.map(agent=><option key={agent.id} value={agent.id}>{agent.name}</option>)}
+    </select></label>}
+   {accessMode==="AGENT_SCOPED"&&<details><summary>Advanced: use a reviewed specialist reference</summary>
+    <label>Specialist reference<input style={field} value={specialistScope?scope:""} onChange={e=>setScope(e.target.value)}/></label>
+   </details>}
    {accessMode==="AGENT_SCOPED"&&specialistScope&&<fieldset style={{border:"1px solid #cbd5e1",padding:10,marginTop:9}}>
     <legend>Exclusive specialist fixture</legend>
-    <p>Use exactly one reviewed specialist ID, no source URL or governed import, and synthetic material only. This does not share the source with the canonical template or other agents.</p>
+    <p>Choose one reviewed specialist. Use synthetic material without a source URL or import. Only the selected specialist can read it.</p>
     <label>Specialist source expiry (within 30 days)<input type="date" style={field} value={specialistExpiry} onChange={e=>setSpecialistExpiry(e.target.value)}/></label>
    </fieldset>}
    <label style={{display:"block",fontSize:13,marginTop:9}}>Source content (plain text)

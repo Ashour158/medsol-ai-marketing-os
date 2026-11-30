@@ -1,4 +1,5 @@
 "use client";
+import {useConfirmDialog} from "../features/shared/ConfirmDialog";
 import {useWorkspaceOptions} from "../lib/workspace-options";
 import {useState} from "react";
 type Entry={approvalId:string;assetId:string;revisionId:string;channel:string;destinationRef:string;
@@ -12,6 +13,7 @@ type Report={organizationId:string;brandId:string;start:string;end:string;asOf:s
 const field={padding:8,border:"1px solid #cbd5e1",borderRadius:6,width:"100%",boxSizing:"border-box" as const};
 const button={background:"#124d83",color:"white",border:0,borderRadius:7,padding:"9px 12px",cursor:"pointer"};
 export default function EditorialCalendarStudio({organizationId,enabled}:{organizationId:string;enabled:boolean}){
+ const {askReason}=useConfirmDialog();
  const [brand,setBrand]=useState(""),[days,setDays]=useState(7),[gap,setGap]=useState(60),[zone,setZone]=useState("Africa/Cairo");
  const [report,setReport]=useState<Report|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
  const brands=useWorkspaceOptions("publications/editorial-calendar/brands",enabled,"brands");
@@ -23,7 +25,7 @@ export default function EditorialCalendarStudio({organizationId,enabled}:{organi
   catch(e){setError(e instanceof Error?e.message:"Request failed");}finally{setBusy(false);}
   await load();
  }
- const move=(approvalId:string,to:string)=>{const reason=window.prompt("Why move this slot?");if(reason)void post("reschedules",{approvalId,scheduledAt:to,reason},
+ const move=async(approvalId:string,to:string)=>{const reason=await askReason("Why move this slot?");if(reason)void post("reschedules",{approvalId,scheduledAt:to,reason},
   ()=>"Move requested. The slot changes only when another reviewer approves the new time.");};
  const fmt=(s:string)=>new Intl.DateTimeFormat("en-GB",{timeZone:zone,dateStyle:"medium",timeStyle:"short"}).format(new Date(s));
  async function load(){
