@@ -15,7 +15,11 @@ export default function ApprovalsInbox({session}:{session:WorkspaceSession}){
  const [items,setItems]=useState<Approval[]|null>(null),[filter,setFilter]=useState("ALL"),[busy,setBusy]=useState<string|null>(null);
  const [reason,setReason]=useState<Record<string,string>>({}),[msg,setMsg]=useState<{ok:boolean;text:string}|null>(null);
  const decideAllowed=can(session,"campaign:approve")||can(session,"creative:approve");
- const load=useCallback(async()=>{try{setItems(await apiJson<Approval[]>("approvals/pending"));}catch(e){setMsg({ok:false,text:(e as Error).message});setItems([]);}},[]);
+ const [noStrategy,setNoStrategy]=useState<Set<string>>(new Set());
+ const load=useCallback(async()=>{
+  // Approvers see when a campaign arrives without an approved strategy plan (E06).
+  void apiJson<{campaigns:{campaignId:string;strategyApproved:boolean}[]}>("campaigns/portfolio").then(p=>setNoStrategy(new Set(p.campaigns.filter(c=>!c.strategyApproved).map(c=>c.campaignId)))).catch(()=>{});
+  try{setItems(await apiJson<Approval[]>("approvals/pending"));}catch(e){setMsg({ok:false,text:(e as Error).message});setItems([]);}},[]);
  useEffect(()=>{void load();},[load]);
  const kinds=useMemo(()=>[...new Set((items??[]).map(a=>approvalKind(a.objectType).label))].sort(),[items]);
  const shown=(items??[]).filter(a=>filter==="ALL"||approvalKind(a.objectType).label===filter);
@@ -45,6 +49,7 @@ export default function ApprovalsInbox({session}:{session:WorkspaceSession}){
     <div className="ui-list-main">
      <div className="ui-tile-top"><span className="ui-badge">{k.label}</span><span className={"ui-badge ui-badge-risk-"+a.riskLevel.toLowerCase()}>Risk {a.riskLevel}</span></div>
      <h4>{a.contract?.label??k.label+" waiting for review"}</h4>
+     {a.objectType==="Campaign"&&noStrategy.has(a.objectId)&&<p className="ui-hint ui-warn" role="note">No approved strategy plan for this campaign. <a href="/app/strategy">Check the plan</a> before approving.</p>}
      <p className="ui-muted">Requested {relativeTime(a.createdAt)}{a.scopeExpiresAt?" · expires "+relativeTime(a.scopeExpiresAt):""} · needs {humanize(a.requiredAuthority).toLowerCase()}</p>
     </div>
     <div className="ui-list-side">

@@ -50,6 +50,14 @@ export class PlanningHttpController {
  @Get('marketing/campaigns')
  listCampaigns(@Req() req:MarketingHttpRequest){return this.reads.campaigns(req.headers['x-organization-id'])}
 
+ @Get('marketing/campaigns/portfolio')
+ campaignPortfolio(@Req() req:MarketingHttpRequest){return this.campaigns.portfolio(req.identity.organizationId);}
+
+ @Get('marketing/campaigns/:id/phase')
+ campaignPhase(@Req() req:MarketingHttpRequest,@Param('id') id:string){
+  return this.campaigns.phase(req.identity.organizationId,id);
+ }
+
  @Get('marketing/campaigns/:id')
  campaignDetail(@Param('id') id:string,@Req() req:MarketingHttpRequest){return this.reads.campaign(req.headers['x-organization-id'],id)}
 
