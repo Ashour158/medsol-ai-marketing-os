@@ -1,5 +1,5 @@
 import {
- lintBlueprintDraft,type BlueprintDraft,type BlueprintNode,
+ isAttachedNodeType,lintBlueprintDraft,type BlueprintDraft,type BlueprintNode,
  type BlueprintLintResult,type BlueprintIssue
 } from './blueprint-v2-compiler.js';
 
@@ -24,6 +24,8 @@ export type BlueprintSimulationResult={
  status:'SIMULATED'|'BLOCKED';blueprintId:string|null;version:number|null;
  validDraft:boolean;executable:false;deployAuthorized:false;
  issues:BlueprintIssue[];stepCount:number;steps:VirtualBlueprintStep[];
+ /** Close-out round 2 (E24): recovery nodes attached to a step (outside the main flow). */
+ attached:{nodeId:string;nodeType:'COMPENSATE'|'ERROR_HANDLER';target:string}[];
  virtualAgentTasks:number;humanDecisionNodes:number;
  virtualWaitNodes:number;
  realAgentExecutions:0;actualModelCalls:0;actualMcpCalls:0;
@@ -56,7 +58,7 @@ export function simulateBlueprintDraft(raw:unknown):BlueprintSimulationResult{
   value.version:null;
  const blocked=(issues:BlueprintIssue[]):BlueprintSimulationResult=>({
   status:'BLOCKED',blueprintId,version,validDraft:false,issues,
-  stepCount:0,steps:[],virtualAgentTasks:0,humanDecisionNodes:0,
+  stepCount:0,steps:[],attached:[],virtualAgentTasks:0,humanDecisionNodes:0,
   virtualWaitNodes:0,...zero
  });
  if(!lint.validDraft)return blocked(lint.issues);
@@ -66,9 +68,12 @@ export function simulateBlueprintDraft(raw:unknown):BlueprintSimulationResult{
   code:'SINGLE_TRIGGER_REQUIRED',
   detail:'Simulation requires exactly one start trigger'
  }]);
- const nodes=new Map(draft.nodes.map(n=>[n.id,n]));
- const incoming=new Map(draft.nodes.map(n=>[n.id,new Set<string>()]));
- const outgoing=new Map(draft.nodes.map(n=>[n.id,new Set<string>()]));
+ const main=draft.nodes.filter(n=>!isAttachedNodeType(n.type));
+ const attached=draft.nodes.filter(n=>isAttachedNodeType(n.type)).map(n=>({nodeId:n.id,nodeType:n.type as 'COMPENSATE'|'ERROR_HANDLER',target:n.target??''}))
+  .sort((a,b)=>a.nodeId.localeCompare(b.nodeId));
+ const nodes=new Map(main.map(n=>[n.id,n]));
+ const incoming=new Map(main.map(n=>[n.id,new Set<string>()]));
+ const outgoing=new Map(main.map(n=>[n.id,new Set<string>()]));
  for(const edge of draft.edges){
   incoming.get(edge.to)!.add(edge.from);
   outgoing.get(edge.from)!.add(edge.to);
@@ -84,7 +89,7 @@ export function simulateBlueprintDraft(raw:unknown):BlueprintSimulationResult{
   code:'UNREACHABLE_NODES',
   detail:'Every design node must be reachable from the single trigger'
  }]);
- const ends=draft.nodes.filter(n=>n.type==='END');
+ const ends=main.filter(n=>n.type==='END');
  if(ends.length<1||ends.every(n=>!reachable.has(n.id)))
   return blocked([{code:'END_UNREACHABLE',detail:'Terminal END must be reachable'}]);
  const indegree=new Map([...incoming].map(([key,parents])=>[key,parents.size]));
@@ -114,7 +119,7 @@ export function simulateBlueprintDraft(raw:unknown):BlueprintSimulationResult{
    detail:'Graph not fully topologically sortable'}]);
  return{
   status:'SIMULATED',blueprintId:draft.id,version:draft.version,
-  validDraft:true,issues:[],stepCount:steps.length,steps,
+  validDraft:true,issues:[],stepCount:steps.length,steps,attached,
   virtualAgentTasks:steps.filter(s=>s.kind==='WOULD_CALL_AGENT').length,
   humanDecisionNodes:steps.filter(s=>s.requiresHumanDecision).length,
   virtualWaitNodes:steps.filter(s=>s.kind==='WOULD_WAIT_EVENT').length,

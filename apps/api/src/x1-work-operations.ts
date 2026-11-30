@@ -48,6 +48,23 @@ export async function createStandaloneTask(
  await audit(tx,actor,'TASK_CREATED','WorkflowExecution',id,{title:input.title,assignee:input.assignee,requestId:input.requestId,dueAt:input.dueAt});
  return view(row);
 }
+/**
+ * Close-out round 2 (E24): a workflow compensation cancels a task it created, unless someone already finished it or sent it
+ * for review. The task owner (this module) applies the change; the workflow only asks for it.
+ */
+export async function cancelTaskForCompensation(tx:Prisma.TransactionClient,org:string,taskId:string,reason:string,correlationId:string){
+ const row=await tx.workflowExecution.findFirst({where:{organizationId:org,id:taskId,workflowType:WORK_TYPE}});
+ if(!row)return{taskId,outcome:'NOT_FOUND' as const};
+ if(!['TODO','IN_PROGRESS','BLOCKED'].includes(row.currentStep??''))return{taskId,outcome:'KEPT' as const,status:row.currentStep};
+ const now=new Date(),output={cancelledByCompensation:true,reason,...offline};
+ const changed=await tx.workflowExecution.updateMany({where:{id:row.id,organizationId:org,workflowType:WORK_TYPE,version:row.version},
+  data:{currentStep:'CANCELLED',status:'CANCELLED',output:json(output),completedAt:now,version:{increment:1}}});
+ if(changed.count!==1)throw new ConflictException('Task changed during compensation');
+ await tx.workflowStepExecution.updateMany({where:{organizationId:org,workflowExecutionId:row.id,stepKey:'HUMAN_TASK'},data:{status:'CANCELLED',output:json(output),completedAt:now}});
+ await tx.auditEvent.create({data:{organizationId:org,actorType:'SYSTEM',actorId:'e24-dag-compensation',action:'TASK_CHANGED',objectType:'WorkflowExecution',objectId:row.id,correlationId,
+  before:{status:row.currentStep,version:row.version},after:json({status:'CANCELLED',version:row.version+1,reason,cancelledByCompensation:true})}});
+ return{taskId,outcome:'CANCELLED' as const};
+}
 async function updateTask(tx:Prisma.TransactionClient,actor:VerifiedIdentity,row:WorkflowExecution,next:TaskState,input:TaskInput,output:unknown){
  const terminal=['DONE','CANCELLED'].includes(next),now=new Date();
  const changed=await tx.workflowExecution.updateMany({where:{id:row.id,organizationId:actor.organizationId,workflowType:WORK_TYPE,version:row.version},data:{currentStep:next,status:status(next),input:json({...input,...offline}),output:json(output),completedAt:terminal?now:null,version:{increment:1}}});

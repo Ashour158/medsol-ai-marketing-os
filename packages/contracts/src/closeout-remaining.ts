@@ -44,7 +44,7 @@ export const CLOSEOUT_REMAINING:readonly RemainingWork[]=[
  {id:'E21',internal:null,external:['CRM_ANALYTICS_FINANCE']},
  {id:'E22',internal:null,external:['LIVE_CHANNELS']},
  {id:'E23',internal:'Skill runtime rollout with safety-triggered rollback',external:[]},
- {id:'E24',internal:'Compensation and error-handler nodes',external:['EXTERNAL_TOOLS']},
+ {id:'E24',internal:null,external:['EXTERNAL_TOOLS']},
  {id:'E25',internal:null,external:['LIVE_CHANNELS']},
  {id:'E26',internal:null,external:[]},
  {id:'E27',internal:null,external:['AI_PROVIDER']},

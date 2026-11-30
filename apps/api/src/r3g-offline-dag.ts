@@ -9,7 +9,9 @@ import {AGENT_ROSTER} from '@medsol/agent-runtime';
 export const OFFLINE_DAG_TYPES=['TRIGGER','PARALLEL','JOIN','AGENT_TASK',
  'HUMAN_TASK','APPROVAL','END',
  // Close-out Z2: internal clock and domain nodes (no external effect; see INTERNAL_DOMAIN_COMMANDS).
- 'SCHEDULE','DOMAIN_COMMAND','LOOP_BOUNDED'] as const;
+ 'SCHEDULE','DOMAIN_COMMAND','LOOP_BOUNDED',
+ // Close-out round 2 (E24): attached recovery nodes (internal only; see dag-recovery.ts).
+ 'COMPENSATE','ERROR_HANDLER'] as const;
 const supported=new Set<string>(OFFLINE_DAG_TYPES);
 export const SAFE_DAG_CAPABILITY:Readonly<Record<string,string>>=Object.freeze({
  'MKT-CMO-001':'ASSESS_OBJECTIVE',
@@ -73,6 +75,10 @@ export function parseOfflineDagManifest(raw:unknown):OfflineDagManifest{
    throw new ForbiddenException('Only allowlisted internal domain commands are executable');
   if(n.type==='LOOP_BOUNDED'&&(!isInternalDomainCommand(n.command)||!Array.isArray(n.items)||!n.items.length||n.items.length>(n.maxIterations??0)))
    throw new ForbiddenException('Bounded loop needs an internal command and its item list');
+  if(n.type==='ERROR_HANDLER'&&(!isInternalDomainCommand(n.command)||n.engineId!==INTERNAL_DOMAIN_COMMANDS[n.command]||typeof n.title!=='string'||typeof n.target!=='string'))
+   throw new ForbiddenException('Error handler needs a target and an allowlisted internal command');
+  if(n.type==='COMPENSATE'&&(typeof n.target!=='string'||typeof n.title!=='string'))
+   throw new ForbiddenException('Compensation needs a target and a reason');
   if(n.type==='AGENT_TASK'&&(!n.agentId||
      !SAFE_DAG_CAPABILITY[n.agentId]||
      !AGENT_ROSTER.some(a=>a.id===n.agentId&&
@@ -108,7 +114,8 @@ export function parseOfflineDagManifest(raw:unknown):OfflineDagManifest{
   ...(n.command!==undefined?{command:n.command}:{}),
   ...(n.title!==undefined?{title:n.title}:{}),
   ...(n.items!==undefined?{items:[...n.items]}:{}),
-  ...(n.delayMinutes!==undefined?{delayMinutes:n.delayMinutes}:{})
+  ...(n.delayMinutes!==undefined?{delayMinutes:n.delayMinutes}:{}),
+  ...(n.target!==undefined?{target:n.target}:{})
  })).sort((a,b)=>a.id.localeCompare(b.id));
  const edges=draft.edges.map(e=>({from:e.from,to:e.to})).sort((a,b)=>
   (a.from+':'+a.to).localeCompare(b.from+':'+b.to));

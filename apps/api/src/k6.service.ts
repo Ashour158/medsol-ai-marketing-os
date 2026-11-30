@@ -292,7 +292,7 @@ export class ComplianceService{
   });
  }
  // ── Close-out round 2 (E40): MLR annotation rounds ──────────────────
- private aview(a:{createdAt:Date,updatedAt:Date,resolvedAt:Date|null}&Record<string,unknown>){
+ private aview<T extends {createdAt:Date,updatedAt:Date,resolvedAt:Date|null}>(a:T){
   return{...a,createdAt:a.createdAt.toISOString(),updatedAt:a.updatedAt.toISOString(),resolvedAt:a.resolvedAt?.toISOString()??null};}
  async annotations(identity:VerifiedIdentity,mid:unknown){
   need(identity,'compliance:view');const org=identity.organizationId,m=id(mid);
@@ -338,7 +338,7 @@ export class ComplianceService{
   });
  }
  // ── Close-out round 2 (E40): regulator submission tracking (records only; nothing is sent) ──
- private sview(s:{status:string,submittedAt:Date,dueAt:Date|null,createdAt:Date,updatedAt:Date}&Record<string,unknown>,now=new Date()){
+ private sview<T extends {status:string,submittedAt:Date,dueAt:Date|null,createdAt:Date,updatedAt:Date}>(s:T,now=new Date()){
   return{...s,submittedAt:s.submittedAt.toISOString(),dueAt:s.dueAt?.toISOString()??null,createdAt:s.createdAt.toISOString(),updatedAt:s.updatedAt.toISOString(),
    overdue:isSubmissionOverdue(s,now),recordOnly:true as const,externalEffectsAuthorized:false as const};}
  async submissions(identity:VerifiedIdentity,q:Record<string,unknown>={}){

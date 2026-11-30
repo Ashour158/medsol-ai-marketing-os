@@ -8,6 +8,7 @@ import {AgentManifestReleaseService} from './agent-manifest-release.service.js';
 import {MarketingWorkflowService} from './marketing-workflow.service.js';
 import {offlineDagDigest,offlineDagTrust,parseOfflineDagManifest,planOfflineDag,verifyOfflineDagSignature} from './r3g-offline-dag.js';
 import {createGovernedApproval,decideGovernedApproval} from './approval.service.js';
+import {runDagRecovery} from './dag-recovery.js';
 import {createHash,randomUUID} from 'node:crypto';
 import {SUPERVISION_ACTIONS,compileStudioDraft,parseTeam,supervisionTransition,teamAssemblyPayload,teamHandoverIssues,
  type CompileReport,type SupervisionAction} from './workflow-studio-compiler.js';
@@ -206,6 +207,16 @@ export class WorkflowStudioService{
       :{...fence,status:'CANCELLED',completedAt:now,error:json({terminatedBySupervisor:true,terminatedBy:identity.userId,reason,externalEffectsAuthorized:false})};
     const changed=await tx.workflowExecution.updateMany({where:{organizationId:org,id:run.id,version:expectedVersion},data});
     if(changed.count!==1)throw new ConflictException('Run changed concurrently; reload');
+    if(action==='TERMINATE'){
+     // Close-out round 2 (E24): terminating a run undoes its completed internal commands that have a signed compensation.
+     const meta=run.input as {deploymentId?:string;releaseDigest?:string;requestedBy?:string;blueprintId?:string};
+     const rel=await tx.blueprintDeployment.findFirst({where:{organizationId:org,id:meta.deploymentId??''}});
+     let manifest:ReturnType<typeof parseOfflineDagManifest>|null=null;
+     try{if(rel&&rel.digest===meta.releaseDigest&&offlineDagDigest(rel.manifest)===rel.digest&&verifyOfflineDagSignature(rel.manifest,rel.signature,rel.signerKeyId,offlineDagTrust()))
+      manifest=parseOfflineDagManifest(rel.manifest);}catch{manifest=null;}
+     if(manifest)await runDagRecovery(tx,{organizationId:org,runId:run.id,correlationId:run.correlationId,manifest,requestedBy:meta.requestedBy??'',
+      blueprintId:meta.blueprintId??'',failedStepKey:null,cause:'TERMINATED',reason:'Terminated by a supervisor: '+reason});
+    }
    }
    await tx.workflowSupervisionAction.create({data:{organizationId:org,workflowExecutionId:run.id,action,reason,actorId:identity.userId,
     fromStatus:run.status,toStatus:t.toStatus,fromLeaseGeneration:run.leaseGeneration}});

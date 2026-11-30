@@ -22,6 +22,7 @@ import { WorkflowLeaseService, type WorkflowLease } from './workflow-lease.servi
 import {hasMarketingPermission} from './marketing-permissions.js';
 import type {VerifiedIdentity} from './oidc-identity.js';
 import {assertActorPermissionInTenantTransaction} from './tenant-role-policy.service.js';
+import {runDagRecovery} from './dag-recovery.js';
 import {createStandaloneTask} from './x1-work-operations.js';
 
 type WorkflowResult = { workflowExecutionId: string; status: string; currentStep: string; correlationId: string; output?: unknown };
@@ -762,13 +763,20 @@ export class MarketingWorkflowService {
             actor={organizationId,userId:owner.id,role:owner.role,email:owner.email,subject:owner.oidcSubject};
             try{await assertActorPermissionInTenantTransaction(tx,actor,'EXECUTE_WORKFLOW');}catch(e){if(!(e instanceof ForbiddenException))throw e;actor=null;}
            }
-           if(!actor){
+           // Close-out round 2 (E24): a failed command blocks the run, then its error handler and compensations run once.
+           const failCommand=async(currentStep:string,reason:string)=>{
+            await tx.workflowStepExecution.updateMany({where:{id:current.id,organizationId,status:'PENDING'},data:{status:'FAILED',completedAt:new Date(),
+             error:{reason,externalEffectsAuthorized:false}}});
             await tx.workflowExecution.updateMany({where:{id,organizationId,leaseOwner:lease.owner,leaseGeneration:lease.generation,status:'RUNNING'},data:{status:'BLOCKED',
-             currentStep:'COMMAND_REQUESTER_UNAVAILABLE',error:{reason:'The run requester can no longer execute workflows',stepKey:ready.id,externalEffectsAuthorized:false},
-             completedAt:new Date(),version:{increment:1}}});
+             currentStep,error:{reason,stepKey:ready.id,externalEffectsAuthorized:false},completedAt:new Date(),version:{increment:1}}});
+            await runDagRecovery(tx,{organizationId,runId:id,correlationId:wf.correlationId,manifest:signed,requestedBy:meta.requestedBy??'',blueprintId:meta.blueprintId??'',
+             failedStepKey:ready.id,cause:'STEP_FAILED',reason});
             return{kind:'BLOCKED' as const};
-           }
+           };
+           if(!actor)return failCommand('COMMAND_REQUESTER_UNAVAILABLE','The run requester can no longer execute workflows');
            const results:string[]=[];
+           await tx.$executeRawUnsafe('SAVEPOINT e24_dag_command');
+           try{
            for(const [i,item] of items.entries()){
             if(node.command==='CREATE_TASK'){
              const task=await createStandaloneTask(tx,actor,{title:item,description:'Created by workflow '+(meta.blueprintId??'')+' step '+ready.id+' ('+(i+1)+'/'+items.length+')',
@@ -781,6 +789,13 @@ export class MarketingWorkflowService {
              results.push(n.count?'notified':'already-notified');
             }
            }
+           }catch(e){
+            // Only a refused domain command is handled; anything else (database, fencing) aborts the transaction as before.
+            if(!(e instanceof BadRequestException||e instanceof ConflictException||e instanceof ForbiddenException))throw e;
+            await tx.$executeRawUnsafe('ROLLBACK TO SAVEPOINT e24_dag_command');
+            return failCommand('DOMAIN_COMMAND_FAILED','The internal command was refused: '+(e as Error).message.slice(0,300));
+           }
+           await tx.$executeRawUnsafe('RELEASE SAVEPOINT e24_dag_command');
            const done=await tx.workflowStepExecution.updateMany({where:{id:current.id,organizationId,status:'PENDING'},data:{status:'COMPLETED',completedAt:new Date(),
             output:{command:node.command,items:items.length,results,actorId:actor.userId,offlineOnly:true,externalEffectsAuthorized:false}}});
            if(done.count!==1)throw new ConflictException('Concurrent domain command');
@@ -1120,6 +1135,15 @@ export class MarketingWorkflowService {
       currentStep:permitted?approval.objectId:!assignmentCurrent?'CHANGED_ASSIGNMENT_APPROVAL_RECONCILIATION':!evidenceCurrent?'CHANGED_OUTPUT_APPROVAL_RECONCILIATION':'REVOKED_RELEASE_APPROVAL_RECONCILIATION',
       ...(!permitted?{completedAt:new Date()}:{}),
       version:{increment:1}}});
+     if(decision==='REJECTED'){
+      // Close-out round 2 (E24): a rejected gate runs its error handler and the run's compensations (signed release only).
+      const rel=await tx.blueprintDeployment.findFirst({where:{organizationId,id:meta.deploymentId??''}});
+      let manifest:ReturnType<typeof parseOfflineDagManifest>|null=null;
+      try{if(rel&&rel.digest===meta.releaseDigest&&offlineDagDigest(rel.manifest)===rel.digest&&verifyOfflineDagSignature(rel.manifest,rel.signature,rel.signerKeyId,offlineDagTrust()))
+       manifest=parseOfflineDagManifest(rel.manifest);}catch{manifest=null;}
+      if(manifest)await runDagRecovery(tx,{organizationId,runId:wf.id,correlationId:wf.correlationId,manifest,requestedBy:(wf.input as {requestedBy?:string}).requestedBy??'',
+       blueprintId:(wf.input as {blueprintId?:string}).blueprintId??'',failedStepKey:approval.objectId,cause:'GATE_REJECTED',reason:'Review gate rejected'+(approval.rationale?': '+approval.rationale:'')});
+     }
      if(decision==='APPROVED'&&(!releaseTrusted||!evidenceCurrent||!assignmentCurrent))
       await tx.auditEvent.create({data:{organizationId,actorType:'SYSTEM',
        actorId:'r3j-fenced-approval-reconciliation',

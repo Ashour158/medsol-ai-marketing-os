@@ -1,7 +1,9 @@
 /** Close-out K9: pure helpers for Workflow Studio (S09), Blueprint Studio (S10) and agent teams (WF28). */
 export type StudioNode={id:string;type:string;agentId?:string;maxSeconds?:number;
  /** Close-out Z2 runtime parameters. */
- command?:"CREATE_TASK"|"NOTIFY_REQUESTER";engineId?:string;title?:string;items?:string[];delayMinutes?:number;maxIterations?:number};
+ command?:"CREATE_TASK"|"NOTIFY_REQUESTER";engineId?:string;title?:string;items?:string[];delayMinutes?:number;maxIterations?:number;
+ /** Close-out round 2 (E24): the step an "on failure" or "undo" node guards. */
+ target?:string};
 export type StudioGraph={id:string;version:number;nodes:StudioNode[];edges:{from:string;to:string}[]};
 export type StepSetting={label:string;slaHours?:number|null;acceptance:string[]};
 export type StageReport={stage:string;status:"PASS"|"WARN"|"FAIL"|"SKIPPED";issues:{code:string;nodeId?:string;detail:string}[]};
@@ -16,7 +18,15 @@ export type TeamMember={agentId:string;roleLabel:string;expectedVersion?:number;
 export const NODE_TYPES=[["TRIGGER","Start"],["AGENT_TASK","Agent task"],["HUMAN_TASK","Human task"],["APPROVAL","Approval"],["PARALLEL","Split (parallel)"],
  ["JOIN","Join"],["END","End"],
  // Close-out Z2: internal runtime nodes
- ["SCHEDULE","Wait"],["DOMAIN_COMMAND","Internal action"],["LOOP_BOUNDED","Repeat for a list"]] as const;
+ ["SCHEDULE","Wait"],["DOMAIN_COMMAND","Internal action"],["LOOP_BOUNDED","Repeat for a list"],
+ // Close-out round 2 (E24): attached recovery nodes (not connected; they name the step they guard)
+ ["ERROR_HANDLER","On failure"],["COMPENSATE","Undo if the run fails"]] as const;
+export const ATTACHED_TYPES=new Set(["ERROR_HANDLER","COMPENSATE"]);
+/** Steps a recovery node may guard: on-failure guards actions, lists and reviews; undo guards actions and lists. */
+export function recoveryTargets(g:Pick<StudioGraph,"nodes">,type:string){
+ const allowed=type==="ERROR_HANDLER"?["DOMAIN_COMMAND","LOOP_BOUNDED","APPROVAL","HUMAN_TASK"]:type==="COMPENSATE"?["DOMAIN_COMMAND","LOOP_BOUNDED"]:[];
+ return g.nodes.filter(n=>allowed.includes(n.type)).map(n=>n.id);
+}
 export const STAGE_LABELS:Record<string,string>={PARSE:"Read the design",TYPE_CHECK:"Check step types and contracts",DOMAIN_OWNER_CHECK:"Check owners and agents",
  POLICY_STATIC_CHECK:"Check policy (no external effects, human review)",GRAPH_CHECK:"Check the flow",COST_ESTIMATE:"Estimate effort and cost",SIMULATE:"Simulate",
  PACKAGE:"Package for signing"};
@@ -114,6 +124,8 @@ export function withTypeDefaults(n:StudioNode,type:string):StudioNode{
  if(type==="SCHEDULE")return{...base,delayMinutes:n.delayMinutes??60};
  if(type==="DOMAIN_COMMAND")return{...base,command:n.command??"CREATE_TASK",engineId:COMMAND_OWNERS[n.command??"CREATE_TASK"],title:n.title??"Follow up"};
  if(type==="LOOP_BOUNDED")return{...base,command:n.command??"CREATE_TASK",maxIterations:n.maxIterations??3,items:n.items??["First item"]};
+ if(type==="ERROR_HANDLER")return{...base,command:n.command??"NOTIFY_REQUESTER",engineId:COMMAND_OWNERS[n.command??"NOTIFY_REQUESTER"],title:n.title??"A workflow step failed",target:n.target??""};
+ if(type==="COMPENSATE")return{...base,title:n.title??"Run did not finish",target:n.target??""};
  return base;
 }
 /** True if adding from->to would create a cycle (the runtime only runs acyclic graphs). */
@@ -129,6 +141,7 @@ export function connect(g:StudioGraph,from:string,to:string):{graph:StudioGraph;
  if(!type(from)||!type(to))return{graph:g,error:"Unknown step"};
  if(type(to)==="TRIGGER")return{graph:g,error:"Nothing can lead into the start"};
  if(type(from)==="END")return{graph:g,error:"The end cannot lead anywhere"};
+ if(ATTACHED_TYPES.has(type(from)!)||ATTACHED_TYPES.has(type(to)!))return{graph:g,error:"On-failure and undo steps are attached to a step, not connected"};
  if(g.edges.some(e=>e.from===from&&e.to===to))return{graph:g,error:"Already connected"};
  if(wouldCycle(g.edges,from,to))return{graph:g,error:"That would create a loop; use “Repeat for a list” instead"};
  return{graph:{...g,edges:[...g.edges,{from,to}]},error:null};

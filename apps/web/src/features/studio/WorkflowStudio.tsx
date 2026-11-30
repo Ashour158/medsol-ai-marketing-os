@@ -2,7 +2,7 @@
 import {useEffect,useState} from "react";
 import {apiJson,can,type WorkspaceSession} from "../../lib/workspace-session";
 import WorkflowCanvas from "./WorkflowCanvas";
-import {COMMAND_LABELS,COMMAND_OWNERS,withTypeDefaults,NODE_TYPES,allowedControls,edgesToText,linearGraph,nodeTypeLabel,parseEdgesText,runStatusLabel,
+import {COMMAND_LABELS,COMMAND_OWNERS,recoveryTargets,withTypeDefaults,NODE_TYPES,allowedControls,edgesToText,linearGraph,nodeTypeLabel,parseEdgesText,runStatusLabel,
  type CompileReport,type Draft,type RunView,type StepSetting,type StudioGraph,type StudioNode} from "../../lib/workflow-studio";
 import {CompileReportView,Message,useStudio,type Release} from "./StudioParts";
 
@@ -74,6 +74,12 @@ export default function WorkflowStudio({session}:{session:WorkspaceSession}){
        <td>{n.type==="AGENT_TASK"?<select value={n.agentId??""} onChange={e=>setNode(i,{agentId:e.target.value})}>
         {agents.map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</select>
         :n.type==="SCHEDULE"?<label>Wait (minutes)<input type="number" min={1} max={43200} value={n.delayMinutes??60} onChange={e=>setNode(i,{delayMinutes:Number(e.target.value)})}/></label>
+        :n.type==="ERROR_HANDLER"||n.type==="COMPENSATE"?<>
+         <label>{n.type==="ERROR_HANDLER"?"When this step fails":"Undo this step"}<select value={n.target??""} onChange={e=>setNode(i,{target:e.target.value})}>
+          <option value="">Choose…</option>{recoveryTargets(graph,n.type).map(t=><option key={t} value={t}>{t}</option>)}</select></label>
+         {n.type==="ERROR_HANDLER"&&<select value={n.command??"NOTIFY_REQUESTER"} onChange={e=>{const c=e.target.value as "CREATE_TASK"|"NOTIFY_REQUESTER";setNode(i,{command:c,engineId:COMMAND_OWNERS[c]});}}>
+          {Object.entries(COMMAND_LABELS).map(([v,l])=><option key={v} value={v}>{l}</option>)}</select>}
+         <input placeholder={n.type==="ERROR_HANDLER"?"Title":"Reason shown when undone"} maxLength={160} value={n.title??""} onChange={e=>setNode(i,{title:e.target.value})}/></>
         :n.type==="DOMAIN_COMMAND"||n.type==="LOOP_BOUNDED"?<>
          <select value={n.command??"CREATE_TASK"} onChange={e=>{const c=e.target.value as "CREATE_TASK"|"NOTIFY_REQUESTER";setNode(i,n.type==="DOMAIN_COMMAND"?{command:c,engineId:COMMAND_OWNERS[c]}:{command:c});}}>
           {Object.entries(COMMAND_LABELS).map(([v,l])=><option key={v} value={v}>{l}</option>)}</select>
