@@ -17,6 +17,9 @@ describe('campaign phase gates',()=>{
   expect(gatesFor('APPROVAL_PENDING',empty)).toEqual([expect.objectContaining({id:'strategy',ok:false,blocking:false})]);
   expect(blockingFailures('APPROVAL_PENDING',empty)).toEqual([]);
   expect(hasBlockingGates('APPROVAL_PENDING')).toBe(false);
+  // Tenants that turn on approvals.requireApprovedStrategy block the move instead.
+  expect(blockingFailures('APPROVAL_PENDING',{...empty,strategyRequired:true}).map(g=>g.id)).toEqual(['strategy']);
+  expect(blockingFailures('APPROVAL_PENDING',{...empty,strategyRequired:true,strategyApproved:true})).toEqual([]);
  });
  it('names a next action for every lifecycle status and only gates statuses it flags',()=>{
   for(const s of Object.keys(CAMPAIGN_TRANSITIONS)){expect(NEXT_ACTION[s]).toBeDefined();

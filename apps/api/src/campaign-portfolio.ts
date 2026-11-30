@@ -1,6 +1,6 @@
 import type {Prisma} from '@prisma/client';
 import {CAMPAIGN_TRANSITIONS} from '@medsol/domain';
-import {gatesFor,NEXT_ACTION,type CampaignFacts} from './campaign-phase.js';
+import {gatesFor,NEXT_ACTION,strategyRequiredIn,type CampaignFacts} from './campaign-phase.js';
 /**
  * E06/WF65 portfolio view: one read for the whole campaign board. Each campaign's phase (next action, gated moves),
  * its approved budget against committed and invoiced spend, and descriptive results from reviewed observations only.
@@ -72,9 +72,9 @@ export async function loadPortfolio(tx:Prisma.TransactionClient,org:string){
   tx.marketingMetricObservation.groupBy({by:['campaignId','metricKey','currency'],where:{...w,status:'REVIEWED',metricKey:{in:['leads','spend_micros','reported_revenue_micros']}},_sum:{value:true}}),
  ]);
  const purchases=await tx.marketingPurchase.groupBy({by:['planLineId'],where:{organizationId:org,planLineId:{in:planLines.map(l=>l.id)},status:{notIn:['DRAFT','REJECTED','CANCELLED']}},_sum:{committedMinor:true,actualMinor:true}});
- const approved=new Set(strategies.map(s=>s.scopeKey)),accepted=new Set(closeouts.map(c=>c.campaignId));
+ const approved=new Set(strategies.map(s=>s.scopeKey)),accepted=new Set(closeouts.map(c=>c.campaignId)),strategyRequired=await strategyRequiredIn(tx,org);
  const maps=[planCounts,kpis,copy,pubs,reviewed].map(count);
- const facts=new Map(ids.map(id=>[id,{strategyApproved:approved.has(id),planLines:maps[0]!.get(id)??0,kpiTargets:maps[1]!.get(id)??0,copyVariants:maps[2]!.get(id)??0,
+ const facts=new Map(ids.map(id=>[id,{strategyRequired,strategyApproved:approved.has(id),planLines:maps[0]!.get(id)??0,kpiTargets:maps[1]!.get(id)??0,copyVariants:maps[2]!.get(id)??0,
   publications:maps[3]!.get(id)??0,reviewedResults:maps[4]!.get(id)??0,closeoutAccepted:accepted.has(id)}]));
  const portfolio=assemblePortfolio({campaigns,facts,planLines,
   purchases:purchases.map(p=>({planLineId:p.planLineId,committedMinor:p._sum.committedMinor??0,actualMinor:p._sum.actualMinor??0})),

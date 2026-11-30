@@ -98,3 +98,16 @@ export function formatMicros(micros:string|null|undefined,currency:string|null|u
 }
 /** Share of budget used, 0–100, or null when there is no budget. */
 export const percentOf=(part:number,whole:number)=>whole>0?Math.min(100,Math.round(part*100/whole)):null;
+/** CMO money view from the campaign portfolio: reported revenue and spend summed only within one currency. */
+export type PortfolioResultRow={status:string;results:{spendMicros:string|null;revenueMicros:string|null;leads:string|null;currency:string|null;status:string}};
+export function portfolioReturn(rows:readonly PortfolioResultRow[]){
+ const reported=rows.filter(r=>r.results.status==="REPORTED");
+ const currencies=new Set(reported.filter(r=>r.results.spendMicros||r.results.revenueMicros).map(r=>r.results.currency));
+ const sum=(k:"spendMicros"|"revenueMicros"|"leads")=>reported.reduce((a,r)=>a+BigInt(r.results[k]??"0"),0n);
+ const spend=sum("spendMicros"),revenue=sum("revenueMicros"),leads=sum("leads");
+ const single=currencies.size===1?[...currencies][0]??null:null;
+ return{campaignsWithResults:reported.length,live:rows.filter(r=>r.status==="LIVE"||r.status==="OPTIMIZING").length,
+  leads:reported.length?leads.toString():null,currency:single,mixedCurrency:currencies.size>1,
+  spendMicros:single?spend.toString():null,revenueMicros:single?revenue.toString():null,
+  returnOnSpend:single&&spend>0n?Number(revenue*100n/spend)/100:null};
+}

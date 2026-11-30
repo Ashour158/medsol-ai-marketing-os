@@ -49,7 +49,7 @@ export default function CampaignStrategy({session,campaigns}:{session:WorkspaceS
    </details>}
    {state.canEdit&&<div className="ws-form">
     {!advanced?<StrategyForm value={plan} onChange={setPlan}/>
-     :<label>Plan as JSON (amounts in minor units)<textarea rows={18} value={text} onChange={e=>setText(e.target.value)} style={{fontFamily:"monospace"}}/></label>}
+     :<label>Plan as JSON (amounts in the currency's smallest unit, e.g. cents)<textarea rows={18} value={text} onChange={e=>setText(e.target.value)} style={{fontFamily:"monospace"}}/></label>}
     <div className="ui-tile-actions">
      <button type="button" className="ui-btn ui-btn-primary" disabled={busy} onClick={()=>{let value:unknown=plan;
       if(advanced){const p=parseStrategyText(text);if(!p.ok){setMsg({ok:false,text:p.error});return;}value=p.value;}

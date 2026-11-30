@@ -3,7 +3,7 @@ import {useEffect,useState} from 'react';
 import {apiJson,can,type WorkspaceSession} from '../../lib/workspace-session';
 import RecordSummary from "../shared/RecordSummary";
 import {previewLabel} from "../../lib/structured-form";
-import {humanize} from "../../lib/ui-format";
+import {formatMicros,formatMoney,humanize,percentOf,portfolioReturn,type PortfolioResultRow} from "../../lib/ui-format";
 import {chartRows,executiveSnapshot,reorder,sortRows,validLayout,type Widget,type DashboardValue} from '../../lib/dashboards';
 import {BarChart,LineChart} from './charts';
 type Layout={dashboardId:string;title:string|null;shared:boolean;version:number;widgets:Widget[]};
@@ -49,13 +49,34 @@ export default function DashboardsHome({session}:{session:WorkspaceSession}){
  </nav><div className="alpha-card"><label>From<input type="date" value={from} onChange={e=>setFrom(e.target.value)}/></label><label>To<input type="date" value={to} onChange={e=>setTo(e.target.value)}/></label><label>Brand<select value={brand} onChange={event=>setBrand(event.target.value)}>
   <option value="">All tenant brands</option>{brands.map(row=><option key={row.id} value={row.id}>{row.name}</option>)}
  </select></label><p>Current approvals, seven-day runs and upcoming moments use their named periods. Costs and incidents may be tenant-wide.</p><button onClick={()=>setRevision(r=>r+1)}>Refresh</button><button onClick={()=>setCustom(v=>!v)}>Customize</button></div>{error&&<p role="alert">{error}</p>}{busy&&<div className="ui-skeleton-list" role="status" aria-label="Loading dashboard"><div/><div/></div>}
- {tab==='executive'&&data.executive&&<CmoSummary widgets={data.executive.widgets}/>}
+ {tab==='executive'&&data.executive&&<><CmoSummary widgets={data.executive.widgets}/>{can(session,'campaign:view')&&<PortfolioMoney/>}</>}
  {custom&&<div className="alpha-card"><h3>Layout editor</h3>
   {tab.startsWith('custom-')&&<label>Dashboard name<input value={title} maxLength={100} onChange={event=>setTitle(event.target.value)}/></label>}
   <select aria-label="Add widget" value={add} onChange={e=>setAdd(e.target.value)}><option value="">Select widget</option>{catalog.filter(w=>budget||w.source!=='ai-usage'&&w.field!=='cost').map(w=><option key={w.source+':'+w.field} value={w.source+':'+w.field}>{w.title}</option>)}</select><button disabled={!add||widgets.length>=24} onClick={()=>{const w=catalog.find(w=>w.source+':'+w.field===add);if(w)setWidgets(old=>[...old,{...w,id:crypto.randomUUID()}]);}}>Add</button><ol>{widgets.map((w,i)=><li key={w.id}>{w.title}<button onClick={()=>setWidgets(old=>reorder(old,i,-1))} disabled={i===0}>Up</button><button onClick={()=>setWidgets(old=>reorder(old,i,1))} disabled={i===widgets.length-1}>Down</button><button onClick={()=>setWidgets(old=>old.filter(v=>v.id!==w.id))}>Remove</button></li>)}</ol><button disabled={tab.startsWith('custom-')&&title.trim().length<3} onClick={()=>void save(false)}>Save my layout</button>{manage&&<button disabled={tab.startsWith('custom-')&&title.trim().length<3} onClick={()=>void save(true)}>Save tenant default</button>}</div>}
  {data[tab]?.tasksSource&&<p>Task engine not yet available. Workload counts recorded approvals and campaign creation only.</p>}{data[tab]&&<p>As of {new Date(data[tab]!.asOf).toLocaleString()}</p>}<div className="alpha-grid">{visibleWidgets.map(w=><WidgetCard key={w.id} w={w} d={data[w.source]?.widgets[w.field]}/>)}</div>{!widgets.length&&!busy&&<p className="ui-empty">Add widgets to customize this dashboard.</p>}</section>;
 }
 
+type Portfolio={campaigns:PortfolioResultRow[];totals:{currency:string;plannedMinor:number;committedMinor:number;actualMinor:number}|null;mixedBudgetCurrencies:boolean};
+/** E06/WF65 money for the CMO: approved budget against spend, and reported results (not attribution). */
+function PortfolioMoney(){
+ const [p,setP]=useState<Portfolio|null>(null),[error,setError]=useState("");
+ useEffect(()=>{apiJson<Portfolio>("campaigns/portfolio").then(setP).catch(e=>setError((e as Error).message));},[]);
+ if(error)return <p role="alert">{error}</p>;
+ if(!p)return <div className="ui-skeleton-line" aria-busy="true"/>;
+ const r=portfolioReturn(p.campaigns),t=p.totals;
+ const cards:[string,string][]=[
+  ["Approved budget",t?formatMoney(t.plannedMinor,t.currency):p.mixedBudgetCurrencies?"Several currencies":"No approved budget"],
+  ["Spent so far",t?formatMoney(t.actualMinor,t.currency)+" ("+(percentOf(t.actualMinor,t.plannedMinor)??0)+"%)":"—"],
+  ["Committed",t?formatMoney(t.committedMinor,t.currency):"—"],
+  ["Live campaigns",String(r.live)],
+  ["Reported leads",r.leads??"No reviewed results"],
+  ["Reported revenue per spend",r.returnOnSpend!==null?r.returnOnSpend.toFixed(2)+"×":r.mixedCurrency?"Several currencies":"No reviewed results"],
+ ];
+ return <section className="alpha-card"><h3>Budget and results</h3>
+  <div className="ui-stats">{cards.map(([label,value])=><div key={label} className="ui-stat"><span>{label}</span><strong>{value}</strong></div>)}</div>
+  <p className="ui-muted">{r.spendMicros!==null?"Reported spend "+formatMicros(r.spendMicros,r.currency)+" and revenue "+formatMicros(r.revenueMicros,r.currency)+" across "+r.campaignsWithResults+" campaigns. ":""}Results are reviewed, reported figures, not attribution. Amounts are never converted between currencies.</p>
+ </section>;
+}
 function CmoSummary({widgets}:{widgets:Record<string,DashboardValue>}){
  const values=executiveSnapshot(widgets);
  const cards=[

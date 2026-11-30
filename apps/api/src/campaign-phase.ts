@@ -1,17 +1,19 @@
 import type {Prisma} from '@prisma/client';
+import {effectiveSettingsInTransaction} from './settings.service.js';
 /**
  * Campaign lifecycle wiring: what each phase needs before a campaign may enter it, and what the team does next.
  * Pure rules over facts gathered from the owners of each record (strategy profiles, plan lines, KPI targets, copy,
  * publications, measured results, close-out). Campaign transitions refuse to move until the target phase's gates pass.
  */
-export interface CampaignFacts{strategyApproved:boolean;planLines:number;kpiTargets:number;copyVariants:number;publications:number;reviewedResults:number;closeoutAccepted:boolean}
+export interface CampaignFacts{strategyRequired?:boolean;strategyApproved:boolean;planLines:number;kpiTargets:number;copyVariants:number;publications:number;reviewedResults:number;closeoutAccepted:boolean}
 export interface PhaseGate{id:string;label:string;ok:boolean;tab:string;blocking:boolean}
 const g=(id:string,label:string,ok:boolean,tab:string,blocking=true):PhaseGate=>({id,label,ok,tab,blocking});
 /** Gates for entering a status. Statuses without entry gates return []. */
 export function gatesFor(to:string,f:CampaignFacts):PhaseGate[]{
  switch(to){
-  // Advisory: automated proposal workflows send campaigns for approval; the approver sees whether a plan is approved.
-  case'APPROVAL_PENDING':return[g('strategy','An approved strategy plan',f.strategyApproved,'strategy',false)];
+  // Advisory by default (automated proposal workflows send campaigns for approval; approvers see a warning).
+  // Blocking when the tenant turns on approvals.requireApprovedStrategy.
+  case'APPROVAL_PENDING':return[g('strategy','An approved strategy plan',f.strategyApproved,'strategy',f.strategyRequired===true)];
   case'IN_PRODUCTION':return[g('budget','At least one approved budget line',f.planLines>0,'budget'),g('kpis','At least one KPI target',f.kpiTargets>0,'goals')];
   case'REVIEW':return[g('copy','At least one piece of copy drafted',f.copyVariants>0,'content')];
   case'LIVE':return[g('schedule','At least one scheduled post',f.publications>0,'calendar')];
@@ -43,8 +45,12 @@ export const statusLabel=(s:string)=>{const t=s.toLowerCase().replace(/_/g,' ');
 export const blockingFailures=(to:string,f:CampaignFacts)=>gatesFor(to,f).filter(x=>x.blocking&&!x.ok);
 export const hasBlockingGates=(to:string)=>['IN_PRODUCTION','REVIEW','LIVE','ANALYZED','LEARNED'].includes(to);
 
+export async function strategyRequiredIn(tx:Prisma.TransactionClient,org:string){
+ return (await effectiveSettingsInTransaction(tx,org))['approvals.requireApprovedStrategy']===true;
+}
 export async function campaignFacts(tx:Prisma.TransactionClient,org:string,campaignId:string):Promise<CampaignFacts>{
  const w={organizationId:org,campaignId};
+ const strategyRequired=await strategyRequiredIn(tx,org);
  const [strategy,planLines,kpiTargets,copyVariants,publications,reviewedResults,closeout]=await Promise.all([
   tx.governedProfile.findFirst({where:{organizationId:org,kind:'CAMPAIGN_STRATEGY',scopeKey:campaignId,status:'APPROVED'},select:{id:true}}),
   tx.marketingPlanLine.count({where:{...w,status:'APPROVED'}}),
@@ -55,7 +61,7 @@ export async function campaignFacts(tx:Prisma.TransactionClient,org:string,campa
   tx.marketingMetricObservation.count({where:{...w,status:'REVIEWED'}}),
   tx.marketingCampaignCloseout.findFirst({where:w,select:{status:true}}),
  ]);
- return{strategyApproved:!!strategy,planLines,kpiTargets,copyVariants,publications,reviewedResults,closeoutAccepted:closeout?.status==='REVIEW_ACCEPTED'};
+ return{strategyRequired,strategyApproved:!!strategy,planLines,kpiTargets,copyVariants,publications,reviewedResults,closeoutAccepted:closeout?.status==='REVIEW_ACCEPTED'};
 }
 
 const GATE_TABLES:Record<string,readonly string[]>={IN_PRODUCTION:['MarketingPlanLine','MarketingKpiTarget'],REVIEW:['CopyVariant'],
@@ -64,4 +70,7 @@ const GATE_TABLES:Record<string,readonly string[]>={IN_PRODUCTION:['MarketingPla
 export async function lockGateRows(tx:Prisma.TransactionClient,org:string,campaignId:string,to:string){
  for(const table of GATE_TABLES[to]??[])
   await tx.$queryRawUnsafe('SELECT "id" FROM "'+table+'" WHERE "organizationId"=$1 AND "campaignId"=$2 FOR SHARE',org,campaignId);
+ // The strategy plan is a governed profile scoped by campaign id.
+ if(to==='APPROVAL_PENDING')
+  await tx.$queryRawUnsafe('SELECT "id" FROM "GovernedProfile" WHERE "organizationId"=$1 AND "kind"=$2 AND "scopeKey"=$3 FOR SHARE',org,'CAMPAIGN_STRATEGY',campaignId);
 }

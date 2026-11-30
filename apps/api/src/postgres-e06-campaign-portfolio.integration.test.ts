@@ -35,6 +35,18 @@ describe.skipIf(!enabled)('PostgreSQL E06/WF65 campaign phase gates and portfoli
    expect(row.moves.map(m=>m.to)).toEqual(['REVIEW']);
    expect(board.resultsAreAttributed).toBe(false);
    expect((await campaigns.portfolio(other)).campaigns).toEqual([]);
+   // A tenant that requires an approved strategy cannot send a campaign without one for approval.
+   const strict=await campaigns.create({commandId:randomUUID(),correlationId:randomUUID(),organizationId:org,objectiveId:objective.id,
+    code:'PS_'+randomUUID().replace(/-/g,'').slice(0,10).toUpperCase(),name:'Strict campaign',riskLevel:'R2'},author.id) as {campaignId:string};
+   await db.campaign.update({where:{id:strict.campaignId},data:{status:'PROPOSED'}});
+   await db.settingsDocument.create({data:{organizationId:org,scope:'ORGANIZATION',scopeRef:'',values:{'approvals.requireApprovedStrategy':true},updatedBy:author.id}});
+   const sendForApproval=async()=>{const c=await db.campaign.findUniqueOrThrow({where:{id:strict.campaignId}});
+    return campaigns.transition({commandId:randomUUID(),correlationId:randomUUID(),organizationId:org,campaignId:c.id,to:'APPROVAL_PENDING',expectedVersion:c.version},author.id);};
+   await expect(sendForApproval()).rejects.toThrow(/approved strategy plan/);
+   expect(await db.approval.count({where:{organizationId:org,objectId:strict.campaignId}})).toBe(0);
+   expect((await campaigns.portfolio(org)).campaigns.find(c=>c.campaignId===strict.campaignId)!.moves[0]).toMatchObject({to:'APPROVAL_PENDING',ready:false});
+   await db.governedProfile.create({data:{organizationId:org,kind:'CAMPAIGN_STRATEGY',scopeKey:strict.campaignId,version:1,status:'APPROVED',content:{},digest:'sha256:'+'0'.repeat(64),submittedBy:author.id}});
+   await expect(sendForApproval()).resolves.toMatchObject({status:'APPROVAL_PENDING'});
   }finally{
    await db.$executeRawUnsafe('DELETE FROM "MarketingPurchase" WHERE "organizationId"=$1',org).catch(()=>{});
    await db.$disconnect();

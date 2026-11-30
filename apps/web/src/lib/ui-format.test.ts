@@ -1,5 +1,5 @@
 import {describe,expect,it} from "vitest";
-import {approvalKind,currencyPrecision,formatMicros,formatMoney,moneyInputValue,parseMoneyToMinor,shiftCurrencyRate,percentOf,humanize,initials,relativeTime,stageOf} from "./ui-format";
+import {approvalKind,currencyPrecision,portfolioReturn,type PortfolioResultRow,formatMicros,formatMoney,moneyInputValue,parseMoneyToMinor,shiftCurrencyRate,percentOf,humanize,initials,relativeTime,stageOf} from "./ui-format";
 describe("shared display helpers",()=>{
  it("formats money from minor units",()=>{expect(formatMoney(350000,"EGP")).toMatch(/3,500\.00/);expect(formatMoney(NaN)).toBe("—");});
  it("parses decimal amounts exactly at the currency or API precision",()=>{
@@ -46,5 +46,16 @@ describe("ISO currency precision",()=>{
   expect(currencyPrecision("JPY")).toBe(0);expect(currencyPrecision("KWD")).toBe(3);expect(currencyPrecision("IQD")).toBe(3);expect(currencyPrecision("HUF")).toBe(2);
   expect(parseMoneyToMinor("1.250","KWD")).toBe(1250);expect(parseMoneyToMinor("1500","JPY")).toBe(1500);expect(parseMoneyToMinor("1.5","JPY")).toBeNull();
   expect(formatMoney(1500,"JPY")).toContain("1,500");expect(formatMoney(1250,"KWD")).toContain("1.250");
+ });
+});
+describe("portfolio return for the CMO view",()=>{
+ const row=(status:string,r:Partial<PortfolioResultRow["results"]>)=>({status,results:{spendMicros:null,revenueMicros:null,leads:null,currency:null,status:"REPORTED",...r}});
+ it("adds reported spend and revenue in one currency and never mixes currencies",()=>{
+  const one=portfolioReturn([row("LIVE",{spendMicros:"2000000",revenueMicros:"5000000",leads:"4",currency:"EGP"}),row("COMPLETED",{spendMicros:"2000000",revenueMicros:"1000000",leads:"1",currency:"EGP"}),
+   {status:"IDEA",results:{spendMicros:null,revenueMicros:null,leads:null,currency:null,status:"NO_DATA"}}]);
+  expect(one).toMatchObject({campaignsWithResults:2,live:1,leads:"5",currency:"EGP",returnOnSpend:1.5});
+  const mixed=portfolioReturn([row("LIVE",{spendMicros:"1",currency:"EGP"}),row("LIVE",{spendMicros:"1",currency:"USD"})]);
+  expect(mixed).toMatchObject({mixedCurrency:true,returnOnSpend:null,spendMicros:null});
+  expect(portfolioReturn([])).toMatchObject({campaignsWithResults:0,leads:null,returnOnSpend:null});
  });
 });
