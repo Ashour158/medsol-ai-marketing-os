@@ -32,7 +32,7 @@ export default function PortableTenantArchive({session}:{session:WorkspaceSessio
   <button type="button" disabled={archives.busy} onClick={()=>void archives.post(base,{})}>Create archive</button>
   <Feedback {...archives}/>
   {error&&<p role="alert">{error}</p>}
-  {archives.data?.archives.length===0&&<p>No portable archives have been generated.</p>}
+  {archives.data?.archives.length===0&&<p className="ui-empty">No portable archives have been generated.</p>}
   {archives.data?.archives.map(archive=><div key={archive.id}>
    <p>{archive.name} · {archive.manifest.datasets.length} datasets · {archive.manifest.files.length} files</p>
    <button type="button" disabled={busy} onClick={()=>void download(archive.id)}>Download archive</button>

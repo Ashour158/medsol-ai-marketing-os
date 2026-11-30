@@ -20,7 +20,7 @@ export default function VoiceEvidencePanel({session}:{session:WorkspaceSession})
  }
  return <section className="alpha-card"><h3>Approved guidelines and reviewed examples</h3>
  <Form busy={busy} button="Load guidelines" onSubmit={f=>void load(f)}><Field name="brand" title="Brand reference (blank = organization)" required={false}/></Form>
- {error&&<p role="alert">{error}</p>}{data&&!data.export&&<p>No approved voice. Approve a voice profile first.</p>}
+ {error&&<p role="alert">{error}</p>}{data&&!data.export&&<p className="ui-empty">No approved voice. Approve a voice profile first.</p>}
  {data?.export&&<><p>Approved voice version {data.voice?.version}</p>
  <button onClick={()=>downloadText(data.export!.markdown,"brand-guidelines.md","text/markdown")}>Download Markdown</button>
  <button onClick={()=>downloadText(data.export!.html,"brand-guidelines.html","text/html")}>Download HTML</button></>}

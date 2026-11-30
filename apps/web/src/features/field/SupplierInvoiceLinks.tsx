@@ -17,7 +17,7 @@ export default function SupplierInvoiceLinks({session,claimId,onChanged}:{
  const manage=can(session,'field:manage')&&can(session,'budget:manage')&&data?.createdBy===session.userId;
  return <details><summary>Linked invoice evidence</summary>
   <Feedback {...w}/>
-  {data?.allocations.length===0&&<p>No finance invoices linked.</p>}
+  {data?.allocations.length===0&&<p className="ui-empty">No finance invoices linked.</p>}
   {data?.allocations.map(item=><p key={item.id}>{item.reference} · {item.allocationMinor} of {item.invoiceMinor} minor units</p>)}
   {manage&&data?.status==='DRAFT'&&data.candidates.length>0&&<Submit busy={w.busy} button="Link invoice" onSubmit={f=>void (async()=>{
    const invoice=data.candidates.find(i=>i.id===f.get('invoice'));

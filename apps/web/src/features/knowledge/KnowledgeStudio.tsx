@@ -27,7 +27,7 @@ export default function KnowledgeStudio({session}:{session:WorkspaceSession}){
    <h4>Reviewed agent sources</h4>
    {data.corpus.length?<ul>{data.corpus.map(item=><li key={item.id}>
     {item.title} · {item.agentScope.join(', ')}{item.expiresAt?' · Expires '+item.expiresAt.slice(0,10):''}
-   </li>)}</ul>:<p>No live reviewed agent sources.</p>}
+   </li>)}</ul>:<p className="ui-empty">No live reviewed agent sources.</p>}
    {data.teachingExamples&&<>
     <h4>Approved teaching examples</h4>
     <p>{data.teachingExamples.length} examples · <a href="/app/workforce">Open AI Workforce</a> to manage reviews.</p>
@@ -37,7 +37,7 @@ export default function KnowledgeStudio({session}:{session:WorkspaceSession}){
    </>}
    {data.profiles&&data.skills&&<details>
     <summary>Prompt and skill library</summary>
-    {!data.profiles.length&&!data.skills.length&&<p>No tenant prompt or skill records.</p>}
+    {!data.profiles.length&&!data.skills.length&&<p className="ui-empty">No tenant prompt or skill records.</p>}
     <ul>{data.profiles.map(profile=><li key={profile.id}>
      {profile.displayName} · Version {profile.version} · {profile.status.toLowerCase()}
      {profile.instructions&&<details><summary>Profile instructions</summary><p>{profile.instructions}</p></details>}

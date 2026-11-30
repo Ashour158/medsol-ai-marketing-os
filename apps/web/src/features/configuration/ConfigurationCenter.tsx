@@ -59,7 +59,7 @@ export default function ConfigurationCenter({session}:{session:WorkspaceSession}
     <code>{'{"op":"eq","left":{"field":"market"},"right":{"literal":"EG"}}'}</code>
    </details>
   </Form>}
- {field&&<button onClick={()=>setEditing(null)}>New field</button>}{!d.fields.length&&<p>No custom fields defined yet.</p>}{d.fields.map(f=><p key={f.id}>{label(f.objectType)} · {f.label} · {label(f.fieldType)} · {f.required?"required":"optional"} · Version {f.version} {manage&&<button onClick={()=>setEditing(f.id)}>Edit</button>}</p>)}
+ {field&&<button onClick={()=>setEditing(null)}>New field</button>}{!d.fields.length&&<p className="ui-empty">No custom fields defined yet.</p>}{d.fields.map(f=><p key={f.id}>{label(f.objectType)} · {f.label} · {label(f.fieldType)} · {f.required?"required":"optional"} · Version {f.version} {manage&&<button onClick={()=>setEditing(f.id)}>Edit</button>}</p>)}
  <Form busy={busy} button="Validate form values (preview)" onSubmit={f=>void check("admin/forms/preview",()=>({objectType:val(f,"object"),values:JSON.parse(val(f,"values"))}))}><Select name="object" title="Object type" options={["CAMPAIGN","TASK","EVENT","ASSET","LEAD","ENGAGEMENT"]}/><Area name="values" title="Field values as a JSON object" value="{}"/></Form></div>
  <div className="alpha-card"><h3>Configuration release proposals</h3>
  {manage&&<Form busy={busy} button="Prepare change package" onSubmit={f=>void(async()=>{
@@ -84,14 +84,14 @@ export default function ConfigurationCenter({session}:{session:WorkspaceSession}
    </label>
   </>}
  </Form>}
- {!d.packages.length&&<p>No configuration proposals.</p>}
+ {!d.packages.length&&<p className="ui-empty">No configuration proposals.</p>}
  {d.packages.map(p=><article key={p.id}>
   <h4>{p.title}</h4><p>{label(p.status)} · Base settings version {p.changes.baseVersion}</p>
   <pre style={{whiteSpace:"pre-wrap"}}>{JSON.stringify(p.changes,null,2)}</pre>
   {manage&&<Review row={p} path={"admin/releases/"+p.id} post={post} busy={x.busy}/>}
  </article>)}
  </div>
- {manage&&<div className="alpha-card"><h3>Master data validation</h3><Form busy={busy} button="Preview import validation" onSubmit={f=>void check("admin/imports/preview",()=>({key:val(f,"key"),rows:JSON.parse(val(f,"rows"))}))}><Select name="key" title="Normalized dedupe key" options={["sku","email","vendorCode","priceCode"]}/><Area name="rows" title="Prepared rows as JSON array (up to 2,000)" value='[{"sku":"DEMO-01"}]'/></Form><p>No rows are committed; consent is never inferred.</p></div>}
+ {manage&&<div className="alpha-card"><h3>Master data validation</h3><Form busy={busy} button="Preview import validation" onSubmit={f=>void check("admin/imports/preview",()=>({key:val(f,"key"),rows:JSON.parse(val(f,"rows"))}))}><Select name="key" title="Normalized dedupe key" options={["sku","email","vendorCode","priceCode"]}/><Area name="rows" title="Prepared rows as JSON array (up to 2,000)" value='[{"sku":"DEMO-01"}]'/></Form><p className="ui-empty">No rows are committed; consent is never inferred.</p></div>}
  <div className="alpha-card"><h3>Subscription usage</h3><p>Active seats: {d.subscription.activeSeats} · AI budget: {d.subscription.modelBudgetMicros??"Not configured"} micro-units · AI spend: {d.subscription.spentMicros??"Not available"}</p><p>Manage seats and offboarding in Settings.</p></div>
  {err&&<p role="alert">{err}</p>}{preview!==null&&<div className="alpha-card"><h3>Validation result</h3><pre style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{JSON.stringify(preview,null,2)}</pre></div>}</>}</section>;
 }

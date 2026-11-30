@@ -15,7 +15,7 @@ export default function PurchaseOrderAmendments({session,purchase,onChanged}:{
  if(!purchase.poRef)return null;
  return <details><summary>Purchase order amendments</summary>
   <Feedback {...w}/>
-  {w.data?.amendments.length===0&&<p>No amendments recorded.</p>}
+  {w.data?.amendments.length===0&&<p className="ui-empty">No amendments recorded.</p>}
   {manage&&w.data&&!w.data.amendments.some(row=>row.status==='IN_REVIEW')&&<Submit busy={w.busy} button="Request amendment"
    onSubmit={f=>void w.post(path,{
     action:'PROPOSE',expectedVersion:w.data?.purchaseVersion,reference:f.get('reference'),amountMinor:Number(f.get('amount')),reason:f.get('reason'),

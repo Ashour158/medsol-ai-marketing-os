@@ -13,7 +13,7 @@ export default function ContentSeriesPlans({session,sources}:{session:WorkspaceS
  return <section className="alpha-card">
   <h3>Internal content series</h3><Feedback {...w}/>
   <p>Recurring entries are for internal planning. Publishing remains a separate workflow.</p>
-  {w.data?.plans.length===0&&<p>No content series planned.</p>}
+  {w.data?.plans.length===0&&<p className="ui-empty">No content series planned.</p>}
   {manage&&sources.length>0&&<Submit busy={w.busy} button="Schedule internal series" onSubmit={form=>{
    const source=sources.find(row=>row.id===form.get('source'));
    if(source)void w.post(base,{

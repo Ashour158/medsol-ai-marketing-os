@@ -12,7 +12,7 @@ export default function ProcurementDesk({session}:{session:WorkspaceSession}){
  if(!allowed)return <p role="alert">You need budget:view.</p>;
  return <section className="alpha-card"><h3>Partial delivery and invoice reconciliation</h3>
  <p>Internal manual evidence only; no ERP write or accounting settlement.</p><Feedback {...w}/>
- {!w.loading&&!w.data?.purchases.length&&<p>No purchase records. Create an approved purchase first.</p>}
+ {!w.loading&&!w.data?.purchases.length&&<p className="ui-empty">No purchase records. Create an approved purchase first.</p>}
  {w.data?.purchases.map(p=><article key={p.id}><h4>{p.title}</h4><p>{label(p.status)} · Ordered {p.committedMinor} minor units</p>
  {p.reconciliation&&<p>Delivered {p.reconciliation.deliveredMinor} · Net invoices {p.reconciliation.netInvoiceMinor} ·
  Delivery variance {p.reconciliation.deliveryVarianceMinor} · Invoice variance {p.reconciliation.invoiceVarianceMinor}</p>}

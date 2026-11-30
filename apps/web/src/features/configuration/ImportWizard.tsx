@@ -28,7 +28,7 @@ export default function ImportWizard({session}:{session:WorkspaceSession}){
  {['PRODUCT','CONTACT','EVENT'].map(k=><option key={k}>{k}</option>)}</select></label>
  <p>Required mapped fields: {x.data?.fields[kind]?.join(', ')}</p>
  <Area name="mapping" label="Column mapping (JSON object)"/><Area name="csv" label="CSV contents"/></Submit>}
- {!x.data?.imports.length&&<p>No import sessions.</p>}
+ {!x.data?.imports.length&&<p className="ui-empty">No import sessions.</p>}
  {x.data?.imports.map(i=><div key={i.id}><strong>{i.kind} — {i.status} — {i.rowCount} rows</strong>
  {manage&&<Submit busy={x.busy} button="Preview batch" onSubmit={f=>void run(importPreviewPath(i.id,Number(f.get('batch'))),undefined)}>
  <Field name="batch" label="Batch index" type="number" min={0} max={batchCount(i.rowCount)-1} value={0}/>

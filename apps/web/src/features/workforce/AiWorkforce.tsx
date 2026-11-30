@@ -42,7 +42,7 @@ export default function AiWorkforce({session}:{session:WorkspaceSession}){
    </select>
   </label>
   <Feedback {...runtime}/>
-  {!runtime.loading&&runtime.data?.agents.length===0&&<p>No runs or visible ledger entries in this window. Try a longer window.</p>}
+  {!runtime.loading&&runtime.data?.agents.length===0&&<p className="ui-empty">No runs or visible ledger entries in this window. Try a longer window.</p>}
   {!runtime.loading&&runtime.data?.agents.map(agent=><article key={agent.agentId}>
    <h4>{agent.name}</h4>
    <p>{agent.recorded} recorded · {agent.completed} completed · {agent.failed} failed · {agent.blocked} blocked

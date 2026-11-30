@@ -30,7 +30,7 @@ export default function TemplateLibrary({session}:{session:WorkspaceSession}){
  <label><input type="checkbox" name="accent"/> Editable accent</label>
  <Field name="formats" title="Compatible formats (comma separated)" value="SQUARE,PORTRAIT"/>
  <Field name="locales" title="Compatible locales (comma separated)" value="en-EG,ar-EG"/></Form>}
- {d&&!d.items.length&&<p>No qualified templates. Start from a real layered source.</p>}
+ {d&&!d.items.length&&<p className="ui-empty">No qualified templates. Start from a real layered source.</p>}
  {d?.items.map(t=><article className="alpha-card" key={t.id}><h3>{t.title}</h3><p>{contentLabel(t.status)} · {t.formats.join(", ")} · {t.locales.join(", ")}</p>
  {edit&&t.createdBy===session.userId&&["DRAFT","REVIEW_REQUIRED","REJECTED"].includes(t.status)&&
   <button onClick={()=>void x.post("templates/"+t.id+"/action",{expectedVersion:t.version,action:"SUBMIT",reason:"Request template qualification"})}>Submit</button>}

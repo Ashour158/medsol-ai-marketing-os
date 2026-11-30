@@ -32,7 +32,7 @@ export default function ProductPortfolio({session}:{session:WorkspaceSession}){
  return <section className="alpha-card">
   <h3>Product portfolio and market evidence</h3>
   <Feedback {...w}/>
-  {w.data?.products.length===0&&<p>No tenant products are available.</p>}
+  {w.data?.products.length===0&&<p className="ui-empty">No tenant products are available.</p>}
   {!!w.data?.products.length&&<label>Product
    <select value={selected} onChange={event=>setSelected(event.target.value)}>
     <option value="">Select product</option>
@@ -40,7 +40,7 @@ export default function ProductPortfolio({session}:{session:WorkspaceSession}){
    </select>
   </label>}
   {selected&&<>
-   {current?<p>Active stage {current.stage.toLowerCase()} · Investment {current.investmentTier.toLowerCase()}</p>:<p>No approved portfolio revision.</p>}
+   {current?<p>Active stage {current.stage.toLowerCase()} · Investment {current.investmentTier.toLowerCase()}</p>:<p className="ui-empty">No approved portfolio revision.</p>}
    {manage&&<Submit key={selected+'-'+current?.version} busy={w.busy} button="Submit portfolio revision" onSubmit={f=>void w.post(
     base+'/'+selected+'/revision',{
      expectedVersion:current?.version??0,stage:f.get('stage'),investmentTier:f.get('investment'),
@@ -58,7 +58,7 @@ export default function ProductPortfolio({session}:{session:WorkspaceSession}){
      <Submit busy={w.busy} button="Review portfolio revision" onSubmit={f=>decide(row,'review',f)}>{decisionFields()}</Submit>}
    </div>)}
    <h4>Market entitlements</h4>
-   {!entitlements.length&&<p>No market entitlement has been recorded.</p>}
+   {!entitlements.length&&<p className="ui-empty">No market entitlement has been recorded.</p>}
    {manage&&<Submit key={selected} busy={w.busy} button="Submit market entitlement" onSubmit={f=>{
     const market=String(f.get('market')).trim().toUpperCase();
     void w.post(base+'/'+selected+'/entitlements',{

@@ -39,7 +39,7 @@ export default function MediaEditor({session}:{session:WorkspaceSession}) {
   <p>Save an edit recipe for a current asset revision. Rendering requires a configured engine.</p>
   <Feedback {...workspace}/>
   {data&&<>
-   {edit&&sources.length===0&&<p>No current asset revisions with a future rights expiry.</p>}
+   {edit&&sources.length===0&&<p className="ui-empty">No current asset revisions with a future rights expiry.</p>}
    {edit&&sources.length>0&&<Form busy={workspace.busy} button="Save edit proposal" onSubmit={propose}>
     <Select name="revision" title="Current source asset"
      options={sources.map(revision=>({id:revision.id,name:revision.asset.title+" — version "+revision.version}))}/>
@@ -67,7 +67,7 @@ export default function MediaEditor({session}:{session:WorkspaceSession}) {
    </Form>}
    <h3>Placement outline</h3>
    <div style={{maxWidth:250,border:"1px solid currentColor",aspectRatio:aspectRatios[preset]}}>Recipe outline</div>
-   {data.proposals.length===0?<p>No media edit proposals.</p>:<ul>
+   {data.proposals.length===0?<p className="ui-empty">No media edit proposals.</p>:<ul>
     {data.proposals.map(proposal=>{
      const source=data.revisions.find(revision=>revision.id===proposal.revisionId);
      const pending=proposal.status==="RENDER_PENDING_NO_ENGINE";

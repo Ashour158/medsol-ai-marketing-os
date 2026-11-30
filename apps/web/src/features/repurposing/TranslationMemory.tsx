@@ -17,7 +17,7 @@ export default function TranslationMemory({session,sources}:{session:WorkspaceSe
   <form onSubmit={event=>{event.preventDefault();setSearch(String(new FormData(event.currentTarget).get('phrase')??'').trim());}}>
    <Field name="phrase" label="Search source phrases" required={false}/><button>Search</button>
   </form>
-  {w.data?.entries.length===0&&<p>No current translation pairs.</p>}
+  {w.data?.entries.length===0&&<p className="ui-empty">No current translation pairs.</p>}
   {w.data?.entries.map(row=><article key={row.id}>
    <p>{row.sourceLocale} · {row.sourcePhrase}</p>
    <p>{row.targetLocale} · {row.targetPhrase} · {row.market}</p>

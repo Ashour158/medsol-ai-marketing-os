@@ -1,0 +1,56 @@
+"use client";
+import type {FormEvent,ReactNode} from "react";
+import {humanize} from "../../lib/ui-format";
+
+export function LoadingList({label="Loading workspace"}:{label?:string}){
+ return <div role="status" aria-label={label} className="ui-skeleton-list">
+  <div aria-hidden="true"/><div aria-hidden="true"/><div aria-hidden="true"/>
+ </div>;
+}
+
+export function Feedback({loading,error,notice,retry}:{
+ loading:boolean;error:string;notice:string;retry:()=>Promise<void>;
+}){
+ return <div aria-live="polite">
+  {loading&&<LoadingList/>}
+  {error&&<p role="alert" className="ui-feedback ui-feedback-error">
+   {error} <button className="ui-btn ui-btn-ghost" type="button" onClick={()=>void retry()}>Reload</button>
+  </p>}
+  {notice&&<p role="status" className="ui-feedback">{notice}</p>}
+ </div>;
+}
+
+export function Submit({children,button,busy,onSubmit}:{
+ children:ReactNode;button:string;busy:boolean;onSubmit:(data:FormData)=>void;
+}){
+ function submit(event:FormEvent<HTMLFormElement>){
+  event.preventDefault();
+  onSubmit(new FormData(event.currentTarget));
+ }
+ return <form className="ui-form-stack" onSubmit={submit} aria-busy={busy}>
+  <div className="ui-form-grid">{children}</div>
+  <div className="ui-form-end"><button className="ui-btn ui-btn-primary" type="submit" disabled={busy}>{button}</button></div>
+ </form>;
+}
+
+type Label={name:string;label?:string;title?:string};
+export function Field({name,label,title,type="text",required=true,value,min,max,step}:Label&{
+ type?:string;required?:boolean;value?:string|number;min?:number;max?:number;step?:string;
+}){
+ return <label>{label??title}<input name={name} type={type} required={required} defaultValue={value??""} min={min} max={max} step={step}/></label>;
+}
+
+export function Area({name,label,title,required=true,value=""}:Label&{required?:boolean;value?:string}){
+ return <label>{label??title}<textarea name={name} required={required} defaultValue={value}/></label>;
+}
+
+export function Select({name,label,title,options,value="",optional=false}:Label&{
+ options:readonly (string|{id:string;name:string})[];value?:string;optional?:boolean;
+}){
+ return <label>{label??title}<select name={name} required={!optional} defaultValue={value}>
+  <option value="">{optional?"None":"Select…"}</option>
+  {options.map(option=>typeof option==="string"
+   ?<option key={option} value={option}>{humanize(option)}</option>
+   :<option key={option.id} value={option.id}>{option.name}</option>)}
+ </select></label>;
+}

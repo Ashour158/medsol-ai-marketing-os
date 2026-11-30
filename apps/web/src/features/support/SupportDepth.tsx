@@ -9,7 +9,7 @@ export default function SupportDepth({session}:{session:WorkspaceSession}){
  const [report,setReport]=useState<unknown>(null),[error,setError]=useState('');
  if(!allowed)return <p role="alert">Support manager permission required.</p>;
  return <section className="alpha-card"><h3>SLA exceptions and diagnostics</h3><Feedback {...x}/>
- {error&&<p role="alert">{error}</p>}{!x.data?.tickets.length&&<p>No support requests.</p>}
+ {error&&<p role="alert">{error}</p>}{!x.data?.tickets.length&&<p className="ui-empty">No support requests.</p>}
  {x.data?.tickets.map(t=><div key={t.id}><strong>{t.title} — {t.status}</strong>
  <p>Due: {t.dueAt}; {t.pausedAt?'paused':'running'}</p>
  <button onClick={async()=>{try{setReport(await apiJson('support/'+t.id+'/diagnostics'));setError('');}

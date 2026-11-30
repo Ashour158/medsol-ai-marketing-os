@@ -154,3 +154,12 @@ details[open]>summary::before{transform:rotate(45deg)}
 
 @media(max-width:900px){.alpha-shell{grid-template-columns:minmax(0,1fr);padding:10px}.alpha-header{position:static}.ui-board{grid-template-columns:repeat(5,minmax(240px,82vw))}.ui-list-item{flex-direction:column;align-items:stretch}}
 @media(prefers-reduced-motion:reduce){.ui-skeleton-grid>div,.ui-skeleton-list>div{animation:none}.ui-tile:hover{transform:none}}
+
+.ui-feedback{padding:10px 12px;border-radius:var(--radius);background:var(--surface-2);color:var(--ink)}
+.ui-feedback-error{background:var(--danger-50);color:var(--danger)}
+.ui-stage-pass{background:var(--ok-50);color:var(--ok)}
+.ui-stage-warn{background:var(--warn-50);color:var(--warn)}
+.ui-stage-fail{background:var(--danger-50);color:var(--danger)}
+.ui-form-grid :is(fieldset,details,.ui-empty){grid-column:1/-1}
+.ui-form-grid :is(input,select,textarea){min-inline-size:0}
+.ui-form-grid label:has(>input[type="checkbox"]){flex-direction:row;align-items:center}
