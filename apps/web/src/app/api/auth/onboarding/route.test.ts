@@ -39,7 +39,7 @@ describe("self-serve onboarding route",()=>{
   expect(fetchMock).not.toHaveBeenCalled();
  });
  it("provisions with the sealed token, opens a session and clears the pending cookie",async()=>{
-  const fetchMock=vi.fn(async(url:URL)=>new Response(JSON.stringify(url.pathname==="/marketing/sessions"?{sessionId:"s-1"}:{ok:true}),{status:200}));
+  const fetchMock=vi.fn(async(url:URL,_init?:RequestInit)=>new Response(JSON.stringify(url.pathname==="/marketing/sessions"?{sessionId:"s-1"}:{ok:true}),{status:200}));
   vi.stubGlobal("fetch",fetchMock);
   const r=await call({cookie:await pendingCookie()});
   expect(r.headers.get("location")).toBe(origin+"/app/company");
