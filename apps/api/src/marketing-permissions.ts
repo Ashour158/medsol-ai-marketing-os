@@ -535,6 +535,10 @@ export function permissionForMarketingRoute(method: string, path: string): Marke
   if (method === 'POST' && path === '/marketing/objectives') return 'MANAGE_OBJECTIVE';
   if (method === 'POST' && path === '/marketing/campaigns') return 'MANAGE_CAMPAIGN';
   if (method === 'POST' && path === '/marketing/campaigns/transition') return 'MANAGE_CAMPAIGN';
+  // Close-out round 2 (E06): campaign strategy plans (fine permissions campaign:view / campaign:edit / campaign:approve in the service).
+  if (method === 'GET' && /^\/marketing\/campaigns\/[A-Za-z0-9_-]+\/strategy$/.test(path)) return 'READ_PORTFOLIO';
+  if (method === 'POST' && /^\/marketing\/campaigns\/[A-Za-z0-9_-]+\/strategy(\/[A-Za-z0-9_-]+\/submit)?$/.test(path)) return 'MANAGE_CAMPAIGN';
+  if (method === 'POST' && /^\/marketing\/campaigns\/[A-Za-z0-9_-]+\/strategy\/[A-Za-z0-9_-]+\/decide$/.test(path)) return 'DECIDE_APPROVAL';
   if (method === 'POST' && path === '/marketing/requests') return 'ASSESS';
   if (method === 'POST' && path === '/marketing/workflows') return 'EXECUTE_WORKFLOW';
   if (method === 'POST' && /^\/marketing\/workflows\/[^/]+\/resume$/.test(path)) return 'RESUME_WORKFLOW';

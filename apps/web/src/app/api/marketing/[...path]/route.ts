@@ -472,6 +472,9 @@ async function forward(request: NextRequest, context: { params: Promise<{ path: 
       (resource === "objectives" && (path.length !== 1 || !["GET", "POST"].includes(request.method))) ||
       (resource === "products" && !((path.length===1&&request.method==="GET")||(path.length===2&&id==="synthetic-price-proposals"&&["GET","POST"].includes(request.method)))) ||
       (resource === "campaigns" && !(
+        // Close-out round 2 (E06): campaign strategy plans
+        (path.length===3&&!!id&&action==="strategy"&&["GET","POST"].includes(request.method))||
+        (path.length===5&&!!id&&action==="strategy"&&!!operation&&["submit","decide"].includes(path[4]??"")&&request.method==="POST")||
         (path.length===5&&!!id&&action==="channel-plans"&&!!operation&&path[4]==="rehearse"&&request.method==="POST")||
         (path.length===3&&!!id&&action==="channel-plans"&&["GET","POST"].includes(request.method))||
         (request.method === "GET" && (path.length === 1 || (path.length === 2 && !!id))) ||

@@ -12,12 +12,14 @@ import {digestOf} from './k6-context.js';
  * own permissions and validator; agents only ever read an APPROVED version.
  * Lifecycle: DRAFT -> IN_REVIEW -> APPROVED (previous APPROVED becomes SUPERSEDED) | REJECTED.
  */
-export type ProfileKind='MARKETING_CONTEXT'|'BRAND_VOICE'|'RULEBOOK';
+export type ProfileKind='MARKETING_CONTEXT'|'BRAND_VOICE'|'RULEBOOK'|'CAMPAIGN_STRATEGY';
 export interface ProfileKindPolicy{view:string;edit:string;decide:string;risk:'R1'|'R2'|'R3';authority:string;label:string}
 export const PROFILE_POLICIES:Record<ProfileKind,ProfileKindPolicy>={
  MARKETING_CONTEXT:{view:'company:view',edit:'company:manage',decide:'company:manage',risk:'R2',authority:'TENANT_ADMIN',label:'Marketing context'},
  BRAND_VOICE:{view:'brand:view',edit:'brand:manage',decide:'brand:manage',risk:'R2',authority:'BRAND_OWNER',label:'Brand voice'},
  RULEBOOK:{view:'compliance:view',edit:'compliance:manage',decide:'claims:review',risk:'R3',authority:'CLAIMS_REVIEW',label:'Regulated rulebook'},
+ // Close-out round 2 (E06): one strategy plan per campaign (scope key = campaign id).
+ CAMPAIGN_STRATEGY:{view:'campaign:view',edit:'campaign:edit',decide:'campaign:approve',risk:'R2',authority:'CAMPAIGN_APPROVER',label:'Campaign strategy'},
 };
 export interface ProfileView{id:string;kind:ProfileKind;scopeKey:string;version:number;status:string;content:unknown;digest:string;
  submittedBy:string;approvalId:string|null;decidedBy:string|null;decidedAt:string|null;createdAt:string}

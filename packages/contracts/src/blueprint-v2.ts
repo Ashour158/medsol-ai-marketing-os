@@ -64,7 +64,7 @@ export const TARGET_ENGINES = [
     "release": "R2",
     "owner": "CampaignService",
     "state": "PARTIAL",
-    "blocker": "Basic campaign status and objective exist, not full strategy plan"
+    "blocker": "Basic campaign status and objective exist, not full strategy plan Close-out round 2 (1 Dec 2026, in-house): delivered the full campaign strategy plan, one per campaign, stored and approved by the governed-profile owner (kind CAMPAIGN_STRATEGY). Versioned drafts with optimistic locking; a newer draft supersedes an unapproved one, and the approved plan stays in force until a newer version is approved. Edit needs campaign:edit; approval needs campaign:approve and someone other than the author. The plan holds a program, positioning, audiences with insights, key messages with proof points, a tactic hierarchy (channel, objective, dates, planned budget, KPI target), BASE/UPSIDE/DOWNSIDE scenarios with assumptions and probabilities, a decision register (options, choice, rationale) and risks. The media plan per channel, the planning window and the KPI list are derived, never stored, so they cannot drift. Readiness checks (budget within cap, proof points, downside scenario, recorded decisions) must pass before review. Planned amounts only; no spend. Shown in Plans and budget. Remaining: independent acceptance."
   },
   {
     "id": "E07",

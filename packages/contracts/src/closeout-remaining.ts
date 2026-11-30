@@ -26,7 +26,7 @@ export const CLOSEOUT_REMAINING:readonly RemainingWork[]=[
  {id:'E03',internal:null,external:['LICENSED_DATA']},
  {id:'E04',internal:null,external:['LEGAL_CONSENT_CONTACTS']},
  {id:'E05',internal:null,external:['AI_PROVIDER']},
- {id:'E06',internal:'Full strategy plan beyond campaign objective and status',external:[]},
+ {id:'E06',internal:null,external:[]},
  {id:'E07',internal:null,external:['LIVE_CHANNELS']},
  {id:'E08',internal:null,external:['LIVE_CHANNELS']},
  {id:'E09',internal:null,external:['CRM_ANALYTICS_FINANCE']},
