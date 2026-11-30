@@ -7,6 +7,10 @@ import {holdsFine} from './effective-permissions.js';
 import {searchObservances} from '@medsol/contracts';
 import {audit,authorize,lock,exact,str,identifier,optionalId,integer,ids,list,choice,assertVersion,json,hash,user,links,WORK_TYPE,taskStates,priorities,taskInput,assertTransition,assertDependencies,parsePolicy,taskDeadline,taskSla,capacity,budgetMath,kpiStatus,proposeWeeklyPlan,canonicalAgent,offline,type TaskInput,type TaskState} from './x1-work-planning-domain.js';
 import type {SlaPolicy} from './wf69-sla-clock.js';
+import {BRIEF_LIMITS,extractBriefFields,paletteOf,parseBriefFiles} from './brief-intake.js';
+import {extractDocumentText} from './media-render.js';
+import {store as storeEncrypted} from './y6-rendering.service.js';
+import {createHash} from 'node:crypto';
 const active=(s:string)=>!['DONE','CANCELLED'].includes(s);
 const status=(s:TaskState)=>s==='DONE'?'COMPLETED' as const:s==='CANCELLED'?'CANCELLED' as const:s==='BLOCKED'?'BLOCKED' as const:s==='IN_REVIEW'?'WAITING_APPROVAL' as const:'RUNNING' as const;
 const stepStatus=(s:TaskState)=>s==='DONE'?'COMPLETED':s==='CANCELLED'?'CANCELLED':s==='BLOCKED'?'BLOCKED':s==='IN_REVIEW'?'WAITING_APPROVAL':s==='IN_PROGRESS'?'RUNNING':'PENDING';
@@ -97,7 +101,9 @@ export class X1WorkOperations{
   return withMarketingTenant(this.db,actor.organizationId,tx=>saveServiceCatalogIn(tx,actor,raw));
  }
  async request(actor:VerifiedIdentity,raw:unknown){
-  const b=exact(raw,['serviceId','title','details']),org=actor.organizationId;
+  const b=exact(raw,['serviceId','title','details'],['attachmentIds']),org=actor.organizationId;
+  // Close-out round 2 (E32): files staged by this requester through the multimodal intake travel with the request.
+  const attachmentIds=b.attachmentIds===undefined?[]:list(b.attachmentIds,identifier,BRIEF_LIMITS.files);
   return withMarketingTenant(this.db,org,async tx=>{await authorize(tx,actor,'tasks:view');const service=await tx.workServiceCatalog.findFirst({where:{organizationId:org,id:identifier(b.serviceId),enabled:true}});if(!service)throw new NotFoundException('Service not found');
    const details=exact(b.details,service.requiredFields as string[]);const data=Object.fromEntries(Object.entries(details).map(([k,v])=>[k,str(v,2000)]));
    // Close-out Y3: duplicate intake is serialized per requester and service.
@@ -109,8 +115,49 @@ export class X1WorkOperations{
    if(duplicate)throw new ConflictException('Similar request already exists within the last 24 hours');
 
    const row=await tx.marketingWorkRequest.create({data:{organizationId:org,serviceId:service.id,title,details:json(data),requestedBy:actor.userId}});
-   await audit(tx,actor,'REQUEST_RAISED','MarketingWorkRequest',row.id,{serviceId:service.id,title:row.title});return{...row,...offline};
+   if(attachmentIds.length){
+    const linked=await tx.workRequestAttachment.updateMany({where:{organizationId:org,id:{in:attachmentIds},uploadedBy:actor.userId,requestId:null,
+     createdAt:{gte:new Date(Date.now()-86400000)}},data:{requestId:row.id}});
+    if(linked.count!==new Set(attachmentIds).size)throw new ConflictException('Attach only your own files staged in the last 24 hours, once');
+   }
+   await audit(tx,actor,'REQUEST_RAISED','MarketingWorkRequest',row.id,{serviceId:service.id,title:row.title,attachments:attachmentIds.length});return{...row,attachments:attachmentIds.length,...offline};
   });
+ }
+ /**
+  * Close-out round 2 (E32): multimodal brief intake. Stages up to five files (documents, text, images), stores them
+  * encrypted, extracts document text and image facts, and proposes the service's required fields from labelled lines,
+  * with the source of each value. The requester reviews the proposal and raises the request with it. No model reads the files.
+  */
+ async intake(actor:VerifiedIdentity,raw:unknown){
+  const b=exact(raw,['serviceId','files'],['text']),org=actor.organizationId;
+  const files=parseBriefFiles(b.files);
+  const note=b.text===undefined?null:str(b.text,BRIEF_LIMITS.textChars,1);
+  const service=await withMarketingTenant(this.db,org,async tx=>{await authorize(tx,actor,'tasks:view');
+   const s=await tx.workServiceCatalog.findFirst({where:{organizationId:org,id:identifier(b.serviceId),enabled:true}});if(!s)throw new NotFoundException('Service not found');return s;});
+  const prepared=[] as {id:string;name:string;mime:string;kind:string;size:number;digest:string;storageKey:string;text:string|null;imageMeta:Record<string,unknown>|null}[];
+  for(const f of files){
+   let text:string|null=null,imageMeta:Record<string,unknown>|null=null;
+   if(f.kind==='DOCUMENT')text=(await extractDocumentText(f.bytes,f.mime)).text.slice(0,BRIEF_LIMITS.textChars);
+   else if(f.kind==='TEXT')text=f.bytes.toString('utf8').slice(0,BRIEF_LIMITS.textChars);
+   else{
+    const sharp=(await import('sharp')).default;
+    const meta=await sharp(f.bytes,{limitInputPixels:40_000_000}).metadata();
+    const thumb=await sharp(f.bytes,{limitInputPixels:40_000_000}).resize(8,8,{fit:'fill'}).removeAlpha().raw().toBuffer();
+    imageMeta={width:meta.width??null,height:meta.height??null,format:meta.format??null,palette:paletteOf(thumb,3),ocr:false};
+   }
+   const id=randomUUID();
+   prepared.push({id,name:f.name,mime:f.mime,kind:f.kind,size:f.bytes.length,digest:'sha256:'+createHash('sha256').update(f.bytes).digest('hex'),
+    storageKey:await storeEncrypted(org,id,f.mime,f.bytes),text,imageMeta});
+  }
+  await withMarketingTenant(this.db,org,async tx=>{
+   for(const p of prepared)await tx.workRequestAttachment.create({data:{id:p.id,organizationId:org,uploadedBy:actor.userId,name:p.name,mime:p.mime,kind:p.kind,size:p.size,
+    digest:p.digest,storageKey:p.storageKey,extractedText:p.text,...(p.imageMeta?{imageMeta:json(p.imageMeta)}:{})}});
+   await audit(tx,actor,'BRIEF_FILES_STAGED','WorkServiceCatalog',service.id,{files:prepared.map(p=>({id:p.id,kind:p.kind,digest:p.digest}))});
+  });
+  const sources=[...(note?[{source:'Typed brief',text:note}]:[]),...prepared.filter(p=>p.text).map(p=>({source:p.name,text:p.text!}))];
+  return{serviceId:service.id,requiredFields:service.requiredFields as string[],...extractBriefFields(sources,service.requiredFields as string[]),
+   attachments:prepared.map(p=>({id:p.id,name:p.name,kind:p.kind,size:p.size,digest:p.digest,textChars:p.text?.length??0,imageMeta:p.imageMeta})),
+   ocrUsed:false as const,...offline};
  }
  async triage(actor:VerifiedIdentity,id:unknown,raw:unknown){
   const b=exact(raw,['expectedVersion','task']),org=actor.organizationId;

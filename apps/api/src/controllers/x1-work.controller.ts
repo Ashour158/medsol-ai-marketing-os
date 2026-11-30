@@ -7,6 +7,7 @@ export class X1WorkController{
  constructor(private readonly workflows:MarketingWorkflowService,private readonly campaigns:CampaignService){}
  @Get('marketing/work') async home(@Req() r:any,@Query() q:Record<string,unknown>){noQuery(q);return this.workflows.workOperations().home(r.identity);}
  @Post('marketing/work/catalog') async saveCatalog(@Req() r:any,@Query() q:Record<string,unknown>,@Body() b:unknown){noQuery(q);return this.workflows.workOperations().catalog(r.identity,b);}
+ @Post('marketing/work/requests/intake') async briefIntake(@Req() r:any,@Query() q:Record<string,unknown>,@Body() b:unknown){noQuery(q);return this.workflows.workOperations().intake(r.identity,b);} // Close-out round 2 E32
  @Post('marketing/work/requests') async raiseRequest(@Req() r:any,@Query() q:Record<string,unknown>,@Body() b:unknown){noQuery(q);return this.workflows.workOperations().request(r.identity,b);}
  @Post('marketing/work/requests/:id/triage') async triage(@Req() r:any,@Query() q:Record<string,unknown>,@Param('id') id:string,@Body() b:unknown){noQuery(q);return this.workflows.workOperations().triage(r.identity,id,b);}
  @Post('marketing/work/tasks') async createTask(@Req() r:any,@Query() q:Record<string,unknown>,@Body() b:unknown){noQuery(q);return this.workflows.workOperations().create(r.identity,b);}

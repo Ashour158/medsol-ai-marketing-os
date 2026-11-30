@@ -234,7 +234,15 @@ export async function extractDocumentText(bytes:Buffer,mime:string,maxPages=200)
    const parts:string[]=[];
    for(let i=1;i<=doc.numPages;i++){
     const c=await (await doc.getPage(i)).getTextContent();
-    parts.push(c.items.map(it=>'str' in it?it.str:'').join(' ').replace(/\s+/g,' ').trim());
+    // Close-out round 2 (E32): keep line structure (end-of-line marks and baseline changes) so labelled lines stay separate.
+    let page='',lastY:number|null=null;
+    for(const it of c.items){
+     if(!('str' in it))continue;
+     const y=Array.isArray(it.transform)?Number(it.transform[5]):null;
+     if(lastY!==null&&y!==null&&Math.abs(y-lastY)>1&&!page.endsWith('\n'))page+='\n';else if(page&&!page.endsWith('\n')&&!page.endsWith(' '))page+=' ';
+     page+=it.str;if(it.hasEOL)page+='\n';if(y!==null)lastY=y;
+    }
+    parts.push(page.split('\n').map(l=>l.replace(/\s+/g,' ').trim()).filter(Boolean).join('\n'));
    }
    return{text:parts.join('\n\n').trim(),pages:doc.numPages};
   }finally{await doc.destroy();}

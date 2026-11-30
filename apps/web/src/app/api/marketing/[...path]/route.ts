@@ -25,6 +25,7 @@ function x1RouteAllowed(method:string,path:readonly string[]){return (
  (method==="GET"&&path.length===1&&path[0]==="work")||
  (method==="POST"&&path.length===2&&path[0]==="work"&&path[1]==="catalog")||
  (method==="POST"&&path.length===2&&path[0]==="work"&&path[1]==="requests")||
+ (method==="POST"&&path.length===3&&path[0]==="work"&&path[1]==="requests"&&path[2]==="intake")||
  (method==="POST"&&path.length===4&&path[0]==="work"&&path[1]==="requests"&&!!path[2]&&path[3]==="triage")||
  (method==="POST"&&path.length===2&&path[0]==="work"&&path[1]==="tasks")||
  (method==="POST"&&path.length===4&&path[0]==="work"&&path[1]==="tasks"&&!!path[2]&&path[3]==="edit")||
@@ -547,7 +548,7 @@ async function forward(request: NextRequest, context: { params: Promise<{ path: 
   // Larger requests must never reach upstream or consume the API quota.
   const postBody = request.method === "POST" ? await request.text() : undefined;
   // Close-out Y2
-  const maxBody=path.join('/')==='knowledge/documents/vault'||path.join('/')==='motion/tracks'?14_000_000:path.join('/')==='admin/imports'?6_000_000:1_500_000;
+  const maxBody=path.join('/')==='knowledge/documents/vault'||path.join('/')==='motion/tracks'||path.join('/')==='work/requests/intake'?14_000_000:path.join('/')==='admin/imports'?6_000_000:1_500_000;
   if (postBody !== undefined && new TextEncoder().encode(postBody).byteLength > maxBody)
     return NextResponse.json({ error: "Marketing request too large" }, { status: 413 });
   try {

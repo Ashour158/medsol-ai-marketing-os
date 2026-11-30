@@ -52,7 +52,7 @@ export const CLOSEOUT_REMAINING:readonly RemainingWork[]=[
  {id:'E29',internal:null,external:['LEGAL_CONSENT_CONTACTS']},
  {id:'E30',internal:null,external:['LIVE_CHANNELS','LEGAL_CONSENT_CONTACTS']},
  {id:'E31',internal:null,external:['LIVE_CHANNELS']},
- {id:'E32',internal:'Multimodal brief intake',external:[]},
+ {id:'E32',internal:null,external:['NEW_ENGINES']},
  {id:'E33',internal:null,external:['LICENSED_DATA']},
  {id:'E34',internal:null,external:['LIVE_CHANNELS']},
  {id:'E35',internal:null,external:['CRM_ANALYTICS_FINANCE']},

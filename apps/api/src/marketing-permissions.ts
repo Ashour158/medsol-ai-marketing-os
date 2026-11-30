@@ -240,6 +240,7 @@ export function permissionForMarketingRoute(method: string, path: string): Marke
   if(method==='GET'&&/^\/marketing\/work$/.test(path))return 'READ_PORTFOLIO';
   if(method==='POST'&&/^\/marketing\/work\/catalog$/.test(path))return 'MANAGE_CAMPAIGN';
   if(method==='POST'&&/^\/marketing\/work\/requests$/.test(path))return 'READ_PORTFOLIO';
+  if(method==='POST'&&path==='/marketing/work/requests/intake')return 'READ_PORTFOLIO'; // Close-out round 2 E32 (tasks:view in the service)
   if(method==='POST'&&/^\/marketing\/work\/requests\/[A-Za-z0-9_-]+\/triage$/.test(path))return 'MANAGE_CAMPAIGN';
   if(method==='POST'&&/^\/marketing\/work\/tasks$/.test(path))return 'MANAGE_CAMPAIGN';
   if(method==='POST'&&/^\/marketing\/work\/tasks\/[A-Za-z0-9_-]+\/edit$/.test(path))return 'MANAGE_CAMPAIGN';

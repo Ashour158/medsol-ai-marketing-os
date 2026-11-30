@@ -184,6 +184,7 @@ model Organization {
   materialAnnotations MaterialAnnotation[]
   regulatorSubmissions RegulatorSubmission[]
   calendarReschedules CalendarReschedule[]
+  workRequestAttachments WorkRequestAttachment[]
 }
 model User {
   id String @id @default(cuid())
@@ -2941,4 +2942,26 @@ model CalendarReschedule {
   @@unique([organizationId,id])
   @@unique([organizationId,toApprovalId])
   @@index([organizationId,fromApprovalId,status])
+}
+
+// Close-out round 2 — multimodal brief intake (E32)
+model WorkRequestAttachment {
+  id String @id @default(cuid())
+  organizationId String
+  requestId String?
+  uploadedBy String
+  name String
+  mime String
+  kind String
+  size Int
+  digest String
+  storageKey String
+  extractedText String?
+  imageMeta Json?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@index([organizationId,requestId])
+  @@index([organizationId,uploadedBy,createdAt])
 }

@@ -298,7 +298,7 @@ export const TARGET_ENGINES = [
     "release": "R2",
     "owner": "Creative & DAM",
     "state": "PARTIAL",
-    "blocker": "Persistent layered title/body/accent, deterministic SVG and derived PNG verification/review exist; multimodal brief and production render jobs remain"
+    "blocker": "Persistent layered title/body/accent, deterministic SVG and derived PNG verification/review exist; multimodal brief and production render jobs remain Close-out round 2 (1 Dec 2026, in-house, approved packages only): delivered multimodal brief intake on the X1 request owner. Up to five files (PDF, Word .docx, text, PNG, JPEG, WebP; 5 MB each, 12 MB total) plus typed notes. Each file is checked by its real signature, not its name, and stored encrypted with its digest. Document text is extracted (pdfjs-dist with line structure kept, mammoth); images contribute their size, format and a colour palette as visual references (sharp). Labelled lines (field names, spelled-out camelCase and common synonyms, with continuation lines) pre-fill the service's required fields, and each value shows the file and line it came from. Unmatched fields are reported, never guessed. Files are linked to the request once raised: only the requester's own staged files, within 24 hours, once. No OCR, speech or model reads the files. Remaining: OCR and audio/video understanding (owner decision on new engines) and independent acceptance."
   },
   {
     "id": "E33",
