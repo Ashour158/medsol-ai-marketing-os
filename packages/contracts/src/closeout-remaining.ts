@@ -165,4 +165,11 @@ export const CLOSEOUT_REMAINING:readonly RemainingWork[]=[
  {id:'S04',internal:null,external:['LIVE_CHANNELS']},
  {id:'S12',internal:null,external:['COMMERCIAL_BILLING']},
  {id:'S13',internal:null,external:[]},
+ {id:'E47',internal:null,external:[]},
+ {id:'E48',internal:null,external:[]},
+ {id:'WF86',internal:null,external:[]},
+ {id:'WF87',internal:null,external:[]},
+ {id:'WF88',internal:null,external:[]},
+ {id:'E49',internal:'Integrate and review R3a–R3c workspace controls',external:[]},
+ {id:'WF89',internal:'Integrate and review R3a–R3c workspace controls',external:[]},
 ];

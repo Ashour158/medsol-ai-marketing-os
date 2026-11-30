@@ -1,3 +1,4 @@
+import {TARGET_ENGINES,TARGET_WORKFLOWS,TARGET_STUDIOS} from './blueprint-v2.js';
 /**
  * Build-24 shared contract: how a tranche declares that the canonical agents and
  * brains use its engine. Declarations are pure data. Claude's K7 tranche wires them
@@ -29,7 +30,7 @@ export interface AgentHook{
  description:string;
  mode:'ADVISORY';
 }
-const BLUEPRINT_ID=/^(E(0[1-9]|[1-3]\d|4[0-6])|WF(0[1-9]|[1-7]\d|8[0-5])|S(0[1-9]|1[0-3]))$/;
+const BLUEPRINT_IDS:ReadonlySet<string>=new Set([...TARGET_ENGINES,...TARGET_WORKFLOWS,...TARGET_STUDIOS].map(row=>row.id));
 /** Validates a tranche's hook list; throws with every problem listed. */
 export function validateAgentHooks(hooks:readonly AgentHook[],isPermission:(p:string)=>boolean):readonly AgentHook[]{
  const errors:string[]=[];const seen=new Set<string>();
@@ -37,7 +38,7 @@ export function validateAgentHooks(hooks:readonly AgentHook[],isPermission:(p:st
   const at='hook '+String(h?.id);
   if(typeof h?.id!=='string'||!/^[a-z0-9]+(-[a-z0-9]+)+$/.test(h.id))errors.push(at+': id must be kebab-case with a tranche prefix');
   else if(seen.has(h.id))errors.push(at+': duplicate id');else seen.add(h.id);
-  if(!Array.isArray(h.blueprintIds)||!h.blueprintIds.length||!h.blueprintIds.every(x=>BLUEPRINT_ID.test(x)))errors.push(at+': blueprintIds must be registry IDs');
+  if(!Array.isArray(h.blueprintIds)||!h.blueprintIds.length||!h.blueprintIds.every(x=>BLUEPRINT_IDS.has(x)))errors.push(at+': blueprintIds must be registry IDs');
   if(!(CANONICAL_AGENT_IDS as readonly string[]).includes(h.agentId))errors.push(at+': agentId must be one of the 13 canonical agents');
   if(!Array.isArray(h.brainIds)||!h.brainIds.length||!h.brainIds.every(b=>(BRAIN_IDS as readonly string[]).includes(b)))errors.push(at+': brainIds must be B01–B10');
   if(!['ON_REQUEST','DAILY','WEEKLY','EVENT'].includes(h.trigger))errors.push(at+': invalid trigger');

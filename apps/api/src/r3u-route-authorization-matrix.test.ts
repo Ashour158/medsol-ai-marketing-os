@@ -31,7 +31,7 @@ describe("R3-U exhaustive controller permission and danger-route matrix",()=>{
   // +2 WF54 recurring offline DAG series read and cancel routes.
   // +35 Build-24 K6 routes (apps/api/src/controllers/k6.controller.ts).
   // +1 Build-24 K7 brain wiring view.
-  expect(endpoints).toHaveLength(610); // +2 R3e operations; +1 campaign portfolio; +1 campaign phase; +10 Close-out Z7b; +31 Close-out Z6b; +3 Close-out Z5b; +5 Close-out Z4b; +1 Close-out round 2 E32; +4 Close-out round 2 E06; +3 Close-out round 2 E07/E08; +1 Close-out round 2 WF28; +1 Close-out round 2 WF83; +1 Close-out round 2 WF80; +6 Close-out round 2 E40; +1 Close-out Z7 runtime; +3 Close-out Z6 exchange rates; +2 Close-out Z3 conflicts; +1 Close-out Z3; +1 Close-out Z2 threads; +2 Close-out Z2; +1 Close-out Z1 captions; +8 Close-out M1 motion; +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +11 Close-out K10; Close-out Y4; +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +20 Close-out Y2; Close-out Y5 +23; +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +1 Close-out Y6; +7 Close-out Y6 render
+  expect(endpoints).toHaveLength(614); // +4 R3f SaaS; +2 R3e operations; +1 campaign portfolio; +1 campaign phase; +10 Close-out Z7b; +31 Close-out Z6b; +3 Close-out Z5b; +5 Close-out Z4b; +1 Close-out round 2 E32; +4 Close-out round 2 E06; +3 Close-out round 2 E07/E08; +1 Close-out round 2 WF28; +1 Close-out round 2 WF83; +1 Close-out round 2 WF80; +6 Close-out round 2 E40; +1 Close-out Z7 runtime; +3 Close-out Z6 exchange rates; +2 Close-out Z3 conflicts; +1 Close-out Z3; +1 Close-out Z2 threads; +2 Close-out Z2; +1 Close-out Z1 captions; +8 Close-out M1 motion; +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +11 Close-out K10; Close-out Y4; +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +20 Close-out Y2; Close-out Y5 +23; +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +1 Close-out Y6; +7 Close-out Y6 render
   expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/publications/editorial-calendar/brands',route:'/marketing/publications/editorial-calendar/brands'});
   expect(permissionForMarketingRoute('GET','/marketing/publications/editorial-calendar/brands')).toBe('READ_AUDIT');
   expect(endpoints).toContainEqual({method:'GET',pattern:'/health/metrics',route:'/health/metrics'});
@@ -42,6 +42,14 @@ describe("R3-U exhaustive controller permission and danger-route matrix",()=>{
   expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/operations/readiness',route:'/marketing/operations/readiness'});
   expect(permissionForMarketingRoute('GET','/health/ready')).toBeNull();
   expect(permissionForMarketingRoute('GET','/marketing/operations/readiness')).toBe('READ_AUDIT');
+  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/tenancy/onboarding',route:'/marketing/tenancy/onboarding'});
+  expect(permissionForMarketingRoute('POST','/marketing/tenancy/onboarding')).toBeNull();
+  expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/workspace/preferences',route:'/marketing/workspace/preferences'});
+  expect(permissionForMarketingRoute('GET','/marketing/workspace/preferences')).toBeNull();
+  expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/workspace/usage',route:'/marketing/workspace/usage'});
+  expect(permissionForMarketingRoute('GET','/marketing/workspace/usage')).toBe('READ_PORTFOLIO');
+  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/workspace/usage',route:'/marketing/workspace/usage'});
+  expect(permissionForMarketingRoute('POST','/marketing/workspace/usage')).toBe('READ_PORTFOLIO');
 
   // Close-out Z4b
   expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/work/reconciliation-schedules',
@@ -858,7 +866,7 @@ describe("R3-U exhaustive controller permission and danger-route matrix",()=>{
   for(const e of endpoints){
    if(e.route==="/health"||e.route==="/readyz"||e.route==="/health/ready")continue;
    const permission=permissionForMarketingRoute(e.method,e.route);
-   if(["/marketing/me","/marketing/me/permissions","/marketing/sessions","/marketing/sessions/revoke"].includes(e.route)){
+   if(["/marketing/me","/marketing/me/permissions","/marketing/sessions","/marketing/sessions/revoke","/marketing/workspace/preferences","/marketing/tenancy/onboarding"].includes(e.route)){
     expect(permission,e.pattern).toBeNull();
    }else expect(permission,e.method+" "+e.pattern).not.toBeNull();
   }

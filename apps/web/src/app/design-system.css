@@ -144,7 +144,7 @@ details[open]>summary::before{transform:rotate(45deg)}
 .ui-avatar{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,var(--brand),var(--accent));color:#fff;font-weight:700;font-size:.8rem;flex:none}
 .ui-user{display:flex;align-items:center;gap:10px;font-size:.82rem;line-height:1.25}
 .ui-user small{color:var(--muted);display:block}
-.ui-nav-filter.ui-search{width:100%;min-width:0;margin:2px 0 6px;padding-left:34px !important;box-sizing:border-box}
+.ui-nav-filter.ui-search{width:100%;min-width:0;margin:2px 0 6px;padding-inline-start:34px !important;box-sizing:border-box}
 .ui-nav-icon{width:18px;height:18px;flex:none;color:var(--faint)}
 .alpha-sidebar a[aria-current=page] .ui-nav-icon{color:var(--brand)}
 .ui-tag{margin-left:auto;font-size:.62rem;font-weight:700;border-radius:999px;padding:1px 7px;background:#eef2f7;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
@@ -183,3 +183,6 @@ details[open]>summary::before{transform:rotate(45deg)}
 .ui-lessons{display:grid;gap:6px;margin:0;padding:0;list-style:none}
 .ui-lessons li{background:#f8fafc;border:1px solid var(--border,#e2e8f0);border-radius:10px;padding:8px 10px;font-size:13px}
 .ui-warn{color:#b45309}
+
+/* Round 3f: logical alignment follows the workspace language preference. */
+html[dir="rtl"] :is(.alpha-header,.alpha-sidebar,.alpha-content,.ui-nav-filter,.ui-form-stack){text-align:start}
