@@ -1,7 +1,8 @@
 "use client";
 import {useCallback,useEffect,useMemo,useState} from "react";
 import {apiJson,can,type WorkspaceSession} from "../../lib/workspace-session";
-import {CAMPAIGN_FLOW,CAMPAIGN_STAGES,humanize,relativeTime,stageOf} from "../../lib/ui-format";
+import CampaignPhase from "./CampaignPhase";
+import {CAMPAIGN_STAGES,humanize,relativeTime,stageOf} from "../../lib/ui-format";
 
 type Campaign={id:string;code:string;name:string;status:string;riskLevel:string;version:number;objectiveId:string;updatedAt:string};
 type Objective={id:string;name:string;status:string};
@@ -9,11 +10,11 @@ type Objective={id:string;name:string;status:string};
 /** Campaign portfolio as a stage board: see every campaign at a glance, create one, and move it forward. */
 export default function CampaignsBoard({session}:{session:WorkspaceSession}){
  const [campaigns,setCampaigns]=useState<Campaign[]|null>(null),[objectives,setObjectives]=useState<Objective[]>([]);
- const [query,setQuery]=useState(""),[busy,setBusy]=useState(false),[msg,setMsg]=useState<{ok:boolean;text:string}|null>(null);
+ const [tick,setTick]=useState(0),[query,setQuery]=useState(""),[busy,setBusy]=useState(false),[msg,setMsg]=useState<{ok:boolean;text:string}|null>(null);
  const [form,setForm]=useState({name:"",objectiveId:"",riskLevel:"R1"}),[creating,setCreating]=useState(false);
  const edit=can(session,"campaign:edit");
  const load=useCallback(async()=>{
-  try{const [c,o]=await Promise.all([apiJson<Campaign[]>("campaigns"),apiJson<Objective[]>("objectives").catch(()=>[])]);setCampaigns(c);setObjectives(o);}
+  try{const [c,o]=await Promise.all([apiJson<Campaign[]>("campaigns"),apiJson<Objective[]>("objectives").catch(()=>[])]);setCampaigns(c);setObjectives(o);setTick(t=>t+1);}
   catch(e){setMsg({ok:false,text:(e as Error).message});setCampaigns([]);}
  },[]);
  useEffect(()=>{void load();},[load]);
@@ -50,10 +51,8 @@ export default function CampaignsBoard({session}:{session:WorkspaceSession}){
       <div className="ui-tile-top"><span className={"ui-badge ui-badge-"+c.status.toLowerCase()}>{humanize(c.status)}</span><span className="ui-muted">{c.riskLevel}</span></div>
       <h4>{c.name}</h4>
       <p className="ui-muted">{objectiveName(c.objectiveId)} · updated {relativeTime(c.updatedAt)}</p>
-      {edit&&(CAMPAIGN_FLOW[c.status]??[]).length>0&&<div className="ui-tile-actions">{(CAMPAIGN_FLOW[c.status]??[]).map(to=>
-       <button key={to} type="button" className="ui-btn ui-btn-ghost" disabled={busy}
-        onClick={()=>void run(()=>apiJson("campaigns/transition",{method:"POST",body:{...ids(),campaignId:c.id,to,expectedVersion:c.version}}),c.name+" moved to "+humanize(to).toLowerCase()+".")}>
-        {to==="APPROVAL_PENDING"?"Send for approval":"Move to "+humanize(to).toLowerCase()}</button>)}</div>}
+      <CampaignPhase campaignId={c.id} refreshKey={tick} busy={busy} canMove={edit}
+       onMove={(to,version)=>void run(()=>apiJson("campaigns/transition",{method:"POST",body:{...ids(),campaignId:c.id,to,expectedVersion:version}}),c.name+" moved to "+humanize(to).toLowerCase()+".")}/>
       {c.status==="APPROVAL_PENDING"&&<p className="ui-hint">Waiting for an independent approver in Approvals.</p>}
      </article>)}
      {!items.length&&<p className="ui-column-empty">Nothing here</p>}

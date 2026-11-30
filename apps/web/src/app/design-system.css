@@ -154,3 +154,12 @@ details[open]>summary::before{transform:rotate(45deg)}
 
 @media(max-width:900px){.alpha-shell{grid-template-columns:minmax(0,1fr);padding:10px}.alpha-header{position:static}.ui-board{grid-template-columns:repeat(5,minmax(240px,82vw))}.ui-list-item{flex-direction:column;align-items:stretch}}
 @media(prefers-reduced-motion:reduce){.ui-skeleton-grid>div,.ui-skeleton-list>div{animation:none}.ui-tile:hover{transform:none}}
+/* Campaign phase: next action and gate checklist */
+.ui-phase{display:grid;gap:8px;margin-top:6px;border-top:1px dashed var(--border,#e2e8f0);padding-top:8px}
+.ui-phase-next{margin:0;font-size:13px}
+.ui-phase-label{display:inline-block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--accent,#1d4ed8);margin-right:4px}
+.ui-phase-move{display:grid;gap:6px}
+.ui-checklist{list-style:none;margin:0;padding:0;display:grid;gap:3px;font-size:12.5px}
+.ui-check-ok{color:#15803d}.ui-check-missing{color:#b45309}.ui-check-advice{color:#64748b}
+.ui-skeleton-line{height:14px;border-radius:6px;background:linear-gradient(90deg,#eef2f7,#f8fafc,#eef2f7);background-size:200% 100%;animation:ui-shimmer 1.2s infinite}
+@keyframes ui-shimmer{to{background-position:-200% 0}}
