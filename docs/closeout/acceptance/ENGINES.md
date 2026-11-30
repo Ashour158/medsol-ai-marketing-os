@@ -41,8 +41,6 @@ Accept an item only when every box is ticked by someone other than its builder. 
 - [ ] Open Settings → Audit and confirm each change above was recorded with who, what and when.
 - [ ] Confirm nothing was sent, posted, charged or published outside the system (simulated features are labelled as such).
 
-**Not built yet (do not test):** Claim lineage and brand-specific policy beyond drafting.
-
 **Evidence to attach:** screenshots of the main task and the refusals, the audit export filtered to the test records, and the test data used.
 
 **Sign-off:** Accepted ☐ Rejected ☐  Reviewer (not the builder): ____________  Role: ____________  Date: ________  Notes: ____________
@@ -248,8 +246,6 @@ Accept an item only when every box is ticked by someone other than its builder. 
 - [ ] Where an approval applies, confirm the author cannot approve their own item and a second person can.
 - [ ] Open Settings → Audit and confirm each change above was recorded with who, what and when.
 - [ ] Confirm nothing was sent, posted, charged or published outside the system (simulated features are labelled as such).
-
-**Not built yet (do not test):** Translation memory.
 
 **Evidence to attach:** screenshots of the main task and the refusals, the audit export filtered to the test records, and the test data used.
 
@@ -468,8 +464,6 @@ Accept an item only when every box is ticked by someone other than its builder. 
 - [ ] Where an approval applies, confirm the author cannot approve their own item and a second person can.
 - [ ] Open Settings → Audit and confirm each change above was recorded with who, what and when.
 - [ ] Confirm nothing was sent, posted, charged or published outside the system (simulated features are labelled as such).
-
-**Not built yet (do not test):** Skill runtime rollout with safety-triggered rollback.
 
 **Evidence to attach:** screenshots of the main task and the refusals, the audit export filtered to the test records, and the test data used.
 
@@ -759,8 +753,6 @@ Accept an item only when every box is ticked by someone other than its builder. 
 - [ ] Open Settings → Audit and confirm each change above was recorded with who, what and when.
 - [ ] Confirm nothing was sent, posted, charged or published outside the system (simulated features are labelled as such).
 
-**Not built yet (do not test):** Work rollover.
-
 **Evidence to attach:** screenshots of the main task and the refusals, the audit export filtered to the test records, and the test data used.
 
 **Sign-off:** Accepted ☐ Rejected ☐  Reviewer (not the builder): ____________  Role: ____________  Date: ________  Notes: ____________
@@ -910,7 +902,6 @@ Accept an item only when every box is ticked by someone other than its builder. 
 - [ ] Open Settings → Audit and confirm each change above was recorded with who, what and when.
 - [ ] Confirm nothing was sent, posted, charged or published outside the system (simulated features are labelled as such).
 
-**Not built yet (do not test):** Advocacy programme records.
 **Needs an owner decision first (out of scope for this acceptance):** Choose first live channels (social, email, ads, messaging, web) and connect their accounts.
 
 **Evidence to attach:** screenshots of the main task and the refusals, the audit export filtered to the test records, and the test data used.

@@ -162,8 +162,6 @@ Accept an item only when every box is ticked by someone other than its builder. 
 - [ ] Open Settings → Audit and confirm each change above was recorded with who, what and when.
 - [ ] Confirm nothing was sent, posted, charged or published outside the system (simulated features are labelled as such).
 
-**Not built yet (do not test):** Agent Studio runtime surface.
-
 **Evidence to attach:** screenshots of the main task and the refusals, the audit export filtered to the test records, and the test data used.
 
 **Sign-off:** Accepted ☐ Rejected ☐  Reviewer (not the builder): ____________  Role: ____________  Date: ________  Notes: ____________
@@ -209,7 +207,6 @@ Accept an item only when every box is ticked by someone other than its builder. 
 - [ ] Open Settings → Audit and confirm each change above was recorded with who, what and when.
 - [ ] Confirm nothing was sent, posted, charged or published outside the system (simulated features are labelled as such).
 
-**Not built yet (do not test):** Kit packaging and signed package import.
 **Needs an owner decision first (out of scope for this acceptance):** Choose an AI provider and supply its key.
 
 **Evidence to attach:** screenshots of the main task and the refusals, the audit export filtered to the test records, and the test data used.
@@ -230,8 +227,6 @@ Accept an item only when every box is ticked by someone other than its builder. 
 - [ ] Open Settings → Audit and confirm each change above was recorded with who, what and when.
 - [ ] Confirm nothing was sent, posted, charged or published outside the system (simulated features are labelled as such).
 
-**Not built yet (do not test):** Knowledge Studio integration.
-
 **Evidence to attach:** screenshots of the main task and the refusals, the audit export filtered to the test records, and the test data used.
 
 **Sign-off:** Accepted ☐ Rejected ☐  Reviewer (not the builder): ____________  Role: ____________  Date: ________  Notes: ____________
@@ -242,7 +237,7 @@ Accept an item only when every box is ticked by someone other than its builder. 
 
 **Delivered — verify each:**
 - [ ] configuration and support workspace components over existing settings, role and approval owners _(Build-24 X4)_
-- [ ] configuration release apply/rollback, custom field values and custom KPIs in the configuration and goals workspaces _(Close-out K10)_
+- [ ] configuration release apply/rollback, custom field values and custom KPIs in the configuration and goals workspaces. Close-out Z5b (30 Nov 2026): delivered internal offboarding readiness evidence, an independent reviewer, scheduled handoff and cancellation for the existing subscription administration _(Close-out K10)_
 
 **Standard checks:**
 - [ ] Sign in as a user who holds the permission for this capability and open its tab; it loads without an error.
@@ -254,7 +249,6 @@ Accept an item only when every box is ticked by someone other than its builder. 
 - [ ] Open Settings → Audit and confirm each change above was recorded with who, what and when.
 - [ ] Confirm nothing was sent, posted, charged or published outside the system (simulated features are labelled as such).
 
-**Not built yet (do not test):** Subscription and offboarding administration.
 **Needs an owner decision first (out of scope for this acceptance):** Set up commercial entitlements and billing.
 
 **Evidence to attach:** screenshots of the main task and the refusals, the audit export filtered to the test records, and the test data used.

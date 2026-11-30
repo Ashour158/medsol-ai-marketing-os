@@ -4,9 +4,9 @@ Generated 2026-11-30 from `packages/contracts/src/closeout-remaining.ts`.
 
 | | Items |
 |---|---|
-| Acceptance only (built; needs independent sign-off) | 20 |
-| Built in-house; also needs owner decisions | 89 |
-| In-house work still to build | 35 |
+| Acceptance only (built; needs independent sign-off) | 42 |
+| Built in-house; also needs owner decisions | 102 |
+| In-house work still to build | 0 |
 | Total PARTIAL items | 144 |
 
 ## Owner decisions and what each unlocks
@@ -29,38 +29,3 @@ Generated 2026-11-30 from `packages/contracts/src/closeout-remaining.ts`.
 
 | ID | Work |
 |---|---|
-| E02 | Claim lineage and brand-specific policy beyond drafting |
-| E12 | Translation memory |
-| E23 | Skill runtime rollout with safety-triggered rollback |
-| E37 | Work rollover |
-| E43 | Advocacy programme records |
-| WF12 | Portable encrypted tenant export |
-| WF23 | Brand-specific policy beyond drafting |
-| WF25 | Full portfolio lifecycle |
-| WF27 | Runtime tool and model policy enforcement at dispatch |
-| WF30 | Signed kit dependency compilation and tenant sandbox |
-| WF31 | Skill runtime rollout and rollback |
-| WF44 | Stale-section reminders |
-| WF47 | Expedited trend reviewer routing |
-| WF48 | Advocacy programme records |
-| WF55 | Launch source synchronization |
-| WF56 | Governed purchase-order amendments |
-| WF60 | Content-series scheduling |
-| WF61 | Detailed invoice linkage |
-| WF64 | Restricted specialist routing on every intake surface |
-| WF65 | Settlement evidence records |
-| WF66 | Scheduled reconciliation of internal sources |
-| WF67 | Market product entitlement registry |
-| WF69 | Market observance selection and cross-owner escalation |
-| WF70 | Kit version upgrade and uninstall reconciliation |
-| WF72 | Owner-native form layouts |
-| WF73 | Cross-owner configuration packages with staged or canary application |
-| WF74 | Approved master-data updates and load rehearsal |
-| WF75 | User-defined dashboards, KPI recipient ACL and KPI history |
-| WF78 | Runtime evaluation and retention of teaching evidence |
-| WF81 | Creative resource acquisition records |
-| WF85 | Runtime evaluation scoring |
-| S08 | Agent Studio runtime surface |
-| S10 | Kit packaging and signed package import |
-| S11 | Knowledge Studio integration |
-| S12 | Subscription and offboarding administration |

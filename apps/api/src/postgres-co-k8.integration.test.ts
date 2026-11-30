@@ -89,7 +89,8 @@ describe.skipIf(!enabled)('Close-out K8 PostgreSQL: operations cadence and the r
    const directorBrief=await brief.daily(director,{},now);
    expect(directorBrief.sections.find(s=>s.id==='work')?.items.map(i=>i.label)).toEqual(expect.arrayContaining([expect.stringContaining('Overdue:')]));
    const adminBrief=await brief.daily(admin,{},now);
-   expect(adminBrief.sections.find(s=>s.id==='work')).toBeUndefined();
+   // Close-out Z4b: a manager (tasks:manage) sees the SLA escalation for someone else's breached task, never the task itself.
+   expect((adminBrief.sections.find(s=>s.id==='work')?.items??[]).map(i=>i.label)).toEqual(['Work task SLA breached']);
    expect(adminBrief.sections.map(s=>s.id)).toEqual(expect.arrayContaining(['budget','events-field','rights']));
   }finally{await cleanup();}
  },120000);
