@@ -25,7 +25,10 @@ No item stays PARTIAL without a named next step. `TARGET_BLUEPRINT_VERSION` move
 | **R4e Independent acceptance** | Independent reviewer (not the builder) | Follow `docs/release/ACCEPTANCE_GUIDE.md`: signed records in `packages/contracts/src/acceptance-records.ts` (CI keeps registry and records in agreement), then flip items to VERIFIED_IMPLEMENTED | Release R0–R2 items verified for the pilot; R3–R5 verified or deferred |
 | **R5 Release** | Owner | Go/no-go on the pilot | Checklist below all true |
 
-## Owner decisions (gates; parked until the owner acts)
+## Owner decisions (gates)
+
+**30 Nov 2026:** decisions 2–6 and every external dependency are **deferred for the pilot**. Each feature they unlock stays simulated, the pilot uses non-personal data, and the legal drafts stay unpublished (notes in `LAUNCH_DECISIONS`). Decision 1 (ratify Part XII) is still pending.
+
 1. **Ratify Part XII** (E47–E50, WF86–WF90) and bump the blueprint version.
 2. **Billing:** plans and pricing; whether a payment provider is used, and which.
 3. **SSO/SCIM provider and rollout.**

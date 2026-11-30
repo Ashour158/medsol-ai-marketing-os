@@ -1,5 +1,6 @@
 import {describe,expect,it} from 'vitest';
-import {ACCEPTANCE_RECORDS,goNoGo,isIndependent,PILOT_CRITICAL,verifiedByRecord,type AcceptanceRecord} from './acceptance-records.js';
+import {ACCEPTANCE_RECORDS,EXTERNAL_DECISION_STATES,goNoGo,isIndependent,LAUNCH_DECISIONS,PILOT_CRITICAL,verifiedByRecord,type AcceptanceRecord} from './acceptance-records.js';
+import {EXTERNAL_DECISIONS} from './closeout-remaining.js';
 import {TARGET_ENGINES,TARGET_WORKFLOWS,TARGET_STUDIOS} from './blueprint-v2.js';
 const rec=(o:Partial<AcceptanceRecord>):AcceptanceRecord=>({id:'WF86',verdict:'PASS',reviewer:'Mona Hassan',reviewerRole:'Marketing operations lead',date:'2026-12-10',environment:'staging',evidence:['K5 onboarding journey run 123'],...o});
 describe('R4e independent acceptance',()=>{
@@ -23,5 +24,11 @@ describe('R4e independent acceptance',()=>{
   const allVerified=PILOT_CRITICAL.map(id=>rec({id}));
   // Records without matching registry state are flagged too: the registry must be updated with the record.
   expect(goNoGo(allVerified,[]).checks.find(c=>c.id==='registry-matches-records')!.ok).toBe(false);
+ });
+ it('records the owner deferral of every external decision, with what stays limited, leaving only Part XII ratification',()=>{
+  expect(Object.keys(EXTERNAL_DECISION_STATES).sort()).toEqual(Object.keys(EXTERNAL_DECISIONS).sort());
+  expect(Object.values(EXTERNAL_DECISION_STATES).every(d=>d.state==='DEFERRED')).toBe(true);
+  expect(LAUNCH_DECISIONS.filter(d=>d.state==='PENDING').map(d=>d.id)).toEqual(['PART_XII']);
+  expect(LAUNCH_DECISIONS.filter(d=>d.state==='DEFERRED').every(d=>(d.note?.length??0)>40)).toBe(true);
  });
 });
