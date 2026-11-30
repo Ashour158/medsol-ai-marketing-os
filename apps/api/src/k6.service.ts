@@ -14,6 +14,7 @@ import {competitorBenchmark,trendCards,trendDraftBrief,validateObservation,type 
 import {FLOW,INDEPENDENT_CLOSE,INITIAL,QUALITY_KINDS,SEVERITIES,TERMINAL,assertTransition,correctiveActionDueAt,
  dataQualityFindings,detectSafetySignals,type QualityKind} from './k6-quality.js';
 import {createGovernedApproval,decideGovernedApproval} from './approval.service.js';
+import {ANNOTATION_ACTIONS,annotationTransition,isSubmissionOverdue,roundSummary,submissionTransition,validateAnnotation,validateSubmission} from './mlr-rounds.js';
 import {ContentDraftingService} from './content-drafting.service.js';
 // Close-out Z4
 import {authorize,offline} from './x1-work-planning-domain.js';
@@ -236,6 +237,9 @@ export class ComplianceService{
   return withMarketingTenant(this.db,org,async tx=>{
    const row=await this.lock(tx,org,m);
    if(row.status!=='READY_FOR_REVIEW')throw new ConflictException(row.status==='CHECKS_FAILED'?'Fix the failed checks before review':'Only a material that passed checks can be submitted');
+   // Close-out round 2 (E40): a new review round starts only once every must-fix comment from earlier rounds is resolved.
+   const blocking=await tx.materialAnnotation.count({where:{organizationId:org,materialId:row.id,status:'OPEN',severity:'MUST_FIX'}});
+   if(blocking)throw new ConflictException(`Resolve the ${blocking} open must-fix review comment${blocking===1?'':'s'} before submitting`);
    const e=await this.evaluate(tx,org,row);
    if(e.checks.verdict!=='CHECKS_PASSED_HUMAN_SIGNOFF_REQUIRED')throw new ConflictException('Checks no longer pass (a reference or rulebook changed); revise the material');
    const approval=await createGovernedApproval(tx,{organizationId:org,objectType:'RegulatedMaterial',objectId:row.id,scopeDigest:row.contentDigest,requestedBy:identity.userId,
@@ -253,6 +257,10 @@ export class ComplianceService{
   return withMarketingTenant(this.db,org,async tx=>{
    const row=await this.lock(tx,org,m);
    if(row.status!=='IN_REVIEW'||!row.approvalId)throw new ConflictException('This material is not waiting for review');
+   if(b.decision==='APPROVED'){
+    const blocking=await tx.materialAnnotation.count({where:{organizationId:org,materialId:row.id,status:'OPEN',severity:'MUST_FIX'}});
+    if(blocking)throw new ConflictException(`${blocking} must-fix review comment${blocking===1?' is':'s are'} still open; reject for revision or wait for the fix`);
+   }
    await decideGovernedApproval(tx,{organizationId:org,approvalId:row.approvalId,objectType:'RegulatedMaterial',objectId:row.id,scopeDigest:row.contentDigest,
     deciderUserId:identity.userId,decision:b.decision as 'APPROVED'|'REJECTED',rationale:typeof b.rationale==='string'?b.rationale.slice(0,1000):''});
    if(b.decision==='REJECTED'){
@@ -281,6 +289,92 @@ export class ComplianceService{
    const stock=await tx.marketingMaterialStock.updateMany({where:{organizationId:org,regulatedMaterialId:row.id,status:'ACTIVE'},data:{status:'RECALL_REQUIRED',version:{increment:1}}});
    await audit(tx,org,identity.userId,'REGULATED_MATERIAL_WITHDRAWN','RegulatedMaterial',row.id,{reason,approvalCode:row.approvalCode,fieldStockFlagged:stock.count},{status:row.status});
    return{...this.mview(u),fieldStockFlagged:stock.count};
+  });
+ }
+ // ── Close-out round 2 (E40): MLR annotation rounds ──────────────────
+ private aview(a:{createdAt:Date,updatedAt:Date,resolvedAt:Date|null}&Record<string,unknown>){
+  return{...a,createdAt:a.createdAt.toISOString(),updatedAt:a.updatedAt.toISOString(),resolvedAt:a.resolvedAt?.toISOString()??null};}
+ async annotations(identity:VerifiedIdentity,mid:unknown){
+  need(identity,'compliance:view');const org=identity.organizationId,m=id(mid);
+  return withMarketingTenant(this.db,org,async tx=>{
+   const row=await tx.regulatedMaterial.findFirst({where:{organizationId:org,id:m},select:{id:true,version:true,contentDigest:true,status:true}});
+   if(!row)throw new NotFoundException('Material not found');
+   const list=await tx.materialAnnotation.findMany({where:{organizationId:org,materialId:m},orderBy:[{round:'asc'},{createdAt:'asc'}],take:500});
+   return{materialId:m,currentRound:row.version,contentDigest:row.contentDigest,summary:roundSummary(list),
+    annotations:list.map(a=>({...this.aview(a),onCurrentContent:a.contentDigest===row.contentDigest})),certifiesCompliance:false as const};
+  });
+ }
+ async annotate(identity:VerifiedIdentity,mid:unknown,body:unknown){
+  need(identity,'claims:review');const b=obj(body),org=identity.organizationId,m=id(mid),v=validateAnnotation(b);
+  return withMarketingTenant(this.db,org,async tx=>{
+   const row=await this.lock(tx,org,m);
+   if(row.status!=='IN_REVIEW')throw new ConflictException('Review comments are added while the material is in review');
+   if(row.createdBy===identity.userId)throw new ForbiddenException('The author of a material cannot review it');
+   const a=await tx.materialAnnotation.create({data:{organizationId:org,materialId:row.id,round:row.version,contentDigest:row.contentDigest,...v,createdBy:identity.userId}});
+   await audit(tx,org,identity.userId,'MATERIAL_ANNOTATION_ADDED','MaterialAnnotation',a.id,{materialId:row.id,round:a.round,reviewRole:v.reviewRole,severity:v.severity,digest:row.contentDigest});
+   return this.aview(a);
+  });
+ }
+ async annotationAction(identity:VerifiedIdentity,aid:unknown,body:unknown){
+  need(identity,'compliance:view');const b=obj(body),org=identity.organizationId,a=id(aid);
+  if(typeof b.action!=='string'||!(ANNOTATION_ACTIONS as readonly string[]).includes(b.action))throw new BadRequestException('action must be one of '+ANNOTATION_ACTIONS.join(', '));
+  const action=b.action as typeof ANNOTATION_ACTIONS[number],expected=ver(b.expectedVersion);
+  const note=typeof b.note==='string'&&b.note.trim().length>=3&&b.note.length<=1000?b.note.trim():(()=>{throw new BadRequestException('note required (3–1000 characters)');})();
+  return withMarketingTenant(this.db,org,async tx=>{
+   await tx.$queryRaw`SELECT "id" FROM "MaterialAnnotation" WHERE "organizationId"=${org} AND "id"=${a} FOR UPDATE`;
+   const ann=await tx.materialAnnotation.findFirst({where:{organizationId:org,id:a}});
+   if(!ann)throw new NotFoundException('Review comment not found');
+   if(ann.version!==expected)throw new ConflictException('Someone else changed this comment; reload it');
+   const mat=await this.lock(tx,org,ann.materialId);
+   if(mat.status==='WITHDRAWN')throw new ConflictException('The material was withdrawn');
+   const isReviewer=holdsFine(identity,'claims:review'),isEditor=holdsFine(identity,'collateral:edit')||holdsFine(identity,'campaign:edit');
+   const to=annotationTransition(ann,action,isReviewer,isEditor);
+   if(action==='RESOLVE'&&ann.severity==='MUST_FIX'&&mat.contentDigest===ann.contentDigest)throw new ConflictException('Change the material first: a must-fix comment is resolved by a new version');
+   if(action==='REOPEN'&&ann.createdBy!==identity.userId&&!holdsFine(identity,'compliance:manage'))throw new ForbiddenException('Only the reviewer who wrote the comment, or a compliance manager, can reopen it');
+   const u=await tx.materialAnnotation.update({where:{id:ann.id},data:{status:to,version:{increment:1},
+    ...(to==='OPEN'?{resolvedBy:null,resolution:null,resolvedAt:null}:{resolvedBy:identity.userId,resolution:note,resolvedAt:new Date()})}});
+   await audit(tx,org,identity.userId,'MATERIAL_ANNOTATION_'+action,'MaterialAnnotation',ann.id,{status:to,note,materialDigest:mat.contentDigest},{status:ann.status});
+   return this.aview(u);
+  });
+ }
+ // ── Close-out round 2 (E40): regulator submission tracking (records only; nothing is sent) ──
+ private sview(s:{status:string,submittedAt:Date,dueAt:Date|null,createdAt:Date,updatedAt:Date}&Record<string,unknown>,now=new Date()){
+  return{...s,submittedAt:s.submittedAt.toISOString(),dueAt:s.dueAt?.toISOString()??null,createdAt:s.createdAt.toISOString(),updatedAt:s.updatedAt.toISOString(),
+   overdue:isSubmissionOverdue(s,now),recordOnly:true as const,externalEffectsAuthorized:false as const};}
+ async submissions(identity:VerifiedIdentity,q:Record<string,unknown>={}){
+  need(identity,'compliance:view');const org=identity.organizationId;
+  const materialId=q.materialId===undefined||q.materialId===''?undefined:id(q.materialId,'materialId');
+  return withMarketingTenant(this.db,org,async tx=>({organizationId:org,
+   submissions:(await tx.regulatorSubmission.findMany({where:{organizationId:org,...(materialId?{materialId}:{})},orderBy:{submittedAt:'desc'},take:300})).map(s=>this.sview(s))}));
+ }
+ async recordSubmission(identity:VerifiedIdentity,body:unknown,now=new Date()){
+  need(identity,'compliance:manage');const b=obj(body),org=identity.organizationId,m=id(b.materialId,'materialId'),v=validateSubmission(b,now);
+  return withMarketingTenant(this.db,org,async tx=>{
+   const mat=await this.lock(tx,org,m);
+   if(mat.status!=='APPROVED'||!mat.approvalCode)throw new ConflictException('Only an approved material (with its approval code) can be filed with an authority');
+   const s=await tx.regulatorSubmission.create({data:{organizationId:org,materialId:mat.id,contentDigest:mat.contentDigest,approvalCode:mat.approvalCode,...v,
+    history:[{at:now.toISOString(),by:identity.userId,to:'SUBMITTED',note:'Filing recorded'}] as Prisma.InputJsonValue,createdBy:identity.userId}});
+   await audit(tx,org,identity.userId,'REGULATOR_SUBMISSION_RECORDED','RegulatorSubmission',s.id,{materialId:mat.id,authority:v.authority,approvalCode:mat.approvalCode,digest:mat.contentDigest});
+   return this.sview(s,now);
+  });
+ }
+ async submissionStatus(identity:VerifiedIdentity,sid:unknown,body:unknown,now=new Date()){
+  need(identity,'compliance:manage');const b=obj(body),org=identity.organizationId,s=id(sid),expected=ver(b.expectedVersion);
+  return withMarketingTenant(this.db,org,async tx=>{
+   await tx.$queryRaw`SELECT "id" FROM "RegulatorSubmission" WHERE "organizationId"=${org} AND "id"=${s} FOR UPDATE`;
+   const row=await tx.regulatorSubmission.findFirst({where:{organizationId:org,id:s}});
+   if(!row)throw new NotFoundException('Submission not found');
+   if(row.version!==expected)throw new ConflictException('Someone else changed this submission; reload it');
+   const t=submissionTransition(row.status,b.status,b);
+   if(t.status==='SUBMITTED'){ // responding to a query: the response must be about the same approved content
+    const mat=await tx.regulatedMaterial.findFirst({where:{organizationId:org,id:row.materialId},select:{status:true,contentDigest:true}});
+    if(!mat||mat.status!=='APPROVED'||mat.contentDigest!==row.contentDigest)throw new ConflictException('The material changed or is no longer approved; file a new submission for the new version');
+   }
+   const history=[...(Array.isArray(row.history)?row.history as unknown[]:[]),{at:now.toISOString(),by:identity.userId,from:row.status,to:t.status,note:t.note}];
+   const u=await tx.regulatorSubmission.update({where:{id:row.id},data:{status:t.status,dueAt:t.dueAt,history:history as Prisma.InputJsonValue,version:{increment:1},
+    ...(t.reference!==undefined?{reference:t.reference}:{})}});
+   await audit(tx,org,identity.userId,'REGULATOR_SUBMISSION_'+t.status,'RegulatorSubmission',row.id,{status:t.status,note:t.note,dueAt:t.dueAt?.toISOString()??null},{status:row.status});
+   return this.sview(u,now);
   });
  }
  /** Marks approved materials past expiry as EXPIRED and lists those due for periodic re-review. */

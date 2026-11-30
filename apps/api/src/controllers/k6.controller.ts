@@ -34,6 +34,12 @@ export class K6Controller{
  @Post('marketing/compliance/materials/:id/submit') submitMaterial(@Req() r:any,@Param('id') id:string){return this.compliance.submitMaterial(r.identity,id)}
  @Post('marketing/compliance/materials/:id/decide') decideMaterial(@Req() r:any,@Param('id') id:string,@Body() b:unknown){return this.compliance.decideMaterial(r.identity,id,b)}
  @Post('marketing/compliance/materials/:id/withdraw') withdrawMaterial(@Req() r:any,@Param('id') id:string,@Body() b:unknown){return this.compliance.withdrawMaterial(r.identity,id,b)}
+ @Get('marketing/compliance/materials/:id/annotations') annotations(@Req() r:any,@Param('id') id:string){return this.compliance.annotations(r.identity,id)}
+ @Post('marketing/compliance/materials/:id/annotations') annotate(@Req() r:any,@Param('id') id:string,@Body() b:unknown){return this.compliance.annotate(r.identity,id,b)}
+ @Post('marketing/compliance/annotations/:id/action') annotationAction(@Req() r:any,@Param('id') id:string,@Body() b:unknown){return this.compliance.annotationAction(r.identity,id,b)}
+ @Get('marketing/compliance/submissions') submissions(@Req() r:any,@Query() q:Record<string,unknown>){return this.compliance.submissions(r.identity,q)}
+ @Post('marketing/compliance/submissions') recordSubmission(@Req() r:any,@Body() b:unknown){return this.compliance.recordSubmission(r.identity,b)}
+ @Post('marketing/compliance/submissions/:id/status') submissionStatus(@Req() r:any,@Param('id') id:string,@Body() b:unknown){return this.compliance.submissionStatus(r.identity,id,b)}
  @Post('marketing/compliance/sweep') sweep(@Req() r:any){return this.compliance.sweep(r.identity)}
  // E44 / WF47 / WF77 trends and competitors
  @Get('marketing/trends') trends(@Req() r:any){return this.intel.trends(r.identity)}

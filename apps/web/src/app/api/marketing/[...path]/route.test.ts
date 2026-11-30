@@ -74,7 +74,7 @@ describe("R3-U authenticated web boundary contract across actual API inventory",
   // The marketing-moments calendar adds exactly three read-only GET routes.
   // +2 K1 workspace layout routes, +11 K2 notification and report routes.
   // +8 K3 drafting, daily brief and moment plan routes.
-  expect(endpoints).toHaveLength(533); // +1 Close-out Z7 runtime; +3 Close-out Z6 exchange rates; +2 Close-out Z3 conflicts; +1 Close-out Z3; +1 Close-out Z2 threads; +2 Close-out Z2; +1 Close-out Z1 captions; +8 Close-out M1 motion; +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +11 Close-out K10; Close-out Y4; +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +20 Close-out Y2; Close-out Y5 +23; +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +1 Close-out Y6; +7 Close-out Y6 render
+  expect(endpoints).toHaveLength(539); // +6 Close-out round 2 E40; +1 Close-out Z7 runtime; +3 Close-out Z6 exchange rates; +2 Close-out Z3 conflicts; +1 Close-out Z3; +1 Close-out Z2 threads; +2 Close-out Z2; +1 Close-out Z1 captions; +8 Close-out M1 motion; +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +11 Close-out K10; Close-out Y4; +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +20 Close-out Y2; Close-out Y5 +23; +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +1 Close-out Y6; +7 Close-out Y6 render
   // Close-out Z6
   expect(endpoints).toContainEqual({
    method:'GET',template:'/marketing/plans/exchange-rates',
@@ -372,6 +372,12 @@ describe("R3-U authenticated web boundary contract across actual API inventory",
   expect(endpoints).toContainEqual({method:'POST',template:'/marketing/compliance/materials/:id/submit',path:'/marketing/compliance/materials/id-acceptance/submit'});
   expect(endpoints).toContainEqual({method:'POST',template:'/marketing/compliance/materials/:id/decide',path:'/marketing/compliance/materials/id-acceptance/decide'});
   expect(endpoints).toContainEqual({method:'POST',template:'/marketing/compliance/materials/:id/withdraw',path:'/marketing/compliance/materials/id-acceptance/withdraw'});
+  expect(endpoints).toContainEqual({method:'GET',template:'/marketing/compliance/materials/:id/annotations',path:'/marketing/compliance/materials/id-acceptance/annotations'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/compliance/materials/:id/annotations',path:'/marketing/compliance/materials/id-acceptance/annotations'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/compliance/annotations/:id/action',path:'/marketing/compliance/annotations/id-acceptance/action'});
+  expect(endpoints).toContainEqual({method:'GET',template:'/marketing/compliance/submissions',path:'/marketing/compliance/submissions'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/compliance/submissions',path:'/marketing/compliance/submissions'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/compliance/submissions/:id/status',path:'/marketing/compliance/submissions/id-acceptance/status'});
   expect(endpoints).toContainEqual({method:'POST',template:'/marketing/compliance/sweep',path:'/marketing/compliance/sweep'});
   expect(endpoints).toContainEqual({method:'GET',template:'/marketing/trends',path:'/marketing/trends'});
   expect(endpoints).toContainEqual({method:'POST',template:'/marketing/trends/observations',path:'/marketing/trends/observations'});

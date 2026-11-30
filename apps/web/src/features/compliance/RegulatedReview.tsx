@@ -1,6 +1,7 @@
 "use client";
 import {useCallback,useEffect,useState} from "react";
 import {apiJson,can,type WorkspaceSession} from "../../lib/workspace-session";
+import {MaterialReviewRound,RegulatorSubmissions} from "./MlrRounds";
 import {AUDIENCE_LABELS,JURISDICTION_LABELS,OUTCOME_STYLE,PRODUCT_TYPE_LABELS,VERDICT_LABEL,friendlyError,label,statusLabel} from "../../lib/k6";
 
 /** E40 / WF45: regulated review. Software flags and routes; a named human reviewer signs off. Never "compliant". */
@@ -18,7 +19,7 @@ const NEW={title:"",jurisdiction:"US",productType:"RX_DRUG",audience:"PROFESSION
 
 export default function RegulatedReview({session}:{session:WorkspaceSession}){
  const [materials,setMaterials]=useState<Material[]|null>(null),[refs,setRefs]=useState<Ref[]>([]),[rulebooks,setRulebooks]=useState<Rulebook[]>([]);
- const [starters,setStarters]=useState<Starter[]>([]),[edit,setEdit]=useState<typeof NEW&{id?:string;version?:number}>(NEW),[tab,setTab]=useState<"materials"|"references"|"rulebooks">("materials");
+ const [starters,setStarters]=useState<Starter[]>([]),[edit,setEdit]=useState<typeof NEW&{id?:string;version?:number}>(NEW),[tab,setTab]=useState<"materials"|"references"|"rulebooks"|"submissions">("materials");
  const [busy,setBusy]=useState(false),[error,setError]=useState(""),[message,setMessage]=useState("");
  const [newRef,setNewRef]=useState({claimText:"",referenceType:"STUDY",citation:"",validUntil:""});
  const [adopt,setAdopt]=useState({scopeKey:"",validatedBy:""});
@@ -36,8 +37,8 @@ export default function RegulatedReview({session}:{session:WorkspaceSession}){
  return <div className="ws-form">
   <section><h2>Regulated review</h2>
    <p className="alpha-subtle">Checks run against your organization's approved rulebooks. Passing them means "ready for a human reviewer", never "compliant": sign-off stays with your named regulatory or medical reviewer.</p>
-   <nav aria-label="Regulated review sections">{(["materials","references","rulebooks"] as const).map(t=><button key={t} type="button" aria-pressed={tab===t} onClick={()=>setTab(t)}>
-    {t==="materials"?"Materials":t==="references"?"Claim references":"Rulebooks"}</button>)}</nav>
+   <nav aria-label="Regulated review sections">{(["materials","references","rulebooks","submissions"] as const).map(t=><button key={t} type="button" aria-pressed={tab===t} onClick={()=>setTab(t)}>
+    {t==="materials"?"Materials":t==="references"?"Claim references":t==="rulebooks"?"Rulebooks":"Regulator submissions"}</button>)}</nav>
    {error&&<p role="alert" aria-live="assertive" style={{color:"#9b1c1c"}}>{error}</p>}{message&&<p role="status" aria-live="polite">{message}</p>}
   </section>
   {tab==="materials"&&<>
@@ -78,6 +79,7 @@ export default function RegulatedReview({session}:{session:WorkspaceSession}){
        <button type="button" disabled={busy} onClick={()=>{const r=window.prompt("Reason for rejecting");if(r)void act(()=>apiJson("compliance/materials/"+m.id+"/decide",{method:"POST",body:{decision:"REJECTED",rationale:r}}),"Rejected.");}}>Reject</button></>)}
       {canManage&&m.status!=="WITHDRAWN"&&<button type="button" disabled={busy} onClick={()=>{const r=window.prompt("Reason for withdrawal");if(r)void act(()=>apiJson("compliance/materials/"+m.id+"/withdraw",{method:"POST",body:{reason:r}}),"Withdrawn.");}}>Withdraw</button>}
      </div>
+     {m.status!=="DRAFT"&&<MaterialReviewRound session={session} materialId={m.id} status={m.status} authorId={m.createdBy} onChanged={()=>void load()}/>}
     </article>)}
     {canManage&&<button type="button" disabled={busy} onClick={()=>void act(()=>apiJson("compliance/sweep",{method:"POST"}),"Expiry check complete.")}>Run expiry check</button>}
    </section>
@@ -95,6 +97,7 @@ export default function RegulatedReview({session}:{session:WorkspaceSession}){
      <td>{r.expired?"Expired":statusLabel(r.status)}</td><td>{canManage&&r.status==="ACTIVE"&&<button type="button" onClick={()=>{const why=window.prompt("Why retire this reference?");
       if(why)void act(()=>apiJson("compliance/claims/"+r.id+"/retire",{method:"POST",body:{reason:why}}),"Retired; dependent materials re-opened.");}}>Retire</button>}</td></tr>)}</tbody></table>}
   </section>}
+  {tab==="submissions"&&<RegulatorSubmissions session={session} materials={materials??[]}/>}
   {tab==="rulebooks"&&<section><h3>Rulebooks</h3>
    <p className="alpha-subtle">Start from a template, have a qualified reviewer adapt and name themselves as validator, then a second person approves. Templates are never used for checks on their own.</p>
    {!rulebooks.length?<p>No rulebooks adopted yet.</p>:<ul>{rulebooks.map(r=><li key={r.id}><strong>{r.name}</strong> — v{r.version}, {statusLabel(r.status).toLowerCase()}, {r.checks} checks{r.validatedBy?", validated by "+r.validatedBy:""}

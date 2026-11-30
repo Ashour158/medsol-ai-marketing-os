@@ -55,6 +55,12 @@ export async function cadenceSignals(tx:Prisma.TransactionClient,organizationId:
  for(const r of await tx.claimReference.findMany({where:{organizationId,status:'ACTIVE',validUntil:{gte:now,lte:new Date(now.getTime()+30*DAY)}},select:{id:true,claimText:true,validUntil:true},take:50}))
   out.push({type:null,section:'compliance',permission:'compliance:view',severity:'ACTION',title:'Claim reference expires '+iso(r.validUntil!),detail:'"'+r.claimText.slice(0,80)+'" — renew or retire it; dependent materials will expire with it.',
    link:'/app/compliance',sourceType:'ClaimReference',sourceId:r.id,dedupeKey:'claimref.expiring:'+r.id,hookId:'k6-material-expiry-watch'});
+ // Close-out round 2 (E40): a regulator filing past its response deadline.
+ for(const r of await tx.regulatorSubmission.findMany({where:{organizationId,status:{in:['SUBMITTED','ACKNOWLEDGED','QUERIED']},dueAt:{lt:now}},
+  select:{id:true,authority:true,status:true,dueAt:true,reference:true},take:50}))
+  out.push({type:null,section:'compliance',permission:'compliance:view',severity:'CRITICAL',title:(r.status==='QUERIED'?'Regulator query response overdue: ':'Regulator deadline passed: ')+r.authority,
+   detail:(r.reference?'Reference '+r.reference+'. ':'')+'Due '+iso(r.dueAt!)+'. Record the response or the authority\'s answer.',link:'/app/compliance',sourceType:'RegulatorSubmission',
+   sourceId:r.id,dedupeKey:'regulator.overdue:'+r.id+':'+iso(r.dueAt!),hookId:'k6-material-expiry-watch'});
  // Close-out Z2 (WF29/WF80): a workflow review gate past its signed deadline escalates to its requester and assigned reviewer.
  for(const ap of await tx.approval.findMany({where:{organizationId,objectType:'BlueprintWorkflowStep',decision:'PENDING'},take:200,
   select:{id:true,objectId:true,requestedBy:true,scope:true,workflowExecutionId:true}})){

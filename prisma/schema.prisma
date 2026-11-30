@@ -181,6 +181,8 @@ model Organization {
   motionRenderJobs MotionRenderJob[]
   motionAudioTracks MotionAudioTrack[]
   agentConversationParticipants AgentConversationParticipant[]
+  materialAnnotations MaterialAnnotation[]
+  regulatorSubmissions RegulatorSubmission[]
 }
 model User {
   id String @id @default(cuid())
@@ -1570,6 +1572,8 @@ model RegulatedMaterial {
  createdAt DateTime @default(now())
  updatedAt DateTime @updatedAt
  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ annotations MaterialAnnotation[]
+ submissions RegulatorSubmission[]
  @@unique([organizationId,id])
  @@unique([organizationId,approvalCode])
  @@index([organizationId,status])
@@ -2865,4 +2869,51 @@ model AgentConversationParticipant {
   @@unique([organizationId,id])
   @@unique([organizationId,threadId,userId])
   @@index([organizationId,userId,status])
+}
+
+// Close-out Claude round 2 — formal MLR annotation rounds and regulator submission tracking (E40)
+model MaterialAnnotation {
+  id String @id @default(cuid())
+  organizationId String
+  materialId String
+  round Int
+  contentDigest String
+  anchor String
+  comment String
+  reviewRole String
+  severity String
+  status String @default("OPEN")
+  createdBy String
+  resolvedBy String?
+  resolution String?
+  resolvedAt DateTime?
+  version Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  material RegulatedMaterial @relation(fields:[organizationId,materialId],references:[organizationId,id],onDelete:Restrict,map:"MaterialAnnotation_material_fkey")
+  @@unique([organizationId,id])
+  @@index([organizationId,materialId,status])
+}
+model RegulatorSubmission {
+  id String @id @default(cuid())
+  organizationId String
+  materialId String
+  contentDigest String
+  approvalCode String
+  authority String
+  submissionType String
+  reference String?
+  status String @default("SUBMITTED")
+  submittedAt DateTime
+  dueAt DateTime?
+  history Json
+  createdBy String
+  version Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  material RegulatedMaterial @relation(fields:[organizationId,materialId],references:[organizationId,id],onDelete:Restrict,map:"RegulatorSubmission_material_fkey")
+  @@unique([organizationId,id])
+  @@index([organizationId,status,dueAt])
 }

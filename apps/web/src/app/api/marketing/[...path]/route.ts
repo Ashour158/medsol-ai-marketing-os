@@ -11,8 +11,8 @@ function k6RouteAllowed(method:string,path:readonly string[]):boolean{
   case "company":return a==="context"&&((get&&n===2)||(post&&(n===2||(n===4&&one(c,["submit","decide"])))));
   case "brand-voice":return (get&&n===1)||(post&&(n===1||(n===2&&one(a,["score","foundation"]))||(n===3&&one(path[2],["submit","decide"]))));
   case "compliance":
-   if(get)return (n===2&&one(a,["rulebooks","rulebook","claims","materials"]))||(n===3&&a==="rulebooks"&&path[2]==="starters");
-   if(post)return (n===2&&one(a,["rulebooks","claims","check","materials","sweep"]))||(n===4&&((a==="rulebooks"&&one(c,["submit","decide"]))||(a==="claims"&&c==="retire")||(a==="materials"&&one(c,["submit","decide","withdraw"]))));
+   if(get)return (n===2&&one(a,["rulebooks","rulebook","claims","materials","submissions"]))||(n===3&&a==="rulebooks"&&path[2]==="starters")||(n===4&&a==="materials"&&c==="annotations");
+   if(post)return (n===2&&one(a,["rulebooks","claims","check","materials","sweep","submissions"]))||(n===4&&((a==="rulebooks"&&one(c,["submit","decide"]))||(a==="claims"&&c==="retire")||(a==="materials"&&one(c,["submit","decide","withdraw","annotations"]))||(a==="annotations"&&c==="action")||(a==="submissions"&&c==="status")));
    return false;
   case "trends":return (get&&n===1)||(post&&n===2&&one(a,["observations","fast-lane"]));
   case "competitors":return get&&n===1;

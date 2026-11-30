@@ -60,7 +60,7 @@ export const CLOSEOUT_REMAINING:readonly RemainingWork[]=[
  {id:'E37',internal:'Work rollover',external:[]},
  {id:'E38',internal:null,external:['PAYMENTS_INVENTORY_ACCOUNTING']},
  {id:'E39',internal:null,external:['LIVE_CHANNELS']},
- {id:'E40',internal:'Formal MLR annotation rounds and regulator submission tracking',external:['PROFESSIONAL_SIGNOFF']},
+ {id:'E40',internal:null,external:['PROFESSIONAL_SIGNOFF']},
  {id:'E41',internal:'Full Unicode bidi algorithm for nested embeddings',external:['LICENSED_FONTS_PRINT']},
  {id:'E42',internal:null,external:['NEW_ENGINES','LICENSED_FONTS_PRINT']},
  {id:'E43',internal:'Advocacy programme records',external:['LIVE_CHANNELS']},
