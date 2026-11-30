@@ -1,9 +1,11 @@
 "use client";
+import {MediaFlightEditor} from "./MediaFlights";
+import type {MediaFlight} from "../../lib/campaign-strategy";
 /** Close-out round 2 (usability): the campaign strategy as a form instead of raw JSON. Budgets are typed in normal currency. */
 type Plan=Record<string,unknown>&{program:string;positioning:string;currency:string;budgetCapMinor:number|null;audiences:{name:string;insight:string}[];
  keyMessages:{message:string;proofPoint:string|null}[];tactics:Tactic[];scenarios:{kind:string;assumptions:string[];expectedOutcome:string;probability:number}[];
  decisions:{id:string;question:string;options:string[];chosen:string;rationale:string;decidedOn:string}[];risks:string[]};
-type Tactic={id:string;name:string;channel:string;objective:string;startDate:string;endDate:string;budgetMinor:number;kpi:{name:string;target:number;unit:string}};
+type Tactic={id:string;name:string;channel:string;objective:string;startDate:string;endDate:string;budgetMinor:number;kpi:{name:string;target:number;unit:string};mediaFlights?:MediaFlight[]};
 const CHANNELS=["SOCIAL","EMAIL","WEB","SEARCH","DISPLAY","VIDEO","EVENTS","FIELD","PR","PARTNER","PRINT","OTHER"];
 const slug=(s:string,i:number)=>(s.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,30)||"item")+(i?"-"+i:"");
 const toMajor=(m:number)=>m?String(m/100):"";
@@ -44,7 +46,10 @@ export default function StrategyForm({value,onChange}:{value:Plan;onChange:(p:Pl
     <input aria-label={"Budget ("+value.currency+")"} type="number" min={0} step="0.01" placeholder={"Budget ("+value.currency+")"} value={toMajor(t.budgetMinor)} onChange={e=>s({...t,budgetMinor:toMinor(e.target.value)})}/>
     <input aria-label="KPI name" placeholder="KPI" value={t.kpi.name} onChange={e=>s({...t,kpi:{...t.kpi,name:e.target.value}})}/>
     <input aria-label="KPI target" type="number" min={0} placeholder="Target" value={t.kpi.target||""} onChange={e=>s({...t,kpi:{...t.kpi,target:Number(e.target.value)}})}/>
-    <input aria-label="KPI unit" placeholder="Unit" value={t.kpi.unit} onChange={e=>s({...t,kpi:{...t.kpi,unit:e.target.value}})}/></div>}/>
+    <input aria-label="KPI unit" placeholder="Unit" value={t.kpi.unit} onChange={e=>s({...t,kpi:{...t.kpi,unit:e.target.value}})}/>
+    <MediaFlightEditor currency={value.currency} startDate={t.startDate} endDate={t.endDate} flights={t.mediaFlights??[]}
+     onChange={mediaFlights=>s({...t,mediaFlights})}/>
+   </div>}/>
   <Rows title="Scenarios" hint="A base case is required; a downside case is checked before review." items={value.scenarios} onChange={v=>set({scenarios:v})}
    blank={{kind:"BASE",assumptions:[""],expectedOutcome:"",probability:0.5}}
    render={(c,s)=><div className="ui-subgrid">

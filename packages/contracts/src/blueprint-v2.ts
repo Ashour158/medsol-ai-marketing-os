@@ -64,7 +64,7 @@ export const TARGET_ENGINES = [
     "release": "R2",
     "owner": "CampaignService",
     "state": "PARTIAL",
-    "blocker": "Basic campaign status and objective exist, not full strategy plan Close-out round 2 (30 Nov 2026, in-house): delivered the full campaign strategy plan, one per campaign, stored and approved by the governed-profile owner (kind CAMPAIGN_STRATEGY). Versioned drafts with optimistic locking; a newer draft supersedes an unapproved one, and the approved plan stays in force until a newer version is approved. Edit needs campaign:edit; approval needs campaign:approve and someone other than the author. The plan holds a program, positioning, audiences with insights, key messages with proof points, a tactic hierarchy (channel, objective, dates, planned budget, KPI target), BASE/UPSIDE/DOWNSIDE scenarios with assumptions and probabilities, a decision register (options, choice, rationale) and risks. The media plan per channel, the planning window and the KPI list are derived, never stored, so they cannot drift. Readiness checks (budget within cap, proof points, downside scenario, recorded decisions) must pass before review. Planned amounts only; no spend. Shown in Plans and budget. Remaining: independent acceptance."
+    "blocker": "Basic campaign status and objective exist, not full strategy plan Close-out round 2 (30 Nov 2026, in-house): delivered the full campaign strategy plan, one per campaign, stored and approved by the governed-profile owner (kind CAMPAIGN_STRATEGY). Versioned drafts with optimistic locking; a newer draft supersedes an unapproved one, and the approved plan stays in force until a newer version is approved. Edit needs campaign:edit; approval needs campaign:approve and someone other than the author. The plan holds a program, positioning, audiences with insights, key messages with proof points, a tactic hierarchy (channel, objective, dates, planned budget, KPI target), BASE/UPSIDE/DOWNSIDE scenarios with assumptions and probabilities, a decision register (options, choice, rationale) and risks. The media plan per channel, the planning window and the KPI list are derived, never stored, so they cannot drift. Readiness checks (budget within cap, proof points, downside scenario, recorded decisions) must pass before review. Planned amounts only; no spend. Shown in Plans and budget. Remaining: independent acceptance. Round 3g: Campaign strategy includes planned flights and placements, a dated spending schedule, and simulated cost per KPI."
   },
   {
     "id": "E07",
@@ -729,7 +729,7 @@ export const TARGET_WORKFLOWS = [
     "release": "R5",
     "owner": "Strategy & Campaign",
     "state": "PARTIAL",
-    "blocker": "Persistent paid media plans, hypothetical budgets, exact scope review, durable mock execution and ambiguous-outcome fencing; real media accounts, spend approval and delivery remain.",
+    "blocker": "Persistent paid media plans, hypothetical budgets, exact scope review, durable mock execution and ambiguous-outcome fencing; real media accounts, spend approval and delivery remain. Round 3g: The approved strategy document owns planned flight and placement budgets.",
     "goal": "Paid advertising; v2.4: WF59 read-only analysis before R5; no spend or targeting changes before existing gates; v2.5: dedicated advertising department AG-ADS: account hierarchy, audience/keyword, media budget, creative, tracking, approved live release/reconciliation R5"
   },
   {
@@ -954,7 +954,7 @@ export const TARGET_WORKFLOWS = [
     "owner": "MarketingPerformanceService",
     "state": "PARTIAL",
     "goal": "E20/E21/E22/E38/WF34: read-only account evidence, pacing, fatigue and lead quality, corrective proposals and experiment outcomes; v2.5: advertising daily read-only monitoring, pacing, creative testing and change proposals only; actual effects WF34/R5",
-    "blocker": "Product-owner-requested v2.4 target. Verified ad source, spend/metric definitions, sample confidence and finance review remain; actual spend or ad writes stay WF34/R5. Build-24 X6 (29 Nov 2026): delivered fixture advertising monitor and independently reviewed advisory proposals. Remaining: real ad insights and governed budget integration; no execution outside WF34/R5; independent acceptance."
+    "blocker": "Product-owner-requested v2.4 target. Verified ad source, spend/metric definitions, sample confidence and finance review remain; actual spend or ad writes stay WF34/R5. Build-24 X6 (29 Nov 2026): delivered fixture advertising monitor and independently reviewed advisory proposals. Remaining: real ad insights and governed budget integration; no execution outside WF34/R5; independent acceptance. Round 3g: The strategy report shows expected-to-date budgets, simulated variances and scoped cost per KPI."
   },
   {
     "id": "WF60",

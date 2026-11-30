@@ -43,7 +43,15 @@ describe.skipIf(!enabled)('Close-out round 2 E06 PostgreSQL: campaign strategy p
    const over=await svc.save(planner,campaignId,{expectedVersion:0,strategy:plan({budgetCapMinor:3_000_000})});
    expect(over.summary).toMatchObject({totalBudgetMinor:3_500_000,mediaPlan:{SOCIAL:2_000_000,SEARCH:1_500_000},readyForReview:false,plannedOnly:true});
    await expect(svc.submit(planner,campaignId,over.id)).rejects.toThrow('BUDGET_WITHIN_CAP');
-   const good=await svc.save(planner,campaignId,{expectedVersion:1,strategy:plan()});
+   const base=plan();
+   const tactic=base.tactics[0]!;
+   const flight={label:'Early awareness',startDate:tactic.startDate,endDate:tactic.endDate,budgetMinor:900_000,
+    placements:[{label:'Social feed',budgetMinor:750_000,kpiTarget:150,simulatedCostMinor:450_000,simulatedKpi:75}]};
+   const strategy={...base,tactics:[{...tactic,mediaFlights:[flight]},...base.tactics.slice(1)]};
+   const good=await svc.save(planner,campaignId,{expectedVersion:1,strategy});
+   expect(good.summary.mediaBreakdown).toMatchObject({simulated:true,externalEffectsAuthorized:false,plans:[{
+    flights:[{label:flight.label,placements:[{label:'Social feed',plannedCostPerKpiMinor:5000,simulatedCostPerKpiMinor:6000}]}],
+   },{flights:[]}]});
    expect(good).toMatchObject({version:2,status:'DRAFT'});
    expect(good.summary.window).toEqual({start:'2027-03-01',end:'2027-04-15'});
    const submitted=await svc.submit(planner,campaignId,good.id);
@@ -54,6 +62,7 @@ describe.skipIf(!enabled)('Close-out round 2 E06 PostgreSQL: campaign strategy p
    const st=await svc.state(viewer,campaignId);
    expect(st.approved).toMatchObject({version:2});
    expect(st.approvedSummary).toMatchObject({readyForReview:true,kpis:[{tactic:'social-launch',name:'Bookings',target:400},{tactic:'search-intent',name:'Cost per booking'}]});
+   expect(st.approvedSummary?.mediaBreakdown.plans[0]?.flights[0]?.label).toBe(flight.label);
    // A later draft does not disturb the approved plan until it is itself approved.
    await svc.save(planner,campaignId,{expectedVersion:2,strategy:plan({positioning:'The friendliest physio booking for busy adults'})});
    const st2=await svc.state(viewer,campaignId);

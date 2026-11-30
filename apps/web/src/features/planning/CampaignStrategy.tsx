@@ -2,6 +2,7 @@
 // Close-out Z5b
 import OwnerRecordFields from "../configuration-k10/OwnerRecordFields";
 import {useState} from "react";
+import {MediaFlightSummary} from "./MediaFlights";
 import StrategyForm,{normalizePlan} from "./StrategyForm";
 import {formatMoney} from "../../lib/ui-format";
 import {apiJson,can,type WorkspaceSession} from "../../lib/workspace-session";
@@ -15,6 +16,7 @@ function Summary({s}:{s:StrategySummary}){
    {Object.entries(s.mediaPlan).map(([c,v])=><tr key={c}><td>{c}</td><td>{formatMoney(v,s.currency)}</td></tr>)}</tbody></table>
   <ul>{s.kpis.map(k=><li key={k.tactic}>{k.tactic}: {k.name} target {k.target} {k.unit}</li>)}</ul>
   <ul style={{listStyle:"none",padding:0}}>{s.checks.map(c=><li key={c.id}>{c.ok?"✓":"✗"} {CHECK_LABELS[c.id]??c.id} <span className="alpha-subtle">— {c.detail}</span></li>)}</ul>
+  {s.mediaBreakdown&&<MediaFlightSummary breakdown={s.mediaBreakdown} currency={s.currency}/>}
   <p className="alpha-subtle">Planned amounts only; no spend, booking or media buy happens here.</p>
  </div>;
 }
