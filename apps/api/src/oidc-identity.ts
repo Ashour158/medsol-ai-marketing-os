@@ -8,12 +8,9 @@ import { entraSubject, entraTenantId, entraIssuer } from './entra-identity.js';
 export type VerifiedIdentity = { userId: string; organizationId: string; email: string; role: string; subject: string };
 const keySets = new Map<string, ReturnType<typeof createRemoteJWKSet>>();
 
-export async function verifyOidcIdentity(
-  authorization: unknown,
-  organizationId: string,
-  config: { issuer: string; audience: string; jwksUrl: string },
-  lookup: (subject: string, organizationId: string, verifiedEmail?:string) => Promise<{ id: string; email: string; role: string; oidcSubject: string | null; disabledAt: Date | null } | null>
-): Promise<VerifiedIdentity> {
+type OidcConfig={issuer:string;audience:string;jwksUrl:string};
+
+async function verifiedClaims(authorization:unknown,organizationId:string,config:OidcConfig){
   if (typeof authorization !== 'string' || !authorization.startsWith('Bearer ')) throw new UnauthorizedException('Bearer authentication required');
   if (!config.issuer || !config.audience || !config.jwksUrl) throw new Error('Incomplete OIDC configuration');
   const identityProvider=marketingIdentityProvider(process.env.MARKETING_IDENTITY_PROVIDER);
@@ -57,8 +54,30 @@ export async function verifyOidcIdentity(
    marketingTenantResolutionMode(process.env.MARKETING_TENANT_RESOLUTION_MODE));}
   catch{throw new UnauthorizedException('Verified OIDC organization context required');}
   const verifiedEmail=payload.email_verified===true&&typeof payload.email==='string'&&payload.email.length<=254?payload.email.trim().toLowerCase():undefined;
-  const user = verifiedEmail?await lookup(subject, verifiedOrganizationId,verifiedEmail):await lookup(subject, verifiedOrganizationId);
+  const provisioningAuthorized=payload.marketing_org_owner===true&&
+   marketingTenantResolutionMode(process.env.MARKETING_TENANT_RESOLUTION_MODE)==='SIGNED_OIDC_CLAIM';
+  return {subject,organizationId:verifiedOrganizationId,verifiedEmail,provisioningAuthorized};
+}
+
+export async function verifyTenantProvisioner(authorization:unknown,config:OidcConfig){
+ const claims=await verifiedClaims(authorization,'',config);
+ if(!claims.provisioningAuthorized||!claims.verifiedEmail||!/^\S+@\S+\.\S+$/.test(claims.verifiedEmail))
+  throw new ForbiddenException('Verified tenant provisioning authority required');
+ return {subject:claims.subject,organizationId:claims.organizationId,email:claims.verifiedEmail};
+}
+export type TenantProvisioner=Awaited<ReturnType<typeof verifyTenantProvisioner>>;
+
+export async function verifyOidcIdentity(
+  authorization: unknown,
+  organizationId: string,
+  config: { issuer: string; audience: string; jwksUrl: string },
+  lookup: (subject: string, organizationId: string, verifiedEmail?:string) => Promise<{ id: string; email: string; role: string; oidcSubject: string | null; disabledAt: Date | null } | null>
+): Promise<VerifiedIdentity> {
+  const claims=await verifiedClaims(authorization,organizationId,config);
+  const {verifiedEmail,subject}=claims;
+  organizationId=claims.organizationId;
+  const user = verifiedEmail?await lookup(subject, organizationId,verifiedEmail):await lookup(subject, organizationId);
   if (!user || user.disabledAt) throw new ForbiddenException('User is not active in this organization');
   if (!user.oidcSubject || user.oidcSubject !== subject) throw new ForbiddenException('OIDC subject is not bound to the provisioned user');
-  return { userId: user.id, organizationId:verifiedOrganizationId, email: user.email, role: user.role, subject };
+  return { userId: user.id, organizationId:organizationId, email: user.email, role: user.role, subject };
 }

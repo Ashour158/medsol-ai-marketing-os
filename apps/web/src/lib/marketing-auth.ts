@@ -5,6 +5,8 @@ import {marketingTenantResolutionMode,resolveMarketingOrganizationId,
  assertStagingDiscoveryUrl} from "@medsol/contracts";
 
 export const SESSION_COOKIE = "__Host-medsol_session";
+export const TENANT_ONBOARDING_COOKIE = "__Host-medsol_onboarding";
+export type PendingOnboarding={accessToken:string;organizationId:string;expiresAt:number};
 export const FLOW_COOKIE = "__Host-medsol_oidc_flow";
 export type Session = { accessToken: string; organizationId: string; expiresAt: number; sessionId: string };
 

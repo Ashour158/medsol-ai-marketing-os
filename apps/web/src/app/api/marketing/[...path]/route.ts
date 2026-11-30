@@ -470,7 +470,10 @@ async function forward(request: NextRequest, context: { params: Promise<{ path: 
        (request.method==="GET" && (path.length===1 || (path.length===2 && !!id && /^[a-z0-9-]{3,64}$/.test(id)) || (path.length===3 && !!id && /^[a-z0-9-]{3,64}$/.test(id) && action==="csv"))) ||
        (request.method==="POST" && ((path.length===2 && id==="schedules") || (path.length===4 && id==="schedules" && !!action && operation==="disable")))
       )) ||
-      (resource === "workspace" && !(path.length===2 && id==="layout" && (request.method==="GET"||request.method==="POST"))) ||
+      (resource === "workspace" && !(path.length===2&&(
+       (id==="layout"||id==="usage")&&(request.method==="GET"||request.method==="POST")||
+       id==="preferences"&&request.method==="GET"
+      ))) ||
       (resource === "calendar" && !((request.method==="GET" && (
        (path.length===2 && (id==="observances"||id==="industry-packs")) ||
        (path.length===3 && id==="observances" && action==="ics")
@@ -510,6 +513,7 @@ async function forward(request: NextRequest, context: { params: Promise<{ path: 
         ))
       )) ||
       (resource === "tenancy" && !(
+       (path.length===2&&id==="onboarding"&&request.method==="POST") ||
        (path.length===2 && (id==="brands"||id==="agency-grants"||id==="roles"||id==="activation-reviews"||id==="offline-subscription") &&
         (request.method==="GET"||request.method==="POST")) ||
        (path.length===3 && id==="roles" && action==="assign" && request.method==="POST") ||

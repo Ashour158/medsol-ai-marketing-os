@@ -21,6 +21,8 @@ export class BootstrapAuthGuard implements CanActivate {
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const req = context.switchToHttp().getRequest<AuthenticatedRequest>();
     if (req.method === 'GET' && ['/health','/readyz'].includes(req.url?.split('?')[0] ?? '')) return true;
+    // Prospective users have no membership or session. The handler verifies signed provisioning authority itself.
+    if(req.method==='POST'&&req.url?.split('?')[0]==='/marketing/tenancy/onboarding')return true;
     const authMode=process.env.MARKETING_AUTH_MODE??'bootstrap';
     const tenantMode=marketingTenantResolutionMode(process.env.MARKETING_TENANT_RESOLUTION_MODE);
     const fixedOrganizationId=process.env.MARKETING_BOOTSTRAP_ORGANIZATION_ID;

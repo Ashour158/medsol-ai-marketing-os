@@ -425,6 +425,42 @@ export const TARGET_ENGINES = [
     "owner": "CampaignService",
     "state": "PARTIAL",
     "blocker": "Approved in v2.3 (28 Nov 2026). Enabled only by regulated industry packs; disclosure exports are drafts for compliance review; no payments or contracts are executed by the OS. Build-24 X2 (29 Nov 2026): delivered Regulated-pack gated engagement, independent review, delivery evidence and draft disclosure. Remaining: integrated task/finance/CRM handoff, industry templates, operational acceptance and any applicable external release gates. Close-out Y4: Approved engagement handoff and draft professional transparency summary. Remaining: formal compliance review and verified payment."
+  },
+  {
+    "id": "E47",
+    "name": "Tenant self-service foundations",
+    "goal": "Verified tenant provisioning, first administrator and existing company setup, with workspace preferences and help.",
+    "release": "R1",
+    "owner": "Tenancy & Commercial",
+    "state": "PARTIAL",
+    "blocker": "Proposed Round 3 SaaS amendment. Close-out R3F: delivered verified tenant creation, first administrator setup and a handoff to Company Setup. Remaining: independent acceptance and deployment review."
+  },
+  {
+    "id": "E48",
+    "name": "Product usage evidence",
+    "goal": "Bounded opt-in internal tenant usage counts with an audited reporting boundary.",
+    "release": "R1",
+    "owner": "ReportingService",
+    "state": "PARTIAL",
+    "blocker": "Proposed Round 3 SaaS amendment. Close-out R3F: delivered audited daily tenant counts of authorized workspace opens and an internal report. Remaining: independent acceptance and deployment review."
+  },
+  {
+    "id": "E49",
+    "name": "Workspace interface and design system",
+    "goal": "Shared interface components, readable campaign and approvals experiences, and accessible guided input.",
+    "release": "R1",
+    "owner": "Marketing Workspace",
+    "state": "PARTIAL",
+    "blocker": "Proposed Round 3 design-system amendment. Delivered the shared UI classes and native Campaigns, Approvals, Strategy, Calendar and Community tabs in 55ebf3b. Remaining: integrate the separately reviewed R3a–R3c work and complete independent acceptance."
+  },
+  {
+    "id": "E50",
+    "name": "Application operations and readiness",
+    "goal": "Keep diagnostic, capacity and deployment controls in the existing API and worker processes.",
+    "release": "R1",
+    "owner": "Platform Operations",
+    "state": "NOT_IMPLEMENTED",
+    "blocker": "Proposed Round 3 operations amendment. R3e is reviewed independently. Production telemetry integration and independent deployment acceptance remain."
   }
 ] as const satisfies readonly TargetDomain[];
 export const TARGET_WORKFLOWS = [
@@ -1189,6 +1225,51 @@ export const TARGET_WORKFLOWS = [
     "state": "PARTIAL",
     "goal": "WF27/WF31/E37/E20: role coverage, capacity, SLA, accepted quality, cost, diagnostics and human development plans",
     "blocker": "Product-owner-requested v2.5 target. No autonomous manifest/skill promotion; evidence and denominator, bounded role changes, retirement and independent acceptance remain. Build-24 X5 (29 Nov 2026): delivered simulation preview and acceptance counts. Remaining: runtime telemetry, evaluation and cost accounting; independent acceptance. Close-out Z7 (29 Nov 2026): delivered execution telemetry and permissioned estimated and verified costs from the existing ledgers. Remaining: runtime evaluation and independent acceptance. Close-out Z7b (30 Nov 2026): delivered recorded scores and held-out coverage tied to real execution IDs alongside existing internal model-budget telemetry. Remaining: Independent acceptance."
+  },
+  {
+    "id": "WF86",
+    "name": "Verified first administrator onboarding",
+    "goal": "Provision the signed organization and its first administrator, then continue through company setup.",
+    "release": "R1",
+    "owner": "TenantBrandService",
+    "state": "PARTIAL",
+    "blocker": "Proposed Round 3 SaaS amendment. Close-out R3F: delivered first-administrator provisioning gated by a trusted, signed organization-owner claim. Remaining: independent acceptance and deployment review."
+  },
+  {
+    "id": "WF87",
+    "name": "Localized and configurable workspace",
+    "goal": "Arabic and English shell preferences, contextual help and tenant feature flags.",
+    "release": "R1",
+    "owner": "SettingsService",
+    "state": "PARTIAL",
+    "blocker": "Proposed Round 3 SaaS amendment. Close-out R3F: delivered English and Arabic shell navigation, per-tab help and settings-owned tenant flags. Remaining: independent acceptance and deployment review."
+  },
+  {
+    "id": "WF88",
+    "name": "Internal workspace usage",
+    "goal": "Record and read tenant-only counts of allowed workspace events.",
+    "release": "R1",
+    "owner": "ReportingService",
+    "state": "PARTIAL",
+    "blocker": "Proposed Round 3 SaaS amendment. Close-out R3F: delivered opt-in collection and tenant-scoped inspection of 30 days of daily workspace-open counts. Remaining: independent acceptance and deployment review."
+  },
+  {
+    "id": "WF89",
+    "name": "Guided marketing workspace",
+    "goal": "Use native workflow screens and shared controls for normal marketing work.",
+    "release": "R1",
+    "owner": "Marketing Workspace",
+    "state": "PARTIAL",
+    "blocker": "Proposed Round 3 design-system amendment. Delivered the native campaign, review, strategy and scheduling surfaces in 55ebf3b. Remaining: integrate the separately reviewed R3a–R3c work and complete independent acceptance."
+  },
+  {
+    "id": "WF90",
+    "name": "API and worker operations",
+    "goal": "Operate the API and workers through readiness checks, structured diagnostics, rate limits and documented recovery.",
+    "release": "R1",
+    "owner": "Platform Operations",
+    "state": "NOT_IMPLEMENTED",
+    "blocker": "Proposed Round 3 operations amendment. Readiness, request metrics and worker tooling are reviewed in R3e. Production deployment acceptance remains."
   }
 ] as const satisfies readonly TargetDomain[];
 export const TARGET_STUDIOS = [
@@ -1448,7 +1529,7 @@ export const TARGET_PERSONAS = [
   }
 ] as const satisfies readonly TargetAlias[];
 export const TARGET_BLUEPRINT_VERSION='2.5' as const;
-export const TARGET_COUNTS = {engines:46,workflows:85,studios:13,brains:10,personas:13} as const;
+export const TARGET_COUNTS = {engines:50,workflows:90,studios:13,brains:10,personas:13} as const;
 export const RELEASE_GATES = {
  R0:['Migration dry-run on existing data','Multi-process staging fault injection','Provider billing discrepancy governance','High vulnerability review','Restore drill'],
  R1:['Two tenants and agency grant isolation','PostgreSQL RLS on tenant tables','Scoped IAM/ABAC and entitlement checks','Exact content/audience approval binding','Versioned asset rights'],

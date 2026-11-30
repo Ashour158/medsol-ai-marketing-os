@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createRemoteJWKSet, jwtVerify } from "jose";
 import {resolveMarketingOrganizationId,stagingOidcSubject,
  hasOidcScope,assertStagingDiscoveryUrl} from "@medsol/contracts";
-import { authConfig, entraTenant, oidcClientSecret, FLOW_COOKIE, SESSION_COOKIE, seal, secureCookie, unseal } from "../../../../lib/marketing-auth";
+import { authConfig, entraTenant, oidcClientSecret, FLOW_COOKIE, SESSION_COOKIE, TENANT_ONBOARDING_COOKIE, seal, secureCookie, unseal } from "../../../../lib/marketing-auth";
 
 type Flow = { state: string; nonce: string; verifier: string; tokenEndpoint: string; jwksUri: string; issuer: string };
 export async function GET(request: NextRequest) {
@@ -61,7 +61,19 @@ export async function GET(request: NextRequest) {
       method: "POST", headers: { authorization: "Bearer " + tokens.access_token, "x-organization-id": organizationId, "content-type": "application/json" },
       body: JSON.stringify({ expiresAt }), cache: "no-store", signal: AbortSignal.timeout(8000)
     });
-    if (!registration.ok) return response;
+    if (!registration.ok) {
+      if((registration.status===401||registration.status===403)&&
+          cfg.tenantMode==='SIGNED_OIDC_CLAIM'&&process.env.MARKETING_SELF_SERVE_ONBOARDING_ENABLED==='true'){
+        const pendingTtl=Math.min(ttl,300);
+        const pending=NextResponse.redirect(new URL("/onboarding",cfg.origin));
+        pending.cookies.set(FLOW_COOKIE,"",secureCookie(0));
+        pending.cookies.set(TENANT_ONBOARDING_COOKIE,await seal({
+         accessToken:tokens.access_token,organizationId,expiresAt:Date.now()+pendingTtl*1000,
+        },pendingTtl),secureCookie(pendingTtl));
+        return pending;
+      }
+      return response;
+    }
     const registered = await registration.json();
     if (typeof registered.sessionId !== "string") return response;
     const session = await seal({ accessToken: tokens.access_token, organizationId, expiresAt, sessionId: registered.sessionId }, ttl);

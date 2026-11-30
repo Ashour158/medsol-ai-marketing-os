@@ -62,6 +62,19 @@ export class SettingsService{
    return{organizationId,scope,scopeRef,values:mergeSettings(scope,row?.values),version:row?.version??0,updatedBy:row?.updatedBy??null,updatedAt:row?.updatedAt??null};
   });
  }
+ async workspacePreferences(actor:VerifiedIdentity){
+  const organizationId=actor.organizationId;
+  return withMarketingTenant(this.db,organizationId,async tx=>{
+   await resolveEffectivePermissions(tx,actor);
+   const user=await tx.settingsDocument.findUnique({
+    where:{organizationId_scope_scopeRef:{organizationId,scope:'USER',scopeRef:actor.userId}},select:{values:true},
+   });
+   const organization=await effectiveSettingsInTransaction(tx,organizationId);
+   return {locale:mergeSettings('USER',user?.values)['user.locale'],
+    helpEnabled:organization['features.contextualHelpEnabled']===true,
+    usageEnabled:organization['features.usageAnalyticsEnabled']===true,externalEffectsAuthorized:false};
+  });
+ }
  async schema(actor:VerifiedIdentity){return withMarketingTenant(this.db,actor.organizationId,async tx=>{
   const p=(await resolveEffectivePermissions(tx,actor)).permissions;
   if(!p.includes('settings:view')&&!p.includes('notifications:view'))throw new ForbiddenException('Settings viewing permission required');

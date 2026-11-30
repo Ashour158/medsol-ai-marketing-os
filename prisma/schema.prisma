@@ -46,6 +46,7 @@ enum AuditActorType {
   SYSTEM
 }
 model Organization {
+  workspaceUsage TenantWorkspaceUsage[]
   // Close-out Z4b
   reconciliationSchedules MetricReconciliationSchedule[]
   id String @id @default(cuid())
@@ -3395,4 +3396,16 @@ model BlueprintKitPackage {
  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
  @@unique([organizationId,id])
  @@unique([organizationId,digest])
+}
+
+// Round 3f: daily internal workspace engagement aggregates.
+model TenantWorkspaceUsage {
+ id String @id @default(cuid())
+ organizationId String
+ day String
+ tabId String
+ opens Int @default(0)
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ @@unique([organizationId,id])
+ @@unique([organizationId,day,tabId])
 }
