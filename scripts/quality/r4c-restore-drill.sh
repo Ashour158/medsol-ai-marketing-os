@@ -29,7 +29,11 @@ counts "$source_db" > "$temporary_dir/source-counts"
 pg_dump --format=custom --dbname="$source_db" --file="$temporary_dir/backup"
 createdb --maintenance-db="$source_db" "$restore"
 database_created=true
-pg_restore --single-transaction --exit-on-error --no-owner --dbname="$restore_url" "$temporary_dir/backup"
+# A newer pg_dump client (for example 17) writes settings an older server (16 in CI) rejects, such as
+# transaction_timeout. Restore through plain SQL, dropping only those lines, in one transaction that stops on error.
+pg_restore --no-owner --file=- "$temporary_dir/backup" \
+ | sed -e '/^SET transaction_timeout = /d' \
+ | psql -Xq -v ON_ERROR_STOP=1 --single-transaction --dbname="$restore_url" >/dev/null
 counts "$restore_url" > "$temporary_dir/restore-counts"
 diff -u "$temporary_dir/source-counts" "$temporary_dir/restore-counts"
 
