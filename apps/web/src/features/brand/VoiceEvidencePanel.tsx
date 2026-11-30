@@ -1,4 +1,5 @@
 "use client";
+import RecordSummary from "../shared/RecordSummary";
 import {useState} from "react";
 import {apiJson,can,type WorkspaceSession} from "../../lib/workspace-session";
 import {useX2,val} from "../../lib/x2-events-field";
@@ -26,7 +27,7 @@ export default function VoiceEvidencePanel({session}:{session:WorkspaceSession})
  <button onClick={()=>downloadText(data.export!.html,"brand-guidelines.html","text/html")}>Download HTML</button></>}
  {manage&&<><Feedback {...w}/>{w.data?.examples.length===0&&<p>Editing an AI-generated draft creates an example for independent review.</p>}
  {w.data?.examples.map(e=><article key={e.id}><p>Draft revision {e.draftVersion} · {e.status}</p>
- <p>Before: {JSON.stringify(e.beforeContent)}</p><p>After: {JSON.stringify(e.afterContent)}</p>
+ <div><h4>Before</h4><RecordSummary value={e.beforeContent}/></div><div><h4>After</h4><RecordSummary value={e.afterContent}/></div>
  {e.status==="PENDING"&&e.createdBy===session.userId&&<button onClick={()=>void w.post("brand-voice/examples/"+e.id+"/submit",{expectedVersion:e.version})}>Submit example</button>}
  {e.status==="IN_REVIEW"&&e.createdBy!==session.userId&&<Review path={"brand-voice/examples/"+e.id} row={e} busy={w.busy} post={(p,b)=>void w.post(p,b)}/>}
  {e.status==="APPROVED"&&<Form busy={w.busy} button="Propose glossary term" onSubmit={f=>void w.post("brand-voice/term-proposal",

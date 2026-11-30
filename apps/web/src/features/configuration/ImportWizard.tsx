@@ -1,4 +1,5 @@
 "use client";
+import RecordSummary from "../shared/RecordSummary";
 import StructuredJson from "../shared/StructuredJson";
 import {useState} from 'react';
 import {apiJson,can,type WorkspaceSession} from '../../lib/workspace-session';
@@ -43,5 +44,5 @@ export default function ImportWizard({session}:{session:WorkspaceSession}){
  <Select name="decision" label="Review decision" options={['APPROVED','REJECTED'].map(id=>({id,name:id.toLowerCase()}))}/>
  <Field name="reason" label="Review rationale" required={false}/>
  <Field name="batch" label={'Batch index (0–'+(batchCount(i.rowCount)-1)+')'} type="number" min={0}/></Submit>}</div>)}
- {report!==null&&<pre>{JSON.stringify(report,null,2)}</pre>}</section>;
+ {report!==null&&<RecordSummary value={report}/>}</section>;
 }

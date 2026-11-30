@@ -1,4 +1,5 @@
 "use client";
+import RecordSummary from "../shared/RecordSummary";
 import StructuredJson from "../shared/StructuredJson";
 import {useState} from "react";
 import {apiJson,can,type WorkspaceSession} from "../../lib/workspace-session";
@@ -25,7 +26,7 @@ export default function KpiDepth({session}:{session:WorkspaceSession}){
   <Field name="period" title="Month (YYYY-MM)"/><Field name="name" title="KPI name"/><Field name="unit" title="Unit"/>
   <Select name="aggregation" title="Aggregation" options={["SUM","MEAN"]}/>
   <Select name="level" title="Level" options={["CAMPAIGN","PLAN","GOAL"]}/>
- </Form>{preview!==null&&<pre style={{whiteSpace:"pre-wrap"}}>{JSON.stringify(preview,null,2)}</pre>}{error&&<p role="alert">{error}</p>}
+ </Form>{preview!==null&&<RecordSummary value={preview}/>}{error&&<p role="alert">{error}</p>}
  {manage&&w.data&&<Form busy={w.busy} button="Record monthly review" onSubmit={f=>{
   try{void w.post("goals/monthly-review",{objectiveId:val(f,"objective"),period:val(f,"month"),notes:val(f,"notes"),
    actions:JSON.parse(val(f,"actions"))});setError("");}catch(e){setError("Could not read corrective tasks");}
