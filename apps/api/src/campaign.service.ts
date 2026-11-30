@@ -1,3 +1,4 @@
+import {assertCampaignQuotaIn} from './y2-seat-entitlement.js';
 import {loadPortfolio} from './campaign-portfolio.js';
 import {lockGateRows,blockingFailures,campaignFacts,gatesFor,hasBlockingGates,NEXT_ACTION} from './campaign-phase.js';
 import {X1CommercialOperations} from './x1-commercial-operations.js';
@@ -96,6 +97,7 @@ import {randomUUID} from 'node:crypto';
    if(cmd.productId){const p=await tx.marketingProduct.findFirst({where:{id:cmd.productId,organizationId:cmd.organizationId}});if(!p)throw new NotFoundException('Product not found in tenant')}
    if(cmd.brandId){const b=await tx.brand.findFirst({where:{organizationId:cmd.organizationId,id:cmd.brandId,status:'ACTIVE'}});if(!b)throw new NotFoundException('Active campaign brand not found in tenant')}
    const dup=await tx.campaign.findUnique({where:{organizationId_code:{organizationId:cmd.organizationId,code:cmd.code}}});if(dup)throw new ConflictException('Campaign code already exists');
+   await assertCampaignQuotaIn(tx,cmd.organizationId);
    const c=await tx.campaign.create({data:{organizationId:cmd.organizationId,code:cmd.code,name:cmd.name,objectiveId:cmd.objectiveId,...(cmd.brandId ? {brandId:cmd.brandId}:{}),...(cmd.productId ? {productId:cmd.productId} : {}),riskLevel:cmd.riskLevel,status:'IDEA'}});
    const response={campaignId:c.id,status:c.status,version:c.version};
    await tx.commandReceipt.create({data:{organizationId:cmd.organizationId,commandId:cmd.commandId,commandType:'CreateCampaign',correlationId:cmd.correlationId,status:'COMPLETED',response}});

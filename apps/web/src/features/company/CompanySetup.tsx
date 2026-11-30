@@ -1,4 +1,5 @@
 "use client";
+import {usePilotMessages} from "../../lib/pilot-messages";
 import {currencyPrecision} from "../../lib/ui-format";
 import ContextImportPanel from "./ContextImportPanel";
 import {useCallback,useEffect,useState} from "react";
@@ -19,6 +20,7 @@ const EMPTY:Ctx={companyName:"",description:"",industries:[],countries:[],langua
 const LIFECYCLE=["PIPELINE","LAUNCH","GROWTH","MATURE","DECLINE"];
 
 export default function CompanySetup({session}:{session:WorkspaceSession}){
+ const tr=usePilotMessages();
  const [state,setState]=useState<State|null>(null),[ctx,setCtx]=useState<Ctx>(EMPTY),[busy,setBusy]=useState(false);
  const [error,setError]=useState(""),[message,setMessage]=useState("");
  const latestVersion=Math.max(state?.working?.version??0,state?.approved?.version??0,...(state?.history.map(h=>h.version)??[0]));
@@ -31,87 +33,87 @@ export default function CompanySetup({session}:{session:WorkspaceSession}){
  const set=<K extends keyof Ctx>(k:K,v:Ctx[K])=>setCtx(c=>({...c,[k]:v}));
  async function act(fn:()=>Promise<unknown>,ok:string){setBusy(true);setError("");setMessage("");
   try{await fn();setMessage(ok);await load();}catch(e){setError(friendlyError(e));}finally{setBusy(false);}}
- const save=()=>act(()=>apiJson("company/context",{method:"POST",body:{context:ctx,expectedVersion:latestVersion}}),"Draft saved.");
+ const save=()=>act(()=>apiJson("company/context",{method:"POST",body:{context:ctx,expectedVersion:latestVersion}}),tr("Draft saved."));
  const working=state?.working;
  const canEdit=!!state?.canEdit&&can(session,"company:manage");
- if(!state&&!error)return <section className="alpha-card"><p role="status">Loading company setup…</p></section>;
+ if(!state&&!error)return <section className="alpha-card"><p role="status">{tr("Loading company setup…")}</p></section>;
  return <div className="ws-form">
   <section>
-   <h2>Company setup</h2>
-   <p className="alpha-subtle">Everything here becomes the marketing context the AI agents read before they plan. Leave anything you don't know empty: agents treat it as unknown and never guess.</p>
-   {state?.setupRequired&&<p className="alpha-notice">No approved setup yet. Fill in what you can, save, and ask another administrator to approve it.</p>}
-   {state?.approved&&<p>Approved version {state.approved.version}{working?" · a newer draft (v"+working.version+", "+statusLabel(working.status).toLowerCase()+") is in progress":""}.</p>}
-   {state?.completeness&&<div aria-label="Completeness"><div className="alpha-meter" style={{maxWidth:360}}><span style={{width:state.completeness.percent+"%"}}/></div>
-    <p className="alpha-subtle">{state.completeness.percent}% complete{state.completeness.sections.some(s=>!s.complete)?" · Unknown: "+state.completeness.sections.filter(s=>!s.complete).map(s=>s.label).join(", "):""}</p>
+   <h2>{tr("Company setup")}</h2>
+   <p className="alpha-subtle">{tr("Everything here becomes the marketing context the AI agents read before they plan. Leave anything you don't know empty: agents treat it as unknown and never guess.")}</p>
+   {state?.setupRequired&&<p className="alpha-notice">{tr("No approved setup yet. Fill in what you can, save, and ask another administrator to approve it.")}</p>}
+   {state?.approved&&<p>{tr("Approved version")} {state.approved.version}{working?" · a newer draft (v"+working.version+", "+statusLabel(working.status).toLowerCase()+") is in progress":""}.</p>}
+   {state?.completeness&&<div aria-label={tr("Completeness")}><div className="alpha-meter" style={{maxWidth:360}}><span style={{width:state.completeness.percent+"%"}}/></div>
+    <p className="alpha-subtle">{state.completeness.percent}{tr("% complete")}{state.completeness.sections.some(s=>!s.complete)?" · Unknown: "+state.completeness.sections.filter(s=>!s.complete).map(s=>s.label).join(", "):""}</p>
     {state.completeness.warnings.map(w=><p key={w} role="alert" className="alpha-notice">{w}</p>)}</div>}
    {error&&<p role="alert" aria-live="assertive" style={{color:"#9b1c1c"}}>{error}</p>}
    {message&&<p role="status" aria-live="polite">{message}</p>}
   </section>
   <fieldset disabled={!canEdit||busy} style={{border:0,padding:0,margin:0}}>
-   <section><h3>Company</h3>
-    <label>Company name<input value={ctx.companyName} onChange={e=>set("companyName",e.target.value)} maxLength={120}/></label>
-    <label style={{minWidth:"min(100%,520px)"}}>What you do<textarea rows={3} value={ctx.description} onChange={e=>set("description",e.target.value)} maxLength={2000}/></label>
-    <label>Industries
+   <section><h3>{tr("Company")}</h3>
+    <label>{tr("Company name")}<input value={ctx.companyName} onChange={e=>set("companyName",e.target.value)} maxLength={120}/></label>
+    <label style={{minWidth:"min(100%,520px)"}}>{tr("What you do")}<textarea rows={3} value={ctx.description} onChange={e=>set("description",e.target.value)} maxLength={2000}/></label>
+    <label>{tr("Industries")}
      <select multiple size={6} value={ctx.industries} onChange={e=>set("industries",[...e.target.selectedOptions].map(o=>o.value).slice(0,6))}>
       {INDUSTRY_PACKS.map(p=><option key={p.id} value={p.id}>{p.label}</option>)}</select></label>
-    <label>Countries (ISO codes, comma separated)<input value={ctx.countries.join(", ")} onChange={e=>set("countries",splitList(e.target.value.toUpperCase(),60))} placeholder="EG, SA, AE"/></label>
-    <label>Languages<input value={ctx.languages.join(", ")} onChange={e=>set("languages",splitList(e.target.value.toLowerCase(),12))} placeholder="en, ar"/></label>
+    <label>{tr("Countries (ISO codes, comma separated)")}<input value={ctx.countries.join(", ")} onChange={e=>set("countries",splitList(e.target.value.toUpperCase(),60))} placeholder="EG, SA, AE"/></label>
+    <label>{tr("Languages")}<input value={ctx.languages.join(", ")} onChange={e=>set("languages",splitList(e.target.value.toLowerCase(),12))} placeholder="en, ar"/></label>
    </section>
-   <section><h3>Products and services</h3>
+   <section><h3>{tr("Products and services")}</h3>
     {ctx.products.map((p,i)=><div key={i}>
-     <label>Name<input value={p.name} onChange={e=>set("products",ctx.products.map((x,j)=>j===i?{...x,name:e.target.value}:x))}/></label>
-     <label>Category<input value={p.category} onChange={e=>set("products",ctx.products.map((x,j)=>j===i?{...x,category:e.target.value}:x))}/></label>
-     <label>Lifecycle<select value={p.lifecycle} onChange={e=>set("products",ctx.products.map((x,j)=>j===i?{...x,lifecycle:e.target.value}:x))}>
+     <label>{tr("Name")}<input value={p.name} onChange={e=>set("products",ctx.products.map((x,j)=>j===i?{...x,name:e.target.value}:x))}/></label>
+     <label>{tr("Category")}<input value={p.category} onChange={e=>set("products",ctx.products.map((x,j)=>j===i?{...x,category:e.target.value}:x))}/></label>
+     <label>{tr("Lifecycle")}<select value={p.lifecycle} onChange={e=>set("products",ctx.products.map((x,j)=>j===i?{...x,lifecycle:e.target.value}:x))}>
       {LIFECYCLE.map(l=><option key={l} value={l}>{statusLabel(l)}</option>)}</select></label>
-     <label>Markets<input value={p.markets.join(", ")} onChange={e=>set("products",ctx.products.map((x,j)=>j===i?{...x,markets:splitList(e.target.value.toUpperCase(),60)}:x))}/></label>
-     <button type="button" onClick={()=>set("products",ctx.products.filter((_,j)=>j!==i))}>Remove</button></div>)}
-    <button type="button" onClick={()=>set("products",[...ctx.products,{name:"",category:"",lifecycle:"GROWTH",markets:[]}])}>Add product</button>
+     <label>{tr("Markets")}<input value={p.markets.join(", ")} onChange={e=>set("products",ctx.products.map((x,j)=>j===i?{...x,markets:splitList(e.target.value.toUpperCase(),60)}:x))}/></label>
+     <button type="button" onClick={()=>set("products",ctx.products.filter((_,j)=>j!==i))}>{tr("Remove")}</button></div>)}
+    <button type="button" onClick={()=>set("products",[...ctx.products,{name:"",category:"",lifecycle:"GROWTH",markets:[]}])}>{tr("Add product")}</button>
    </section>
-   <section><h3>Audiences</h3>
+   <section><h3>{tr("Audiences")}</h3>
     {ctx.audiences.map((a,i)=><div key={i}>
-     <label>Name<input value={a.name} onChange={e=>set("audiences",ctx.audiences.map((x,j)=>j===i?{...x,name:e.target.value}:x))}/></label>
-     <label>Type<select value={a.type} onChange={e=>set("audiences",ctx.audiences.map((x,j)=>j===i?{...x,type:e.target.value}:x))}>
+     <label>{tr("Name")}<input value={a.name} onChange={e=>set("audiences",ctx.audiences.map((x,j)=>j===i?{...x,name:e.target.value}:x))}/></label>
+     <label>{tr("Type")}<select value={a.type} onChange={e=>set("audiences",ctx.audiences.map((x,j)=>j===i?{...x,type:e.target.value}:x))}>
       {Object.entries(AUDIENCE_LABELS).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
-     <label style={{minWidth:"min(100%,360px)"}}>Needs<input value={a.needs} onChange={e=>set("audiences",ctx.audiences.map((x,j)=>j===i?{...x,needs:e.target.value}:x))}/></label>
-     <button type="button" onClick={()=>set("audiences",ctx.audiences.filter((_,j)=>j!==i))}>Remove</button></div>)}
-    <button type="button" onClick={()=>set("audiences",[...ctx.audiences,{name:"",type:"GENERAL",needs:""}])}>Add audience</button>
+     <label style={{minWidth:"min(100%,360px)"}}>{tr("Needs")}<input value={a.needs} onChange={e=>set("audiences",ctx.audiences.map((x,j)=>j===i?{...x,needs:e.target.value}:x))}/></label>
+     <button type="button" onClick={()=>set("audiences",ctx.audiences.filter((_,j)=>j!==i))}>{tr("Remove")}</button></div>)}
+    <button type="button" onClick={()=>set("audiences",[...ctx.audiences,{name:"",type:"GENERAL",needs:""}])}>{tr("Add audience")}</button>
    </section>
-   <section><h3>Competitors and goals</h3>
-    <label style={{minWidth:"min(100%,520px)"}}>Competitors (one per line)<textarea rows={3} value={ctx.competitors.map(c=>c.name).join("\n")}
+   <section><h3>{tr("Competitors and goals")}</h3>
+    <label style={{minWidth:"min(100%,520px)"}}>{tr("Competitors (one per line)")}<textarea rows={3} value={ctx.competitors.map(c=>c.name).join("\n")}
      onChange={e=>set("competitors",splitList(e.target.value,40).map(name=>({name,notes:ctx.competitors.find(c=>c.name===name)?.notes??""})))}/></label>
     {ctx.goals.map((g,i)=><div key={i}>
-     <label style={{minWidth:"min(100%,320px)"}}>Goal<input value={g.text} onChange={e=>set("goals",ctx.goals.map((x,j)=>j===i?{...x,text:e.target.value}:x))}/></label>
-     <label>Metric<input value={g.metric} onChange={e=>set("goals",ctx.goals.map((x,j)=>j===i?{...x,metric:e.target.value}:x))}/></label>
-     <label>Target<input value={g.target} onChange={e=>set("goals",ctx.goals.map((x,j)=>j===i?{...x,target:e.target.value}:x))}/></label>
-     <label>By<input type="date" value={g.by} onChange={e=>set("goals",ctx.goals.map((x,j)=>j===i?{...x,by:e.target.value}:x))}/></label>
-     <button type="button" onClick={()=>set("goals",ctx.goals.filter((_,j)=>j!==i))}>Remove</button></div>)}
-    <button type="button" onClick={()=>set("goals",[...ctx.goals,{text:"",metric:"",target:"",by:""}])}>Add goal</button>
+     <label style={{minWidth:"min(100%,320px)"}}>{tr("Goal")}<input value={g.text} onChange={e=>set("goals",ctx.goals.map((x,j)=>j===i?{...x,text:e.target.value}:x))}/></label>
+     <label>{tr("Metric")}<input value={g.metric} onChange={e=>set("goals",ctx.goals.map((x,j)=>j===i?{...x,metric:e.target.value}:x))}/></label>
+     <label>{tr("Target")}<input value={g.target} onChange={e=>set("goals",ctx.goals.map((x,j)=>j===i?{...x,target:e.target.value}:x))}/></label>
+     <label>{tr("By")}<input type="date" value={g.by} onChange={e=>set("goals",ctx.goals.map((x,j)=>j===i?{...x,by:e.target.value}:x))}/></label>
+     <button type="button" onClick={()=>set("goals",ctx.goals.filter((_,j)=>j!==i))}>{tr("Remove")}</button></div>)}
+    <button type="button" onClick={()=>set("goals",[...ctx.goals,{text:"",metric:"",target:"",by:""}])}>{tr("Add goal")}</button>
    </section>
-   <section><h3>Budget, channels, regulation and team</h3>
-    <label>Annual marketing budget<input type="number" min={0} step="any" value={ctx.annualBudget?ctx.annualBudget.amountMinor/10**currencyPrecision(ctx.annualBudget.currency||"USD"):""}
+   <section><h3>{tr("Budget, channels, regulation and team")}</h3>
+    <label>{tr("Annual marketing budget")}<input type="number" min={0} step="any" value={ctx.annualBudget?ctx.annualBudget.amountMinor/10**currencyPrecision(ctx.annualBudget.currency||"USD"):""}
      onChange={e=>set("annualBudget",e.target.value===""?null:{amountMinor:Math.round(Number(e.target.value)*10**currencyPrecision(ctx.annualBudget?.currency||"USD")),currency:ctx.annualBudget?.currency??"USD"})}/></label>
-    <label>Currency<input value={ctx.annualBudget?.currency??""} maxLength={3} placeholder="USD"
+    <label>{tr("Currency")}<input value={ctx.annualBudget?.currency??""} maxLength={3} placeholder="USD"
      onChange={e=>set("annualBudget",{amountMinor:ctx.annualBudget?.amountMinor??0,currency:e.target.value.toUpperCase()})}/></label>
-    <label>Channels in use<select multiple size={6} value={ctx.channels} onChange={e=>set("channels",[...e.target.selectedOptions].map(o=>o.value))}>
+    <label>{tr("Channels in use")}<select multiple size={6} value={ctx.channels} onChange={e=>set("channels",[...e.target.selectedOptions].map(o=>o.value))}>
      {Object.entries(CHANNEL_LABELS).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
-    <label>Regulatory regimes<select multiple size={6} value={ctx.regulatoryRegimes} onChange={e=>set("regulatoryRegimes",[...e.target.selectedOptions].map(o=>o.value))}>
+    <label>{tr("Regulatory regimes")}<select multiple size={6} value={ctx.regulatoryRegimes} onChange={e=>set("regulatoryRegimes",[...e.target.selectedOptions].map(o=>o.value))}>
      {Object.entries(REGIME_LABELS).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
-    <label>Team size<input type="number" min={1} value={ctx.team.size??""} onChange={e=>set("team",{...ctx.team,size:e.target.value===""?null:Number(e.target.value)})}/></label>
-    <label>Agencies (comma separated)<input value={ctx.team.agencies.join(", ")} onChange={e=>set("team",{...ctx.team,agencies:splitList(e.target.value,30)})}/></label>
-    <label style={{minWidth:"min(100%,520px)"}}>Brand in a few sentences<textarea rows={3} value={ctx.brandSummary} onChange={e=>set("brandSummary",e.target.value)} maxLength={2000}/></label>
+    <label>{tr("Team size")}<input type="number" min={1} value={ctx.team.size??""} onChange={e=>set("team",{...ctx.team,size:e.target.value===""?null:Number(e.target.value)})}/></label>
+    <label>{tr("Agencies (comma separated)")}<input value={ctx.team.agencies.join(", ")} onChange={e=>set("team",{...ctx.team,agencies:splitList(e.target.value,30)})}/></label>
+    <label style={{minWidth:"min(100%,520px)"}}>{tr("Brand in a few sentences")}<textarea rows={3} value={ctx.brandSummary} onChange={e=>set("brandSummary",e.target.value)} maxLength={2000}/></label>
    </section>
   </fieldset>
   <section>
-   {!canEdit&&<p className="alpha-subtle">You can view the setup. Changing it needs the company:manage permission.</p>}
-   {canEdit&&<button type="button" disabled={busy} onClick={()=>void save()}>Save draft</button>}
-   {canEdit&&working?.status==="DRAFT"&&<button type="button" disabled={busy} onClick={()=>void act(()=>apiJson("company/context/"+working.id+"/submit",{method:"POST"}),"Sent for approval.")}>Submit for approval</button>}
+   {!canEdit&&<p className="alpha-subtle">{tr("You can view the setup. Changing it needs the company:manage permission.")}</p>}
+   {canEdit&&<button type="button" disabled={busy} onClick={()=>void save()}>{tr("Save draft")}</button>}
+   {canEdit&&working?.status==="DRAFT"&&<button type="button" disabled={busy} onClick={()=>void act(()=>apiJson("company/context/"+working.id+"/submit",{method:"POST"}),tr("Sent for approval."))}>{tr("Submit for approval")}</button>}
    {state?.canDecide&&working?.status==="IN_REVIEW"&&<>
-    {working.submittedBy===session.userId?<p className="alpha-subtle">You submitted this version; another administrator must approve it.</p>:<>
-     <button type="button" disabled={busy} onClick={()=>void act(()=>apiJson("company/context/"+working.id+"/decide",{method:"POST",body:{decision:"APPROVED"}}),"Approved. Agents now use this version.")}>Approve version {working.version}</button>
-     <button type="button" disabled={busy} onClick={()=>{const r=window.prompt("Reason for rejecting");if(r)void act(()=>apiJson("company/context/"+working.id+"/decide",{method:"POST",body:{decision:"REJECTED",rationale:r}}),"Rejected.");}}>Reject</button></>}
+    {working.submittedBy===session.userId?<p className="alpha-subtle">{tr("You submitted this version; another administrator must approve it.")}</p>:<>
+     <button type="button" disabled={busy} onClick={()=>void act(()=>apiJson("company/context/"+working.id+"/decide",{method:"POST",body:{decision:"APPROVED"}}),tr("Approved. Agents now use this version."))}>{tr("Approve version")} {working.version}</button>
+     <button type="button" disabled={busy} onClick={()=>{const r=window.prompt("Reason for rejecting");if(r)void act(()=>apiJson("company/context/"+working.id+"/decide",{method:"POST",body:{decision:"REJECTED",rationale:r}}),tr("Rejected."));}}>{tr("Reject")}</button></>}
    </>}
   </section>
-  {state?.agentBrief&&<section><h3>What the agents read</h3><pre style={{whiteSpace:"pre-wrap",fontSize:".82rem"}}>{state.agentBrief}</pre></section>}
+  {state?.agentBrief&&<section><h3>{tr("What the agents read")}</h3><pre style={{whiteSpace:"pre-wrap",fontSize:".82rem"}}>{state.agentBrief}</pre></section>}
   <ContextImportPanel session={session}/>
  </div>;
 }

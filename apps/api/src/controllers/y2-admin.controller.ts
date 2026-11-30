@@ -56,6 +56,16 @@ export class Y2AdminController{
   if(Object.keys(q??{}).length)throw new BadRequestException('Unexpected query fields');
   return this.admin.entitlement(r.identity,body);
  }
+ @Get('marketing/admin/subscription/invoices')
+ manualInvoices(@Req() r:{identity:VerifiedIdentity},@Query() q:Record<string,unknown>){
+  if(Object.keys(q??{}).length)throw new BadRequestException('Unexpected query fields');
+  return this.admin.manualInvoices(r.identity);
+ }
+ @Post('marketing/admin/subscription/invoices')
+ recordManualInvoice(@Req() r:{identity:VerifiedIdentity},@Query() q:Record<string,unknown>,@Body() body:unknown){
+  if(Object.keys(q??{}).length)throw new BadRequestException('Unexpected query fields');
+  return this.admin.manualInvoices(r.identity,body);
+ }
  @Get('marketing/admin/subscription/deletion')
  route8(@Req() r:{identity:VerifiedIdentity},@Query() q:Record<string,unknown>){
   if(Object.keys(q??{}).length)throw new BadRequestException('Unexpected query fields');

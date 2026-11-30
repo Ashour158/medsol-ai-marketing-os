@@ -186,3 +186,8 @@ details[open]>summary::before{transform:rotate(45deg)}
 
 /* Round 3f: logical alignment follows the workspace language preference. */
 html[dir="rtl"] :is(.alpha-header,.alpha-sidebar,.alpha-content,.ui-nav-filter,.ui-form-stack){text-align:start}
+
+
+html[dir="rtl"] .ui-phase-label{margin-inline-end:4px;margin-right:0}
+html[dir="rtl"] :is(.ui-form-grid,.ui-form-stack,.ui-list-item,.ui-phase,.ui-stats){text-align:start}
+html[dir="rtl"] .ui-budget-bar span{inset-inline-start:0;inset-inline-end:auto}

@@ -192,6 +192,7 @@ model Organization {
   creativeAcquisitions CreativeResourceAcquisition[]
   portableArchives TenantPortableArchive[]
   tenantEntitlementRecords TenantEntitlement[]
+  tenantManualInvoices TenantManualInvoice[]
   tenantDeletionRequestRecords TenantDeletionRequest[]
   slaCalendarRevisionRecords SlaCalendarRevision[]
   knowledgeVaultFileRecords KnowledgeVaultFile[]
@@ -2738,6 +2739,7 @@ model TenantEntitlement {
   organizationId String
   plan String
   seatLimit Int
+  campaignLimit Int?
   features Json
   version Int @default(1)
   createdAt DateTime @default(now())
@@ -3410,4 +3412,19 @@ model TenantWorkspaceUsage {
  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
  @@unique([organizationId,id])
  @@unique([organizationId,day,tabId])
+}
+
+// Round 4d, WF91: immutable internal evidence of a manual invoice.
+model TenantManualInvoice {
+ id String @id @default(cuid())
+ organizationId String
+ reference String
+ plan String
+ amountMinor Int
+ currency String
+ issuedOn String
+ createdAt DateTime @default(now())
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ @@unique([organizationId,id])
+ @@unique([organizationId,reference])
 }

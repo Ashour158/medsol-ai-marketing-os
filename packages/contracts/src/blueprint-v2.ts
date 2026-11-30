@@ -433,7 +433,7 @@ export const TARGET_ENGINES = [
     "release": "R1",
     "owner": "Tenancy & Commercial",
     "state": "PARTIAL",
-    "blocker": "Proposed Round 3 SaaS amendment. Close-out R3F: delivered verified tenant creation, first administrator setup and a handoff to Company Setup. Remaining: independent acceptance and deployment review."
+    "blocker": "Proposed Round 3 SaaS amendment. Close-out R3F: delivered verified tenant creation, first administrator setup and a handoff to Company Setup. R4d adds bilingual pilot task guides and a signed-tenant K5 journey for staging. Remaining: K5 execution and independent pilot acceptance."
   },
   {
     "id": "E48",
@@ -442,7 +442,7 @@ export const TARGET_ENGINES = [
     "release": "R1",
     "owner": "ReportingService",
     "state": "PARTIAL",
-    "blocker": "Proposed Round 3 SaaS amendment. Close-out R3F: delivered audited daily tenant counts of authorized workspace opens and an internal report. Remaining: independent acceptance and deployment review."
+    "blocker": "Proposed Round 3 SaaS amendment. Close-out R3F: delivered audited daily tenant counts of authorized workspace opens and an internal report. R4d adds opt-in activation milestones derived from tenant audit events. Remaining: independent validation of the pilot funnel."
   },
   {
     "id": "E49",
@@ -1233,7 +1233,7 @@ export const TARGET_WORKFLOWS = [
     "release": "R1",
     "owner": "TenantBrandService",
     "state": "PARTIAL",
-    "blocker": "Proposed Round 3 SaaS amendment. Close-out R3F: delivered first-administrator provisioning gated by a trusted, signed organization-owner claim. Remaining: independent acceptance and deployment review."
+    "blocker": "Proposed Round 3 SaaS amendment. Close-out R3F: delivered first-administrator provisioning gated by a trusted, signed organization-owner claim. R4d adds a disposable K5 browser journey from signed onboarding through a separately reviewed internal post. Remaining: K5 execution and independent pilot acceptance."
   },
   {
     "id": "WF87",
@@ -1242,7 +1242,7 @@ export const TARGET_WORKFLOWS = [
     "release": "R1",
     "owner": "SettingsService",
     "state": "PARTIAL",
-    "blocker": "Proposed Round 3 SaaS amendment. Close-out R3F: delivered English and Arabic shell navigation, per-tab help and settings-owned tenant flags. Remaining: independent acceptance and deployment review."
+    "blocker": "Proposed Round 3 SaaS amendment. Close-out R3F: delivered English and Arabic shell navigation, per-tab help and settings-owned tenant flags. R4d adds a shared Arabic message catalog and bilingual guides for the eight pilot tabs. Remaining: pilot review of inherited content and independent Arabic acceptance."
   },
   {
     "id": "WF88",
@@ -1251,7 +1251,7 @@ export const TARGET_WORKFLOWS = [
     "release": "R1",
     "owner": "ReportingService",
     "state": "PARTIAL",
-    "blocker": "Proposed Round 3 SaaS amendment. Close-out R3F: delivered opt-in collection and tenant-scoped inspection of 30 days of daily workspace-open counts. Remaining: independent acceptance and deployment review."
+    "blocker": "Proposed Round 3 SaaS amendment. Close-out R3F: delivered opt-in collection and tenant-scoped inspection of 30 days of daily workspace-open counts. R4d adds an opt-in tenant activation funnel for onboarding, first campaign, approval and scheduled post. Remaining: independent funnel review."
   },
   {
     "id": "WF89",
@@ -1270,6 +1270,15 @@ export const TARGET_WORKFLOWS = [
     "owner": "Platform Operations",
     "state": "PARTIAL",
     "blocker": "Proposed Round 3 operations amendment (Part XII). Delivered readiness, request metrics, redacted structured logs, rate limits and worker process mode (R3e and R4a, PR #227). Remaining: R4c, multi-replica limits and metrics, worker supervision, restore drill evidence and production deployment acceptance."
+    },
+  {
+    "id": "WF91",
+    "name": "Pilot entitlements and manual invoices",
+    "goal": "Apply the tenant's plan, seats and campaign quota, and record manual invoices without making payments.",
+    "release": "R1",
+    "owner": "Tenancy & Commercial",
+    "state": "PARTIAL",
+    "blocker": "Proposed Part XII pilot amendment. Delivered optional campaign quota on the existing seat entitlement and audited manual invoice records. Remaining: owner plan and pricing decisions and independent pilot acceptance."
   }
 ] as const satisfies readonly TargetDomain[];
 export const TARGET_STUDIOS = [
@@ -1529,7 +1538,7 @@ export const TARGET_PERSONAS = [
   }
 ] as const satisfies readonly TargetAlias[];
 export const TARGET_BLUEPRINT_VERSION='2.5' as const;
-export const TARGET_COUNTS = {engines:50,workflows:90,studios:13,brains:10,personas:13} as const;
+export const TARGET_COUNTS = {engines:50,workflows:91,studios:13,brains:10,personas:13} as const;
 export const RELEASE_GATES = {
  R0:['Migration dry-run on existing data','Multi-process staging fault injection','Provider billing discrepancy governance','High vulnerability review','Restore drill'],
  R1:['Two tenants and agency grant isolation','PostgreSQL RLS on tenant tables','Scoped IAM/ABAC and entitlement checks','Exact content/audience approval binding','Versioned asset rights'],

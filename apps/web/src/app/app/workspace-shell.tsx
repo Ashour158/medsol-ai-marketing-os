@@ -3,6 +3,7 @@ import {isBusy,withBusyRetry} from "../../lib/busy-retry";
 import {useCallback,useEffect,useMemo,useRef,useState} from "react";
 import {defaultTabLayout,visibleTabs,type TabLayout} from "@medsol/contracts";
 import {buildSession,groupTabs,isMe,parseLayoutResponse,tabAccess,type ResolvedSession} from "../../lib/workspace-shell";
+import {PilotMessageProvider} from "../../lib/pilot-messages";
 import TabContent from "./tab-content";
 import {apiJson} from "../../lib/workspace-session";
 import {shellPreferences,SHELL_MESSAGES,type WorkspacePreferences} from "../../lib/workspace-language";
@@ -128,7 +129,7 @@ export default function WorkspaceShell({tabId}:{tabId:string}){
   <div className="alpha-content">
    {current&&preferences.helpEnabled&&session.permissions.includes("support:view")&&
     <a className="ui-btn ui-btn-ghost" href={current.helpHref}>{words.help}</a>}
-   {access.state==="OK"&&<TabContent tab={access.tab} session={session} layout={layout} layoutVersion={version} onLayoutSaved={()=>void refresh()}/>}
+   {access.state==="OK"&&<PilotMessageProvider language={preferences.language}><TabContent tab={access.tab} session={session} layout={layout} layoutVersion={version} onLayoutSaved={()=>void refresh()}/></PilotMessageProvider>}
    {access.state==="FORBIDDEN"&&<section className="alpha-card" role="alert"><h2>{access.label}</h2>
     <p>You don't have access to this workspace. It needs the <code>{access.permission}</code> permission. Ask your organization administrator if you need it.</p></section>}
    {access.state==="DISABLED"&&<section className="alpha-card" role="alert"><h2>{access.label}</h2><p>Your administrator has turned this workspace off for your organization.</p></section>}

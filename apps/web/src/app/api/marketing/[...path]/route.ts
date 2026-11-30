@@ -208,6 +208,7 @@ function y2RouteAllowed(method:string,path:readonly string[]){return (
  (method==='POST'&&path.length===4&&path[0]==='admin'&&path[1]==='imports'&&/^[A-Za-z0-9_-]{1,128}$/.test(path[2]??'')&&path[3]==='action') ||
  // Close-out Z5b
  (method==='GET'&&path.length===4&&path[0]==='admin'&&path[1]==='imports'&&path[3]==='preview'&&/^[A-Za-z0-9_-]{1,128}$/.test(path[2]??'')) ||
+ ((method==='GET'||method==='POST')&&path.length===3&&path[0]==='admin'&&path[1]==='subscription'&&path[2]==='invoices') ||
  (method==='GET'&&path.length===2&&path[0]==='admin'&&path[1]==='subscription') ||
  (method==='POST'&&path.length===2&&path[0]==='admin'&&path[1]==='subscription') ||
  (method==='GET'&&path.length===3&&path[0]==='admin'&&path[1]==='subscription'&&path[2]==='deletion') ||
