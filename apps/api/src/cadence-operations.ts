@@ -11,6 +11,7 @@ import {WORK_TYPE,budgetMath,taskInput} from './x1-work-planning-domain.js';
 export type OperationsSection='work'|'budget'|'events-field'|'rights'|'service';
 export interface OperationsSignal{
  type:string|null;section:OperationsSection;permission:PermissionId;userIds?:string[];
+ excludeUserIds?:string[];
  severity:'INFO'|'ACTION'|'WARNING'|'CRITICAL';
  title:string;detail:string;link:string;sourceType:string;sourceId:string;dedupeKey:string;hookId:string;
 }
@@ -45,6 +46,19 @@ export function expiryLabel(at:Date,now:Date){
 }
 const money=(minor:number,currency:string)=>(minor/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})+' '+currency;
 
+// Close-out Z4b: managers receive a distinct, deduplicated SLA escalation.
+function managerEscalation(input:{
+ section:OperationsSection;permission:PermissionId;sourceId:string;sourceType:string;link:string;due:Date;owner:string|null;label:string;
+}):OperationsSignal{
+ const {section,permission,sourceId,sourceType,link,due,owner,label}=input;
+ return {
+  type:'sla.escalated',section,permission,sourceId,sourceType,link,severity:'WARNING',
+  ...(owner?{excludeUserIds:[owner]}:{}),title:label+' SLA breached',
+  detail:'The deadline passed on '+iso(due)+'. Review coverage in the owning queue.',
+  dedupeKey:'sla.escalated:'+sourceType+':'+sourceId+':'+due.toISOString(),hookId:'z4b-market-sla-escalation',
+ };
+}
+
 export async function operationsSignals(tx:Prisma.TransactionClient,organizationId:string,now=new Date()):Promise<OperationsSignal[]>{
  const out:OperationsSignal[]=[];
  const org=organizationId;
@@ -64,6 +78,7 @@ export async function operationsSignals(tx:Prisma.TransactionClient,organization
    detail:'Due '+iso(due)+(input.priority?' · '+input.priority.toLowerCase()+' priority':''),dedupeKey:'task.assigned:'+t.id+':'+input.assignee,hookId:H.tasks});
   else if(due.getTime()-now.getTime()<=2*DAY)out.push({...base,type:null,severity:'ACTION',title:'Due soon: '+input.title,detail:'Due '+due.toISOString().slice(0,16).replace('T',' ')+' UTC',
    dedupeKey:'task.due_soon:'+t.id,hookId:H.tasks});
+  if(due<now)out.push(managerEscalation({...base,permission:'tasks:manage',due,owner:input.assignee,label:'Work task'}));
  }
  // E38 / WF56: plan lines whose committed or forecast spend reaches 90 % of plan.
  const lines=await tx.marketingPlanLine.findMany({where:{organizationId:org,status:{in:['APPROVED','ACTIVE']}},
@@ -127,10 +142,15 @@ export async function operationsSignals(tx:Prisma.TransactionClient,organization
  // Close-out Z4: paused support clocks have no active escalation deadline.
  for(const t of await tx.marketingSupportTicket.findMany({
   where:{organizationId:org,status:{in:[...OPEN_TICKET]},pausedAt:null,dueAt:{lt:now}},
-  select:{id:true,title:true,priority:true,assignedTo:true,dueAt:true},take:200}))
+  select:{id:true,title:true,priority:true,assignedTo:true,dueAt:true},take:200})){
   out.push({type:'support.ticket_updated',section:'service',permission:t.assignedTo?'support:view':'support:manage',...(t.assignedTo?{userIds:[t.assignedTo]}:{}),
    severity:'WARNING',title:'Support request overdue: '+t.title,detail:(t.assignedTo?'':'Unassigned · ')+t.priority.toLowerCase()+' priority · was due '+iso(t.dueAt),
    link:'/app/support',sourceType:'MarketingSupportTicket',sourceId:t.id,dedupeKey:'support.overdue:'+t.id+':'+iso(t.dueAt),hookId:H.support});
+  if(t.assignedTo)out.push(managerEscalation({
+   section:'service',permission:'support:manage',sourceId:t.id,sourceType:'MarketingSupportTicket',
+   link:'/app/support',due:t.dueAt,owner:t.assignedTo,label:'Support request',
+  }));
+ }
  // WF76: requests resolved in the last 3 days — tell the requester.
  for(const t of await tx.marketingSupportTicket.findMany({where:{organizationId:org,status:'RESOLVED',updatedAt:{gte:new Date(now.getTime()-3*DAY)}},
   select:{id:true,title:true,requestedBy:true,version:true},take:200}))
@@ -139,9 +159,14 @@ export async function operationsSignals(tx:Prisma.TransactionClient,organization
    dedupeKey:'support.resolved:'+t.id+':'+t.version,hookId:H.support});
  // WF57: open leads past their follow-up SLA — to the lead owner.
  for(const l of await tx.marketingLeadRecord.findMany({where:{organizationId:org,stage:{in:[...OPEN_LEAD]},dueAt:{lt:now}},
-  select:{id:true,name:true,company:true,stage:true,ownerId:true,dueAt:true},take:200}))
+  select:{id:true,name:true,company:true,stage:true,ownerId:true,dueAt:true},take:200})){
   out.push({type:'lead.sla_breached',section:'service',permission:'leads:view',userIds:[l.ownerId],severity:'WARNING',title:'Follow up: '+l.name+(l.company?' ('+l.company+')':''),
    detail:l.stage+' · follow-up was due '+iso(l.dueAt)+' · synthetic lead record',link:'/app/leads',sourceType:'MarketingLeadRecord',sourceId:l.id,
    dedupeKey:'lead.sla_breached:'+l.id+':'+iso(l.dueAt),hookId:H.lead});
+  out.push(managerEscalation({
+   section:'service',permission:'leads:manage',sourceId:l.id,sourceType:'MarketingLeadRecord',
+   link:'/app/leads',due:l.dueAt,owner:l.ownerId,label:'Lead follow-up',
+  }));
+ }
  return out;
 }

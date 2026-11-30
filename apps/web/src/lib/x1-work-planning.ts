@@ -23,7 +23,9 @@ export function useX1<T>(path:string,allowed:boolean){
  return{data,loading,busy,error,notice,refresh,post};
 }
 export type Ref={id:string;name:string};
-export type Task={id:string;version:number;title:string;description:string;type:string;status:string;priority:string;assignee:string;estimateMinutes:number;dependencies:string[];watchers:string[];checklist:{label:string;done:boolean}[];dueAt:string;sla:string;agency:{supplier:string;deliverables:string;rating:number|null}|null};
+export type Task={id:string;version:number;title:string;description:string;type:string;status:string;priority:string;assignee:string;
+ estimateMinutes:number;dependencies:string[];watchers:string[];checklist:{label:string;done:boolean}[];dueAt:string;sla:string;
+ agency:{supplier:string;deliverables:string;rating:number|null}|null;rollover?:{week:string;automatic:boolean}};
 export type Service={id:string;name:string;version:number;requiredFields:string[];defaultAssigneeRole:string;enabled:boolean;policy:{targetMinutes:number;warningMinutes:number}};
 export type WorkRequest={id:string;version:number;title:string;serviceId:string;status:string;requestedBy:string};
 export type WorkHomeData={tasks:Task[];catalog:Service[];requests:WorkRequest[];users:(Ref&{role:string})[];capacity:{assignee:string;estimateMinutes:number;weeklyMinutes:number|null;overAllocated:boolean}[];workflowGates:{id:string;workflowExecutionId:string;stepKey:string;assignedReviewerUserId:string|null}[]};

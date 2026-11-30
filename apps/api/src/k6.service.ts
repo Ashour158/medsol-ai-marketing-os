@@ -17,7 +17,10 @@ import {createGovernedApproval,decideGovernedApproval} from './approval.service.
 import {ANNOTATION_ACTIONS,annotationTransition,isSubmissionOverdue,roundSummary,submissionTransition,validateAnnotation,validateSubmission} from './mlr-rounds.js';
 import {ContentDraftingService} from './content-drafting.service.js';
 // Close-out Z4
-import {authorize,offline} from './x1-work-planning-domain.js';
+import {authorize,exact,offline} from './x1-work-planning-domain.js';
+// Close-out Z4b
+import {canTakeOverSafety,captureSafetyCase} from './safety-intake-routing.js';
+import {resolveEffectivePermissions} from './effective-permissions.js';
 
 const ID=/^[A-Za-z0-9_-]{1,128}$/;
 const id=(v:unknown,label='id')=>{if(typeof v!=='string'||!ID.test(v))throw new BadRequestException('Invalid '+label);return v;};
@@ -431,13 +434,16 @@ export class MarketIntelService{
  async fastLane(identity:VerifiedIdentity,body:unknown){
   need(identity,'trends:view');const b=obj(body),org=identity.organizationId;
   if(typeof b.subject!=='string'||!b.subject.trim())throw new BadRequestException('subject required');
+  if(b.reviewTemplate!==undefined&&typeof b.reviewTemplate!=='boolean')throw new BadRequestException('Invalid review template option');
   const channel=b.channel??'LINKEDIN';
   const {ctx,obs}=await this.load(org,'TREND',60);
   const card=trendCards(obs,ctx?.context??null).find(c=>c.subject.toLowerCase()===String(b.subject).trim().toLowerCase());
   if(!card)throw new NotFoundException('No recorded observations for this trend');
   const brief=trendDraftBrief(card,ctx?.context??null);
-  const draft=await this.drafting.generate(identity,{kind:'SOCIAL_POST',channel,brief,industries:ctx?.context.industries??[]});
-  return{organizationId:org,trend:card.subject,actBy:card.actBy,draft,nextStep:'Review and approve the draft as usual; the fast lane shortens time to a draft, not the approval.'};
+  const draft=await this.drafting.generate(identity,{kind:'SOCIAL_POST',channel,brief,industries:ctx?.context.industries??[]},{
+   templateOnly:b.reviewTemplate===true,...(card.actBy?{trendReviewEnd:card.actBy}:{}),
+  });
+  return {organizationId:org,trend:card.subject,actBy:card.actBy,draft,nextStep:'Request independent review of the saved draft.',...offline};
  }
 }
 
@@ -450,13 +456,26 @@ export class QualityService{
   updatedAt:c.updatedAt.toISOString(),overdue:!!c.dueAt&&c.dueAt<new Date()&&!TERMINAL.has(c.status),nextStatuses:FLOW[c.kind as QualityKind][c.status]??[]};}
  async list(identity:VerifiedIdentity,q:Record<string,unknown>={}){
   need(identity,'quality:view');const org=identity.organizationId;
+  exact(q,[],['kind']);
   const kind=q.kind===undefined||q.kind===''?undefined:String(q.kind);
   if(kind&&!(QUALITY_KINDS as readonly string[]).includes(kind))throw new BadRequestException('Unknown kind');
   return withMarketingTenant(this.db,org,async tx=>{
-   const rows=await tx.qualityCase.findMany({where:{organizationId:org,...(kind?{kind}:{})},orderBy:[{updatedAt:'desc'}],take:500});
+   const permission=await resolveEffectivePermissions(tx,identity);
+   const safety=permission.brandScope==='ALL'&&permission.permissions.includes('quality:manage');
+   const rows=await tx.qualityCase.findMany({where:{
+    organizationId:org,...(kind?{kind}:{}),
+    OR:[{kind:{not:'SAFETY'}},...(safety?[{kind:'SAFETY',OR:[{ownerUserId:null},{ownerUserId:identity.userId}]}]:[])],
+   },orderBy:[{updatedAt:'desc'}],take:500});
    const v=rows.map(r=>this.cview(r));
+   const now=new Date();
+   const escalations=safety&&(!kind||kind==='SAFETY')?(await tx.qualityCase.findMany({
+    where:{organizationId:org,kind:'SAFETY',status:'REPORTED',dueAt:{lte:now},ownerUserId:{not:null}},
+    select:{id:true,version:true,dueAt:true,status:true,actions:true,createdBy:true,ownerUserId:true},
+    orderBy:{dueAt:'asc'},take:100,
+   })).filter(row=>canTakeOverSafety(row,{id:identity.userId,role:permission.role},now))
+    .map(row=>({id:row.id,version:row.version,dueAt:row.dueAt})): [];
    return{organizationId:org,cases:v,summary:{open:v.filter(c=>!TERMINAL.has(c.status)).length,overdue:v.filter(c=>c.overdue).length,
-    safetyOpen:v.filter(c=>c.kind==='SAFETY'&&!TERMINAL.has(c.status)).length}};
+    safetyOpen:v.filter(c=>c.kind==='SAFETY'&&!TERMINAL.has(c.status)).length},escalations,...offline};
   });
  }
  async open(identity:VerifiedIdentity,body:unknown,viaIntake=false){
@@ -467,17 +486,21 @@ export class QualityService{
   need(identity,kind==='SAFETY'?(viaIntake?'notifications:view':'quality:view'):'quality:manage');
   const t=(v:unknown,at:string,min:number,max:number)=>{if(typeof v!=='string'||v.trim().length<min||v.length>max)throw new BadRequestException(at+' must be '+min+'–'+max+' characters');return v.trim();};
   const title=t(b.title,'title',3,200),description=t(b.description,'description',3,10000);
-  let severity=b.severity===undefined?'MEDIUM':String(b.severity);
+  const severity=b.severity===undefined?'MEDIUM':String(b.severity);
   if(!(SEVERITIES as readonly string[]).includes(severity))throw new BadRequestException('severity must be LOW, MEDIUM, HIGH or CRITICAL');
   let dueAt:Date|null=null;
-  if(kind==='SAFETY'){const s=detectSafetySignals(title+'\n'+description);
-   if(SEVERITIES.indexOf(s.severity)>SEVERITIES.indexOf(severity as typeof SEVERITIES[number]))severity=s.severity;
-   dueAt=new Date(Date.now()+(severity==='CRITICAL'?4:24)*3600000);}
-  else if(kind==='CAPA')dueAt=correctiveActionDueAt(new Date());
+  if(kind==='CAPA')dueAt=correctiveActionDueAt(new Date());
   const sourceRef=b.sourceRef===undefined||b.sourceRef===null?null:t(b.sourceRef,'sourceRef',1,300);
   return withMarketingTenant(this.db,org,async tx=>{
+   if(kind==='SAFETY'){
+    const captured=await captureSafetyCase(tx,{
+     organizationId:org,actorId:identity.userId,sourceRef:sourceRef?'direct:'+identity.userId+':'+sourceRef:null,
+     text:title+'\n'+description,force:true,severity,
+    });
+    return {...this.cview(captured!.row),...offline};
+   }
    const row=await tx.qualityCase.create({data:{organizationId:org,kind,title,description,severity,status:INITIAL[kind],sourceRef,dueAt,
-    escalatedAt:kind==='SAFETY'?new Date():null,actions:[] as Prisma.InputJsonValue,createdBy:identity.userId}});
+    actions:[] as Prisma.InputJsonValue,createdBy:identity.userId}});
    await audit(tx,org,identity.userId,'QUALITY_CASE_OPENED','QualityCase',row.id,{kind,severity,title});
    return this.cview(row);
   });
@@ -488,10 +511,10 @@ export class QualityService{
   need(identity,'notifications:view');const b=obj(body);
   if(typeof b.text!=='string'||b.text.trim().length<3||b.text.length>20000)throw new BadRequestException('text required');
   const s=detectSafetySignals(b.text);
-  if(!s.escalate)return{escalated:false,...s};
+  if(!s.escalate)return{escalated:false,...s,...offline};
   const opened=await this.open(identity,{kind:'SAFETY',title:'Safety signal: '+s.signals.join(', '),description:b.text,severity:s.severity,
    ...(b.sourceRef!==undefined?{sourceRef:b.sourceRef}:{})},true);
-  return{escalated:true,...s,case:{id:opened.id,status:opened.status,severity:opened.severity,dueAt:opened.dueAt,version:opened.version}};
+  return{escalated:true,...s,case:{id:opened.id,status:opened.status,severity:opened.severity,dueAt:opened.dueAt,version:opened.version},...offline};
  }
  async transition(identity:VerifiedIdentity,cid:unknown,body:unknown){
   need(identity,'quality:manage');const b=obj(body),org=identity.organizationId,caseId=id(cid),expected=ver(b.expectedVersion);
@@ -500,6 +523,14 @@ export class QualityService{
    await tx.$queryRaw`SELECT "id" FROM "QualityCase" WHERE "organizationId"=${org} AND "id"=${caseId} FOR UPDATE`;
    const c=await tx.qualityCase.findFirst({where:{organizationId:org,id:caseId}});
    if(!c)throw new NotFoundException('Case not found');
+   const now=new Date();
+   if(c.kind==='SAFETY'){
+    await authorize(tx,identity,'quality:manage');
+    const backup=b.status==='ACKNOWLEDGED'&&canTakeOverSafety(c,{id:identity.userId,role:identity.role},now);
+    if(c.ownerUserId!==null&&c.ownerUserId!==identity.userId&&!backup)
+     throw new ForbiddenException('Assigned specialist with quality:manage required');
+    if(b.status==='ACKNOWLEDGED'&&c.createdBy===identity.userId)throw new ForbiddenException('Independent specialist acknowledgment required');
+   }
    if(c.version!==expected)throw new ConflictException('Someone else changed this case; reload it');
    assertTransition(c.kind as QualityKind,c.status,b.status as string);
    if(INDEPENDENT_CLOSE.has(b.status as string)&&c.createdBy===identity.userId)throw new ForbiddenException('Independent closure required: someone other than the reporter must close this case');
@@ -512,19 +543,19 @@ export class QualityService{
    }
    if(b.status==='FORWARDED'&&!note)throw new BadRequestException('Record where the case was forwarded (note), e.g. the safety database reference');
    if((b.status==='CLOSED'||b.status==='RESOLVED')&&!note)throw new BadRequestException('A closure note is required');
-   const now=new Date();
    const actions=[...(c.actions as unknown[]),{at:now.toISOString(),by:identity.userId,from:c.status,to:b.status,note}];
    const rca=c.rootCauseEvidence as {effectivenessDays?:number}|null;
    const reviewDays=rca?.effectivenessDays;
    const effectivenessDueAt=c.kind==='CAPA'&&b.status==='CLOSED'&&Number.isInteger(reviewDays)&&reviewDays!>=1&&reviewDays!<=365
     ?new Date(now.getTime()+reviewDays!*86400000):null;
    const u=await tx.qualityCase.update({where:{id:c.id},data:{status:b.status as string,actions:actions as Prisma.InputJsonValue,version:{increment:1},
+    ...(c.kind==='SAFETY'&&b.status==='ACKNOWLEDGED'?{ownerUserId:identity.userId}:{}),
     ...(c.kind==='CAPA'&&b.status==='CLOSED'?{effectivenessDueAt,effectivenessReview:Prisma.DbNull}:{}),
     ...(reopening?{dueAt:correctiveActionDueAt(now),closure:null,closedBy:null,effectivenessDueAt:null,effectivenessReview:Prisma.DbNull}:{}),
     ...(b.rootCause!==undefined?{rootCause:String(b.rootCause).slice(0,4000)}:{}),
     ...(TERMINAL.has(b.status as string)?{closure:note,closedBy:identity.userId}:{})}});
    await audit(tx,org,identity.userId,reopening?'QUALITY_CASE_REOPENED':'QUALITY_CASE_'+String(b.status),'QualityCase',c.id,
-    {to:b.status,note,dueAt:u.dueAt?.toISOString()??null},{status:c.status});
+    {to:b.status,note,dueAt:u.dueAt?.toISOString()??null,ownerUserId:u.ownerUserId},{status:c.status,ownerUserId:c.ownerUserId});
    return {...this.cview(u),...offline};
   });
  }

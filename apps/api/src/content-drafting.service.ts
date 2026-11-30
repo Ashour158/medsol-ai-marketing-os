@@ -144,7 +144,8 @@ export class ContentDraftingService{
    return{content:null,source:'TEMPLATE',requestId:null,flag:{code:'AI_UNAVAILABLE',severity:'INFO',message:safeReason(e)+' A template draft is shown instead.'}};
   }
  }
- async generate(identity:VerifiedIdentity,raw:unknown){
+ // Close-out Z4b: a trend preview can be prepared from a local template for fast review.
+ async generate(identity:VerifiedIdentity,raw:unknown,options?:{templateOnly?:boolean;trendReviewEnd?:string}){
   if(!holdsFine(identity,'agents:run'))throw new ForbiddenException('Marketing permission denied: agents:run');
   const brandId=draftBrandId(raw);
   const brand=brandId?await withMarketingTenant(this.db,identity.organizationId,tx=>currentBrandPolicy(tx,identity,brandId)):null;
@@ -152,7 +153,7 @@ export class ContentDraftingService{
   if(brand)input.brandName=brand.pin.brandName;
   const moment=this.moment(input);
   const draft=async(subject:DraftInput,correlationId:string)=>{
-   if(brand)return {content:null,source:'TEMPLATE' as const,requestId:null,flag:undefined};
+   if(brand||options?.templateOnly)return {content:null,source:'TEMPLATE' as const,requestId:null,flag:undefined};
    return this.aiDraft(identity,subject,moment,correlationId);
   };
   const correlationId=randomUUID();
@@ -180,6 +181,7 @@ export class ContentDraftingService{
    // Honest status: a template draft is always labelled as not AI-written.
    const message=brand?'This brand draft uses a local template and the approved voice score; it is not AI-written text.':
     source==='SIMULATED_MODEL'?'Simulated AI is configured: this is a template draft, not AI-written text.':
+    options?.templateOnly?'This fast-lane draft uses a local template. It is not AI-written text.':
     'AI is not connected: this is a template draft to edit, not AI-written text.';
    flags.unshift({code:'TEMPLATE_DRAFT',severity:'INFO',message});
   }
@@ -203,7 +205,8 @@ export class ContentDraftingService{
    await tx.auditEvent.create({data:{
     organizationId:identity.organizationId,actorType:'HUMAN',actorId:identity.userId,action:'CONTENT_DRAFT_GENERATED',
     objectType:'ContentDraft',objectId:d.id,correlationId,
-    after:{kind:input.kind,source,flags:flags.map(f=>f.code),modelRequestId:requestId,brandId,brandPolicyPin:brand?.pin??null},
+    after:{kind:input.kind,source,flags:flags.map(f=>f.code),modelRequestId:requestId,brandId,brandPolicyPin:brand?.pin??null,
+     ...(options?.trendReviewEnd?{trendReviewEnd:options.trendReviewEnd}:{})},
    }});
    return this.view(d);
   });

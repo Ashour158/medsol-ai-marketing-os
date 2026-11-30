@@ -20,6 +20,7 @@ const DELIVERED_PARTIAL:readonly string[]=[
  'WF72','WF44', // Close-out Z5
  'WF50','E38', // Close-out Z6
  'WF85', // Close-out Z7
+ 'E37','WF47','WF64','WF66','WF69', // Close-out Z4b
 ];
 describe('Master Blueprint v2.5 complete declarative coverage',()=>{
  it('records Y3 depth without claiming verified operation',()=>{

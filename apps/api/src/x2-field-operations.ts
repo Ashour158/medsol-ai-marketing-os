@@ -3,6 +3,9 @@ import {Prisma,type MarketingMaterialStock} from '@prisma/client';
 import {PrismaService,withMarketingTenant} from './prisma.service.js';
 import type {VerifiedIdentity} from './oidc-identity.js';
 import {exact,str,id,optId,number,list,choice,date,dates,expected,authorize,currency,lock,audit,materialBalances,recallCandidates,movementKinds,json,offline} from './x2-events-field-domain.js';
+// Close-out Z4b
+import {captureSafetyCase} from './safety-intake-routing.js';
+import {detectSafetySignals} from './k6-quality.js';
 const channels=['PRINT','OOH','BROADCAST','RADIO','SPONSORSHIP','DIRECT_MAIL','IN_STORE','TRADE'] as const;
 async function stock(tx:Prisma.TransactionClient,org:string,raw:unknown){const row=await tx.marketingMaterialStock.findFirst({where:{organizationId:org,id:id(raw)}});if(!row)throw new NotFoundException('Stock item not found');return row;}
 const movements=(tx:Prisma.TransactionClient,org:string,stockId:string)=>tx.marketingMaterialMovement.findMany({where:{organizationId:org,stockId},orderBy:{sequence:'asc'}});
@@ -82,9 +85,17 @@ export class X2FieldOperations{
  }
  async trade(actor:VerifiedIdentity,raw:unknown){
   const b=exact(raw,['retailer','activity','market','displayRef','photoAuditRef','outcome','observedAt']),org=actor.organizationId,observedAt=date(b.observedAt);if(observedAt>new Date())throw new BadRequestException('Observation cannot be in the future');
+  const activity=str(b.activity,200),outcome=str(b.outcome,2000);
+  const report=activity+'\n'+outcome,safety=detectSafetySignals(report).escalate;
   return withMarketingTenant(this.db,org,async tx=>{await authorize(tx,actor,'field:manage');
-   const row=await tx.marketingTradeActivity.create({data:{organizationId:org,retailer:str(b.retailer,160),activity:str(b.activity,200),market:str(b.market,100),displayRef:str(b.displayRef,200),photoAuditRef:str(b.photoAuditRef,200),outcome:str(b.outcome,2000),observedAt,createdBy:actor.userId}});
-   await audit(tx,actor,'TRADE_OBSERVED','MarketingTradeActivity',row.id,{source:'manual entry',market:row.market});return{...row,source:'manual entry',...offline};
+   const row=await tx.marketingTradeActivity.create({data:{
+    organizationId:org,retailer:str(b.retailer,160),activity:safety?'Restricted safety report':activity,
+    market:str(b.market,100),displayRef:str(b.displayRef,200),photoAuditRef:str(b.photoAuditRef,200),
+    outcome:safety?'Details were routed to the restricted quality queue.':outcome,observedAt,createdBy:actor.userId,
+   }});
+   await audit(tx,actor,'TRADE_OBSERVED','MarketingTradeActivity',row.id,{source:'manual entry',market:row.market});
+   if(safety)await captureSafetyCase(tx,{organizationId:org,actorId:actor.userId,sourceRef:'field:'+row.id,text:report});
+   return {...row,source:'manual entry',safetyRouted:safety,...offline};
   });
  }
 }

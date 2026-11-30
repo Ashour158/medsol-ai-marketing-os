@@ -11,6 +11,8 @@ import {BRIEF_LIMITS,extractBriefFields,paletteOf,parseBriefFiles} from './brief
 import {extractDocumentText} from './media-render.js';
 import {store as storeEncrypted} from './encrypted-file-store.js';
 import {createHash} from 'node:crypto';
+// Close-out Z4b
+import {planningWeek,rolloverTaskStates,workWeek} from './work-rollover.js';
 const active=(s:string)=>!['DONE','CANCELLED'].includes(s);
 const status=(s:TaskState)=>s==='DONE'?'COMPLETED' as const:s==='CANCELLED'?'CANCELLED' as const:s==='BLOCKED'?'BLOCKED' as const:s==='IN_REVIEW'?'WAITING_APPROVAL' as const:'RUNNING' as const;
 const stepStatus=(s:TaskState)=>s==='DONE'?'COMPLETED':s==='CANCELLED'?'CANCELLED':s==='BLOCKED'?'BLOCKED':s==='IN_REVIEW'?'WAITING_APPROVAL':s==='IN_PROGRESS'?'RUNNING':'PENDING';
@@ -77,6 +79,36 @@ async function updateTask(tx:Prisma.TransactionClient,actor:VerifiedIdentity,row
  if(step.count!==1)throw new ConflictException('Canonical task step missing');
  await audit(tx,actor,'TASK_CHANGED','WorkflowExecution',row.id,{status:next,version:row.version+1,assignee:input.assignee,review:output},{status:row.currentStep,version:row.version});
  return view(await findTask(tx,actor.organizationId,row.id));
+}
+// Close-out Z4b: move the planning week on the canonical task, preserving its original deadline and history.
+export async function sweepWorkRollover(db:PrismaService,org:string,now:Date){
+ const week=workWeek(now);
+ return withMarketingTenant(db,org,async tx=>{
+  await lock(tx,org,'task-graph');
+  const candidates=await tx.workflowExecution.findMany({
+   where:{organizationId:org,workflowType:WORK_TYPE,currentStep:{in:rolloverTaskStates},
+    input:{path:['rollover','automatic'],equals:true}},
+   orderBy:{id:'asc'},take:500,select:{id:true,input:true,version:true},
+  });
+  const due=candidates.filter(task=>{
+   const planned=taskInput(task.input).rollover;
+   return planned?.automatic===true&&typeof planned.week==='string'&&planned.week<week;
+  }).slice(0,25);
+  for(const task of due){
+   const input=taskInput(task.input);
+   const changed=await tx.workflowExecution.updateMany({
+    where:{id:task.id,organizationId:org,version:task.version},
+    data:{input:json({...input,rollover:{week,automatic:true}}),version:{increment:1}},
+   });
+   if(changed.count!==1)throw new ConflictException('Work changed during rollover');
+   await tx.auditEvent.create({data:{
+    organizationId:org,actorType:'SYSTEM',actorId:'work-week-rollover',action:'X1_TASK_ROLLED_OVER',
+    objectType:'WorkflowExecution',objectId:task.id,correlationId:task.id,
+    before:{week:input.rollover!.week,version:task.version},after:{week,version:task.version+1,dueAt:input.dueAt,...offline},
+   }});
+  }
+  return {rolledOver:due.length,...offline};
+ });
 }
 export class X1WorkOperations{
  constructor(private readonly db:PrismaService){}
@@ -171,7 +203,9 @@ export class X1WorkOperations{
  }
  async create(actor:VerifiedIdentity,raw:unknown){return withMarketingTenant(this.db,actor.organizationId,async tx=>{await authorize(tx,actor,'tasks:manage');return createStandaloneTask(tx,actor,raw);});}
  async edit(actor:VerifiedIdentity,id:unknown,raw:unknown){
-  const b=exact(raw,['expectedVersion'],['assignee','dependencies','watchers','estimateMinutes','checklistDone']),org=actor.organizationId;
+  // Close-out Z4b
+  const b=exact(raw,['expectedVersion'],['assignee','dependencies','watchers','estimateMinutes','checklistDone','rollover']);
+  const org=actor.organizationId;
   return withMarketingTenant(this.db,org,async tx=>{await authorize(tx,actor,'tasks:manage');await lock(tx,org,'task-graph');const row=await findTask(tx,org,id);assertVersion(row,b.expectedVersion);
    if(!['TODO','IN_PROGRESS','BLOCKED'].includes(row.currentStep))throw new ConflictException('Task immutable during/after review');
    const input=taskInput(row.input);
@@ -180,6 +214,14 @@ export class X1WorkOperations{
    if(b.watchers!==undefined){input.watchers=ids(b.watchers);for(const w of input.watchers)await user(tx,org,w);}
    if(b.estimateMinutes!==undefined)input.estimateMinutes=integer(b.estimateMinutes,15,24000);
    if(b.checklistDone!==undefined){const done=list(b.checklistDone,x=>{if(typeof x!=='boolean')throw new BadRequestException('Checklist boolean required');return x;},30);if(done.length!==input.checklist.length)throw new BadRequestException('Checklist length changed');input.checklist=input.checklist.map((c,i)=>({...c,done:done[i]!}));}
+   if(b.rollover!==undefined){
+    const plan=exact(b.rollover,['week','automatic','reason']);
+    if(typeof plan.automatic!=='boolean')throw new BadRequestException('Choose whether to carry work forward automatically');
+    const reason=str(plan.reason,300,3);
+    const previous=input.rollover??null;
+    input.rollover={week:planningWeek(plan.week,new Date()),automatic:plan.automatic};
+    return updateTask(tx,actor,row,row.currentStep as TaskState,input,{reason,previous,rollover:input.rollover,...offline});
+   }
    return updateTask(tx,actor,row,row.currentStep as TaskState,input,{reason:'Work details updated',...offline});
   });
  }
@@ -216,7 +258,9 @@ export class X1WorkOperations{
  }
  async weekly(actor:VerifiedIdentity){
   const org=actor.organizationId;
-  return withMarketingTenant(this.db,org,async tx=>{await authorize(tx,actor,'tasks:view');const tasks=(await queryTasks(tx,org)).slice(0,500).map(r=>view(r));
+  return withMarketingTenant(this.db,org,async tx=>{await authorize(tx,actor,'tasks:view');
+   const week=workWeek(new Date());
+   const tasks=(await queryTasks(tx,org)).slice(0,500).map(r=>view(r)).filter(t=>!t.rollover||t.rollover.week<=week);
    const now=new Date(),from=now.toISOString().slice(0,10),to=new Date(now.getTime()+6*86400000).toISOString().slice(0,10);
    const calendarMoments=searchObservances({from,to,countries:[],industries:[],limit:30}).occurrences.map(o=>({name:o.name,date:o.startDate}));
    // Budget/KPI evidence is not disclosed to a tasks-only caller.

@@ -1,5 +1,6 @@
 "use client";
 import TrendBaselines from "./TrendBaselines";
+import TrendReviewQueue from "./TrendReviewQueue";
 import {useCallback,useEffect,useState} from "react";
 import {apiJson,can,type WorkspaceSession} from "../../lib/workspace-session";
 import {friendlyError,statusLabel} from "../../lib/k6";
@@ -12,6 +13,7 @@ const METRIC_LABELS:Record<string,string>={mentions:"Mentions",engagement:"Engag
 export default function TrendsCompetitors({session}:{session:WorkspaceSession}){
  const [cards,setCards]=useState<Card[]|null>(null),[note,setNote]=useState(""),[bench,setBench]=useState<Bench|null>(null);
  const [busy,setBusy]=useState(false),[error,setError]=useState(""),[message,setMessage]=useState("");
+ const [trendDraft,setTrendDraft]=useState<{id:string;title:string;version:number}|null>(null);
  const [obs,setObs]=useState({kind:"TREND",subject:"",sourceLabel:"Manual",observedAt:new Date().toISOString().slice(0,10),metric:"mentions",value:"",notes:""});
  const load=useCallback(async()=>{setError("");try{const [t,c]=await Promise.all([apiJson<{cards:Card[];note:string}>("trends"),apiJson<Bench>("competitors")]);
   setCards(t.cards);setNote(t.note);setBench(c);}catch(e){setError(friendlyError(e));setCards([]);}},[]);
@@ -45,10 +47,15 @@ export default function TrendsCompetitors({session}:{session:WorkspaceSession}){
     {c.safetyFlags.map(f=><span key={f} style={{color:"#9b1c1c"}}>{f.split(":")[1]?.trim()??f}</span>)}
     {c.actBy&&<span>Act by {c.actBy}</span>}
     <span className="alpha-subtle">Sources: {c.sources.join(", ")}</span>
-    {c.actBy&&can(session,"agents:run")&&<button type="button" disabled={busy} onClick={()=>void act(()=>apiJson("trends/fast-lane",{method:"POST",body:{subject:c.subject}}),
-     "Draft created in Content studio for review.")}>Draft a timely post</button>}
+    {c.actBy&&can(session,"agents:run")&&<button type="button" disabled={busy} onClick={()=>void act(async()=>{
+     const prepared=await apiJson<{draft:{id:string;title:string;version:number}}>("trends/fast-lane",{
+      method:"POST",body:{subject:c.subject,reviewTemplate:true},
+     });
+     setTrendDraft(prepared.draft);
+    },"Template draft ready for independent review.")}>Draft a timely post</button>}
    </article>)}</div>}
   </section>
+  <TrendReviewQueue session={session} draft={trendDraft}/>
   <section><h3>Competitor benchmark</h3>
    <p className="alpha-subtle">{bench?.note}</p>
    {!bench?.competitors.length?<p>No competitor observations yet.</p>:<table><thead><tr><th scope="col">Competitor</th><th scope="col">Latest</th><th scope="col">Metrics</th><th scope="col">Gaps and ideas</th></tr></thead>

@@ -7,6 +7,10 @@ import {assignedRole,fallbackFinePermissions,resolveEffectivePermissions} from '
 import {nextRunAt,reportDefinition,scheduledPeriod,type Cadence} from './report-catalog.js';
 import type {VerifiedIdentity} from './oidc-identity.js';
 import {approverPermission,cadenceSignals} from './agent-cadence.js';
+// Close-out Z4b
+import {sweepWorkRollover} from './x1-work-operations.js';
+import {sweepMetricReconciliations} from './metric-reconciliation.js';
+import {assignedTrendReviewer,TREND_APPROVAL_TYPE} from './trend-review.js';
 // Close-out Z4
 import {sweepRecurringWork} from './y3-work-operations.js';
 import {dueBriefDay,parseBriefHour} from './personal-brief-schedule.js';
@@ -44,6 +48,10 @@ export class NotificationService implements OnModuleInit,OnModuleDestroy{
    // Close-out Z4: use the existing timer. Task writes precede the notification projection.
    await sweepRecurringWork(this.db,o.id,now,id=>this.log.warn('Could not process recurring rule '+id))
     .catch(()=>this.log.warn('Could not enumerate recurring rules for tenant '+o.id));
+   // Close-out Z4b
+   await sweepWorkRollover(this.db,o.id,now).catch(()=>this.log.warn('Could not roll over work for tenant '+o.id));
+   await sweepMetricReconciliations(this.db,o.id,now,id=>this.log.warn('Could not reconcile metrics for schedule '+id))
+    .catch(()=>this.log.warn('Could not enumerate reconciliation schedules for tenant '+o.id));
    // Close-out Z3 (E43, WF60): scheduled maintenance before notifying, so the same pass reports what it found.
    await this.maintain(o.id,now).catch(e=>this.log.warn('maintenance '+o.id+': '+(e instanceof Error?e.message:e)));
    await this.sweep(o.id,now,true).catch(e=>this.log.warn('sweep '+o.id+': '+(e instanceof Error?e.message:e)));
@@ -72,7 +80,23 @@ export class NotificationService implements OnModuleInit,OnModuleDestroy{
    const drafts:Draft[]=[];
    const since=new Date(now.getTime()-7*DAY);
    for(const a of await tx.approval.findMany({where:{organizationId,decision:'PENDING'},take:500,orderBy:{createdAt:'desc'},
-    select:{id:true,objectType:true,riskLevel:true,requestedBy:true,scopeExpiresAt:true}})){
+    select:{id:true,objectType:true,riskLevel:true,requestedBy:true,scopeExpiresAt:true,scope:true}})){
+    // Close-out Z4b: an expedited request is delivered only to its current creative reviewer.
+    if(a.objectType===TREND_APPROVAL_TYPE){
+     const reviewerId=assignedTrendReviewer(a.scope);
+     const reviewer=members.find(member=>member.id===reviewerId);
+     const permissions=reviewer?fallbackFinePermissions(reviewer):[];
+     if(reviewer&&reviewer.id!==a.requestedBy&&permissions.includes('creative:approve')&&
+        permissions.includes('approvals:decide')&&permissions.includes('trends:view')&&a.scopeExpiresAt){
+      const expired=a.scopeExpiresAt<=now;
+      drafts.push({type:expired?'approval.expiring':'approval.requested',
+       title:expired?'Trend review window closed':'Expedited trend review requested',
+       body:'Review deadline '+a.scopeExpiresAt.toISOString(),link:'/app/trends',sourceType:'Approval',sourceId:a.id,
+       dedupeKey:'trend.review:'+a.id+':'+(expired?'closed':'requested'),audience:{userIds:[reviewer.id]},
+      });
+     }
+     continue;
+    }
     const approver:PermissionId=approverPermission(a.objectType);
     drafts.push({type:'approval.requested',title:'Approval needed: '+a.objectType,body:'A '+a.riskLevel+' '+a.objectType+' is waiting for an independent decision.',
      link:'/app/approvals',sourceType:'Approval',sourceId:a.id,dedupeKey:'approval.requested:'+a.id,audience:{permission:approver},exclude:a.requestedBy?[a.requestedBy]:[]});
@@ -106,7 +130,9 @@ export class NotificationService implements OnModuleInit,OnModuleDestroy{
    // Build-24 K7: cadence signals of the new engines (same source as the daily brief).
    for(const sig of await cadenceSignals(tx,organizationId,now))if(sig.type)
     drafts.push({type:sig.type,title:clip(sig.title,200),body:clip(sig.detail,1000),link:sig.link,sourceType:sig.sourceType,sourceId:sig.sourceId,
-     dedupeKey:sig.dedupeKey,audience:sig.userIds?{userIds:sig.userIds.filter(id=>members.some(m=>m.id===id&&fallbackFinePermissions(m).includes(sig.permission)))}:{permission:sig.permission}});
+     dedupeKey:sig.dedupeKey,...(sig.excludeUserIds?{exclude:sig.excludeUserIds}:{}),
+     audience:sig.userIds?{userIds:sig.userIds.filter(id=>members.some(m=>m.id===id&&fallbackFinePermissions(m).includes(sig.permission)))}:
+      {permission:sig.permission}});
    // Close-out Z4: a daily brief entry opens the role-scoped workspace projection.
    const membersById=new Map(members.map(member=>[member.id,member]));
    for(const preference of preferenceRows){

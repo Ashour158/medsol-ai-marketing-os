@@ -46,6 +46,8 @@ enum AuditActorType {
   SYSTEM
 }
 model Organization {
+  // Close-out Z4b
+  reconciliationSchedules MetricReconciliationSchedule[]
   id String @id @default(cuid())
   name String
   createdAt DateTime @default(now())
@@ -186,6 +188,8 @@ model Organization {
   calendarReschedules CalendarReschedule[]
   workRequestAttachments WorkRequestAttachment[]
 }
+
+
 model User {
   id String @id @default(cuid())
   organizationId String
@@ -2964,4 +2968,21 @@ model WorkRequestAttachment {
   @@unique([organizationId,id])
   @@index([organizationId,requestId])
   @@index([organizationId,uploadedBy,createdAt])
+}
+
+// Close-out Z4b
+model MetricReconciliationSchedule {
+  id String @id @default(cuid())
+  organizationId String
+  title String
+  criteria Json
+  createdBy String
+  enabled Boolean @default(true)
+  nextRunAt DateTime
+  lastResult Json?
+  version Int @default(1)
+  createdAt DateTime @default(now())
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@index([organizationId,enabled,nextRunAt])
 }

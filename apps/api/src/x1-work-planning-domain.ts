@@ -38,7 +38,9 @@ export const taskStates=['TODO','IN_PROGRESS','IN_REVIEW','DONE','BLOCKED','CANC
 export type TaskState=typeof taskStates[number];
 export const priorities=['LOW','NORMAL','HIGH','URGENT'] as const;
 export type TaskInput={title:string;description:string;type:string;priority:typeof priorities[number];assignee:string;estimateMinutes:number;dependencies:string[];watchers:string[];checklist:{label:string;done:boolean}[];campaignId:string|null;brandId:string|null;agency:{supplier:string;deliverables:string;rating:number|null}|null;dueAt:string;warningAt:string;policy:SlaPolicy;requestedBy:string;serviceId:string|null;requestId:string|null};
-export const taskInput=(v:unknown)=>v as TaskInput;
+// Close-out Z4b
+export type PlannedTaskInput=TaskInput&{rollover?:{week:string;automatic:boolean}};
+export const taskInput=(v:unknown)=>v as PlannedTaskInput;
 export function assertTransition(from:string,to:TaskState,reason:string){
  const transitions:Record<string,readonly string[]>={TODO:['IN_PROGRESS','BLOCKED','CANCELLED'],IN_PROGRESS:['IN_REVIEW','BLOCKED','CANCELLED'],BLOCKED:['TODO','IN_PROGRESS','CANCELLED'],IN_REVIEW:[] ,DONE:[],CANCELLED:[]};
  if(!transitions[from]?.includes(to))throw new ConflictException('Task transition not allowed');

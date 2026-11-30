@@ -4,6 +4,7 @@ import {apiJson,can,type WorkspaceSession} from "../../lib/workspace-session";
 import {useX2,val,num,utc,label} from "../../lib/x2-events-field";
 import {Feedback,Form,Field,Area,Select,Review} from "../events/X2Fields";
 import {splitLines,metricValue} from "../../lib/y5-intelligence";
+import ReconciliationSchedules from "./ReconciliationSchedules";
 type Case={id:string;version:number;title:string;status:string;effectivenessDueAt:string|null;effectivenessReview:unknown};
 type Procedure={id:string;version:number;status:string;routingRole:string;maxForwardMinutes:number;createdBy:string};
 type Result={left:string|null;right:string|null;status:string};
@@ -24,6 +25,7 @@ export default function QualityDepth({session}:{session:WorkspaceSession}){
  <Field name="left" title="First source"/><Field name="right" title="Second source"/><Field name="from" title="From" type="datetime-local"/>
  <Field name="to" title="To" type="datetime-local"/><Field name="tolerance" title="Absolute tolerance" type="number" min={0} value={0}/></Form>
  {error&&<p role="alert">{error}</p>}{result&&<p>{label(result.status)} · First: {metricValue(result.left)} · Second: {metricValue(result.right)}</p>}
+ <ReconciliationSchedules session={session}/>
  <h4>Corrective action evidence</h4>{w.data?.cases.length===0&&<p>No corrective action cases.</p>}
  {w.data?.cases.map(c=><article key={c.id}><h5>{c.title}</h5><p>{label(c.status)}</p>{c.status!=="CLOSED"&&
  <Form busy={w.busy} button="Record root cause" onSubmit={f=>void w.post("quality/cases/"+c.id+"/root-cause",{expectedVersion:c.version,

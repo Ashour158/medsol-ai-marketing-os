@@ -60,6 +60,11 @@ export function permissionForMarketingRoute(method: string, path: string): Marke
  if(method==='POST'&&/^\/marketing\/work\/recurrence$/.test(path))return 'MANAGE_CAMPAIGN';
  if(method==='POST'&&/^\/marketing\/work\/recurrence\/[A-Za-z0-9_-]+\/action$/.test(path))return 'MANAGE_CAMPAIGN';
  if(method==='POST'&&/^\/marketing\/work\/requests\/[A-Za-z0-9_-]+\/delivery$/.test(path))return 'READ_PORTFOLIO';
+ // Close-out Z4b
+ if((method==='GET'||method==='POST')&&path==='/marketing/work/reconciliation-schedules')return 'MANAGE_TENANT';
+ if(method==='GET'&&path==='/marketing/work/trend-reviews')return 'READ_PORTFOLIO';
+ if(method==='POST'&&path==='/marketing/work/trend-reviews')return 'EXECUTE_WORKFLOW';
+ if(method==='POST'&&path==='/marketing/work/trend-reviews/decide')return 'DECIDE_APPROVAL';
  if(method==='GET'&&/^\/marketing\/plans\/finance-depth$/.test(path))return 'READ_PORTFOLIO';
  if(method==='POST'&&/^\/marketing\/plans\/amendments$/.test(path))return 'MANAGE_CAMPAIGN';
  if(method==='POST'&&/^\/marketing\/plans\/amendments\/[A-Za-z0-9_-]+\/decide$/.test(path))return 'DECIDE_APPROVAL';

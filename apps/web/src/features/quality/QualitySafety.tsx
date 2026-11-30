@@ -11,9 +11,13 @@ const SEV:Record<string,string>={LOW:"#52667b",MEDIUM:"#8a4b00",HIGH:"#b3261e",C
 export default function QualitySafety({session}:{session:WorkspaceSession}){
  const [cases,setCases]=useState<Case[]|null>(null),[summary,setSummary]=useState({open:0,overdue:0,safetyOpen:0}),[kind,setKind]=useState("");
  const [busy,setBusy]=useState(false),[error,setError]=useState(""),[message,setMessage]=useState("");
+ const [escalations,setEscalations]=useState<{id:string;version:number;dueAt:string}[]>([]);
  const [report,setReport]=useState({text:"",sourceRef:""}),[capa,setCapa]=useState({title:"",description:""});
  const canManage=can(session,"quality:manage");
- const load=useCallback(async()=>{setError("");try{const r=await apiJson<{cases:Case[];summary:typeof summary}>("quality/cases"+(kind?"?kind="+kind:""));setCases(r.cases);setSummary(r.summary);}
+ const load=useCallback(async()=>{setError("");try{
+  const r=await apiJson<{cases:Case[];summary:typeof summary;escalations?:typeof escalations}>("quality/cases"+(kind?"?kind="+kind:""));
+  setCases(r.cases);setSummary(r.summary);setEscalations(r.escalations??[]);
+ }
   catch(e){setError(friendlyError(e));setCases([]);}},[kind]);
  useEffect(()=>{void load();},[load]);
  async function act(fn:()=>Promise<unknown>,ok:string){setBusy(true);setError("");setMessage("");try{await fn();setMessage(ok);await load();}catch(e){setError(friendlyError(e));}finally{setBusy(false);}}
@@ -39,13 +43,21 @@ export default function QualitySafety({session}:{session:WorkspaceSession}){
    <label>Where it came from (optional)<input value={report.sourceRef} onChange={e=>setReport({...report,sourceRef:e.target.value})} placeholder="e.g. Instagram comment link"/></label>
    <button type="button" disabled={busy||report.text.trim().length<3} onClick={()=>void act(async()=>{const r=await apiJson<{escalated:boolean;signals:string[]}>("quality/safety-intake",
     {method:"POST",body:{text:report.text,...(report.sourceRef?{sourceRef:report.sourceRef}:{})}});setReport({text:"",sourceRef:""});
-    if(!r.escalated)throw Error("No safety keywords found. If you still believe this is a safety case, tell your quality owner directly.");},"Escalated to the quality owner.")}>Screen and escalate</button>
+    if(!r.escalated)throw Error("No safety keywords found. If you still believe this is a safety case, tell your quality owner directly.");},"Routed to the restricted quality queue.")}>Screen and escalate</button>
   </section>
   {canManage&&<section><h3>Open a corrective action</h3>
    <label>Title<input value={capa.title} onChange={e=>setCapa({...capa,title:e.target.value})}/></label>
    <label style={{minWidth:"min(100%,520px)"}}>What happened<textarea rows={2} value={capa.description} onChange={e=>setCapa({...capa,description:e.target.value})}/></label>
    <button type="button" disabled={busy||!capa.title||!capa.description} onClick={()=>void act(()=>apiJson("quality/cases",{method:"POST",body:{kind:"CAPA",...capa}}),"Corrective action opened.").then(()=>setCapa({title:"",description:""}))}>Open</button>
    <button type="button" disabled={busy} onClick={()=>void act(()=>apiJson("quality/data-checks",{method:"POST"}),"Data-quality checks complete.")}>Run data-quality checks</button>
+  </section>}
+  {escalations.length>0&&<section><h3>Overdue safety acknowledgments</h3>
+   {escalations.map(item=><article key={item.id} className="alpha-card">
+    <p>Restricted report due {new Date(item.dueAt).toLocaleString()}</p>
+    <button type="button" disabled={busy} onClick={()=>void act(()=>apiJson("quality/cases/"+item.id+"/transition",{
+     method:"POST",body:{status:"ACKNOWLEDGED",expectedVersion:item.version},
+    }),"Safety routing accepted.")}>Take over and acknowledge</button>
+   </article>)}
   </section>}
   <section><h3>Cases</h3>
    <label>Show<select value={kind} onChange={e=>setKind(e.target.value)}><option value="">All</option>{Object.entries(KIND_LABEL).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>

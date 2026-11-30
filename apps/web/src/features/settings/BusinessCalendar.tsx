@@ -14,8 +14,13 @@ export default function BusinessCalendar({session}:{session:WorkspaceSession}){
  {manage&&<Submit busy={x.busy} button="Save new calendar revision" onSubmit={f=>{
   try{void x.post('admin/sla/calendar',{expectedVersion:x.data?.calendar?.version??0,calendar:{
    timeZone:f.get('timezone'),windows:JSON.parse(String(f.get('windows'))),
-   holidays:String(f.get('holidays')).split(/[,\n]/).map(s=>s.trim()).filter(Boolean)}});}
+   holidays:String(f.get('holidays')).split(/[,\n]/).map(s=>s.trim()).filter(Boolean),
+   ...(String(f.get('market')??'').trim()?{market:String(f.get('market')).trim().toUpperCase()}:{}),
+   includeMarketObservances:f.has('includeMarketObservances'),
+  }});}
   catch(e){setError(String(e));}
  }}><Field name="timezone" label="IANA time zone"/><Area name="windows" label="Weekly windows (JSON array of weekday, startMinute, endMinute)"/>
- <Area name="holidays" label="Selected holiday dates (YYYY-MM-DD)" required={false}/></Submit>}</section>;
+ <Area name="holidays" label="Selected holiday dates (YYYY-MM-DD)" required={false}/>
+ <Field name="market" label="Market code (optional)" required={false}/>
+ <label><input name="includeMarketObservances" type="checkbox"/> Use exact national observances for this market</label></Submit>}</section>;
 }

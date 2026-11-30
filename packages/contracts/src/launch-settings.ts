@@ -76,6 +76,8 @@ export const NOTIFICATION_EVENT_TYPES:readonly NotificationEventType[]=[
  n('support.ticket_updated','Support ticket updated','ACTION','support:view',['IN_APP']),
  n('task.assigned','Task assigned to you','ACTION','tasks:view',['IN_APP','EMAIL']),
  n('task.overdue','Task overdue','WARNING','tasks:view',['IN_APP']),
+ // Close-out Z4b
+ n('sla.escalated','SLA breach escalated to the responsible queue','WARNING','notifications:view',['IN_APP']),
  n('campaign.status_changed','Campaign status changed','INFO','campaign:view',['IN_APP']),
  n('publication.outcome_unknown','Publication outcome unknown — reconcile','CRITICAL','operations:view',['IN_APP','EMAIL','WEBHOOK']),
  n('incident.opened','Incident opened','CRITICAL','operations:view',['IN_APP','EMAIL','WEBHOOK']),

@@ -7,13 +7,17 @@ import {approvedVoiceProfile} from './k6.service.js';
 import {validateMarketingContext,validateVoiceProfile,type MarketingContext} from './k6-context.js';
 import {authorize,exact,str,choice,list,identifier,integer,assertVersion,json,hash,offline,lock,audit,date} from './x1-work-planning-domain.js';
 import {createGovernedApproval,decideGovernedApproval} from './approval.service.js';
-import {extractContext,selectedContext,voiceGuidelines,trendBaseline,reconcileMetric,
+import {extractContext,selectedContext,voiceGuidelines,trendBaseline,
  conflictFacts,rcaTemplate,loyaltyJournal,voiceEditScopeDigest} from './y5-intelligence-domain.js';
 import {loyaltyBalance} from './synthetic-loyalty.js';
 // Close-out Z4
 import {correctiveActionDueAt} from './k6-quality.js';
 // Close-out Z5
 import {CONTEXT_REVIEW_HISTORY_LIMIT,contextReviewHistory} from './company-context-review.js';
+
+// Close-out Z4b
+import {reconciliationCriteria,reconciliationFields,reconcileStoredMetrics} from './metric-reconciliation.js';
+import {captureSafetyCase} from './safety-intake-routing.js';
 
 @Injectable()
 export class Y5IntelligenceOperations{
@@ -146,36 +150,14 @@ export class Y5IntelligenceOperations{
   });
  }
  async reconcile(a:VerifiedIdentity,raw:unknown){
-  const b=exact(raw,['campaignId','metric','currency','leftSource','rightSource','from','to','tolerance']);
-  const org=a.organizationId,campaignId=identifier(b.campaignId),metric=str(b.metric,80);
-  const currency=b.currency===null?null:str(b.currency,3,3);
-  const left=str(b.leftSource,80),right=str(b.rightSource,80),from=date(b.from),to=date(b.to);
-  const tolerance=BigInt(integer(b.tolerance));
-  if(left===right||from>=to||to>new Date())throw new BadRequestException('Distinct sources and historical window required');
-  return withMarketingTenant(this.db,org,async tx=>{
+  const b=exact(raw,[...reconciliationFields,'from','to']);
+  const criteria=reconciliationCriteria(b);
+  const from=date(b.from),to=date(b.to),now=new Date();
+  if(from>=to||to>now)throw new BadRequestException('Historical window required');
+  return withMarketingTenant(this.db,a.organizationId,async tx=>{
    await authorize(tx,a,'quality:manage');
-   await lock(tx,org,'y5-reconcile');
-   if(!await tx.campaign.findFirst({where:{organizationId:org,id:campaignId}}))throw new NotFoundException('Campaign not found');
-   const total=async(sourceSystem:string)=>{
-    const r=await tx.marketingMetricObservation.aggregate({where:{organizationId:org,campaignId,metricKey:metric,currency,
-     sourceSystem,status:'REVIEWED',observedAt:{gte:from,lt:to}},_sum:{value:true}});
-    return r._sum.value;
-   };
-   const result=reconcileMetric(await total(left),await total(right),tolerance);
-   const sourceRef='reconcile:'+hash([campaignId,metric,currency,left,right,from.toISOString(),to.toISOString()]);
-   let qualityCaseId:string|null=null;
-   if(result.status!=='MATCH'){
-    const old=await tx.qualityCase.findFirst({where:{organizationId:org,kind:'DATA_QUALITY',sourceRef,status:{in:['OPEN','FIXING']}}});
-    if(old)qualityCaseId=old.id;
-    else{
-     const row=await tx.qualityCase.create({data:{organizationId:org,kind:'DATA_QUALITY',sourceRef,status:'OPEN',
-      title:'Metric reconciliation: '+metric,description:JSON.stringify(result),severity:'MEDIUM',actions:[],
-      dueAt:new Date(Date.now()+7*86400000),createdBy:a.userId}});
-     qualityCaseId=row.id;
-     await audit(tx,a,'Y5_RECONCILIATION_CASE','QualityCase',row.id,{sourceRef,result});
-    }
-   }
-   return{...result,qualityCaseId,sourceRef,evidenceLabel:'Reviewed stored observations only',...offline};
+   await lock(tx,a.organizationId,'y5-reconcile');
+   return reconcileStoredMetrics(tx,a,criteria,from,to,now);
   });
  }
  async conflicts(a:VerifiedIdentity){
@@ -368,18 +350,11 @@ export class Y5IntelligenceOperations{
    const source=await tx.socialCommunityCase.findFirst({where:{organizationId:org,id:identifier(id)}});
    if(!source)throw new NotFoundException('Community case not found');
    assertVersion(source,b.expectedVersion);
-   const proc=await tx.safetyProcedure.findFirst({where:{organizationId:org,status:'APPROVED'},orderBy:{createdAt:'desc'}});
-   if(!proc)throw new ConflictException('Approved tenant safety procedure required');
-   const sourceRef='community:'+source.id;
-   const existing=await tx.qualityCase.findFirst({where:{organizationId:org,kind:'SAFETY',sourceRef}});
-   if(existing)return{caseId:existing.id,replayed:true,...offline};
-   const owner=await tx.user.findFirst({where:{organizationId:org,role:proc.routingRole,disabledAt:null},orderBy:{id:'asc'}});
-   if(!owner)throw new ConflictException('No active configured safety routing owner');
-   const row=await tx.qualityCase.create({data:{organizationId:org,kind:'SAFETY',sourceRef,status:'REPORTED',title:'Possible community safety signal',
-    description:str(b.description,2000,3),severity:'CRITICAL',ownerUserId:owner.id,dueAt:new Date(Date.now()+proc.maxForwardMinutes*60000),
-    actions:[],createdBy:a.userId}});
-   await audit(tx,a,'Y5_COMMUNITY_SAFETY_LINK','QualityCase',row.id,{sourceRef,procedureId:proc.id});
-   return{caseId:row.id,label:'Potential signal; human review required',...offline};
+   const captured=await captureSafetyCase(tx,{
+    organizationId:org,actorId:a.userId,sourceRef:'community:'+source.id,
+    text:str(b.description,2000,3),force:true,severity:'CRITICAL',
+   });
+   return {caseId:captured!.row.id,replayed:captured!.replayed,label:'Potential signal for specialist review',...offline};
   });
  }
  async ledger(a:VerifiedIdentity){

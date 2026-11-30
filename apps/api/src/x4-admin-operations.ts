@@ -1,6 +1,9 @@
 import {matchesFieldExpression,parseFieldExpression} from './custom-field-expression.js';
 import {supportPolicy} from './y2-admin-domain.js'; // Close-out Y2
-import type {BusinessCalendar} from './wf69-sla-clock.js';
+// Close-out Z4b
+import {marketCode,selectMarketCalendar} from './market-sla-calendar.js';
+import {captureSafetyCase} from './safety-intake-routing.js';
+import {detectSafetySignals} from './k6-quality.js';
 import {BadRequestException,ConflictException,ForbiddenException,NotFoundException} from '@nestjs/common';
 import {Prisma,type MarketingConfigPackage} from '@prisma/client';
 import {randomUUID} from 'node:crypto';
@@ -127,27 +130,35 @@ export class X4AdminOperations{
  async package(a:VerifiedIdentity,raw:unknown){const b=exact(raw,['title','patch']),org=a.organizationId;return withMarketingTenant(this.db,org,async tx=>{await authorize(tx,a,'config:manage');const p=await resolveEffectivePermissions(tx,a);const patch=validateSettingsPatch('ORGANIZATION',b.patch,p.permissions);if(Object.keys(patch).some(k=>!['org.displayName','org.industryPacks','org.countries','org.timezone','org.locale','org.weekStart','org.currency'].includes(k)))throw new BadRequestException('Initial configuration release only permits organization context settings');const current=await effectiveSettingsInTransaction(tx,org);const old=await tx.settingsDocument.findUnique({where:{organizationId_scope_scopeRef:{organizationId:org,scope:'ORGANIZATION',scopeRef:''}}});const changes={baseVersion:old?.version??0,before:Object.fromEntries(Object.keys(patch).map(k=>[k,current[k]])),patch};const row=await tx.marketingConfigPackage.create({data:{organizationId:org,title:str(b.title,160),changes:json(changes),createdBy:a.userId}});await audit(tx,a,'CONFIG_PROPOSED','MarketingConfigPackage',row.id,{version:row.version,keys:Object.keys(patch)});return{...row,applied:false,...offline};});}
  async packageReview(a:VerifiedIdentity,id:unknown,raw:unknown,decision=false){const b=exact(raw,decision?['expectedVersion','decision','rationale']:['expectedVersion']),org=a.organizationId;return withMarketingTenant(this.db,org,async tx=>{await authorize(tx,a,'config:manage');await lock(tx,org);const p=await tx.marketingConfigPackage.findFirst({where:{organizationId:org,id:identifier(id)}});if(!p)throw new NotFoundException('Configuration package not found');assertVersion(p,b.expectedVersion);const changes=p.changes as {baseVersion:number;patch:unknown};const settings=await tx.settingsDocument.findUnique({where:{organizationId_scope_scopeRef:{organizationId:org,scope:'ORGANIZATION',scopeRef:''}}});if((settings?.version??0)!==changes.baseVersion)throw new ConflictException('Settings changed; create a fresh package');const permissions=(await resolveEffectivePermissions(tx,a)).permissions;validateSettingsPatch('ORGANIZATION',changes.patch,permissions);const helper=await import('./approval.service.js');if(decision){if(p.status!=='IN_REVIEW'||!p.approvalId||p.createdBy===a.userId)throw new ForbiddenException('Independent pending review required');const approval=await helper.decideGovernedApproval(tx,{organizationId:org,objectType:'MarketingConfigPackage',objectId:p.id,approvalId:p.approvalId,scopeDigest:packageDigest(p),deciderUserId:a.userId,decision:choice(b.decision,['APPROVED','REJECTED'] as const),rationale:str(b.rationale,2000,0)});const row=await tx.marketingConfigPackage.update({where:{id:p.id},data:{status:approval.decision==='APPROVED'?'REVIEW_ACCEPTED_NOT_APPLIED':'REJECTED',version:{increment:1}}});await audit(tx,a,'CONFIG_DECIDED','MarketingConfigPackage',p.id,{status:row.status});return{...row,applied:false,...offline};}if(p.status!=='DRAFT'||p.createdBy!==a.userId)throw new ConflictException('Creator submits draft');const approval=await helper.createGovernedApproval(tx,{organizationId:org,objectType:'MarketingConfigPackage',objectId:p.id,scopeDigest:packageDigest({...p,version:p.version+1}),requestedBy:a.userId,requiredAuthority:'CONFIG_REVIEW',riskLevel:'R1',scope:{version:p.version+1}});const row=await tx.marketingConfigPackage.update({where:{id:p.id},data:{status:'IN_REVIEW',approvalId:approval.id,version:{increment:1}}});await audit(tx,a,'CONFIG_SUBMITTED','MarketingConfigPackage',p.id,{approvalId:approval.id});return{...row,applied:false,...offline};});}
  async imports(a:VerifiedIdentity,raw:unknown){return withMarketingTenant(this.db,a.organizationId,async tx=>{await authorize(tx,a,'config:manage');return importPreview(raw);});}
- async support(a:VerifiedIdentity){const org=a.organizationId;return withMarketingTenant(this.db,org,async tx=>{await authorize(tx,a,'support:view');const p=await resolveEffectivePermissions(tx,a),manage=p.permissions.includes('support:manage');const rows=await tx.marketingSupportTicket.findMany({where:{organizationId:org,...(manage?{}:{requestedBy:a.userId})},take:100,orderBy:{updatedAt:'desc'}});return{tickets:rows.map(t=>({...t,overdue:['OPEN','IN_PROGRESS'].includes(t.status)&&t.dueAt<=new Date()})),users:manage?await tx.user.findMany({where:{organizationId:org,disabledAt:null},select:{id:true,name:true},take:200}):[],...offline};});}
+ async support(a:VerifiedIdentity){const org=a.organizationId;return withMarketingTenant(this.db,org,async tx=>{await authorize(tx,a,'support:view');const p=await resolveEffectivePermissions(tx,a),manage=p.permissions.includes('support:manage');const rows=await tx.marketingSupportTicket.findMany({where:{organizationId:org,...(manage?{}:{requestedBy:a.userId})},take:100,orderBy:{updatedAt:'desc'}});return{tickets:rows.map(t=>({...t,overdue:['OPEN','IN_PROGRESS'].includes(t.status)&&t.pausedAt===null&&t.dueAt<=new Date()})),users:manage?await tx.user.findMany({where:{organizationId:org,disabledAt:null},select:{id:true,name:true},take:200}):[],...offline};});}
  // Close-out Y2: new support tickets pin a calendar version; older tickets retain their deadline.
  async raise(a:VerifiedIdentity,raw:unknown){
-  const b=exact(raw,['title','category','priority','description','diagnostics']);
+  const b=exact(raw,['title','category','priority','description','diagnostics'],['market']);
+  const requestedMarket=b.market===undefined?null:marketCode(b.market);
   const org=a.organizationId,priority=choice(b.priority,['LOW','NORMAL','HIGH','URGENT'] as const);
+  const title=str(b.title,160),description=str(b.description,3000);
+  const report=title+'\n'+description;
+  const safety=detectSafetySignals(report).escalate;
   return withMarketingTenant(this.db,org,async tx=>{
    await authorize(tx,a,'support:view');
-   const calendar=await tx.slaCalendarRevision.findFirst({where:{organizationId:org},orderBy:{version:'desc'}});
-   const policy=supportPolicy(priority,calendar?calendar.calendar as unknown as BusinessCalendar:null);
-   const start=new Date(),dueAt=new Date(taskDeadline(policy,start).dueAt);
-   const row=await tx.marketingSupportTicket.create({data:{organizationId:org,title:str(b.title,160),
-    category:choice(b.category,['BUG','ACCESS','DATA','FEATURE','OTHER'] as const),priority,description:str(b.description,3000),
+   const start=new Date();
+   const selected=await selectMarketCalendar(tx,org,requestedMarket,start);
+   const policy={...supportPolicy(priority,selected.calendar),market:selected.market};
+   const dueAt=new Date(taskDeadline(policy,start).dueAt);
+   const row=await tx.marketingSupportTicket.create({data:{organizationId:org,title:safety?'Restricted safety report':title,
+    category:choice(b.category,['BUG','ACCESS','DATA','FEATURE','OTHER'] as const),priority,
+    description:safety?'Details were routed to the restricted quality queue.':description,
     diagnostics:json(supportDiagnostics(b.diagnostics)),dueAt,requestedBy:a.userId,slaPolicy:json(policy),
     slaEvents:json([]),slaStartAt:start,originalDueAt:dueAt}});
    await audit(tx,a,'SUPPORT_RAISED','MarketingSupportTicket',row.id,{priority,dueAt:dueAt.toISOString(),policy});
-   return {...row,...offline};
+   if(safety)await captureSafetyCase(tx,{organizationId:org,actorId:a.userId,sourceRef:'support:'+row.id,text:report},start);
+   return {...row,safetyRouted:safety,...offline};
   });
  }
  async ticketAction(a:VerifiedIdentity,id:unknown,raw:unknown){const b=exact(raw,['expectedVersion','action'],['assignedTo','resolution']),org=a.organizationId,action=choice(b.action,['ASSIGN','RESOLVE','ACKNOWLEDGE','REOPEN'] as const);return withMarketingTenant(this.db,org,async tx=>{await authorize(tx,a,action==='ACKNOWLEDGE'||action==='REOPEN'?'support:view':'support:manage');await lock(tx,org);const t=await tx.marketingSupportTicket.findFirst({where:{organizationId:org,id:identifier(id)}});if(!t)throw new NotFoundException('Ticket not found');assertVersion(t,b.expectedVersion);if((action==='ACKNOWLEDGE'||action==='REOPEN')&&t.requestedBy!==a.userId)throw new ForbiddenException('Only requester may acknowledge or reopen');const status=supportTransition(t.status,action);let data:Prisma.MarketingSupportTicketUpdateInput={status,version:{increment:1}};if(action==='ASSIGN'){const assignedTo=identifier(b.assignedTo);await user(tx,org,assignedTo);data={...data,assignedTo};}if(action==='RESOLVE'){if(t.assignedTo!==a.userId)throw new ForbiddenException('Assigned support owner required');data={...data,resolution:str(b.resolution,2000,3)};}if(action==='REOPEN'){
- const c=await tx.slaCalendarRevision.findFirst({where:{organizationId:org},orderBy:{version:'desc'}});
- const policy=supportPolicy(t.priority,c?c.calendar as unknown as BusinessCalendar:null),start=new Date();
+ const start=new Date(),prior=t.slaPolicy as {market?:string|null}|null;
+ const selected=await selectMarketCalendar(tx,org,prior?.market??null,start);
+ const policy={...supportPolicy(t.priority,selected.calendar),market:selected.market};
  const dueAt=new Date(taskDeadline(policy,start).dueAt);
  data={...data,resolution:null,dueAt,slaPolicy:json(policy),slaStartAt:start,originalDueAt:dueAt,pausedAt:null,
   slaEvents:json([])};

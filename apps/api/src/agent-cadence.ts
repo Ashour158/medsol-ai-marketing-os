@@ -4,6 +4,8 @@ import {GovernedProfileService} from './k6-profiles.service.js';
 import {contextCompleteness,type MarketingContext} from './k6-context.js';
 import {trendCards,type Observation} from './k6-intel.js';
 import {TERMINAL} from './k6-quality.js';
+// Close-out Z4b
+import {canTakeOverSafety,safetySpecialists} from './safety-intake-routing.js';
 import {OPERATIONS_SECTIONS,operationsSignals,type OperationsSection} from './cadence-operations.js';
 
 /**
@@ -20,6 +22,7 @@ export interface CadenceSignal{
  permission:PermissionId;severity:'INFO'|'ACTION'|'WARNING'|'CRITICAL';
  /** When set, only these users receive it (e.g. the task assignee); permission still gates them. */
  userIds?:string[];
+ excludeUserIds?:string[];
  title:string;detail:string;link:string;sourceType:string;sourceId:string;dedupeKey:string;
  /** Hook that owns the signal (K6_AGENT_HOOKS id), for the AI workforce view. */
  hookId:string;
@@ -80,15 +83,31 @@ export async function cadenceSignals(tx:Prisma.TransactionClient,organizationId:
    detail:(c.velocityPct>0?'+':'')+c.velocityPct+'% week on week'+(c.relevance!==null?' · relevance '+c.relevance+'/100':'')+' · act by '+c.actBy,link:'/app/trends',
    sourceType:'Trend',sourceId:c.subject.toLowerCase(),dedupeKey:'trend.window_open:'+c.subject.toLowerCase()+':'+c.actBy,hookId:'k6-trend-radar'});
  // WF63 / WF64 / WF66: open safety signals and overdue cases.
- for(const q of await tx.qualityCase.findMany({where:{organizationId,OR:[{kind:'SAFETY',status:{in:['REPORTED','ACKNOWLEDGED']}},{dueAt:{lt:now}}]},
-  select:{id:true,kind:true,title:true,status:true,severity:true,dueAt:true},take:100})){
+ const qualityCases=await tx.qualityCase.findMany({
+  where:{organizationId,OR:[{kind:'SAFETY',status:{in:['REPORTED','ACKNOWLEDGED']}},{dueAt:{lt:now}}]},
+  select:{id:true,kind:true,title:true,status:true,severity:true,dueAt:true,createdBy:true,ownerUserId:true,actions:true},take:100,
+ });
+ const specialists=qualityCases.some(row=>row.kind==='SAFETY')?await safetySpecialists(tx,organizationId):[];
+ for(const q of qualityCases){
   if(TERMINAL.has(q.status))continue;
-  const safety=q.kind==='SAFETY'&&q.status!=='FORWARDED';
-  const dedupeKey=(safety?'safety.signal:':'quality.overdue:')+q.id+(q.kind==='CAPA'&&q.dueAt?':'+q.dueAt.toISOString():'');
-  out.push({type:safety?'safety.signal':'quality.overdue',section:'safety-quality',permission:'quality:view',severity:safety?'CRITICAL':'WARNING',
-   title:(safety?'Safety signal: ':'Overdue: ')+q.title,detail:(q.dueAt?'Due '+q.dueAt.toISOString().slice(0,16).replace('T',' ')+' UTC · ':'')+q.status.toLowerCase().replace(/_/g,' '),
-   link:'/app/quality',sourceType:'QualityCase',sourceId:q.id,dedupeKey,
-   hookId:safety?'k6-safety-signal-routing':q.kind==='DATA_QUALITY'?'k6-data-quality-check':'k6-capa-follow-up'});
+  if(q.kind==='SAFETY'){
+   const primary=specialists.filter(member=>q.ownerUserId?member.id===q.ownerUserId:member.id!==q.createdBy);
+   const backups=specialists.filter(member=>canTakeOverSafety(q,member,now));
+   const base={
+    type:'safety.signal',section:'safety-quality' as const,permission:'quality:manage' as const,severity:'CRITICAL' as const,
+    link:'/app/quality',sourceType:'QualityCase',sourceId:q.id,hookId:'z4b-specialist-safety-routing',
+   };
+   if(primary.length)out.push({...base,userIds:primary.map(member=>member.id),title:'Restricted safety review',
+    detail:'Open the quality queue to review the recorded signal.',dedupeKey:'safety.signal:'+q.id});
+   if(backups.length&&q.ownerUserId)out.push({...base,userIds:backups.map(member=>member.id),title:'Safety acknowledgment overdue',
+    detail:'An eligible specialist can take over and acknowledge the report.',dedupeKey:'safety.signal:takeover:'+q.id});
+   continue;
+  }
+  const dedupeKey='quality.overdue:'+q.id+(q.kind==='CAPA'&&q.dueAt?':'+q.dueAt.toISOString():'');
+  const deadline=q.dueAt?'Due '+q.dueAt.toISOString().slice(0,16).replace('T',' ')+' UTC · ':'';
+  out.push({type:'quality.overdue',section:'safety-quality',permission:'quality:view',severity:'WARNING',title:'Overdue: '+q.title,
+   detail:deadline+q.status.toLowerCase().replace(/_/g,' '),link:'/app/quality',sourceType:'QualityCase',sourceId:q.id,dedupeKey,
+   hookId:q.kind==='DATA_QUALITY'?'k6-data-quality-check':'k6-capa-follow-up'});
  }
  // Close-out Z4: the existing queue and brief share the independent CAPA review deadline.
  for(const c of await tx.qualityCase.findMany({

@@ -2,6 +2,8 @@ import {BadRequestException,ConflictException} from '@nestjs/common';
 import {createCipheriv,createDecipheriv,createHash,randomBytes} from 'node:crypto';
 import {validateSlaPolicy,communityElapsedPolicy,type BusinessCalendar,type SlaPolicy} from './wf69-sla-clock.js';
 import {exact,integer,str,list} from './x1-work-planning-domain.js';
+// Close-out Z4b
+import {marketCode,type MarketCalendar} from './market-sla-calendar.js';
 
 export function parseCsv(input:unknown):string[][]{
  if(typeof input!=='string'||Buffer.byteLength(input,'utf8')>5_000_000)throw new BadRequestException('CSV limit is 5 MB');
@@ -37,9 +39,14 @@ export function mappedRows(csv:unknown,rawMapping:unknown,fields:readonly string
  if(indices.some(i=>i<0)||new Set(indices).size!==indices.length)throw new BadRequestException('Invalid column mapping');
  return rows.slice(1).map((r,i)=>({line:i+2,values:Object.fromEntries(fields.map((f,j)=>[f,r[indices[j]!]!.trim()]))}));
 }
-export function businessCalendar(raw:unknown,id:string,version:number):BusinessCalendar{
- const b=exact(raw,['timeZone','windows','holidays']);
- const c={id,version,timeZone:str(b.timeZone,80),
+export function businessCalendar(raw:unknown,id:string,version:number):MarketCalendar{
+ const b=exact(raw,['timeZone','windows','holidays'],['market','includeMarketObservances']);
+ const market=b.market===undefined?undefined:marketCode(b.market);
+ const includeMarketObservances=b.includeMarketObservances;
+ if(includeMarketObservances!==undefined&&typeof includeMarketObservances!=='boolean'||includeMarketObservances===true&&!market)
+  throw new BadRequestException('Exact market observances require a market calendar');
+ const c:MarketCalendar={id,version,timeZone:str(b.timeZone,80),
+  ...(market?{market}:{}),...(includeMarketObservances===true?{includeMarketObservances:true}:{}),
   windows:list(b.windows,x=>{const w=exact(x,['weekday','startMinute','endMinute']);
    return {weekday:integer(w.weekday,0,6),startMinute:integer(w.startMinute,0,1439),endMinute:integer(w.endMinute,1,1440)};
   },35,1),holidays:list(b.holidays,x=>str(x,10),366)};

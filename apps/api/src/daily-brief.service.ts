@@ -4,6 +4,8 @@ import {PrismaService,withMarketingTenant} from './prisma.service.js';
 import {fallbackFinePermissions} from './effective-permissions.js';
 import type {VerifiedIdentity} from './oidc-identity.js';
 import {CADENCE_SECTIONS,approverPermission,cadenceSignals} from './agent-cadence.js';
+// Close-out Z4b
+import {assignedTrendReviewer,TREND_APPROVAL_TYPE} from './trend-review.js';
 
 /**
  * K3 / WF42 daily operating brief. Computed from canonical owners at request
@@ -36,11 +38,17 @@ export class DailyBriefService{
    const org=identity.organizationId;
    if(['campaign:approve','creative:approve','claims:review','company:manage','brand:manage'].some(p=>fine.includes(p))){
     const pending=await tx.approval.findMany({where:{organizationId:org,decision:'PENDING',NOT:{requestedBy:identity.userId}},orderBy:{createdAt:'asc'},take:50,
-     select:{id:true,objectType:true,riskLevel:true,createdAt:true,scopeExpiresAt:true}});
-    const mine=pending.filter(a=>fine.includes(approverPermission(a.objectType)));
+     select:{id:true,objectType:true,riskLevel:true,createdAt:true,scopeExpiresAt:true,scope:true}});
+    const mine=pending.filter(a=>a.objectType===TREND_APPROVAL_TYPE
+     ?assignedTrendReviewer(a.scope)===identity.userId&&fine.includes('creative:approve')&&fine.includes('approvals:decide')
+     :fine.includes(approverPermission(a.objectType)));
     sections.push({id:'approvals-for-you',title:'Approvals waiting for you',count:mine.length,items:mine.slice(0,5).map(a=>{
      const ageH=Math.round((now.getTime()-a.createdAt.getTime())/3600000);
      const expiring=a.scopeExpiresAt&&a.scopeExpiresAt.getTime()-now.getTime()<DAY;
+     if(a.objectType===TREND_APPROVAL_TYPE)return {
+      label:'Expedited trend review',detail:'Due '+a.scopeExpiresAt?.toISOString(),link:'/app/trends',
+      severity:expiring?'WARNING':'ACTION',
+     };
      return{label:a.objectType+' · '+a.riskLevel,detail:'Waiting '+(ageH<48?ageH+' h':Math.round(ageH/24)+' days')+(expiring?' · expires within 24 h':''),link:'/app/approvals',severity:expiring||ageH>72?'WARNING':'ACTION'};})});
    }
    const submitted=await tx.approval.count({where:{organizationId:org,decision:'PENDING',requestedBy:identity.userId}});
@@ -52,7 +60,8 @@ export class DailyBriefService{
     attention.push({label:'Incident: '+i.kind,detail:'Unacknowledged.',link:'/app/operations',severity:'CRITICAL'});
    if(attention.length)sections.push({id:'attention',title:'Needs attention',count:attention.length,items:attention});
    // Build-24 K7: the new engines' cadence (company setup, regulated materials, trends, safety/quality), permission-gated.
-   const signals=(await cadenceSignals(tx,org,now)).filter(x=>fine.includes(x.permission)&&(!x.userIds||x.userIds.includes(identity.userId)));
+   const signals=(await cadenceSignals(tx,org,now)).filter(x=>
+    fine.includes(x.permission)&&(!x.userIds||x.userIds.includes(identity.userId))&&!x.excludeUserIds?.includes(identity.userId));
    for(const [id,title] of Object.entries(CADENCE_SECTIONS)){
     const items=signals.filter(x=>x.section===id);
     if(items.length)sections.push({id,title,count:items.length,items:items.slice(0,6).map(x=>({label:x.title,detail:x.detail,link:x.link,severity:x.severity}))});

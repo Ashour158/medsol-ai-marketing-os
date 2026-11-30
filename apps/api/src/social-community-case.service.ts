@@ -8,6 +8,8 @@ import {assertActorPermissionInTenantTransaction} from './tenant-role-policy.ser
 import type {VerifiedIdentity} from './oidc-identity.js';
 import {communityReviewScope,communityReviewMatches,COMMUNITY_REVIEW_OBJECT} from './community-review-scope.js';
 import {addSlaTime,communityElapsedPolicy} from './wf69-sla-clock.js';
+// Close-out Z4b
+import {captureSafetyCase} from './safety-intake-routing.js';
 
 const identifier=(raw:unknown,label:string)=>{
  if(typeof raw!=='string'||! /^[A-Za-z0-9_-]{1,128}$/.test(raw))
@@ -96,6 +98,9 @@ export class SocialCommunityCaseService{
    const row=await tx.socialCommunityCase.create({data:{id:randomUUID(),organizationId:org,brandId,
     discussionId,discussionDigest,disposition:triage.disposition,escalations:triage.escalations,
     priority,createdBy:actor,createdAt:now,updatedAt:now,slaDueAt:slaDeadline(priority,now)}});
+   if(typeof r.text==='string')await captureSafetyCase(tx,{
+    organizationId:org,actorId:actor,sourceRef:'community:'+row.id,text:r.text,keepText:false,
+   },now);
    await tx.auditEvent.create({data:{organizationId:org,actorType:'HUMAN',actorId:actor,
     action:'SOCIAL_CASE_CREATED',objectType:'SocialCommunityCase',objectId:row.id,
     correlationId:row.id,after:projection(row)}});

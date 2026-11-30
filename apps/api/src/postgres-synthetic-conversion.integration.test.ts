@@ -178,6 +178,19 @@ describe('T1 durable conversion form and synthetic lead handoff',()=>{
    const stale=await experiments.proposeExperiment(org,author,{...secondInput,contactIds:[ids[4]!,ids[5]!,...extra]});
    await consent(extra[0]!,'SIMULATED_WITHDRAWAL');
    await expect(decide(stale.approvalId,reviewer.userId)).rejects.toThrow('eligible same-brand');
+   // Close-out Z4b: fictional safety reports are handled by the restricted quality owner.
+   const safetyContact=await email.createSyntheticContact(org,author,{brandId});
+   await consent(safetyContact.contactId,'SIMULATED_OPT_IN');
+   const safetySubmission=await service.submit(org,author,form.formId,{
+    contactId:safetyContact.contactId,requestKey:'fixture-'+randomUUID(),formDigest:form.contentDigest,
+    mockCrmPurposeGranted:true,mockTransport:'ACCEPTED',safetyNote:'Fictional allergic reaction following a product defect.',
+   });
+   expect(safetySubmission).toMatchObject({safetyRouted:true,outcome:'MOCK_REJECTED',externalEffectsAuthorized:false});
+   const safetyCase=await withMarketingTenant(db,org,tx=>tx.qualityCase.findFirstOrThrow({where:{
+    organizationId:org,sourceRef:'form:'+safetySubmission.submissionId,kind:'SAFETY',
+   }}));
+   expect(safetyCase.description).not.toContain('Fictional');
+   await expect(service.qualify(org,author,safetySubmission.submissionId,scores)).rejects.toThrow('Restricted safety');
   }finally{await db.$disconnect();}
  },120000);
 });
