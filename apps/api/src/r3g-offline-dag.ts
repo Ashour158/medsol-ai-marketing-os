@@ -29,7 +29,10 @@ export const SAFE_DAG_CAPABILITY:Readonly<Record<string,string>>=Object.freeze({
  'MKT-SCI-001':'CHECK_EVIDENCE'
 });
 /** Close-out Z2: signed per-step contract (deadline and acceptance criteria), enforced at run time. */
-export type StepContract={label:string;slaHours:number|null;acceptance:string[]};
+export type StepContract={label:string;slaHours:number|null;acceptance:string[];
+ /** Close-out round 2 (WF28): typed team handover of an agent step (what it receives and hands on), checked at run time. */
+ handover?:{input:string;output:string}};
+export const HANDOVER_TYPE=/^[A-Z][A-Za-z0-9]{2,40}(\.v[0-9]{1,3})?$/;
 export type OfflineDagManifest={draft:BlueprintDraft;canaryPercent:number;
  maxSteps:number;executionMode:'DETERMINISTIC_NO_MODEL';stepContracts?:Record<string,StepContract>};
 export type PlannedDagStep={id:string;type:BlueprintNode['type'];
@@ -131,13 +134,21 @@ function parseStepContracts(raw:unknown,nodes:readonly {id:string;type:string}[]
  for(const id of Object.keys(raw as object).sort()){
   const node=nodes.find(n=>n.id===id),c=(raw as Record<string,unknown>)[id] as Record<string,unknown>|null;
   if(!node||!['AGENT_TASK','HUMAN_TASK','APPROVAL'].includes(node.type))throw new BadRequestException('stepContracts: '+id+' is not an agent, human or approval step');
-  if(!c||typeof c!=='object'||Array.isArray(c)||Object.keys(c).some(k=>!['label','slaHours','acceptance'].includes(k)))throw new BadRequestException('stepContracts.'+id+' has unknown fields');
+  if(!c||typeof c!=='object'||Array.isArray(c)||Object.keys(c).some(k=>!['label','slaHours','acceptance','handover'].includes(k)))throw new BadRequestException('stepContracts.'+id+' has unknown fields');
+  let handover:{input:string;output:string}|undefined;
+  if(c.handover!==undefined){
+   const h=c.handover as Record<string,unknown>|null;
+   if(node.type!=='AGENT_TASK'||!h||typeof h!=='object'||Array.isArray(h)||Object.keys(h).some(k=>!['input','output'].includes(k))||
+    typeof h.input!=='string'||typeof h.output!=='string'||!HANDOVER_TYPE.test(h.input)||!HANDOVER_TYPE.test(h.output))
+    throw new BadRequestException('stepContracts.'+id+'.handover: an agent step with input and output type names such as MarketResearchPack.v1');
+   handover={input:h.input,output:h.output};
+  }
   const label=typeof c.label==='string'?c.label.trim():'';
   const sla=c.slaHours===null||c.slaHours===undefined?null:c.slaHours;
   const acc=Array.isArray(c.acceptance)?c.acceptance:[];
   if(label.length<2||label.length>80||(sla!==null&&(!Number.isInteger(sla)||(sla as number)<1||(sla as number)>720))||acc.length>10||
    acc.some(a=>typeof a!=='string'||a.trim().length<3||a.length>200))throw new BadRequestException('stepContracts.'+id+' is out of bounds');
-  out[id]={label,slaHours:sla as number|null,acceptance:(acc as string[]).map(a=>a.trim())};
+  out[id]={label,slaHours:sla as number|null,acceptance:(acc as string[]).map(a=>a.trim()),...(handover?{handover}:{})};
  }
  return out;
 }

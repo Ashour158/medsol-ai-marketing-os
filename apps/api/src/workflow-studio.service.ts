@@ -10,6 +10,7 @@ import {offlineDagDigest,offlineDagTrust,parseOfflineDagManifest,planOfflineDag,
 import {createGovernedApproval,decideGovernedApproval} from './approval.service.js';
 import {runDagRecovery} from './dag-recovery.js';
 import {createHash,randomUUID} from 'node:crypto';
+import {proposeTeamFromConversation} from './workflow-studio-compiler.js';
 import {SUPERVISION_ACTIONS,compileStudioDraft,parseTeam,supervisionTransition,teamAssemblyPayload,teamHandoverIssues,
  type CompileReport,type SupervisionAction} from './workflow-studio-compiler.js';
 
@@ -123,6 +124,31 @@ export class WorkflowStudioService{
   });
  }
 
+ /**
+  * Close-out round 2 (WF28): chat-to-team assembly. A conversation owner or member turns the conversation into a TEAM
+  * draft (to edit, compile and release through the normal reviewed path). Reads the conversation only; creates no agent.
+  */
+ async teamFromConversation(identity:VerifiedIdentity,raw:unknown){
+  need(identity,'workflow:manage');
+  const b=exact(raw,['threadId','blueprintId'],['definitionVersion']);
+  const threadId=id(b.threadId),org=identity.organizationId;
+  const source=await withMarketingTenant(this.db,org,async tx=>{
+   const thread=await tx.agentConversation.findFirst({where:{organizationId:org,id:threadId}});
+   if(!thread)throw new NotFoundException('Conversation not found');
+   const member=thread.ownerId===identity.userId||!!await tx.agentConversationParticipant.findFirst({where:{organizationId:org,threadId,userId:identity.userId,status:'ACTIVE',role:'MEMBER'}});
+   if(!member)throw new ForbiddenException('Only the conversation owner or a member can assemble a team from it');
+   const profile=await tx.tenantAgentProfile.findFirst({where:{organizationId:org,id:thread.profileId},select:{agentId:true}});
+   const messages=await tx.agentConversationMessage.findMany({where:{organizationId:org,threadId},orderBy:{createdAt:'asc'},take:200,select:{message:true}});
+   return{thread,agentId:profile?.agentId??'',messages:messages.map(m=>m.message)};
+  });
+  const team=proposeTeamFromConversation(source.agentId,source.thread.title,source.messages);
+  const saved=await this.saveDraft(identity,{expectedVersion:0,kind:'TEAM',blueprintId:b.blueprintId,definitionVersion:b.definitionVersion??1,
+   title:('Team: '+source.thread.title).slice(0,120).padEnd(3,'.'),description:'Assembled from conversation '+threadId+'. Review the members and handovers, then compile.',team});
+  await withMarketingTenant(this.db,org,tx=>tx.auditEvent.create({data:{organizationId:org,actorType:'HUMAN',actorId:identity.userId,action:'STUDIO_TEAM_FROM_CONVERSATION',
+   objectType:'AgentConversation',objectId:threadId,correlationId:threadId,after:json({members:team.members.map(m=>m.agentId),externalEffectsAuthorized:false})}}));
+  return{...saved as object,assembledFrom:{threadId,members:team.members.length},agentsCreated:0,...offline};
+ }
+
  async compileDraft(identity:VerifiedIdentity,draftId:unknown,raw:unknown){
   need(identity,'workflow:manage');
   const b=exact(raw,['expectedVersion']);
@@ -139,7 +165,11 @@ export class WorkflowStudioService{
     // The agent-release owner checks each member's exact, trusted, active release and capabilities.
     const evidence=await this.agents.teamPreview(org,identity,teamAssemblyPayload(draft.blueprintId,draft.definitionVersion,team.members));
     graph=evidence.manifest.draft;
-    report=compileStudioDraft(graph,draft.stepSettings);
+    // Close-out round 2 (WF28): each member's typed handover becomes part of its signed step contract (checked at run time).
+    const base=(draft.stepSettings&&typeof draft.stepSettings==='object'&&!Array.isArray(draft.stepSettings)?draft.stepSettings:{}) as Record<string,Record<string,unknown>>;
+    const settings={...base,...Object.fromEntries(team.members.map((m,i)=>{const key='member-'+String(i+1).padStart(2,'0');
+     return[key,{label:m.roleLabel.slice(0,80),...(base[key]??{}),handover:{input:m.input,output:m.output}}];}))};
+    report=compileStudioDraft(graph,settings);
    }catch(e){
     if(!(e instanceof ForbiddenException||e instanceof ConflictException||e instanceof BadRequestException))throw e;
     report=compileStudioDraft(null);

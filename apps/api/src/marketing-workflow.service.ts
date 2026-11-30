@@ -731,6 +731,21 @@ export class MarketingWorkflowService {
           if(ready.type==='AGENT_TASK'){
            if(process.env.MARKETING_AI_REASONING_ENABLED==='true')
             throw new ForbiddenException('Remote model enabled; offline DAG cannot run');
+           // Close-out round 2 (WF28): a team member starts only on the typed handover its signed contract expects from the
+           // nearest upstream agent(s), including results carried over by a run migration.
+           const expectsType=signed.stepContracts?.[ready.id]?.handover?.input;
+           if(expectsType){
+            const mismatch=upstreamAgentSteps(plan,ready.id).map(u=>({stepKey:u,handover:handoverOf(ledger.get(u)?.output)}))
+             .find(u=>u.handover?.type!==expectsType||!u.handover?.payloadDigest);
+            if(mismatch){
+             await tx.workflowExecution.updateMany({where:{id,organizationId,leaseOwner:lease.owner,leaseGeneration:lease.generation,status:'RUNNING'},data:{status:'BLOCKED',
+              currentStep:'HANDOVER_TYPE_MISMATCH',error:{reason:'Handover from '+mismatch.stepKey+' is '+(mismatch.handover?.type??'missing')+' but '+ready.id+' expects '+expectsType,
+               stepKey:ready.id,automaticReplayAllowed:false,externalEffectsAuthorized:false},completedAt:new Date(),version:{increment:1}}});
+             await tx.auditEvent.create({data:{organizationId,actorType:'SYSTEM',actorId:'wf28-handover-check',action:'DAG_HANDOVER_REJECTED',objectType:'WorkflowExecution',
+              objectId:id,correlationId:wf.correlationId,after:{stepKey:ready.id,from:mismatch.stepKey,expected:expectsType,received:mismatch.handover?.type??null,externalEffectsAuthorized:false}}});
+             return{kind:'BLOCKED' as const};
+            }
+           }
            const agentId=ready.agentId!;
            const pin=meta.agentPins?.[agentId];
            const installed=await tx.agent.findFirst({where:{
@@ -931,6 +946,16 @@ export class MarketingWorkflowService {
        decision?.releaseEvidence?.toolCallsAuthorized!==false||
        decision?.releaseEvidence?.externalEffectsAuthorized!==false)
        throw new ConflictException('Completed no-egress agent execution proof missing');
+      // Close-out round 2 (WF28): a team member's result is sealed as a typed handover envelope for the next member.
+      const stepRow=await tx.workflowStepExecution.findFirst({where:{id:stepId,organizationId:lease.organizationId,workflowExecutionId:lease.workflowId},select:{stepKey:true}});
+      const outType=stepRow?parseOfflineDagManifest(release.manifest).stepContracts?.[stepRow.stepKey]?.handover?.output:undefined;
+      let handover:{type:string;producedBy:string;payloadDigest:string}|undefined;
+      if(outType){
+       const payload=execution.decision as {action?:unknown}|null;
+       if(!payload||typeof payload!=='object'||typeof payload.action!=='string'||!payload.action)
+        throw new ConflictException('Team handover payload is missing or malformed');
+       handover={type:outType,producedBy:agentId,payloadDigest:'sha256:'+createHash('sha256').update(JSON.stringify(payload)).digest('hex')};
+      }
       const changed=await tx.workflowStepExecution.updateMany({where:{
        id:stepId,organizationId:lease.organizationId,
        workflowExecutionId:lease.workflowId,status:'RUNNING'
@@ -938,6 +963,7 @@ export class MarketingWorkflowService {
        agentExecutionId:executionId,action,reviewRequired,
        releaseDigest:release.digest,leaseGeneration:lease.generation,
        evidenceRefs,knowledgeMode:meta.knowledgeMode??'DISABLED',
+       ...(handover?{handover}:{}),
        externalEffectsAuthorized:false}}});
       if(changed.count!==1)
        throw new ConflictException('DAG agent checkpoint already decided');
@@ -1304,4 +1330,17 @@ export class MarketingWorkflowService {
     const workflow = await withMarketingTenant(this.db,lease.organizationId,tx=>tx.workflowExecution.findUniqueOrThrow({ where: { id: workflowId } }));
     return { workflowExecutionId: workflow.id, status: workflow.status, currentStep: workflow.currentStep, correlationId: workflow.correlationId, output };
   }
+}
+/** Close-out round 2 (WF28): nearest AGENT_TASK ancestors of a step, walking through gates and control nodes. */
+export function upstreamAgentSteps(plan:readonly {id:string;type:string;predecessors:string[]}[],stepId:string):string[]{
+ const byId=new Map(plan.map(p=>[p.id,p])),out=new Set<string>(),seen=new Set<string>();
+ const walk=(id:string)=>{for(const p of byId.get(id)?.predecessors??[]){if(seen.has(p))continue;seen.add(p);
+  if(byId.get(p)?.type==='AGENT_TASK')out.add(p);else walk(p);}};
+ walk(stepId);return[...out].sort();
+}
+/** The handover envelope of a completed agent step (or of the step a migration carried over). */
+export function handoverOf(output:unknown):{type:string;producedBy:string;payloadDigest:string}|null{
+ const o=output as {handover?:unknown;previousOutput?:unknown}|null;
+ const h=(o?.handover??(o?.previousOutput as {handover?:unknown}|null)?.handover) as {type?:unknown;producedBy?:unknown;payloadDigest?:unknown}|undefined;
+ return h&&typeof h.type==='string'&&typeof h.producedBy==='string'&&typeof h.payloadDigest==='string'?{type:h.type,producedBy:h.producedBy,payloadDigest:h.payloadDigest}:null;
 }

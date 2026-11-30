@@ -94,7 +94,7 @@ export const CLOSEOUT_REMAINING:readonly RemainingWork[]=[
  {id:'WF25',internal:'Full portfolio lifecycle',external:[]},
  {id:'WF26',internal:null,external:['PAYMENTS_INVENTORY_ACCOUNTING']},
  {id:'WF27',internal:'Runtime tool and model policy enforcement at dispatch',external:['AI_PROVIDER']},
- {id:'WF28',internal:'Runtime handover validation and chat-to-team assembly',external:[]},
+ {id:'WF28',internal:null,external:[]},
  {id:'WF29',internal:null,external:[]},
  {id:'WF30',internal:'Signed kit dependency compilation and tenant sandbox',external:['AI_PROVIDER']},
  {id:'WF31',internal:'Skill runtime rollout and rollback',external:[]},

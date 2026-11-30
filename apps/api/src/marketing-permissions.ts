@@ -120,7 +120,7 @@ export function permissionForMarketingRoute(method: string, path: string): Marke
   if(method==='GET'&&(path==='/marketing/studio'||path==='/marketing/studio/runs'))return 'READ_PORTFOLIO';
   // Close-out Z2 (fine workflow:manage checked in WorkflowStudioService)
   if(method==='POST'&&/^\/marketing\/studio\/runs\/[A-Za-z0-9_-]+\/(steps|migrate)$/.test(path))return 'EXECUTE_WORKFLOW';
-  if(method==='POST'&&(path==='/marketing/studio/compile'||path==='/marketing/studio/drafts'))return 'EXECUTE_WORKFLOW';
+  if(method==='POST'&&(path==='/marketing/studio/compile'||path==='/marketing/studio/drafts'||path==='/marketing/studio/teams/from-conversation'))return 'EXECUTE_WORKFLOW';
   if(method==='POST'&&/^\/marketing\/studio\/drafts\/[A-Za-z0-9_-]+\/compile$/.test(path))return 'EXECUTE_WORKFLOW';
   if(method==='POST'&&/^\/marketing\/studio\/runs\/[A-Za-z0-9_-]+\/control$/.test(path))return 'EXECUTE_WORKFLOW';
  // Close-out Y2

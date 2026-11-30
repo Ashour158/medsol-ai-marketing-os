@@ -138,6 +138,7 @@ function k10RouteAllowed(method:string,path:readonly string[]){return (
 function k9RouteAllowed(method:string,path:readonly string[]){return (
  (method==="GET"&&path.length===1)||
  (method==="POST"&&path.length===2&&(path[1]==="compile"||path[1]==="drafts"))||
+ (method==="POST"&&path.length===3&&path[1]==="teams"&&path[2]==="from-conversation")||
  (method==="POST"&&path.length===4&&path[1]==="drafts"&&!!path[2]&&path[3]==="compile")||
  (method==="GET"&&path.length===2&&path[1]==="runs")||
  (method==="POST"&&path.length===4&&path[1]==="runs"&&!!path[2]&&["control","steps","migrate"].includes(path[3]??""))

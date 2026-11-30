@@ -35,10 +35,11 @@ const STAGE_OF:Record<string,CompileStage>={
 /** Advisory codes: reported, but they do not fail the compile. */
 const WARNING_CODES=new Set(['MISSING_ACCEPTANCE']);
 
-export type StepSetting={label:string;slaHours:number|null;acceptance:string[]};
+export type StepSetting={label:string;slaHours:number|null;acceptance:string[];handover?:{input:string;output:string}};
 const SETTING_NODE_TYPES=new Set(['AGENT_TASK','HUMAN_TASK','APPROVAL']);
 
 /** Typed step contract (label, SLA, acceptance criteria) for agent, human and approval steps. */
+const TYPE_NAME=/^[A-Z][A-Za-z0-9]{2,40}(\.v[0-9]{1,3})?$/;
 export function parseStepSettings(raw:unknown,nodes:readonly {id:string;type:string}[]):Record<string,StepSetting>{
  if(raw===undefined||raw===null)return{};
  if(typeof raw!=='object'||Array.isArray(raw))throw new BadRequestException('stepSettings must be an object keyed by node id');
@@ -52,7 +53,7 @@ export function parseStepSettings(raw:unknown,nodes:readonly {id:string;type:str
   if(!SETTING_NODE_TYPES.has(type))throw new BadRequestException('stepSettings: '+id+' is a '+type+'; only agent, human and approval steps take settings');
   if(!value||typeof value!=='object'||Array.isArray(value))throw new BadRequestException('stepSettings.'+id+' must be an object');
   const v=value as Record<string,unknown>;
-  const bad=Object.keys(v).filter(k=>!['label','slaHours','acceptance'].includes(k));
+  const bad=Object.keys(v).filter(k=>!['label','slaHours','acceptance',...(type==='AGENT_TASK'?['handover']:[])].includes(k));
   if(bad.length)throw new BadRequestException('stepSettings.'+id+': unknown field(s) '+bad.join(', '));
   const label=typeof v.label==='string'?v.label.trim():'';
   if(label.length<2||label.length>80)throw new BadRequestException('stepSettings.'+id+'.label: 2-80 characters');
@@ -62,7 +63,10 @@ export function parseStepSettings(raw:unknown,nodes:readonly {id:string;type:str
   const acc=v.acceptance===undefined?[]:v.acceptance;
   if(!Array.isArray(acc)||acc.length>10||acc.some(a=>typeof a!=='string'||a.trim().length<3||a.length>200))
    throw new BadRequestException('stepSettings.'+id+'.acceptance: up to 10 criteria of 3-200 characters');
-  out[id]={label,slaHours:sla as number|null,acceptance:(acc as string[]).map(a=>a.trim())};
+  const h=v.handover as {input?:unknown;output?:unknown}|undefined;
+  if(h!==undefined&&(!h||typeof h.input!=='string'||typeof h.output!=='string'||!TYPE_NAME.test(h.input)||!TYPE_NAME.test(h.output)))
+   throw new BadRequestException('stepSettings.'+id+'.handover: input and output type names such as MarketResearchPack.v1');
+  out[id]={label,slaHours:sla as number|null,acceptance:(acc as string[]).map(a=>a.trim()),...(h?{handover:{input:h.input as string,output:h.output as string}}:{})};
  }
  return out;
 }
@@ -126,7 +130,6 @@ export function compileStudioDraft(graph:unknown,stepSettingsRaw?:unknown,canary
 
 /** WF28: one team member with a typed handover (what it receives and what it hands on). */
 export type TeamMember={agentId:string;roleLabel:string;expectedVersion:number;input:string;output:string};
-const TYPE_NAME=/^[A-Z][A-Za-z0-9]{2,40}(\.v[0-9]{1,3})?$/;
 export function parseTeam(raw:unknown):{purpose:string;members:TeamMember[]}{
  if(!raw||typeof raw!=='object'||Array.isArray(raw))throw new BadRequestException('team must be an object');
  const v=raw as Record<string,unknown>;
@@ -150,6 +153,25 @@ export function parseTeam(raw:unknown):{purpose:string;members:TeamMember[]}{
  });
  if(new Set(members.map(m=>m.agentId)).size!==members.length)throw new BadRequestException('team.members: each canonical agent at most once');
  return{purpose,members};
+}
+/**
+ * Close-out round 2 (WF28): chat-to-team assembly. Proposes a team from a WF79 conversation: the conversation's own agent
+ * first, then canonical agents named in the conversation (by id or name) in order of first mention; at most eight. Each
+ * member hands on a typed result the next member receives. Deterministic: no model reads the conversation.
+ */
+export function proposeTeamFromConversation(profileAgentId:string,title:string,messages:readonly string[]):{purpose:string;members:TeamMember[]}{
+ const text=messages.join('\n').toLowerCase();
+ const mentioned=AGENT_ROSTER.map(a=>{const at=[a.id.toLowerCase(),a.name.toLowerCase()].map(k=>text.indexOf(k)).filter(i=>i>=0);return{id:a.id,first:at.length?Math.min(...at):-1};})
+  .filter(x=>x.first>=0).sort((a,b)=>a.first-b.first).map(x=>x.id);
+ const ids=[...new Set([profileAgentId,...mentioned])].filter(id=>AGENT_ROSTER.some(a=>a.id===id)).slice(0,8);
+ if(!ids.length)throw new BadRequestException('The conversation has no canonical agent to start a team from');
+ const typeOf=(id:string)=>{const core=id.replace(/^MKT-/,'').replace(/-\d+$/,'').toLowerCase();return core.charAt(0).toUpperCase()+core.slice(1).replace(/[^A-Za-z0-9]/g,'')+'Result.v1';};
+ const members=ids.map((agentId,i)=>{
+  const name=AGENT_ROSTER.find(a=>a.id===agentId)!.name.replace(/[^A-Za-z0-9 _-]/g,' ').replace(/\s+/g,' ').trim().slice(0,80);
+  return{agentId,roleLabel:name.length>=3?name:agentId,expectedVersion:1,input:i===0?'ConversationBrief.v1':typeOf(ids[i-1]!),output:typeOf(agentId)};
+ });
+ const purpose=('Team assembled from the conversation "'+title.trim()+'"').slice(0,500);
+ return{purpose:purpose.length>=5?purpose:'Team from a conversation',members};
 }
 /** Typed handover check: each member must receive exactly what the previous member hands on. */
 export function teamHandoverIssues(members:readonly TeamMember[]):BlueprintIssue[]{

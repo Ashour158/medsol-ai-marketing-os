@@ -17,6 +17,9 @@ export class K9Controller{
  save(@Req() r:any,@Query() q:Record<string,unknown>,@Body() b:unknown){noQuery(q);return this.studio.saveDraft(r.identity,b);}
  @Post('marketing/studio/drafts/:id/compile')
  compileDraft(@Req() r:any,@Query() q:Record<string,unknown>,@Param('id') id:string,@Body() b:unknown){noQuery(q);return this.studio.compileDraft(r.identity,id,b);}
+ // Close-out round 2 (WF28): chat-to-team assembly from a WF79 conversation.
+ @Post('marketing/studio/teams/from-conversation')
+ teamFromConversation(@Req() r:any,@Query() q:Record<string,unknown>,@Body() b:unknown){noQuery(q);return this.studio.teamFromConversation(r.identity,b);}
  @Get('marketing/studio/runs')
  runs(@Req() r:any,@Query() q:Record<string,unknown>){noQuery(q);return this.studio.runs(r.identity);}
  @Post('marketing/studio/runs/:id/control')
