@@ -416,6 +416,8 @@ async function forward(request: NextRequest, context: { params: Promise<{ path: 
       )) ||
       (resource === "publications" && !(
        (path.length===1&&(request.method==="GET"||request.method==="POST")) ||
+       (path.length===2&&id==="reschedules"&&request.method==="POST") ||
+       (path.length===3&&id==="reschedules"&&action==="propose"&&request.method==="POST") ||
        (path.length===2&&!!id&&request.method==="GET") ||
        (path.length===3&&!!id&&request.method==="GET"&&
           (action==="preflight"||action==="performance"||action==="reconciliation"||action==="release-readiness"||action==="dispatch-reservation")) ||

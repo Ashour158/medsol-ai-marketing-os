@@ -482,65 +482,8 @@ export class CreativeAssetService{
    return{revisionId,rightsReviewed:true,externalEffectsAuthorized:false};
   });
  }
- async submitForApproval(organizationId:string,actorId:string,revisionIdInput:unknown,input:{
-  channel?:unknown;destinationRef?:unknown;audienceRef?:unknown;
-  policyVersion?:unknown;scheduledAt?:unknown;expiresAt?:unknown;
- }){
-  ident(actorId,'actor');const revisionId=ident(revisionIdInput,'revision');
-  const channel=clean(input?.channel,'channel',20);
-  if(!['SOCIAL','EMAIL','WEB'].includes(channel))
-   throw new BadRequestException('Supported campaign channel required');
-  const destinationRef=internalRef(input?.destinationRef,'internal:connected-destination/','destination');
-  const audienceRef=internalRef(input?.audienceRef,'internal:audience-snapshot/','audience');
-  const policyVersion=clean(input?.policyVersion,'policy version',24);
-  if(!/^v[0-9]{1,9}$/.test(policyVersion))throw new BadRequestException('Policy version required');
-  const scheduledAt=date(input?.scheduledAt,'schedule',90);
-  const expiresAt=date(input?.expiresAt,'approval expiry',90);
-  if(expiresAt.getTime()<=scheduledAt.getTime()+EXACT_APPROVAL_EXECUTION_GRACE_MS)
-   throw new BadRequestException('Approval expiry must extend at least five minutes after the scheduled release');
-  return this.scoped(organizationId,async tx=>{
-   const revision=await tx.creativeAssetRevision.findFirst({where:{id:revisionId,organizationId}});
-   if(!revision)throw new NotFoundException('Asset revision not found in tenant');
-   if(revision.offlineLayeredSpec!=null)throw new ConflictException('Layered draft requires a separately verified release rendition; no publication approval');
-   const asset=await tx.creativeAsset.findFirst({where:{id:revision.assetId,organizationId,status:'ACTIVE'}});
-   const brand=asset&&await tx.brand.findFirst({where:{
-    id:asset.brandId,organizationId,status:'ACTIVE'}});
-   if(!asset||!brand||asset.version!==revision.version)
-    throw new ConflictException('Current active brand/asset revision required');
-   const brandMaster=await tx.brandMasterRevision.findFirst({where:{
-    organizationId,status:'APPROVED'},orderBy:{version:'desc'},select:{version:true,rules:true}});
-   if(!brandMaster||policyVersion!=='v'+brandMaster.version)
-    throw new ConflictException('Current approved Brand Master version required');
-   if(!revision.rightsReviewedAt||revision.rightsExpiresAt<=scheduledAt)
-    throw new ConflictException('Reviewed rights must cover the scheduled campaign');
-   const scope:ExactCreativeScope={
-    assetId:asset.id,revisionId,revisionVersion:revision.version,brandId:asset.brandId,
-    renditionDigest:revision.renditionDigest,sourceRef:revision.sourceRef,
-    channel:channel as ExactCreativeScope['channel'],destinationRef,audienceRef,
-    policyVersion,scheduledAt:scheduledAt.toISOString(),expiresAt:expiresAt.toISOString()
-   };
-   if(!isExactCreativeScope(scope))throw new BadRequestException('Invalid immutable approval scope');
-   const scopeDigest=exactCreativeScopeHash(scope);
-   const pending=await tx.approval.findFirst({where:{
-    organizationId,objectType:'CreativeAssetRevision',objectId:revision.id,decision:'PENDING'
-   }});
-   if(pending){
-    if(pending.scopeDigest===scopeDigest)return{
-     approvalId:pending.id,scopeDigest,replay:true,externalEffectsAuthorized:false};
-    throw new ConflictException('A different pending approval scope already exists');
-   }
-   const approval=await tx.approval.create({data:{
-    id:randomUUID(),organizationId,objectType:'CreativeAssetRevision',objectId:revision.id,
-    creativeAssetRevisionId:revision.id,requiredAuthority:'HUMAN_CREATIVE_RELEASE',
-    riskLevel:'R2',requestedBy:actorId,scopeDigest,scope,scopeExpiresAt:expiresAt,requiredSteps:await snapshotApprovalSteps(tx,organizationId,{objectType:'CREATIVE',risk:'R2',...approvalMetadataContext(brandMaster.rules),channel:scope.channel})
-   }});
-   await tx.auditEvent.create({data:{organizationId,actorType:'HUMAN',actorId,
-    action:'CREATIVE_APPROVAL_REQUESTED',objectType:'CreativeAssetRevision',objectId:revision.id,
-    correlationId:approval.id,after:{scopeDigest,approvalId:approval.id,
-     brandId:asset.brandId,revisionVersion:revision.version,channel,
-     externalEffectsAuthorized:false}}});
-   return{approvalId:approval.id,scopeDigest,replay:false,externalEffectsAuthorized:false};
-  });
+ async submitForApproval(organizationId:string,actorId:string,revisionIdInput:unknown,input:CreativeApprovalInput){
+  return this.scoped(organizationId,tx=>submitCreativeApprovalIn(tx,organizationId,actorId,revisionIdInput,input));
  }
  async reviewApprovalState(organizationId:string,approvalIdInput:unknown){
   const approvalId=ident(approvalIdInput,'approval');
@@ -597,4 +540,64 @@ export async function createTemplateDraftIn(tx:Prisma.TransactionClient,actor:Ve
   action:'Y1_TEMPLATE_DRAFT_CREATED',objectType:'CreativeAssetRevision',objectId:revisionId,
   correlationId:revisionId,after:receipt}});
  return receipt;
+}
+
+export type CreativeApprovalInput={channel?:unknown;destinationRef?:unknown;audienceRef?:unknown;policyVersion?:unknown;scheduledAt?:unknown;expiresAt?:unknown};
+/** Close-out round 2 (E07): the exact creative approval request, usable inside a caller's tenant transaction. */
+export async function submitCreativeApprovalIn(tx:Prisma.TransactionClient,organizationId:string,actorId:string,revisionIdInput:unknown,input:CreativeApprovalInput){
+  ident(actorId,'actor');const revisionId=ident(revisionIdInput,'revision');
+  const channel=clean(input?.channel,'channel',20);
+  if(!['SOCIAL','EMAIL','WEB'].includes(channel))
+   throw new BadRequestException('Supported campaign channel required');
+  const destinationRef=internalRef(input?.destinationRef,'internal:connected-destination/','destination');
+  const audienceRef=internalRef(input?.audienceRef,'internal:audience-snapshot/','audience');
+  const policyVersion=clean(input?.policyVersion,'policy version',24);
+  if(!/^v[0-9]{1,9}$/.test(policyVersion))throw new BadRequestException('Policy version required');
+  const scheduledAt=date(input?.scheduledAt,'schedule',90);
+  const expiresAt=date(input?.expiresAt,'approval expiry',90);
+  if(expiresAt.getTime()<=scheduledAt.getTime()+EXACT_APPROVAL_EXECUTION_GRACE_MS)
+   throw new BadRequestException('Approval expiry must extend at least five minutes after the scheduled release');
+  {
+   const revision=await tx.creativeAssetRevision.findFirst({where:{id:revisionId,organizationId}});
+   if(!revision)throw new NotFoundException('Asset revision not found in tenant');
+   if(revision.offlineLayeredSpec!=null)throw new ConflictException('Layered draft requires a separately verified release rendition; no publication approval');
+   const asset=await tx.creativeAsset.findFirst({where:{id:revision.assetId,organizationId,status:'ACTIVE'}});
+   const brand=asset&&await tx.brand.findFirst({where:{
+    id:asset.brandId,organizationId,status:'ACTIVE'}});
+   if(!asset||!brand||asset.version!==revision.version)
+    throw new ConflictException('Current active brand/asset revision required');
+   const brandMaster=await tx.brandMasterRevision.findFirst({where:{
+    organizationId,status:'APPROVED'},orderBy:{version:'desc'},select:{version:true,rules:true}});
+   if(!brandMaster||policyVersion!=='v'+brandMaster.version)
+    throw new ConflictException('Current approved Brand Master version required');
+   if(!revision.rightsReviewedAt||revision.rightsExpiresAt<=scheduledAt)
+    throw new ConflictException('Reviewed rights must cover the scheduled campaign');
+   const scope:ExactCreativeScope={
+    assetId:asset.id,revisionId,revisionVersion:revision.version,brandId:asset.brandId,
+    renditionDigest:revision.renditionDigest,sourceRef:revision.sourceRef,
+    channel:channel as ExactCreativeScope['channel'],destinationRef,audienceRef,
+    policyVersion,scheduledAt:scheduledAt.toISOString(),expiresAt:expiresAt.toISOString()
+   };
+   if(!isExactCreativeScope(scope))throw new BadRequestException('Invalid immutable approval scope');
+   const scopeDigest=exactCreativeScopeHash(scope);
+   const pending=await tx.approval.findFirst({where:{
+    organizationId,objectType:'CreativeAssetRevision',objectId:revision.id,decision:'PENDING'
+   }});
+   if(pending){
+    if(pending.scopeDigest===scopeDigest)return{
+     approvalId:pending.id,scopeDigest,replay:true,externalEffectsAuthorized:false};
+    throw new ConflictException('A different pending approval scope already exists');
+   }
+   const approval=await tx.approval.create({data:{
+    id:randomUUID(),organizationId,objectType:'CreativeAssetRevision',objectId:revision.id,
+    creativeAssetRevisionId:revision.id,requiredAuthority:'HUMAN_CREATIVE_RELEASE',
+    riskLevel:'R2',requestedBy:actorId,scopeDigest,scope,scopeExpiresAt:expiresAt,requiredSteps:await snapshotApprovalSteps(tx,organizationId,{objectType:'CREATIVE',risk:'R2',...approvalMetadataContext(brandMaster.rules),channel:scope.channel})
+   }});
+   await tx.auditEvent.create({data:{organizationId,actorType:'HUMAN',actorId,
+    action:'CREATIVE_APPROVAL_REQUESTED',objectType:'CreativeAssetRevision',objectId:revision.id,
+    correlationId:approval.id,after:{scopeDigest,approvalId:approval.id,
+     brandId:asset.brandId,revisionVersion:revision.version,channel,
+     externalEffectsAuthorized:false}}});
+   return{approvalId:approval.id,scopeDigest,replay:false,externalEffectsAuthorized:false};
+  }
 }

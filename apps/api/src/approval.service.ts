@@ -8,6 +8,7 @@ import {dagOutputPinMatches} from './wf80-dag-output-pin.js';
 import {assertAssignedReviewer} from './wf54-assignment.js';
 import {matchesCurrentAssignment} from './y3-gate-reassignment.js'; // Close-out Y3
 import {assertUncertaintyResolved,parseUncertainty,uncertaintiesOf} from './wf80-uncertainty.js';
+import {settleRescheduleIn} from './calendar-reschedule.js';
 import {assertCampaignTransition} from '@medsol/domain';
 import {randomUUID} from 'node:crypto';
 import {SYNTHETIC_LEAD_REVIEW,currentSyntheticLeadTarget,matchSyntheticQualification} from './synthetic-lead-qualification.js';
@@ -383,6 +384,8 @@ import {EXACT_APPROVAL_EXECUTION_GRACE_MS,exactCreativeScopeHash,isExactCreative
     correlationId:cmd.correlationId,after:{approvalId:a.id,scopeDigest:a.scopeDigest,
      decision:next.decision,externalEffectsAuthorized:false}
    }});
+   // Close-out round 2 (E07/E08): deciding a moved slot's new approval applies (or rejects) the calendar move in this transaction.
+   if(a.objectType==='CreativeAssetRevision')await settleRescheduleIn(tx,cmd.organizationId,a.id,next.decision,cmd.approverUserId,cmd.correlationId);
    if(next.decision==='REJECTED')await tx.auditEvent.create({data:{organizationId:cmd.organizationId,actorType:'HUMAN',actorId:cmd.approverUserId,action:'APPROVAL_BLOCKED_WORKFLOW',objectType:'WorkflowExecution',objectId:a.workflowExecutionId??a.id,before:{status:'WAITING_APPROVAL'},after:{status:'BLOCKED',approvalId:a.id},correlationId:cmd.correlationId}});
    return{approvalId:a.id,decision:next.decision,workflowExecutionId:a.workflowExecutionId};
   });

@@ -183,6 +183,7 @@ model Organization {
   agentConversationParticipants AgentConversationParticipant[]
   materialAnnotations MaterialAnnotation[]
   regulatorSubmissions RegulatorSubmission[]
+  calendarReschedules CalendarReschedule[]
 }
 model User {
   id String @id @default(cuid())
@@ -2918,4 +2919,26 @@ model RegulatorSubmission {
   material RegulatedMaterial @relation(fields:[organizationId,materialId],references:[organizationId,id],onDelete:Restrict,map:"RegulatorSubmission_material_fkey")
   @@unique([organizationId,id])
   @@index([organizationId,status,dueAt])
+}
+
+// Close-out round 2 — approved calendar coordination and rescheduling (E07, E08)
+model CalendarReschedule {
+  id String @id @default(cuid())
+  organizationId String
+  fromApprovalId String
+  toApprovalId String
+  fromScheduledAt DateTime
+  toScheduledAt DateTime
+  source String
+  reason String
+  status String @default("PENDING")
+  requestedBy String
+  decidedAt DateTime?
+  cancelledPublicationId String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@unique([organizationId,toApprovalId])
+  @@index([organizationId,fromApprovalId,status])
 }

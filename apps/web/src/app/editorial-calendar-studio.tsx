@@ -5,18 +5,29 @@ type Entry={approvalId:string;assetId:string;revisionId:string;channel:string;de
 type Report={organizationId:string;brandId:string;start:string;end:string;asOf:string;spacingMinutes:number;
  entries:Entry[];conflicts:{approvalId:string;conflictingApprovalId:string;distanceMinutes:number}[];
  suggestions:{approvalId:string;proposedScheduledAt:string|null;requiresNewExactApproval:true}[];
- externalEffectsAuthorized:false;scheduleChanged:false;engagementOptimizationVerified:false;providerOptimizationVerified:false};
+ externalEffectsAuthorized:false;scheduleChanged:false;engagementOptimizationVerified:false;providerOptimizationVerified:false;
+ /** Close-out round 2 (E07): moves waiting for an independent approval. */
+ pendingMoves?:{id:string;fromApprovalId:string;toApprovalId:string;toScheduledAt:string;source:string}[]};
 const field={padding:8,border:"1px solid #cbd5e1",borderRadius:6,width:"100%",boxSizing:"border-box" as const};
 const button={background:"#124d83",color:"white",border:0,borderRadius:7,padding:"9px 12px",cursor:"pointer"};
 export default function EditorialCalendarStudio({organizationId,enabled}:{organizationId:string;enabled:boolean}){
  const [brand,setBrand]=useState(""),[days,setDays]=useState(7),[gap,setGap]=useState(60),[zone,setZone]=useState("Africa/Cairo");
- const [report,setReport]=useState<Report|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState("");
+ const [report,setReport]=useState<Report|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
+ const window_=()=>{const start=new Date(),end=new Date(start.getTime()+days*86400000);return{brandId:brand,start:start.toISOString(),end:end.toISOString(),spacingMinutes:String(gap)};};
+ async function post(path:string,body:unknown,ok:(v:Record<string,unknown>)=>string){
+  setBusy(true);setError("");setNotice("");
+  try{const r=await fetch("/api/marketing/publications/"+path,{method:"POST",cache:"no-store",credentials:"same-origin",headers:{"content-type":"application/json"},body:JSON.stringify(body)});
+   const v=await r.json() as Record<string,unknown>&{message?:string};if(!r.ok)throw Error(v.message??"Request denied");setNotice(ok(v));}
+  catch(e){setError(e instanceof Error?e.message:"Request failed");}finally{setBusy(false);}
+  await load();
+ }
+ const move=(approvalId:string,to:string)=>{const reason=window.prompt("Why move this slot?");if(reason)void post("reschedules",{approvalId,scheduledAt:to,reason},
+  ()=>"Move requested. The slot changes only when another reviewer approves the new time.");};
  const fmt=(s:string)=>new Intl.DateTimeFormat("en-GB",{timeZone:zone,dateStyle:"medium",timeStyle:"short"}).format(new Date(s));
  async function load(){
   setBusy(true);setError("");setReport(null);
   try{
-   const start=new Date(),end=new Date(start.getTime()+days*86400000);
-   const params=new URLSearchParams({brandId:brand,start:start.toISOString(),end:end.toISOString(),spacingMinutes:String(gap)});
+   const params=new URLSearchParams(window_());
    const r=await fetch("/api/marketing/publications/editorial-calendar?"+params,{cache:"no-store",credentials:"same-origin"});
    const v=await r.json() as Report&{message?:string};
    if(!r.ok)throw Error(v.message??"Calendar request denied");
@@ -36,17 +47,21 @@ export default function EditorialCalendarStudio({organizationId,enabled}:{organi
   <label>Minimum same-destination spacing<select style={field} value={gap} disabled={busy} onChange={e=>{setGap(Number(e.target.value));setReport(null);}}>{[15,30,60,120,240,720,1440].map(n=><option key={n} value={n}>{n} minutes</option>)}</select></label>
   <label>Calendar display time zone<select style={field} value={zone} onChange={e=>setZone(e.target.value)}>{["Africa/Cairo","UTC","Asia/Dubai","Europe/Berlin","America/New_York"].map(z=><option key={z}>{z}</option>)}</select></label>
   <button type="button" style={{...button,marginTop:8}} disabled={busy||!brand.trim()} onClick={()=>void load()}>Load editorial calendar and conflicts</button>
-  {error&&<p role="alert">{error}</p>}
+  {error&&<p role="alert">{error}</p>}{notice&&<p role="status">{notice}</p>}
   {report&&<div style={{fontSize:12,marginTop:10}}>
    <p>{report.entries.length} schedule entries · {report.conflicts.length} conflicts · {zone} display · as of {fmt(report.asOf)}</p>
    {report.entries.map(e=><article key={e.approvalId} style={{borderTop:"1px solid #e2e8f0",padding:"8px 0"}}>
     <strong>{fmt(e.scheduledAt)} · {e.channel} · {e.approvalDecision}</strong>
     <p>Asset {e.assetId} · {e.publicationStatus??"No publication intent"} · {e.current?"Current scope":"Stale scope"}</p>
     <p>Destination {e.destinationRef}</p>
-    {report.suggestions.filter(s=>s.approvalId===e.approvalId).map(s=><p key={s.approvalId}>Suggested later slot: {s.proposedScheduledAt?fmt(s.proposedScheduledAt):"No free slot in window"} · new exact approval required</p>)}
+    {report.suggestions.filter(s=>s.approvalId===e.approvalId).map(s=><p key={s.approvalId}>Suggested later slot: {s.proposedScheduledAt?fmt(s.proposedScheduledAt):"No free slot in window"} · new exact approval required
+     {s.proposedScheduledAt&&e.approvalDecision==="APPROVED"&&!report.pendingMoves?.some(m=>m.fromApprovalId===e.approvalId)&&<button type="button" style={{...button,marginLeft:8,padding:"4px 8px"}} disabled={busy} onClick={()=>move(e.approvalId,s.proposedScheduledAt!)}>Move to this slot</button>}</p>)}
+    {report.pendingMoves?.filter(m=>m.fromApprovalId===e.approvalId).map(m=><p key={m.id}><strong>Move waiting for approval</strong> to {fmt(m.toScheduledAt)}{m.source==="CONFLICT_SUGGESTION"?" (proposed to fix a conflict)":""}</p>)}
    </article>)}
    {report.conflicts.map(c=><p key={c.approvalId+":"+c.conflictingApprovalId}>Conflict · {c.approvalId} / {c.conflictingApprovalId} · {c.distanceMinutes} minutes apart</p>)}
-   <small>No schedule change, provider delivery or audience optimization verified.</small>
+   {report.conflicts.length>0&&<button type="button" style={button} disabled={busy} onClick={()=>void post("reschedules/propose",window_(),v=>{const n=(v.results as {outcome:string}[]|undefined)?.filter(r=>r.outcome==="MOVE_REQUESTED").length??0;
+    return n+" move request(s) created. Each needs an independent approval before the calendar changes.";})}>Propose moves for all conflicts</button>}
+   <small>A slot changes only after an independent reviewer approves its new time. No provider delivery, platform timing rule or audience optimization is verified.</small>
   </div>}
  </section>;
 }

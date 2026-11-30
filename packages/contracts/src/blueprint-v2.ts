@@ -73,7 +73,7 @@ export const TARGET_ENGINES = [
     "release": "R2",
     "owner": "CampaignService",
     "state": "PARTIAL",
-    "blocker": "Canonical approval schedule calendar and conflict-aware advisory slots exist; mutable approved calendar coordination and external publishing remain"
+    "blocker": "Canonical approval schedule calendar and conflict-aware advisory slots exist; mutable approved calendar coordination and external publishing remain Close-out round 2 (1 Dec 2026, in-house): delivered coordinated changes to the approved calendar. An approved slot is never edited in place, because its time is part of the exact approval. Moving it requests a new exact approval for the same content, channel, destination and audience at the new time (15-minute boundary, same approval window length), with a recorded reason. One move per slot at a time. A slot whose publication is beyond prepared cannot be moved. When an independent reviewer approves, the old slot is superseded (it leaves the calendar and its preflight refuses it) and its prepared publication is cancelled, all audited in the decision transaction. A rejected move keeps the original slot. The calendar shows moves waiting for approval. Remaining: live channel publishing (bucket B) and independent acceptance."
   },
   {
     "id": "E08",
@@ -82,7 +82,7 @@ export const TARGET_ENGINES = [
     "release": "R2",
     "owner": "CampaignService",
     "state": "PARTIAL",
-    "blocker": "Bounded conflict analysis and advisory slot suggestions exist; no automatic rescheduling or verified platform timing constraints"
+    "blocker": "Bounded conflict analysis and advisory slot suggestions exist; no automatic rescheduling or verified platform timing constraints Close-out round 2 (1 Dec 2026, in-house): delivered automatic rescheduling as governed move requests. One action turns every same-destination spacing conflict in the window into a move request for one side of the pair, to the first free 15-minute slot. Pairs that already have a pending move are skipped, so repeated runs do not pile up requests. Each move still needs an independent approval; nothing is approved or moved automatically. Results are honest per slot (requested, skipped, no free slot, refused). Remaining: verified platform timing rules from live channels (bucket B) and independent acceptance."
   },
   {
     "id": "E09",

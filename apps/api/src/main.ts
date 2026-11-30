@@ -210,6 +210,10 @@ import {SyntheticAudienceEmailService} from './synthetic-audience-email.service.
  @Post('marketing/drafts/:id/revise') reviseDraft(@Req() req:any,@Param('id') id:string,@Body() b:unknown){return this.drafting.revise(req.identity,id,b)}
  @Post('marketing/drafts/:id/archive') archiveDraft(@Req() req:any,@Param('id') id:string){return this.drafting.archive(req.identity,id)}
  @Post('marketing/calendar/plan-proposals') momentPlan(@Req() req:any,@Body() b:any){return this.drafting.generate(req.identity,{...(b&&typeof b==='object'?b:{}),kind:'MOMENT_PLAN'})}
+ // Close-out round 2 (E07/E08): moving approved slots through a new independent approval; conflict fixes as move requests.
+ @Get('marketing/publications/reschedules') calendarReschedules(@Req() req:any){return this.publications.reschedules(req.identity.organizationId,req.identity)}
+ @Post('marketing/publications/reschedules') requestCalendarReschedule(@Req() req:any,@Body() b:unknown){return this.publications.requestReschedule(req.identity.organizationId,req.identity,b)}
+ @Post('marketing/publications/reschedules/propose') proposeCalendarReschedules(@Req() req:any,@Body() b:unknown){return this.publications.proposeRescheduleFixes(req.identity.organizationId,req.identity,b)}
  @Get('marketing/publications/editorial-calendar') editorialCalendar(@Req() req:any){
   return this.publications.calendar(req.identity.organizationId,req.identity,req.query);
  }

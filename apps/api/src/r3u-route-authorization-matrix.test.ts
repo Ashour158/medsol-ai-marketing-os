@@ -31,7 +31,7 @@ describe("R3-U exhaustive controller permission and danger-route matrix",()=>{
   // +2 WF54 recurring offline DAG series read and cancel routes.
   // +35 Build-24 K6 routes (apps/api/src/controllers/k6.controller.ts).
   // +1 Build-24 K7 brain wiring view.
-  expect(endpoints).toHaveLength(546); // +1 Close-out round 2 WF28; +1 Close-out round 2 WF83; +1 Close-out round 2 WF80; +6 Close-out round 2 E40; +1 Close-out Z7 runtime; +3 Close-out Z6 exchange rates; +2 Close-out Z3 conflicts; +1 Close-out Z3; +1 Close-out Z2 threads; +2 Close-out Z2; +1 Close-out Z1 captions; +8 Close-out M1 motion; +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +11 Close-out K10; Close-out Y4; +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +20 Close-out Y2; Close-out Y5 +23; +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +1 Close-out Y6; +7 Close-out Y6 render
+  expect(endpoints).toHaveLength(549); // +3 Close-out round 2 E07/E08; +1 Close-out round 2 WF28; +1 Close-out round 2 WF83; +1 Close-out round 2 WF80; +6 Close-out round 2 E40; +1 Close-out Z7 runtime; +3 Close-out Z6 exchange rates; +2 Close-out Z3 conflicts; +1 Close-out Z3; +1 Close-out Z2 threads; +2 Close-out Z2; +1 Close-out Z1 captions; +8 Close-out M1 motion; +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +11 Close-out K10; Close-out Y4; +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +20 Close-out Y2; Close-out Y5 +23; +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +1 Close-out Y6; +7 Close-out Y6 render
   // Close-out Z6
   expect(endpoints).toContainEqual({
    method:'GET',pattern:'/marketing/plans/exchange-rates',
@@ -378,6 +378,9 @@ describe("R3-U exhaustive controller permission and danger-route matrix",()=>{
   expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/workforce/runs/:id/cancel',route:'/marketing/workforce/runs/id-acceptance/cancel'});
   expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/workforce/runs/:id/control',route:'/marketing/workforce/runs/id-acceptance/control'});
   expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/studio/teams/from-conversation',route:'/marketing/studio/teams/from-conversation'});
+  expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/publications/reschedules',route:'/marketing/publications/reschedules'});
+  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/publications/reschedules',route:'/marketing/publications/reschedules'});
+  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/publications/reschedules/propose',route:'/marketing/publications/reschedules/propose'});
   expect(permissionForMarketingRoute('POST','/marketing/workforce/runs/id-acceptance/cancel')).toBe('MANAGE_TENANT');
   expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/knowledge/documents',route:'/marketing/knowledge/documents'});
   expect(permissionForMarketingRoute('GET','/marketing/knowledge/documents')).toBe('READ_AUDIT');
