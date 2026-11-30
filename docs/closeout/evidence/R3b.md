@@ -2,7 +2,7 @@
 
 ## Summary
 
-Configuration releases, conditional field rules, form-value previews, data imports, SLA windows, internal entitlements, corrective actions and retrieval evaluations now use guided fields. Offline signed inputs use a package file selector. Existing technical payloads remain editable through an explicit advanced JSON option. The Calendar selects active tenant brands by name.
+Configuration releases, conditional field rules, form-value previews, data imports, SLA windows, internal entitlements, corrective actions and retrieval evaluations now use guided fields. Offline signed inputs use a package file selector. Existing technical payloads remain editable through an explicit advanced JSON option. Calendar, Dashboards and access administration select brands by name. Advertising recommendations use named fixture references, Connections renders readable outcomes and the default executive dashboard shows current decision counts.
 
 ## Files
 
@@ -12,7 +12,7 @@ Configuration releases, conditional field rules, form-value previews, data impor
 
 ## Verification
 
-Workspace library builds, workspace typechecks and full workspace tests passed. The final web test run passed 197 tests. Nine PostgreSQL publication and custom form rule tests passed in a fresh database. Chromium verified adding a typed configuration setting and loading Calendar data using a named brand. Native Prisma generation returned HTTP 403 and the PostgreSQL checks used the pinned JavaScript adapter.
+Workspace library builds, workspace typechecks and full workspace tests passed. The final web test run passed 198 tests. Nine PostgreSQL publication and custom form rule tests passed in a fresh database. Chromium verified adding a typed configuration setting and loading Calendar data using a named brand. It also checked the executive summary, brand selector and zero counts with fixture data. Native Prisma generation returned HTTP 403 and the PostgreSQL checks used the pinned JavaScript adapter.
 
 ## Limits
 
@@ -21,3 +21,5 @@ Complex rule trees and portable signed manifests retain an advanced input path. 
 ![Guided configuration release](../screenshots/r3b/guided-configuration.png)
 
 ![Calendar brand picker](../screenshots/r3b/calendar-brand-picker.png)
+
+![Executive dashboard summary](../screenshots/r3b/executive-dashboard.png)

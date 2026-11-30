@@ -107,7 +107,18 @@ export class DashboardService{
   if(source==='executive'){const center=await this.command.snapshot(organizationId);result.widgets.incidents=widget('MarketingCommandCenterService',{open:center.incidentCoverage.total},{scope:'Tenant-wide'});}
   return result;
  }
- async layouts(actor:VerifiedIdentity){this.authorize(actor,'dashboard:view');return withMarketingTenant(this.db,actor.organizationId,async tx=>({organizationId:actor.organizationId,asOf:new Date().toISOString(),source:'DashboardService',catalog:WIDGET_CATALOG,layouts:await tx.dashboardLayout.findMany({where:{organizationId:actor.organizationId,OR:[{userId:actor.userId,shared:false},{userId:SHARED,shared:true}]}}),...offline}));}
+ async layouts(actor:VerifiedIdentity){
+  this.authorize(actor,'dashboard:view');
+  return withMarketingTenant(this.db,actor.organizationId,async tx=>{
+   const organizationId=actor.organizationId;
+   const [layouts,brands]=await Promise.all([
+    tx.dashboardLayout.findMany({where:{organizationId,OR:[{userId:actor.userId,shared:false},{userId:SHARED,shared:true}]}}),
+    tx.brand.findMany({where:{organizationId,status:'ACTIVE'},select:{id:true,name:true},orderBy:{name:'asc'},take:200}),
+   ]);
+   return {organizationId,asOf:new Date().toISOString(),source:'DashboardService',catalog:WIDGET_CATALOG,layouts,brands,...offline};
+  });
+ }
+
  async save(actor:VerifiedIdentity,raw:unknown,shared=false){
   this.authorize(actor,shared?'dashboard:manage':'dashboard:view');
   const input=parseLayout(raw),organizationId=actor.organizationId,userId=shared?SHARED:actor.userId;
