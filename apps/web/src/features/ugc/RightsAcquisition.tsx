@@ -13,7 +13,7 @@ export default function RightsAcquisition({session}:{session:WorkspaceSession}){
  return <section className="alpha-card">
   <h3>Creative resource acquisition records</h3><Feedback {...w}/>
   <p>Record evidence for existing rights. The workspace does not contact stock providers.</p>
-  {w.data?.acquisitions.length===0&&<p>No acquisitions recorded.</p>}
+  {w.data?.acquisitions.length===0&&<p className="ui-empty">No acquisitions recorded.</p>}
   {manage&&!!w.data?.rights.length&&<Submit busy={w.busy} button="Submit acquisition evidence" onSubmit={form=>{
    const right=w.data?.rights.find(row=>row.id===form.get('right'));
    if(right)void w.post(base,{

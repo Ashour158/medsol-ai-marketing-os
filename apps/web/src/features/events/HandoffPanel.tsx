@@ -29,7 +29,7 @@ export default function HandoffPanel({session,scope,sources}:{session:WorkspaceS
  {can(session,"budget:manage")&&<Field name="plan" title="Existing approved allocation ID (optional)" required={false}/>}
  {selected?.kind==="EVENT"&&can(session,"leads:manage")&&<Field name="registrations" title="Consented checked-in registration IDs (optional)" required={false}/>}
  </Form>}
- {!x.data.handoffs.length&&<p>No handoffs recorded.</p>}
+ {!x.data.handoffs.length&&<p className="ui-empty">No handoffs recorded.</p>}
  {x.data.handoffs.map(h=><article key={h.id}><h4>{label(h.sourceKind)} · {sources.find(s=>s.id===h.sourceId)?.name??h.sourceId}</h4>
  <p>Source v{h.sourceVersion} · {label(h.status)} · Tasks {h.doneTasks}/{h.taskCount} complete · {h.leadIds.length} simulated lead links</p>
  {!h.currentSource&&<p>Source evidence is out of date. Review the current source and any linked consent before continuing.</p>}

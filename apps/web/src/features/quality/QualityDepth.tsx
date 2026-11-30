@@ -27,7 +27,7 @@ export default function QualityDepth({session}:{session:WorkspaceSession}){
  <Field name="to" title="To" type="datetime-local"/><Field name="tolerance" title="Absolute tolerance" type="number" min={0} value={0}/></Form>
  {error&&<p role="alert">{error}</p>}{result&&<p>{label(result.status)} · First: {metricValue(result.left)} · Second: {metricValue(result.right)}</p>}
  <ReconciliationSchedules session={session} sources={w.data?.observedSources??[]}/>
- <h4>Corrective action evidence</h4>{w.data?.cases.length===0&&<p>No corrective action cases.</p>}
+ <h4>Corrective action evidence</h4>{w.data?.cases.length===0&&<p className="ui-empty">No corrective action cases.</p>}
  {w.data?.cases.map(c=><article key={c.id}><h5>{c.title}</h5><p>{label(c.status)}</p>{c.status!=="CLOSED"&&
  <Form busy={w.busy} button="Record root cause" onSubmit={f=>void w.post("quality/cases/"+c.id+"/root-cause",{expectedVersion:c.version,
  method:val(f,"method"),answers:splitLines(val(f,"answers")),effectivenessDays:num(f,"days"),...(val(f,"incident")?{incidentId:val(f,"incident")}:{})})}>

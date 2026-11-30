@@ -9,7 +9,7 @@ export default function KnowledgeConflicts({session}:{session:WorkspaceSession})
  if(!manage)return <p role="alert">Conflict review requires knowledge:manage.</p>;
  const source=(id:string)=>w.data?.sources.find(s=>s.id===id)?.title??"Unavailable source";
  return <section className="alpha-card"><h3>Knowledge conflict review</h3><p>Advisory authority ranking; no automatic replacement.</p><Feedback {...w}/>
- {w.data?.facts.length===0&&<p>No conflicting key-value facts found in the reviewed scope.</p>}
+ {w.data?.facts.length===0&&<p className="ui-empty">No conflicting key-value facts found in the reviewed scope.</p>}
  {w.data?.facts.map(f=><article key={f.subject}><h4>{f.subject}</h4>{f.entries.map((e,i)=><p key={i}>{source(e.id)}: {e.value}</p>)}
  <p>Suggested source: {f.proposedSourceId?source(f.proposedSourceId):"Independent judgment required"}</p>
  <Form busy={w.busy} button="Propose reviewed conflict hold" onSubmit={v=>void w.post("knowledge/conflicts",

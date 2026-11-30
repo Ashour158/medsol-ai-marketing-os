@@ -25,7 +25,7 @@ export default function VoiceEvidencePanel({session}:{session:WorkspaceSession})
  <Form busy={busy} button="Load guidelines" onSubmit={f=>void load(f)}><label>Brand<select name="brand"><option value="">Organization guidelines</option>
   {brands.data?.map(brand=><option key={brand.id} value={brand.id}>{brand.name}</option>)}
  </select></label></Form>
- {brands.error&&<p role="alert">{brands.error}</p>}{error&&<p role="alert">{error}</p>}{data&&!data.export&&<p>No approved voice. Approve a voice profile first.</p>}
+ {brands.error&&<p role="alert">{brands.error}</p>}{error&&<p role="alert">{error}</p>}{data&&!data.export&&<p className="ui-empty">No approved voice. Approve a voice profile first.</p>}
  {data?.export&&<><p>Approved voice version {data.voice?.version}</p>
  <button onClick={()=>downloadText(data.export!.markdown,"brand-guidelines.md","text/markdown")}>Download Markdown</button>
  <button onClick={()=>downloadText(data.export!.html,"brand-guidelines.html","text/html")}>Download HTML</button></>}

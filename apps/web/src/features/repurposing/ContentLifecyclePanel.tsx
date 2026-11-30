@@ -54,7 +54,7 @@ export default function ContentLifecyclePanel({session,kind}:{session:WorkspaceS
  <Select name="audience" title="Audience" options={["GENERAL","PROFESSIONAL","PATIENT_CONSUMER","DISTRIBUTOR","TENDER","INTERNAL"]} value="INTERNAL"/>
  <Field name="due" title="Next review due" type="datetime-local"/>
  </Form>{prior&&<button onClick={()=>setEditing(null)}>New draft</button>}</div>}
- {d&&!d.items.length&&<p>No derivatives yet. Choose a current approved source and its rights grant.</p>}
+ {d&&!d.items.length&&<p className="ui-empty">No derivatives yet. Choose a current approved source and its rights grant.</p>}
  {d?.items.map(i=>{
  const actions=lifecycleActions({localization:kind==="localization",status:i.status,sourceCurrent:i.sourceCurrent,
   maker:i.createdBy===session.userId,canEdit:edit,canApprove:approve,

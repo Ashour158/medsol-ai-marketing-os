@@ -17,7 +17,7 @@ export default function AdvocacyProgrammes({session}:{session:WorkspaceSession})
  return <section className="alpha-card">
   <h3>Employee advocacy programmes</h3><Feedback {...w}/>
   <p>Record participation and human-attested shares of approved content.</p>
-  {w.data?.programs.length===0&&<p>No advocacy programmes.</p>}
+  {w.data?.programs.length===0&&<p className="ui-empty">No advocacy programmes.</p>}
   {manage&&w.data&&available.length>0&&<Submit busy={w.busy} button="Create programme" onSubmit={form=>{
    const source=available.find(row=>row.id===form.get('source'));
    if(source)void w.post(base,{

@@ -15,7 +15,7 @@ export default function KpiDepth({session}:{session:WorkspaceSession}){
  const [preview,setPreview]=useState<unknown>(null),[error,setError]=useState("");
  if(!allowed)return <p role="alert">You need budget:view.</p>;
  return <section className="alpha-card"><h3>KPI history and monthly review</h3><Feedback {...w}/>
- {!w.loading&&!w.data?.history.length&&<p>No observations recorded.</p>}
+ {!w.loading&&!w.data?.history.length&&<p className="ui-empty">No observations recorded.</p>}
  {w.data?.history.map(h=><p key={h.id}>{w.data?.targets.find(t=>t.id===h.kpiId)?.name??"KPI"} · {h.period} ·
  {h.value===null?"Missing":h.value} · {h.evidence}</p>)}
  <Form busy={w.busy} button="Calculate roll-up" onSubmit={f=>void(async()=>{

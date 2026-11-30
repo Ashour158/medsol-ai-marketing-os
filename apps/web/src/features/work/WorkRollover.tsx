@@ -15,7 +15,7 @@ export default function WorkRollover({session,tasks,onSaved}:{
  if(!can(session,"tasks:manage"))return null;
  const options=rolloverOptions(tasks);
  const task=options.find(item=>item.id===id)??options[0];
- if(!task)return <p>No open task is available for planning rollover.</p>;
+ if(!task)return <p className="ui-empty">No open task is available for planning rollover.</p>;
  async function save(task:RollableTask,form:FormData){
   setBusy(true);
   setStatus("");

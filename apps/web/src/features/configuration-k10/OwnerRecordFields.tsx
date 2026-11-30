@@ -24,13 +24,13 @@ export default function OwnerRecordFields({session,objectType,objectId}:{
  return <details onToggle={event=>setOpen(event.currentTarget.open)}>
   <summary>Additional fields</summary>
   {open&&<><Feedback {...read}/>
-   {data&&!data.definitions.length&&<p>No additional fields configured.</p>}
+   {data&&!data.definitions.length&&<p className="ui-empty">No additional fields configured.</p>}
    {row&&data&&!!data.definitions.length&&(data.canEdit?
     <Submit key={row.version} busy={read.busy} button="Save additional fields" onSubmit={form=>void read.post(action,{
      expectedVersion:row.version,
      values:fieldValues(data.definitions,Object.fromEntries([...form.entries()].map(([key,value])=>[key,String(value)]))),
     })}>
-     {groupOwnerFields(data.definitions).map(([name,fields])=><fieldset key={name}><legend>{name}</legend>
+     {groupOwnerFields(data.definitions).map(([name,fields])=><fieldset className="ui-fieldset" key={name}><legend>{name}</legend>
       {fields.map(definition=>{
        const value=String(row.values[definition.key]??'');
        const common={name:definition.key,label:definition.label,value};

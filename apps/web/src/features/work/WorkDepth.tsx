@@ -23,7 +23,7 @@ export default function WorkDepth({session}:{session:WorkspaceSession}){
   <Field name="minutes" title="Estimated minutes" type="number" min={15} max={24000} value={60}/>
   <Select name="priority" title="Priority" options={["LOW","NORMAL","HIGH","URGENT"]} value="NORMAL"/>
  </Form>}
- {d&&!d.rules.length&&manage&&<p>No recurring rules. Create one above.</p>}
+ {d&&!d.rules.length&&manage&&<p className="ui-empty">No recurring rules. Create one above.</p>}
  {d?.rules.map(r=><article key={r.id}><p>{r.title} · {label(r.frequency)} · {r.enabled?"Enabled":"Disabled"}</p>
  {r.createdBy===session.userId&&r.enabled&&<>
  <button disabled={w.busy} onClick={()=>post("work/recurrence/"+r.id+"/action",{expectedVersion:r.version,action:"GENERATE_DUE"})}>

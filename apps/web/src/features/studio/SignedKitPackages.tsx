@@ -70,7 +70,7 @@ export default function SignedKitPackages({session,drafts,reloadDrafts}:{
    </Form>:state.data&&<p>A trusted kit signer must be configured before importing.</p>}
   </>}
   <h4>Imported kits</h4>
-  {state.data?.packages.length===0&&<p>No signed kits have been imported.</p>}
+  {state.data?.packages.length===0&&<p className="ui-empty">No signed kits have been imported.</p>}
   {state.data?.packages.map(row=><article key={row.id}>
    <h5>{row.title}</h5>
    <p>{label(row.status)} · <code>{row.digest}</code></p>

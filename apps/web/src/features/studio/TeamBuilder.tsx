@@ -2,7 +2,7 @@
 import {useEffect,useState} from "react";
 import {apiJson,can,type WorkspaceSession} from "../../lib/workspace-session";
 import {handoverProblems,type CompileReport,type Draft,type TeamMember} from "../../lib/workflow-studio";
-import {CompileReportView,Message,useStudio} from "./StudioParts";
+import {CompileReportView,Message,StudioLoading,useStudio} from "./StudioParts";
 
 type Agent={id:string;name:string};
 const blank:TeamMember={agentId:"MKT-STR-001",roleLabel:"Market analyst",input:"LaunchBrief.v1",output:"MarketResearchPack.v1"};
@@ -34,10 +34,10 @@ export default function TeamBuilder({session}:{session:WorkspaceSession}){
   <p className="alpha-subtle">A team is a list of existing agents in order, each handing a named result to the next. It creates no new agents, and its
    result always goes to a human review step.</p>
   <Message msg={msg}/>
-  {!studio.data?<p>Loading teams…</p>:<>
+  {!studio.data?<StudioLoading loading={studio.loading} error={studio.error} retry={studio.reload}/>:<>
    {teams.length?<ul>{teams.map(t=><li key={t.id}><button type="button" className="alpha-link" onClick={()=>open(t)}>{t.title}</button> · {t.team?.members.length??0} members ·
-    {t.status==="COMPILED"?" compiled":" draft"}</li>)}</ul>:<p>No teams yet.</p>}
-   {manage&&<div className="ws-form"><fieldset disabled={busy}>
+    {t.status==="COMPILED"?" compiled":" draft"}</li>)}</ul>:<p className="ui-empty">No teams yet.</p>}
+   {manage&&<div className="ws-form"><fieldset className="ui-fieldset" disabled={busy}>
     <label>Team id<input value={form.blueprintId} onChange={e=>setForm({...form,blueprintId:e.target.value.toLowerCase()})}/></label>
     <label>Version<input type="number" min={1} value={form.definitionVersion} onChange={e=>setForm({...form,definitionVersion:Number(e.target.value)})}/></label>
     <label>Title<input value={form.title} onChange={e=>setForm({...form,title:e.target.value})}/></label>

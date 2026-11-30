@@ -33,7 +33,7 @@ export default function ImportWizard({session}:{session:WorkspaceSession}){
  <StructuredJson key={kind} name="mapping" label="Column mapping" initial={{}} schema={{
   fields:Object.fromEntries([...(x.data?.fields[kind]??[]),"targetId","expectedVersion"].map(name=>[name,{label:previewLabel(name)+" CSV heading"}])),
  }}/><Area name="csv" label="CSV contents"/></Submit>}
- {!x.data?.imports.length&&<p>No import sessions.</p>}
+ {!x.data?.imports.length&&<p className="ui-empty">No import sessions.</p>}
  {x.data?.imports.map(i=><div key={i.id}><strong>{i.kind} — {i.status} — {i.rowCount} rows</strong>
  {manage&&<Submit busy={x.busy} button="Preview batch" onSubmit={f=>void run(importPreviewPath(i.id,Number(f.get('batch'))),undefined)}>
  <Field name="batch" label="Batch index" type="number" min={0} max={batchCount(i.rowCount)-1} value={0}/>

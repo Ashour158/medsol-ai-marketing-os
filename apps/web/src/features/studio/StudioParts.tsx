@@ -1,5 +1,6 @@
 "use client";
 import {useCallback,useEffect,useState} from "react";
+import {LoadingList} from "../shared/WorkspaceFields";
 import {apiJson} from "../../lib/workspace-session";
 import {STAGE_LABELS,STATUS_LABELS,profileLabel,type CompileReport,type Draft} from "../../lib/workflow-studio";
 
@@ -9,22 +10,28 @@ export type Overview={drafts:Draft[];releases:Release[];releasesVisible:boolean;
 /** Loads GET /marketing/studio with loading and error state. */
 export function useStudio(enabled:boolean){
  const [data,setData]=useState<Overview|null>(null),[error,setError]=useState<string|null>(null);
- const reload=useCallback(async()=>{try{setData(await apiJson<Overview>("studio"));setError(null);}catch(e){setError((e as Error).message);}},[]);
+ const [loading,setLoading]=useState(enabled);
+ const reload=useCallback(async()=>{
+  setLoading(true);
+  try{setData(await apiJson<Overview>("studio"));setError(null);}
+  catch(e){setError((e as Error).message);}
+  finally{setLoading(false);}
+ },[]);
  useEffect(()=>{if(enabled)void reload();},[enabled,reload]);
- return{data,error,reload};
+ return{data,error,reload,loading};
 }
 
 /** Compile pipeline result: one row per blueprint stage, then the package to sign offline. */
 export function CompileReportView({report}:{report:CompileReport}){
- return <div style={{marginTop:12}}>
+ return <div className="ui-form-stack">
   <p><strong>{profileLabel(report.executableProfile)}</strong></p>
-  <table className="alpha-table"><thead><tr><th>Stage</th><th>Result</th><th>Findings</th></tr></thead><tbody>
-   {report.stages.map(s=><tr key={s.stage}><td>{STAGE_LABELS[s.stage]??s.stage}</td><td>{STATUS_LABELS[s.status]}</td>
+  {!report.stages.length?<p className="ui-empty">No compile stages to show.</p>:<table className="alpha-table"><thead><tr><th>Stage</th><th>Result</th><th>Findings</th></tr></thead><tbody>
+   {report.stages.map(s=><tr key={s.stage}><td>{STAGE_LABELS[s.stage]??s.stage}</td><td><span className={"ui-badge ui-stage-"+s.status.toLowerCase()}>{STATUS_LABELS[s.status]}</span></td>
     <td>{s.issues.length?s.issues.map((i,n)=><div key={n}>{i.nodeId?<code>{i.nodeId}</code>:null} {i.detail}</div>):"—"}</td></tr>)}
-  </tbody></table>
+  </tbody></table>}
   <p className="alpha-subtle">{report.estimate.steps} steps · {report.estimate.agentTasks} agent tasks · {report.estimate.humanReviews} human reviews ·
    up to {report.estimate.maxAgentSeconds}s of agent time · no model calls (deterministic offline profile)</p>
-  {report.digest&&<details><summary>Package for offline signing</summary>
+  {report.digest&&<details className="ui-fieldset"><summary>Package for offline signing</summary>
    <p>Give the signature payload below to your trusted key holder. The studio never signs or releases anything.</p>
    <label>Digest<input readOnly value={report.digest}/></label>
    <label>Signature payload<textarea readOnly rows={2} value={report.signaturePayload??""}/></label>
@@ -35,5 +42,13 @@ export function CompileReportView({report}:{report:CompileReport}){
 }
 
 export function Message({msg}:{msg:{ok:boolean;text:string}|null}){
- return msg?<p role={msg.ok?"status":"alert"}>{msg.text}</p>:null;
+ return msg?<p className={"ui-feedback"+(msg.ok?"":" ui-feedback-error")} role={msg.ok?"status":"alert"}>{msg.text}</p>:null;
+}
+
+export function StudioLoading({loading,error,retry}:{loading:boolean;error:string|null;retry:()=>Promise<void>}){
+ if(loading)return <LoadingList label="Loading Studio"/>;
+ if(error)return <div role="alert" className="ui-feedback ui-feedback-error">
+  {error} <button type="button" className="ui-btn" onClick={()=>void retry()}>Reload</button>
+ </div>;
+ return <p className="ui-empty">There is no workspace data to show.</p>;
 }

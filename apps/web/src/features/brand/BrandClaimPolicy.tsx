@@ -27,7 +27,7 @@ export default function BrandClaimPolicy({session}:{session:WorkspaceSession}){
  if(!allowed)return <p role="alert">Brand viewing permission required.</p>;
  return <section className="alpha-card">
   <h3>Brand policies and claim lineage</h3><Feedback {...w}/>
-  {w.data?.brands.length===0&&<p>No active tenant brands.</p>}
+  {w.data?.brands.length===0&&<p className="ui-empty">No active tenant brands.</p>}
   {!!w.data?.brands.length&&<label>Brand
    <select value={brand} onChange={event=>setBrand(event.target.value)}>
     <option value="">Choose a brand</option>

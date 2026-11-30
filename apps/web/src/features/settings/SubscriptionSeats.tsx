@@ -33,7 +33,7 @@ export default function SubscriptionSeats({session}:{session:WorkspaceSession}){
  }catch(e){setError(String(e));}}}>Download bounded tenant export</button>
  <Feedback {...d}/><Submit busy={d.busy} button="Request offboarding review" onSubmit={f=>void d.post(
  'admin/subscription/deletion',{reason:f.get('reason')})}><Area name="reason" label="Offboarding rationale"/></Submit>
- {d.data?.requests.length===0&&<p>No offboarding requests.</p>}
+ {d.data?.requests.length===0&&<p className="ui-empty">No offboarding requests.</p>}
  {d.data?.requests.map(i=><div key={i.id}>
  <p>{offboardingLabel(i.status)} · Earliest handoff {i.notBefore.slice(0,10)} UTC</p>
  {i.status==='IN_REVIEW'&&i.requestedBy!==session.userId&&<Submit busy={d.busy} button="Decide independently" onSubmit={f=>void d.post(

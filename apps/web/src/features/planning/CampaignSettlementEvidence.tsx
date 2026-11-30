@@ -22,7 +22,7 @@ export default function CampaignSettlementEvidence({session,closeoutId}:{
  return <details><summary>Settlement evidence</summary>
   <Feedback {...w}/>
   <p>Manual payment references are recorded for review. The workspace does not move funds.</p>
-  {w.data?.evidence.length===0&&<p>No settlement evidence recorded.</p>}
+  {w.data?.evidence.length===0&&<p className="ui-empty">No settlement evidence recorded.</p>}
   {manage&&w.data?.closeoutStatus==='REVIEW_ACCEPTED'&&w.data.purchases.length>0&&
    <Submit busy={w.busy} button="Submit settlement evidence" onSubmit={f=>void w.post(path,{
     action:'PROPOSE',expectedVersion:w.data?.closeoutVersion,purchaseId:f.get('purchase'),amountMinor:Number(f.get('amount')),

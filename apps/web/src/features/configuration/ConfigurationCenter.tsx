@@ -63,7 +63,7 @@ export default function ConfigurationCenter({session}:{session:WorkspaceSession}
     fields={d.fields.filter(row=>!field||row.objectType===field.objectType)}/>
 
   </Form>}
- {field&&<button onClick={()=>setEditing(null)}>New field</button>}{!d.fields.length&&<p>No custom fields defined yet.</p>}{d.fields.map(f=><p key={f.id}>{label(f.objectType)} · {f.label} · {label(f.fieldType)} · {f.required?"required":"optional"} · Version {f.version} {manage&&<button onClick={()=>setEditing(f.id)}>Edit</button>}</p>)}
+ {field&&<button onClick={()=>setEditing(null)}>New field</button>}{!d.fields.length&&<p className="ui-empty">No custom fields defined yet.</p>}{d.fields.map(f=><p key={f.id}>{label(f.objectType)} · {f.label} · {label(f.fieldType)} · {f.required?"required":"optional"} · Version {f.version} {manage&&<button onClick={()=>setEditing(f.id)}>Edit</button>}</p>)}
  <Form busy={busy} button="Validate form values" onSubmit={f=>void check("admin/forms/preview",()=>({
   objectType:object,values:JSON.parse(val(f,"values")),
  }))}>
@@ -100,7 +100,7 @@ export default function ConfigurationCenter({session}:{session:WorkspaceSession}
    </label>
   </>}
  </Form>}
- {!d.packages.length&&<p>No configuration proposals.</p>}
+ {!d.packages.length&&<p className="ui-empty">No configuration proposals.</p>}
  {d.packages.map(p=><article key={p.id}>
   <h4>{p.title}</h4><p>{label(p.status)} · Base settings version {p.changes.baseVersion}</p>
   <RecordSummary value={p.changes.patch}/>

@@ -23,7 +23,7 @@ export default function DocumentVault({session}:{session:WorkspaceSession}){
    name:file.name,mime:file.type||'text/plain',base64:await fileToBase64(file)}});await x.refresh();setError('');}
   catch(e){setError(String(e));}finally{setBusy(false);}
  }}/></label>}
- {!x.data?.documents.length&&<p>No stored documents.</p>}
+ {!x.data?.documents.length&&<p className="ui-empty">No stored documents.</p>}
  {x.data?.documents.map(i=><div key={i.id}><strong>{i.name}</strong> — {vaultReviewLabel(i.review?.status??i.status)} · {i.size} bytes
  {manage&&<><button onClick={async()=>{try{
   const result=await apiJson<{name:string;mime:string;base64:string}>('knowledge/documents/vault/'+i.id+'/download');

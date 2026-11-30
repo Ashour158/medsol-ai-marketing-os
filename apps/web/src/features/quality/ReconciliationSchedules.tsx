@@ -31,7 +31,7 @@ export default function ReconciliationSchedules({session,sources}:{session:Works
    <ReconciliationSources sources={sources}/>
    <Field name="tolerance" title="Absolute tolerance" type="number" min={0} value={0}/>
   </Form>}
-  {work.data?.schedules.length===0&&<p>No daily comparisons have been scheduled.</p>}
+  {work.data?.schedules.length===0&&<p className="ui-empty">No daily comparisons have been scheduled.</p>}
   {work.data?.schedules.map(schedule=><article key={schedule.id}>
    <h5>{schedule.title}</h5>
    <p>{schedule.enabled?"Next run "+new Date(schedule.nextRunAt).toLocaleString():"Paused"}</p>

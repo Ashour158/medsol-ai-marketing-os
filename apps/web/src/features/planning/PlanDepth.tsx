@@ -77,7 +77,7 @@ export default function PlanDepth({session}:{session:WorkspaceSession}){
   <Field name="rate" title="Target currency per 1 source currency"/>
   <Area name="source" title="Internal source reference"/>
  </Form>}
- {exchange.data?.rates.length===0&&<p>No exchange-rate proposals have been recorded.</p>}
+ {exchange.data?.rates.length===0&&<p className="ui-empty">No exchange-rate proposals have been recorded.</p>}
  {exchange.data?.rates.map(rate=><article key={rate.id}>
   <p>{rate.fromCurrency} to {rate.toCurrency} · {shiftCurrencyRate(rate.rate,currencyPrecision(rate.fromCurrency)-currencyPrecision(rate.toCurrency))} · {rate.effectiveOn} · {label(rate.status)}</p>
   <p>{rate.sourceReference}</p>
