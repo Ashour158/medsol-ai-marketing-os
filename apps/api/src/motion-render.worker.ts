@@ -1,3 +1,4 @@
+import {workerLoop} from './worker-supervision.js';
 import {Injectable,Logger,Optional,type OnModuleDestroy,type OnModuleInit} from '@nestjs/common';
 import {PrismaService} from './prisma.service.js';
 import {MarketingWorkerHealthService} from './marketing-worker-health.service.js';
@@ -30,7 +31,7 @@ export class MotionRenderWorker implements OnModuleInit,OnModuleDestroy{
    this.heartbeatTimer=setInterval(beat,10_000);
    this.heartbeatTimer.unref?.();
   }
-  this.timer=setInterval(()=>{void this.pulse().catch(e=>this.log.error('Motion worker pulse failed: '+(e as Error).message));},5000);
+  this.timer=setInterval(workerLoop(()=>this.pulse(),this.log,'Motion worker pulse failed'),5000);
   this.timer.unref?.();
  }
  async onModuleDestroy(){

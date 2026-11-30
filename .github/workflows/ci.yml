@@ -180,6 +180,17 @@ jobs:
           GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO marketing_r3y_runtime;
           SQL
           node apps/api/e2e/fixtures/r3y-seed.mjs
+      - name: Rehearse PostgreSQL backup and restore with tenant authority checks
+        run: |
+          set -o pipefail
+          bash scripts/quality/r4c-restore-drill.sh 2>&1 | tee r4c-restore-evidence.log
+      - name: Preserve the disposable PostgreSQL restore drill report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: medsol-r4c-postgres-restore-${{ github.run_id }}
+          path: r4c-restore-evidence.log
+          if-no-files-found: ignore
       - name: Prove runtime PostgreSQL application user has no bypass role and real per-tenant RLS
         env:
           MARKETING_R3Y_STAGING_CI_ONLY: '1'

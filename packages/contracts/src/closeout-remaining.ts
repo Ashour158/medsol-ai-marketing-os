@@ -172,6 +172,6 @@ export const CLOSEOUT_REMAINING:readonly RemainingWork[]=[
  {id:'WF88',internal:null,external:[]},
  {id:'E49',internal:null,external:[]},
  {id:'WF89',internal:null,external:[]},
- {id:'E50',internal:'R4c multi-replica rate limits and metrics, worker supervision, restore drill evidence',external:[]},
- {id:'WF90',internal:'R4c multi-replica rate limits and metrics, worker supervision, restore drill evidence',external:[]},
+ {id:'E50',internal:null,external:[]},
+ {id:'WF90',internal:null,external:[]},
 ];

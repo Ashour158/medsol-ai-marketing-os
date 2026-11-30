@@ -30,14 +30,18 @@ export class MarketingWorkerHealthService{
   await this.db.marketingWorkerHeartbeat.updateMany({where:{id,workerType},
    data:{status:'STOPPED',lastSeenAt:new Date()}});
  }
- async missing(types:readonly WorkerKind[],now=new Date()){
+ async readiness(types:readonly WorkerKind[],now=new Date()){
   if(!types.length)return [];
-  const cutoff=new Date(now.getTime()-WORKER_LIVENESS_TTL_MS);
-  const active=await this.db.marketingWorkerHeartbeat.findMany({
-   where:{workerType:{in:[...types]},status:'ACTIVE',lastSeenAt:{gt:cutoff},NOT:{lastTickStatus:'POLL_ERROR'}},
-   select:{workerType:true},distinct:['workerType'],
+  const latest=await this.db.marketingWorkerHeartbeat.groupBy({
+   by:['workerType'],where:{workerType:{in:[...types]},status:'ACTIVE',
+    OR:[{lastTickStatus:null},{lastTickStatus:{not:'POLL_ERROR'}}]},
+   _max:{lastSeenAt:true},
   });
-  return types.filter(type=>!active.some(worker=>worker.workerType===type));
+  return types.map(kind=>{
+   const seen=latest.find(row=>row.workerType===kind)?._max.lastSeenAt;
+   const ageSeconds=seen?Math.max(0,Math.floor((now.getTime()-seen.getTime())/1000)):null;
+   return {kind,ageSeconds,alert:ageSeconds===null?'MISSING':ageSeconds>=45?'STALE':ageSeconds>=30?'LATE':null};
+  });
  }
  async summary(){
   const now=new Date(),cutoff=new Date(now.getTime()-WORKER_LIVENESS_TTL_MS);

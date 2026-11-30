@@ -460,7 +460,7 @@ export const TARGET_ENGINES = [
     "release": "R1",
     "owner": "Platform Operations",
     "state": "PARTIAL",
-    "blocker": "Proposed Round 3 operations amendment (Part XII). Delivered (R3e, merged PR #227; R4a): JSON request logs with request and verified tenant id and redacted messages, error class and stack; per-process tenant/user rate limits applied before session and permission lookups plus a capped onboarding bucket; readiness covering database role and required workers (production refuses to start without MARKETING_REQUIRED_WORKERS); request metrics; separate worker process mode; HA/PITR and release runbook. Remaining: R4c, shared rate limits and metrics across replicas, edge per-address limits, worker supervision, tracing (owner decision), a restore drill with evidence and independent deployment acceptance."
+    "blocker": "Proposed Round 3 operations amendment (Part XII). Delivered (R3e, merged PR #227; R4a): JSON request logs with request and verified tenant id and redacted messages, error class and stack; per-process tenant/user rate limits applied before session and permission lookups plus a capped onboarding bucket; readiness covering database role and required workers (production refuses to start without MARKETING_REQUIRED_WORKERS); request metrics; separate worker process mode; HA/PITR and release runbook. R4c adds tenant-fenced shared PostgreSQL buckets, trusted-proxy address buckets, replica-labelled metrics and worker-age alerts. Restore evidence is collected in CI and locally. Remaining: owner deployment and tracing decisions and independent deployment acceptance."
   }
 ] as const satisfies readonly TargetDomain[];
 export const TARGET_WORKFLOWS = [
@@ -1269,7 +1269,7 @@ export const TARGET_WORKFLOWS = [
     "release": "R1",
     "owner": "Platform Operations",
     "state": "PARTIAL",
-    "blocker": "Proposed Round 3 operations amendment (Part XII). Delivered readiness, request metrics, redacted structured logs, rate limits and worker process mode (R3e and R4a, PR #227). Remaining: R4c, multi-replica limits and metrics, worker supervision, restore drill evidence and production deployment acceptance."
+    "blocker": "Proposed Round 3 operations amendment (Part XII). Delivered readiness, request metrics, redacted structured logs, rate limits and worker process mode (R3e and R4a, PR #227). R4c adds supervision for separate workers, an advisory gate and a disposable database backup and restore drill with tenant smoke reads. Remaining: independent deployment acceptance."
   }
 ] as const satisfies readonly TargetDomain[];
 export const TARGET_STUDIOS = [

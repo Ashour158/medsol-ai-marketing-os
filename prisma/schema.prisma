@@ -3411,3 +3411,13 @@ model TenantWorkspaceUsage {
  @@unique([organizationId,id])
  @@unique([organizationId,day,tabId])
 }
+
+// Round 4c: transient and tenant-fenced operational counters.
+model RequestRateBucket {
+ organizationId String
+ id String
+ credits Float
+ updatedAt DateTime
+ @@id([organizationId,id])
+ @@index([organizationId,updatedAt])
+}
