@@ -38,6 +38,8 @@ export const NEXT_ACTION:Record<string,{text:string;tab:string}>={
  LEARNED:{text:'Archive when the lessons are shared.',tab:'campaigns'},
  ARCHIVED:{text:'Nothing left to do.',tab:'campaigns'},
 };
+/** Same wording as the web helper humanize(): "IN_PRODUCTION" → "In production". */
+export const statusLabel=(s:string)=>{const t=s.toLowerCase().replace(/_/g,' ');return t.charAt(0).toUpperCase()+t.slice(1);};
 export const blockingFailures=(to:string,f:CampaignFacts)=>gatesFor(to,f).filter(x=>x.blocking&&!x.ok);
 export const hasBlockingGates=(to:string)=>['IN_PRODUCTION','REVIEW','LIVE','ANALYZED','LEARNED'].includes(to);
 
@@ -54,4 +56,12 @@ export async function campaignFacts(tx:Prisma.TransactionClient,org:string,campa
   tx.marketingCampaignCloseout.findFirst({where:w,select:{status:true}}),
  ]);
  return{strategyApproved:!!strategy,planLines,kpiTargets,copyVariants,publications,reviewedResults,closeoutAccepted:closeout?.status==='REVIEW_ACCEPTED'};
+}
+
+const GATE_TABLES:Record<string,readonly string[]>={IN_PRODUCTION:['MarketingPlanLine','MarketingKpiTarget'],REVIEW:['CopyVariant'],
+ LIVE:['CampaignPublication'],ANALYZED:['MarketingMetricObservation'],LEARNED:['MarketingCampaignCloseout']};
+/** Holds the gate's source rows (FOR SHARE) until the transition commits, so they cannot be changed or deleted between check and move. */
+export async function lockGateRows(tx:Prisma.TransactionClient,org:string,campaignId:string,to:string){
+ for(const table of GATE_TABLES[to]??[])
+  await tx.$queryRawUnsafe('SELECT "id" FROM "'+table+'" WHERE "organizationId"=$1 AND "campaignId"=$2 FOR SHARE',org,campaignId);
 }

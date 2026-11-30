@@ -15,19 +15,25 @@ Do the tranches in this order:
 1. R3h (honest claims).
 2. R3f's amendment first, also registering IDs for the UI/design system (commit 55ebf3b2: design system, Campaigns board, Approvals inbox, Strategy form, Calendar/Community tabs) and for R3e operations hardening.
 3. R3a–R3c.
-4. R3i.
+4. ~~R3i~~ (done by Claude).
 5. R3f build.
 6. R3g.
 7. R3e.
 
-## R3i — Campaign portfolio depth (E06/WF65; CMO and engineering re-review)
-- A batch `GET marketing/campaigns/phases`, or the phase embedded in the campaigns list. The board currently makes one phase request per tile (`CampaignPhase.tsx`); remove that. Register the route in all four places.
-- Budget versus committed versus actual spend per campaign on the board, from the existing plan lines and finance records.
-- Campaign return on spend from reviewed KPI observations and lead outcomes. Show NO_DATA as such, never as zero.
-- Lessons from the accepted close-out shown as a suggestion when drafting the next strategy plan.
-- A CMO summary page that replaces raw key/value widgets in `DashboardsHome.tsx`.
-- Index `AuditEvent(organizationId, action, occurredAt)`, or drive the `campaign.status_changed` notifications from the outbox. The sweep currently scans the audit window per tenant.
-- Lock the gate-source rows, or retry the transition under SERIALIZABLE isolation, so a deletion between the gate check and the commit cannot slip through.
+## R3i — Campaign portfolio depth: DONE by Claude (30 Nov 2026), do not redo
+Claude delivered these items:
+- `GET marketing/campaigns/portfolio`, which is the batched board read.
+- Budget against committed and invoiced spend.
+- Reported return on spend and cost per lead.
+- Portfolio totals.
+- Lessons on the Strategy page.
+- The strategy warning for approvers.
+- Gate-row locking.
+- The AuditEvent action index.
+
+The files are `apps/api/src/campaign-portfolio.ts`, `campaign-phase.ts` and `features/campaigns/*`. Build on them; do not duplicate them.
+
+Remaining for Codex: replace the raw key/value widgets in `DashboardsHome.tsx` with a CMO summary (part of R3b/R3c).
 
 ## R3a — Money inputs everywhere
 - Add `apps/web/src/features/shared/MoneyInput.tsx`. It takes major-unit input plus a currency, and emits minor units; the pure logic goes in `lib/ui-format.ts` (`parseMoneyToMinor`), with tests.

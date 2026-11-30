@@ -1,4 +1,4 @@
-import {NEXT_ACTION} from './campaign-phase.js';
+import {NEXT_ACTION,statusLabel} from './campaign-phase.js';
 import {BadRequestException,ConflictException,ForbiddenException,Injectable,Logger,type OnModuleDestroy,type OnModuleInit} from '@nestjs/common';
 // Close-out Z6b
 import {materializeContentSeries} from './content-reuse-plans.js';
@@ -131,7 +131,7 @@ export class NotificationService implements OnModuleInit,OnModuleDestroy{
    for(const e of await tx.auditEvent.findMany({where:{organizationId,action:'CAMPAIGN_STATUS_CHANGED',objectType:'Campaign',occurredAt:{gte:since}},take:300,orderBy:{occurredAt:'desc'},
     select:{id:true,objectId:true,after:true}})){
     const status=String((e.after as {status?:unknown}|null)?.status??'');const next=NEXT_ACTION[status];if(!next)continue;
-    drafts.push({type:'campaign.status_changed',title:'Campaign moved to '+status.toLowerCase().replace(/_/g,' '),body:'Next: '+next.text,link:'/app/'+next.tab,
+    drafts.push({type:'campaign.status_changed',title:'Campaign moved to: '+statusLabel(status),body:'Next: '+next.text,link:'/app/'+next.tab,
      sourceType:'Campaign',sourceId:e.objectId,dedupeKey:'campaign.status_changed:'+e.id,audience:{permission:'campaign:view'}});
    }
    for(const p of await tx.campaignPublication.findMany({where:{organizationId,status:'OUTCOME_UNKNOWN'},take:200,select:{id:true}}))
