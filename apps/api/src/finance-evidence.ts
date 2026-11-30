@@ -200,18 +200,19 @@ export class FinanceEvidenceOperations{
    const closeout=await tx.marketingCampaignCloseout.findFirst({where:{organizationId:org,id}});
    if(!closeout)throw new NotFoundException('Tenant campaign closeout not found');
    const lines=await tx.marketingPlanLine.findMany({
-    where:{organizationId:org,campaignId:closeout.campaignId,status:'APPROVED'},select:{id:true},take:201,
+    where:{organizationId:org,campaignId:closeout.campaignId,status:'APPROVED'},select:{id:true,currency:true},take:201,
    });
    if(lines.length>200)throw new ConflictException('Closeout allocation count exceeds display limit');
    const purchases=await tx.marketingPurchase.findMany({
     where:{organizationId:org,planLineId:{in:lines.map(line=>line.id)},status:'INVOICED',actualMinor:{gt:0}},
-    select:{id:true,title:true,poRef:true,actualMinor:true},orderBy:{title:'asc'},take:201,
+    select:{id:true,title:true,poRef:true,actualMinor:true,planLineId:true},orderBy:{title:'asc'},take:201,
    });
    const evidence=await tx.campaignSettlementEvidence.findMany({
     where:{organizationId:org,closeoutId:id},orderBy:{createdAt:'desc'},take:201,
    });
    if(purchases.length>200||evidence.length>200)throw new ConflictException('Closeout evidence count exceeds display limit');
-   return {closeoutVersion:closeout.version,closeoutStatus:closeout.status,purchases,evidence,manualEvidence:true,...offline};
+   return {closeoutVersion:closeout.version,closeoutStatus:closeout.status,
+    purchases:purchases.map(p=>({...p,currency:lines.find(line=>line.id===p.planLineId)!.currency})),evidence,manualEvidence:true,...offline};
   });
  }
 }

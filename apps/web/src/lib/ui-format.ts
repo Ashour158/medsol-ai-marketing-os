@@ -1,9 +1,49 @@
 /** Shared, pure display helpers so every screen speaks the same plain language. */
-export function formatMoney(minor:number,currency="EGP",locale="en-GB"){
- if(!Number.isFinite(minor))return "—";
- try{return new Intl.NumberFormat(locale,{style:"currency",currency,minimumFractionDigits:2,maximumFractionDigits:2}).format(minor/100);}
- catch{return (minor/100).toFixed(2)+" "+currency;}
+export function currencyPrecision(currency:string):number{
+ try{return new Intl.NumberFormat("en",{style:"currency",currency}).resolvedOptions().maximumFractionDigits??2;}
+ catch{return 2;}
 }
+
+export function parseMoneyToMinor(value:string,currency:string,precision=currencyPrecision(currency)):number|null{
+ if(!/^[A-Z]{3}$/.test(currency)||!Number.isInteger(precision)||precision<0||precision>6)return null;
+ const normalized=value.trim().replace(/[٠-٩۰-۹]/g,d=>String(d.charCodeAt(0)%16)).replace(/٫/g,".");
+ const match=/^(-?)(?:(\d+)(?:\.(\d*))?|\.(\d+))$/.exec(normalized);
+ if(!match)return null;
+ const fraction=match[3]??match[4]??"";
+ if(fraction.length>precision||precision===0&&normalized.includes("."))return null;
+ const minor=Number((match[2]??"0")+fraction.padEnd(precision,"0"));
+ return Number.isSafeInteger(minor)?match[1]&&minor?-minor:minor:null;
+}
+
+export function moneyInputValue(minor:number,currency:string,precision=currencyPrecision(currency)):string{
+ if(!Number.isSafeInteger(minor))return "";
+ const digits=String(Math.abs(minor)).padStart(precision+1,"0");
+ const value=precision?digits.slice(0,-precision)+"."+digits.slice(-precision):digits;
+ return minor<0?"-"+value:value;
+}
+
+export function formatMoney(minor:number,currency="EGP",locale="en-GB",precision=currencyPrecision(currency)){
+ if(!Number.isFinite(minor))return "—";
+ const amount=minor/10**precision;
+ try{
+  return new Intl.NumberFormat(locale,{
+   style:"currency",currency,minimumFractionDigits:Math.min(precision,currencyPrecision(currency)),maximumFractionDigits:precision,
+  }).format(amount);
+ }catch{return amount.toFixed(precision)+" "+currency;}
+}
+
+/** Shifts the decimal rate between whole-currency and API integer scales. */
+export function shiftCurrencyRate(rate:string,places:number):string{
+ const [whole,fraction=""]=rate.split(".");
+ if(!whole||!/^\d+(?:\.\d+)?$/.test(rate))return rate;
+ const digits=whole+fraction;
+ const point=whole.length+places;
+ const left=point<=0?"0":digits.slice(0,point).padEnd(point,"0");
+ const right=point<=0?"0".repeat(-point)+digits:digits.slice(point);
+ const significant=right.replace(/0+$/,"");
+ return (left.replace(/^0+(?=\d)/,"")||"0")+(significant?"."+significant:"");
+}
+
 /** "IN_REVIEW" → "In review"; "approval_pending" → "Approval pending". */
 export function humanize(value:string|null|undefined){
  if(!value)return "";
