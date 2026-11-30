@@ -119,15 +119,17 @@ export default function OfflineDagStudio({identity,importedWorkflow}:{
   <OfflineDagGraphEditor json={manifest} onChange={next=>{
    setManifest(next);setSignature("");setRunKey("");
   }}/>
-  <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(220px,1fr))",
-   gap:12,marginTop:10}}>
+  <details style={{marginTop:10}}>
+   <summary>Advanced: enter offline signing evidence</summary>
+   <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(220px,1fr))",gap:12}}>
    <label style={{fontSize:13}}>Trusted signer key ID
     <input value={signerKeyId} onChange={e=>setSignerKeyId(e.target.value)}
      placeholder="Configured public signer ID" style={field}/></label>
    <label style={{fontSize:13}}>Ed25519 signature (base64url)
     <input value={signature} onChange={e=>setSignature(e.target.value)}
      placeholder="Signed digest, never a private key" style={field}/></label>
-  </div>
+   </div>
+  </details>
   <div style={{display:"flex",gap:8,flexWrap:"wrap",marginTop:12}}>
    <button disabled={busy} style={button} onClick={()=>void task(async()=>{
     const parsed=JSON.parse(manifest) as unknown;

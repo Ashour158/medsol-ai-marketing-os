@@ -126,7 +126,7 @@ function Releases({releases,visible,manage,activeRevision,onChange,setMsg}:{rele
     {manage&&r.status==="APPROVED"&&<button type="button" onClick={()=>void act("architecture/deployments/"+r.id+"/activate",{expectedActiveRevision:activeRevision(r.blueprintId)},"Activated.")}>Activate</button>}
     {manage&&r.status==="ACTIVE"&&<button type="button" onClick={()=>void act("architecture/deployments/"+r.id+"/revoke",{reason:"Retired from the workflow studio"},"Revoked. Runs on it block at their next step.")}>Revoke</button>}
    </td></tr>)}</tbody></table>:<p className="ui-empty">No releases yet. Compile a draft, sign its digest offline, then submit it here.</p>}
-  {manage&&<details><summary>Submit a signed release</summary>
+  {manage&&<details><summary>Advanced: submit a signed release</summary>
    <StructuredJson label="Compiled workflow manifest" value={manifest} onChange={setManifest} file/>
    <label>Signature (base64url, Ed25519)<input value={signature} onChange={e=>setSignature(e.target.value)}/></label>
    <label>Signer key id<input value={keyId} onChange={e=>setKeyId(e.target.value)}/></label>

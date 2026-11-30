@@ -20,7 +20,9 @@ const field={boxSizing:"border-box" as const,width:"100%",
 const button={background:"#124d83",color:"#fff",border:0,
  borderRadius:8,padding:"9px 13px",fontWeight:650,cursor:"pointer"} as const;
 export default function KnowledgeFabricStudio({identity}:{identity:Identity|null}){
+ const isAdmin=!!identity&&["ADMIN","SUPER_ADMIN"].includes(identity.role);
  const agents=useWorkspaceOptions("agents",!!identity);
+ const brands=useWorkspaceOptions("tenancy/brands",isAdmin);
  const [docs,setDocs]=useState<Document[]>([]);
  const [profile,setProfile]=useState<BusinessProfile>(emptyProfile),[profileUrl,setProfileUrl]=useState(''),[profileExpiry,setProfileExpiry]=useState(''),[profileKey,setProfileKey]=useState(''),[profileAgents,setProfileAgents]=useState(false),[profileAttested,setProfileAttested]=useState(false);
  const [feedbackCounts,setFeedbackCounts]=useState<FeedbackCounts>(initialFeedback),[feedbackBrand,setFeedbackBrand]=useState(''),[feedbackKey,setFeedbackKey]=useState(''),[feedbackExpiry,setFeedbackExpiry]=useState(''),[feedbackConfirmed,setFeedbackConfirmed]=useState(false);
@@ -70,7 +72,6 @@ export default function KnowledgeFabricStudio({identity}:{identity:Identity|null
   finally{setBusy(false);}
  }
  if(!identity||!["ADMIN","SUPER_ADMIN","CMO","MARKETING_DIRECTOR"].includes(identity.role))return null;
- const isAdmin=["ADMIN","SUPER_ADMIN"].includes(identity.role);
  return <section aria-label="R3-H knowledge and learning fabric"
   style={{background:"#fff",border:"1px solid #cbd5e1",borderRadius:12,
    marginTop:20,padding:20}}>
@@ -100,7 +101,11 @@ export default function KnowledgeFabricStudio({identity}:{identity:Identity|null
   {isAdmin&&<fieldset style={{border:'1px solid #cbd5e1',padding:12,marginBottom:15}}>
    <legend>Customer feedback · synthetic research rehearsal</legend>
    <p>Fixture counts only. Do not enter real customer information. Small theme counts are suppressed and no agent or external channel can access this cohort.</p>
-   <label>Active tenant brand ID<input style={field} value={feedbackBrand} disabled={busy} onChange={e=>{setFeedbackBrand(e.target.value);setFeedbackKey('');}}/></label>
+   <label>Brand<select className="ui-select" value={feedbackBrand} disabled={busy||!brands.data} onChange={e=>{setFeedbackBrand(e.target.value);setFeedbackKey('');}}>
+    <option value="">{brands.data?.length?"Choose a brand":brands.data?"No brands available":"Loading brands…"}</option>
+    {brands.data?.map(brand=><option key={brand.id} value={brand.id}>{brand.name}</option>)}
+   </select></label>
+   {brands.error&&<p role="alert">{brands.error}</p>}
    <label>Expiry within 90 days<input type="date" style={field} value={feedbackExpiry} disabled={busy} onChange={e=>{setFeedbackExpiry(e.target.value);setFeedbackKey('');}}/></label>
    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(130px,1fr))',gap:8}}>
     {feedbackThemes.map(t=><label key={t}>{t.replaceAll('_',' ')}<input type="number" min={0} max={100} step={1} style={field} value={feedbackCounts[t]} disabled={busy} onChange={e=>{setFeedbackCounts(p=>({...p,[t]:Number(e.target.value)}));setFeedbackKey('');}}/></label>)}
@@ -116,9 +121,6 @@ export default function KnowledgeFabricStudio({identity}:{identity:Identity|null
    <h4>Quarantine a new source</h4>
    <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(220px,1fr))",
     gap:10}}>
-    <label style={{fontSize:13}}>Source key
-     <input style={field} value={sourceKey} onChange={e=>setSourceKey(e.target.value)}
-      placeholder="Auto-generated on first submission"/></label>
     <label style={{fontSize:13}}>Source title
      <input style={field} value={title} onChange={e=>setTitle(e.target.value)}/></label>
     <label style={{fontSize:13}}>HTTPS source URL (optional)
@@ -130,6 +132,10 @@ export default function KnowledgeFabricStudio({identity}:{identity:Identity|null
       <option value="AGENT_SCOPED">Specified registered agents</option>
      </select></label>
    </div>
+   <details><summary>Advanced: set a source key</summary>
+    <label>Source key<input style={field} value={sourceKey} onChange={e=>setSourceKey(e.target.value)}
+     placeholder="Auto-generated on first submission"/></label>
+   </details>
    {accessMode==="AGENT_SCOPED"&&<label style={{display:"block",
     fontSize:13,marginTop:9}}>Allowed agents
     <select multiple className="ui-select" value={scope.split(",").filter(Boolean)}

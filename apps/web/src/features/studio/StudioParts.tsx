@@ -31,7 +31,7 @@ export function CompileReportView({report}:{report:CompileReport}){
   </tbody></table>}
   <p className="alpha-subtle">{report.estimate.steps} steps · {report.estimate.agentTasks} agent tasks · {report.estimate.humanReviews} human reviews ·
    up to {report.estimate.maxAgentSeconds}s of agent time · no model calls (deterministic offline profile)</p>
-  {report.digest&&<details className="ui-fieldset"><summary>Package for offline signing</summary>
+  {report.digest&&<details className="ui-fieldset"><summary>Advanced: view the offline signing package</summary>
    <p>Give the signature payload below to your trusted key holder. The studio never signs or releases anything.</p>
    <label>Digest<input readOnly value={report.digest}/></label>
    <label>Signature payload<textarea readOnly rows={2} value={report.signaturePayload??""}/></label>

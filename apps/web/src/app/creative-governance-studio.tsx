@@ -28,7 +28,7 @@ function iso(v:string):string{
  * cryptographic content verification and customer authorization are NOT present.
  * All server actions use OIDC session, current tenant and DB policy enforcement.
  */
-export default function CreativeGovernanceStudio({identity}:{identity:Identity|null}){
+export default function CreativeGovernanceStudio({identity,managed=false}:{identity:Identity|null;managed?:boolean}){
  const [permissions,setPermissions]=useState<Pick<WorkspaceSession,'organizationId'|'userId'|'permissions'>|null>(null);
  useEffect(()=>{
   let active=true;
@@ -120,9 +120,9 @@ export default function CreativeGovernanceStudio({identity}:{identity:Identity|n
    <fieldset style={{marginTop:18,border:"1px solid #e2e8f0",borderRadius:10,padding:16}}>
     <legend style={{fontWeight:700}}>Create tenant-owned creative record</legend>
     <div style={group}>
-     <label>Brand identifier
-      {brands.length?<select style={field} value={brandId} onChange={e=>setBrandId(e.target.value)}>
-       <option value="">Select authorized brand</option>
+     <label>{managed?"Brand":"Brand identifier"}
+      {brands.length||managed?<select style={field} value={brandId} onChange={e=>setBrandId(e.target.value)}>
+       <option value="">{managed&&!brands.length?"No authorized brands available":"Select authorized brand"}</option>
        {brands.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}
       </select>:<input style={field} value={brandId} onChange={e=>setBrandId(e.target.value)}
         placeholder="Existing brand ID" aria-label="Existing tenant brand ID"/>}
@@ -222,24 +222,26 @@ export default function CreativeGovernanceStudio({identity}:{identity:Identity|n
      <label>Channel<select style={field} value={channel} onChange={e=>setChannel(e.target.value)}>
       <option>SOCIAL</option><option>EMAIL</option><option>WEB</option>
      </select></label>
+     <label>Scheduled time<input type="datetime-local" style={field} value={scheduledAt}
+      onChange={e=>setScheduledAt(e.target.value)}/></label>
+     <label>Approval expires (after scheduled release)<input type="datetime-local" style={field} value={approvalExpiry}
+      onChange={e=>setApprovalExpiry(e.target.value)}/></label>
+    </div>
+    <details><summary>Advanced: enter the exact approval references</summary><div style={group}>
      <label>Connected destination ID<input style={field} value={destinationRef}
       onChange={e=>setDestinationRef(e.target.value)}/></label>
      <label>Audience snapshot ID<input style={field} value={audienceRef}
       onChange={e=>setAudienceRef(e.target.value)}/></label>
      <label>Approved Brand Master version<input style={field} value={policyVersion}
       onChange={e=>setPolicyVersion(e.target.value)}/></label>
-     <label>Scheduled time<input type="datetime-local" style={field} value={scheduledAt}
-      onChange={e=>setScheduledAt(e.target.value)}/></label>
-     <label>Approval expires (after scheduled release)<input type="datetime-local" style={field} value={approvalExpiry}
-      onChange={e=>setApprovalExpiry(e.target.value)}/></label>
-    </div>
+    </div></details>
     <p role="note" style={{fontSize:12,color:"#475569"}}>
      Approval must remain valid at the scheduled publishing time and expire at
      least five minutes afterwards. Existing approvals with an earlier expiry
      must be reviewed again under a new immutable scope.
     </p>
     <button style={{...button,marginTop:12}} disabled={!canEdit||busy||!selectedRevision||!chosen?.rightsReviewedAt||chosen?.motionDraft||
-     !approvalWindowValid}
+     !approvalWindowValid||!destinationRef.trim()||!audienceRef.trim()||!policyVersion.trim()}
      onClick={()=>void run(async()=>{
       const r=await call("assets/revisions/"+encodeURIComponent(selectedRevision)+"/submit-approval",{
        channel,destinationRef,audienceRef,policyVersion,
@@ -248,12 +250,13 @@ export default function CreativeGovernanceStudio({identity}:{identity:Identity|n
       setNotice("Exact-version approval submitted. Decide through the existing human Approval queue.");
      })}>Submit for human approval</button>
     <div style={{marginTop:12,display:"flex",gap:10,flexWrap:"wrap",alignItems:"end"}}>
-     <label style={{flex:"1 1 230px"}}>Approval record ID<input style={field} value={approvalId}
-      onChange={e=>setApprovalId(e.target.value)}/></label>
      <button style={button} disabled={busy||!approvalId}
       onClick={()=>void run(async()=>setApproval(await call("assets/approvals/"+encodeURIComponent(approvalId)) as Decision))}>
       Inspect approval validity</button>
     </div>
+    <details><summary>Advanced: look up an earlier approval</summary><label>Approval record ID
+     <input style={field} value={approvalId} onChange={e=>setApprovalId(e.target.value)}/></label>
+    </details>
     {approval&&<p role="status" style={{fontSize:13}}>
      Human decision: <strong>{approval.decision}</strong> · Exact version current: <strong>{String(approval.scopeCurrent)}</strong>
      · External publishing authorized: <strong>No</strong>
