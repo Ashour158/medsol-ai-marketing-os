@@ -119,7 +119,7 @@ import {randomUUID} from 'node:crypto';
    if(hasBlockingGates(cmd.to)){await lockGateRows(tx,cmd.organizationId,c.id,cmd.to);const failed=blockingFailures(cmd.to,await campaignFacts(tx,cmd.organizationId,c.id));
     if(failed.length)throw new BadRequestException('Before moving to '+cmd.to+': '+failed.map(x=>x.label).join('; '));}
    if(cmd.to==='APPROVED')throw new BadRequestException('Campaign approval must be executed through the authoritative ApprovalService with a recorded human decision');
-   const changed=await tx.campaign.updateMany({where:{id:c.id,organizationId:cmd.organizationId,version:c.version,status:c.status},data:{status:cmd.to as any,version:{increment:1}}});
+   const changed=await tx.campaign.updateMany({where:{id:c.id,organizationId:cmd.organizationId,version:c.version,status:c.status},data:{status:cmd.to,version:{increment:1}}});
    if(changed.count!==1)throw new ConflictException('Campaign changed concurrently; reload and retry');
    const next=await tx.campaign.findUniqueOrThrow({where:{id:c.id}});
    const response={campaignId:c.id,status:next.status,version:next.version};

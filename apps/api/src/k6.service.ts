@@ -1,4 +1,4 @@
-import {BadRequestException,ConflictException,ForbiddenException,Injectable,NotFoundException} from '@nestjs/common';
+import {BadRequestException,ConflictException,ForbiddenException,Injectable,Inject,forwardRef,NotFoundException} from '@nestjs/common';
 import {Prisma} from '@prisma/client';
 import {randomUUID} from 'node:crypto';
 import {requiredClaimsReview} from '@medsol/contracts';
@@ -45,7 +45,7 @@ export async function approvedVoiceProfile(tx:Prisma.TransactionClient,organizat
 // ── WF44 + WF50 ─────────────────────────────────────────────────────────
 @Injectable()
 export class CompanyBrandService{
- constructor(private readonly db:PrismaService,private readonly profiles:GovernedProfileService){}
+ constructor(private readonly db:PrismaService,@Inject(forwardRef(()=>GovernedProfileService)) private readonly profiles:GovernedProfileService){}
  async context(identity:VerifiedIdentity){
   const s=await this.profiles.state(identity,'MARKETING_CONTEXT','org');
   const current=(s.working??s.approved)?.content as MarketingContext|undefined;
@@ -111,7 +111,7 @@ export async function evaluateRegulatedContent(tx:Prisma.TransactionClient,org:s
 }
 @Injectable()
 export class ComplianceService{
- constructor(private readonly db:PrismaService,private readonly profiles:GovernedProfileService){}
+ constructor(private readonly db:PrismaService,@Inject(forwardRef(()=>GovernedProfileService)) private readonly profiles:GovernedProfileService){}
  async starterRulebooks(identity:VerifiedIdentity){need(identity,'compliance:view');
   return{templates:STARTER_RULEBOOKS.map(r=>({...r,scopeKey:rulebookScopeKey(r)})),status:'STARTER_REQUIRES_QUALIFIED_VALIDATION',
    note:'Templates are not used for checks until a qualified reviewer adapts, names themselves as validator and a second person approves.'};}

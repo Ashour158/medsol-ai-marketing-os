@@ -1,3 +1,5 @@
+import {exact,identifier,integer,list,record,str} from './validation.js';
+export {choice,exact,identifier,integer,list,record,str} from './validation.js';
 import {BadRequestException,ConflictException,ForbiddenException,NotFoundException} from '@nestjs/common';
 import {Prisma} from '@prisma/client';
 import {randomUUID} from 'node:crypto';
@@ -7,15 +9,8 @@ import type {VerifiedIdentity} from './oidc-identity.js';
 import {addSlaTime,validateSlaPolicy,type SlaPolicy} from './wf69-sla-clock.js';
 import {CANONICAL_AGENT_IDS} from '@medsol/contracts';
 export const offline={externalEffectsAuthorized:false as const};
-export const record=(v:unknown):Record<string,unknown>=>{if(!v||typeof v!=='object'||Array.isArray(v))throw new BadRequestException('Object required');return v as Record<string,unknown>;};
-export function exact(v:unknown,required:readonly string[],optional:readonly string[]=[]){const o=record(v);if(required.some(k=>!Object.hasOwn(o,k))||Object.keys(o).some(k=>![...required,...optional].includes(k)))throw new BadRequestException('Invalid or unexpected fields: '+[...required,...optional].join(', '));return o;}
-export function str(v:unknown,max=200,min=1){if(typeof v!=='string'||v.trim().length<min||v.length>max)throw new BadRequestException('Invalid text');return v.trim();}
-export function identifier(v:unknown){const s=str(v,128);if(!/^[A-Za-z0-9_-]+$/.test(s))throw new BadRequestException('Invalid reference');return s;}
 export const optionalId=(v:unknown)=>v===undefined||v===null||v===''?null:identifier(v);
-export function integer(v:unknown,min=0,max=2000000000){if(typeof v!=='number'||!Number.isSafeInteger(v)||v<min||v>max)throw new BadRequestException('Integer out of bounds');return v;}
 export function finite(v:unknown){if(typeof v!=='number'||!Number.isFinite(v)||Math.abs(v)>1e12)throw new BadRequestException('Invalid numeric measurement');return v;}
-export function choice<T extends string>(v:unknown,a:readonly T[]):T{if(typeof v!=='string'||!a.includes(v as T))throw new BadRequestException('Expected one of '+a.join(', '));return v as T;}
-export function list<T>(v:unknown,parse:(x:unknown)=>T,max=50,min=0){if(!Array.isArray(v)||v.length>max||v.length<min)throw new BadRequestException('Invalid bounded list');return v.map(parse);}
 export const ids=(v:unknown)=>{const a=list(v,identifier,30);if(new Set(a).size!==a.length)throw new BadRequestException('Duplicate references');return a;};
 export function date(v:unknown){const s=str(v,30);const d=new Date(s);if(!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(s)||!Number.isFinite(d.getTime())||d.toISOString()!==s)throw new BadRequestException('Canonical UTC date required');return d;}
 export const version=(raw:unknown)=>integer(raw,1);
