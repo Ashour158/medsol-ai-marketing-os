@@ -1,3 +1,4 @@
+import {takeBffRate} from "../../../../lib/bff-rate-limit";
 import { NextRequest, NextResponse } from "next/server";
 import { SESSION_COOKIE, sameOrigin, unseal, type Session } from "../../../../lib/marketing-auth";
 
@@ -378,6 +379,9 @@ function z7bRouteAllowed(method:string,path:readonly string[]){
 const apiBase = process.env.MARKETING_API_INTERNAL_URL ?? "http://localhost:3001";
 
 async function forward(request: NextRequest, context: { params: Promise<{ path: string[] }> }) {
+  const rate=takeBffRate(request.headers);
+  if(!rate.allowed)return NextResponse.json({error:"Too many requests. Try again shortly."},
+   {status:429,headers:{"Retry-After":String(rate.retryAfter)}});
   const { path } = await context.params;
   const [resource, id, action, operation] = path;
   // URL normalization can turn untrusted "..", separators or encoded

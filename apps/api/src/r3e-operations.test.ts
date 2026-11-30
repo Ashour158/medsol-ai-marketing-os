@@ -46,8 +46,8 @@ describe('R3e API operations',()=>{
   metrics.observe('first','POST','/marketing/agents/:id',13,1001);
   metrics.observe('second','POST','/marketing/agents/:id',99,1002);
   metrics.observe('first','GET','/other?token=ignore',1,1003);
-  expect(metrics.read('first',1004)).toEqual({processLocal:true,routes:[
-   {method:'POST',route:'/marketing/agents/:id',count:2,averageMs:10,maxMs:13},
+  expect(metrics.read('first',1004)).toEqual({processLocal:true,replicaId:expect.any(String),routes:[
+   {method:'POST',route:'/marketing/agents/:id',count:2,totalMs:20,averageMs:10,maxMs:13},
   ]});
   expect(metrics.read('foreign',1004).routes).toEqual([]);
   expect(metrics.read('first',3_601_002).routes).toEqual([]);
@@ -86,4 +86,24 @@ describe('R3e API operations',()=>{
   const limiter=new RequestRateLimiter(onboardingLimitsFrom({MARKETING_RATE_LIMIT_ONBOARDING_PER_MINUTE:'2'}),()=>0);
   expect([limiter.take('onboarding','onboarding').allowed,limiter.take('onboarding','onboarding').allowed,limiter.take('onboarding','onboarding').allowed]).toEqual([true,true,false]);
  });
+});
+
+it('escalates consecutive scheduler failures and resets the threshold on a successful pass',async()=>{
+ const {superviseWorkerProcess,workerLoop}=await import('./worker-supervision.js');
+ const fatal:unknown[]=[];
+ superviseWorkerProcess(error=>fatal.push(error));
+ const fault=new Error('worker fixture failure');
+ const log={log(){},error(){},warn(){}};
+ let fails=true;
+ const tick=workerLoop(async()=>{if(fails)throw fault;},log,'Worker failed');
+ await tick();
+ await tick();
+ fails=false;
+ await tick();
+ fails=true;
+ await tick();
+ await tick();
+ expect(fatal).toHaveLength(0);
+ await tick();
+ expect(fatal).toEqual([fault]);
 });

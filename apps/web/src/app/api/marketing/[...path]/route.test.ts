@@ -54,6 +54,7 @@ function mockUpstream(){
  return transport;
 }
 beforeAll(async()=>{
+ process.env.MARKETING_BFF_RATE_LIMIT_IP_PER_MINUTE="4000";
  process.env.MARKETING_SESSION_SECRET=randomBytes(32).toString("base64url");
  process.env.MARKETING_PUBLIC_ORIGIN=origin;
  process.env.MARKETING_ENTRA_TENANT_ID="11111111-1111-4111-8111-111111111111";

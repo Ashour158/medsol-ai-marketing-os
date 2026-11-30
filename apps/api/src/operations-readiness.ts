@@ -27,9 +27,10 @@ export class OperationsReadiness{
    const rows=await this.db.$queryRaw<RuntimeRole[]>`SELECT rolsuper,rolbypassrls,rolcreaterole,rolcreatedb FROM pg_roles WHERE rolname=current_user`;
    const basics=ensureRuntimeReady(rows,process.env.NODE_ENV==='production');
    const expected=requiredWorkers(process.env);
-   const missing=await this.workers.missing(expected);
-   if(missing.length)throw new ServiceUnavailableException({status:'not_ready',database:'reachable',workers:'unavailable'});
-   return {...basics,workers:expected.length?'reachable':'not_required'};
+   const heartbeats=await this.workers.readiness(expected);
+   if(heartbeats.some(worker=>worker.alert==='MISSING'||worker.alert==='STALE'))
+    throw new ServiceUnavailableException({status:'not_ready',database:'reachable',workers:'unavailable',heartbeats});
+   return {...basics,workers:expected.length?'reachable':'not_required',heartbeats};
   }catch(error){
    if(error instanceof ServiceUnavailableException)throw error;
    throw new ServiceUnavailableException({status:'not_ready',database:'unavailable'});

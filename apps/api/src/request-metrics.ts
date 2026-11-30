@@ -1,3 +1,6 @@
+import {randomUUID} from "node:crypto";
+
+const replicaId=randomUUID();
 type Observation={method:string;route:string;count:number;totalMs:number;maxMs:number;lastSeen:number};
 const template=/^\/[A-Za-z0-9_:/-]{1,180}$/;
 const TTL_MS=3_600_000;
@@ -30,9 +33,9 @@ export class RequestMetrics{
   this.prune(now);
   const series=this.tenants.get(tenantId);
   return {
-   processLocal:true,
+   processLocal:true,replicaId,
    routes:[...(series?.values()??[])].filter(row=>row.lastSeen>now-TTL_MS)
-    .map(({method,route,count,totalMs,maxMs})=>({method,route,count,averageMs:Math.round(100*totalMs/count)/100,maxMs}))
+    .map(({method,route,count,totalMs,maxMs})=>({method,route,count,totalMs,averageMs:Math.round(100*totalMs/count)/100,maxMs}))
     .sort((a,b)=>a.route.localeCompare(b.route)||a.method.localeCompare(b.method)),
   };
  }

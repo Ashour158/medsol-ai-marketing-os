@@ -25,3 +25,15 @@ Request logs consist of allowlisted fields and an internally generated `X-Reques
 5. Roll back the artifact if the accepted thresholds fail. A schema rollback requires a reviewed recovery plan.
 
 The tenant-scoped request metrics endpoint is `GET /health/metrics` and is available to authenticated audit operators. The authenticated web proxy is `/api/marketing/operations/metrics`. It reports counts and average and maximum latency by router template. Series are bounded and expire after an hour of inactivity. Metrics are local to each API replica.
+
+## Replica operations
+
+The shared API buckets debit the tenant and verified user together in one PostgreSQL update. FORCE row-level security scope comes from the verified tenant. The API uses its in-memory buckets only for database reachability or connection-pool failures. The unauthenticated provisioning bucket remains capped per process. Bucket rows are transient operational state and can be pruned after a full refill interval while preserving the tenant fence.
+
+The BFF rate limit is per replica. Configure `MARKETING_TRUSTED_CLIENT_IP_HEADER=x-real-ip` only behind an ingress that strips caller-supplied values and writes one verified address. Restrict direct access to the BFF to that ingress. Without a trusted address, requests use one bounded unknown-address bucket. The request limit is set by `MARKETING_BFF_RATE_LIMIT_IP_PER_MINUTE`.
+
+Scrape each API replica separately. Group samples by `replicaId`, method, route and the authenticated tenant scope. Calculate request rates from counter deltas, then sum across replica IDs. Divide the sum of latency deltas by the sum of request-count deltas for weighted mean latency. Handle process restarts and expired measurement series as resets.
+
+Readiness reports a late worker at 30 seconds and returns 503 when a required worker is missing or its last healthy heartbeat is at least 45 seconds old. Three consecutive scheduler failures stop a separate worker with exit status 1. Job failures remain owned by their existing durable recovery paths.
+
+CI exercises a backup and fresh restore after the disposable R3-Y seed. It compares row counts and checks the tenant census and tenant-scoped smoke reads. The audit allowlist requires an exact advisory ID, review reason and expiry date. CodeQL, SARIF export and tracing transport remain owner decisions.

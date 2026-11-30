@@ -4,6 +4,7 @@ import type {IncomingMessage,ServerResponse} from 'node:http';
 import {assertStartupAuthConfiguration} from './runtime-auth-configuration.js';
 import {NestFactory} from '@nestjs/core';
 import {AppModule} from './app.module.js';
+import {superviseWorkerProcess} from './worker-supervision.js';
 import {requiredWorkers} from './operations-readiness.js';
 import {requestTelemetry,SafeJsonLogger} from './request-telemetry.js';
 
@@ -17,6 +18,13 @@ async function bootstrap(){
   const context=await NestFactory.createApplicationContext(AppModule,{logger});
   context.enableShutdownHooks();
   const keepAlive=setInterval(()=>undefined,60_000);
+  superviseWorkerProcess(error=>{
+   logger.error(error,'WorkerSupervision');
+   clearInterval(keepAlive);
+   process.exitCode=1;
+   const shutdownDeadline=setTimeout(()=>process.exit(1),10_000);
+   void context.close().then(()=>{clearTimeout(shutdownDeadline);process.exit(1);},()=>process.exit(1));
+  });
   process.once('SIGTERM',()=>clearInterval(keepAlive));
   process.once('SIGINT',()=>clearInterval(keepAlive));
   return;
@@ -37,4 +45,7 @@ async function bootstrap(){
  await app.listen(Number(process.env.PORT??3001));
 }
 
-void bootstrap();
+void bootstrap().catch(error=>{
+ new SafeJsonLogger().fatal(error,'Bootstrap');
+ process.exit(1);
+});
