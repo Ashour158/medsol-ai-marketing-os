@@ -1,4 +1,6 @@
-import { CanActivate, ExecutionContext, Injectable, ForbiddenException, UnauthorizedException } from '@nestjs/common';
+import {RequestRateLimiter,limitsFrom} from './request-rate-limit.js';
+import {verifiedRequestTenant} from './request-telemetry.js';
+import { CanActivate, ExecutionContext, Injectable, ForbiddenException, HttpException, UnauthorizedException } from '@nestjs/common';
 import {marketingTenantResolutionMode} from '@medsol/contracts';
 import { verifyBootstrapRequest } from './bootstrap-auth.js';
 import { verifyOidcIdentity, type VerifiedIdentity } from './oidc-identity.js';
@@ -13,14 +15,16 @@ export type AuthenticatedRequest = {
   method?: string;
   url?: string;
   identity?: VerifiedIdentity;
+  res?:{setHeader:(name:string,value:string)=>void};
 };
 
 @Injectable()
 export class BootstrapAuthGuard implements CanActivate {
+  private readonly rateLimiter=new RequestRateLimiter(limitsFrom(process.env));
   constructor(private readonly db: PrismaService,private readonly roles:TenantRolePolicyService) {}
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const req = context.switchToHttp().getRequest<AuthenticatedRequest>();
-    if (req.method === 'GET' && ['/health','/readyz'].includes(req.url?.split('?')[0] ?? '')) return true;
+    if (req.method === 'GET' && ['/health','/readyz','/health/ready'].includes(req.url?.split('?')[0] ?? '')) return true;
     const authMode=process.env.MARKETING_AUTH_MODE??'bootstrap';
     const tenantMode=marketingTenantResolutionMode(process.env.MARKETING_TENANT_RESOLUTION_MODE);
     const fixedOrganizationId=process.env.MARKETING_BOOTSTRAP_ORGANIZATION_ID;
@@ -59,6 +63,7 @@ export class BootstrapAuthGuard implements CanActivate {
          (headerTenant!==undefined&&headerTenant!==organizationId))
        throw new ForbiddenException('Cross-tenant access denied');
       req.identity = identity;
+      verifiedRequestTenant(identity.organizationId);
       const route = req.url?.split('?')[0];
       if (route !== '/marketing/sessions' || req.method !== 'POST') {
         const sessionId = req.headers['x-marketing-session-id'];
@@ -95,6 +100,11 @@ export class BootstrapAuthGuard implements CanActivate {
     } else if (permission) {
       assertMarketingPermission(req.identity, permission);
       await this.roles.assertActorPermission(req.identity!,permission);
+    }
+    const rate=this.rateLimiter.take(organizationId,req.identity?.userId??'bootstrap');
+    if(!rate.allowed){
+      req.res?.setHeader('Retry-After',String(rate.retryAfter));
+      throw new HttpException('Too many requests. Try again shortly.',429);
     }
     if (req.body && 'organizationId' in req.body) req.body.organizationId = organizationId;
     req.headers['x-organization-id'] = organizationId;

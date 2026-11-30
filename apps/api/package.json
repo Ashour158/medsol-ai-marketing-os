@@ -6,6 +6,7 @@
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "dev": "tsx src/main.ts",
+    "start:workers": "node dist/main.js workers",
     "test": "vitest run"
   },
   "dependencies": {

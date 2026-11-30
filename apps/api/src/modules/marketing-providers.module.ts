@@ -48,6 +48,7 @@ import {AuthSessionService} from '../auth-session.service.js';
 import {MarketingCatalogService} from '../marketing-catalog.service.js';
 import {MarketingReadService} from '../marketing-read.service.js';
 import {Global,Module} from '@nestjs/common';
+import {OperationsReadiness} from '../operations-readiness.js';
 import {PrismaService} from '../prisma.service.js';
 import {OutboxService} from '../outbox.service.js';
 import {CampaignService} from '../campaign.service.js';
@@ -58,7 +59,7 @@ import {MarketingWorkflowService} from '../marketing-workflow.service.js';
 import {OutboxPublisherService} from '../outbox-publisher.service.js';
 import {InboxService} from '../inbox.service.js';
 
-const services=[
+const services=[OperationsReadiness,
  PrismaService,
  WorkspaceLayoutService,
  NotificationService,

@@ -34,6 +34,8 @@ export function assertMarketingPermission(identity: VerifiedIdentity | undefined
 }
 
 export function permissionForMarketingRoute(method: string, path: string): MarketingPermission | null {
+  if(method==='GET'&&path==='/health/ready')return null;
+  if(method==='GET'&&(path==='/health/metrics'||path==='/marketing/operations/metrics'))return 'READ_AUDIT';
  // Close-out M1 Motion Studio (fine creative:view/edit/approve and claims:review checked in MotionStudioService)
   if(method==='GET'&&(path==='/marketing/motion'||/^\/marketing\/motion\/jobs\/[A-Za-z0-9_-]+$/.test(path)))return 'READ_PORTFOLIO';
   // Close-out Z1
@@ -592,7 +594,7 @@ export function permissionForMarketingRoute(method: string, path: string): Marke
   if (method === 'POST' && path === '/marketing/requests') return 'ASSESS';
   if (method === 'POST' && path === '/marketing/workflows') return 'EXECUTE_WORKFLOW';
   if (method === 'POST' && /^\/marketing\/workflows\/[^/]+\/resume$/.test(path)) return 'RESUME_WORKFLOW';
-  if (method === 'GET' && (path === '/marketing/operations/delivery'||path === '/marketing/operations/workers')) return 'READ_AUDIT';
+  if (method === 'GET' && (path === '/marketing/operations/delivery'||path === '/marketing/operations/workers'||path === '/marketing/operations/readiness')) return 'READ_AUDIT';
   // Close-out Z7b
   if(method==='GET'&&(path==='/marketing/agents/runtime-studio'||path==='/marketing/studio/kit-packages'))
    return 'READ_PORTFOLIO';
