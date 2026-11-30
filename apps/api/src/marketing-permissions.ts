@@ -584,6 +584,9 @@ export function permissionForMarketingRoute(method: string, path: string): Marke
   if (method === 'POST' && path === '/marketing/campaigns/transition') return 'MANAGE_CAMPAIGN';
   // Close-out round 2 (E06): campaign strategy plans (fine permissions campaign:view / campaign:edit / campaign:approve in the service).
   if (method === 'GET' && /^\/marketing\/campaigns\/[A-Za-z0-9_-]+\/strategy$/.test(path)) return 'READ_PORTFOLIO';
+  // Campaign lifecycle wiring: phase, next action and gate status.
+  if (method === 'GET' && /^\/marketing\/campaigns\/[A-Za-z0-9_-]+\/phase$/.test(path)) return 'READ_PORTFOLIO';
+  if (method === 'GET' && path === '/marketing/campaigns/portfolio') return 'READ_PORTFOLIO';
   if (method === 'POST' && /^\/marketing\/campaigns\/[A-Za-z0-9_-]+\/strategy(\/[A-Za-z0-9_-]+\/submit)?$/.test(path)) return 'MANAGE_CAMPAIGN';
   if (method === 'POST' && /^\/marketing\/campaigns\/[A-Za-z0-9_-]+\/strategy\/[A-Za-z0-9_-]+\/decide$/.test(path)) return 'DECIDE_APPROVAL';
   if (method === 'POST' && path === '/marketing/requests') return 'ASSESS';
