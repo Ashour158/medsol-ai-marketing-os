@@ -1,3 +1,4 @@
+import {CURRENCY_CODE} from '@medsol/contracts';
 import {BadRequestException,ConflictException,ForbiddenException,NotFoundException} from '@nestjs/common';
 import {Prisma} from '@prisma/client';
 import {randomUUID} from 'node:crypto';
@@ -51,19 +52,50 @@ export class Y2AdminOperations{
    await lockSeats(tx,org);
    const prior=await tx.tenantEntitlement.findUnique({where:{organizationId:org}});
    const occupied=await tx.user.count({where:{organizationId:org,disabledAt:null}});
-   if(raw===undefined)return {entitlement:prior,occupied,...offline};
-   const b=exact(raw,['plan','seatLimit','features','expectedVersion']);
+   const campaignCount=await tx.campaign.count({where:{organizationId:org,status:{not:'ARCHIVED'}}});
+   if(raw===undefined)return {entitlement:prior,occupied,campaignCount,...offline};
+   const b=exact(raw,['plan','seatLimit','features','expectedVersion'],['campaignLimit']);
    if((prior?.version??0)!==integer(b.expectedVersion))throw new ConflictException('Entitlement version changed');
    const seatLimit=integer(b.seatLimit,1,10000);
    if(seatLimit<occupied)throw new ConflictException('Seat limit below current occupancy');
    const features=record(b.features);
    if(Object.keys(features).length>50||Object.entries(features).some(([k,v])=>!/^internal_[a-z0-9_]{1,50}$/.test(k)||typeof v!=='boolean'))
     throw new BadRequestException('Only internal boolean entitlement flags allowed');
-   const data={plan:str(b.plan,80),seatLimit,features:json(features)};
+   const campaignLimit=b.campaignLimit===undefined?prior?.campaignLimit??null:
+    b.campaignLimit===null?null:integer(b.campaignLimit,1,10000);
+   if(campaignLimit!==null&&campaignLimit<campaignCount)throw new ConflictException('Campaign limit below current usage');
+   const data={plan:str(b.plan,80),seatLimit,campaignLimit,features:json(features)};
    const row=prior?await tx.tenantEntitlement.update({where:{id:prior.id},data:{...data,version:{increment:1}}}):
     await tx.tenantEntitlement.create({data:{organizationId:org,...data}});
-   await auditY2(tx,a,'ENTITLEMENT_SAVED','TenantEntitlement',row.id,{seatLimit,version:row.version});
-   return {entitlement:row,occupied,...offline};
+   await auditY2(tx,a,'ENTITLEMENT_SAVED','TenantEntitlement',row.id,{seatLimit,campaignLimit,version:row.version});
+   return {entitlement:row,occupied,campaignCount,...offline};
+  });
+ }
+ async manualInvoices(a:VerifiedIdentity,raw?:unknown){
+  return this.tx(a,async tx=>{
+   await authorize(tx,a,'settings:manage');
+   const organizationId=a.organizationId;
+   if(raw===undefined)return {invoices:await tx.tenantManualInvoice.findMany({where:{organizationId},
+    orderBy:[{issuedOn:'desc'},{id:'desc'}],take:100}),...offline};
+   const b=exact(raw,['reference','amountMinor','currency','issuedOn']);
+   const reference=str(b.reference,80,2),amountMinor=integer(b.amountMinor,1,2_147_483_647),currency=str(b.currency,3,3);
+   const issuedOn=str(b.issuedOn,10,10);
+   const timestamp=new Date(issuedOn);
+   if(!CURRENCY_CODE.test(currency)||!/^\d{4}-\d{2}-\d{2}$/.test(issuedOn)||
+    Number.isNaN(+timestamp)||timestamp.toISOString().slice(0,10)!==issuedOn)
+    throw new BadRequestException('Use a currency code and a valid issue date');
+   await lockSeats(tx,organizationId);
+   const prior=await tx.tenantManualInvoice.findUnique({where:{organizationId_reference:{organizationId,reference}}});
+   if(prior){
+    if(prior.amountMinor!==amountMinor||prior.currency!==currency||prior.issuedOn!==issuedOn)
+     throw new ConflictException('Invoice reference already recorded with different details');
+    return {invoice:prior,replayed:true,...offline};
+   }
+   const entitlement=await tx.tenantEntitlement.findUnique({where:{organizationId},select:{plan:true}});
+   if(!entitlement)throw new ConflictException('Configure a tenant plan before recording an invoice');
+   const invoice=await tx.tenantManualInvoice.create({data:{organizationId,reference,amountMinor,currency,issuedOn,plan:entitlement.plan}});
+   await auditY2(tx,a,'MANUAL_INVOICE_RECORDED','TenantManualInvoice',invoice.id,{reference,amountMinor,currency,issuedOn});
+   return {invoice,replayed:false,...offline};
   });
  }
  async deletion(a:VerifiedIdentity,raw?:unknown){

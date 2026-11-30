@@ -174,6 +174,7 @@ export function permissionForMarketingRoute(method: string, path: string): Marke
  if(method==='POST'&&/^\/marketing\/admin\/imports\/[A-Za-z0-9_-]+\/action$/.test(path))return 'MANAGE_TENANT';
  // Close-out Z5b
  if(method==='GET'&&/^\/marketing\/admin\/imports\/[A-Za-z0-9_-]+\/preview$/.test(path))return 'MANAGE_TENANT';
+ if((method==='GET'||method==='POST')&&path==='/marketing/admin/subscription/invoices')return 'MANAGE_TENANT';
  if(method==='GET'&&/^\/marketing\/admin\/subscription$/.test(path))return 'READ_TENANCY';
  if(method==='POST'&&/^\/marketing\/admin\/subscription$/.test(path))return 'MANAGE_TENANT';
  if(method==='GET'&&/^\/marketing\/admin\/subscription\/deletion$/.test(path))return 'MANAGE_TENANT';

@@ -192,3 +192,7 @@ html[dir="rtl"] :is(.alpha-header,.alpha-sidebar,.alpha-content,.ui-nav-filter,.
 .ui-confirm-dialog{color:var(--ink);background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);inline-size:min(32rem,calc(100% - 2rem));max-block-size:calc(100% - 2rem);overflow:auto;padding:1.25rem}
 .ui-confirm-dialog h2{font-size:1.2rem;margin-block:0 .5rem}
 .ui-confirm-dialog::backdrop{background:rgb(15 23 42 / .48)}
+
+html[dir="rtl"] .ui-phase-label{margin-inline-end:4px;margin-right:0}
+html[dir="rtl"] :is(.ui-form-grid,.ui-form-stack,.ui-list-item,.ui-phase,.ui-stats){text-align:start}
+html[dir="rtl"] .ui-budget-bar span{inset-inline-start:0;inset-inline-end:auto}

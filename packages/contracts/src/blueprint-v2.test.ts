@@ -19,7 +19,7 @@ describe('Round 3 capability scope',()=>{
 const DELIVERED_PARTIAL:readonly string[]=[
  'E47','E48','WF86','WF87','WF88', // Round 3f SaaS foundations
  'E49','WF89', // Round 3 design-system baseline
- 'E50','WF90', // Round 3e operations and R4a hardening
+ 'E50','WF90','WF91', // Round 3e operations and R4a hardening
  'E23','WF31','WF78','WF27','WF30','S10','S08','WF85', // Close-out Z7b
  'WF54','WF69','WF80','WF84', // v2.5 tranches (29 Nov)
  'E40','E44','WF44','WF45','WF47','WF50','WF63','WF64','WF66','WF77', // Build-24 K6
@@ -78,7 +78,7 @@ describe('Master Blueprint v2.5 complete declarative coverage',()=>{
   expect(TARGET_ENGINES.map(x=>x.id)).toEqual(
    Array.from({length:50},(_,i)=>'E'+String(i+1).padStart(2,'0')));
   expect(TARGET_WORKFLOWS.map(x=>x.id)).toEqual(
-   Array.from({length:90},(_,i)=>'WF'+String(i+1).padStart(2,'0')));
+   Array.from({length:91},(_,i)=>'WF'+String(i+1).padStart(2,'0')));
  });
  it('never represents an unbuilt external effect as implemented or authorized',()=>{
   for(const id of ['E01','E03','E04','E07','E08','E09','E10','E11','E12','E13','E14','E15','E16','E17','E18','E19','E20','E21','E22','E28','E29','E30','E31','E32','E33','E34'])
@@ -145,7 +145,7 @@ describe('Master Blueprint v2.5 complete declarative coverage',()=>{
   const added:readonly TargetDomain[]=TARGET_WORKFLOWS.filter(x=>x.blocker?.startsWith('Product-owner-requested v2.4 target.'));
   expect(added.map(x=>[x.id,x.owner,x.release])).toEqual(expected);
   expect(added.every(x=>(x.state==='NOT_IMPLEMENTED'||DELIVERED_PARTIAL.includes(x.id)&&x.state==='PARTIAL')&&(x.goal?.length??0)>20&&(x.blocker?.length??0)>30)).toBe(true);
-  expect(TARGET_COUNTS).toEqual({engines:50,workflows:90,studios:13,brains:10,personas:13});
+  expect(TARGET_COUNTS).toEqual({engines:50,workflows:91,studios:13,brains:10,personas:13});
   expect(TARGET_WORKFLOWS.find(x=>x.id==='WF34')?.release).toBe('R5');
   expect(TARGET_WORKFLOWS.find(x=>x.id==='WF35')?.release).toBe('R5');
   expect(TARGET_WORKFLOWS.find(x=>x.id==='WF59')?.blocker).toContain('WF34/R5');

@@ -30,3 +30,4 @@ export * from './agent-hooks.js';
 export * from './currency.js';
 export * from './acceptance-records.js';
 export * from './token-bucket.js';
+export * from './pilot-messages.js';

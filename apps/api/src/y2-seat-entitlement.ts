@@ -11,3 +11,11 @@ export async function assertSeatAvailableIn(tx:Prisma.TransactionClient,organiza
  const occupied=await tx.user.count({where:{organizationId,disabledAt:null}});
  if(occupied>=entitlement.seatLimit)throw new ConflictException('Tenant seat limit reached');
 }
+
+export async function assertCampaignQuotaIn(tx:Prisma.TransactionClient,organizationId:string){
+ await lockSeats(tx,organizationId);
+ const entitlement=await tx.tenantEntitlement.findUnique({where:{organizationId},select:{campaignLimit:true}});
+ if(entitlement?.campaignLimit==null)return;
+ const occupied=await tx.campaign.count({where:{organizationId,status:{not:'ARCHIVED'}}});
+ if(occupied>=entitlement.campaignLimit)throw new ConflictException('Tenant active campaign limit reached');
+}

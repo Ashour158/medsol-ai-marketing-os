@@ -3,7 +3,7 @@
 
 **Version:** 2.5 with a proposed Round 3 foundations amendment (30 November 2026). The 2.5 baseline was approved on 29 November 2026. This is the **only** blueprint document. Earlier versioned files (v2.1 consolidated, v2.1 amendment, and the v2.2, v2.3, v2.4 and v2.5 amendments plus the v2.5 annex) were merged here verbatim and deleted; their history stays in git.
 
-**How to read it:** Parts I–VI are the v2.1 base. Parts VII–XI add each later approved version in order. **Where a later Part differs from an earlier one, the later Part governs.** Counts and states are governed by the typed registry `packages/contracts/src/blueprint-v2.ts`, which tests pin: **50 engines, 90 workflow families (WF01–WF90), 13 studios, 10 brains, 13 persona aliases, 13 canonical executing agents.** Earlier counts quoted inside Parts I–VI (for example "33 logical engines" or "36 workflow families") are historical.
+**How to read it:** Parts I–VI are the v2.1 base. Parts VII–XI add each later approved version in order. **Where a later Part differs from an earlier one, the later Part governs.** Counts and states are governed by the typed registry `packages/contracts/src/blueprint-v2.ts`, which tests pin: **50 engines, 91 workflow families (WF01–WF91), 13 studios, 10 brains, 13 persona aliases, 13 canonical executing agents.** Earlier counts quoted inside Parts I–VI (for example "33 logical engines" or "36 workflow families") are historical.
 
 **Future changes:** update this file in place, bump the version line above, and change the registry and its tests in the same PR. Do not create new versioned blueprint files.
 
@@ -16,7 +16,7 @@
 | IX | v2.4: marketing department operations and commercial excellence | WF54–WF68 |
 | X | v2.5: application management, AI workforce, marketing intelligence | WF69–WF85, AG-ADS |
 | XI | v2.5 implementation and acceptance specification | — |
-| XII | Proposed Round 3 foundations amendment | E47–E50, WF86–WF90 |
+| XII | Proposed Round 3 foundations amendment | E47–E50, WF86–WF91 |
 
 
 **Document date:** 18 November 2026  
@@ -2392,6 +2392,7 @@ For each tranche: exact source-of-truth reuse map before code; migration/schema 
 | WF88 | Bounded internal usage counts | Reporting and tenant-local PostgreSQL |
 | WF89 | Guided marketing workspace | Marketing Workspace |
 | WF90 | API and worker operations | Platform Operations |
+| WF91 | Pilot plans, quota entitlements and manual invoice evidence | The existing tenancy entitlement and seat admission owners |
 
 The design-system baseline in 55ebf3b covers the native Campaigns, Approvals, Strategy, Calendar and Community surfaces. R3a–R3c extend its controls. R3e carries the separate review for structured logs, readiness, worker entrypoints, rate limits and request metrics.
 
@@ -2400,3 +2401,5 @@ Tenant creation requires a verified signed organization claim from the configure
 English and Arabic shell labels use the signed-in user's language preference. The document language and direction follow that preference. Tabs own help links. Organization settings own optional feature flags and the server enforces them.
 
 Usage reports contain only tenant totals by UTC day and allowed workspace event. They do not contain person-level identifiers, URLs, campaign contents, IP addresses or provider data. Feature flags control optional collection. An operator can verify ingestion and inspection using a fixture tenant. Billing and SSO/SCIM implementation require owner decisions.
+
+WF91 extends tenant entitlement with an optional campaign quota and idempotent manual invoice records, in currency minor units. Invoice recording has no payment, sending or accounting-provider authority. Pilot plans and prices are configured by the tenant operator.
