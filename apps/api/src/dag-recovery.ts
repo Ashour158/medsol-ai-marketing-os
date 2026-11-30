@@ -35,6 +35,8 @@ async function notify(tx:Prisma.TransactionClient,org:string,userId:string,runId
 export async function runDagRecovery(tx:Prisma.TransactionClient,p:{organizationId:string;runId:string;correlationId:string;manifest:OfflineDagManifest;
  requestedBy:string;blueprintId:string;failedStepKey:string|null;cause:RecoveryCause;reason:string}):Promise<RecoveryReport|null>{
  const {organizationId:org,runId,manifest}=p;
+ // Serialize recovery per run so concurrent failure paths cannot both run the handler (exactly once).
+ await tx.$queryRaw`SELECT "id" FROM "WorkflowExecution" WHERE "organizationId"=${org} AND "id"=${runId} FOR UPDATE`;
  const run=await tx.workflowExecution.findFirst({where:{organizationId:org,id:runId},select:{output:true}});
  const prior=(run?.output as {recovery?:RecoveryReport}|null)?.recovery;
  if(prior)return prior; // exactly once per run

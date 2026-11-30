@@ -19,7 +19,7 @@
 
 **New tenant tables:** 4, each with FORCE RLS: MaterialAnnotation, RegulatorSubmission, CalendarReschedule and WorkRequestAttachment. WorkflowStudioDraft gains a `layout` column.
 
-## Validation (1 Dec 2026, local)
+## Validation (30 Nov 2026, local)
 
 - **Migrations:** a fresh database applies every migration with no schema drift.
 - **RLS census:** 131 of 131 tenant tables have FORCE RLS.

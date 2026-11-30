@@ -34,6 +34,8 @@ export function parseBriefFiles(raw:unknown){
   const x=f as Record<string,unknown>;
   const name=typeof x.name==='string'?x.name.trim().replace(/[\u0000-\u001f/\\]/g,'_').slice(0,120):'';
   if(name.length<1)throw new BadRequestException('files['+i+'].name required');
+  // Size is checked on the encoded text first, so an oversized upload is refused before it is decoded.
+  if(typeof x.dataBase64==='string'&&x.dataBase64.length>Math.ceil(BRIEF_LIMITS.fileBytes/3)*4)throw new BadRequestException('files['+i+']: 1 byte to 5 MB');
   if(typeof x.dataBase64!=='string'||!/^[A-Za-z0-9+/]*={0,2}$/.test(x.dataBase64))throw new BadRequestException('files['+i+'].dataBase64 must be base64');
   const bytes=Buffer.from(x.dataBase64,'base64');
   if(!bytes.length||bytes.length>BRIEF_LIMITS.fileBytes)throw new BadRequestException('files['+i+']: 1 byte to 5 MB');

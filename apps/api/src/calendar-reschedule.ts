@@ -37,7 +37,7 @@ export async function requestRescheduleIn(tx:Tx,org:string,actorId:string,p:{app
  await tx.$queryRaw`SELECT "id" FROM "Approval" WHERE "organizationId"=${org} AND "id"=${p.approvalId} FOR UPDATE`;
  const from=await tx.approval.findFirst({where:{organizationId:org,id:p.approvalId,objectType:'CreativeAssetRevision'},include:{publications:{select:{id:true,status:true}}}});
  if(!from)throw new NotFoundException('Approved calendar slot not found');
- if(from.decision!=='APPROVED')throw new ConflictException('Only an approved slot can be moved; change a pending request instead');
+ if(from.decision!=='APPROVED'&&from.decision!=='APPROVED_WITH_CONDITIONS')throw new ConflictException('Only an approved slot can be moved; change a pending request instead');
  const scope=from.scope;
  if(!isExactCreativeScope(scope))throw new ConflictException('The slot has no exact approval scope');
  if(Date.parse(scope.scheduledAt)<=Date.now())throw new ConflictException('The slot time has already passed');
@@ -71,6 +71,10 @@ export async function settleRescheduleIn(tx:Tx,org:string,approvalId:string,deci
    after:{fromApprovalId:r.fromApprovalId,toApprovalId:approvalId,externalEffectsAuthorized:false}}});
   return{status:'REJECTED' as const};
  }
+ // A move cannot be applied once the old slot's publication went past "prepared": approving it would strand that
+ // publication. Refusing here rolls back the approval decision, so the reviewer sees why and rejects the move instead.
+ const advanced=await tx.campaignPublication.findFirst({where:{organizationId:org,approvalId:r.fromApprovalId,status:{notIn:['PREPARED','CANCELLED']}},select:{status:true}});
+ if(advanced)throw new ConflictException('The original slot is already '+advanced.status.toLowerCase().replace(/_/g,' ')+'; reject this move instead of approving it');
  const prepared=await tx.campaignPublication.findFirst({where:{organizationId:org,approvalId:r.fromApprovalId,status:'PREPARED'}});
  if(prepared){
   const c=await tx.campaignPublication.updateMany({where:{organizationId:org,id:prepared.id,status:'PREPARED',version:prepared.version},data:{status:'CANCELLED',version:{increment:1}}});
