@@ -1,4 +1,6 @@
 import {matchesFieldExpression,parseFieldExpression} from './custom-field-expression.js';
+// Close-out Z5b
+import {assertServicePlans,planServiceChanges,type ServiceChange} from './config-release-catalog.js';
 import {supportPolicy} from './y2-admin-domain.js'; // Close-out Y2
 import type {BusinessCalendar} from './wf69-sla-clock.js';
 import {BadRequestException,ConflictException,ForbiddenException,NotFoundException} from '@nestjs/common';
@@ -12,9 +14,23 @@ import {effectiveSettingsInTransaction,validateSettingsPatch} from './settings.s
 import {INDUSTRY_PACKS} from '@medsol/contracts';
 import {communityElapsedPolicy} from './wf69-sla-clock.js';
 const functions=['Brand','Content','Social','Events','Field','Digital','Product marketing','Analytics','CRM and email','Compliance'] as const;
-export function kitCatalog(){return[...functions.map(name=>({id:'function-'+name.toLowerCase().replaceAll(' ','-'),name,kind:'FUNCTIONAL',suggestedSettings:{},suggestedKpis:['Accepted outputs','On-time delivery'],suggestedRequestTypes:[name+' request'],version:1})),...INDUSTRY_PACKS.map(p=>({id:'industry-'+p.id,name:p.label,kind:'INDUSTRY',suggestedSettings:{'org.industryPacks':[p.id]},suggestedKpis:[...p.defaultKpis],suggestedRequestTypes:[p.label+' campaign review'],version:1}))];}
+// Close-out Z5b
+export function kitCatalog(){
+ return [
+  ...functions.map(name=>({
+   id:'function-'+name.toLowerCase().replaceAll(' ','-'),name,kind:'FUNCTIONAL',
+   suggestedSettings:{},suggestedKpis:['Accepted outputs','On-time delivery'],
+   suggestedRequestTypes:[name+' request',name+' handoff review'],version:2,
+  })),
+  ...INDUSTRY_PACKS.map(pack=>({
+   id:'industry-'+pack.id,name:pack.label,kind:'INDUSTRY',
+   suggestedSettings:{'org.industryPacks':[pack.id]},suggestedKpis:[...pack.defaultKpis],
+   suggestedRequestTypes:[pack.label+' campaign review',pack.label+' evidence review'],version:2,
+  })),
+ ];
+}
 export function fieldDefinition(raw:unknown){
- const b=exact(raw,['objectType','key','label','fieldType','required','options'],['requiredWhen']);
+ const b=exact(raw,['objectType','key','label','fieldType','required','options'],['requiredWhen','sectionLabel','position']);
  const key=str(b.key,50);
  const reserved=['constructor','prototype','organizationid','organization_id','id','status','version','approval','consent'];
  if(!/^[a-z][a-z0-9_]{1,49}$/.test(key)||reserved.includes(key))throw new BadRequestException('Reserved or invalid field key');
@@ -26,6 +42,9 @@ export function fieldDefinition(raw:unknown){
  const objectType=choice(b.objectType,['CAMPAIGN','TASK','EVENT','ASSET','LEAD','ENGAGEMENT'] as const);
  const requiredWhen=b.requiredWhen;
  return {objectType,key,label:str(b.label,100),fieldType,required:b.required,options,
+  // Close-out Z5b
+  ...(b.sectionLabel===undefined?{}:{sectionLabel:str(b.sectionLabel,60)}),
+  ...(b.position===undefined?{}:{position:integer(b.position,0,1000)}),
   ...(requiredWhen===undefined?{}:{requiredWhen:requiredWhen===null?null:parseFieldExpression(requiredWhen)}),
  };
 }
@@ -84,7 +103,29 @@ async function audit(tx:Prisma.TransactionClient,a:VerifiedIdentity,action:strin
 async function lock(tx:Prisma.TransactionClient,org:string){await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${'x4:'+org}))::text`;}
 export class X4AdminOperations{
  constructor(private readonly db:PrismaService){}
- async configuration(a:VerifiedIdentity){const org=a.organizationId;return withMarketingTenant(this.db,org,async tx=>{await authorize(tx,a,'config:view');const budget=await tx.modelBudget.findUnique({where:{organizationId:org}});return{kits:kitCatalog(),fields:await tx.marketingFieldDefinition.findMany({where:{organizationId:org},take:200}),packages:await tx.marketingConfigPackage.findMany({where:{organizationId:org},take:100,orderBy:{updatedAt:'desc'}}),subscription:{activeSeats:await tx.user.count({where:{organizationId:org,disabledAt:null}}),modelBudgetMicros:budget?.limitMicros.toString()??null,spentMicros:budget?.spentMicros.toString()??null,entitlementConfigured:false},...offline};});}
+ // Close-out Z5b
+ async configuration(a:VerifiedIdentity){
+  const org=a.organizationId;
+  return withMarketingTenant(this.db,org,async tx=>{
+   await authorize(tx,a,'config:view');
+   const permissions=(await resolveEffectivePermissions(tx,a)).permissions;
+   const [budget,fields,packages,activeSeats,services]=await Promise.all([
+    tx.modelBudget.findUnique({where:{organizationId:org}}),
+    tx.marketingFieldDefinition.findMany({where:{organizationId:org},take:200}),
+    tx.marketingConfigPackage.findMany({where:{organizationId:org},take:100,orderBy:{updatedAt:'desc'}}),
+    tx.user.count({where:{organizationId:org,disabledAt:null}}),
+    permissions.includes('tasks:manage')?tx.workServiceCatalog.findMany({
+     where:{organizationId:org},orderBy:{name:'asc'},select:{id:true,name:true,version:true,enabled:true},take:100,
+    }):[],
+   ]);
+   return {
+    kits:kitCatalog(),fields,packages,services,
+    subscription:{activeSeats,modelBudgetMicros:budget?.limitMicros.toString()??null,spentMicros:budget?.spentMicros.toString()??null,
+     entitlementConfigured:false},
+    ...offline,
+   };
+  });
+ }
  async kitPreview(a:VerifiedIdentity,raw:unknown){const b=exact(raw,['kitId']),org=a.organizationId;return withMarketingTenant(this.db,org,async tx=>{await authorize(tx,a,'config:view');const kit=kitCatalog().find(k=>k.id===b.kitId);if(!kit)throw new NotFoundException('Management kit not found');const current=await effectiveSettingsInTransaction(tx,org);const proposed=kit.kind==='INDUSTRY'?{'org.industryPacks':[...new Set([...(Array.isArray(current['org.industryPacks'])?current['org.industryPacks']:[]),kit.id.slice(9)])]}:{};return{kit,diff:Object.entries(proposed).map(([key,value])=>({key,before:current[key],after:value})),installed:false,...offline};});}
  async saveField(a:VerifiedIdentity,raw:unknown){
   const b=exact(raw,['definition','expectedVersion'],['id']);
@@ -109,7 +150,9 @@ export class X4AdminOperations{
    const row=prior
     ?await tx.marketingFieldDefinition.update({where:{id:prior.id},data:{...data,version:{increment:1}}})
     :await tx.marketingFieldDefinition.create({data:{organizationId:org,createdBy:a.userId,...data}});
-   await audit(tx,a,'FIELD_SAVED','MarketingFieldDefinition',row.id,{key:row.key,version:row.version});
+   await audit(tx,a,'FIELD_SAVED','MarketingFieldDefinition',row.id,{
+    key:row.key,version:row.version,sectionLabel:row.sectionLabel,position:row.position,
+   });
    return {...row,...offline};
   });
  }
@@ -124,8 +167,74 @@ export class X4AdminOperations{
    return {objectType,values:validateCustomValues(definitions,record(b.values)),committed:false,...offline};
   });
  }
- async package(a:VerifiedIdentity,raw:unknown){const b=exact(raw,['title','patch']),org=a.organizationId;return withMarketingTenant(this.db,org,async tx=>{await authorize(tx,a,'config:manage');const p=await resolveEffectivePermissions(tx,a);const patch=validateSettingsPatch('ORGANIZATION',b.patch,p.permissions);if(Object.keys(patch).some(k=>!['org.displayName','org.industryPacks','org.countries','org.timezone','org.locale','org.weekStart','org.currency'].includes(k)))throw new BadRequestException('Initial configuration release only permits organization context settings');const current=await effectiveSettingsInTransaction(tx,org);const old=await tx.settingsDocument.findUnique({where:{organizationId_scope_scopeRef:{organizationId:org,scope:'ORGANIZATION',scopeRef:''}}});const changes={baseVersion:old?.version??0,before:Object.fromEntries(Object.keys(patch).map(k=>[k,current[k]])),patch};const row=await tx.marketingConfigPackage.create({data:{organizationId:org,title:str(b.title,160),changes:json(changes),createdBy:a.userId}});await audit(tx,a,'CONFIG_PROPOSED','MarketingConfigPackage',row.id,{version:row.version,keys:Object.keys(patch)});return{...row,applied:false,...offline};});}
- async packageReview(a:VerifiedIdentity,id:unknown,raw:unknown,decision=false){const b=exact(raw,decision?['expectedVersion','decision','rationale']:['expectedVersion']),org=a.organizationId;return withMarketingTenant(this.db,org,async tx=>{await authorize(tx,a,'config:manage');await lock(tx,org);const p=await tx.marketingConfigPackage.findFirst({where:{organizationId:org,id:identifier(id)}});if(!p)throw new NotFoundException('Configuration package not found');assertVersion(p,b.expectedVersion);const changes=p.changes as {baseVersion:number;patch:unknown};const settings=await tx.settingsDocument.findUnique({where:{organizationId_scope_scopeRef:{organizationId:org,scope:'ORGANIZATION',scopeRef:''}}});if((settings?.version??0)!==changes.baseVersion)throw new ConflictException('Settings changed; create a fresh package');const permissions=(await resolveEffectivePermissions(tx,a)).permissions;validateSettingsPatch('ORGANIZATION',changes.patch,permissions);const helper=await import('./approval.service.js');if(decision){if(p.status!=='IN_REVIEW'||!p.approvalId||p.createdBy===a.userId)throw new ForbiddenException('Independent pending review required');const approval=await helper.decideGovernedApproval(tx,{organizationId:org,objectType:'MarketingConfigPackage',objectId:p.id,approvalId:p.approvalId,scopeDigest:packageDigest(p),deciderUserId:a.userId,decision:choice(b.decision,['APPROVED','REJECTED'] as const),rationale:str(b.rationale,2000,0)});const row=await tx.marketingConfigPackage.update({where:{id:p.id},data:{status:approval.decision==='APPROVED'?'REVIEW_ACCEPTED_NOT_APPLIED':'REJECTED',version:{increment:1}}});await audit(tx,a,'CONFIG_DECIDED','MarketingConfigPackage',p.id,{status:row.status});return{...row,applied:false,...offline};}if(p.status!=='DRAFT'||p.createdBy!==a.userId)throw new ConflictException('Creator submits draft');const approval=await helper.createGovernedApproval(tx,{organizationId:org,objectType:'MarketingConfigPackage',objectId:p.id,scopeDigest:packageDigest({...p,version:p.version+1}),requestedBy:a.userId,requiredAuthority:'CONFIG_REVIEW',riskLevel:'R1',scope:{version:p.version+1}});const row=await tx.marketingConfigPackage.update({where:{id:p.id},data:{status:'IN_REVIEW',approvalId:approval.id,version:{increment:1}}});await audit(tx,a,'CONFIG_SUBMITTED','MarketingConfigPackage',p.id,{approvalId:approval.id});return{...row,applied:false,...offline};});}
+ // Close-out Z5b
+ async package(a:VerifiedIdentity,raw:unknown){
+  const b=exact(raw,['title','patch'],['serviceChanges']),org=a.organizationId;
+  return withMarketingTenant(this.db,org,async tx=>{
+   await authorize(tx,a,'config:manage');
+   const permissions=(await resolveEffectivePermissions(tx,a)).permissions;
+   const patch=validateSettingsPatch('ORGANIZATION',b.patch,permissions);
+   const keys=Object.keys(patch);
+   if(keys.some(k=>!['org.displayName','org.industryPacks','org.countries','org.timezone','org.locale','org.weekStart','org.currency'].includes(k)))
+    throw new BadRequestException('Configuration release only permits organization context settings');
+   const serviceChanges=await planServiceChanges(tx,a,b.serviceChanges);
+   const [current,old]=await Promise.all([
+    effectiveSettingsInTransaction(tx,org),
+    tx.settingsDocument.findUnique({where:{organizationId_scope_scopeRef:{organizationId:org,scope:'ORGANIZATION',scopeRef:''}}}),
+   ]);
+   const changes={
+    baseVersion:old?.version??0,before:Object.fromEntries(keys.map(k=>[k,current[k]])),patch,
+    ...(serviceChanges.length?{serviceChanges}:{}),
+   };
+   const row=await tx.marketingConfigPackage.create({
+    data:{organizationId:org,title:str(b.title,160),changes:json(changes),createdBy:a.userId},
+   });
+   await audit(tx,a,'CONFIG_PROPOSED','MarketingConfigPackage',row.id,{version:row.version,keys,serviceCount:serviceChanges.length});
+   return {...row,applied:false,...offline};
+  });
+ }
+ async packageReview(a:VerifiedIdentity,id:unknown,raw:unknown,decision=false){
+  const b=exact(raw,decision?['expectedVersion','decision','rationale']:['expectedVersion']),org=a.organizationId;
+  const helper=await import('./approval.service.js');
+  return withMarketingTenant(this.db,org,async tx=>{
+   await authorize(tx,a,'config:manage');
+   await lock(tx,org);
+   const p=await tx.marketingConfigPackage.findFirst({where:{organizationId:org,id:identifier(id)}});
+   if(!p)throw new NotFoundException('Configuration package not found');
+   assertVersion(p,b.expectedVersion);
+   const changes=p.changes as {baseVersion:number;patch:unknown;serviceChanges?:ServiceChange[]};
+   const settings=await tx.settingsDocument.findUnique({where:{
+    organizationId_scope_scopeRef:{organizationId:org,scope:'ORGANIZATION',scopeRef:''},
+   }});
+   if((settings?.version??0)!==changes.baseVersion)throw new ConflictException('Settings changed; create a fresh package');
+   const permissions=(await resolveEffectivePermissions(tx,a)).permissions;
+   validateSettingsPatch('ORGANIZATION',changes.patch,permissions);
+   await assertServicePlans(tx,a,changes.serviceChanges??[]);
+   if(decision){
+    if(p.status!=='IN_REVIEW'||!p.approvalId||p.createdBy===a.userId)throw new ForbiddenException('Independent pending review required');
+    const approval=await helper.decideGovernedApproval(tx,{
+     organizationId:org,objectType:'MarketingConfigPackage',objectId:p.id,approvalId:p.approvalId,scopeDigest:packageDigest(p),
+     deciderUserId:a.userId,decision:choice(b.decision,['APPROVED','REJECTED'] as const),rationale:str(b.rationale,2000,0),
+    });
+    const row=await tx.marketingConfigPackage.update({where:{id:p.id},data:{
+     status:approval.decision==='APPROVED'?'REVIEW_ACCEPTED_NOT_APPLIED':'REJECTED',version:{increment:1},
+    }});
+    await audit(tx,a,'CONFIG_DECIDED','MarketingConfigPackage',p.id,{status:row.status});
+    return {...row,applied:false,...offline};
+   }
+   if(p.status!=='DRAFT'||p.createdBy!==a.userId)throw new ConflictException('Creator submits draft');
+   const approval=await helper.createGovernedApproval(tx,{
+    organizationId:org,objectType:'MarketingConfigPackage',objectId:p.id,
+    scopeDigest:packageDigest({...p,version:p.version+1}),requestedBy:a.userId,requiredAuthority:'CONFIG_REVIEW',riskLevel:'R1',
+    scope:{version:p.version+1},
+   });
+   const row=await tx.marketingConfigPackage.update({
+    where:{id:p.id},data:{status:'IN_REVIEW',approvalId:approval.id,version:{increment:1}},
+   });
+   await audit(tx,a,'CONFIG_SUBMITTED','MarketingConfigPackage',p.id,{approvalId:approval.id});
+   return {...row,applied:false,...offline};
+  });
+ }
  async imports(a:VerifiedIdentity,raw:unknown){return withMarketingTenant(this.db,a.organizationId,async tx=>{await authorize(tx,a,'config:manage');return importPreview(raw);});}
  async support(a:VerifiedIdentity){const org=a.organizationId;return withMarketingTenant(this.db,org,async tx=>{await authorize(tx,a,'support:view');const p=await resolveEffectivePermissions(tx,a),manage=p.permissions.includes('support:manage');const rows=await tx.marketingSupportTicket.findMany({where:{organizationId:org,...(manage?{}:{requestedBy:a.userId})},take:100,orderBy:{updatedAt:'desc'}});return{tickets:rows.map(t=>({...t,overdue:['OPEN','IN_PROGRESS'].includes(t.status)&&t.dueAt<=new Date()})),users:manage?await tx.user.findMany({where:{organizationId:org,disabledAt:null},select:{id:true,name:true},take:200}):[],...offline};});}
  // Close-out Y2: new support tickets pin a calendar version; older tickets retain their deadline.

@@ -130,6 +130,8 @@ export function permissionForMarketingRoute(method: string, path: string): Marke
  if(method==='GET'&&/^\/marketing\/admin\/imports$/.test(path))return 'READ_TENANCY';
  if(method==='POST'&&/^\/marketing\/admin\/imports$/.test(path))return 'MANAGE_TENANT';
  if(method==='POST'&&/^\/marketing\/admin\/imports\/[A-Za-z0-9_-]+\/action$/.test(path))return 'MANAGE_TENANT';
+ // Close-out Z5b
+ if(method==='GET'&&/^\/marketing\/admin\/imports\/[A-Za-z0-9_-]+\/preview$/.test(path))return 'MANAGE_TENANT';
  if(method==='GET'&&/^\/marketing\/admin\/subscription$/.test(path))return 'READ_TENANCY';
  if(method==='POST'&&/^\/marketing\/admin\/subscription$/.test(path))return 'MANAGE_TENANT';
  if(method==='GET'&&/^\/marketing\/admin\/subscription\/deletion$/.test(path))return 'MANAGE_TENANT';
@@ -140,6 +142,9 @@ export function permissionForMarketingRoute(method: string, path: string): Marke
  if(method==='POST'&&/^\/marketing\/admin\/sla\/calendar$/.test(path))return 'MANAGE_TENANT';
  if(method==='POST'&&/^\/marketing\/support\/[A-Za-z0-9_-]+\/sla-exception$/.test(path))return 'MANAGE_TENANT';
  if(method==='GET'&&/^\/marketing\/support\/[A-Za-z0-9_-]+\/diagnostics$/.test(path))return 'MANAGE_TENANT';
+ // Close-out Z5b
+ if(method==='GET'&&/^\/marketing\/kpis\/custom\/[A-Za-z0-9_-]+\/history$/.test(path))return 'READ_PORTFOLIO';
+ if(method==='GET'&&path==='/marketing/knowledge/studio')return 'READ_PORTFOLIO';
  if(method==='GET'&&/^\/marketing\/knowledge\/documents\/vault$/.test(path))return 'READ_PORTFOLIO';
  if(method==='POST'&&/^\/marketing\/knowledge\/documents\/vault$/.test(path))return 'MANAGE_TENANT';
  if(method==='GET'&&/^\/marketing\/knowledge\/documents\/vault\/[A-Za-z0-9_-]+\/download$/.test(path))return 'MANAGE_TENANT';

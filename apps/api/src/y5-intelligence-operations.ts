@@ -13,7 +13,8 @@ import {loyaltyBalance} from './synthetic-loyalty.js';
 // Close-out Z4
 import {correctiveActionDueAt} from './k6-quality.js';
 // Close-out Z5
-import {CONTEXT_REVIEW_HISTORY_LIMIT,contextReviewHistory} from './company-context-review.js';
+// Close-out Z5b
+import {readCompanyReviewHistory} from './company-context-review.js';
 
 @Injectable()
 export class Y5IntelligenceOperations{
@@ -54,15 +55,10 @@ export class Y5IntelligenceOperations{
   return{draft:row,applied:false,...offline};
  }
  async contextReview(a:VerifiedIdentity){
-  const rows=await withMarketingTenant(this.db,a.organizationId,async tx=>{
+  return withMarketingTenant(this.db,a.organizationId,async tx=>{
    await authorize(tx,a,'company:view');
-   return tx.governedProfile.findMany({
-    where:{organizationId:a.organizationId,kind:'MARKETING_CONTEXT',scopeKey:'org',
-     status:{in:['APPROVED','SUPERSEDED']},decidedAt:{not:null}},
-    orderBy:{version:'desc'},take:CONTEXT_REVIEW_HISTORY_LIMIT+1,select:{version:true,content:true,decidedAt:true},
-   });
+   return {...await readCompanyReviewHistory(tx,a.organizationId),basis:'Approved section changes',...offline};
   });
-  return {...contextReviewHistory(rows),basis:'Approved section changes',...offline};
  }
  async voice(a:VerifiedIdentity,brand:unknown){
   return withMarketingTenant(this.db,a.organizationId,async tx=>{

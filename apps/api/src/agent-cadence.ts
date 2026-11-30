@@ -3,6 +3,8 @@ import type {PermissionId} from '@medsol/contracts';
 import {GovernedProfileService} from './k6-profiles.service.js';
 import {contextCompleteness,type MarketingContext} from './k6-context.js';
 import {trendCards,type Observation} from './k6-intel.js';
+// Close-out Z5b
+import {companyReviewWeek,readCompanyReviewHistory} from './company-context-review.js';
 import {TERMINAL} from './k6-quality.js';
 import {OPERATIONS_SECTIONS,operationsSignals,type OperationsSection} from './cadence-operations.js';
 
@@ -39,6 +41,20 @@ export async function cadenceSignals(tx:Prisma.TransactionClient,organizationId:
  else{const c=contextCompleteness(ctx!);
   if(c.unknown.length)out.push({type:null,section:'setup',permission:'company:view',severity:'INFO',title:'Company setup '+c.percent+'% complete',
    detail:'Unknown to agents: '+c.unknown.join(', ')+'.',link:'/app/company',sourceType:'GovernedProfile',sourceId:ctxProfile.id,dedupeKey:'setup.unknown:'+ctxProfile.version,hookId:'k6-context-gap-review'});}
+ // Close-out Z5b
+ if(ctxProfile){
+  const {sections}=await readCompanyReviewHistory(tx,organizationId,now);
+  for(const section of sections.filter(section=>section.complete&&section.stale&&section.lastReviewedAt)){
+   out.push({
+    type:'company.section_stale',section:'setup',permission:'company:manage',severity:'ACTION',
+    title:'Company setup review due · '+section.label,
+    detail:'Last approved section change '+section.lastReviewedAt!.slice(0,10)+'. Review the current values in Company setup.',
+    link:'/app/company',sourceType:'GovernedProfile',sourceId:ctxProfile.id,
+    dedupeKey:['company.section_stale',section.id,section.lastReviewedAt,companyReviewWeek(now)].join(':'),
+    hookId:'z5b-company-section-review',
+   });
+  }
+ }
  // WF45: re-review due, expiry within 14 days, withdrawn/re-opened in the last 7 days.
  for(const m of await tx.regulatedMaterial.findMany({where:{organizationId,status:'APPROVED',OR:[{reviewDueAt:{lte:now}},{expiresAt:{lte:new Date(now.getTime()+14*DAY)}}]},
   select:{id:true,title:true,approvalCode:true,expiresAt:true,reviewDueAt:true},take:100})){

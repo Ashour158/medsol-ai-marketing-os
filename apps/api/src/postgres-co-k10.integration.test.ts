@@ -117,7 +117,7 @@ describe.skipIf(!enabled)('Close-out K10 PostgreSQL: configuration release, cust
   await expect(svc.saveKpi(viewer,{expectedVersion:0,definition:{name:'Nope',metricId:'approvals.decided',windowDays:7,direction:'INCREASE',target:1}}))
    .rejects.toThrow('Marketing permission denied: reports:manage');
   expect((await svc.kpis(foreign)).kpis).toEqual([]);
-  const report=await withMarketingTenant(db,a,tx=>new ReportingService(db as any).build(tx,a,'custom-kpis',{from:'2026-11-01',to:'2026-11-29'}));
+  const report=await new ReportingService(db as any).run(maker,'custom-kpis',{from:'2026-11-01',to:'2026-11-29'});
   expect(report.rows.map(r=>r.kpi)).toEqual(expect.arrayContaining(['Decisions this month','Leads this month']));
   expect(report.rows.find(r=>r.kpi==='Leads this month')).toMatchObject({value:null,status:'NO_DATA'});
   const r=await svc.kpiAction(maker,k.id,'retire',{expectedVersion:d.version,reason:'Replaced by a quarterly KPI'});

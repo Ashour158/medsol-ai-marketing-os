@@ -91,6 +91,8 @@ export const NOTIFICATION_EVENT_TYPES:readonly NotificationEventType[]=[
  n('material.review_due','Regulated material due for re-review or expiring','WARNING','compliance:view',['IN_APP','EMAIL']),
  n('material.recalled','Withdrawn or expired field material recall','CRITICAL','field:view',['IN_APP']),
  n('material.withdrawn','Regulated material withdrawn or re-opened','WARNING','compliance:view',['IN_APP','EMAIL']),
+ // Close-out Z5b
+ n('company.section_stale','Approved company section due for review','ACTION','company:manage',['IN_APP']),
  n('trend.window_open','Relevant rising trend — window to act','INFO','trends:view',['IN_APP']),
  n('quality.overdue','Corrective action or quality case overdue','WARNING','quality:view',['IN_APP']),
  // Close-out K8

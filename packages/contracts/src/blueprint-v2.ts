@@ -819,7 +819,7 @@ export const TARGET_WORKFLOWS = [
     "owner": "Business & Brand Knowledge",
     "state": "PARTIAL",
     "goal": "Guided first-run setup (industry pack, markets, products, audiences, competitors, goals, budget, channels, brand, regulatory regime, team) producing one versioned marketing context every agent reads before planning; v2.4: scoped brand/product/market context, revision pin, overlays only tighten and impact review; v2.5: organization/industry context, document sources, guided agent setup and kit overlays",
-    "blocker": "Approved in v2.3 (28 Nov 2026). Build-24 K6 (29 Nov 2026): delivered company setup wizard data model: strictly validated, versioned marketing context with completeness, unknowns, independent approval and an agent brief. Earlier note: Advisory and human-approved; no external effect until its release gate. Close-out Y5 (30 Nov 2026): delivered source-line context extraction with selective native draft save and exact source digest, approved-profile review dates. Close-out Z5 (29 Nov 2026): delivered CSV context extraction and per-section dates from approved revision history. Remaining: XLSX extraction through an existing parser, website sources, stale-section reminders and operator acceptance."
+    "blocker": "Approved in v2.3 (28 Nov 2026). Build-24 K6 (29 Nov 2026): delivered company setup wizard data model: strictly validated, versioned marketing context with completeness, unknowns, independent approval and an agent brief. Earlier note: Advisory and human-approved; no external effect until its release gate. Close-out Y5 (30 Nov 2026): delivered source-line context extraction with selective native draft save and exact source digest, approved-profile review dates. Close-out Z5 (29 Nov 2026): delivered CSV context extraction and per-section dates from approved revision history. Remaining: XLSX extraction through an existing parser, website sources, stale-section reminders and operator acceptance. Close-out Z5b (30 Nov 2026): delivered weekly in-app reminders and audit for stale approved sections using the latest section change. Remaining: licensed sources, new engines and independent acceptance."
   },
   {
     "id": "WF45",
@@ -1053,7 +1053,7 @@ export const TARGET_WORKFLOWS = [
     "owner": "MarketingWorkflowService",
     "state": "PARTIAL",
     "goal": "S10/S12/WF44: versioned installable configuration bundles, functional and all 22 industry kits, dry-run, customization, upgrade and uninstall",
-    "blocker": "Product-owner-requested v2.5 target. Signed references, compatible dependencies, owner approvals, restrictive overlays and no implicit grants; marketplace remains R5. Build-24 X4 (29 Nov 2026): delivered ten functional and all 22 industry starter kit suggestions with settings dry-run. Remaining: transactional installation, upgrades, customization and uninstall; independent acceptance. Close-out Y2 (30 Nov 2026): Delivered atomic reviewed install of native task templates/settings and drift-preserving uninstall. Remaining: approved version upgrade when catalog advances, native layout/rule defaults and full uninstall reconciliation."
+    "blocker": "Product-owner-requested v2.5 target. Signed references, compatible dependencies, owner approvals, restrictive overlays and no implicit grants; marketplace remains R5. Build-24 X4 (29 Nov 2026): delivered ten functional and all 22 industry starter kit suggestions with settings dry-run. Remaining: transactional installation, upgrades, customization and uninstall; independent acceptance. Close-out Y2 (30 Nov 2026): Delivered atomic reviewed install of native task templates/settings and drift-preserving uninstall. Remaining: approved version upgrade when catalog advances, native layout/rule defaults and full uninstall reconciliation. Close-out Z5b (30 Nov 2026): delivered versioned catalog upgrade and uninstall with reconciliation of unchanged owned services and preservation of tenant changes. Remaining: independent acceptance."
   },
   {
     "id": "WF71",
@@ -1071,7 +1071,7 @@ export const TARGET_WORKFLOWS = [
     "owner": "Identity & Governance",
     "state": "PARTIAL",
     "goal": "WF22/E24/E25: typed tenant extension schema, forms, validation, safe expressions, version and migration",
-    "blocker": "Product-owner-requested v2.5 target. No arbitrary code or policy bypass; owner-reviewed schemas, permissions, compatibility and independent acceptance remain. Build-24 X4 (29 Nov 2026): delivered versioned typed field definitions, reserved-key protection and server-side form validation preview. Remaining: custom values on object saves, layouts and bounded expression rules; independent acceptance. Close-out K10 (30 Nov 2026): delivered typed custom field values on campaign, task, event, asset, lead and engagement records, validated against the field definitions, owner-permission gated, versioned and audited. Remaining: values inside each owner's own save form, layouts and bounded expression rules; independent acceptance. Close-out Z5 (29 Nov 2026): delivered bounded conditional required-field expressions for preview and custom field value saves. Remaining: owner-native forms, layouts and independent acceptance."
+    "blocker": "Product-owner-requested v2.5 target. No arbitrary code or policy bypass; owner-reviewed schemas, permissions, compatibility and independent acceptance remain. Build-24 X4 (29 Nov 2026): delivered versioned typed field definitions, reserved-key protection and server-side form validation preview. Remaining: custom values on object saves, layouts and bounded expression rules; independent acceptance. Close-out K10 (30 Nov 2026): delivered typed custom field values on campaign, task, event, asset, lead and engagement records, validated against the field definitions, owner-permission gated, versioned and audited. Remaining: values inside each owner's own save form, layouts and bounded expression rules; independent acceptance. Close-out Z5 (29 Nov 2026): delivered bounded conditional required-field expressions for preview and custom field value saves. Remaining: owner-native forms, layouts and independent acceptance. Close-out Z5b (30 Nov 2026): delivered configurable labelled field sections and ordering on the six native owner screens using the audited values owner. Remaining: independent acceptance."
   },
   {
     "id": "WF73",
@@ -1080,7 +1080,7 @@ export const TARGET_WORKFLOWS = [
     "owner": "MarketingWorkflowService",
     "state": "PARTIAL",
     "goal": "WF22/WF29/WF30/WF31: versioned change package, impact, isolated simulation, owner approvals, staged release, monitoring and rollback",
-    "blocker": "Product-owner-requested v2.5 target. No parallel configuration owner or authority; signed dependencies, partial activation recovery, runtime version pinning and independent acceptance remain. Build-24 X4 (29 Nov 2026): delivered version-bound organization settings package preview and independent exact review. Remaining: staged application, monitoring and rollback across owners; independent acceptance. Close-out K10 (30 Nov 2026): delivered atomic apply of an independently approved package through the single settings writer, post-apply verification, and rollback that restores the prior values only when nothing changed since, with an append-only release log. Remaining: packages spanning owners beyond organization settings, staged/canary application and independent acceptance."
+    "blocker": "Product-owner-requested v2.5 target. No parallel configuration owner or authority; signed dependencies, partial activation recovery, runtime version pinning and independent acceptance remain. Build-24 X4 (29 Nov 2026): delivered version-bound organization settings package preview and independent exact review. Remaining: staged application, monitoring and rollback across owners; independent acceptance. Close-out K10 (30 Nov 2026): delivered atomic apply of an independently approved package through the single settings writer, post-apply verification, and rollback that restores the prior values only when nothing changed since, with an append-only release log. Remaining: packages spanning owners beyond organization settings, staged/canary application and independent acceptance. Close-out Z5b (30 Nov 2026): delivered version-pinned packages spanning organization settings and the work service catalog, targeted canary application, verified promotion and rollback. Remaining: independent acceptance."
   },
   {
     "id": "WF74",
@@ -1089,7 +1089,7 @@ export const TARGET_WORKFLOWS = [
     "owner": "Integration Hub",
     "state": "PARTIAL",
     "goal": "E16/E33/WF44: authorized staged imports, mapping, preview, dedupe, conflict and reconciliation with authoritative systems",
-    "blocker": "Product-owner-requested v2.5 target. Source authority, row permissions, idempotency, secret-free export and independent acceptance remain; no unauthorized ERP/CRM writes. Build-24 X4 (29 Nov 2026): delivered bounded prepared-row import preview, normalized deduplication and explicit consent evidence validation. Remaining: CSV upload/mapping, authoritative batched commit and reconciliation; independent acceptance. Close-out Y2 (30 Nov 2026): Delivered mapped CSV staging, independent review, native synthetic contact/product/event batch commits with owner validation errors isolated by row and idempotent reconciliation. Remaining: approved updates, full import and load acceptance."
+    "blocker": "Product-owner-requested v2.5 target. Source authority, row permissions, idempotency, secret-free export and independent acceptance remain; no unauthorized ERP/CRM writes. Build-24 X4 (29 Nov 2026): delivered bounded prepared-row import preview, normalized deduplication and explicit consent evidence validation. Remaining: CSV upload/mapping, authoritative batched commit and reconciliation; independent acceptance. Close-out Y2 (30 Nov 2026): Delivered mapped CSV staging, independent review, native synthetic contact/product/event batch commits with owner validation errors isolated by row and idempotent reconciliation. Remaining: approved updates, full import and load acceptance. Close-out Z5b (30 Nov 2026): delivered approved version-pinned native product and event updates, synthetic contact consent updates, bounded previews and a 10,000-row rehearsal. Remaining: independent acceptance."
   },
   {
     "id": "WF75",
@@ -1098,7 +1098,7 @@ export const TARGET_WORKFLOWS = [
     "owner": "MarketingPerformanceService",
     "state": "PARTIAL",
     "goal": "E20/E21: metric definitions, approved dimensions, target and report layouts, scheduling, snapshot/export and access recheck",
-    "blocker": "Product-owner-requested v2.5 target. No arbitrary query or duplicate analytics; source lineage, missing versus zero, recipient ACL and independent acceptance remain. Close-out K10 (30 Nov 2026): delivered custom KPIs over a governed metric catalog (9 metrics from owner tables, no arbitrary queries), bounded filters, target, direction and warning level, independent approval (maker ≠ checker), retirement, values with source lineage where NO_DATA is never zero, a Custom KPIs report and dashboard source. Remaining: user-defined dashboards beyond catalogued widgets, recipient ACL per KPI, historical KPI snapshots and independent acceptance."
+    "blocker": "Product-owner-requested v2.5 target. No arbitrary query or duplicate analytics; source lineage, missing versus zero, recipient ACL and independent acceptance remain. Close-out K10 (30 Nov 2026): delivered custom KPIs over a governed metric catalog (9 metrics from owner tables, no arbitrary queries), bounded filters, target, direction and warning level, independent approval (maker ≠ checker), retirement, values with source lineage where NO_DATA is never zero, a Custom KPIs report and dashboard source. Remaining: user-defined dashboards beyond catalogued widgets, recipient ACL per KPI, historical KPI snapshots and independent acceptance. Close-out Z5b (30 Nov 2026): delivered named dashboards, governed per-KPI recipient and source access, and versioned daily history. Remaining: independent acceptance."
   },
   {
     "id": "WF76",
@@ -1283,7 +1283,8 @@ export const TARGET_STUDIOS = [
     "release": "R3",
     "owner": "MarketingLearningService",
     "state": "PARTIAL",
-    "goal": "Knowledge & Learning Studio; v2.5: document center, approved teaching corpora, prompt/skill library and conflict resolution"
+    "goal": "Knowledge & Learning Studio; v2.5: document center, approved teaching corpora, prompt/skill library and conflict resolution",
+    "blocker": "Close-out Z5b (30 Nov 2026): delivered a Knowledge Studio library joining live document corpora, approved teaching evidence, native prompt and skill records and the conflict workflow. Remaining: independent acceptance."
   },
   {
     "id": "S12",
@@ -1292,7 +1293,7 @@ export const TARGET_STUDIOS = [
     "owner": "Identity & Governance",
     "state": "PARTIAL",
     "goal": "Administration & Settings; v2.5: organization/access, SLA, configuration, industry kits, forms, data, reports, support and subscription administration" ,
-    "blocker": "Build-24 X4 (29 Nov 2026): delivered configuration and support workspace components over existing settings, role and approval owners. Remaining: integrated releases, imports, KPI/report lifecycle, subscriptions and offboarding; independent acceptance. Close-out K10 (30 Nov 2026): delivered configuration release apply/rollback, custom field values and custom KPIs in the configuration and goals workspaces."
+    "blocker": "Build-24 X4 (29 Nov 2026): delivered configuration and support workspace components over existing settings, role and approval owners. Remaining: integrated releases, imports, KPI/report lifecycle, subscriptions and offboarding; independent acceptance. Close-out K10 (30 Nov 2026): delivered configuration release apply/rollback, custom field values and custom KPIs in the configuration and goals workspaces. Close-out Z5b (30 Nov 2026): delivered internal offboarding readiness evidence, an independent reviewer, scheduled handoff and cancellation for the existing subscription administration. Remaining: commercial billing and independent acceptance."
   },
   {
     "id": "S13",

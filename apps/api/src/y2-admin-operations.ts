@@ -6,8 +6,8 @@ import {constants} from 'node:fs';
 import {resolve} from 'node:path';
 import type {VerifiedIdentity} from './oidc-identity.js';
 import {PrismaService,withMarketingTenant} from './prisma.service.js';
-import {authorize,exact,str,identifier,integer,choice,json,hash,offline,assertVersion,record} from './x1-work-planning-domain.js';
-import {createGovernedApproval,decideGovernedApproval} from './approval.service.js';
+import {authorize,exact,str,identifier,integer,choice,json,hash,offline,assertVersion,record,list,date} from './x1-work-planning-domain.js';
+import {GOVERNED_PREFIX,createGovernedApproval,decideGovernedApproval} from './approval.service.js';
 import {lockSeats} from './y2-seat-entitlement.js';
 import {businessCalendar,documentBytes,fileDigest,openFile,sealFile,storageKey} from './y2-admin-domain.js';
 import {DOCX_MIME,extractDocumentText} from './media-render.js';
@@ -70,9 +70,12 @@ export class Y2AdminOperations{
    await authorize(tx,a,'settings:manage');
    const org=a.organizationId;
    await y2lock(tx,org,'deletion');
-   if(raw===undefined)return {requests:await tx.tenantDeletionRequest.findMany({where:{organizationId:org},take:100}),...offline};
+   // Close-out Z5b
+   if(raw===undefined)return {requests:await tx.tenantDeletionRequest.findMany({
+    where:{organizationId:org},orderBy:{createdAt:'desc'},take:100,
+   }),deletionExecuted:false,...offline};
    const b=exact(raw,['reason']);
-   if(await tx.tenantDeletionRequest.findFirst({where:{organizationId:org,status:{in:['IN_REVIEW','SCHEDULED']}}}))
+   if(await tx.tenantDeletionRequest.findFirst({where:{organizationId:org,status:{in:['IN_REVIEW','SCHEDULED','READY_FOR_HANDOFF']}}}))
     throw new ConflictException('Deletion request already exists');
    const row=await tx.tenantDeletionRequest.create({data:{organizationId:org,status:'IN_REVIEW',
     requestedBy:a.userId,reason:str(b.reason,2000,12),notBefore:new Date(Date.now()+30*86400000)}});
@@ -84,18 +87,51 @@ export class Y2AdminOperations{
   });
  }
  async decideDeletion(a:VerifiedIdentity,id:string,raw:unknown){
-  const b=exact(raw,['expectedVersion','decision','rationale']);
+  // Close-out Z5b
+  const b=exact(raw,['expectedVersion','decision','rationale'],['readiness']);
+  const decision=choice(b.decision,['APPROVED','REJECTED','READY_FOR_HANDOFF','CANCELLED'] as const);
+  const rationale=str(b.rationale,2000,3);
+  if(decision!=='READY_FOR_HANDOFF'&&b.readiness!==undefined)throw new BadRequestException('Readiness is available only for handoff');
   return this.tx(a,async tx=>{
    await authorize(tx,a,'settings:manage');
    await y2lock(tx,a.organizationId,'deletion');
    const row=await tx.tenantDeletionRequest.findFirst({where:{organizationId:a.organizationId,id:identifier(id)}});
    if(!row)throw new NotFoundException('Deletion request not found');
    assertVersion(row,b.expectedVersion);
+   if(decision==='CANCELLED'){
+    if(!['SCHEDULED','READY_FOR_HANDOFF'].includes(row.status))throw new ConflictException('An approved offboarding request is required');
+    const updated=await tx.tenantDeletionRequest.update({
+     where:{id:row.id},data:{status:'CANCELLED',version:{increment:1}},
+    });
+    await auditY2(tx,a,'OFFBOARDING_CANCELLED','TenantDeletionRequest',row.id,{rationale,previousStatus:row.status});
+    return {...updated,deletionExecuted:false,...offline};
+   }
+   if(decision==='READY_FOR_HANDOFF'){
+    if(row.status!=='SCHEDULED'||!row.approvalId)throw new ConflictException('Scheduled offboarding is required');
+    if(row.notBefore>new Date())throw new ConflictException('Offboarding waiting period has not elapsed');
+    const approval=await tx.approval.findFirst({where:{
+     organizationId:a.organizationId,id:row.approvalId,objectType:GOVERNED_PREFIX+'TenantDeletionRequest',objectId:row.id,
+     requestedBy:row.requestedBy,decision:'APPROVED',
+    }});
+    if(!approval?.decidedBy||approval.decidedBy===row.requestedBy)throw new ConflictException('Independent approval is required');
+    if(a.userId===row.requestedBy)throw new ForbiddenException('Independent offboarding reviewer required');
+    const readiness=exact(b.readiness,['accessReviewRef','retentionReviewRef','handoffOwnerId']);
+    const handoffOwnerId=identifier(readiness.handoffOwnerId);
+    if(!await tx.user.findFirst({where:{organizationId:a.organizationId,id:handoffOwnerId,disabledAt:null}}))
+     throw new BadRequestException('An active tenant handoff owner is required');
+    const evidence={
+     accessReviewRef:str(readiness.accessReviewRef,500),retentionReviewRef:str(readiness.retentionReviewRef,500),handoffOwnerId,
+    };
+    const updated=await tx.tenantDeletionRequest.update({
+     where:{id:row.id},data:{status:decision,readiness:json({...evidence,reviewedBy:a.userId}),version:{increment:1}},
+    });
+    await auditY2(tx,a,'OFFBOARDING_HANDOFF_READY','TenantDeletionRequest',row.id,{rationale,approvalId:approval.id,...evidence});
+    return {...updated,deletionExecuted:false,...offline};
+   }
    if(row.status!=='IN_REVIEW'||!row.approvalId)throw new ConflictException('Pending request required');
-   const decision=choice(b.decision,['APPROVED','REJECTED'] as const);
    await decideGovernedApproval(tx,{organizationId:a.organizationId,objectType:'TenantDeletionRequest',objectId:row.id,
     approvalId:row.approvalId,scopeDigest:hash([row.id,row.version,row.reason,row.notBefore.toISOString()]),
-    deciderUserId:a.userId,decision,rationale:str(b.rationale,2000,3)});
+    deciderUserId:a.userId,decision,rationale});
    const updated=await tx.tenantDeletionRequest.update({where:{id:row.id},data:{status:decision==='APPROVED'?'SCHEDULED':'REJECTED',
     version:{increment:1},notBefore:new Date(Math.max(row.notBefore.getTime(),Date.now()+30*86400000))}});
    await auditY2(tx,a,'DELETION_DECIDED','TenantDeletionRequest',row.id,{status:updated.status});
@@ -190,7 +226,12 @@ export class Y2AdminOperations{
    await authorize(tx,a,'knowledge:view');
    const rows=await tx.knowledgeVaultFile.findMany({where:{organizationId:a.organizationId},take:200,
     select:{id:true,name:true,mime:true,size:true,digest:true,status:true,version:true,knowledgeDocumentId:true}});
-   return {documents:rows,...offline};
+   // Close-out Z5b
+   const linkedIds=rows.flatMap(file=>file.knowledgeDocumentId?[file.knowledgeDocumentId]:[]);
+   const linked=linkedIds.length?await tx.knowledgeDocument.findMany({
+    where:{organizationId:a.organizationId,id:{in:linkedIds}},select:{id:true,status:true,expiresAt:true},
+   }):[];
+   return {documents:rows.map(row=>({...row,review:linked.find(document=>document.id===row.knowledgeDocumentId)??null})),...offline};
   });
  }
  async upload(a:VerifiedIdentity,raw:unknown){
@@ -225,7 +266,10 @@ export class Y2AdminOperations{
   });
  }
  async ingest(a:VerifiedIdentity,id:string,raw:unknown){
-  const b=exact(raw,['expectedVersion']);
+  const b=exact(raw,['expectedVersion'],['agentScope','expiresAt']);
+  const agentScope=b.agentScope===undefined?[]:list(b.agentScope,identifier,13);
+  const expiresAt=b.expiresAt===undefined?undefined:date(b.expiresAt);
+  if(agentScope.length&&!expiresAt)throw new BadRequestException('Agent-scoped documents require an expiry');
   const row=await this.tx(a,async tx=>{
    await authorize(tx,a,'knowledge:manage');
    const found=await tx.knowledgeVaultFile.findFirst({where:{organizationId:a.organizationId,id:identifier(id)}});
@@ -241,7 +285,7 @@ export class Y2AdminOperations{
   if(!text.trim())throw new BadRequestException('No extractable text (scanned documents need OCR, which is not enabled)');
   if(text.length>24000)throw new BadRequestException('Text exceeds knowledge intake limit; split into reviewed documents');
   const doc=await this.learning.ingestKnowledge(a.organizationId,a,{sourceKey:'vault-'+row.id,title:row.name,text,
-   accessMode:'REVIEWERS_ONLY'});
+   accessMode:agentScope.length?'AGENT_SCOPED':'REVIEWERS_ONLY',agentScope,expiresAt:expiresAt?.toISOString()});
   return this.tx(a,async tx=>{
    await authorize(tx,a,'knowledge:manage');
    const result=await tx.knowledgeVaultFile.updateMany({where:{organizationId:a.organizationId,id,version:row.version,

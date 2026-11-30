@@ -1,3 +1,4 @@
+import type {Prisma} from '@prisma/client';
 import {CONTEXT_SECTIONS,digestOf,validateMarketingContext,type MarketingContext} from './k6-context.js';
 import {contextAge} from './y5-intelligence-domain.js';
 
@@ -28,4 +29,19 @@ export function contextReviewHistory(rows:readonly ReviewedRevision[],now=new Da
   return {id:section.id,label:section.label,complete,...contextAge(lastReviewedAt,now),reviewHistory};
  });
  return {sections,historyTruncated};
+}
+
+// Close-out Z5b
+export async function readCompanyReviewHistory(tx:Prisma.TransactionClient,organizationId:string,now=new Date()){
+ const rows=await tx.governedProfile.findMany({
+  where:{organizationId,kind:'MARKETING_CONTEXT',scopeKey:'org',status:{in:['APPROVED','SUPERSEDED']},decidedAt:{not:null}},
+  orderBy:{version:'desc'},take:CONTEXT_REVIEW_HISTORY_LIMIT+1,select:{version:true,content:true,decidedAt:true},
+ });
+ return contextReviewHistory(rows,now);
+}
+
+export function companyReviewWeek(now:Date){
+ const monday=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate()));
+ monday.setUTCDate(monday.getUTCDate()-(monday.getUTCDay()+6)%7);
+ return monday.toISOString().slice(0,10);
 }

@@ -1,4 +1,6 @@
 "use client";
+// Close-out Z5b
+import OwnerRecordFields from "../configuration-k10/OwnerRecordFields";
 import {useState} from "react";
 import {apiJson,can,type WorkspaceSession} from "../../lib/workspace-session";
 import {CHECK_LABELS,formatMinor,parseStrategyText,strategyTemplate,type StrategyState,type StrategySummary} from "../../lib/campaign-strategy";
@@ -29,7 +31,9 @@ export default function CampaignStrategy({session,campaigns}:{session:WorkspaceS
   <p className="alpha-subtle">Positioning, audiences, messages, tactics with budgets and KPIs, scenarios and the decisions behind them. An approver who did not write the plan signs it off.</p>
   <label>Campaign<select value={campaignId} onChange={e=>{setCampaignId(e.target.value);setState(null);void load(e.target.value);}}>
    <option value="">Choose…</option>{campaigns.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
-  {msg&&<p role={msg.ok?"status":"alert"} style={msg.ok?{}:{color:"#9b1c1c"}}>{msg.text}</p>}
+
+ {campaignId&&<OwnerRecordFields key={campaignId} session={session} objectType="CAMPAIGN" objectId={campaignId}/>}
+ {msg&&<p role={msg.ok?"status":"alert"} style={msg.ok?{}:{color:"#9b1c1c"}}>{msg.text}</p>}
   {state&&<>
    {state.approved&&state.approvedSummary&&<details open><summary>Approved plan · version {state.approved.version}</summary><Summary s={state.approvedSummary}/></details>}
    {w&&state.workingSummary&&<details open><summary>{w.status==="IN_REVIEW"?"Waiting for approval":"Draft"} · version {w.version}</summary><Summary s={state.workingSummary}/>

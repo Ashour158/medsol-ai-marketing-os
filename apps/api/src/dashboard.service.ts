@@ -9,6 +9,8 @@ import {ReportingService,modelUsageEstimateMicros} from './reporting.service.js'
 import {readOfflineJourneyInTransaction} from './marketing-read.service.js';
 import {MarketingCommandCenterService} from './marketing-command-center.service.js';
 import {parseLayout,WIDGET_CATALOG,type DashboardSource} from './dashboard-widgets.js';
+// Close-out Z5b
+import {authorize,offline} from './x1-work-planning-domain.js';
 import {SYNTHETIC_CAMPAIGN_PLAN} from './synthetic-campaign-channel-plan.js';
 const DAY=86400000,SHARED='__tenant_default__';
 const iso=(d:Date)=>d.toISOString().slice(0,10);
@@ -105,20 +107,25 @@ export class DashboardService{
   if(source==='executive'){const center=await this.command.snapshot(organizationId);result.widgets.incidents=widget('MarketingCommandCenterService',{open:center.incidentCoverage.total},{scope:'Tenant-wide'});}
   return result;
  }
- async layouts(actor:VerifiedIdentity){this.authorize(actor,'dashboard:view');return withMarketingTenant(this.db,actor.organizationId,async tx=>({organizationId:actor.organizationId,asOf:new Date().toISOString(),source:'DashboardService',catalog:WIDGET_CATALOG,layouts:await tx.dashboardLayout.findMany({where:{organizationId:actor.organizationId,OR:[{userId:actor.userId,shared:false},{userId:SHARED,shared:true}]}})}));}
+ async layouts(actor:VerifiedIdentity){this.authorize(actor,'dashboard:view');return withMarketingTenant(this.db,actor.organizationId,async tx=>({organizationId:actor.organizationId,asOf:new Date().toISOString(),source:'DashboardService',catalog:WIDGET_CATALOG,layouts:await tx.dashboardLayout.findMany({where:{organizationId:actor.organizationId,OR:[{userId:actor.userId,shared:false},{userId:SHARED,shared:true}]}}),...offline}));}
  async save(actor:VerifiedIdentity,raw:unknown,shared=false){
   this.authorize(actor,shared?'dashboard:manage':'dashboard:view');
   const input=parseLayout(raw),organizationId=actor.organizationId,userId=shared?SHARED:actor.userId;
   if(userId===SHARED&&!shared)throw new ForbiddenException('Reserved layout identity');
   if(input.widgets.some(w=>w.source==='ai-usage'||w.source==='executive'&&w.field==='cost'))this.authorize(actor,'budget:view');
   return withMarketingTenant(this.db,organizationId,async tx=>{
-   await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${'dashboard:'+organizationId+':'+userId+':'+input.dashboardId}))::text`;
+   // Close-out Z5b
+   await authorize(tx,actor,shared?'dashboard:manage':'dashboard:view');
+   if(input.widgets.some(widget=>widget.source==='custom-kpis'))await authorize(tx,actor,'reports:view');
+   await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${'dashboard:'+organizationId+':'+userId}))::text`;
    const prior=await tx.dashboardLayout.findUnique({where:{organizationId_userId_dashboardId:{organizationId,userId,dashboardId:input.dashboardId}}});
    if((prior?.version??0)!==input.expectedVersion)throw new ConflictException('Dashboard layout version changed');
+   if(input.custom&&!prior&&await tx.dashboardLayout.count({where:{organizationId,userId,dashboardId:{startsWith:'custom-'}}})>=30)
+    throw new ConflictException('Limit of 30 named dashboards');
    const widgets=input.widgets as unknown as Prisma.InputJsonValue;
-   const saved=prior?await tx.dashboardLayout.update({where:{id:prior.id},data:{widgets,version:{increment:1}}}):await tx.dashboardLayout.create({data:{organizationId,userId,dashboardId:input.dashboardId,widgets,shared}});
-   await tx.auditEvent.create({data:{organizationId,actorType:'HUMAN',actorId:actor.userId,action:'DASHBOARD_LAYOUT_SAVED',objectType:'DashboardLayout',objectId:saved.id,correlationId:randomUUID(),after:{dashboardId:input.dashboardId,shared,version:saved.version}}});
-   return saved;
+   const saved=prior?await tx.dashboardLayout.update({where:{id:prior.id},data:{widgets,title:input.title,version:{increment:1}}}):await tx.dashboardLayout.create({data:{organizationId,userId,dashboardId:input.dashboardId,widgets,shared,title:input.title}});
+   await tx.auditEvent.create({data:{organizationId,actorType:'HUMAN',actorId:actor.userId,action:'DASHBOARD_LAYOUT_SAVED',objectType:'DashboardLayout',objectId:saved.id,correlationId:randomUUID(),after:{dashboardId:input.dashboardId,shared,version:saved.version,title:saved.title,...offline}}});
+   return {...saved,...offline};
   });
  }
 }

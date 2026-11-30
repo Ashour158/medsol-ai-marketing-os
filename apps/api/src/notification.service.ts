@@ -10,6 +10,8 @@ import {approverPermission,cadenceSignals} from './agent-cadence.js';
 // Close-out Z4
 import {sweepRecurringWork} from './y3-work-operations.js';
 import {dueBriefDay,parseBriefHour} from './personal-brief-schedule.js';
+// Close-out Z5b
+import {canReceiveKpi,recordDueKpiSnapshots} from './kpi-history.js';
 import {exact,lock} from './x1-work-planning-domain.js';
 
 /**
@@ -21,7 +23,7 @@ import {exact,lock} from './x1-work-planning-domain.js';
  */
 type Draft={type:string;title:string;body:string;link:string|null;sourceType:string;sourceId:string;dedupeKey:string;
  audience:{permission:PermissionId}|{userIds:string[]};exclude?:string[]};
-type Member={id:string;role:string};
+type Member={id:string;role:string;brandIds?:Prisma.JsonValue};
 const DAY=86400000;
 const SWEEP_MIN_INTERVAL_MS=60_000;
 const clip=(s:string,n:number)=>s.length>n?s.slice(0,n-1)+'…':s;
@@ -46,6 +48,8 @@ export class NotificationService implements OnModuleInit,OnModuleDestroy{
     .catch(()=>this.log.warn('Could not enumerate recurring rules for tenant '+o.id));
    // Close-out Z3 (E43, WF60): scheduled maintenance before notifying, so the same pass reports what it found.
    await this.maintain(o.id,now).catch(e=>this.log.warn('maintenance '+o.id+': '+(e instanceof Error?e.message:e)));
+   // Close-out Z5b
+   await recordDueKpiSnapshots(this.db,o.id,now).catch(e=>this.log.warn('KPI snapshot '+o.id+': '+(e instanceof Error?e.message:e)));
    await this.sweep(o.id,now,true).catch(e=>this.log.warn('sweep '+o.id+': '+(e instanceof Error?e.message:e)));
   }
  }
@@ -63,7 +67,7 @@ export class NotificationService implements OnModuleInit,OnModuleDestroy{
   return withMarketingTenant(this.db,organizationId,async tx=>{
    const members=await tx.user.findMany({
     where:{organizationId,disabledAt:null},take:5000,
-    select:{id:true,role:true,tenantRoleDefinitionId:true,templateKey:true,tenantRole:{select:{status:true,permissions:true}}},
+    select:{id:true,role:true,brandIds:true,tenantRoleDefinitionId:true,templateKey:true,tenantRole:{select:{status:true,permissions:true}}},
    });
    const preferenceRows=await tx.notificationPreference.findMany({
     where:{organizationId},select:{id:true,userId:true,preferences:true,briefHourUtc:true},
@@ -133,7 +137,16 @@ export class NotificationService implements OnModuleInit,OnModuleDestroy{
   for(const s of await tx.reportSchedule.findMany({where:{organizationId,enabled:true,nextRunAt:{lte:now}},take:100})){
    const def=reportDefinition(s.reportId);
    const period=scheduledPeriod(s.cadence as Cadence,s.nextRunAt);
-   const allowed=(s.recipients as string[]).filter(id=>{const m=members.find(x=>x.id===id);return!!m&&fallbackFinePermissions(m).includes(def.permission);});
+   // Close-out Z5b
+   const kpis=s.reportId==='custom-kpis'?await tx.customKpiDefinition.findMany({
+    where:{organizationId,status:'APPROVED'},select:{definition:true,recipientIds:true},take:200,
+   }):null;
+   const allowed=(s.recipients as string[]).filter(id=>{
+    const member=members.find(row=>row.id===id);
+    if(!member||kpis&&member.brandIds!=null)return false;
+    const permissions=fallbackFinePermissions(member);
+    return permissions.includes(def.permission)&&(!kpis||kpis.some(kpi=>canReceiveKpi(kpi,id,permissions)));
+   });
    const q=new URLSearchParams({report:def.id,from:period.from,to:period.to,...Object.fromEntries(Object.entries((s.params??{}) as Record<string,unknown>).map(([k,v])=>[k,Array.isArray(v)?v.join(','):String(v)]))});
    if(allowed.length)out.push({type:'report.ready',title:def.title+' report is ready',body:'Covers '+period.from+' to '+period.to+'. Opening it shows current data for that period.',
     link:'/app/reports?'+q.toString(),sourceType:'ReportSchedule',sourceId:s.id,dedupeKey:'report.ready:'+s.id+':'+s.nextRunAt.toISOString(),audience:{userIds:allowed}});
@@ -155,7 +168,26 @@ export class NotificationService implements OnModuleInit,OnModuleDestroy{
    }
   }
   if(!rows.length)return 0;
-  return (await tx.notification.createMany({data:rows,skipDuplicates:true})).count;
+  // Close-out Z5b
+  const reminders=rows.filter(row=>row.type==='company.section_stale');
+  if(!reminders.length)return (await tx.notification.createMany({data:rows,skipDuplicates:true})).count;
+  const standard=rows.filter(row=>row.type!=='company.section_stale');
+  const inserted=await tx.notification.createManyAndReturn({
+   data:reminders,skipDuplicates:true,select:{dedupeKey:true,sourceId:true},
+  });
+  const events=new Map<string,{sourceId:string;recipients:number}>();
+  for(const reminder of inserted){
+   if(!reminder.sourceId)continue;
+   const row=events.get(reminder.dedupeKey)??{sourceId:reminder.sourceId,recipients:0};
+   row.recipients++;
+   events.set(reminder.dedupeKey,row);
+  }
+  if(events.size)await tx.auditEvent.createMany({data:[...events].map(([key,event])=>({
+   organizationId,actorType:'SYSTEM',actorId:'notifications',action:'COMPANY_SECTION_STALE_REMINDER',
+   objectType:'GovernedProfile',objectId:event.sourceId,correlationId:key,
+   after:{recipients:event.recipients,externalEffectsAuthorized:false},
+  }))});
+  return inserted.length+(standard.length?(await tx.notification.createMany({data:standard,skipDuplicates:true})).count:0);
  }
 
  async list(identity:VerifiedIdentity,query:Record<string,unknown>|undefined){

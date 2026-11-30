@@ -129,6 +129,8 @@ function y6RouteAllowed(method:string,path:readonly string[]){return (
 );}
 /** Close-out K10: configuration release apply/rollback, custom field values and custom KPIs. */
 function k10RouteAllowed(method:string,path:readonly string[]){return (
+ // Close-out Z5b
+ (method==='GET'&&path.length===4&&path[0]==='kpis'&&path[1]==='custom'&&/^[A-Za-z0-9_-]{1,128}$/.test(path[2]??'')&&path[3]==='history') ||
  (path[0]==="admin"&&path[1]==="releases"&&!!path[2]&&(
   (method==="GET"&&path.length===3)||(method==="POST"&&path.length===4&&(path[3]==="apply"||path[3]==="rollback"))))||
  (path[0]==="custom-fields"&&!!path[1]&&((method==="GET"&&path.length===2)||(method==="POST"&&path.length===3&&!!path[2])))||
@@ -170,6 +172,8 @@ function y2RouteAllowed(method:string,path:readonly string[]){return (
  (method==='GET'&&path.length===2&&path[0]==='admin'&&path[1]==='imports') ||
  (method==='POST'&&path.length===2&&path[0]==='admin'&&path[1]==='imports') ||
  (method==='POST'&&path.length===4&&path[0]==='admin'&&path[1]==='imports'&&/^[A-Za-z0-9_-]{1,128}$/.test(path[2]??'')&&path[3]==='action') ||
+ // Close-out Z5b
+ (method==='GET'&&path.length===4&&path[0]==='admin'&&path[1]==='imports'&&path[3]==='preview'&&/^[A-Za-z0-9_-]{1,128}$/.test(path[2]??'')) ||
  (method==='GET'&&path.length===2&&path[0]==='admin'&&path[1]==='subscription') ||
  (method==='POST'&&path.length===2&&path[0]==='admin'&&path[1]==='subscription') ||
  (method==='GET'&&path.length===3&&path[0]==='admin'&&path[1]==='subscription'&&path[2]==='deletion') ||
@@ -180,6 +184,8 @@ function y2RouteAllowed(method:string,path:readonly string[]){return (
  (method==='POST'&&path.length===3&&path[0]==='admin'&&path[1]==='sla'&&path[2]==='calendar') ||
  (method==='POST'&&path.length===3&&path[0]==='support'&&/^[A-Za-z0-9_-]{1,128}$/.test(path[1]??'')&&path[2]==='sla-exception') ||
  (method==='GET'&&path.length===3&&path[0]==='support'&&/^[A-Za-z0-9_-]{1,128}$/.test(path[1]??'')&&path[2]==='diagnostics') ||
+ // Close-out Z5b
+ (method==='GET'&&path.length===2&&path[0]==='knowledge'&&path[1]==='studio') ||
  (method==='GET'&&path.length===3&&path[0]==='knowledge'&&path[1]==='documents'&&path[2]==='vault') ||
  (method==='POST'&&path.length===3&&path[0]==='knowledge'&&path[1]==='documents'&&path[2]==='vault') ||
  (method==='GET'&&path.length===5&&path[0]==='knowledge'&&path[1]==='documents'&&path[2]==='vault'&&/^[A-Za-z0-9_-]{1,128}$/.test(path[3]??'')&&path[4]==='download') ||

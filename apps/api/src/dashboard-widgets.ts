@@ -1,4 +1,6 @@
 import {BadRequestException} from '@nestjs/common';
+// Close-out Z5b
+import {exact,integer,str} from './x1-work-planning-domain.js';
 export const DASHBOARD_SOURCES=['executive','campaigns','approvals','workload','ai-usage','custom-kpis'] as const;
 export type DashboardSource=typeof DASHBOARD_SOURCES[number];
 export const WIDGET_CATALOG=[
@@ -32,8 +34,11 @@ export function validateWidgets(raw:unknown):DashboardWidget[]{
  });
 }
 export function parseLayout(raw:unknown){
- if(!raw||typeof raw!=='object'||Array.isArray(raw))throw new BadRequestException('Layout object required');
- const v=raw as Record<string,unknown>;
- if(Object.keys(v).sort().join(',')!=='dashboardId,expectedVersion,widgets'||!DASHBOARD_SOURCES.includes(v.dashboardId as DashboardSource)||typeof v.expectedVersion!=='number'||!Number.isSafeInteger(v.expectedVersion)||v.expectedVersion<0)throw new BadRequestException('Dashboard ID and expectedVersion required');
- return{dashboardId:v.dashboardId as DashboardSource,expectedVersion:v.expectedVersion,widgets:validateWidgets(v.widgets)};
+ const v=exact(raw,['dashboardId','expectedVersion','widgets'],['title']);
+ const dashboardId=str(v.dashboardId,80);
+ const custom=/^custom-[a-z0-9-]{8,64}$/.test(dashboardId);
+ if(!custom&&!DASHBOARD_SOURCES.includes(dashboardId as DashboardSource))throw new BadRequestException('Unknown dashboard ID');
+ if(!custom&&v.title!==undefined)throw new BadRequestException('Only custom dashboards have titles');
+ return {dashboardId,expectedVersion:integer(v.expectedVersion),widgets:validateWidgets(v.widgets),
+  custom,title:custom?str(v.title,100,3):null};
 }

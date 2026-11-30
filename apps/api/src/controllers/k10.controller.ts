@@ -1,5 +1,7 @@
 import {BadRequestException,Body,Controller,ForbiddenException,Get,Param,Post,Query,Req} from '@nestjs/common';
 import {ConfigReportingService} from '../config-reporting.service.js';
+// Close-out Z5b
+import {exact} from '../x1-work-planning-domain.js';
 import {holdsFine} from '../effective-permissions.js';
 
 function noQuery(q:Record<string,unknown>){
@@ -17,7 +19,11 @@ export class K10Controller{
  @Post('marketing/admin/releases/:id/rollback')
  rollback(@Req() r:any,@Query() q:Record<string,unknown>,@Param('id') id:string,@Body() b:unknown){noQuery(q);return this.svc.releaseRollback(r.identity,id,b);}
  @Get('marketing/custom-fields/:objectType')
- fields(@Req() r:any,@Query() q:Record<string,unknown>,@Param('objectType') t:string){noQuery(q);return this.svc.customFields(r.identity,t);}
+ // Close-out Z5b
+ fields(@Req() r:any,@Query() q:Record<string,unknown>,@Param('objectType') t:string){
+  const query=exact(q??{},[],['objectId']);
+  return this.svc.customFields(r.identity,t,query.objectId);
+ }
  @Post('marketing/custom-fields/:objectType/:objectId')
  saveFields(@Req() r:any,@Query() q:Record<string,unknown>,@Param('objectType') t:string,@Param('objectId') id:string,@Body() b:unknown){
   noQuery(q);return this.svc.saveCustomFields(r.identity,t,id,b);
