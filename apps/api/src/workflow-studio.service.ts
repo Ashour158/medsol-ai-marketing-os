@@ -1,3 +1,4 @@
+import {exactBody as exact} from './validation.js';
 import {BadRequestException,ConflictException,ForbiddenException,Injectable,NotFoundException} from '@nestjs/common';
 import {Prisma} from '@prisma/client';
 import type {PermissionId} from '@medsol/contracts';
@@ -20,15 +21,6 @@ const offline={externalEffectsAuthorized:false as const,executionAuthorized:fals
 
 function need(identity:VerifiedIdentity,permission:PermissionId){
  if(!holdsFine(identity,permission))throw new ForbiddenException('Marketing permission denied: '+permission);
-}
-function exact(raw:unknown,required:readonly string[],optional:readonly string[]=[]){
- if(!raw||typeof raw!=='object'||Array.isArray(raw))throw new BadRequestException('Body must be an object');
- const o=raw as Record<string,unknown>;
- const missing=required.filter(k=>!Object.hasOwn(o,k));
- const unknown=Object.keys(o).filter(k=>![...required,...optional].includes(k));
- if(missing.length||unknown.length)
-  throw new BadRequestException((missing.length?'Missing field(s) '+missing.join(', ')+'. ':'')+(unknown.length?'Unknown field(s) '+unknown.join(', '):''));
- return o;
 }
 function text(v:unknown,field:string,min:number,max:number){
  if(typeof v!=='string'||v.trim().length<min||v.length>max)throw new BadRequestException(field+': '+min+'-'+max+' characters');

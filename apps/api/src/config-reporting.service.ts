@@ -1,3 +1,4 @@
+import {exactBody as exact} from './validation.js';
 import {BadRequestException,ConflictException,ForbiddenException,Injectable,NotFoundException} from '@nestjs/common';
 import {Prisma,type MarketingConfigPackage} from '@prisma/client';
 import type {PermissionId} from '@medsol/contracts';
@@ -17,13 +18,6 @@ import {METRIC_CATALOG,evaluateKpi,metricById,parseKpiDefinition,type KpiDefinit
 const offline={externalEffectsAuthorized:false as const};
 const json=(v:unknown)=>v as Prisma.InputJsonValue;
 function need(identity:VerifiedIdentity,p:PermissionId){if(!holdsFine(identity,p))throw new ForbiddenException('Marketing permission denied: '+p);}
-function exact(raw:unknown,required:readonly string[],optional:readonly string[]=[]){
- if(!raw||typeof raw!=='object'||Array.isArray(raw))throw new BadRequestException('Body must be an object');
- const o=raw as Record<string,unknown>;
- const missing=required.filter(k=>!Object.hasOwn(o,k)),unknown=Object.keys(o).filter(k=>![...required,...optional].includes(k));
- if(missing.length||unknown.length)throw new BadRequestException((missing.length?'Missing field(s) '+missing.join(', ')+'. ':'')+(unknown.length?'Unknown field(s) '+unknown.join(', '):''));
- return o;
-}
 const ver=(v:unknown,min=0)=>{if(!Number.isSafeInteger(v)||(v as number)<min)throw new BadRequestException('expectedVersion must be a whole number');return v as number;};
 const idOf=(v:unknown)=>{if(typeof v!=='string'||!/^[A-Za-z0-9_-]{3,160}$/.test(v))throw new BadRequestException('Invalid id');return v;};
 const reasonOf=(v:unknown)=>{if(typeof v!=='string'||v.trim().length<5||v.length>1000)throw new BadRequestException('reason: 5-1000 characters');return v.trim();};

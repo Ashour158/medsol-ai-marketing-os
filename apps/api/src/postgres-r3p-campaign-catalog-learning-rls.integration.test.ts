@@ -1,3 +1,4 @@
+import type {PrismaService} from './prisma.service.js';
 import {describe,expect,it} from 'vitest';
 import {PrismaClient} from '@prisma/client';
 import {randomUUID} from 'node:crypto';
@@ -126,14 +127,14 @@ describe.skipIf(!enabled)('R3-P real PostgreSQL FORCE tenant RLS on six canonica
    await db.$connect();
    await db.organization.createMany({data:[
     {id:client,name:'Client isolation'},{id:agency,name:'Delegated agency'}]});
-   const svc=new TenantBrandService(db as any,new TenantRolePolicyService(db as any));
+   const svc=new TenantBrandService(db as PrismaService,new TenantRolePolicyService(db as PrismaService));
    const alpha=await svc.createBrand(client,'client-admin',{
     slug:'alpha-'+randomUUID(),name:'Alpha brand'});
    const beta=await svc.createBrand(client,'client-admin',{
     slug:'beta-'+randomUUID(),name:'Beta brand'});
    const objective=await db.marketingObjective.create({data:{organizationId:client,
     name:'Campaign brand proof',description:'Agency scope'}});
-   const campaignSvc=new CampaignService(db as any,new OutboxService(db as any));
+   const campaignSvc=new CampaignService(db as PrismaService,new OutboxService(db as PrismaService));
    const c1=await campaignSvc.create({
     commandId:randomUUID(),correlationId:randomUUID(),organizationId:client,
     objectiveId:objective.id,brandId:alpha.id,
@@ -187,7 +188,7 @@ describe.skipIf(!enabled)('R3-P real PostgreSQL FORCE tenant RLS on six canonica
    await db.$connect();
    await db.organization.createMany({data:[
     {id:org,name:'Learning tenant'},{id:other,name:'Foreign learning tenant'}]});
-   const learning=new MarketingLearningService(db as any);
+   const learning=new MarketingLearningService(db as PrismaService);
    const first=await learning.ingest(org,{
     topic:'Campaign evidence review',sector:'biotechnology',
     sourceUrl:'https://example.invalid/science/'+randomUUID(),
@@ -209,7 +210,7 @@ describe.skipIf(!enabled)('R3-P real PostgreSQL FORCE tenant RLS on six canonica
     rationale:'Propose only immutable predeclared model-free evaluation skill'
    });
    expect(proposed.status).toBe('PROPOSED');
-   const skills=new SkillReleaseService(db as any);
+   const skills=new SkillReleaseService(db as PrismaService);
    const evaluated=await skills.evaluate(org,'independent-qa',proposed.id);
    expect(['EVALUATED','REJECTED']).toContain(evaluated.status);
    expect(evaluated.activated).toBe(false);
@@ -233,13 +234,13 @@ describe.skipIf(!enabled)('R3-P real PostgreSQL FORCE tenant RLS on six canonica
    await db.organization.createMany({data:[
     {id:org,name:'Catalog and brand tenant'},{id:other,name:'Foreign tenant'}]});
    const admin='human-admin-'+randomUUID(),reviewer='reviewer-'+randomUUID();
-   const brands=new TenantBrandService(db as any,new TenantRolePolicyService(db as any));
+   const brands=new TenantBrandService(db as PrismaService,new TenantRolePolicyService(db as PrismaService));
    const brand=await brands.createBrand(org,admin,{
     slug:'research-'+randomUUID(),name:'Scientific research'});
-   const catalog=new MarketingCatalogService(db as any);
+   const catalog=new MarketingCatalogService(db as PrismaService);
    const objective=await catalog.createObjective(org,{userId:admin,role:'ADMIN'},{
     name:'Biotechnology brand awareness',description:'Safe offline marketing portfolio'});
-   const master=new BrandMasterService(db as any);
+   const master=new BrandMasterService(db as PrismaService);
    const proposed=await master.propose(org,admin,{
     sourceReference:'internal:reviewed-brand-guidelines',rules
    });
@@ -248,12 +249,12 @@ describe.skipIf(!enabled)('R3-P real PostgreSQL FORCE tenant RLS on six canonica
    expect(accepted.status).toBe('APPROVED');
    expect((await master.active(org))?.version).toBe(proposed.version);
    expect(await master.active(other)).toBeNull();
-   const campaigns=new CampaignService(db as any,new OutboxService(db as any));
+   const campaigns=new CampaignService(db as PrismaService,new OutboxService(db as PrismaService));
    const cmd={commandId:randomUUID(),correlationId:randomUUID(),
     organizationId:org,objectiveId:objective.id,brandId:brand.id,
     code:'R3P-'+randomUUID(),name:'Offline scientific campaign',riskLevel:'R1' as const};
    const created=await campaigns.create(cmd,admin) as {campaignId:string};
-   const read=new MarketingReadService(db as any);
+   const read=new MarketingReadService(db as PrismaService);
    const listed=await read.campaigns(org);
    expect(listed.some(c=>c.id===created.campaignId)).toBe(true);
    expect((await read.campaign(org,created.campaignId)).objective.id).toBe(objective.id);
