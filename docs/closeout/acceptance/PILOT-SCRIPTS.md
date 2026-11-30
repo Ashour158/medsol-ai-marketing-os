@@ -54,3 +54,35 @@ Before you start:
 - Tick each item's checklist and attach the evidence.
 - List any defect, with its ID, in the pilot report.
 - Only accepted items may be considered for COMPLETE. See the rule in `SUMMARY.md`.
+
+## Round 2 additions
+
+**Reviewer:**
+- Put a regulated material in review and add one must-fix comment and one suggestion. Approving is refused.
+- The creator revises the material and marks the comment fixed; you approve.
+- Record a regulator filing, mark it queried with a past deadline, and confirm the overdue alert (E40).
+
+**Reviewer, workflow gate:**
+- Mark one acceptance criterion as unsure. You can no longer approve the gate.
+- A second reviewer approves it and writes how the doubt was resolved (WF80).
+
+**Administrator, error handling:**
+- Add an "On failure" step to a review gate, and an "Undo" step to an internal action.
+- Reject the gate. The handler runs, and the task the action created is cancelled (E24).
+
+**Administrator, brain runs:**
+- Pause and resume a pending brain run.
+- Ask to skip a step; a second supervisor approves (WF83).
+
+**Manager, calendar:**
+- Load the editorial calendar with two posts too close together, then choose "Propose moves for all conflicts".
+- The move takes effect only after another reviewer approves (E07, E08).
+
+**Manager, strategy:**
+- Write a campaign strategy. Submitting an over-budget plan is refused.
+- Fix it; someone else approves (E06).
+
+**Creator:**
+- Raise a request from a PDF brief and an image. Check that the fields are filled with their source lines and the image colours are shown (E32).
+- Drag steps on the Workflow Studio canvas and save; the compiled digest does not change (S09).
+- Assemble a team from a conversation (WF28).

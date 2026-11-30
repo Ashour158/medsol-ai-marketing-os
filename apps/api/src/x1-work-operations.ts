@@ -9,7 +9,7 @@ import {audit,authorize,lock,exact,str,identifier,optionalId,integer,ids,list,ch
 import type {SlaPolicy} from './wf69-sla-clock.js';
 import {BRIEF_LIMITS,extractBriefFields,paletteOf,parseBriefFiles} from './brief-intake.js';
 import {extractDocumentText} from './media-render.js';
-import {store as storeEncrypted} from './y6-rendering.service.js';
+import {store as storeEncrypted} from './encrypted-file-store.js';
 import {createHash} from 'node:crypto';
 const active=(s:string)=>!['DONE','CANCELLED'].includes(s);
 const status=(s:TaskState)=>s==='DONE'?'COMPLETED' as const:s==='CANCELLED'?'CANCELLED' as const:s==='BLOCKED'?'BLOCKED' as const:s==='IN_REVIEW'?'WAITING_APPROVAL' as const:'RUNNING' as const;

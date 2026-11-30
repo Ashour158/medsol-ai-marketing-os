@@ -1,6 +1,6 @@
 # Acceptance checklists — Studios (surfaces)
 
-Generated from the registry on 2026-11-29 (13 items). Do not edit by hand; regenerate with `node scripts/closeout/acceptance-pack.mjs`.
+Generated from the registry on 2026-11-30 (13 items). Do not edit by hand; regenerate with `node scripts/closeout/acceptance-pack.mjs`.
 
 Accept an item only when every box is ticked by someone other than its builder. An item can be marked COMPLETE in the registry only when it is accepted here, nothing is listed under "Not built yet", and every owner decision it needs has been made and verified.
 
@@ -186,7 +186,6 @@ Accept an item only when every box is ticked by someone other than its builder. 
 - [ ] Open Settings → Audit and confirm each change above was recorded with who, what and when.
 - [ ] Confirm nothing was sent, posted, charged or published outside the system (simulated features are labelled as such).
 
-**Not built yet (do not test):** Drag-to-position canvas layouts.
 **Needs an owner decision first (out of scope for this acceptance):** Approve remote tool execution (MCP/A2A) and external editor hand-off.
 
 **Evidence to attach:** screenshots of the main task and the refusals, the audit export filtered to the test records, and the test data used.

@@ -1,12 +1,12 @@
 # Acceptance and remaining work — summary
 
-Generated 2026-11-29 from `packages/contracts/src/closeout-remaining.ts`.
+Generated 2026-11-30 from `packages/contracts/src/closeout-remaining.ts`.
 
 | | Items |
 |---|---|
-| Acceptance only (built; needs independent sign-off) | 16 |
-| Built in-house; also needs owner decisions | 82 |
-| In-house work still to build | 46 |
+| Acceptance only (built; needs independent sign-off) | 20 |
+| Built in-house; also needs owner decisions | 89 |
+| In-house work still to build | 35 |
 | Total PARTIAL items | 144 |
 
 ## Owner decisions and what each unlocks
@@ -18,7 +18,7 @@ Generated 2026-11-29 from `packages/contracts/src/closeout-remaining.ts`.
 | Connect CRM, analytics and finance sources of record | 11 | E09, E20, E21, E35, WF11, WF33, WF38, WF51, WF57, WF66, S07 |
 | License data sources (listening, competitors, trends, web acquisition) | 15 | E01, E03, E17, E33, E36, E44, WF02, WF20, WF21, WF36, WF39, WF44, WF77, WF81, S02 |
 | Approve the legal consent model and import real contacts | 6 | E04, E29, E30, WF16, WF32, WF35 |
-| Approve new engines or packages (TTS, segmentation, OCR, XLSX, professional source formats) | 4 | E42, WF44, WF71, WF82 |
+| Approve new engines or packages (TTS, segmentation, OCR, XLSX, professional source formats) | 5 | E32, E42, WF44, WF71, WF82 |
 | Approve remote tool execution (MCP/A2A) and external editor hand-off | 5 | E11, E24, E28, WF14, S09 |
 | Connect payments, inventory and accounting systems | 10 | E38, E45, E46, WF24, WF26, WF52, WF53, WF56, WF61, WF65 |
 | Name qualified professionals (regulatory, legal, crisis, PR) who sign off | 9 | E18, E19, E36, E40, E46, WF09, WF10, WF39, WF52 |
@@ -30,22 +30,14 @@ Generated 2026-11-29 from `packages/contracts/src/closeout-remaining.ts`.
 | ID | Work |
 |---|---|
 | E02 | Claim lineage and brand-specific policy beyond drafting |
-| E06 | Full strategy plan beyond campaign objective and status |
-| E07 | Mutable approved calendar coordination |
-| E08 | Automatic rescheduling |
 | E12 | Translation memory |
 | E23 | Skill runtime rollout with safety-triggered rollback |
-| E24 | Compensation and error-handler nodes |
-| E32 | Multimodal brief intake |
 | E37 | Work rollover |
-| E40 | Formal MLR annotation rounds and regulator submission tracking |
-| E41 | Full Unicode bidi algorithm for nested embeddings |
 | E43 | Advocacy programme records |
 | WF12 | Portable encrypted tenant export |
 | WF23 | Brand-specific policy beyond drafting |
 | WF25 | Full portfolio lifecycle |
 | WF27 | Runtime tool and model policy enforcement at dispatch |
-| WF28 | Runtime handover validation and chat-to-team assembly |
 | WF30 | Signed kit dependency compilation and tenant sandbox |
 | WF31 | Skill runtime rollout and rollback |
 | WF44 | Stale-section reminders |
@@ -66,12 +58,9 @@ Generated 2026-11-29 from `packages/contracts/src/closeout-remaining.ts`.
 | WF74 | Approved master-data updates and load rehearsal |
 | WF75 | User-defined dashboards, KPI recipient ACL and KPI history |
 | WF78 | Runtime evaluation and retention of teaching evidence |
-| WF80 | Evaluator uncertainty handling |
 | WF81 | Creative resource acquisition records |
-| WF83 | Brain-run parity for step controls |
 | WF85 | Runtime evaluation scoring |
 | S08 | Agent Studio runtime surface |
-| S09 | Drag-to-position canvas layouts |
 | S10 | Kit packaging and signed package import |
 | S11 | Knowledge Studio integration |
 | S12 | Subscription and offboarding administration |

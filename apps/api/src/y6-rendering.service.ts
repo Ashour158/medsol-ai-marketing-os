@@ -2,16 +2,12 @@ import {BadRequestException,ConflictException,ForbiddenException,Injectable,NotF
 import {Prisma} from '@prisma/client';
 import type {PermissionId} from '@medsol/contracts';
 import {randomUUID} from 'node:crypto';
-import {constants} from 'node:fs';
-import {mkdir,open} from 'node:fs/promises';
-import {resolve} from 'node:path';
 import {PrismaService,withMarketingTenant} from './prisma.service.js';
 import type {VerifiedIdentity} from './oidc-identity.js';
 import {holdsFine} from './effective-permissions.js';
 import {effectiveSettingsInTransaction} from './settings.service.js';
 import {isIndustryId,requiredClaimsReview} from '@medsol/contracts';
 import {regulatedCollateralGate,gateRefusal} from './regulated-release-gate.js';
-import {openFile,sealFile,storageKey} from './y2-admin-domain.js';
 import {assertRightsClear,expireDueRights,rightsClearance} from './rights-clearance.js';
 import {renderCollateralPdf,renderCollateralPptx,renderPhoto,sha256,trimVideo,type CollateralForRender,type PhotoRecipe,type VideoRecipe} from './media-render.js';
 
@@ -33,21 +29,9 @@ const idOf=(v:unknown)=>{if(typeof v!=='string'||!/^[A-Za-z0-9_-]{3,160}$/.test(
 const ver=(v:unknown)=>{if(!Number.isSafeInteger(v)||(v as number)<1)throw new BadRequestException('expectedVersion must be a positive whole number');return v as number;};
 const label=(v:unknown,at:string)=>{if(typeof v!=='string'||!/^[A-Za-z0-9 _&-]{2,80}$/.test(v.trim()))throw new BadRequestException(at+': 2-80 letters, digits, spaces');return v.trim();};
 
-/** Encrypted file storage for rendered outputs, beside the Y2 document vault (same key, separate folder). */
-const renderDir=()=>{const d=process.env.MARKETING_DOC_STORAGE_DIR;if(!d||!d.startsWith('/'))throw new ConflictException('Document storage directory not configured');return resolve(d,'rendered');};
-const aad=(org:string,id:string,mime:string)=>JSON.stringify(['render',org,id,mime]);
-export async function store(org:string,id:string,mime:string,bytes:Buffer){
- const dir=renderDir();await mkdir(dir,{recursive:true,mode:0o700});
- const key=randomUUID(),f=await open(resolve(dir,key),constants.O_WRONLY|constants.O_CREAT|constants.O_EXCL|constants.O_NOFOLLOW,0o600);
- try{await f.writeFile(sealFile(bytes,storageKey(),aad(org,id,mime)));await f.sync();}finally{await f.close();}
- return key;
-}
-export async function load(row:{organizationId:string;id:string;mime:string;storageKey:string;digest:string;size:number}){
- if(!/^[a-f0-9-]{36}$/.test(row.storageKey))throw new ConflictException('Invalid file reference');
- const f=await open(resolve(renderDir(),row.storageKey),constants.O_RDONLY|constants.O_NOFOLLOW);
- try{return openFile(await f.readFile(),storageKey(),aad(row.organizationId,row.id,row.mime),row.digest.replace(/^sha256:/,''),row.size);}
- finally{await f.close();}
-}
+// Close-out round 2: the encrypted render store moved to encrypted-file-store.ts (no service imports, so any owner can use it).
+import {store,load} from './encrypted-file-store.js';
+export {store,load};
 async function regulatedTenant(tx:Prisma.TransactionClient,org:string){
  const s=await effectiveSettingsInTransaction(tx,org);
  const packs=Array.isArray(s['org.industryPacks'])?s['org.industryPacks'].filter(isIndustryId):[];

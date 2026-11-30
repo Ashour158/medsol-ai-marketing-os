@@ -1,6 +1,6 @@
 # Acceptance checklists — Workflows
 
-Generated from the registry on 2026-11-29 (85 items). Do not edit by hand; regenerate with `node scripts/closeout/acceptance-pack.mjs`.
+Generated from the registry on 2026-11-30 (85 items). Do not edit by hand; regenerate with `node scripts/closeout/acceptance-pack.mjs`.
 
 Accept an item only when every box is ticked by someone other than its builder. An item can be marked COMPLETE in the registry only when it is accepted here, nothing is listed under "Not built yet", and every owner decision it needs has been made and verified.
 
@@ -562,7 +562,7 @@ Accept an item only when every box is ticked by someone other than its builder. 
 
 ### WF28 — Multi-agent team assembly
 
-**Goal:** Multi-agent team assembly; v2.5: permissioned collaboration, typed handover and chat-to-task assembly
+**Goal:** Multi-agent team assembly; v2.5: permissioned collaboration, typed handover and chat-to-task assembly Close-out round 2 (1 Dec 2026, in-house): delivered runtime handover validation. Each member's input and output types are signed into its release step contract. A finished member's result is sealed as a typed handover envelope (type, producer, payload digest; a missing or malformed payload is refused). The next member starts only when the nearest upstream agent's envelope has exactly the type it expects (results carried over by a run migration included); otherwise the run blocks with an audited HANDOVER_TYPE_MISMATCH. Delivered chat-to-team assembly: a conversation owner or member turns a WF79 conversation into a TEAM draft. The conversation's agent comes first, then canonical agents named in it, in order of first mention, with chained handover types. The draft goes through the normal compile, review and release path, and no agent is created. Remaining: permissioned parallel collaboration and independent acceptance.
 
 **Delivered — verify each:**
 - [ ] persistent agent teams of up to eight canonical agents with typed handovers (each member receives what the previous one hands on), compiled through the existing agent-release owner (exact, trusted, active releases and safe capabilities) into a reviewed offline workflow; teams reference agents and create none _(Close-out K9)_
@@ -576,8 +576,6 @@ Accept an item only when every box is ticked by someone other than its builder. 
 - [ ] Where an approval applies, confirm the author cannot approve their own item and a second person can.
 - [ ] Open Settings → Audit and confirm each change above was recorded with who, what and when.
 - [ ] Confirm nothing was sent, posted, charged or published outside the system (simulated features are labelled as such).
-
-**Not built yet (do not test):** Runtime handover validation and chat-to-team assembly.
 
 **Evidence to attach:** screenshots of the main task and the refusals, the audit export filtered to the test records, and the test data used.
 
@@ -1757,8 +1755,6 @@ Accept an item only when every box is ticked by someone other than its builder. 
 - [ ] Open Settings → Audit and confirm each change above was recorded with who, what and when.
 - [ ] Confirm nothing was sent, posted, charged or published outside the system (simulated features are labelled as such).
 
-**Not built yet (do not test):** Evaluator uncertainty handling.
-
 **Evidence to attach:** screenshots of the main task and the refusals, the audit export filtered to the test records, and the test data used.
 
 **Sign-off:** Accepted ☐ Rejected ☐  Reviewer (not the builder): ____________  Role: ____________  Date: ________  Notes: ____________
@@ -1831,8 +1827,6 @@ Accept an item only when every box is ticked by someone other than its builder. 
 - [ ] Where an approval applies, confirm the author cannot approve their own item and a second person can.
 - [ ] Open Settings → Audit and confirm each change above was recorded with who, what and when.
 - [ ] Confirm nothing was sent, posted, charged or published outside the system (simulated features are labelled as such).
-
-**Not built yet (do not test):** Brain-run parity for step controls.
 
 **Evidence to attach:** screenshots of the main task and the refusals, the audit export filtered to the test records, and the test data used.
 
