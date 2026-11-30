@@ -214,6 +214,7 @@ export function permissionForMarketingRoute(method: string, path: string): Marke
   if(method==='POST'&&/^\/marketing\/workforce\/messages\/[A-Za-z0-9_-]+\/confirm$/.test(path))return 'MANAGE_CAMPAIGN';
   if(method==='GET'&&/^\/marketing\/workforce\/performance$/.test(path))return 'READ_PORTFOLIO';
   if(method==='POST'&&/^\/marketing\/workforce\/runs\/[A-Za-z0-9_-]+\/cancel$/.test(path))return 'MANAGE_TENANT';
+  if(method==='POST'&&/^\/marketing\/workforce\/runs\/[A-Za-z0-9_-]+\/control$/.test(path))return 'MANAGE_TENANT'; // Close-out round 2 WF83
   if(method==='GET'&&/^\/marketing\/knowledge\/documents$/.test(path))return 'READ_AUDIT';
   if(method==='POST'&&/^\/marketing\/knowledge\/documents$/.test(path))return 'MANAGE_TENANT';
   if(method==='POST'&&/^\/marketing\/knowledge\/documents\/[A-Za-z0-9_-]+\/review$/.test(path))return 'MANAGE_TENANT';

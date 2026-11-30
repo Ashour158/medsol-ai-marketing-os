@@ -211,6 +211,7 @@ function x5RouteAllowed(method:string,path:readonly string[]){return (
  (method==="POST"&&path.length===4&&path[0]==="workforce"&&path[1]==="messages"&&!!path[2]&&path[3]==="confirm")||
  (method==="GET"&&path.length===2&&path[0]==="workforce"&&path[1]==="performance")||
  (method==="POST"&&path.length===4&&path[0]==="workforce"&&path[1]==="runs"&&!!path[2]&&path[3]==="cancel")||
+ (method==="POST"&&path.length===4&&path[0]==="workforce"&&path[1]==="runs"&&!!path[2]&&path[3]==="control")||
  (method==="GET"&&path.length===2&&path[0]==="knowledge"&&path[1]==="documents")||
  (method==="POST"&&path.length===2&&path[0]==="knowledge"&&path[1]==="documents")||
  (method==="POST"&&path.length===4&&path[0]==="knowledge"&&path[1]==="documents"&&!!path[2]&&path[3]==="review")||

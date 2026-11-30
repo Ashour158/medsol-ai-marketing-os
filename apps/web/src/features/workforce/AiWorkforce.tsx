@@ -1,6 +1,6 @@
 "use client";
 import {useState} from "react";
-import {formatRuntimeMoney,type RuntimeTelemetry} from "../../lib/workforce-runtime";
+import {BRAIN_ACTION_LABELS,brainRunActions,formatRuntimeMoney,type RuntimeTelemetry} from "../../lib/workforce-runtime";
 import {CANONICAL_AGENT_IDS} from "@medsol/contracts";
 import {type WorkspaceSession} from "../../lib/workspace-session";
 import {useX2,val,num,label, type Versioned} from "../../lib/x2-events-field";
@@ -9,7 +9,7 @@ type Profile=Versioned&{agentId:string;displayName:string;instructions:string;cr
 type Example=Versioned&{profileId:string;label:string;split:string;createdBy:string;input?:string;expected?:string;rightsNote?:string};
 type Thread={id:string;version:number;title:string;profileId:string};
 type Message={id:string;version:number;threadId:string;mode:string;message:string;response:{kind:string;text?:string;description?:string};taskId:string|null};
-type Data={profiles:Profile[];examples:Example[];threads:Thread[];messages:Message[];runs:{id:string;status:string;currentAgentId:string|null}[]};
+type Data={profiles:Profile[];examples:Example[];threads:Thread[];messages:Message[];runs:{id:string;status:string;currentAgentId:string|null;updatedAt:string}[]};
 type Stats={stats:{profileId:string;name:string;prepared:number;accepted:number;costMicros:number;source:string}[]};
 export default function AiWorkforce({session}:{session:WorkspaceSession}){
  const can=(p:string)=>session.permissions.some(x=>x===p),allowed=can("workforce:view"),manage=can("agents:manage"),teach=can("workforce:manage");
@@ -28,7 +28,9 @@ export default function AiWorkforce({session}:{session:WorkspaceSession}){
  {d.examples.filter(e=>e.profileId===p.id).map(e=><div key={e.id}><p>{label(e.label)} · {label(e.split)} · {label(e.status)}</p>{teach&&<><p>Input: {e.input}</p><p>Expected: {e.expected}</p><p>Rights: {e.rightsNote}</p>{e.createdBy!==session.userId&&<Review path={"workforce/examples/"+e.id} row={e} post={post} busy={w.busy}/>}</>}</div>)}</article>)}
  <h3>My agent conversations</h3>{d&&<Form busy={w.busy} button="Create conversation" onSubmit={f=>post("workforce/threads",{profileId:val(f,"profile"),title:val(f,"title")})}><Select name="profile" title="Qualified simulation profile" options={d.profiles.filter(p=>p.status==="ACTIVE").map(p=>({id:p.id,name:p.displayName}))}/><Field name="title" title="Conversation title"/></Form>}
  {d?.threads.map(t=><article key={t.id}><h4>{t.title}</h4>{d.messages.filter(m=>m.threadId===t.id).map(m=><div key={m.id}><p>{label(m.mode)}: {m.message}</p><p>{m.response.text??m.response.description}</p>{m.taskId?<p>Confirmed human task: {m.taskId}</p>:m.response.kind==="TASK_PREVIEW"&&can("tasks:manage")&&<Form busy={w.busy} button="Confirm as my human task" onSubmit={f=>post("workforce/messages/"+m.id+"/confirm",{expectedVersion:m.version,assignee:session.userId,estimateMinutes:num(f,"minutes")})}><Field name="minutes" title="Estimated minutes" type="number" min={15} max={1440} value={60}/></Form>}</div>)}<Form busy={w.busy} button="Send simulation message" onSubmit={f=>post("workforce/threads/"+t.id+"/messages",{expectedVersion:t.version,mode:val(f,"mode"),message:val(f,"message")})}><Select name="mode" title="Mode" options={["ASK","DISCUSS","PREPARE","EXECUTE"]}/><Area name="message" title="Request"/></Form></article>)}
- <h3>Run supervision</h3><p>Only pending, unclaimed runs can be cancelled here; active runs remain under the existing worker controls.</p>{d?.runs.map(r=><div key={r.id}><p>{r.id} · {label(r.status)} · {r.currentAgentId??"Unassigned"}</p>{teach&&r.status==="PENDING"&&<Form busy={w.busy} button="Cancel pending run" onSubmit={f=>post("workforce/runs/"+r.id+"/cancel",{reason:val(f,"reason")})}><Field name="reason" title="Reason"/></Form>}</div>)}
+ <h3>Run supervision</h3><p>Pause, resume or terminate a run; retry a stuck step only when no agent result exists; adopt a completed result; skipping a step needs a second supervisor. Nothing is replayed automatically.</p>{d?.runs.map(r=><div key={r.id}><p>{r.id} · {label(r.status)} · {r.currentAgentId??"Unassigned"}</p>{teach&&r.status==="PENDING"&&<Form busy={w.busy} button="Cancel pending run" onSubmit={f=>post("workforce/runs/"+r.id+"/cancel",{reason:val(f,"reason")})}><Field name="reason" title="Reason"/></Form>}
+ {teach&&brainRunActions(r.status).length>0&&<Form busy={w.busy} button="Apply supervision" onSubmit={f=>{const action=val(f,"action");post("workforce/runs/"+r.id+"/control",{action,reason:val(f,"reason"),expectedUpdatedAt:r.updatedAt,...(action==="SKIP_DECIDE"?{decision:val(f,"decision")}:{})});}}>
+  <Select name="action" title="Action" options={brainRunActions(r.status).map(a=>({id:a,name:BRAIN_ACTION_LABELS[a]??a}))}/><Select name="decision" title="Skip decision (only for deciding a skip)" options={["APPROVED","REJECTED"]} optional/><Field name="reason" title="Reason"/></Form>}</div>)}
  <section className="alpha-card" aria-label="Recorded runtime">
   <h3>Recorded runtime</h3>
   <label>Report window

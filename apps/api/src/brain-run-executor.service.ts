@@ -36,6 +36,7 @@ export class BrainRunExecutorService {
    const citedTrends=trendBrief?.topics.slice(0,5).map(x=>({topic:x.topic,sector:x.sector,status:x.status,evidence:x.evidence.slice(0,3)}))??[];
    for(const step of run.steps){
     if(step.status==='COMPLETED'){causationId=step.executionId??undefined;continue;}
+    if(step.status==='SKIPPED')continue; // Close-out round 2 (WF83): skipped by an approved supervisor decision
     if(step.status!=='PENDING')throw new ConflictException('Unresolved brain step requires investigation');
     const capability=nextAgentCapability(step.agentId);
     // Per-agent knowledge scopes are enforced inside the authoritative
