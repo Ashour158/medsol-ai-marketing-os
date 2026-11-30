@@ -23,3 +23,5 @@ Request logs consist of allowlisted fields and an internally generated `X-Reques
 3. Build one immutable artifact. Exercise it in staging against a recent restored database, with workers running separately and staged feature access limited to fixtures.
 4. Require a human deployment decision and a rollback point. Run reviewed migrations once, roll out the workers and API, and verify readiness, audit continuity and error rates.
 5. Roll back the artifact if the accepted thresholds fail. A schema rollback requires a reviewed recovery plan.
+
+The tenant-scoped request metrics endpoint is `GET /health/metrics` and is available to authenticated audit operators. The authenticated web proxy is `/api/marketing/operations/metrics`. It reports counts and average and maximum latency by router template. Series are bounded and expire after an hour of inactivity. Metrics are local to each API replica.

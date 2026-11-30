@@ -3,6 +3,7 @@ import type {IncomingMessage,ServerResponse} from 'node:http';
 import {describe,expect,it} from 'vitest';
 import {requiredWorkers} from './operations-readiness.js';
 import {RequestRateLimiter} from './request-rate-limit.js';
+import {RequestMetrics} from './request-metrics.js';
 import {requestTelemetry,SafeJsonLogger,verifiedRequestTenant} from './request-telemetry.js';
 
 describe('R3e API operations',()=>{
@@ -35,6 +36,18 @@ describe('R3e API operations',()=>{
   expect(requiredWorkers({MARKETING_REQUIRED_WORKERS:'BRAIN_DISPATCH,MOTION_RENDER,BRAIN_DISPATCH'}))
    .toEqual(['BRAIN_DISPATCH','MOTION_RENDER']);
   expect(()=>requiredWorkers({MARKETING_REQUIRED_WORKERS:'unknown'})).toThrow();
+ });
+ it('aggregates only router templates and preserves tenant isolation',()=>{
+  const metrics=new RequestMetrics(4);
+  metrics.observe('first','POST','/marketing/agents/:id',7,1000);
+  metrics.observe('first','POST','/marketing/agents/:id',13,1001);
+  metrics.observe('second','POST','/marketing/agents/:id',99,1002);
+  metrics.observe('first','GET','/other?token=ignore',1,1003);
+  expect(metrics.read('first',1004)).toEqual({processLocal:true,routes:[
+   {method:'POST',route:'/marketing/agents/:id',count:2,averageMs:10,maxMs:13},
+  ]});
+  expect(metrics.read('foreign',1004).routes).toEqual([]);
+  expect(metrics.read('first',3_601_002).routes).toEqual([]);
  });
  it('logs allowlisted fields, the verified tenant and a shared request id',()=>{
   const events:Record<string,unknown>[]=[];

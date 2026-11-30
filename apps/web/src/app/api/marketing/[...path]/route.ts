@@ -577,7 +577,7 @@ async function forward(request: NextRequest, context: { params: Promise<{ path: 
         (path.length === 3 && id === "runs" && request.method === "GET") ||
         (path.length === 4 && id === "runs" && !!action && ((operation === "recovery" && request.method === "GET") || ((operation === "execute" || operation === "quarantine" || operation === "cancel") && request.method === "POST")))
       )) ||
-      (resource === "operations" && !(path.length === 2 && (id === "delivery" || id === "workers" || id === "readiness") && request.method === "GET")) ||
+      (resource === "operations" && !(path.length === 2 && (id === "delivery" || id === "workers" || id === "readiness" || id === "metrics") && request.method === "GET")) ||
       (resource === "agents" && !(
         z7bRouteAllowed(request.method,path) ||
         (request.method === "GET" && (

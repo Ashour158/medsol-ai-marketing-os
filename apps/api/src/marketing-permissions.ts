@@ -35,6 +35,7 @@ export function assertMarketingPermission(identity: VerifiedIdentity | undefined
 
 export function permissionForMarketingRoute(method: string, path: string): MarketingPermission | null {
   if(method==='GET'&&path==='/health/ready')return null;
+  if(method==='GET'&&(path==='/health/metrics'||path==='/marketing/operations/metrics'))return 'READ_AUDIT';
  // Close-out M1 Motion Studio (fine creative:view/edit/approve and claims:review checked in MotionStudioService)
   if(method==='GET'&&(path==='/marketing/motion'||/^\/marketing\/motion\/jobs\/[A-Za-z0-9_-]+$/.test(path)))return 'READ_PORTFOLIO';
   // Close-out Z1
