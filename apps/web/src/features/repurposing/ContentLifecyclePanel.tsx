@@ -1,4 +1,5 @@
 "use client";
+import RecordSummary from "../shared/RecordSummary";
 // Close-out Z6b
 import TranslationMemory from "./TranslationMemory";
 import ContentSeriesPlans from "./ContentSeriesPlans";
@@ -62,7 +63,7 @@ export default function ContentLifecyclePanel({session,kind}:{session:WorkspaceS
  <h3>{i.content.copy.headline}</h3><p dir={contentDirection(i.locale)}>{i.content.copy.body}</p>
  <p>{contentLabel(i.status)} · {i.locale} · {i.market} · {i.channel} · Review {new Date(i.reviewDueAt).toLocaleDateString()}</p>
  <p>Evergreen recommendation: {contentLabel(i.proposedAction)}. {i.sourceCurrent?"Source current":"Source requires review"}</p>
- <details><summary>Advisory quality evidence</summary><pre style={{whiteSpace:"pre-wrap"}}>{JSON.stringify(i.checks,null,2)}</pre></details>
+ <details><summary>Advisory quality evidence</summary><RecordSummary value={i.checks}/></details>
  {edit&&i.createdBy===session.userId&&i.status!=="RETIRED"&&<button onClick={()=>{setEditing(i.id);setSource(i.sourceRevisionId);setLocale(i.locale)}}>Revise</button>}
  {actions.length>0&&
  <Form busy={x.busy} button="Record lifecycle action" onSubmit={f=>void x.post(kind+"/"+i.id+"/action",{

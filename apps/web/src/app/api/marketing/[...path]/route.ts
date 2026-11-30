@@ -482,6 +482,7 @@ async function forward(request: NextRequest, context: { params: Promise<{ path: 
        (request.method==="POST" && ((path.length===2 && id==="generate") || (path.length===3 && !!id && (action==="revise"||action==="archive"))))
       )) ||
       (resource === "publications" && !(
+       (path.length===3&&id==="editorial-calendar"&&action==="brands"&&request.method==="GET") ||
        (path.length===1&&(request.method==="GET"||request.method==="POST")) ||
        (path.length===2&&id==="reschedules"&&request.method==="POST") ||
        (path.length===3&&id==="reschedules"&&action==="propose"&&request.method==="POST") ||

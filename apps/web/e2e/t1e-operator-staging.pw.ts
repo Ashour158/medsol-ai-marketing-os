@@ -95,7 +95,9 @@ test('T1E-001 real browser self-hosted staging OIDC login binds signed subject a
  await expect(bp.getByRole('img',{name:'Directed offline workflow graph'})).toBeVisible();
  await bp.getByRole('textbox',{name:'New node ID'}).fill('extra-review');
  await bp.getByRole('button',{name:'Add bounded node'}).click();
- expect(JSON.parse(await bp.getByRole('textbox',{name:'Versioned workflow JSON'}).inputValue()).nodes.some((n:{id:string})=>n.id==='extra-review')).toBe(true);
+ await bp.getByRole('button',{name:'Advanced: edit as JSON'}).click();
+ expect(JSON.parse(await bp.getByRole('textbox',{name:'JSON',exact:true}).inputValue()).nodes.some((n:{id:string})=>n.id==='extra-review')).toBe(true);
+ await bp.getByRole('button',{name:'Return to guided form'}).click();
  await bp.getByRole('button',{name:'Remove extra-review',exact:true}).click();
  await bp.getByRole('button',{name:'Simulate blueprint · No execution'}).click();
  await expect(bp.getByRole('status').filter({hasText:'SIMULATED'})).toBeVisible();

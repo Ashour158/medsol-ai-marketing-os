@@ -1,4 +1,5 @@
 "use client";
+import RecordSummary from "../shared/RecordSummary";
 import {useState} from "react";
 import {apiJson,can,type WorkspaceSession} from "../../lib/workspace-session";
 import {useX2,val,num,split,label} from "../../lib/x2-events-field";
@@ -38,6 +39,6 @@ export default function HandoffPanel({session,scope,sources}:{session:WorkspaceS
  <Area name="deviation" title="Deviation (if any)" required={false}/><Select name="owner" title="Deviation owner" options={x.data!.users} optional/>
  </Form>}</article>)}
  {scope==="engagements"&&manage&&can(session,"claims:review")&&<button onClick={()=>void inspect("engagements/transparency-summary")}>Draft transparency summary</button>}
- {err&&<p role="alert">{err}</p>}{report!==null&&<pre style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{JSON.stringify(report,null,2)}</pre>}
+ {err&&<p role="alert">{err}</p>}{report!==null&&<RecordSummary value={report}/>}
  </>}</section>;
 }

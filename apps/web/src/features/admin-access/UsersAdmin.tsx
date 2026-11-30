@@ -2,10 +2,12 @@
 import {useEffect,useState,useCallback} from 'react';
 import {ROLE_TEMPLATES} from '@medsol/contracts';
 import {apiJson,can,type WorkspaceSession} from '../../lib/workspace-session';
+import {useWorkspaceOptions} from '../../lib/workspace-options';
 import {invitePayload,type UserRecord,type RoleRecord} from '../../lib/admin-access';
 export default function UsersAdmin({session}:{session:WorkspaceSession}){
  const [users,setUsers]=useState<UserRecord[]>([]),[roles,setRoles]=useState<RoleRecord[]>([]),[email,setEmail]=useState(''),[roleKey,setRoleKey]=useState('viewer'),[brands,setBrands]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false);
  const view=can(session,'users:view'),manage=can(session,'users:manage');
+ const brandOptions=useWorkspaceOptions('tenancy/brands',manage);
  const refresh=useCallback(async()=>{if(!view)return;try{const [u,r]=await Promise.all([apiJson<UserRecord[]>('admin/users'),apiJson<{customRoles:RoleRecord[]}>('admin/roles')]);setUsers(u);setRoles(r.customRoles);}catch(e){setError(e instanceof Error?e.message:String(e));}},[view]);
  useEffect(()=>{void refresh();},[refresh]);
  const choices=[...ROLE_TEMPLATES.map(t=>({key:t.key,name:t.name})),...roles.filter(r=>r.status==='ACTIVE').map(r=>({key:r.key,name:r.name}))];
@@ -15,7 +17,11 @@ export default function UsersAdmin({session}:{session:WorkspaceSession}){
  {manage&&<form onSubmit={e=>{e.preventDefault();try{const payload=invitePayload(email,roleKey,brands);void mutate('admin/users/invite',payload).then(ok=>{if(ok){setEmail('');setBrands('');}});}catch(e){setError(String(e));}}}>
  <h3>Invite a user</h3><label>Email<input required type="email" value={email} onChange={e=>setEmail(e.target.value)}/></label>
  <label>Role<select value={roleKey} onChange={e=>setRoleKey(e.target.value)}>{choices.map(r=><option key={r.key} value={r.key}>{r.name}</option>)}</select></label>
- <label>Brand IDs (optional)<input value={brands} onChange={e=>setBrands(e.target.value)} placeholder="Comma-separated tenant brand IDs"/></label>
+ <label>Restrict to brands (optional)<select multiple value={brands.split(',').filter(Boolean)}
+  onChange={event=>setBrands(Array.from(event.target.selectedOptions,option=>option.value).join(','))}>
+  {brandOptions.data?.map(brand=><option key={brand.id} value={brand.id}>{brand.name}</option>)}
+ </select></label>
+ {brandOptions.error&&<p role="alert">{brandOptions.error}</p>}
  <p>Invitations create pending membership only. No email is sent. Brand-restricted members cannot use routes without brand enforcement.</p><button disabled={busy}>Create invitation</button></form>}
  <table><thead><tr><th>Email</th><th>Role</th><th>Status</th><th>Last session</th><th>Actions</th></tr></thead><tbody>{users.map(u=><tr key={u.id}><td>{u.email}</td><td>{u.roleKey??u.role}</td><td>{u.disabled?'Disabled':u.pending?'Pending invitation':'Active'}</td><td>{u.lastSeen?new Date(u.lastSeen).toLocaleString():'Never'}</td><td>{manage&&<><select aria-label={'Assign role to '+u.email} value={u.roleKey??''} disabled={busy} onChange={e=>void mutate('admin/users/'+encodeURIComponent(u.id)+'/role',{roleKey:e.target.value})}><option value="" disabled>Assign role</option>{choices.map(r=><option key={r.key} value={r.key}>{r.name}</option>)}</select><button disabled={busy||u.id===session.userId} onClick={()=>void mutate('admin/users/'+encodeURIComponent(u.id)+'/'+(u.disabled?'enable':'disable'))}>{u.disabled?'Enable':'Disable'}</button></>}</td></tr>)}</tbody></table>{!users.length&&<p>No users loaded.</p>}</section>;
 }

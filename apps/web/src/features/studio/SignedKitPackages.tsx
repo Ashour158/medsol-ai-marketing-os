@@ -1,10 +1,11 @@
 "use client";
+import StructuredJson from "../shared/StructuredJson";
 import {useState} from "react";
 import {apiJson,can,type WorkspaceSession} from "../../lib/workspace-session";
 import {decodeSignedKit} from "../../lib/z7b-runtime";
 import {label,split,useX2,val,type Versioned} from "../../lib/x2-events-field";
 import type {Draft} from "../../lib/workflow-studio";
-import {Area,Feedback,Field,Form,Select} from "../events/X2Fields";
+import {Feedback,Field,Form,Select} from "../events/X2Fields";
 
 type KitRow=Versioned&{title:string;digest:string;draftId:string|null;sandboxResult:{
  checks:{nodeId:string;status:string}[];
@@ -65,7 +66,7 @@ export default function SignedKitPackages({session,drafts,reloadDrafts}:{
     await state.post(base,decodeSignedKit(val(form,"package")));
    })}>
     <p>Trusted signer <code>{state.data.signerKeyId}</code></p>
-    <Area name="package" title="Signed JSON with manifest, signature and signerKeyId"/>
+    <StructuredJson label="Signed workflow kit" name="package" file/>
    </Form>:state.data&&<p>A trusted kit signer must be configured before importing.</p>}
   </>}
   <h4>Imported kits</h4>

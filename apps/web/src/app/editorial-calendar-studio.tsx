@@ -1,4 +1,5 @@
 "use client";
+import {useWorkspaceOptions} from "../lib/workspace-options";
 import {useState} from "react";
 type Entry={approvalId:string;assetId:string;revisionId:string;channel:string;destinationRef:string;
  scheduledAt:string;expiresAt:string;approvalDecision:string;publicationStatus:string|null;current:boolean};
@@ -13,6 +14,7 @@ const button={background:"#124d83",color:"white",border:0,borderRadius:7,padding
 export default function EditorialCalendarStudio({organizationId,enabled}:{organizationId:string;enabled:boolean}){
  const [brand,setBrand]=useState(""),[days,setDays]=useState(7),[gap,setGap]=useState(60),[zone,setZone]=useState("Africa/Cairo");
  const [report,setReport]=useState<Report|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
+ const brands=useWorkspaceOptions("publications/editorial-calendar/brands",enabled,"brands");
  const window_=()=>{const start=new Date(),end=new Date(start.getTime()+days*86400000);return{brandId:brand,start:start.toISOString(),end:end.toISOString(),spacingMinutes:String(gap)};};
  async function post(path:string,body:unknown,ok:(v:Record<string,unknown>)=>string){
   setBusy(true);setError("");setNotice("");
@@ -42,7 +44,13 @@ export default function EditorialCalendarStudio({organizationId,enabled}:{organi
  return <section aria-label="Approved-scope editorial calendar" style={{padding:12,border:"1px solid #cbd5e1",borderRadius:8,marginTop:16}}>
   <h4 style={{marginTop:0}}>Editorial calendar · existing immutable scopes</h4>
   <p style={{fontSize:12}}>Shows the current approval schedule and same-destination timing conflicts. Suggestions are separate proposals, not changes or engagement forecasts. Any new slot requires a new exact human approval.</p>
-  <label>Calendar brand ID<input style={field} value={brand} disabled={busy} onChange={e=>{setBrand(e.target.value);setReport(null);}}/></label>
+  <label>Brand<select className="ui-select" value={brand} disabled={busy||!brands.data?.length}
+   onChange={event=>{setBrand(event.target.value);setReport(null);}}>
+   <option value="">{brands.data?"Select a brand":"Loading brands…"}</option>
+   {brands.data?.map(option=><option key={option.id} value={option.id}>{option.name}</option>)}
+  </select></label>
+  {brands.error&&<p role="alert">{brands.error}</p>}
+  {brands.data?.length===0&&<p className="ui-empty">No active brands are available.</p>}
   <label>Calendar horizon<select style={field} value={days} disabled={busy} onChange={e=>{setDays(Number(e.target.value));setReport(null);}}><option value={7}>7 days</option><option value={14}>14 days</option><option value={30}>30 days</option></select></label>
   <label>Minimum same-destination spacing<select style={field} value={gap} disabled={busy} onChange={e=>{setGap(Number(e.target.value));setReport(null);}}>{[15,30,60,120,240,720,1440].map(n=><option key={n} value={n}>{n} minutes</option>)}</select></label>
   <label>Calendar display time zone<select style={field} value={zone} onChange={e=>setZone(e.target.value)}>{["Africa/Cairo","UTC","Asia/Dubai","Europe/Berlin","America/New_York"].map(z=><option key={z}>{z}</option>)}</select></label>

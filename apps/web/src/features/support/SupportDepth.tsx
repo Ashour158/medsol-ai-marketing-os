@@ -1,4 +1,5 @@
 "use client";
+import RecordSummary from "../shared/RecordSummary";
 import {useState} from 'react';
 import {apiJson,can,type WorkspaceSession} from '../../lib/workspace-session';
 import {useX1} from '../../lib/x1-work-planning';
@@ -18,5 +19,5 @@ export default function SupportDepth({session}:{session:WorkspaceSession}){
  'support/'+t.id+'/sla-exception',{expectedVersion:t.version,action:f.get('action'),reason:f.get('reason'),minutes:Number(f.get('minutes'))})}>
  <Select name="action" label="Exception" options={['PAUSE','RESUME','EXTEND'].map(id=>({id,name:id.toLowerCase()}))}/>
  <Field name="reason" label="Reason"/><Field name="minutes" label="Extension minutes" type="number" required={false}/>
- </Submit>}</div>)}{report!==null&&<pre>{JSON.stringify(report,null,2)}</pre>}</section>;
+ </Submit>}</div>)}{report!==null&&<RecordSummary value={report}/>}</section>;
 }

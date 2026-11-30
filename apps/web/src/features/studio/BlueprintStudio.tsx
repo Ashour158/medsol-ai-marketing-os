@@ -1,4 +1,5 @@
 "use client";
+import StructuredJson from "../shared/StructuredJson";
 import {useState} from "react";
 import SignedKitPackages from "./SignedKitPackages";
 import {apiJson,can,type WorkspaceSession} from "../../lib/workspace-session";
@@ -63,7 +64,7 @@ export default function BlueprintStudio({session}:{session:WorkspaceSession}){
     {diff.removedEdges.length>0&&<li>Removed connections: {diff.removedEdges.join("; ")}</li>}</ul>)}
   </div>
   {manage&&<div className="alpha-card ws-form"><h3>Import a package</h3>
-   <label>Package JSON<textarea rows={8} value={importText} onChange={e=>setImportText(e.target.value)}/></label>
+   <StructuredJson label="Blueprint package" value={importText} onChange={setImportText} file/>
    <button type="button" onClick={()=>void verify()}>Check package</button>{" "}<button type="button" disabled={!importText.trim()} onClick={()=>void importDraft()}>Import as draft</button>
    {preview&&<CompileReportView report={preview}/>}
   </div>}

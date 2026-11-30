@@ -1,4 +1,5 @@
 "use client";
+import StructuredJson from "../features/shared/StructuredJson";
 import {useState} from "react";
 
 type Identity={userId:string;organizationId:string;email:string;role:string}|null;
@@ -55,10 +56,7 @@ export default function GovernedToolRegistryStudio({identity}:{identity:Identity
    Refresh tenant tool registry</button>
   <details style={{marginTop:14}}>
    <summary>Register a signed manifest (quarantined only)</summary>
-   <label style={{display:"block",marginTop:12}}>Exact manifest JSON
-    <textarea style={{...field,minHeight:210,fontFamily:"monospace"}}
-     value={manifest} onChange={e=>setManifest(e.target.value)}/>
-   </label>
+    <StructuredJson label="Tool manifest package" value={manifest} onChange={(value)=>{setManifest(value);setSignature("");}} disabled={busy} file/>
    <label style={{display:"block",marginTop:12}}>Trusted signer key ID
     <input style={field} value={signerKeyId}
      onChange={e=>setSignerKeyId(e.target.value)}

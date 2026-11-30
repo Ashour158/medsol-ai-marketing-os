@@ -1,4 +1,5 @@
 "use client";
+import StructuredJson from "../features/shared/StructuredJson";
 import {useEffect,useState} from "react";
 import OfflineDagGraphEditor from "./offline-dag-graph-editor";
 import OfflineDagRunInspector from "./offline-dag-run-inspector";
@@ -113,11 +114,8 @@ export default function OfflineDagStudio({identity,importedWorkflow}:{
    Sign release manifests with your separately governed Ed25519 signing process.
    Never paste private keys into this console. A draft alone cannot be activated.
   </p>
-  <label style={{display:"block",marginTop:12,fontSize:13}}>Signed deployment manifest
-   <textarea value={manifest} onChange={e=>{setManifest(e.target.value);setSignature("");}}
-    spellCheck={false} style={{...field,height:240,
-     fontFamily:"monospace",fontSize:12,display:"block",marginTop:6}}/>
-  </label>
+   <StructuredJson label="Compiled offline workflow" value={manifest} disabled={busy} file
+    onChange={value=>{setManifest(value);setSignature("");}}/>
   <OfflineDagGraphEditor json={manifest} onChange={next=>{
    setManifest(next);setSignature("");setRunKey("");
   }}/>
