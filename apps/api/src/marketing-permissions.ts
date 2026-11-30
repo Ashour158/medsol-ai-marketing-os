@@ -589,6 +589,17 @@ export function permissionForMarketingRoute(method: string, path: string): Marke
   if (method === 'POST' && path === '/marketing/workflows') return 'EXECUTE_WORKFLOW';
   if (method === 'POST' && /^\/marketing\/workflows\/[^/]+\/resume$/.test(path)) return 'RESUME_WORKFLOW';
   if (method === 'GET' && (path === '/marketing/operations/delivery'||path === '/marketing/operations/workers')) return 'READ_AUDIT';
+  // Close-out Z7b
+  if(method==='GET'&&(path==='/marketing/agents/runtime-studio'||path==='/marketing/studio/kit-packages'))
+   return 'READ_PORTFOLIO';
+  if(method==='POST'&&(path==='/marketing/agents/runtime-studio/rollouts'||
+    /^\/marketing\/agents\/runtime-studio\/([A-Za-z0-9_-]+\/policy|teaching\/[A-Za-z0-9_-]+)$/.test(path)))
+   return 'MANAGE_TENANT';
+  if(method==='POST'&&/^\/marketing\/agents\/runtime-studio\/rollouts\/[A-Za-z0-9_-]+$/.test(path))
+   return 'DECIDE_APPROVAL';
+  if(method==='POST'&&(path==='/marketing/studio/kit-packages'||
+    /^\/marketing\/studio\/kit-packages\/(compile\/[A-Za-z0-9_-]+|[A-Za-z0-9_-]+\/(sandbox|draft))$/.test(path)))
+   return 'EXECUTE_WORKFLOW';
   // Close-out Z7
   if (method==='GET'&&path==='/marketing/agents/workforce-runtime')return 'READ_PORTFOLIO';
   if (method === 'GET' && ((path === '/marketing/agents/operations' || path === '/marketing/agents/budget') || /^\/marketing\/agents\/executions\/[^/]+$/.test(path))) return 'READ_AUDIT';

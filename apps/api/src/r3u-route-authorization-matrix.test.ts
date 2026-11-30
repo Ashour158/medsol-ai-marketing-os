@@ -31,7 +31,7 @@ describe("R3-U exhaustive controller permission and danger-route matrix",()=>{
   // +2 WF54 recurring offline DAG series read and cancel routes.
   // +35 Build-24 K6 routes (apps/api/src/controllers/k6.controller.ts).
   // +1 Build-24 K7 brain wiring view.
-  expect(endpoints).toHaveLength(593); // +31 Close-out Z6b; +3 Close-out Z5b; +5 Close-out Z4b; +1 Close-out round 2 E32; +4 Close-out round 2 E06; +3 Close-out round 2 E07/E08; +1 Close-out round 2 WF28; +1 Close-out round 2 WF83; +1 Close-out round 2 WF80; +6 Close-out round 2 E40; +1 Close-out Z7 runtime; +3 Close-out Z6 exchange rates; +2 Close-out Z3 conflicts; +1 Close-out Z3; +1 Close-out Z2 threads; +2 Close-out Z2; +1 Close-out Z1 captions; +8 Close-out M1 motion; +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +11 Close-out K10; Close-out Y4; +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +20 Close-out Y2; Close-out Y5 +23; +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +1 Close-out Y6; +7 Close-out Y6 render
+  expect(endpoints).toHaveLength(603); // +10 Close-out Z7b; +31 Close-out Z6b; +3 Close-out Z5b; +5 Close-out Z4b; +1 Close-out round 2 E32; +4 Close-out round 2 E06; +3 Close-out round 2 E07/E08; +1 Close-out round 2 WF28; +1 Close-out round 2 WF83; +1 Close-out round 2 WF80; +6 Close-out round 2 E40; +1 Close-out Z7 runtime; +3 Close-out Z6 exchange rates; +2 Close-out Z3 conflicts; +1 Close-out Z3; +1 Close-out Z2 threads; +2 Close-out Z2; +1 Close-out Z1 captions; +8 Close-out M1 motion; +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +11 Close-out K10; Close-out Y4; +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +20 Close-out Y2; Close-out Y5 +23; +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +1 Close-out Y6; +7 Close-out Y6 render
   // Close-out Z4b
   expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/work/reconciliation-schedules',
    route:'/marketing/work/reconciliation-schedules'});
@@ -48,6 +48,28 @@ describe("R3-U exhaustive controller permission and danger-route matrix",()=>{
   expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/work/trend-reviews/decide',
    route:'/marketing/work/trend-reviews/decide'});
   expect(permissionForMarketingRoute('POST','/marketing/work/trend-reviews/decide')).toBe('DECIDE_APPROVAL');
+
+  // Close-out Z7b
+  expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/agents/runtime-studio',route:'/marketing/agents/runtime-studio'});
+  expect(permissionForMarketingRoute('GET','/marketing/agents/runtime-studio')).toBe('READ_PORTFOLIO');
+  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/agents/runtime-studio/:id/policy',route:'/marketing/agents/runtime-studio/id-acceptance/policy'});
+  expect(permissionForMarketingRoute('POST','/marketing/agents/runtime-studio/id-acceptance/policy')).toBe('MANAGE_TENANT');
+  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/agents/runtime-studio/rollouts',route:'/marketing/agents/runtime-studio/rollouts'});
+  expect(permissionForMarketingRoute('POST','/marketing/agents/runtime-studio/rollouts')).toBe('MANAGE_TENANT');
+  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/agents/runtime-studio/rollouts/:id',route:'/marketing/agents/runtime-studio/rollouts/id-acceptance'});
+  expect(permissionForMarketingRoute('POST','/marketing/agents/runtime-studio/rollouts/id-acceptance')).toBe('DECIDE_APPROVAL');
+  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/agents/runtime-studio/teaching/:id',route:'/marketing/agents/runtime-studio/teaching/id-acceptance'});
+  expect(permissionForMarketingRoute('POST','/marketing/agents/runtime-studio/teaching/id-acceptance')).toBe('MANAGE_TENANT');
+  expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/studio/kit-packages',route:'/marketing/studio/kit-packages'});
+  expect(permissionForMarketingRoute('GET','/marketing/studio/kit-packages')).toBe('READ_PORTFOLIO');
+  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/studio/kit-packages',route:'/marketing/studio/kit-packages'});
+  expect(permissionForMarketingRoute('POST','/marketing/studio/kit-packages')).toBe('EXECUTE_WORKFLOW');
+  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/studio/kit-packages/compile/:id',route:'/marketing/studio/kit-packages/compile/id-acceptance'});
+  expect(permissionForMarketingRoute('POST','/marketing/studio/kit-packages/compile/id-acceptance')).toBe('EXECUTE_WORKFLOW');
+  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/studio/kit-packages/:id/sandbox',route:'/marketing/studio/kit-packages/id-acceptance/sandbox'});
+  expect(permissionForMarketingRoute('POST','/marketing/studio/kit-packages/id-acceptance/sandbox')).toBe('EXECUTE_WORKFLOW');
+  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/studio/kit-packages/:id/draft',route:'/marketing/studio/kit-packages/id-acceptance/draft'});
+  expect(permissionForMarketingRoute('POST','/marketing/studio/kit-packages/id-acceptance/draft')).toBe('EXECUTE_WORKFLOW');
 
   // Close-out Z6
   expect(endpoints).toContainEqual({

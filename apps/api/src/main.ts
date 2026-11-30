@@ -1,4 +1,5 @@
 // Close-out Z7
+import {Z7bAgentLearningController} from './controllers/z7b-agent-learning.controller.js';
 import {Z7WorkforceRuntimeController} from './controllers/z7-workforce-runtime.controller.js';
 import {Y3WorkFinanceController} from './controllers/y3-work-finance.controller.js';
 // Close-out Z4b
@@ -336,6 +337,8 @@ import {SyntheticAudienceEmailService} from './synthetic-audience-email.service.
  Z4bCadenceController,
  // Close-out Z6b
  Z6bPlanningController,
+ // Close-out Z7b
+ Z7bAgentLearningController,
 ],providers:[{provide:APP_GUARD,useClass:BootstrapAuthGuard},PrismaService,WorkspaceLayoutService,NotificationService,ReportingService,DashboardService,SettingsService,AppManagementService,ContentDraftingService,DailyBriefService,MarketingReadService,MarketingCatalogService,AuthSessionService,ModelBudgetService,GovernedModelService,WorkflowLeaseService,DeliveryOperationsService,MarketingBrainService,MarketingLearningService,ScientificLiteratureConnector,BrandMasterService,TenantBrandService,TenantRolePolicyService,CreativeAssetService,CampaignPublicationService,PlatformIntegrationHubService,VerifiedMediaEvidenceService, SyntheticAudienceEmailService,GovernedToolRegistryService,ProviderContractTrialService,AgentManifestReleaseService,SocialCommunityCaseService,SyntheticConversionService,MarketingWorkerHealthService,MarketingIncidentResponseService,MarketingCommandCenterService,MarketingPerformanceService,SkillReleaseService,BrainRunLedgerService,BrainRunExecutorService,BrainDispatchWorker,BrainHandoffConsumer,OutboxService,OutboxPublisherService,InboxService,CampaignService,ApprovalService,AgentService,MarketingOrchestratorService,MarketingWorkflowService,GovernedProfileService,CompanyBrandService,ComplianceService,MarketIntelService,QualityService,WorkflowStudioService,ConfigReportingService,Y6RenderingService,Y5IntelligenceOperations,MotionStudioService,MotionRenderWorker,CampaignStrategyService]}) class AppModule{} async function bootstrap(){assertStartupAuthConfiguration(process.env);const app=await NestFactory.create<NestExpressApplication>(AppModule);
  // Close-out Y2: bounded parser; larger bodies allowed only on import and vault routes.
  const bodyParserOptions = {

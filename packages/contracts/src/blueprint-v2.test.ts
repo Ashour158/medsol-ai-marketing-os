@@ -4,6 +4,7 @@ import {TARGET_ENGINES,TARGET_WORKFLOWS,TARGET_STUDIOS,TARGET_BRAINS,TARGET_PERS
 
 /** Registry IDs promoted to PARTIAL by delivered tranches. Each tranche APPENDS its own line (merge: keep every line). */
 const DELIVERED_PARTIAL:readonly string[]=[
+ 'E23','WF31','WF78','WF27','WF30','S10','S08','WF85', // Close-out Z7b
  'WF54','WF69','WF80','WF84', // v2.5 tranches (29 Nov)
  'E40','E44','WF44','WF45','WF47','WF50','WF63','WF64','WF66','WF77', // Build-24 K6
  'E37','E38','WF42','WF51','WF55','WF56','WF65', // Build-24 X1

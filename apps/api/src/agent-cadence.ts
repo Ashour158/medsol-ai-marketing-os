@@ -158,6 +158,7 @@ export function approverPermission(objectType:string):PermissionId{
  if(objectType==='Governed:MarketingConfigPackage')return 'config:manage';
  // Close-out Z6
  if(objectType==='Governed:PlanExchangeRate')return 'budget:manage';
+ if(objectType==='Governed:AgentSkillRollout')return 'agents:manage';
  if(objectType.startsWith('Governed:'))return 'campaign:approve';
  return 'campaign:approve';
 }
