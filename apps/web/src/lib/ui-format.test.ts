@@ -1,5 +1,5 @@
 import {describe,expect,it} from "vitest";
-import {approvalKind,formatMoney,moneyInputValue,parseMoneyToMinor,shiftCurrencyRate,humanize,initials,relativeTime,stageOf} from "./ui-format";
+import {approvalKind,formatMicros,formatMoney,moneyInputValue,parseMoneyToMinor,shiftCurrencyRate,percentOf,humanize,initials,relativeTime,stageOf} from "./ui-format";
 describe("shared display helpers",()=>{
  it("formats money from minor units",()=>{expect(formatMoney(350000,"EGP")).toMatch(/3,500\.00/);expect(formatMoney(NaN)).toBe("—");});
  it("parses decimal amounts exactly at the currency or API precision",()=>{
@@ -28,4 +28,16 @@ describe("shared display helpers",()=>{
  it("groups campaign statuses into stages",()=>{expect(stageOf("LIVE")).toBe("live");expect(stageOf("PLANNING")).toBe("plan");});
  it("names approvals and where to decide them",()=>{expect(approvalKind("Governed:RegulatedMaterial")).toEqual({label:"Regulated material",tab:"compliance"});
   expect(approvalKind("Campaign").tab).toBeNull();expect(approvalKind("Governed:SomethingNew")).toEqual({label:"Something new",tab:"tasks"});});
+});
+describe("portfolio formatting",()=>{
+ it("shows millionths as money and never invents a value",()=>{
+  expect(formatMicros("12500000","EGP")).toContain("12.50");
+  expect(formatMicros("12575000","KWD")).toContain("12.575");
+  expect(formatMicros("12575000","JPY")).toContain("12");
+  expect(formatMicros(null,"EGP")).toBe("—");
+  expect(formatMicros("abc","EGP")).toBe("—");
+ });
+ it("computes budget use and refuses a zero budget",()=>{
+  expect(percentOf(25,100)).toBe(25);expect(percentOf(150,100)).toBe(100);expect(percentOf(1,0)).toBeNull();
+ });
 });

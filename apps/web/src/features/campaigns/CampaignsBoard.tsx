@@ -1,19 +1,43 @@
 "use client";
 import {useCallback,useEffect,useMemo,useState} from "react";
 import {apiJson,can,type WorkspaceSession} from "../../lib/workspace-session";
-import {CAMPAIGN_FLOW,CAMPAIGN_STAGES,humanize,relativeTime,stageOf} from "../../lib/ui-format";
+import CampaignPhase from "./CampaignPhase";
+import {CAMPAIGN_STAGES,formatMicros,formatMoney,humanize,percentOf,relativeTime,stageOf} from "../../lib/ui-format";
+import type {Phase} from "./CampaignPhase";
 
 type Campaign={id:string;code:string;name:string;status:string;riskLevel:string;version:number;objectiveId:string;updatedAt:string};
 type Objective={id:string;name:string;status:string};
+type Money={currency:string;plannedMinor:number;committedMinor:number;actualMinor:number}|{currency:"MIXED"}|null;
+type Results={leads:string|null;spendMicros:string|null;revenueMicros:string|null;currency:string|null;returnOnSpend:number|null;spendMicrosPerLead:string|null;status:"NO_DATA"|"REPORTED"|"MIXED_CURRENCY"};
+type Row=Phase&{campaignId:string;money:Money;results:Results};
+type Portfolio={campaigns:Row[];totals:{currency:string;plannedMinor:number;committedMinor:number;actualMinor:number}|null;mixedBudgetCurrencies:boolean};
+
+function Budget({m}:{m:Money}){
+ if(!m)return <p className="ui-muted">No approved budget yet</p>;
+ if(!("plannedMinor" in m))return <p className="ui-muted">Budget in several currencies</p>;
+ const used=percentOf(m.actualMinor,m.plannedMinor),committed=percentOf(m.committedMinor,m.plannedMinor);
+ return <div className="ui-budget">
+  <div className="ui-budget-bar" role="img" aria-label={"Spent "+(used??0)+"% and committed "+(committed??0)+"% of budget"}>
+   <span className="ui-budget-committed" style={{width:(committed??0)+"%"}}/><span className="ui-budget-spent" style={{width:(used??0)+"%"}}/></div>
+  <p className="ui-muted">{formatMoney(m.actualMinor,m.currency)} spent · {formatMoney(m.committedMinor,m.currency)} committed · {formatMoney(m.plannedMinor,m.currency)} budget</p>
+ </div>;
+}
+function ResultsLine({r}:{r:Results}){
+ if(r.status==="NO_DATA")return <p className="ui-muted">No reviewed results yet</p>;
+ if(r.status==="MIXED_CURRENCY")return <p className="ui-muted">Results reported in several currencies</p>;
+ const parts=[r.leads!==null?r.leads+" leads":null,r.spendMicrosPerLead!==null?formatMicros(r.spendMicrosPerLead,r.currency)+" per lead":null,
+  r.returnOnSpend!==null?r.returnOnSpend.toFixed(2)+"× reported revenue per spend":null].filter(Boolean);
+ return <p className="ui-muted" title="Reported figures from reviewed results; not attribution">{parts.join(" · ")||"Reviewed results recorded"}</p>;
+}
 
 /** Campaign portfolio as a stage board: see every campaign at a glance, create one, and move it forward. */
 export default function CampaignsBoard({session}:{session:WorkspaceSession}){
  const [campaigns,setCampaigns]=useState<Campaign[]|null>(null),[objectives,setObjectives]=useState<Objective[]>([]);
- const [query,setQuery]=useState(""),[busy,setBusy]=useState(false),[msg,setMsg]=useState<{ok:boolean;text:string}|null>(null);
+ const [portfolio,setPortfolio]=useState<Portfolio|null>(null),[query,setQuery]=useState(""),[busy,setBusy]=useState(false),[msg,setMsg]=useState<{ok:boolean;text:string}|null>(null);
  const [form,setForm]=useState({name:"",objectiveId:"",riskLevel:"R1"}),[creating,setCreating]=useState(false);
  const edit=can(session,"campaign:edit");
  const load=useCallback(async()=>{
-  try{const [c,o]=await Promise.all([apiJson<Campaign[]>("campaigns"),apiJson<Objective[]>("objectives").catch(()=>[])]);setCampaigns(c);setObjectives(o);}
+  try{const [c,o,p]=await Promise.all([apiJson<Campaign[]>("campaigns"),apiJson<Objective[]>("objectives").catch(()=>[]),apiJson<Portfolio>("campaigns/portfolio").catch(()=>null)]);setCampaigns(c);setObjectives(o);setPortfolio(p);}
   catch(e){setMsg({ok:false,text:(e as Error).message});setCampaigns([]);}
  },[]);
  useEffect(()=>{void load();},[load]);
@@ -21,6 +45,8 @@ export default function CampaignsBoard({session}:{session:WorkspaceSession}){
  const ids=()=>({commandId:crypto.randomUUID(),correlationId:crypto.randomUUID(),organizationId:session.organizationId});
  const code=(name:string)=>name.toUpperCase().replace(/[^A-Z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,24)||"CAMPAIGN";
  const filtered=useMemo(()=>(campaigns??[]).filter(c=>(c.name+" "+c.code).toLowerCase().includes(query.toLowerCase())),[campaigns,query]);
+ const row=(id:string)=>portfolio?.campaigns.find(r=>r.campaignId===id);
+ const live=(campaigns??[]).filter(c=>["LIVE","OPTIMIZING"].includes(c.status)).length,waiting=(campaigns??[]).filter(c=>c.status==="APPROVAL_PENDING").length;
  const objectiveName=(id:string)=>objectives.find(o=>o.id===id)?.name??"—";
  return <section className="ui-page">
   <header className="ui-page-head">
@@ -31,6 +57,15 @@ export default function CampaignsBoard({session}:{session:WorkspaceSession}){
    </div>
   </header>
   {msg&&<p role={msg.ok?"status":"alert"} className={msg.ok?"ui-toast ui-toast-ok":"ui-toast ui-toast-error"}>{msg.text}</p>}
+  {campaigns&&campaigns.length>0&&<div className="ui-stats" role="group" aria-label="Portfolio summary">
+   <div className="ui-stat"><span>Campaigns</span><strong>{campaigns.length}</strong></div>
+   <div className="ui-stat"><span>Live now</span><strong>{live}</strong></div>
+   <div className="ui-stat"><span>Waiting for approval</span><strong>{waiting}</strong></div>
+   {portfolio?.totals?<><div className="ui-stat"><span>Approved budget</span><strong>{formatMoney(portfolio.totals.plannedMinor,portfolio.totals.currency)}</strong></div>
+    <div className="ui-stat"><span>Spent so far</span><strong>{formatMoney(portfolio.totals.actualMinor,portfolio.totals.currency)}</strong>
+     <small>{percentOf(portfolio.totals.actualMinor,portfolio.totals.plannedMinor)??0}% of budget</small></div></>
+   :portfolio?.mixedBudgetCurrencies?<div className="ui-stat"><span>Budget</span><strong>Several currencies</strong></div>:null}
+  </div>}
   {creating&&edit&&<form className="ui-card ui-form-grid" onSubmit={e=>{e.preventDefault();void run(()=>apiJson("campaigns",{method:"POST",body:{...ids(),name:form.name.trim(),code:code(form.name),objectiveId:form.objectiveId,riskLevel:form.riskLevel}}),"Campaign created.").then(()=>{setCreating(false);setForm({name:"",objectiveId:"",riskLevel:"R1"});});}}>
    <label>Campaign name<input required minLength={2} value={form.name} onChange={e=>setForm({...form,name:e.target.value})} placeholder="e.g. Spring physio push"/></label>
    <label>Business objective<select required value={form.objectiveId} onChange={e=>setForm({...form,objectiveId:e.target.value})}>
@@ -50,10 +85,9 @@ export default function CampaignsBoard({session}:{session:WorkspaceSession}){
       <div className="ui-tile-top"><span className={"ui-badge ui-badge-"+c.status.toLowerCase()}>{humanize(c.status)}</span><span className="ui-muted">{c.riskLevel}</span></div>
       <h4>{c.name}</h4>
       <p className="ui-muted">{objectiveName(c.objectiveId)} · updated {relativeTime(c.updatedAt)}</p>
-      {edit&&(CAMPAIGN_FLOW[c.status]??[]).length>0&&<div className="ui-tile-actions">{(CAMPAIGN_FLOW[c.status]??[]).map(to=>
-       <button key={to} type="button" className="ui-btn ui-btn-ghost" disabled={busy}
-        onClick={()=>void run(()=>apiJson("campaigns/transition",{method:"POST",body:{...ids(),campaignId:c.id,to,expectedVersion:c.version}}),c.name+" moved to "+humanize(to).toLowerCase()+".")}>
-        {to==="APPROVAL_PENDING"?"Send for approval":"Move to "+humanize(to).toLowerCase()}</button>)}</div>}
+      {row(c.id)&&<><Budget m={row(c.id)!.money}/><ResultsLine r={row(c.id)!.results}/></>}
+      <CampaignPhase phase={row(c.id)} busy={busy} canMove={edit}
+       onMove={(to,version)=>void run(()=>apiJson("campaigns/transition",{method:"POST",body:{...ids(),campaignId:c.id,to,expectedVersion:version}}),c.name+" moved to "+humanize(to).toLowerCase()+".")}/>
       {c.status==="APPROVAL_PENDING"&&<p className="ui-hint">Waiting for an independent approver in Approvals.</p>}
      </article>)}
      {!items.length&&<p className="ui-column-empty">Nothing here</p>}

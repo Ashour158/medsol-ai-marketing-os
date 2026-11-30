@@ -88,3 +88,12 @@ export function approvalKind(objectType:string):{label:string;tab:string|null}{
  };
  return map[t]??{label:humanize(t.replace(/([a-z])([A-Z])/g,"$1 $2")),tab:objectType.startsWith("Governed:")?"tasks":null};
 }
+/** Reported figures in millionths of a currency unit (as the performance API stores them), shown as money. */
+export function formatMicros(micros:string|null|undefined,currency:string|null|undefined){
+ if(micros==null||!/^\d+$/.test(micros))return "—";
+ const precision=currency?currencyPrecision(currency):2;
+ const minor=Number(BigInt(micros)/10n**BigInt(6-precision));
+ return currency?formatMoney(minor,currency):(minor/100).toFixed(2);
+}
+/** Share of budget used, 0–100, or null when there is no budget. */
+export const percentOf=(part:number,whole:number)=>whole>0?Math.min(100,Math.round(part*100/whole)):null;
