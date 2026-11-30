@@ -68,7 +68,7 @@ export async function GET(request: NextRequest) {
         const pending=NextResponse.redirect(new URL("/onboarding",cfg.origin));
         pending.cookies.set(FLOW_COOKIE,"",secureCookie(0));
         pending.cookies.set(TENANT_ONBOARDING_COOKIE,await seal({
-         accessToken:tokens.access_token,organizationId,expiresAt:Date.now()+pendingTtl*1000,
+         accessToken:tokens.access_token,organizationId,expiresAt:Date.now()+pendingTtl*1000,sessionExpiresAt:expiresAt,
         },pendingTtl),secureCookie(pendingTtl));
         return pending;
       }

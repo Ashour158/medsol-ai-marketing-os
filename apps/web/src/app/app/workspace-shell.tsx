@@ -36,10 +36,11 @@ export default function WorkspaceShell({tabId}:{tabId:string}){
    if(isBusy(meRes.status)){setLoad({state:"busy"});return;}
    const me=await meRes.json() as unknown;
    if(!meRes.ok||!isMe(me)){setLoad({state:"signed-out",message:"Your session could not be verified."});return;}
-   const [permRes,layoutRes,workspacePreferences]=await Promise.all([
-    fetch("/api/marketing/me/permissions",{cache:"no-store",credentials:"same-origin"}).catch(()=>null),
-    fetch("/api/marketing/workspace/layout",{cache:"no-store",credentials:"same-origin"}).catch(()=>null),
-    apiJson<WorkspacePreferences>("workspace/preferences").catch(()=>null)]);
+   const get=(path:string)=>withBusyRetry(()=>fetch("/api/marketing/"+path,{cache:"no-store",credentials:"same-origin"})).catch(()=>null);
+   const [permRes,layoutRes,prefRes]=await Promise.all([get("me/permissions"),get("workspace/layout"),get("workspace/preferences")]);
+   // A busy answer must not silently fall back to defaults (layout version 0, English): show the busy state instead.
+   if([permRes,layoutRes,prefRes].some(r=>r&&isBusy(r.status))){setLoad({state:"busy"});return;}
+   const workspacePreferences=prefRes?.ok?await prefRes.json().catch(()=>null) as WorkspacePreferences|null:null;
    const perms=permRes?.ok?await permRes.json().catch(()=>null):null;
    const session=buildSession(me,perms);
    const parsed=layoutRes?.ok?parseLayoutResponse(await layoutRes.json().catch(()=>null),me.organizationId):{layout:defaultTabLayout(),version:0};
@@ -49,6 +50,8 @@ export default function WorkspaceShell({tabId}:{tabId:string}){
    setLoad({state:"ready",session,layout:parsed.layout,version:parsed.version});
   }catch{setLoad({state:"signed-out",message:"The workspace service is unavailable."});}
  },[]);
+ // Restore the document language and direction when the workspace shell closes.
+ useEffect(()=>()=>{document.documentElement.lang="en";document.documentElement.dir="ltr";},[]);
  useEffect(()=>{
   void refresh();
   const recheck=()=>void refresh();

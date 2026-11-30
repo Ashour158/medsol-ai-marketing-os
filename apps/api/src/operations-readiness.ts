@@ -5,6 +5,11 @@ import {PrismaService} from './prisma.service.js';
 
 export function requiredWorkers(env:NodeJS.ProcessEnv):WorkerKind[]{
  const value=env.MARKETING_REQUIRED_WORKERS;
+ // A production API that runs no worker itself must say which separate workers it depends on (or "" for none),
+ // otherwise readiness would report not_required while those workers are down.
+ if(value===undefined&&env.MARKETING_DEPLOYMENT_ENV==='production'&&
+    env.MARKETING_BRAIN_WORKER_ENABLED!=='true'&&env.MARKETING_MOTION_WORKER_ENABLED!=='true')
+  throw new Error('Set MARKETING_REQUIRED_WORKERS (BRAIN_DISPATCH,MOTION_RENDER or empty for none) in production');
  if(value===undefined)return [
   ...(env.MARKETING_BRAIN_WORKER_ENABLED==='true'?['BRAIN_DISPATCH' as const]:[]),
   ...(env.MARKETING_MOTION_WORKER_ENABLED==='true'?['MOTION_RENDER' as const]:[]),

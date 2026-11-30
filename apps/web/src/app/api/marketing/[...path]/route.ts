@@ -514,7 +514,6 @@ async function forward(request: NextRequest, context: { params: Promise<{ path: 
         ))
       )) ||
       (resource === "tenancy" && !(
-       (path.length===2&&id==="onboarding"&&request.method==="POST") ||
        (path.length===2 && (id==="brands"||id==="agency-grants"||id==="roles"||id==="activation-reviews"||id==="offline-subscription") &&
         (request.method==="GET"||request.method==="POST")) ||
        (path.length===3 && id==="roles" && action==="assign" && request.method==="POST") ||
@@ -633,7 +632,9 @@ async function forward(request: NextRequest, context: { params: Promise<{ path: 
       signal: AbortSignal.timeout(15000)
     });
     const body = await response.text();
-    return new NextResponse(body, { status: response.status, headers: { "content-type": response.headers.get("content-type") ?? "application/json", "cache-control": "no-store" } });
+    return new NextResponse(body, { status: response.status, headers: { "content-type": response.headers.get("content-type") ?? "application/json", "cache-control": "no-store",
+      // Busy answers keep the API's Retry-After so the shell waits the right time.
+      ...(response.headers.get("retry-after") ? { "retry-after": response.headers.get("retry-after")! } : {}) } });
   } catch {
     return NextResponse.json({ error: "Marketing API unavailable" }, { status: 502 });
   }

@@ -12,7 +12,7 @@
 
 Build with `pnpm --filter @medsol/api build`. Run HTTP via `node apps/api/dist/main.js`. Run workers via `pnpm --filter @medsol/api start:workers`. Set `MARKETING_BRAIN_WORKER_ENABLED=true` for the Brain process or `MARKETING_MOTION_WORKER_ENABLED=true` for the motion process. Give each process the same non-bypass database role. Enable only the intended worker flags on each deployment.
 
-On the API, set `MARKETING_REQUIRED_WORKERS=BRAIN_DISPATCH,MOTION_RENDER` for both workers, or list the applicable kinds. The readiness probe is `GET /health/ready`. It fails if PostgreSQL is unreachable, its production role is unsafe, or a required worker lacks a recent heartbeat. The existing liveness endpoint is `/health`. The authenticated operation status is `/api/marketing/operations/readiness`.
+A production API (`MARKETING_DEPLOYMENT_ENV=production`) that runs no worker itself refuses to start until `MARKETING_REQUIRED_WORKERS` is set (empty means none). On the API, set `MARKETING_REQUIRED_WORKERS=BRAIN_DISPATCH,MOTION_RENDER` for both workers, or list the applicable kinds. The readiness probe is `GET /health/ready`. It fails if PostgreSQL is unreachable, its production role is unsafe, or a required worker lacks a recent heartbeat. The existing liveness endpoint is `/health`. The authenticated operation status is `/api/marketing/operations/readiness`.
 
 Request logs consist of allowlisted fields and an internally generated `X-Request-Id`. A tenant identifier is attached after identity verification. The event sink is the extension point for an approved telemetry exporter. The token buckets are local to each replica. Set the per-minute rates through `MARKETING_RATE_LIMIT_TENANT_PER_MINUTE` and `MARKETING_RATE_LIMIT_USER_PER_MINUTE`.
 

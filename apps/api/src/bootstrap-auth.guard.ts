@@ -1,4 +1,4 @@
-import {RequestRateLimiter,limitsFrom} from './request-rate-limit.js';
+import {RequestRateLimiter,limitsFrom,onboardingLimitsFrom} from './request-rate-limit.js';
 import {verifiedRequestTenant} from './request-telemetry.js';
 import { CanActivate, ExecutionContext, Injectable, ForbiddenException, HttpException, UnauthorizedException } from '@nestjs/common';
 import {marketingTenantResolutionMode} from '@medsol/contracts';
@@ -21,12 +21,21 @@ export type AuthenticatedRequest = {
 @Injectable()
 export class BootstrapAuthGuard implements CanActivate {
   private readonly rateLimiter=new RequestRateLimiter(limitsFrom(process.env));
+  // Self-serve onboarding is unauthenticated: one shared bucket caps provisioning attempts per process.
+  private readonly onboardingLimiter=new RequestRateLimiter(onboardingLimitsFrom(process.env));
+  private limit(req:AuthenticatedRequest,limiter:RequestRateLimiter,tenant:string,user:string){
+    const rate=limiter.take(tenant,user);
+    if(!rate.allowed){
+      req.res?.setHeader('Retry-After',String(rate.retryAfter));
+      throw new HttpException('Too many requests. Try again shortly.',429);
+    }
+  }
   constructor(private readonly db: PrismaService,private readonly roles:TenantRolePolicyService) {}
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const req = context.switchToHttp().getRequest<AuthenticatedRequest>();
     if (req.method === 'GET' && ['/health','/readyz','/health/ready'].includes(req.url?.split('?')[0] ?? '')) return true;
     // Prospective users have no membership or session. The handler verifies signed provisioning authority itself.
-    if(req.method==='POST'&&req.url?.split('?')[0]==='/marketing/tenancy/onboarding')return true;
+    if(req.method==='POST'&&req.url?.split('?')[0]==='/marketing/tenancy/onboarding'){this.limit(req,this.onboardingLimiter,'onboarding','onboarding');return true;}
     const authMode=process.env.MARKETING_AUTH_MODE??'bootstrap';
     const tenantMode=marketingTenantResolutionMode(process.env.MARKETING_TENANT_RESOLUTION_MODE);
     const fixedOrganizationId=process.env.MARKETING_BOOTSTRAP_ORGANIZATION_ID;
@@ -66,6 +75,8 @@ export class BootstrapAuthGuard implements CanActivate {
        throw new ForbiddenException('Cross-tenant access denied');
       req.identity = identity;
       verifiedRequestTenant(identity.organizationId);
+      // Rate limit as soon as the caller is known, before session and permission lookups cost database work.
+      this.limit(req,this.rateLimiter,organizationId,identity.userId);
       const route = req.url?.split('?')[0];
       if (route !== '/marketing/sessions' || req.method !== 'POST') {
         const sessionId = req.headers['x-marketing-session-id'];
@@ -87,6 +98,7 @@ export class BootstrapAuthGuard implements CanActivate {
       const token = process.env.MARKETING_BOOTSTRAP_TOKEN;
       if (!token) throw new Error('MARKETING_BOOTSTRAP_TOKEN must be configured');
       verifyBootstrapRequest(req.headers.authorization, requested, token, organizationId);
+      this.limit(req,this.rateLimiter,organizationId,'bootstrap');
       if (req.url?.split('?')[0] === '/marketing/approvals/decide') throw new ForbiddenException('Human approval requires OIDC user authentication');
       if (req.url?.split('?')[0]?.startsWith('/marketing/social/cases')) throw new ForbiddenException('Community cases require verified OIDC identity');
       if (req.url?.split('?')[0]?.startsWith('/marketing/assets')) throw new ForbiddenException('Creative assets require verified OIDC identity');
@@ -102,11 +114,6 @@ export class BootstrapAuthGuard implements CanActivate {
     } else if (permission) {
       assertMarketingPermission(req.identity, permission);
       await this.roles.assertActorPermission(req.identity!,permission);
-    }
-    const rate=this.rateLimiter.take(organizationId,req.identity?.userId??'bootstrap');
-    if(!rate.allowed){
-      req.res?.setHeader('Retry-After',String(rate.retryAfter));
-      throw new HttpException('Too many requests. Try again shortly.',429);
     }
     if (req.body && 'organizationId' in req.body) req.body.organizationId = organizationId;
     req.headers['x-organization-id'] = organizationId;

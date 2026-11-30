@@ -5,7 +5,7 @@ import {requestMetrics} from './request-metrics.js';
 import type {LoggerService} from '@nestjs/common';
 
 type Context={requestId:string;tenantId:string|null};
-type Event=Context&{event:string;level:string;time:string;method?:string;status?:number;durationMs?:number};
+type Event=Context&{event:string;level:string;time:string;method?:string;status?:number;durationMs?:number;source?:string;message?:string;errorName?:string;stack?:string};
 type Sink=(event:Event)=>void;
 type Request=IncomingMessage&{route?:{path:unknown}};
 const scope=new AsyncLocalStorage<Context>();
@@ -41,16 +41,42 @@ export function requestTelemetry(sink:Sink=jsonSink){
  };
 }
 
+/**
+ * Removes secrets and personal data from log text: bearer tokens, JWTs, credentials in URLs and key=value pairs,
+ * email addresses and long opaque strings (keys, hashes). Bounded so one log line cannot flood the sink.
+ */
+export function redactLogText(text:string,max=500){
+ return text
+  .replace(/\bBearer\s+[A-Za-z0-9._~+/=-]+/gi,'Bearer [redacted]')
+  .replace(/\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*/g,'[jwt]')
+  .replace(/\b([a-z][a-z0-9+.-]*:\/\/)[^\s:@/]+:[^\s@/]+@/gi,'$1[credentials]@')
+  .replace(/\b(password|passwd|secret|token|api[_-]?key|authorization|cookie)\b(["']?\s*[:=]\s*)("[^"]*"|'[^']*'|[^\s,;}&]+)/gi,'$1$2[redacted]')
+  .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g,'[email]')
+  // Long key-like runs mixing letters and digits; file paths (with '/') stay readable in stacks.
+  .replace(/\b(?=[A-Za-z0-9+_-]*\d)(?=[A-Za-z0-9+_-]*[A-Za-z])[A-Za-z0-9+_-]{32,}={0,2}/g,'[opaque]')
+  .slice(0,max);
+}
+const textOf=(value:unknown):string=>value===undefined||value===null?'':value instanceof Error?value.message:typeof value==='string'?value:(()=>{try{return JSON.stringify(value)??'';}catch{return String(value);}})();
+
 export class SafeJsonLogger implements LoggerService {
  constructor(private readonly sink:Sink=jsonSink){}
- private emit(level:string){
+ /** Nest calls log(message, ...params) where the last string param is the logger context (class name). */
+ private emit(level:string,message:unknown,params:unknown[]){
   const context=scope.getStore()??{requestId:'process',tenantId:null};
-  this.sink({...context,event:'application_log',level,time:new Date().toISOString()});
+  const source=params.length&&typeof params[params.length-1]==='string'?String(params[params.length-1]).slice(0,80):undefined;
+  const error=message instanceof Error?message:params.find((p):p is Error=>p instanceof Error);
+  // For error(message, stack, context) Nest passes the stack as a string parameter.
+  const stackParam=level==='error'||level==='fatal'?params.find((p,i)=>typeof p==='string'&&i<params.length-1&&/\n\s+at\s/.test(p)):undefined;
+  const stack=(error?.stack??(typeof stackParam==='string'?stackParam:undefined))?.split('\n').slice(0,12).join('\n');
+  this.sink({...context,event:'application_log',level,time:new Date().toISOString(),
+   ...(source?{source}:{}),message:redactLogText(textOf(message)),
+   ...(error?{errorName:error.name}:{}),
+   ...(stack&&(level==='error'||level==='fatal')?{stack:redactLogText(stack,2000)}:{})});
  }
- log(){this.emit('info');}
- error(){this.emit('error');}
- warn(){this.emit('warn');}
- debug(){this.emit('debug');}
- verbose(){this.emit('trace');}
- fatal(){this.emit('fatal');}
+ log(message:unknown,...params:unknown[]){this.emit('info',message,params);}
+ error(message:unknown,...params:unknown[]){this.emit('error',message,params);}
+ warn(message:unknown,...params:unknown[]){this.emit('warn',message,params);}
+ debug(message:unknown,...params:unknown[]){this.emit('debug',message,params);}
+ verbose(message:unknown,...params:unknown[]){this.emit('trace',message,params);}
+ fatal(message:unknown,...params:unknown[]){this.emit('fatal',message,params);}
 }

@@ -18,7 +18,7 @@ beforeEach(()=>{
  process.env.MARKETING_SELF_SERVE_ONBOARDING_ENABLED="true";
 });
 afterEach(()=>{process.env={...original};vi.unstubAllGlobals();});
-const pendingCookie=(expiresAt=Date.now()+120_000)=>seal({accessToken:"signed-token",organizationId:"new-tenant",expiresAt},120);
+const pendingCookie=(expiresAt=Date.now()+120_000,sessionExpiresAt=Date.now()+3_000_000)=>seal({accessToken:"signed-token",organizationId:"new-tenant",expiresAt,sessionExpiresAt},120);
 async function call(o:{origin?:string;cookie?:string;company?:string}={}){
  const body=new URLSearchParams({companyName:o.company??"Acme Clinics"}).toString();
  return POST(new NextRequest(origin+"/api/auth/onboarding",{method:"POST",body,headers:{
@@ -48,6 +48,10 @@ describe("self-serve onboarding route",()=>{
   const cookies=r.headers.getSetCookie().join("\n");
   expect(cookies).toMatch(new RegExp(TENANT_ONBOARDING_COOKIE+"=;"));
   expect(cookies).toMatch(new RegExp(SESSION_COOKIE+"=[^;]+;.*HttpOnly","i"));
+  // The session follows the token lifetime (~50 min here), not the 2-minute onboarding window.
+  const body=JSON.parse(String((fetchMock.mock.calls[1]![1] as RequestInit).body));
+  expect(body.expiresAt).toBeGreaterThan(Date.now()+2_900_000);
+  expect(Number(/Max-Age=(\d+)/i.exec(cookies.split("\n").find(c=>c.startsWith(SESSION_COOKIE))!)![1])).toBeGreaterThan(2_900);
  });
  it("reports an existing tenant without opening a session",async()=>{
   const fetchMock=vi.fn(async()=>new Response("{}",{status:409}));vi.stubGlobal("fetch",fetchMock);

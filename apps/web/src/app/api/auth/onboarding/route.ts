@@ -9,6 +9,8 @@ export async function POST(request:NextRequest){
     process.env.MARKETING_SELF_SERVE_ONBOARDING_ENABLED!=="true")return go("/onboarding?error=refused");
  const pending=await unseal<PendingOnboarding>(request.cookies.get(TENANT_ONBOARDING_COOKIE)?.value);
  if(!pending||pending.expiresAt<=Date.now())return go("/onboarding?error=refused");
+ // The session lives as long as the access token, not the short onboarding window.
+ const sessionExpiresAt=Math.max(pending.expiresAt,pending.sessionExpiresAt??pending.expiresAt);
  try{
   const form=await request.formData();
   const companyName=form.get("companyName");
@@ -20,15 +22,15 @@ export async function POST(request:NextRequest){
   });
   if(!provision.ok)return go("/onboarding?error="+(provision.status===409?"exists":"refused"));
   const registered=await fetch(new URL("/marketing/sessions",api),{
-   method:"POST",headers,body:JSON.stringify({expiresAt:pending.expiresAt}),cache:"no-store",signal:AbortSignal.timeout(8000),
+   method:"POST",headers,body:JSON.stringify({expiresAt:sessionExpiresAt}),cache:"no-store",signal:AbortSignal.timeout(8000),
   });
   if(!registered.ok)return go("/api/auth/login");
   const {sessionId}=await registered.json();
   if(typeof sessionId!=="string")return go("/api/auth/login");
-  const ttl=Math.max(1,Math.floor((pending.expiresAt-Date.now())/1000));
+  const ttl=Math.max(1,Math.floor((sessionExpiresAt-Date.now())/1000));
   const result=go("/app/company");
   result.cookies.set(TENANT_ONBOARDING_COOKIE,"",secureCookie(0));
-  result.cookies.set(SESSION_COOKIE,await seal({...pending,sessionId},ttl),secureCookie(ttl));
+  result.cookies.set(SESSION_COOKIE,await seal({accessToken:pending.accessToken,organizationId:pending.organizationId,expiresAt:sessionExpiresAt,sessionId},ttl),secureCookie(ttl));
   return result;
  }catch{return go("/onboarding?error=refused");}
 }

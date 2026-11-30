@@ -2,9 +2,9 @@ import {EventEmitter} from 'node:events';
 import type {IncomingMessage,ServerResponse} from 'node:http';
 import {describe,expect,it} from 'vitest';
 import {requiredWorkers} from './operations-readiness.js';
-import {RequestRateLimiter} from './request-rate-limit.js';
+import {RequestRateLimiter,onboardingLimitsFrom} from './request-rate-limit.js';
 import {RequestMetrics} from './request-metrics.js';
-import {requestTelemetry,SafeJsonLogger,verifiedRequestTenant} from './request-telemetry.js';
+import {redactLogText,requestTelemetry,SafeJsonLogger,verifiedRequestTenant} from './request-telemetry.js';
 
 describe('R3e API operations',()=>{
  it('limits requests per verified user and tenant without consuming the other bucket on rejection',()=>{
@@ -33,6 +33,9 @@ describe('R3e API operations',()=>{
  it('checks only configured worker kinds',()=>{
   expect(requiredWorkers({})).toEqual([]);
   expect(requiredWorkers({MARKETING_MOTION_WORKER_ENABLED:'true'})).toEqual(['MOTION_RENDER']);
+  expect(()=>requiredWorkers({MARKETING_DEPLOYMENT_ENV:'production'})).toThrow('MARKETING_REQUIRED_WORKERS');
+  expect(requiredWorkers({MARKETING_DEPLOYMENT_ENV:'production',MARKETING_REQUIRED_WORKERS:''})).toEqual([]);
+  expect(requiredWorkers({MARKETING_DEPLOYMENT_ENV:'production',MARKETING_BRAIN_WORKER_ENABLED:'true'})).toEqual(['BRAIN_DISPATCH']);
   expect(requiredWorkers({MARKETING_REQUIRED_WORKERS:'BRAIN_DISPATCH,MOTION_RENDER,BRAIN_DISPATCH'}))
    .toEqual(['BRAIN_DISPATCH','MOTION_RENDER']);
   expect(()=>requiredWorkers({MARKETING_REQUIRED_WORKERS:'unknown'})).toThrow();
@@ -56,12 +59,31 @@ describe('R3e API operations',()=>{
   const request={method:'GET',url:'/sensitive?secret=never-log',headers:{authorization:'never-log'}} as IncomingMessage;
   requestTelemetry(record)(request,response,()=>{
    verifiedRequestTenant('verified-tenant');
-   new SafeJsonLogger(record).warn();
+   new SafeJsonLogger(record).warn('Retrying with token=never-log for a@example.com','DeliveryService');
    response.emit('finish');
   });
   expect(events).toHaveLength(2);
   expect(events[0]).toMatchObject({tenantId:'verified-tenant',requestId:events[1]?.requestId});
   expect(events[1]).toMatchObject({tenantId:'verified-tenant',method:'GET',status:200,event:'request_completed'});
   expect(JSON.stringify(events)).not.toContain('never-log');
+  expect(events[0]).toMatchObject({source:'DeliveryService',message:'Retrying with token=[redacted] for [email]'});
+ });
+ it('keeps error class and a redacted, bounded stack so failures can be diagnosed',()=>{
+  const events:Record<string,unknown>[]=[];
+  const err=new TypeError('connect failed postgresql://app:s3cret@db:5432/x Bearer abc.def.ghi');
+  new SafeJsonLogger(e=>events.push(e)).error(err,'Bootstrap');
+  new SafeJsonLogger(e=>events.push(e)).error('Nest could not resolve OperationsReadiness','Error: x\n    at Injector.resolve (injector.js:1:1)','InstanceLoader');
+  expect(events[0]).toMatchObject({level:'error',errorName:'TypeError',source:'Bootstrap'});
+  expect(String(events[0]!.message)).toBe('connect failed postgresql://[credentials]@db:5432/x Bearer [redacted]');
+  expect(String(events[0]!.stack)).toContain('TypeError');
+  expect(JSON.stringify(events)).not.toContain('s3cret');
+  expect(events[1]).toMatchObject({source:'InstanceLoader',message:'Nest could not resolve OperationsReadiness'});
+  expect(String(events[1]!.stack)).toContain('Injector.resolve');
+  const key='sk'+'A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8';
+  expect(redactLogText('key '+key+' at /home/runner/work/medsol-ai-marketing-os/apps/api/dist/main.js')).toBe('key [opaque] at /home/runner/work/medsol-ai-marketing-os/apps/api/dist/main.js');
+ });
+ it('caps unauthenticated onboarding attempts with its own bucket',()=>{
+  const limiter=new RequestRateLimiter(onboardingLimitsFrom({MARKETING_RATE_LIMIT_ONBOARDING_PER_MINUTE:'2'}),()=>0);
+  expect([limiter.take('onboarding','onboarding').allowed,limiter.take('onboarding','onboarding').allowed,limiter.take('onboarding','onboarding').allowed]).toEqual([true,true,false]);
  });
 });

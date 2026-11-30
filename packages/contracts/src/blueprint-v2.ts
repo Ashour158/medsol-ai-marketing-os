@@ -451,7 +451,7 @@ export const TARGET_ENGINES = [
     "release": "R1",
     "owner": "Marketing Workspace",
     "state": "PARTIAL",
-    "blocker": "Proposed Round 3 design-system amendment. Delivered the shared UI classes and native Campaigns, Approvals, Strategy, Calendar and Community tabs in 55ebf3b. Remaining: integrate the separately reviewed R3a–R3c work and complete independent acceptance."
+    "blocker": "Proposed Round 3 design-system amendment (Part XII). Delivered: shared UI classes and native Campaigns, Approvals, Strategy, Calendar and Community tabs (55ebf3b); R3a ISO-correct money inputs, R3b structured forms and pickers, R3c shared field kit (merged 30 Nov 2026, PR #227); R4a ISO 4217 currency exponents for every money field. Remaining: R4b usability completion (legacy console hops, ID pickers, guided email journey, in-page dialogs, Social tab), owner ratification of Part XII and independent acceptance."
   },
   {
     "id": "E50",
@@ -459,8 +459,8 @@ export const TARGET_ENGINES = [
     "goal": "Keep diagnostic, capacity and deployment controls in the existing API and worker processes.",
     "release": "R1",
     "owner": "Platform Operations",
-    "state": "NOT_IMPLEMENTED",
-    "blocker": "Proposed Round 3 operations amendment. R3e is reviewed independently. Production telemetry integration and independent deployment acceptance remain."
+    "state": "PARTIAL",
+    "blocker": "Proposed Round 3 operations amendment (Part XII). Delivered (R3e, merged PR #227; R4a): JSON request logs with request and verified tenant id and redacted messages, error class and stack; per-process tenant/user rate limits applied before session and permission lookups plus a capped onboarding bucket; readiness covering database role and required workers (production refuses to start without MARKETING_REQUIRED_WORKERS); request metrics; separate worker process mode; HA/PITR and release runbook. Remaining: R4c, shared rate limits and metrics across replicas, edge per-address limits, worker supervision, tracing (owner decision), a restore drill with evidence and independent deployment acceptance."
   }
 ] as const satisfies readonly TargetDomain[];
 export const TARGET_WORKFLOWS = [
@@ -1260,7 +1260,7 @@ export const TARGET_WORKFLOWS = [
     "release": "R1",
     "owner": "Marketing Workspace",
     "state": "PARTIAL",
-    "blocker": "Proposed Round 3 design-system amendment. Delivered the native campaign, review, strategy and scheduling surfaces in 55ebf3b. Remaining: integrate the separately reviewed R3a–R3c work and complete independent acceptance."
+    "blocker": "Proposed Round 3 design-system amendment (Part XII). Delivered the native campaign, review, strategy and scheduling surfaces (55ebf3b) and the merged R3a\u2013R3c money, structured-form and field-kit work (PR #227). Remaining: R4b usability completion, owner ratification of Part XII and independent acceptance."
   },
   {
     "id": "WF90",
@@ -1268,8 +1268,8 @@ export const TARGET_WORKFLOWS = [
     "goal": "Operate the API and workers through readiness checks, structured diagnostics, rate limits and documented recovery.",
     "release": "R1",
     "owner": "Platform Operations",
-    "state": "NOT_IMPLEMENTED",
-    "blocker": "Proposed Round 3 operations amendment. Readiness, request metrics and worker tooling are reviewed in R3e. Production deployment acceptance remains."
+    "state": "PARTIAL",
+    "blocker": "Proposed Round 3 operations amendment (Part XII). Delivered readiness, request metrics, redacted structured logs, rate limits and worker process mode (R3e and R4a, PR #227). Remaining: R4c, multi-replica limits and metrics, worker supervision, restore drill evidence and production deployment acceptance."
   }
 ] as const satisfies readonly TargetDomain[];
 export const TARGET_STUDIOS = [

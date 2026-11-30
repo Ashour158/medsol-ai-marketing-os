@@ -6,7 +6,8 @@ import {marketingTenantResolutionMode,resolveMarketingOrganizationId,
 
 export const SESSION_COOKIE = "__Host-medsol_session";
 export const TENANT_ONBOARDING_COOKIE = "__Host-medsol_onboarding";
-export type PendingOnboarding={accessToken:string;organizationId:string;expiresAt:number};
+/** expiresAt bounds the pending onboarding step (≤5 min); sessionExpiresAt is the access token's own lifetime for the session that follows. */
+export type PendingOnboarding={accessToken:string;organizationId:string;expiresAt:number;sessionExpiresAt?:number};
 export const FLOW_COOKIE = "__Host-medsol_oidc_flow";
 export type Session = { accessToken: string; organizationId: string; expiresAt: number; sessionId: string };
 

@@ -19,6 +19,7 @@ describe('Round 3 capability scope',()=>{
 const DELIVERED_PARTIAL:readonly string[]=[
  'E47','E48','WF86','WF87','WF88', // Round 3f SaaS foundations
  'E49','WF89', // Round 3 design-system baseline
+ 'E50','WF90', // Round 3e operations and R4a hardening
  'E23','WF31','WF78','WF27','WF30','S10','S08','WF85', // Close-out Z7b
  'WF54','WF69','WF80','WF84', // v2.5 tranches (29 Nov)
  'E40','E44','WF44','WF45','WF47','WF50','WF63','WF64','WF66','WF77', // Build-24 K6
