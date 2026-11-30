@@ -1,3 +1,4 @@
+import {currencyPrecision} from "./ui-format";
 import {useCallback,useEffect,useState} from "react";
 import {apiJson} from "./workspace-session";
 export const LABELS:Record<string,string>={TODO:"To do",IN_PROGRESS:"In progress",IN_REVIEW:"In review",DONE:"Done",BLOCKED:"Blocked",CANCELLED:"Cancelled",NEW:"New",TRIAGED:"Triaged",DRAFT:"Draft",APPROVED:"Approved",REJECTED:"Rejected",REQUESTED:"Requested",QUOTED:"Quoted",PO_RECORDED:"PO recorded",DELIVERED:"Delivered",INVOICED:"Invoiced",GO_APPROVED:"Go decision approved",HOLD:"Hold",REVIEW_ACCEPTED:"Review accepted",RUNNING:"On time",WARNING:"Due soon",BREACHED:"Overdue",SATISFIED:"Completed on time",NO_DATA:"No observation",ON_TRACK:"On track",OFF_TRACK:"Off track",INCREASE:"Increase",DECREASE:"Decrease",STANDARD:"Standard",AGENCY_BRIEF:"Agency brief",LOW:"Low",NORMAL:"Normal",HIGH:"High",URGENT:"Urgent"};
@@ -8,7 +9,7 @@ export const split=(s:string)=>s.split(/[,\n]/).map(v=>v.trim()).filter(Boolean)
 export const utc=(s:string)=>new Date(s).toISOString();
 export function money(minor:number,currency:string){
  if(!Number.isSafeInteger(minor))return "Unknown";
- try{const fmt=new Intl.NumberFormat(undefined,{style:"currency",currency});const digits=fmt.resolvedOptions().maximumFractionDigits??2;
+ try{const fmt=new Intl.NumberFormat(undefined,{style:"currency",currency});const digits=currencyPrecision(currency);
  // Keep the amount as an exact integer string until display formatting.
  const divisor=10**digits,abs=Math.abs(minor),whole=Math.floor(abs/divisor),rest=String(abs%divisor).padStart(digits,"0");
  const sign=minor<0?"-":"";

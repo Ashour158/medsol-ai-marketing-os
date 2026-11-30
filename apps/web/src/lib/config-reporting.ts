@@ -1,3 +1,4 @@
+import {currencyPrecision} from "./ui-format";
 /** Close-out K10: pure helpers for configuration release, custom field values and custom KPIs. */
 export type ServiceReleaseChange={id:string;name:string;version:number;enabled:boolean;before:boolean};
 export type ConfigPackage={
@@ -40,7 +41,7 @@ export function kpiStatusLabel(s:string){
 }
 export function formatKpiValue(value:number|null,unit:string,currency?:string){
  if(value===null)return "No data";
- if(unit==="minor_currency")return (value/100).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})+(currency?" "+currency:"");
+ if(unit==="minor_currency"){const d=currency?currencyPrecision(currency):2;return (value/10**d).toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d})+(currency?" "+currency:"");}
  if(unit==="hours")return value+" h";
  return value.toLocaleString("en-US");
 }

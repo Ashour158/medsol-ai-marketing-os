@@ -1,4 +1,5 @@
 "use client";
+import {currencyPrecision} from "../../lib/ui-format";
 import {formatMoney,humanize} from "../../lib/ui-format";
 import type {MediaBreakdown,MediaFlight,MediaPlacement} from "../../lib/campaign-strategy";
 
@@ -7,8 +8,8 @@ function NumberInput({label,value,onChange}:NumberField){
  return <label>{label}<input type="number" min={0} value={value} onChange={event=>onChange(Number(event.target.value))}/></label>;
 }
 function Budget({label,value,onChange,currency}:NumberField&{currency:string}){
- return <label>{label} ({currency})<input type="number" min={0} step="0.01" value={value/100}
-  onChange={event=>onChange(Math.round(Number(event.target.value)*100))}/></label>;
+ return <label>{label} ({currency})<input type="number" min={0} step="any" value={value/10**currencyPrecision(currency)}
+  onChange={event=>onChange(Math.round(Number(event.target.value)*10**currencyPrecision(currency)))}/></label>;
 }
 function Placement({placement,onChange,currency}:{
  placement:MediaPlacement;onChange:(placement:MediaPlacement)=>void;currency:string;

@@ -1,7 +1,8 @@
+import {currencyMinorDigits} from "@medsol/contracts";
 /** Shared, pure display helpers so every screen speaks the same plain language. */
 export function currencyPrecision(currency:string):number{
- try{return new Intl.NumberFormat("en",{style:"currency",currency}).resolvedOptions().maximumFractionDigits??2;}
- catch{return 2;}
+ // ISO 4217 exponents, never the browser's Intl table (they disagree for e.g. IQD and HUF).
+ try{return currencyMinorDigits(currency);}catch{return 2;}
 }
 
 export function parseMoneyToMinor(value:string,currency:string,precision=currencyPrecision(currency)):number|null{

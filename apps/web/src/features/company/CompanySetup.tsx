@@ -1,4 +1,5 @@
 "use client";
+import {currencyPrecision} from "../../lib/ui-format";
 import ContextImportPanel from "./ContextImportPanel";
 import {useCallback,useEffect,useState} from "react";
 import {INDUSTRY_PACKS} from "@medsol/contracts";
@@ -87,8 +88,8 @@ export default function CompanySetup({session}:{session:WorkspaceSession}){
     <button type="button" onClick={()=>set("goals",[...ctx.goals,{text:"",metric:"",target:"",by:""}])}>Add goal</button>
    </section>
    <section><h3>Budget, channels, regulation and team</h3>
-    <label>Annual marketing budget<input type="number" min={0} value={ctx.annualBudget?ctx.annualBudget.amountMinor/100:""}
-     onChange={e=>set("annualBudget",e.target.value===""?null:{amountMinor:Math.round(Number(e.target.value)*100),currency:ctx.annualBudget?.currency??"USD"})}/></label>
+    <label>Annual marketing budget<input type="number" min={0} step="any" value={ctx.annualBudget?ctx.annualBudget.amountMinor/10**currencyPrecision(ctx.annualBudget.currency||"USD"):""}
+     onChange={e=>set("annualBudget",e.target.value===""?null:{amountMinor:Math.round(Number(e.target.value)*10**currencyPrecision(ctx.annualBudget?.currency||"USD")),currency:ctx.annualBudget?.currency??"USD"})}/></label>
     <label>Currency<input value={ctx.annualBudget?.currency??""} maxLength={3} placeholder="USD"
      onChange={e=>set("annualBudget",{amountMinor:ctx.annualBudget?.amountMinor??0,currency:e.target.value.toUpperCase()})}/></label>
     <label>Channels in use<select multiple size={6} value={ctx.channels} onChange={e=>set("channels",[...e.target.selectedOptions].map(o=>o.value))}>

@@ -1,0 +1,43 @@
+# MedSol AI Marketing OS: release plan to the final blueprint
+
+Status 30 Nov 2026. Baseline: PR #227 (round 3 integrated).
+- **Blueprint:** v2.5 plus the proposed Part XII.
+- **Registry:** 150 items.
+  - 148 are PARTIAL and 2 are NOT_IMPLEMENTED (E50, WF90).
+  - None are VERIFIED_IMPLEMENTED.
+- **Inputs:** the third five-role review (CMO 7.4/10; CTO "pilot-ready, not GA"; engineering 8 findings; PM; marketing team).
+
+## What "final blueprint" means
+The release is reached when every registry item is in one of two end states:
+1. **VERIFIED_IMPLEMENTED**: independent acceptance evidence exists, from someone other than the builder, and is recorded in the acceptance pack; or
+2. **Deferred by owner decision**: the blocker names the owner decision and the item is outside the release scope (for example real providers, billing provider or SSO).
+
+No item stays PARTIAL without a named next step. `TARGET_BLUEPRINT_VERSION` moves to the approved version once Part XII is ratified.
+
+## Release train
+
+| Stage | Owner | Content | Exit criteria |
+|---|---|---|---|
+| **R4a Correctness and integrity** | Claude (now) | Engineering findings 1–7; registry reconciliation (E49/WF89/E50/WF90); CMO money on the executive dashboard; approval threshold MoneyInput | All tests, Postgres suite, K5 real-stack and CI green |
+| **R4b Usability completion** | Codex | Marketing-team top 8 (legacy `/#` hops, ID pickers, guided email journey, in-page dialogs instead of `window.prompt`, Social tab rebuild, jargon) | No raw JSON or typed IDs outside "Advanced"; screenshots |
+| **R4c Operations for multiple replicas** | Codex + Claude | Postgres-backed shared rate limit; per-IP limit before auth; metrics aggregated across replicas; worker supervision; tracing seam; HA/PITR and restore runbook with a drill; CI fails on high/critical audit | Restore drill evidence; E50/WF90 move to PARTIAL with evidence |
+| **R4d Pilot readiness** | Codex | Full Arabic for the pilot tabs; help centre; product-analytics funnels within the WF88 limits; plans/seats/quota entitlements (no payment provider) | Pilot tenant onboarded end to end in staging |
+| **R4e Independent acceptance** | Independent reviewer (not the builder) | Run the acceptance pack per release (R0→R5) and record evidence; flip items to VERIFIED_IMPLEMENTED | Release R0–R2 items verified for the pilot; R3–R5 verified or deferred |
+| **R5 Release** | Owner | Go/no-go on the pilot | Checklist below all true |
+
+## Owner decisions (gates; parked until the owner acts)
+1. **Ratify Part XII** (E47–E50, WF86–WF90) and bump the blueprint version.
+2. **Billing:** plans and pricing; whether a payment provider is used, and which.
+3. **SSO/SCIM provider and rollout.**
+4. **Production infrastructure:** hosting, managed Postgres with HA/PITR, secrets manager, OpenTelemetry backend, code-scanning (CodeQL/SARIF) in CI.
+5. **Real external effects:** ad accounts, social publishing, email sending, CRM, model provider. Each needs a named approval; until then they stay `externalEffectsAuthorized:false`.
+6. **Legal:** DPA, medical-marketing review, data residency.
+
+## Go/no-go checklist for the pilot release
+- [ ] CI green on main: typecheck, unit tests, Postgres suite on a fresh database, migrations plus drift, FORCE RLS census, K5 real-stack, container rehearsal.
+- [ ] No high-severity open findings from the latest five-role review.
+- [ ] Part XII ratified; registry reconciled with no stale blockers.
+- [ ] Pilot-critical path VERIFIED_IMPLEMENTED: onboarding (WF86), company setup (WF44), campaigns and phases (E06/WF65), approvals, calendar (E07/E08), reporting (WF59).
+- [ ] Restore drill done in staging; runbooks for incident, rollback and restore.
+- [ ] Simulated or synthetic features are labelled in the UI and API.
+- [ ] Owner decisions 2–6 recorded, as "deferred" or as a choice.

@@ -1,3 +1,4 @@
+import {currencyMinorDigits} from "@medsol/contracts";
 import {useCallback,useEffect,useState} from "react";
 import {apiJson} from "./workspace-session";
 const labels:Record<string,string>={IDEA:"Idea",PLANNED:"Planned",CONFIRMED:"Confirmed",LIVE:"Live",COMPLETED:"Completed",REVIEWED:"Reviewed",CANCELLED:"Cancelled",IN_REVIEW:"In review",DRAFT:"Draft",APPROVED:"Approved",REJECTED:"Rejected",CANDIDATE:"Candidate",REGISTERED:"Registered",WAITLISTED:"Waitlisted",CHECKED_IN:"Checked in",RECALLED:"Recalled",ACKNOWLEDGED:"Acknowledged",PENDING:"Pending",CONTRACT_RECORDED:"External contract recorded",DELIVERED:"Delivered",READY_FOR_OWNER:"Ready for owner — not sent",CONTENT_RECORDED:"Content reference recorded",FEEDBACK_RECORDED:"Feedback recorded",SETTLEMENT_RECORDED:"Settlement reference recorded"};
@@ -7,7 +8,7 @@ export const num=(f:FormData,k:string)=>Number(val(f,k));
 export const split=(s:string)=>s.split(/[,\n]/).map(x=>x.trim()).filter(Boolean);
 export const utc=(s:string)=>new Date(s).toISOString();
 export const dayStart=(s:string)=>s+"T00:00:00.000Z";
-export function money(amount:number,currency:string){try{const d=new Intl.NumberFormat(undefined,{style:"currency",currency}).resolvedOptions().maximumFractionDigits??2;const div=10**d;return currency+" "+Math.floor(amount/div).toLocaleString()+(d?"."+String(amount%div).padStart(d,"0"):"");}catch{return currency+" "+amount+" minor units";}}
+export function money(amount:number,currency:string){try{const d=currencyMinorDigits(currency);const div=10**d;return currency+" "+Math.floor(amount/div).toLocaleString()+(d?"."+String(amount%div).padStart(d,"0"):"");}catch{return currency+" "+amount+" minor units";}}
 export function useX2<T>(path:string,allowed:boolean){
  const [data,setData]=useState<T|null>(null),[loading,setLoading]=useState(allowed),[busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
  const reload=useCallback(async()=>{if(!allowed)return;setLoading(true);try{setData(await apiJson<T>(path));setError("");}catch(e){setError(e instanceof Error?e.message:"Could not load workspace");}finally{setLoading(false);}},[path,allowed]);

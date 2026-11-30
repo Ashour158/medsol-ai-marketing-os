@@ -1,3 +1,4 @@
+import {currencyPrecision} from "./ui-format";
 /** Build-24 K6 web helpers: human labels and small pure transforms (tested with vitest). */
 export const AUDIENCE_LABELS:Record<string,string>={PROFESSIONAL:"Healthcare / trade professionals",PATIENT_CONSUMER:"Patients and consumers",CONSUMER:"Consumers",
  B2B_BUYER:"Business buyers",DISTRIBUTOR:"Distributors",TENDER:"Tenders and hospitals",INTERNAL:"Internal staff",GENERAL:"General public"};
@@ -31,5 +32,6 @@ export const VOICE_BAND:Record<string,string>={ON_VOICE:"On voice",NEEDS_EDIT:"N
 export const TRAITS=[{id:"formality",low:"Casual",high:"Formal"},{id:"warmth",low:"Reserved",high:"Warm"},{id:"energy",low:"Calm",high:"Energetic"},
  {id:"technicality",low:"Plain language",high:"Technical"},{id:"humor",low:"Serious",high:"Playful"}] as const;
 export function moneyLabel(minor:number,currency:string){
- try{return new Intl.NumberFormat(undefined,{style:"currency",currency,maximumFractionDigits:0}).format(minor/100);}catch{return (minor/100).toFixed(0)+" "+currency;}
+ const major=minor/10**currencyPrecision(currency);
+ try{return new Intl.NumberFormat(undefined,{style:"currency",currency,maximumFractionDigits:0}).format(major);}catch{return major.toFixed(0)+" "+currency;}
 }

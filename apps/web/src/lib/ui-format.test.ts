@@ -1,5 +1,5 @@
 import {describe,expect,it} from "vitest";
-import {approvalKind,formatMicros,formatMoney,moneyInputValue,parseMoneyToMinor,shiftCurrencyRate,percentOf,humanize,initials,relativeTime,stageOf} from "./ui-format";
+import {approvalKind,currencyPrecision,formatMicros,formatMoney,moneyInputValue,parseMoneyToMinor,shiftCurrencyRate,percentOf,humanize,initials,relativeTime,stageOf} from "./ui-format";
 describe("shared display helpers",()=>{
  it("formats money from minor units",()=>{expect(formatMoney(350000,"EGP")).toMatch(/3,500\.00/);expect(formatMoney(NaN)).toBe("—");});
  it("parses decimal amounts exactly at the currency or API precision",()=>{
@@ -39,5 +39,12 @@ describe("portfolio formatting",()=>{
  });
  it("computes budget use and refuses a zero budget",()=>{
   expect(percentOf(25,100)).toBe(25);expect(percentOf(150,100)).toBe(100);expect(percentOf(1,0)).toBeNull();
+ });
+});
+describe("ISO currency precision",()=>{
+ it("scales money by ISO 4217 decimals, not the browser table",()=>{
+  expect(currencyPrecision("JPY")).toBe(0);expect(currencyPrecision("KWD")).toBe(3);expect(currencyPrecision("IQD")).toBe(3);expect(currencyPrecision("HUF")).toBe(2);
+  expect(parseMoneyToMinor("1.250","KWD")).toBe(1250);expect(parseMoneyToMinor("1500","JPY")).toBe(1500);expect(parseMoneyToMinor("1.5","JPY")).toBeNull();
+  expect(formatMoney(1500,"JPY")).toContain("1,500");expect(formatMoney(1250,"KWD")).toContain("1.250");
  });
 });

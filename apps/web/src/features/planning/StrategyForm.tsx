@@ -1,4 +1,5 @@
 "use client";
+import {moneyInputValue,parseMoneyToMinor} from "../../lib/ui-format";
 import {MediaFlightEditor} from "./MediaFlights";
 import type {MediaFlight} from "../../lib/campaign-strategy";
 /** Close-out round 2 (usability): the campaign strategy as a form instead of raw JSON. Budgets are typed in normal currency. */
@@ -8,8 +9,9 @@ type Plan=Record<string,unknown>&{program:string;positioning:string;currency:str
 type Tactic={id:string;name:string;channel:string;objective:string;startDate:string;endDate:string;budgetMinor:number;kpi:{name:string;target:number;unit:string};mediaFlights?:MediaFlight[]};
 const CHANNELS=["SOCIAL","EMAIL","WEB","SEARCH","DISPLAY","VIDEO","EVENTS","FIELD","PR","PARTNER","PRINT","OTHER"];
 const slug=(s:string,i:number)=>(s.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,30)||"item")+(i?"-"+i:"");
-const toMajor=(m:number)=>m?String(m/100):"";
-const toMinor=(v:string)=>Math.max(0,Math.round(Number(v||0)*100));
+// Currency-aware (JPY has no decimals, KWD three): never assume cents.
+const toMajor=(m:number,c:string)=>m?moneyInputValue(m,c):"";
+const toMinor=(v:string,c:string)=>Math.max(0,parseMoneyToMinor(v||"0",c)??0);
 
 export function normalizePlan(raw:unknown):Plan{
  const p=(raw&&typeof raw==="object"?raw:{}) as Partial<Plan>;
@@ -28,7 +30,7 @@ export default function StrategyForm({value,onChange}:{value:Plan;onChange:(p:Pl
   <div className="ui-form-grid">
    <label>Program<input value={value.program} onChange={e=>set({program:e.target.value})} placeholder="e.g. Spring launch program"/></label>
    <label>Currency<input value={value.currency} maxLength={3} onChange={e=>set({currency:e.target.value.toUpperCase()})}/></label>
-   <label>Budget cap (optional)<input type="number" min={0} step="0.01" value={value.budgetCapMinor===null?"":toMajor(value.budgetCapMinor)} onChange={e=>set({budgetCapMinor:e.target.value===""?null:toMinor(e.target.value)})}/></label>
+   <label>Budget cap (optional)<input type="number" min={0} step="any" value={value.budgetCapMinor===null?"":toMajor(value.budgetCapMinor,value.currency)} onChange={e=>set({budgetCapMinor:e.target.value===""?null:toMinor(e.target.value,value.currency)})}/></label>
   </div>
   <label className="ui-wide">Positioning<textarea rows={2} value={value.positioning} onChange={e=>set({positioning:e.target.value})} placeholder="For [audience] who [need], we are the [category] that [benefit]."/></label>
   <Rows title="Audiences" hint="Who you are talking to and what they need." items={value.audiences} onChange={v=>set({audiences:v})} blank={{name:"",insight:""}}
@@ -43,7 +45,7 @@ export default function StrategyForm({value,onChange}:{value:Plan;onChange:(p:Pl
     <input aria-label="Objective" placeholder="Objective" value={t.objective} onChange={e=>s({...t,objective:e.target.value})}/>
     <input aria-label="Start date" type="date" value={t.startDate} onChange={e=>s({...t,startDate:e.target.value})}/>
     <input aria-label="End date" type="date" value={t.endDate} onChange={e=>s({...t,endDate:e.target.value})}/>
-    <input aria-label={"Budget ("+value.currency+")"} type="number" min={0} step="0.01" placeholder={"Budget ("+value.currency+")"} value={toMajor(t.budgetMinor)} onChange={e=>s({...t,budgetMinor:toMinor(e.target.value)})}/>
+    <input aria-label={"Budget ("+value.currency+")"} type="number" min={0} step="any" placeholder={"Budget ("+value.currency+")"} value={toMajor(t.budgetMinor,value.currency)} onChange={e=>s({...t,budgetMinor:toMinor(e.target.value,value.currency)})}/>
     <input aria-label="KPI name" placeholder="KPI" value={t.kpi.name} onChange={e=>s({...t,kpi:{...t.kpi,name:e.target.value}})}/>
     <input aria-label="KPI target" type="number" min={0} placeholder="Target" value={t.kpi.target||""} onChange={e=>s({...t,kpi:{...t.kpi,target:Number(e.target.value)}})}/>
     <input aria-label="KPI unit" placeholder="Unit" value={t.kpi.unit} onChange={e=>s({...t,kpi:{...t.kpi,unit:e.target.value}})}/>
