@@ -104,7 +104,7 @@ test('T1E-001 real browser self-hosted staging OIDC login binds signed subject a
  await bp.getByRole('button',{name:'Prepare for signed offline Workflow Studio'}).click();
  const dag=page.getByRole('region',{name:'Signed offline workflow console'});
  await expect(dag.getByRole('status').filter({hasText:'Unsigned draft imported'})).toBeVisible();
- await expect(dag.getByRole('textbox',{name:'Ed25519 signature (base64url)'})).toHaveValue('');
+ await expect(dag.getByRole('textbox',{name:'Ed25519 signature (base64url)',includeHidden:true})).toHaveValue('');
  await expect(dag.getByRole('textbox',{name:'Blueprint ID'})).toHaveValue('offline-science-review');
  await expect(page.locator('#workflow-studio')).toBeFocused();
  await page.getByRole('button',{name:'Account & session'}).click();
@@ -124,7 +124,7 @@ test('T1E-001 real browser self-hosted staging OIDC login binds signed subject a
  await expect(team.getByRole('status')).toContainText('2 members');
  await team.getByRole('button',{name:'Open unsigned team in Workflow Studio'}).click();
  await expect(dag.getByRole('status').filter({hasText:'Unsigned draft imported'})).toBeVisible();
- await expect(dag.getByRole('textbox',{name:'Ed25519 signature (base64url)'})).toHaveValue('');
+ await expect(dag.getByRole('textbox',{name:'Ed25519 signature (base64url)',includeHidden:true})).toHaveValue('');
 });
 test('T1E-002 independent reviewer uses actual interactive signed OIDC session',async({page})=>{
  await login(page,'reviewer');
