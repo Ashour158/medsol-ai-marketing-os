@@ -77,6 +77,12 @@ jobs:
         run: command -v ffmpeg || (sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends ffmpeg)
       - name: Check free GitHub Codespaces offline port and manual CI policies
         run: node --test scripts/quality/t7c-free-github.nodecheck.mjs
+      - name: Reject committed private key blocks
+        run: |
+          if git grep --name-only -I -E '^-----BEGIN ([A-Z0-9]+ )*PRIVATE KEY-----$' -- .; then
+            echo 'Private key block found in a tracked file.'
+            exit 1
+          fi
       - name: Generate Prisma client
         run: pnpm exec prisma generate --schema prisma/schema.prisma
       - name: Build workspace libraries
