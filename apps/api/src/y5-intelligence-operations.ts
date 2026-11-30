@@ -71,7 +71,9 @@ export class Y5IntelligenceOperations{
    if(brandId&&!await tx.brand.findFirst({where:{organizationId:a.organizationId,id:brandId,status:'ACTIVE'}}))
     throw new NotFoundException('Brand not found');
    const p=await approvedVoiceProfile(tx,a.organizationId,brandId);
-   return{voice:p,export:p?voiceGuidelines(p.profile):null,...offline};
+   const brands=brandId?[]:await tx.brand.findMany({where:{organizationId:a.organizationId,status:'ACTIVE'},
+    select:{id:true,name:true},orderBy:{name:'asc'},take:200});
+   return{voice:p,export:p?voiceGuidelines(p.profile):null,brands,...offline};
   });
  }
  async voiceExamples(a:VerifiedIdentity){
@@ -242,8 +244,15 @@ export class Y5IntelligenceOperations{
  async quality(a:VerifiedIdentity){
   return withMarketingTenant(this.db,a.organizationId,async tx=>{
    await authorize(tx,a,'quality:manage');
-   return{cases:await tx.qualityCase.findMany({where:{organizationId:a.organizationId,kind:'CAPA'},take:100,orderBy:{updatedAt:'desc'}}),
-    procedure:await tx.safetyProcedure.findMany({where:{organizationId:a.organizationId},take:20,orderBy:{createdAt:'desc'}}),...offline};
+   const organizationId=a.organizationId;
+   const [cases,procedure,campaigns,observedSources]=await Promise.all([
+    tx.qualityCase.findMany({where:{organizationId,kind:'CAPA'},take:100,orderBy:{updatedAt:'desc'}}),
+    tx.safetyProcedure.findMany({where:{organizationId},take:20,orderBy:{createdAt:'desc'}}),
+    tx.campaign.findMany({where:{organizationId},select:{id:true,name:true},orderBy:{name:'asc'},take:200}),
+    tx.marketingMetricObservation.groupBy({by:['sourceSystem'],where:{organizationId,status:'REVIEWED'},
+     orderBy:{sourceSystem:'asc'},take:200}),
+   ]);
+   return{cases,procedure,campaigns,observedSources:observedSources.map(row=>row.sourceSystem),...offline};
   });
  }
  async rootCause(a:VerifiedIdentity,id:unknown,raw:unknown){

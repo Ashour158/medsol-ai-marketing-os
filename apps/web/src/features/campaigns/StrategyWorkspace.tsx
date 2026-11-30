@@ -1,0 +1,22 @@
+"use client";
+import {usePilotMessages} from "../../lib/pilot-messages";
+import {useEffect,useState} from "react";
+import {apiJson,type WorkspaceSession} from "../../lib/workspace-session";
+import CampaignStrategy from "../planning/CampaignStrategy";
+
+/** Strategy & briefs: the governed strategy plan for any campaign, in the new workspace. */
+export default function StrategyWorkspace({session}:{session:WorkspaceSession}){
+ const tr=usePilotMessages();
+ const [campaigns,setCampaigns]=useState<{id:string;name:string}[]>([]);
+ const [lessons,setLessons]=useState<{campaignId:string;text:string;tags:string[]}[]>([]);
+ useEffect(()=>{void apiJson<{id:string;name:string}[]>("campaigns").then(setCampaigns).catch(()=>setCampaigns([]));
+  void apiJson<{lessons:{campaignId:string;text:string;tags:string[]}[]}>("campaigns/portfolio").then(p=>setLessons(p.lessons)).catch(()=>setLessons([]));},[]);
+ const nameOf=(id:string)=>campaigns.find(c=>c.id===id)?.name??"A past campaign";
+ return <section className="ui-page">
+  <header className="ui-page-head"><div><h2>{tr("Strategy & briefs")}</h2>
+   <p className="ui-lead">{tr("Write the plan behind each campaign: audiences, messages, tactics, budget, scenarios and the decisions you made. Someone else approves it.")}</p></div></header>
+  {lessons.length>0&&<details className="ui-card" open><summary><strong>{tr("Lessons from past campaigns")}</strong> <span className="ui-muted">({lessons.length}{tr(", from accepted close-outs)")}</span></summary>
+   <ul className="ui-lessons">{lessons.map((l,i)=><li key={i}>{l.text}<br/><span className="ui-muted">{nameOf(l.campaignId)}{l.tags.length?" · "+l.tags.join(", "):""}</span></li>)}</ul></details>}
+  <CampaignStrategy session={session} campaigns={campaigns}/>
+ </section>;
+}

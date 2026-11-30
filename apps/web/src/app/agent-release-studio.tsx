@@ -1,4 +1,6 @@
 "use client";
+import {useConfirmDialog} from "../features/shared/ConfirmDialog";
+import StructuredJson from "../features/shared/StructuredJson";
 import {useState} from "react";
 import {releasePermissions} from "../lib/agent-release-ui";
 
@@ -18,6 +20,7 @@ const button={padding:"9px 13px",borderRadius:8,border:0,
  background:"#124d83",color:"#fff",cursor:"pointer",fontWeight:700 as const};
 
 export default function AgentReleaseStudio({identity}:{identity:Identity}){
+ const {confirm}=useConfirmDialog();
  const [roster,setRoster]=useState<Agent[]>([]);
  const [rows,setRows]=useState<ManifestRow[]>([]);
  const [agentId,setAgentId]=useState("");
@@ -94,12 +97,8 @@ export default function AgentReleaseStudio({identity}:{identity:Identity}){
     {([["capabilities","Canonical capabilities"],["knowledgeKeys","Knowledge scopes"],["skillKeys","Skill scopes"],["toolKeys","Allowed tool keys"]] as const).map(([key,label])=>{const v=baseline.manifest[key];const values=Array.isArray(v)?v.filter(x=>typeof x==="string") as string[]:[];return <div key={key} className="alpha-stage"><strong>{label}</strong>{values.length?<ul>{values.map(x=><li key={x}>{x}</li>)}</ul>:<p className="alpha-subtle">None in baseline</p>}</div>})}
    </div>
    <p className="alpha-subtle">Policy cards describe the canonical baseline, not the unsigned draft or installed release configuration. Signed revisions below remain authoritative.</p>
-   <label>Proposed signed manifest (strict JSON)
-    <textarea style={{...field,minHeight:210,fontFamily:"monospace",fontSize:12}}
-     value={draft} onChange={e=>{
-      setDraft(e.target.value);setPreview(null);setPreviewDraft("");setSignature("");
-     }}/>
-   </label>
+   <StructuredJson label="Agent manifest package" value={draft} disabled={busy} file
+    onChange={value=>{setDraft(value);setPreview(null);setPreviewDraft("");setSignature("");}}/>
    <button style={{...button,marginTop:12}} disabled={busy||!draft.trim()}
     onClick={()=>act(async()=>{
      const source=draft;
@@ -179,7 +178,7 @@ export default function AgentReleaseStudio({identity}:{identity:Identity}){
      {controls.revoke&&<button style={{...button,background:"#9b2525"}}
       disabled={busy||reason.trim().length<12}
       onClick={()=>act(async()=>{
-       if(!window.confirm("Revoke this signed agent revision and roll back if active?"))return;
+       if(!await confirm("Revoke this signed agent revision and roll back if active?"))return;
        await api("manifests/"+encodeURIComponent(row.id)+"/revoke",{reason:reason.trim()});
        if(agentId===row.agentId)await selectAgent(row.agentId);
        await refresh();setReason("");setNotice("Revision revoked.");
@@ -194,7 +193,7 @@ export default function AgentReleaseStudio({identity}:{identity:Identity}){
     This does not erase audit history.</p>
    <button style={{...button,background:"#9b2525"}} disabled={busy||reason.trim().length<12}
     onClick={()=>act(async()=>{
-     if(!window.confirm("Roll back "+agentId+" to signed baseline version 1?"))return;
+     if(!await confirm("Roll back "+agentId+" to signed baseline version 1?"))return;
      await api("manifests/"+encodeURIComponent(agentId)+"/rollback",
       {expectedAgentVersion:baseline.activeVersion,reason:reason.trim()});
      await selectAgent(agentId);await refresh();setReason("");

@@ -1,4 +1,5 @@
 "use client";
+import {useConfirmDialog} from "../shared/ConfirmDialog";
 import {useCallback,useEffect,useState} from "react";
 import {apiJson,can,type WorkspaceSession} from "../../lib/workspace-session";
 import {friendlyError,statusLabel} from "../../lib/k6";
@@ -12,13 +13,14 @@ const ROLE:Record<string,string>={MEDICAL:"Medical",LEGAL:"Legal",REGULATORY:"Re
 const NEXT:Record<string,string[]>={SUBMITTED:["ACKNOWLEDGED","QUERIED","CLEARED","REJECTED","WITHDRAWN"],ACKNOWLEDGED:["QUERIED","CLEARED","REJECTED","WITHDRAWN"],QUERIED:["SUBMITTED","WITHDRAWN"]};
 
 export function MaterialReviewRound({session,materialId,status,authorId,onChanged}:{session:WorkspaceSession;materialId:string;status:string;authorId:string;onChanged:()=>void}){
+ const {askReason}=useConfirmDialog();
  const [data,setData]=useState<Rounds|null>(null),[open,setOpen]=useState(false),[error,setError]=useState(""),[busy,setBusy]=useState(false);
  const [draft,setDraft]=useState({anchor:"",comment:"",reviewRole:"MEDICAL",severity:"MUST_FIX"});
  const load=useCallback(async()=>{try{setData(await apiJson<Rounds>("compliance/materials/"+materialId+"/annotations"));}catch(e){setError(friendlyError(e));}},[materialId]);
  useEffect(()=>{if(open)void load();},[open,load]);
  const canReview=can(session,"claims:review")&&authorId!==session.userId,canEdit=can(session,"collateral:edit")||can(session,"campaign:edit");
  async function act(fn:()=>Promise<unknown>){setBusy(true);setError("");try{await fn();await load();onChanged();}catch(e){setError(friendlyError(e));}finally{setBusy(false);}}
- const action=(a:Annotation,act2:string,ask:string)=>{const note=window.prompt(ask);if(note)void act(()=>apiJson("compliance/annotations/"+a.id+"/action",{method:"POST",body:{action:act2,note,expectedVersion:a.version}}));};
+ const action=async(a:Annotation,act2:string,prompt:string)=>{const note=await askReason(prompt);if(note)void act(()=>apiJson("compliance/annotations/"+a.id+"/action",{method:"POST",body:{action:act2,note,expectedVersion:a.version}}));};
  return <details onToggle={e=>setOpen((e.target as HTMLDetailsElement).open)} style={{marginTop:8}}>
   <summary>MLR review comments{data?` — ${data.summary.open} open${data.summary.openMustFix?`, ${data.summary.openMustFix} must-fix`:""}`:""}</summary>
   {error&&<p role="alert" style={{color:"#9b1c1c"}}>{error}</p>}
@@ -44,14 +46,18 @@ export function MaterialReviewRound({session,materialId,status,authorId,onChange
 }
 
 export function RegulatorSubmissions({session,materials}:{session:WorkspaceSession;materials:{id:string;title:string;status:string;approvalCode:string|null}[]}){
+ const {ask}=useConfirmDialog();
  const [list,setList]=useState<Submission[]|null>(null),[error,setError]=useState(""),[busy,setBusy]=useState(false);
  const [form,setForm]=useState({materialId:"",authority:"",submissionType:"NOTIFICATION",reference:"",dueAt:""});
  const load=useCallback(async()=>{try{setList((await apiJson<{submissions:Submission[]}>("compliance/submissions")).submissions);}catch(e){setError(friendlyError(e));setList([]);}},[]);
  useEffect(()=>{void load();},[load]);
  const canManage=can(session,"compliance:manage"),approved=materials.filter(m=>m.status==="APPROVED"&&m.approvalCode);
  async function act(fn:()=>Promise<unknown>){setBusy(true);setError("");try{await fn();await load();}catch(e){setError(friendlyError(e));}finally{setBusy(false);}}
- const move=(s:Submission,to:string)=>{const note=window.prompt("Note for "+statusLabel(to).toLowerCase());if(!note)return;
-  const due=to==="QUERIED"||to==="SUBMITTED"?window.prompt("Response deadline (YYYY-MM-DD)"+(to==="QUERIED"?"":" — optional"))??"":"";
+ const move=async(s:Submission,to:string)=>{
+  const fields=await ask({title:statusLabel(to),reason:"Review note",
+   ...(to==="QUERIED"?{date:"required"}:to==="SUBMITTED"?{date:"optional"}:{})});
+  if(!fields)return;
+  const {reason:note,date:due}=fields;
   void act(()=>apiJson("compliance/submissions/"+s.id+"/status",{method:"POST",body:{status:to,note,expectedVersion:s.version,...(due?{dueAt:due}:{})}}));};
  return <section><h3>Regulator submissions</h3>
   <p className="alpha-subtle">A record of what your team filed with an authority, and what came back. Nothing is sent from this system.</p>

@@ -1,4 +1,5 @@
 "use client";
+import {useWorkspaceOptions} from "../lib/workspace-options";
 import {useEffect,useState} from "react";
 type Identity={userId:string;organizationId:string;role:string};
 type Provider={key:string;label:string;connectionLive:false};
@@ -17,6 +18,8 @@ export default function IntegrationGovernanceStudio({identity}:{identity:Identit
  const [providers,setProviders]=useState<Provider[]>([]);
  const [connections,setConnections]=useState<Connection[]>([]);
  const [proofs,setProofs]=useState<Proof[]>([]);
+ const authorized=!!identity&&adminRoles.has(identity.role.toUpperCase());
+ const brands=useWorkspaceOptions("tenancy/brands",authorized);
  const [brandId,setBrandId]=useState("");
  const [providerKey,setProviderKey]=useState("");
  const [destinationLabel,setDestinationLabel]=useState("");
@@ -28,7 +31,6 @@ export default function IntegrationGovernanceStudio({identity}:{identity:Identit
  const [error,setError]=useState("");
  const [notice,setNotice]=useState("");
  const [busy,setBusy]=useState(false);
- const authorized=!!identity&&adminRoles.has(identity.role.toUpperCase());
  async function call(path:string,body?:unknown):Promise<any>{
   const res=await fetch("/api/marketing/"+path,{method:body===undefined?"GET":"POST",
    cache:"no-store",headers:body===undefined?{}:{"content-type":"application/json"},
@@ -73,9 +75,11 @@ export default function IntegrationGovernanceStudio({identity}:{identity:Identit
    <fieldset style={{marginTop:15,padding:16,border:"1px solid #e2e8f0",borderRadius:10}}>
     <legend style={{fontWeight:700}}>Register intended brand destination</legend>
     <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(200px,1fr))",gap:12}}>
-     <label>Existing tenant Brand ID
-      <input style={field} value={brandId} onChange={e=>setBrandId(e.target.value)}
-       placeholder="Authorized Brand ID"/></label>
+     <label>Brand<select value={brandId} onChange={event=>setBrandId(event.target.value)}>
+      <option value="">{brands.data?"Choose a brand":"Loading brands…"}</option>
+      {brands.data?.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}
+     </select></label>
+     {brands.error&&<p role="alert">{brands.error}</p>}
      <label>Declared social provider
       <select style={field} value={providerKey} onChange={e=>setProviderKey(e.target.value)}>
        <option value="">Select provider</option>

@@ -1,0 +1,22 @@
+"use client";
+import {usePilotMessages} from "../../lib/pilot-messages";
+import Link from "next/link";
+import {humanize} from "../../lib/ui-format";
+
+type Gate={id:string;label:string;ok:boolean;tab:string;blocking:boolean};
+export type Phase={status:string;version:number;next:{text:string;tab:string}|null;moves:{to:string;gates:Gate[];ready:boolean}[]};
+
+/** What happens next for one campaign: the next action, and each move with the checks it needs (enforced by the server). */
+export default function CampaignPhase({phase:p,busy,canMove,onMove}:{phase:Phase|undefined;busy:boolean;canMove:boolean;onMove:(to:string,version:number)=>void}){
+ const tr=usePilotMessages();
+ if(!p)return <div className="ui-skeleton-line" aria-busy="true"/>;
+ return <div className="ui-phase">
+  {p.next&&<p className="ui-phase-next"><span className="ui-phase-label">{tr("Next")}</span> {tr(p.next.text)} <Link href={"/app/"+p.next.tab} aria-label={tr("Open:")+" "+tr(p.next.text)}>{tr("Open")}</Link></p>}
+  {p.moves.map(m=><div key={m.to} className="ui-phase-move">
+   {m.gates.length>0&&<ul className="ui-checklist">{m.gates.map(g=><li key={g.id} className={g.ok?"ui-check-ok":g.blocking?"ui-check-missing":"ui-check-advice"}>
+    <span aria-hidden="true">{g.ok?"✓":g.blocking?"○":"!"}</span> {tr(g.label)}{!g.ok&&<> · <Link href={"/app/"+g.tab} aria-label={tr("Fix:")+" "+tr(g.label)}>{tr("fix")}</Link></>}{!g.ok&&!g.blocking&&<span className="ui-muted"> {tr("(recommended)")}</span>}</li>)}</ul>}
+   {canMove&&<button type="button" className={"ui-btn "+(m.ready?"ui-btn-primary":"ui-btn-ghost")} disabled={busy||!m.ready} title={m.ready?undefined:tr("Complete the checks above first")}
+    onClick={()=>onMove(m.to,p.version)}>{m.to==="APPROVAL_PENDING"?tr("Send for approval"):tr("Move to")+" "+tr(humanize(m.to))}</button>}
+  </div>)}
+ </div>;
+}

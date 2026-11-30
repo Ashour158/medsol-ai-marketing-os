@@ -1,6 +1,17 @@
+import {currencyPrecision} from "./ui-format";
+export type MediaPlacement={label:string;budgetMinor:number;kpiTarget:number;simulatedCostMinor:number;simulatedKpi:number};
+export type MediaFlight={label:string;startDate:string;endDate:string;budgetMinor:number;placements:MediaPlacement[]};
+type Pacing={
+ budgetMinor:number;expectedToDateMinor:number;simulatedCostMinor:number;pacingVarianceMinor:number|null;
+ plannedCostPerKpiMinor:number|null;simulatedCostPerKpiMinor:number|null;
+};
+export type MediaBreakdown={asOf:string;plannedOnly:true;simulated:true;externalEffectsAuthorized:false;plans:(Pacing&{
+ tacticId:string;name:string;channel:string;kpi:{name:string;target:number;unit:string};unassignedMinor:number;
+ flights:(Pacing & Omit<MediaFlight,"placements"> & {placements:(Pacing&MediaPlacement)[]})[];
+})[]};
 /** Close-out round 2 (E06): helpers for the campaign strategy editor (the server validates the same shape). */
 export type StrategySummary={totalBudgetMinor:number;currency:string;mediaPlan:Record<string,number>;window:{start:string;end:string};
- kpis:{tactic:string;name:string;target:number;unit:string}[];checks:{id:string;ok:boolean;detail:string}[];readyForReview:boolean};
+ mediaBreakdown?:MediaBreakdown;kpis:{tactic:string;name:string;target:number;unit:string}[];checks:{id:string;ok:boolean;detail:string}[];readyForReview:boolean};
 export type StrategyVersion={id:string;version:number;status:string;content:unknown;submittedBy:string;decidedBy:string|null};
 export type StrategyState={approved:StrategyVersion|null;working:StrategyVersion|null;approvedSummary:StrategySummary|null;workingSummary:StrategySummary|null;
  canEdit:boolean;canDecide:boolean;campaign:{id:string;name:string;status:string};history:{id:string;version:number;status:string}[]};
@@ -20,7 +31,7 @@ export function strategyTemplate(today=new Date()){
   decisions:[{id:"decision-1",question:"A choice the team made",options:["Option A","Option B"],chosen:"Option A",rationale:"Why this option over the other",decidedOn:today.toISOString().slice(0,10)}],
   risks:[]};
 }
-export const formatMinor=(minor:number,currency:string)=>(minor/100).toLocaleString("en-GB",{minimumFractionDigits:2,maximumFractionDigits:2})+" "+currency;
+export const formatMinor=(minor:number,currency:string)=>{const d=currencyPrecision(currency);return (minor/10**d).toLocaleString("en-GB",{minimumFractionDigits:d,maximumFractionDigits:d})+" "+currency;};
 export function parseStrategyText(text:string):{ok:true;value:unknown}|{ok:false;error:string}{
  try{const v=JSON.parse(text);if(!v||typeof v!=="object"||Array.isArray(v))return{ok:false,error:"The plan must be a JSON object"};return{ok:true,value:v};}
  catch(e){return{ok:false,error:"Not valid JSON: "+(e as Error).message};}

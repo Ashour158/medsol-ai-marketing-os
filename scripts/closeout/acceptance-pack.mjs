@@ -33,6 +33,10 @@ function section(item){
  const lines=[`### ${item.id} — ${item.name}`,'',`**Goal:** ${clean(item.goal)}`,''];
  const d=delivered(item.blocker);
  if(d.length){lines.push('**Delivered — verify each:**');for(const x of d)lines.push(`- [ ] ${x.what} _(${x.by})_`);lines.push('');}
+ const limit=clean(item.blocker).split(' Remaining: ').at(-1);
+ if(d.some(clause=>clause.by==='Close-out R3H')&&limit){
+  lines.push(`**Scope limits:** ${limit}`,'');
+ }
  lines.push('**Standard checks:**',...STANDARD.map(s=>'- [ ] '+s),'');
  if(r){
   if(r.internal)lines.push(`**Not built yet (do not test):** ${r.internal}.`);

@@ -1,4 +1,7 @@
-import { CanActivate, ExecutionContext, Injectable, ForbiddenException, UnauthorizedException } from '@nestjs/common';
+import {RequestRateLimiter,limitsFrom,onboardingLimitsFrom} from './request-rate-limit.js';
+import {SharedRequestRateLimiter} from './postgres-rate-limit.js';
+import {verifiedRequestTenant} from './request-telemetry.js';
+import { CanActivate, ExecutionContext, Injectable, ForbiddenException, HttpException, Optional, UnauthorizedException } from '@nestjs/common';
 import {marketingTenantResolutionMode} from '@medsol/contracts';
 import { verifyBootstrapRequest } from './bootstrap-auth.js';
 import { verifyOidcIdentity, type VerifiedIdentity } from './oidc-identity.js';
@@ -13,14 +16,28 @@ export type AuthenticatedRequest = {
   method?: string;
   url?: string;
   identity?: VerifiedIdentity;
+  res?:{setHeader:(name:string,value:string)=>void};
 };
 
 @Injectable()
 export class BootstrapAuthGuard implements CanActivate {
-  constructor(private readonly db: PrismaService,private readonly roles:TenantRolePolicyService) {}
+  private readonly rateLimiter=new RequestRateLimiter(limitsFrom(process.env));
+  // Self-serve onboarding is unauthenticated: one shared bucket caps provisioning attempts per process.
+  private readonly onboardingLimiter=new RequestRateLimiter(onboardingLimitsFrom(process.env));
+  private async limit(req:AuthenticatedRequest,limiter:RequestRateLimiter|SharedRequestRateLimiter,tenant:string,user:string){
+    const rate=await limiter.take(tenant,user);
+    if(!rate.allowed){
+      req.res?.setHeader('Retry-After',String(rate.retryAfter));
+      throw new HttpException('Too many requests. Try again shortly.',429);
+    }
+  }
+  constructor(private readonly db: PrismaService,private readonly roles:TenantRolePolicyService,
+   @Optional() private readonly sharedLimiter?:SharedRequestRateLimiter) {}
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const req = context.switchToHttp().getRequest<AuthenticatedRequest>();
-    if (req.method === 'GET' && ['/health','/readyz'].includes(req.url?.split('?')[0] ?? '')) return true;
+    if (req.method === 'GET' && ['/health','/readyz','/health/ready'].includes(req.url?.split('?')[0] ?? '')) return true;
+    // Prospective users have no membership or session. The handler verifies signed provisioning authority itself.
+    if(req.method==='POST'&&req.url?.split('?')[0]==='/marketing/tenancy/onboarding'){await this.limit(req,this.onboardingLimiter,'onboarding','onboarding');return true;}
     const authMode=process.env.MARKETING_AUTH_MODE??'bootstrap';
     const tenantMode=marketingTenantResolutionMode(process.env.MARKETING_TENANT_RESOLUTION_MODE);
     const fixedOrganizationId=process.env.MARKETING_BOOTSTRAP_ORGANIZATION_ID;
@@ -59,6 +76,9 @@ export class BootstrapAuthGuard implements CanActivate {
          (headerTenant!==undefined&&headerTenant!==organizationId))
        throw new ForbiddenException('Cross-tenant access denied');
       req.identity = identity;
+      verifiedRequestTenant(identity.organizationId);
+      // Rate limit as soon as the caller is known, before session and permission lookups cost database work.
+      await this.limit(req,this.sharedLimiter??this.rateLimiter,organizationId,identity.userId);
       const route = req.url?.split('?')[0];
       if (route !== '/marketing/sessions' || req.method !== 'POST') {
         const sessionId = req.headers['x-marketing-session-id'];
@@ -80,6 +100,7 @@ export class BootstrapAuthGuard implements CanActivate {
       const token = process.env.MARKETING_BOOTSTRAP_TOKEN;
       if (!token) throw new Error('MARKETING_BOOTSTRAP_TOKEN must be configured');
       verifyBootstrapRequest(req.headers.authorization, requested, token, organizationId);
+      await this.limit(req,this.sharedLimiter??this.rateLimiter,organizationId,'bootstrap');
       if (req.url?.split('?')[0] === '/marketing/approvals/decide') throw new ForbiddenException('Human approval requires OIDC user authentication');
       if (req.url?.split('?')[0]?.startsWith('/marketing/social/cases')) throw new ForbiddenException('Community cases require verified OIDC identity');
       if (req.url?.split('?')[0]?.startsWith('/marketing/assets')) throw new ForbiddenException('Creative assets require verified OIDC identity');

@@ -238,8 +238,43 @@ export class CampaignPublicationService{
     creativeAssetRevisionId:true,status:true,version:true,createdAt:true,updatedAt:true}
   }));
  }
+ async creativeChoices(identity:VerifiedIdentity,raw:unknown){
+  const query=raw as Record<string,unknown>|undefined;
+  if(!query||Object.keys(query).some(key=>key!=='campaignId'))throw new BadRequestException('Choose an approved campaign');
+  const organizationId=identity.organizationId,campaignId=id(query.campaignId,'campaign'),now=new Date();
+  return this.scoped(organizationId,async tx=>{
+   await assertActorPermissionInTenantTransaction(tx,identity,'MANAGE_CAMPAIGN');
+   const campaign=await tx.campaign.findFirst({where:{organizationId,id:campaignId,status:'APPROVED'},select:{brandId:true}});
+   if(!campaign?.brandId)return [];
+   const candidates=await tx.approval.findMany({where:{organizationId,objectType:'CreativeAssetRevision',decision:'APPROVED',
+    scopeExpiresAt:{gt:now},
+    creativeAssetRevision:{asset:{brandId:campaign.brandId}}},orderBy:[{decidedAt:'desc'},{id:'asc'}],take:200,
+    include:{creativeAssetRevision:{include:{asset:{select:{id:true,title:true,status:true,version:true}}}}}});
+   const superseded=await supersededApprovalIds(tx,organizationId,candidates.map(row=>row.id));
+   return candidates.flatMap(row=>{
+    const scope=row.scope,revision=row.creativeAssetRevision,asset=revision?.asset;
+    if(!isExactCreativeScope(scope)||!revision||!asset||asset.status!=='ACTIVE'||asset.version!==revision.version||
+     scope.brandId!==campaign.brandId||scope.revisionId!==revision.id||scope.revisionVersion!==revision.version||
+     exactCreativeScopeHash(scope)!==row.scopeDigest||superseded.has(row.id))return [];
+    return [{id:row.id,name:asset.title+' · v'+revision.version+' · '+scope.channel}];
+   });
+  });
+ }
  /** Derive the editorial calendar from the existing immutable approval
   * schedule, not a parallel calendar database or mutable dispatch authority. */
+ async editorialCalendarBrands(identity:VerifiedIdentity){
+  const organizationId=identity.organizationId;
+  return this.scoped(organizationId,async tx=>{
+   await assertActorPermissionInTenantTransaction(tx,identity,'READ_AUDIT');
+   return {
+    brands:await tx.brand.findMany({
+     where:{organizationId,status:'ACTIVE'},select:{id:true,name:true},orderBy:[{name:'asc'},{id:'asc'}],take:200,
+    }),
+    externalEffectsAuthorized:false,
+   };
+  });
+ }
+
  async calendar(organizationId:string,identity:VerifiedIdentity,raw:unknown){
   if(!identity||identity.organizationId!==organizationId)throw new ForbiddenException('Verified editorial operator required');
   if(!raw||typeof raw!=='object'||Array.isArray(raw)||Object.keys(raw).some(k=>!['brandId','start','end','spacingMinutes'].includes(k)))

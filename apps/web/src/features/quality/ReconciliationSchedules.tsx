@@ -1,5 +1,6 @@
 "use client";
 
+import ReconciliationSources from "./ReconciliationSources";
 import {can,type WorkspaceSession} from "../../lib/workspace-session";
 import {useX2,label} from "../../lib/x2-events-field";
 import {Feedback,Field,Form,Select} from "../events/X2Fields";
@@ -12,7 +13,7 @@ type Schedule={
  lastResult:{from:string;to:string;left:string|null;right:string|null;status:string}|null;
 };
 
-export default function ReconciliationSchedules({session}:{session:WorkspaceSession}){
+export default function ReconciliationSchedules({session,sources}:{session:WorkspaceSession;sources:readonly string[]}){
  const allowed=can(session,"quality:manage");
  const work=useX2<{schedules:Schedule[];campaigns:{id:string;name:string}[]}>(route,allowed);
  if(!allowed)return <p role="alert">Scheduled comparisons require quality:manage.</p>;
@@ -27,11 +28,10 @@ export default function ReconciliationSchedules({session}:{session:WorkspaceSess
    <Select name="campaign" title="Campaign" options={work.data.campaigns}/>
    <Field name="metric" title="Metric key"/>
    <Field name="currency" title="Currency (optional)" required={false}/>
-   <Field name="left" title="First source"/>
-   <Field name="right" title="Second source"/>
+   <ReconciliationSources sources={sources}/>
    <Field name="tolerance" title="Absolute tolerance" type="number" min={0} value={0}/>
   </Form>}
-  {work.data?.schedules.length===0&&<p>No daily comparisons have been scheduled.</p>}
+  {work.data?.schedules.length===0&&<p className="ui-empty">No daily comparisons have been scheduled.</p>}
   {work.data?.schedules.map(schedule=><article key={schedule.id}>
    <h5>{schedule.title}</h5>
    <p>{schedule.enabled?"Next run "+new Date(schedule.nextRunAt).toLocaleString():"Paused"}</p>

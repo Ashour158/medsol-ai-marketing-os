@@ -3,6 +3,13 @@ import type {ComponentType} from "react";
 import type {WorkspaceSession} from "../../lib/workspace-session";
 import NotificationsInbox from "../../features/notifications/NotificationsInbox";
 import ReportsCenter from "../../features/reports/ReportsCenter";
+// Usability pass: native screens for tabs that used to open the classic Command Center
+import CampaignsBoard from "../../features/campaigns/CampaignsBoard";
+import StrategyWorkspace from "../../features/campaigns/StrategyWorkspace";
+import JourneyWorkspace from "../../features/campaigns/JourneyWorkspace";
+import CalendarWorkspace from "../../features/campaigns/CalendarWorkspace";
+import CommunityWorkspace from "../../features/campaigns/CommunityWorkspace";
+import ApprovalsInbox from "../../features/approvals/ApprovalsInbox";
 import ContentStudio from "../../features/content/ContentStudio";
 import {UsersAdmin,RolesAdmin,RulesAdmin} from "../../features/admin-access";
 import {DashboardsHome} from "../../features/dashboards";
@@ -47,6 +54,8 @@ import AiWorkforce from "../../features/workforce/AiWorkforce";
 import AdvertisingMonitor from "../../features/ads/AdvertisingMonitor";
 import WebsiteMaintenance from "../../features/web/WebsiteMaintenance";
 import LeadsPipeline from "../../features/leads/LeadsPipeline";
+
+import SocialPublishing from "../../features/social/SocialPublishing";
 
 /** Users & roles tab: C1 user administration plus the role editor. */
 function UsersAndRoles({session}:{session:WorkspaceSession}){
@@ -96,6 +105,7 @@ function ApprovalRules({session}:{session:WorkspaceSession}){
  * K2 notifications/reports) is merged. Feature components receive only the session.
  */
 export const FEATURE_TABS:Readonly<Record<string,ComponentType<{session:WorkspaceSession}>>>={
+ social:SocialPublishing,
  inbox:NotificationsInbox,
  reports:ReportsCenter,
  content:ContentTab,
@@ -139,5 +149,12 @@ export const FEATURE_TABS:Readonly<Record<string,ComponentType<{session:Workspac
  leads:LeadsPipeline,
  // Close-out Y1 (Codex)
  localization:LocalizationRelease,
- templates:TemplateLibrary
+ templates:TemplateLibrary,
+ // Usability pass
+ campaigns:CampaignsBoard,
+ strategy:StrategyWorkspace,
+ journey:JourneyWorkspace,
+ calendar:CalendarWorkspace,
+ community:CommunityWorkspace,
+ approvals:ApprovalsInbox
 };

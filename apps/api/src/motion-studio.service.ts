@@ -1,3 +1,4 @@
+import {exactBody as exact} from './validation.js';
 import {BadRequestException,ConflictException,ForbiddenException,Injectable,Logger,NotFoundException} from '@nestjs/common';
 import {Prisma} from '@prisma/client';
 import type {PermissionId} from '@medsol/contracts';
@@ -29,13 +30,6 @@ const MAX_AUDIO_BYTES=10_000_000;
 const DAY=86400000;
 
 function need(a:VerifiedIdentity,p:PermissionId){if(!holdsFine(a,p))throw new ForbiddenException('Marketing permission denied: '+p);}
-function exact(raw:unknown,required:readonly string[],optional:readonly string[]=[]){
- if(!raw||typeof raw!=='object'||Array.isArray(raw))throw new BadRequestException('Body must be an object');
- const o=raw as Record<string,unknown>;
- const missing=required.filter(k=>!Object.hasOwn(o,k)),unknown=Object.keys(o).filter(k=>![...required,...optional].includes(k));
- if(missing.length||unknown.length)throw new BadRequestException((missing.length?'Missing field(s) '+missing.join(', ')+'. ':'')+(unknown.length?'Unknown field(s) '+unknown.join(', '):''));
- return o;
-}
 const idOf=(v:unknown)=>{if(typeof v!=='string'||!/^[A-Za-z0-9_-]{3,160}$/.test(v))throw new BadRequestException('Invalid id');return v;};
 const ver=(v:unknown,min=0)=>{if(!Number.isSafeInteger(v)||(v as number)<min)throw new BadRequestException('expectedVersion must be a whole number');return v as number;};
 const digestOf=(sb:Storyboard,brandId:string)=>sha256(Buffer.from(JSON.stringify(['motion-storyboard-v1',brandId,sb])));

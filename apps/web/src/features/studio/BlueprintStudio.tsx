@@ -1,9 +1,10 @@
 "use client";
+import StructuredJson from "../shared/StructuredJson";
 import {useState} from "react";
 import SignedKitPackages from "./SignedKitPackages";
 import {apiJson,can,type WorkspaceSession} from "../../lib/workspace-session";
 import {diffGraphs,diffIsEmpty,exportPackage,parsePackage,type CompileReport,type Draft,type StudioGraph} from "../../lib/workflow-studio";
-import {CompileReportView,Message,useStudio} from "./StudioParts";
+import {CompileReportView,Message,StudioLoading,useStudio} from "./StudioParts";
 
 /** Close-out K9 / S10: blueprint packages — version lineage, diff, export and verified import of workflow and team definitions. */
 export default function BlueprintStudio({session}:{session:WorkspaceSession}){
@@ -12,7 +13,7 @@ export default function BlueprintStudio({session}:{session:WorkspaceSession}){
  const [left,setLeft]=useState(""),[right,setRight]=useState(""),[importText,setImportText]=useState("");
  const [preview,setPreview]=useState<CompileReport|null>(null),[msg,setMsg]=useState<{ok:boolean;text:string}|null>(null);
  if(!view)return <section className="alpha-card"><h2>Blueprint studio</h2><p role="alert">You need workflow:view to open the blueprint studio.</p></section>;
- if(!studio.data)return <section className="alpha-card"><h2>Blueprint studio</h2><p>{studio.error??"Loading blueprints…"}</p></section>;
+ if(!studio.data)return <section className="alpha-card"><h2>Blueprint studio</h2><StudioLoading loading={studio.loading} error={studio.error} retry={studio.reload}/></section>;
  const drafts=studio.data.drafts;
  const byBlueprint=new Map<string,Draft[]>();
  for(const d of drafts)byBlueprint.set(d.blueprintId,[...(byBlueprint.get(d.blueprintId)??[]),d].sort((a,b)=>a.definitionVersion-b.definitionVersion));
@@ -47,7 +48,7 @@ export default function BlueprintStudio({session}:{session:WorkspaceSession}){
      <td>{list.map(d=>{const r=released(d.kind==="TEAM"?"team-"+bp.replace(/^team-/,""):bp,d.definitionVersion);
       return <div key={d.id}>v{d.definitionVersion}: {r?"release "+r.status.toLowerCase():d.status==="COMPILED"?"compiled, not released":"draft"}{d.compiledDigest?<code> {d.compiledDigest.slice(7,19)}…</code>:null}</div>;})}</td>
      <td>{list.map(d=><button key={d.id} type="button" onClick={()=>download(d)}>v{d.definitionVersion}</button>)}</td></tr>)}
-   </tbody></table>:<p>No definitions yet. Design one in the workflow studio or the agent teams section.</p>}
+   </tbody></table>:<p className="ui-empty">No definitions yet. Design one in the workflow studio or the agent teams section.</p>}
   </div>
   <div className="alpha-card ws-form"><h3>Compare versions</h3>
    <label>From<select value={left} onChange={e=>setLeft(e.target.value)}><option value="">Choose…</option>{drafts.filter(d=>d.kind==="WORKFLOW"||d.compiledDigest).map(d=>
@@ -55,7 +56,7 @@ export default function BlueprintStudio({session}:{session:WorkspaceSession}){
    <label>To<select value={right} onChange={e=>setRight(e.target.value)}><option value="">Choose…</option>{drafts.filter(d=>d.kind==="WORKFLOW"||d.compiledDigest).map(d=>
     <option key={d.id} value={d.id}>{d.blueprintId} v{d.definitionVersion}</option>)}</select></label>
    {a&&b&&!diff&&<p>One of these has not been compiled yet, so it has no graph to compare.</p>}
-   {diff&&(diffIsEmpty(diff)?<p>No structural difference.</p>:<ul>
+   {diff&&(diffIsEmpty(diff)?<p className="ui-empty">No structural difference.</p>:<ul>
     {diff.addedNodes.length>0&&<li>Added steps: {diff.addedNodes.join(", ")}</li>}
     {diff.removedNodes.length>0&&<li>Removed steps: {diff.removedNodes.join(", ")}</li>}
     {diff.changedNodes.length>0&&<li>Changed steps: {diff.changedNodes.join(", ")}</li>}
@@ -63,7 +64,7 @@ export default function BlueprintStudio({session}:{session:WorkspaceSession}){
     {diff.removedEdges.length>0&&<li>Removed connections: {diff.removedEdges.join("; ")}</li>}</ul>)}
   </div>
   {manage&&<div className="alpha-card ws-form"><h3>Import a package</h3>
-   <label>Package JSON<textarea rows={8} value={importText} onChange={e=>setImportText(e.target.value)}/></label>
+   <StructuredJson label="Blueprint package" value={importText} onChange={setImportText} file/>
    <button type="button" onClick={()=>void verify()}>Check package</button>{" "}<button type="button" disabled={!importText.trim()} onClick={()=>void importDraft()}>Import as draft</button>
    {preview&&<CompileReportView report={preview}/>}
   </div>}

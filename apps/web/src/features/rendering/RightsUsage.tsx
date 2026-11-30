@@ -1,6 +1,7 @@
 "use client";
 import {useEffect,useState} from "react";
 import {apiJson,can,type WorkspaceSession} from "../../lib/workspace-session";
+import {useWorkspaceOptions} from "../../lib/workspace-options";
 import {attachmentStatusLabel} from "../../lib/y6-rendering";
 
 type Rec={id:string;title:string;status:string;effectiveStatus:string;expiresAt:string|null;rights:{channels?:string[];territories?:string[]}|null};
@@ -11,6 +12,7 @@ export default function RightsUsage({session}:{session:WorkspaceSession}){
  const view=can(session,"ugc:view"),manage=can(session,"ugc:manage");
  const [recs,setRecs]=useState<Rec[]|null>(null),[sel,setSel]=useState(""),[uses,setUses]=useState<Use[]>([]);
  const [form,setForm]=useState({targetType:"COLLATERAL",targetId:"",channel:"",territory:""}),[msg,setMsg]=useState<{ok:boolean;text:string}|null>(null);
+ const targets=useWorkspaceOptions("ugc",view&&manage,form.targetType);
  const load=async()=>{try{setRecs((await apiJson<{items:Rec[]}>("ugc")).items);}catch(e){setMsg({ok:false,text:(e as Error).message});setRecs([]);}};
  const loadUses=async(id:string)=>{setSel(id);setUses(id?(await apiJson<{uses:Use[]}>("ugc/"+encodeURIComponent(id)+"/where-used")).uses:[]);};
  useEffect(()=>{if(view)void load();},[view]);
@@ -30,12 +32,14 @@ export default function RightsUsage({session}:{session:WorkspaceSession}){
    {rec&&<ul>{uses.length?uses.map(u=><li key={u.id}>{u.targetType.toLowerCase().replace(/_/g," ")} {u.targetId.slice(0,8)}… · {u.channel} · {u.territory} ·
     {" "}{attachmentStatusLabel(u.status)}</li>):<li>Not used anywhere yet.</li>}</ul>}
    {rec&&manage&&<>
-    <label>Use on<select value={form.targetType} onChange={e=>setForm({...form,targetType:e.target.value})}><option value="COLLATERAL">Collateral</option>
+    <label>Use on<select value={form.targetType} onChange={e=>setForm({...form,targetType:e.target.value,targetId:""})}><option value="COLLATERAL">Collateral</option>
      <option value="ASSET_REVISION">Creative revision</option><option value="CAMPAIGN">Campaign</option></select></label>
-    <label>Record id<input value={form.targetId} onChange={e=>setForm({...form,targetId:e.target.value.trim()})}/></label>
+    <label>Attachment target<select className="ui-select" value={form.targetId} onChange={e=>setForm({...form,targetId:e.target.value})}>
+     <option value="">Choose a record</option>{targets.data?.map(row=><option key={row.id} value={row.id}>{row.name}</option>)}
+    </select></label>{targets.error&&<p role="alert">{targets.error}</p>}
     <label>Channel<input value={form.channel} onChange={e=>setForm({...form,channel:e.target.value})}/></label>
     <label>Territory<input value={form.territory} onChange={e=>setForm({...form,territory:e.target.value})}/></label>
-    <button type="button" onClick={()=>void run(()=>apiJson("ugc/"+encodeURIComponent(rec.id)+"/attach",{method:"POST",body:form}),"Attached.")}>Attach</button></>}
+    <button type="button" disabled={!form.targetId} onClick={()=>void run(()=>apiJson("ugc/"+encodeURIComponent(rec.id)+"/attach",{method:"POST",body:form}),"Attached.")}>Attach</button></>}
   </div>}
  </section>;
 }

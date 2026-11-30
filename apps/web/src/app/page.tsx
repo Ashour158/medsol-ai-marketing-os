@@ -1,4 +1,5 @@
 "use client";
+import {useConfirmDialog} from "../features/shared/ConfirmDialog";
 import { useEffect, useState } from "react";
 import AlphaExecutiveDashboard from "./alpha-executive-dashboard";
 import AlphaBrainMap from "./alpha-brain-map";
@@ -6,7 +7,7 @@ import { WORKSPACE_LINKS } from "../lib/workspace-navigation";
 import OperationsConsole from "./operations-console";
 import WorkspaceNavigation from "./workspace-navigation";
 import CreativeGovernanceStudio from "./creative-governance-studio";
-import CampaignPublicationStudio from "./campaign-publication-studio";
+import {CampaignPublicationStudio} from "../features/social/SocialPublishing";
 import SyntheticEmailStudio from "./synthetic-email-studio";
 import IntegrationGovernanceStudio from "./integration-governance-studio";
 import {BlueprintVirtualStudio} from "./blueprint-virtual-studio";
@@ -33,6 +34,7 @@ class MarketingRequestError extends Error {
 
 type Workflow = { workflowExecutionId?: string; id?: string; status?: string; currentStep?: string; correlationId?: string; output?: unknown; steps?: unknown[] };
 export default function Home() {
+ const {confirm}=useConfirmDialog();
   const [focused,setFocused]=useState("");
   const [brainRunsLoaded,setBrainRunsLoaded]=useState(false);
   const [navigationRevision,setNavigationRevision]=useState(0);
@@ -351,7 +353,7 @@ export default function Home() {
               <textarea style={fieldStyle} value={cancelBrainReason} maxLength={2000} onChange={e=>setCancelBrainReason(e.target.value)}/>
             </label>
             <button style={{...buttonStyle,background:"#9f3030"}} disabled={busy||cancelBrainReason.trim().length<12} onClick={()=>perform(async()=>{
-              if(!window.confirm("Cancel this unclaimed run? Already running work cannot be cancelled here."))return;
+              if(!await confirm("Cancel this unclaimed run? Already running work cannot be cancelled here."))return;
               await call("brain/runs/"+encodeURIComponent(brainRunId)+"/cancel",{reason:cancelBrainReason.trim()});
               setBrainRunDetail(await call("brain/runs/"+encodeURIComponent(brainRunId)));
               setBrainRuns(await call("brain/runs") as typeof brainRuns);setBrainRunsLoaded(true);
@@ -365,7 +367,7 @@ export default function Home() {
               <textarea style={fieldStyle} value={quarantineReason} onChange={e => setQuarantineReason(e.target.value)} placeholder="Describe the stale execution, evidence checked, and operator decision"/>
             </label>
             <button style={{...buttonStyle,background:"#9f3030",marginTop:12}} disabled={busy || quarantineReason.trim().length < 12} onClick={() => perform(async () => {
-              if (!window.confirm("Quarantine this stale run? No agents will be retried automatically.")) return;
+              if (!await confirm("Quarantine this stale run? No agents will be retried automatically.")) return;
               await call("brain/runs/" + encodeURIComponent(brainRunId) + "/quarantine",{reason:quarantineReason.trim()});
               setBrainRunDetail(await call("brain/runs/" + encodeURIComponent(brainRunId)));
               setBrainRuns(await call("brain/runs") as typeof brainRuns);setBrainRunsLoaded(true);

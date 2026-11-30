@@ -46,6 +46,7 @@ enum AuditActorType {
   SYSTEM
 }
 model Organization {
+  workspaceUsage TenantWorkspaceUsage[]
   // Close-out Z4b
   reconciliationSchedules MetricReconciliationSchedule[]
   id String @id @default(cuid())
@@ -191,6 +192,7 @@ model Organization {
   creativeAcquisitions CreativeResourceAcquisition[]
   portableArchives TenantPortableArchive[]
   tenantEntitlementRecords TenantEntitlement[]
+  tenantManualInvoices TenantManualInvoice[]
   tenantDeletionRequestRecords TenantDeletionRequest[]
   slaCalendarRevisionRecords SlaCalendarRevision[]
   knowledgeVaultFileRecords KnowledgeVaultFile[]
@@ -375,6 +377,8 @@ model AuditEvent {
   organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
   @@index([organizationId,occurredAt])
   @@index([organizationId,objectType,objectId])
+  // E06/WF65: phase-change notifications read status changes by action.
+  @@index([organizationId,action,occurredAt])
 }
 model CommandReceipt {
   id String @id @default(cuid())
@@ -2735,6 +2739,7 @@ model TenantEntitlement {
   organizationId String
   plan String
   seatLimit Int
+  campaignLimit Int?
   features Json
   version Int @default(1)
   createdAt DateTime @default(now())
@@ -3395,4 +3400,41 @@ model BlueprintKitPackage {
  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
  @@unique([organizationId,id])
  @@unique([organizationId,digest])
+}
+
+// Round 3f: daily internal workspace engagement aggregates.
+model TenantWorkspaceUsage {
+ id String @id @default(cuid())
+ organizationId String
+ day String
+ tabId String
+ opens Int @default(0)
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ @@unique([organizationId,id])
+ @@unique([organizationId,day,tabId])
+}
+
+// Round 4c: transient and tenant-fenced operational counters.
+model RequestRateBucket {
+ organizationId String
+ id String
+ credits Float
+ updatedAt DateTime
+ @@id([organizationId,id])
+ @@index([organizationId,updatedAt])
+}
+
+// Round 4d, WF91: immutable internal evidence of a manual invoice.
+model TenantManualInvoice {
+ id String @id @default(cuid())
+ organizationId String
+ reference String
+ plan String
+ amountMinor Int
+ currency String
+ issuedOn String
+ createdAt DateTime @default(now())
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ @@unique([organizationId,id])
+ @@unique([organizationId,reference])
 }

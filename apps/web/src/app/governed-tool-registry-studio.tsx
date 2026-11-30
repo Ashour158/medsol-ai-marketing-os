@@ -1,4 +1,6 @@
 "use client";
+import {useConfirmDialog} from "../features/shared/ConfirmDialog";
+import StructuredJson from "../features/shared/StructuredJson";
 import {useState} from "react";
 
 type Identity={userId:string;organizationId:string;email:string;role:string}|null;
@@ -18,6 +20,7 @@ const field={width:"100%",boxSizing:"border-box" as const,
 const button={padding:"9px 13px",background:"#124d83",color:"white",
  border:0,borderRadius:8,cursor:"pointer"};
 export default function GovernedToolRegistryStudio({identity}:{identity:Identity}){
+ const {confirm}=useConfirmDialog();
  const [rows,setRows]=useState<ToolRow[]>([]);
  const [manifest,setManifest]=useState(sample);
  const [signature,setSignature]=useState("");
@@ -55,10 +58,7 @@ export default function GovernedToolRegistryStudio({identity}:{identity:Identity
    Refresh tenant tool registry</button>
   <details style={{marginTop:14}}>
    <summary>Register a signed manifest (quarantined only)</summary>
-   <label style={{display:"block",marginTop:12}}>Exact manifest JSON
-    <textarea style={{...field,minHeight:210,fontFamily:"monospace"}}
-     value={manifest} onChange={e=>setManifest(e.target.value)}/>
-   </label>
+    <StructuredJson label="Tool manifest package" value={manifest} onChange={(value)=>{setManifest(value);setSignature("");}} disabled={busy} file/>
    <label style={{display:"block",marginTop:12}}>Trusted signer key ID
     <input style={field} value={signerKeyId}
      onChange={e=>setSignerKeyId(e.target.value)}
@@ -100,7 +100,7 @@ export default function GovernedToolRegistryStudio({identity}:{identity:Identity
      {row.status!=="REVOKED"&&
       <button style={{...button,background:"#9f3030"}} disabled={busy||reason.trim().length<12}
        onClick={()=>perform(async()=>{
-        if(!window.confirm("Permanently revoke this tool manifest?"))return;
+        if(!await confirm("Permanently revoke this tool manifest?"))return;
         await call("registrations/"+encodeURIComponent(row.id)+"/revoke",
          {expectedVersion:row.version,reason});
         await refresh();setReason("");

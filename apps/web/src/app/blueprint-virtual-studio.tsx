@@ -1,4 +1,5 @@
 "use client";
+import StructuredJson from "../features/shared/StructuredJson";
 import {useMemo,useState} from "react";
 import OfflineDagGraphEditor from "./offline-dag-graph-editor";
 import {readOfflineEditorManifest} from "../lib/offline-dag-graph";
@@ -90,15 +91,7 @@ export function BlueprintVirtualStudio({onPrepareOfflineWorkflow}:{
    <button type="button" disabled={busy} onClick={()=>handleChange(BOUNDED_EXAMPLE)}>Start bounded visual blueprint</button>
   </div>
   {editableManifest&&<fieldset disabled={busy} style={{border:0,padding:0,margin:0}}><OfflineDagGraphEditor json={editableManifest} onChange={next=>handleChange(JSON.stringify(readOfflineEditorManifest(next).draft,null,2))}/></fieldset>}
-  <label style={{display:"block",fontSize:13,fontWeight:600}}>
-   Versioned workflow definition (JSON)
-   <textarea aria-label="Versioned workflow JSON"
-    value={draft} onChange={e=>handleChange(e.target.value)}
-    disabled={busy} spellCheck={false}
-    style={{display:"block",width:"100%",minHeight:270,fontFamily:"monospace",
-     fontSize:12,padding:12,border:"1px solid #cbd5e1",borderRadius:8,
-     boxSizing:"border-box",marginTop:8}}/>
-  </label>
+  <StructuredJson label="Versioned workflow definition" value={draft} onChange={handleChange} disabled={busy} file/>
   <div style={{display:"flex",gap:10,flexWrap:"wrap",marginTop:10}}>
    <button style={button} disabled={busy} onClick={()=>void run()}>
     {busy?"Validating…":"Simulate blueprint · No execution"}

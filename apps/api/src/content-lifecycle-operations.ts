@@ -157,7 +157,10 @@ export class ContentLifecycleOperations{
      proposedAction:evergreenProposal(row.status,current,current,row.reviewDueAt,new Date())});
    }
    await authorize(tx,a,'ugc:view');
-   return {items,...await references(tx,a.organizationId),...offline};
+   const claimRefs=await tx.claimReference.findMany({where:{organizationId:a.organizationId,status:'ACTIVE',
+    OR:[{validUntil:null},{validUntil:{gt:new Date()}}]},select:{id:true,claimText:true},
+    orderBy:[{claimText:'asc'},{id:'asc'}],take:200});
+   return {items,claims:claimRefs.map(row=>({id:row.id,name:row.claimText})),...await references(tx,a.organizationId),...offline};
   });
  }
  async saveDerivative(a:Actor,kind:Kind,raw:unknown){

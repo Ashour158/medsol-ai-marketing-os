@@ -1,4 +1,6 @@
 "use client";
+import {readJsonValue,retrievalCaseRows} from "../lib/structured-form";
+import StructuredJson from "../features/shared/StructuredJson";
 import {useEffect,useRef,useState} from "react";
 type Identity={userId:string;organizationId:string;role:string};
 type Source={id:string;title:string;status:string;accessMode:string;agentScope:string[]};
@@ -253,14 +255,15 @@ export default function MemoryGraphStudio({identity}:{identity:Identity|null}){
     onClick={()=>void task(async()=>setFeedback(await api("knowledge/feedback")))}>
     Show feedback summary</button>
   </div>
-  <label style={{display:"block",fontWeight:600,fontSize:12,marginTop:9}}>
-   Operator-labeled evaluation cases (JSON, max 12)
-   <textarea style={{...style,minHeight:72,fontFamily:"monospace"}} spellCheck={false}
-    value={evalCases} onChange={e=>setEvalCases(e.target.value)}/>
-  </label>
+  <StructuredJson label="Reviewed retrieval cases" value={evalCases} onChange={setEvalCases} schema={{item:{
+   label:"Retrieval case",sample:{query:"",relevantDocumentIds:[]},
+   fields:{query:{label:"Question"},relevantDocumentIds:{label:"Expected reviewed sources",
+    item:{label:"Source",sample:"",options:active.map(item=>({id:item.id,name:item.title}))}}},
+
+  }}}/>
   <button disabled={busy} style={btn}
    onClick={()=>void task(async()=>setLast(await api("knowledge/evaluate",{
-    k:5,cases:JSON.parse(evalCases) as unknown,...(agentId.startsWith("MKT-SPECIALIST-")?{agentId}:{})})))}>
+    k:5,cases:retrievalCaseRows(readJsonValue(evalCases,[])),...(agentId.startsWith("MKT-SPECIALIST-")?{agentId}:{})})))}>
    Run offline retrieval evaluation (no auto-learning)</button>
   {error&&<p role="alert" style={{color:"#b91c1c"}}>{error}</p>}
   {last!==null&&<pre style={{fontSize:12,padding:10,background:"#f8fafc",

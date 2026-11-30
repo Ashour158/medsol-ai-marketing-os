@@ -1,4 +1,5 @@
 "use client";
+import StructuredJson from "../features/shared/StructuredJson";
 import {useEffect,useState} from "react";
 import OfflineDagGraphEditor from "./offline-dag-graph-editor";
 import OfflineDagRunInspector from "./offline-dag-run-inspector";
@@ -98,13 +99,13 @@ export default function OfflineDagStudio({identity,importedWorkflow}:{
  const active=releases.find(r=>r.blueprintId===blueprintId&&r.status==="ACTIVE");
  const selected=releases.filter(r=>r.blueprintId===blueprintId);
  const currentRunScope=offlineDagRunScope({organizationId:identity.organizationId,blueprintId,activeReleaseId:active?.id??"",objective,market})+JSON.stringify([notBefore,expiresAt,taskDeadlines,reviewerAssignments,recurring,firstAt,intervalDays,occurrenceCount,windowMinutes]);
- return <section aria-label="R3-G governed offline DAG console" style={{
+ return <section aria-label="Signed offline workflow console" style={{
   border:"1px solid #cbd5e1",background:"#fff",padding:18,borderRadius:12,
   marginTop:20}}>
-  <h3 style={{marginTop:0}}>R3-G · Signed Offline DAG Deployment</h3>
+  <h3 style={{marginTop:0}}>Signed offline workflows</h3>
   {handoffNotice&&<p role="status" style={{color:"#124d83",fontSize:13}}>{handoffNotice}</p>}
   <p style={{fontSize:13,color:"#475569"}}>
-   Manage independently reviewed, cryptographically signed versions of canonical
+   Manage independently reviewed, signed versions of
    workflows. <strong>Internal deterministic execution only:</strong> no provider calls,
    no AI inference, no external publishing or tool invocation. Runtime is disabled
    unless explicitly enabled by the server operator.
@@ -113,23 +114,22 @@ export default function OfflineDagStudio({identity,importedWorkflow}:{
    Sign release manifests with your separately governed Ed25519 signing process.
    Never paste private keys into this console. A draft alone cannot be activated.
   </p>
-  <label style={{display:"block",marginTop:12,fontSize:13}}>Signed deployment manifest
-   <textarea value={manifest} onChange={e=>{setManifest(e.target.value);setSignature("");}}
-    spellCheck={false} style={{...field,height:240,
-     fontFamily:"monospace",fontSize:12,display:"block",marginTop:6}}/>
-  </label>
+   <StructuredJson label="Compiled offline workflow" value={manifest} disabled={busy} file
+    onChange={value=>{setManifest(value);setSignature("");}}/>
   <OfflineDagGraphEditor json={manifest} onChange={next=>{
    setManifest(next);setSignature("");setRunKey("");
   }}/>
-  <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(220px,1fr))",
-   gap:12,marginTop:10}}>
+  <details style={{marginTop:10}}>
+   <summary>Advanced: enter offline signing evidence</summary>
+   <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(220px,1fr))",gap:12}}>
    <label style={{fontSize:13}}>Trusted signer key ID
     <input value={signerKeyId} onChange={e=>setSignerKeyId(e.target.value)}
      placeholder="Configured public signer ID" style={field}/></label>
    <label style={{fontSize:13}}>Ed25519 signature (base64url)
     <input value={signature} onChange={e=>setSignature(e.target.value)}
      placeholder="Signed digest, never a private key" style={field}/></label>
-  </div>
+   </div>
+  </details>
   <div style={{display:"flex",gap:8,flexWrap:"wrap",marginTop:12}}>
    <button disabled={busy} style={button} onClick={()=>void task(async()=>{
     const parsed=JSON.parse(manifest) as unknown;
@@ -189,7 +189,7 @@ export default function OfflineDagStudio({identity,importedWorkflow}:{
      placeholder="Auto-created once" style={field}/></label>
   </div>
   <details style={{marginTop:12,border:"1px solid #e2e8f0",padding:12,borderRadius:8}}>
-   <summary>Operational start window and task deadlines (optional)</summary>
+   <summary>Advanced: start windows, task deadlines and reviewer assignments</summary>
    <p style={{fontSize:12,color:"#475569"}}>A bounded start window prevents early execution. An authorized operator still advances the run manually; this does not enable automatic or recurring execution. Deadline targets are measured from the actual trigger, not the launch time.</p>
    <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(220px,1fr))",gap:10}}>
     <label style={{fontSize:12}}>Start not before (UTC ISO 8601)<input value={notBefore} onChange={e=>setNotBefore(e.target.value)} placeholder="YYYY-MM-DDTHH:mm:ss.sssZ" style={field}/></label>
@@ -255,13 +255,14 @@ export default function OfflineDagStudio({identity,importedWorkflow}:{
     onClick={()=>void task(async()=>{
      const response=await fetch("/api/marketing/workflows/"+encodeURIComponent(runId),
       {cache:"no-store",credentials:"same-origin"});
-     if(!response.ok)throw new Error("Unable to retrieve canonical workflow ledger");
+     if(!response.ok)throw new Error("Unable to retrieve workflow history");
      setRunState(await response.json() as unknown);
      setRunRefreshKey(k=>k+1);
     })}>Inspect full ledger</button>
   </div>
+  <details><summary>Advanced: look up a run or recurring series by reference</summary>
   <div style={{display:"flex",gap:8,flexWrap:"wrap",alignItems:"end",marginTop:14}}>
-   <label style={{fontSize:12,flex:"1 1 240px"}}>Inspect existing canonical offline run ID
+   <label style={{fontSize:12,flex:"1 1 240px"}}>Inspect a signed workflow run
     <input aria-label="Inspect existing offline workflow ID" style={field}
      value={lookupRunId} onChange={e=>setLookupRunId(e.target.value.trim())}
      placeholder="Paste a tenant-owned workflow ID"/></label>
@@ -278,6 +279,7 @@ export default function OfflineDagStudio({identity,importedWorkflow}:{
    </div>
    {seriesView&&<><p role="status">Series status: {seriesView.status}</p><table style={{width:"100%",fontSize:12}}><thead><tr><th>Occurrence</th><th>Start UTC</th><th>Status</th><th>Inspect</th></tr></thead><tbody>{seriesView.occurrences.map(o=><tr key={o.id}><td>{o.index+1}</td><td>{o.startWindow.notBefore}</td><td>{o.status}</td><td><button style={button} disabled={busy} onClick={()=>{setRunId(o.id);setRunRefreshKey(k=>k+1);}}>Open run</button></td></tr>)}</tbody></table></>}
   </div>
+  </details>
   {runId&&<OfflineDagRunInspector runId={runId} identity={identity}
    refreshKey={runRefreshKey}/>}
   {runId&&<p style={{fontSize:12,overflowWrap:"anywhere"}}>
@@ -285,9 +287,9 @@ export default function OfflineDagStudio({identity,importedWorkflow}:{
    approval inbox with a different authorized reviewer; then advance again.
   </p>}
   {error&&<p role="alert" style={{color:"#b91c1c",fontSize:13}}>{error}</p>}
-  {runState!==null&&<pre aria-label="Offline DAG run result"
+  {runState!==null&&<details><summary>Advanced: view workflow data as JSON</summary><pre aria-label="Offline workflow run result"
     style={{fontSize:12,whiteSpace:"pre-wrap",overflowWrap:"anywhere",
      background:"#f8fafc",padding:12,borderRadius:8}}>
-   {JSON.stringify(runState,null,2)}</pre>}
+   {JSON.stringify(runState,null,2)}</pre></details>}
  </section>;
 }

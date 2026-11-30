@@ -1,10 +1,12 @@
 "use client";
+import StructuredJson from "../shared/StructuredJson";
 import {useEffect,useState} from "react";
+import {LoadingList} from "../shared/WorkspaceFields";
 import {apiJson,can,type WorkspaceSession} from "../../lib/workspace-session";
 import WorkflowCanvas from "./WorkflowCanvas";
 import {COMMAND_LABELS,COMMAND_OWNERS,pruneLayout,recoveryTargets,type Layout,withTypeDefaults,NODE_TYPES,allowedControls,edgesToText,linearGraph,nodeTypeLabel,parseEdgesText,runStatusLabel,
  type CompileReport,type Draft,type RunView,type StepSetting,type StudioGraph,type StudioNode} from "../../lib/workflow-studio";
-import {CompileReportView,Message,useStudio,type Release} from "./StudioParts";
+import {CompileReportView,Message,StudioLoading,useStudio,type Release} from "./StudioParts";
 
 type Agent={id:string;name:string};
 const REVIEW_TYPES=new Set(["AGENT_TASK","HUMAN_TASK","APPROVAL"]);
@@ -51,10 +53,10 @@ export default function WorkflowStudio({session}:{session:WorkspaceSession}){
  return <section>
   <h2>Workflow studio</h2>
   <p className="alpha-subtle">Design workflows from agent, human and approval steps. Every agent result passes a human review. Releases need an offline signature
-   and a second administrator; runs use the bounded offline runtime with no external effects.</p>
+   and a second administrator; runs happen inside MedSol only and never send anything outside.</p>
   <Message msg={msg}/>{studio.error&&<p role="alert">{studio.error}</p>}
-  {!studio.data?<p>Loading the studio…</p>:<>
-   {studio.data.runtime&&<p className="alpha-subtle">Offline runtime {studio.data.runtime.offlineDagExecutionEnabled?"enabled":"disabled (runs cannot start)"} ·
+  {!studio.data?<StudioLoading loading={studio.loading} error={studio.error} retry={studio.reload}/>:<>
+   {studio.data.runtime&&<p className="alpha-subtle">Workflow runs {studio.data.runtime.offlineDagExecutionEnabled?"are enabled":"are switched off (runs cannot start)"} ·
     trusted signer {studio.data.runtime.trustedSignerConfigured?"configured ("+studio.data.runtime.signerKeyId+")":"not configured"}</p>}
    <div className="alpha-card"><h3>Drafts</h3>
     {studio.data.drafts.filter(d=>d.kind==="WORKFLOW").length?<ul>{studio.data.drafts.filter(d=>d.kind==="WORKFLOW").map(d=><li key={d.id}>
@@ -63,7 +65,7 @@ export default function WorkflowStudio({session}:{session:WorkspaceSession}){
     {manage&&<button type="button" onClick={()=>open(null)}>New workflow</button>}
    </div>
    {graph&&<div className="alpha-card ws-form"><h3>{editing?"Edit "+editing.title:"New workflow"}</h3>
-    <fieldset disabled={!manage||busy}>
+    <fieldset className="ui-fieldset" disabled={!manage||busy}>
      <label>Workflow id<input value={meta.blueprintId} onChange={e=>setMeta({...meta,blueprintId:e.target.value.toLowerCase()})}/></label>
      <label>Version<input type="number" min={1} value={meta.definitionVersion} onChange={e=>setMeta({...meta,definitionVersion:Number(e.target.value)})}/></label>
      <label>Title<input value={meta.title} onChange={e=>setMeta({...meta,title:e.target.value})}/></label>
@@ -123,9 +125,9 @@ function Releases({releases,visible,manage,activeRevision,onChange,setMsg}:{rele
     {manage&&r.status==="PROPOSED"&&<button type="button" onClick={()=>void act("architecture/deployments/"+r.id+"/approve",{expectedRevision:r.revision},"Approved. Activate it to make it runnable.")}>Approve</button>}
     {manage&&r.status==="APPROVED"&&<button type="button" onClick={()=>void act("architecture/deployments/"+r.id+"/activate",{expectedActiveRevision:activeRevision(r.blueprintId)},"Activated.")}>Activate</button>}
     {manage&&r.status==="ACTIVE"&&<button type="button" onClick={()=>void act("architecture/deployments/"+r.id+"/revoke",{reason:"Retired from the workflow studio"},"Revoked. Runs on it block at their next step.")}>Revoke</button>}
-   </td></tr>)}</tbody></table>:<p>No releases yet. Compile a draft, sign its digest offline, then submit it here.</p>}
-  {manage&&<details><summary>Submit a signed release</summary>
-   <label>Manifest (from the compile package)<textarea rows={4} value={manifest} onChange={e=>setManifest(e.target.value)}/></label>
+   </td></tr>)}</tbody></table>:<p className="ui-empty">No releases yet. Compile a draft, sign its digest offline, then submit it here.</p>}
+  {manage&&<details><summary>Advanced: submit a signed release</summary>
+   <StructuredJson label="Compiled workflow manifest" value={manifest} onChange={setManifest} file/>
    <label>Signature (base64url, Ed25519)<input value={signature} onChange={e=>setSignature(e.target.value)}/></label>
    <label>Signer key id<input value={keyId} onChange={e=>setKeyId(e.target.value)}/></label>
    <button type="button" onClick={()=>{let m:unknown;try{m=JSON.parse(manifest);}catch{setMsg({ok:false,text:"Manifest is not valid JSON"});return;}
@@ -149,7 +151,7 @@ function Runs({runs,manage,reload,setMsg,runtimeEnabled,releases}:{runs:RunView[
   try{const m=await apiJson<{newRunId:string;carried:string[];rerun:string[]}>("studio/runs/"+encodeURIComponent(r.id)+"/migrate",{method:"POST",body:{expectedVersion:r.version,targetDeploymentId,reason:reason[r.id]??""}});
    setMsg({ok:true,text:"Moved to the new release. Kept: "+(m.carried.join(", ")||"none")+". Will run again: "+m.rerun.join(", ")+"."});await reload();}catch(e){setMsg({ok:false,text:(e as Error).message});}};
  const start=async()=>{try{await apiJson("architecture/runs",{method:"POST",body:{...launch,requestKey:"studio-"+Date.now().toString(36)+Math.random().toString(36).slice(2,8)}});
-  setMsg({ok:true,text:"Run started on the offline runtime."});await reload();}catch(e){setMsg({ok:false,text:(e as Error).message});}};
+  setMsg({ok:true,text:"Run started."});await reload();}catch(e){setMsg({ok:false,text:(e as Error).message});}};
  return <div className="alpha-card ws-form"><h3>Runs and supervision</h3>
   {manage&&runtimeEnabled&&<details><summary>Start a run</summary>
    <label>Active workflow<select value={launch.blueprintId} onChange={e=>setLaunch({...launch,blueprintId:e.target.value})}><option value="">Choose…</option>
@@ -157,7 +159,7 @@ function Runs({runs,manage,reload,setMsg,runtimeEnabled,releases}:{runs:RunView[
    <label>Objective<input value={launch.objective} onChange={e=>setLaunch({...launch,objective:e.target.value})}/></label>
    <label>Market<input value={launch.market} onChange={e=>setLaunch({...launch,market:e.target.value})}/></label>
    <button type="button" disabled={!launch.blueprintId} onClick={()=>void start()}>Start run</button></details>}
-  {runs===null?<p>Loading runs…</p>:!runs.length?<p>No workflow runs yet.</p>:<table className="alpha-table"><thead><tr><th>Workflow</th><th>Status</th><th>Steps</th><th>Supervision</th></tr></thead><tbody>
+  {runs===null?<LoadingList label="Loading workflow runs"/>:!runs.length?<p className="ui-empty">No workflow runs yet.</p>:<table className="alpha-table"><thead><tr><th>Workflow</th><th>Status</th><th>Steps</th><th>Supervision</th></tr></thead><tbody>
    {runs.map(r=><tr key={r.id}><td>{r.blueprintId??"—"}</td><td>{runStatusLabel(r)}<div className="alpha-subtle">at {r.currentStep}</div></td>
     <td>{Object.entries(r.steps).map(([s,n])=>n+" "+s.toLowerCase()).join(", ")||"—"}</td>
     <td>{manage&&allowedControls(r).length>0&&<>

@@ -34,7 +34,7 @@ export default function RuntimeStudio({session}:{session:WorkspaceSession}){
     expectedVersion:policy?.version??0,active:form.has("active"),capabilities:form.getAll("capability"),reason:val(form,"reason"),
    })}>
     <label><input type="checkbox" name="active" defaultChecked={policy?.active??true}/> Enforce local runtime and capability allowlist</label>
-    <fieldset><legend>Allowed capabilities</legend>{agent.capabilities.map(capability=><label key={capability}>
+    <fieldset className="ui-fieldset"><legend>Allowed capabilities</legend>{agent.capabilities.map(capability=><label key={capability}>
      <input type="checkbox" name="capability" value={capability} defaultChecked={policy?.capabilities.includes(capability)??true}/> {label(capability)}
     </label>)}</fieldset>
     <Field name="reason" title="Reason"/>
@@ -51,7 +51,7 @@ export default function RuntimeStudio({session}:{session:WorkspaceSession}){
     <Select name="proposal" title="Code-approved skill" options={proposals.map(row=>({id:row.id,name:label(row.skillKey)+" · v"+row.version}))}/>
     <Field name="percent" title="Canary traffic percentage" type="number" min={1} max={100} value={10}/>
     <Field name="reason" title="Reason"/>
-   </Form>:<p>No code-approved skills are available for this agent.</p>)}
+   </Form>:<p className="ui-empty">No code-approved skills are available for this agent.</p>)}
    {rollouts.map(row=><article key={row.id}>
     <p>{label(row.skillKey)} · {label(row.status)} · {row.canaryPercent}% canary</p>
     {rolloutActions(row,session.userId,decides).map(action=><Form key={action+"-"+row.version} busy={state.busy}
@@ -73,9 +73,9 @@ export default function RuntimeStudio({session}:{session:WorkspaceSession}){
       ?row.evidence.teaching.filter(example=>example.passed).length+" of "+row.evidence.teaching.length+" passed"
       :"No matching examples"}</td>}
     </tr>)}</tbody>
-   </table>:<p>No runtime evaluations recorded for this agent.</p>}
+   </table>:<p className="ui-empty">No runtime evaluations recorded for this agent.</p>}
    {teach&&<><h4>Teaching evidence retention</h4>
-    {teaching.length===0&&<p>No teaching examples for this agent.</p>}
+    {teaching.length===0&&<p className="ui-empty">No teaching examples for this agent.</p>}
     {teaching.map(row=><article key={row.id}>
      <p>{data.profiles?.find(profile=>profile.id===row.profileId)?.displayName} · {label(row.split)} · {label(row.label)} · {teachingRetentionLabel(row)}</p>
      {row.status!=="IN_REVIEW"&&row.retentionState!=="RETIRED"&&<Form key={row.version} busy={state.busy} button="Update evidence retention" onSubmit={form=>{

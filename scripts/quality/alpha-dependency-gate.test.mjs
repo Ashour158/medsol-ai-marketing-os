@@ -11,3 +11,12 @@ test('missing or failed scan and empty SBOM block release',()=>{
  assert.throws(()=>validate(audit(),'1',sbom));assert.throws(()=>validate(audit(),'0',{...sbom,packages:[]}));
 });
 test('reported moderate findings remain visible without falsely blocking high-severity gate',()=>{const a=audit();a.metadata.vulnerabilities.moderate=1;a.advisories.x={severity:'moderate'};assert.equal(validate(a,'1',sbom).high,0);});
+test('requires an exact current exception for each high or critical advisory',()=>{
+ const a=audit(),id='GHSA-1234-1234-1234';
+ a.metadata.vulnerabilities.high=1;
+ a.advisories.x={severity:'high',url:'https://github.com/advisories/'+id};
+ const clock=new Date('2026-11-30T10:00:00Z');
+ const allow={[id]:{reason:'Reviewed temporary exception',expiresOn:'2026-12-01'}};
+ assert.equal(validate(a,'1',sbom,allow,clock).accepted[0].id,id);
+ assert.throws(()=>validate(a,'1',sbom,{[id]:{...allow[id],expiresOn:'2026-11-29'}},clock),/Unresolved/);
+});

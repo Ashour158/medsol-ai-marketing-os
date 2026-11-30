@@ -17,7 +17,7 @@ const controllerSources=[readFileSync(controllerFile,"utf8"),...(existsSync(cont
  .filter(f=>f.endsWith(".controller.ts")).sort().map(f=>readFileSync(controllerDir+f,"utf8")):[])].join("\n");
 const endpoints=[...controllerSources
  .matchAll(/@(Get|Post)\('([^']+)'\)/g)]
- .filter(x=>!["health","readyz"].includes(x[2]??"")&&!x[2]?.startsWith("marketing/sessions"))
+ .filter(x=>!["health","readyz","health/ready","health/metrics"].includes(x[2]??"")&&!x[2]?.startsWith("marketing/sessions")&&x[2]!=="marketing/tenancy/onboarding")
  .map(x=>({method:x[1]==="Get"?"GET":"POST",
   template:"/"+x[2]!,path:"/"+x[2]!.replace(/:([A-Za-z]+)/g,(_,key:string)=>
    key==="kind"?"BRAIN_STALE":"id-acceptance")}));
@@ -54,6 +54,7 @@ function mockUpstream(){
  return transport;
 }
 beforeAll(async()=>{
+ process.env.MARKETING_BFF_RATE_LIMIT_IP_PER_MINUTE="4000";
  process.env.MARKETING_SESSION_SECRET=randomBytes(32).toString("base64url");
  process.env.MARKETING_PUBLIC_ORIGIN=origin;
  process.env.MARKETING_ENTRA_TENANT_ID="11111111-1111-4111-8111-111111111111";
@@ -74,7 +75,21 @@ describe("R3-U authenticated web boundary contract across actual API inventory",
   // The marketing-moments calendar adds exactly three read-only GET routes.
   // +2 K1 workspace layout routes, +11 K2 notification and report routes.
   // +8 K3 drafting, daily brief and moment plan routes.
-  expect(endpoints).toHaveLength(599); // +10 Close-out Z7b; +31 Close-out Z6b; +3 Close-out Z5b; +5 Close-out Z4b; +1 Close-out round 2 E32; +4 Close-out round 2 E06; +3 Close-out round 2 E07/E08; +1 Close-out round 2 WF28; +1 Close-out round 2 WF83; +1 Close-out round 2 WF80; +6 Close-out round 2 E40; +1 Close-out Z7 runtime; +3 Close-out Z6 exchange rates; +2 Close-out Z3 conflicts; +1 Close-out Z3; +1 Close-out Z2 threads; +2 Close-out Z2; +1 Close-out Z1 captions; +8 Close-out M1 motion; +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +11 Close-out K10; Close-out Y4; +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +20 Close-out Y2; Close-out Y5 +23; +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +1 Close-out Y6; +7 Close-out Y6 render
+  expect(endpoints).toHaveLength(610); // +2 R4d manual invoice routes; +1 R4b creative approval picker; -1 onboarding moved to /api/auth only; +4 R3f SaaS; +2 R3e operations; +1 campaign portfolio; +1 campaign phase; +10 Close-out Z7b; +31 Close-out Z6b; +3 Close-out Z5b; +5 Close-out Z4b; +1 Close-out round 2 E32; +4 Close-out round 2 E06; +3 Close-out round 2 E07/E08; +1 Close-out round 2 WF28; +1 Close-out round 2 WF83; +1 Close-out round 2 WF80; +6 Close-out round 2 E40; +1 Close-out Z7 runtime; +3 Close-out Z6 exchange rates; +2 Close-out Z3 conflicts; +1 Close-out Z3; +1 Close-out Z2 threads; +2 Close-out Z2; +1 Close-out Z1 captions; +8 Close-out M1 motion; +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +11 Close-out K10; Close-out Y4; +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +20 Close-out Y2; Close-out Y5 +23; +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +1 Close-out Y6; +7 Close-out Y6 render
+  expect(endpoints).toContainEqual({method:'GET',template:'/marketing/publications/creative-choices',path:'/marketing/publications/creative-choices'});
+  expect(endpoints).toContainEqual({method:'GET',template:'/marketing/admin/subscription/invoices',path:'/marketing/admin/subscription/invoices'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/admin/subscription/invoices',path:'/marketing/admin/subscription/invoices'});
+  expect(endpoints).toContainEqual({method:'GET',template:'/marketing/publications/editorial-calendar/brands',path:'/marketing/publications/editorial-calendar/brands'});
+  expect(endpoints).toContainEqual({method:'GET',template:'/marketing/operations/metrics',path:'/marketing/operations/metrics'});
+  expect(endpoints.find(endpoint=>endpoint.path==='/health/metrics')).toBeUndefined();
+  expect(endpoints).toContainEqual({method:'GET',template:'/marketing/operations/readiness',path:'/marketing/operations/readiness'});
+  expect(endpoints.find(endpoint=>endpoint.path==='/health/ready')).toBeUndefined();
+  // Onboarding is reached only through /api/auth/onboarding, never through the generic BFF proxy.
+  expect(endpoints.find(e=>e.path==='/marketing/tenancy/onboarding')).toBeUndefined();
+  expect(endpoints).toContainEqual({method:'GET',template:'/marketing/workspace/preferences',path:'/marketing/workspace/preferences'});
+  expect(endpoints).toContainEqual({method:'GET',template:'/marketing/workspace/usage',path:'/marketing/workspace/usage'});
+  expect(endpoints).toContainEqual({method:'POST',template:'/marketing/workspace/usage',path:'/marketing/workspace/usage'});
+
   // Close-out Z4b
   expect(endpoints).toContainEqual({method:'GET',template:'/marketing/work/reconciliation-schedules',
    path:'/marketing/work/reconciliation-schedules'});
@@ -550,6 +565,8 @@ describe("R3-U authenticated web boundary contract across actual API inventory",
   for(const method of ["GET","POST"])expect(endpoints).toContainEqual({method,template:"/marketing/audience/message-rehearsals",path:"/marketing/audience/message-rehearsals"});
   expect(endpoints).toContainEqual({method:"POST",template:"/marketing/campaigns/:id/channel-plans/:approvalId/rehearse",path:"/marketing/campaigns/id-acceptance/channel-plans/id-acceptance/rehearse"});
   for(const method of ["GET","POST"])expect(endpoints).toContainEqual({method,template:"/marketing/campaigns/:id/channel-plans",path:"/marketing/campaigns/id-acceptance/channel-plans"});
+  expect(endpoints).toContainEqual({method:"GET",template:"/marketing/campaigns/:id/phase",path:"/marketing/campaigns/id-acceptance/phase"});
+  expect(endpoints).toContainEqual({method:"GET",template:"/marketing/campaigns/portfolio",path:"/marketing/campaigns/portfolio"});
   for(const method of ["GET","POST"])expect(endpoints).toContainEqual({method,template:"/marketing/products/synthetic-price-proposals",path:"/marketing/products/synthetic-price-proposals"});
   expect(endpoints).toContainEqual({method:"POST",template:"/marketing/performance/experiments",path:"/marketing/performance/experiments"});
   expect(endpoints).toContainEqual({method:"GET",template:"/marketing/performance/experiments/:id",path:"/marketing/performance/experiments/id-acceptance"});
@@ -640,12 +657,19 @@ describe("R3-U authenticated web boundary contract across actual API inventory",
    ["POST","/marketing/audience/message-rehearsals/send"],
    ["POST","/marketing/audience/loyalty/redeem-live"],
    ["POST","/marketing/tenancy/activation-reviews/activate"],
+   ["POST","/marketing/tenancy/onboarding"],
    ["POST","/marketing/products"],
    ["POST","/marketing/integrations/trials/history"],
    ["POST","/marketing/tools/registrations/id-1/dispatch"]] as const){
    expect((await call(path,method)).status).toBe(404);
   }
   expect(transport).not.toHaveBeenCalled();
+ });
+ it("R4a passes the API's Retry-After through on busy answers",async()=>{
+  vi.stubGlobal("fetch",vi.fn().mockImplementation(async()=>new Response('{"message":"Too many requests"}',{status:429,headers:{"content-type":"application/json","retry-after":"7"}})));
+  const res=await call("/marketing/journeys/id-1");
+  expect(res.status).toBe(429);
+  expect(res.headers.get("retry-after")).toBe("7");
  });
  it("T16-008 upstream responses preserve no-store and do not leak cookie credentials",async()=>{
   const transport=mockUpstream();

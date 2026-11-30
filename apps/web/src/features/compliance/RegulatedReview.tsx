@@ -1,4 +1,5 @@
 "use client";
+import {useConfirmDialog} from "../shared/ConfirmDialog";
 import {useCallback,useEffect,useState} from "react";
 import {apiJson,can,type WorkspaceSession} from "../../lib/workspace-session";
 import {MaterialReviewRound,RegulatorSubmissions} from "./MlrRounds";
@@ -18,6 +19,7 @@ const SECTIONS:[string,string][]=[["indication","Indication / intended purpose"]
 const NEW={title:"",jurisdiction:"US",productType:"RX_DRUG",audience:"PROFESSIONAL",content:{headline:"",body:"",claims:[],sections:{}} as Content};
 
 export default function RegulatedReview({session}:{session:WorkspaceSession}){
+ const {confirm,askReason}=useConfirmDialog();
  const [materials,setMaterials]=useState<Material[]|null>(null),[refs,setRefs]=useState<Ref[]>([]),[rulebooks,setRulebooks]=useState<Rulebook[]>([]);
  const [starters,setStarters]=useState<Starter[]>([]),[edit,setEdit]=useState<typeof NEW&{id?:string;version?:number}>(NEW),[tab,setTab]=useState<"materials"|"references"|"rulebooks"|"submissions">("materials");
  const [busy,setBusy]=useState(false),[error,setError]=useState(""),[message,setMessage]=useState("");
@@ -75,9 +77,9 @@ export default function RegulatedReview({session}:{session:WorkspaceSession}){
       {["DRAFT","CHECKS_FAILED","READY_FOR_REVIEW","REJECTED","REVIEW_REQUIRED","APPROVED","EXPIRED"].includes(m.status)&&<button type="button" onClick={()=>setEdit({id:m.id,version:m.version,title:m.title,jurisdiction:m.jurisdiction,productType:m.productType,audience:m.audience,content:m.content})}>Revise</button>}
       {m.status==="READY_FOR_REVIEW"&&<button type="button" disabled={busy} onClick={()=>void act(()=>apiJson("compliance/materials/"+m.id+"/submit",{method:"POST"}),"Sent to the claims reviewer.")}>Submit for review</button>}
       {m.status==="IN_REVIEW"&&canReview&&(m.createdBy===session.userId?<span className="alpha-subtle"> Another reviewer must decide your material.</span>:<>
-       <button type="button" disabled={busy} onClick={()=>{if(window.confirm("Confirm you completed every \"reviewer must check\" item and approve this exact version?"))void act(()=>apiJson("compliance/materials/"+m.id+"/decide",{method:"POST",body:{decision:"APPROVED",humanChecksConfirmed:true}}),"Approved with a code and expiry.");}}>Approve</button>
-       <button type="button" disabled={busy} onClick={()=>{const r=window.prompt("Reason for rejecting");if(r)void act(()=>apiJson("compliance/materials/"+m.id+"/decide",{method:"POST",body:{decision:"REJECTED",rationale:r}}),"Rejected.");}}>Reject</button></>)}
-      {canManage&&m.status!=="WITHDRAWN"&&<button type="button" disabled={busy} onClick={()=>{const r=window.prompt("Reason for withdrawal");if(r)void act(()=>apiJson("compliance/materials/"+m.id+"/withdraw",{method:"POST",body:{reason:r}}),"Withdrawn.");}}>Withdraw</button>}
+       <button type="button" disabled={busy} onClick={async()=>{if(await confirm("Confirm you completed every \"reviewer must check\" item and approve this exact version?"))void act(()=>apiJson("compliance/materials/"+m.id+"/decide",{method:"POST",body:{decision:"APPROVED",humanChecksConfirmed:true}}),"Approved with a code and expiry.");}}>Approve</button>
+       <button type="button" disabled={busy} onClick={async()=>{const r=await askReason("Reason for rejecting");if(r)void act(()=>apiJson("compliance/materials/"+m.id+"/decide",{method:"POST",body:{decision:"REJECTED",rationale:r}}),"Rejected.");}}>Reject</button></>)}
+      {canManage&&m.status!=="WITHDRAWN"&&<button type="button" disabled={busy} onClick={async()=>{const r=await askReason("Reason for withdrawal");if(r)void act(()=>apiJson("compliance/materials/"+m.id+"/withdraw",{method:"POST",body:{reason:r}}),"Withdrawn.");}}>Withdraw</button>}
      </div>
      {m.status!=="DRAFT"&&<MaterialReviewRound session={session} materialId={m.id} status={m.status} authorId={m.createdBy} onChanged={()=>void load()}/>}
     </article>)}
@@ -94,7 +96,7 @@ export default function RegulatedReview({session}:{session:WorkspaceSession}){
     <button type="button" disabled={busy||!newRef.claimText||!newRef.citation} onClick={()=>void act(()=>apiJson("compliance/claims",{method:"POST",body:{...newRef,validUntil:newRef.validUntil||undefined}}),"Reference added.").then(()=>setNewRef({claimText:"",referenceType:"STUDY",citation:"",validUntil:""}))}>Add reference</button></div>}
    {!refs.length?<p>No claim references yet.</p>:<table><thead><tr><th scope="col">Claim</th><th scope="col">Source</th><th scope="col">Valid until</th><th scope="col">Status</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
     <tbody>{refs.map(r=><tr key={r.id}><td>{r.claimText}</td><td>{statusLabel(r.referenceType)}: {r.citation}</td><td>{r.validUntil?.slice(0,10)??"No end date"}</td>
-     <td>{r.expired?"Expired":statusLabel(r.status)}</td><td>{canManage&&r.status==="ACTIVE"&&<button type="button" onClick={()=>{const why=window.prompt("Why retire this reference?");
+     <td>{r.expired?"Expired":statusLabel(r.status)}</td><td>{canManage&&r.status==="ACTIVE"&&<button type="button" onClick={async()=>{const why=await askReason("Why retire this reference?");
       if(why)void act(()=>apiJson("compliance/claims/"+r.id+"/retire",{method:"POST",body:{reason:why}}),"Retired; dependent materials re-opened.");}}>Retire</button>}</td></tr>)}</tbody></table>}
   </section>}
   {tab==="submissions"&&<RegulatorSubmissions session={session} materials={materials??[]}/>}

@@ -12,7 +12,7 @@ export default function LoyaltyLedger({session}:{session:WorkspaceSession}){
  <Form busy={w.busy} button="Propose reward" onSubmit={f=>void w.post("loyalty/rewards",
  {name:val(f,"name"),points:num(f,"points"),description:val(f,"description")})}><Field name="name" title="Reward name"/>
  <Field name="points" title="Points" type="number" min={1} max={100000}/><Area name="description" title="Description"/></Form>
- {w.data?.rewards.length===0&&<p>No synthetic rewards. Submit one for review.</p>}
+ {w.data?.rewards.length===0&&<p className="ui-empty">No synthetic rewards. Submit one for review.</p>}
  {w.data?.rewards.map(r=><article key={r.id}><h4>{r.name}</h4><p>{r.points} points · {label(r.status)}</p>
  {finance&&r.createdBy!==session.userId&&<Review row={r} path={"loyalty/rewards/"+r.id} busy={w.busy} post={(p,b)=>void w.post(p,b)}/>}</article>)}</section>;
 }

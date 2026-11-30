@@ -1,4 +1,7 @@
 "use client";
+import {useWorkspaceOptions} from "../lib/workspace-options";
+import type {FormSchema} from "../lib/structured-form";
+import StructuredJson from "../features/shared/StructuredJson";
 import {useState} from "react";
 import {emailSimulationCsv,saveOfflineCsv,type EmailTrialExport}
  from "../lib/offline-evidence-csv";
@@ -13,7 +16,27 @@ const field={padding:"8px",border:"1px solid #cbd5e1",borderRadius:7,
  width:"100%",boxSizing:"border-box" as const,marginTop:5};
 const safeRole=(identity:Identity|null)=>!!identity&&
  ["ADMIN","SUPER_ADMIN"].includes(identity.role.toUpperCase());
+const journeySchema:FormSchema={fields:{
+ timeZone:{label:"Time zone",sample:"Africa/Cairo"},
+ startAt:{label:"Start time (ISO 8601 with time zone)"},
+ quietHours:{label:"Quiet hours",fields:{start:{label:"From",type:"time"},end:{label:"Until",type:"time"}}},
+ dailyCap:{label:"Daily messages per contact",type:"number"},
+ rolling7DayCap:{label:"Seven-day messages per contact",type:"number"},
+ steps:{label:"Journey steps",item:{sample:{key:"",delayMinutes:0,scenario:"ACCEPTED"},fields:{
+  key:{label:"Step name"},delayMinutes:{label:"Wait in minutes",type:"number"},
+  scenario:{label:"Simulated provider outcome",options:[
+   {id:"ACCEPTED",name:"Accepted"},{id:"BOUNCED",name:"Bounced"},{id:"COMPLAINT",name:"Complaint"},
+   {id:"RATE_LIMITED",name:"Rate limited"},{id:"ESP_5XX",name:"Provider unavailable"},
+   {id:"TIMEOUT_AFTER_ACCEPT",name:"Timed out after acceptance"},{id:"DUPLICATE_CALLBACK",name:"Duplicate confirmation"},
+   {id:"UNSUBSCRIBE_BEFORE_SEND",name:"Unsubscribed before send"},{id:"DELAYED_WEBHOOK",name:"Delayed confirmation"},
+   {id:"TEMPLATE_REJECTED",name:"Template rejected"},{id:"TOKEN_EXPIRED",name:"Token expired"},{id:"READBACK_MISMATCH",name:"Readback mismatch"},
+  ]},
+ }}},
+}};
 export default function SyntheticEmailStudio({identity}:{identity:Identity|null}){
+ const enabled=safeRole(identity);
+ const brands=useWorkspaceOptions("tenancy/brands",enabled);
+ const campaigns=useWorkspaceOptions("campaigns",enabled);
  const [brandId,setBrandId]=useState("");
  const [campaignId,setCampaignId]=useState("");
  const [contacts,setContacts]=useState<Contact[]>([]);
@@ -65,7 +88,6 @@ export default function SyntheticEmailStudio({identity}:{identity:Identity|null}
   const value=await call("audience/synthetic-contacts?brandId="+encodeURIComponent(brandId)+"&channel="+encodeURIComponent(channel));
   setContacts(value as Contact[]);
  }
- const enabled=safeRole(identity);
  return <details aria-label="R2 synthetic audience consent and email simulation"
   style={{marginTop:20,padding:22,border:"1px solid #dbe4ed",
    borderRadius:14,background:"white"}}>
@@ -82,16 +104,20 @@ export default function SyntheticEmailStudio({identity}:{identity:Identity|null}
   {error&&<p role="alert" style={{fontSize:13,color:"#b91c1c"}}>{error}</p>}
   <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(220px,1fr))",
    gap:12}}>
-   <label style={{fontSize:13}}>Tenant Brand ID
-    <input value={brandId} onChange={e=>{
-     setBrandId(e.target.value);setContacts([]);setSelected([]);setSelectedContact("");
-     setConsentKey("");setFixtureEventId("");setFeedbackNotice("");
-     setResult(null);setMailKey("");
-    }} style={field} placeholder="Existing active brand ID"/></label>
-   <label style={{fontSize:13}}>Human-approved Campaign ID
-    <input value={campaignId} onChange={e=>{
-     setCampaignId(e.target.value);setResult(null);setMailKey("");
-    }} style={field} placeholder="Existing approved campaign ID"/></label>
+   <label>Brand<select value={brandId} onChange={event=>{
+    setBrandId(event.target.value);setContacts([]);setSelected([]);setSelectedContact("");
+    setConsentKey("");setFixtureEventId("");setFeedbackNotice("");setResult(null);setMailKey("");
+   }}>
+    <option value="">{brands.data?"Choose a brand":"Loading brands…"}</option>
+    {brands.data?.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}
+   </select></label>
+   <label>Campaign<select value={campaignId} onChange={event=>{
+    setCampaignId(event.target.value);setResult(null);setMailKey("");
+   }}>
+    <option value="">{campaigns.data?"Choose an approved campaign":"Loading campaigns…"}</option>
+    {campaigns.data?.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}
+   </select></label>
+   {(brands.error||campaigns.error)&&<p role="alert">{brands.error||campaigns.error}</p>}
   </div>
   <label style={{fontSize:13}}>Consent and rehearsal channel<select style={field} disabled={busy} value={channel} onChange={e=>{setChannel(e.target.value);setSelected([]);setContacts([]);setSelectedContact("");setConsentKey("");setMailKey("");setResult(null);setMessageResult(null);}}>{["EMAIL","WHATSAPP","SMS"].map(x=><option key={x}>{x}</option>)}</select></label>
   <p style={{fontSize:12}}>Channel-specific synthetic consent only; refresh the audience after changing channel. No phone numbers or provider accounts.</p>
@@ -213,12 +239,8 @@ export default function SyntheticEmailStudio({identity}:{identity:Identity|null}
      setJourneyEnabled(e.target.checked);setMailKey("");setResult(null);
     }}/> Simulate multi-step quiet hours, DST and frequency caps
    </label>
-   {journeyEnabled&&<label style={{fontSize:13}}>Virtual journey definition (JSON)
-    <textarea style={{...field,minHeight:190,fontFamily:"monospace"}}
-     value={journeyJson} onChange={e=>{
-      setJourneyJson(e.target.value);setMailKey("");setResult(null);
-     }}/>
-   </label>}
+   {journeyEnabled&&<StructuredJson label="Virtual journey" schema={journeySchema} value={journeyJson}
+    onChange={value=>{setJourneyJson(value);setMailKey("");setResult(null);}}/>}
   </div>
   <button style={{...btn,marginTop:12}}
    disabled={busy||!campaignId.trim()||!brandId.trim()||

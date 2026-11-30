@@ -61,9 +61,14 @@ export class Y3FinanceOperations{
     tx.purchaseReconciliationEntry.findMany({where:{organizationId:org},take:2001})
    ]);
    if(entries.length>2000)throw new ConflictException('Procurement history exceeds bounded projection');
-   return {lines,amendments,scenarios,purchases:purchases.map(p=>{
+   const linkedPlanIds=[...new Set([...amendments,...purchases].map(row=>row.planLineId))];
+   const linkedPlans=await tx.marketingPlanLine.findMany({
+    where:{organizationId:org,id:{in:linkedPlanIds}},select:{id:true,currency:true},
+   });
+   const currencies=new Map(linkedPlans.map(plan=>[plan.id,plan.currency]));
+   return {lines,scenarios,amendments:amendments.map(a=>({...a,currency:currencies.get(a.planLineId)??null})),purchases:purchases.map(p=>{
     const items=entries.filter(e=>e.purchaseId===p.id);
-    return {...p,entries:items,reconciliation:items.length?reconcilePurchase(p.committedMinor,items):null};
+    return {...p,currency:currencies.get(p.planLineId)??null,entries:items,reconciliation:items.length?reconcilePurchase(p.committedMinor,items):null};
    }),...offline};
   });
  }

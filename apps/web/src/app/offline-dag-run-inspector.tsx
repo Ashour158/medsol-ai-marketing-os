@@ -27,7 +27,7 @@ export default function OfflineDagRunInspector({runId,identity,refreshKey}:{
   ]);
   if(!res.ok||!inbox.ok)throw Error("Canonical workflow and approval inbox access required");
   const ledger:unknown=await res.json(),approvals:unknown=await inbox.json();
-  if(!Array.isArray(approvals))throw Error("Invalid canonical approval inbox");
+  if(!Array.isArray(approvals))throw Error("The approval list could not be read");
   const projection=readOfflineDagRun(ledger,runId,identity.organizationId);
   const filtered=approvals.filter((a):a is Approval=>{
    if(!a||typeof a!=="object")return false;
@@ -37,7 +37,7 @@ export default function OfflineDagRunInspector({runId,identity,refreshKey}:{
   });
   if(projection.awaitingApprovalId&&!filtered.some(a=>
     a.id===projection.awaitingApprovalId&&a.objectId===projection.currentStep&&sameOutputPin(projection.outputPin,readOutputPin(a.outputPin))&&sameAssignmentPin(projection.assignmentPin,readAssignmentPin(a.assignmentPin))))
-   throw Error("Pending Approval does not match canonical waiting DAG node");
+   throw Error("This approval no longer matches the step the workflow is waiting on; refresh");
   setPending(filtered);setRun(projection);setError("");
  },[runId,identity.organizationId]);
  useEffect(()=>{let active=true;void load().catch(e=>{
@@ -68,7 +68,7 @@ export default function OfflineDagRunInspector({runId,identity,refreshKey}:{
    }
    await load();setReason("");setConfirmed([]);setResolution("");
    setNotice(decision==="APPROVED"?
-    "Independent canonical approval recorded. Operator may now advance the workflow.":
+    "Approved. The workflow can now continue.":
     "Canonical rejection recorded; the workflow must remain blocked.");
   }catch(e){setError(e instanceof Error?e.message:"Decision denied");}
   finally{setBusy(false);}
@@ -95,13 +95,13 @@ export default function OfflineDagRunInspector({runId,identity,refreshKey}:{
  return <section aria-label="Canonical offline workflow run inspector" style={{
   background:"#f8fafc",border:"1px solid #cbd5e1",padding:14,
   borderRadius:10,marginTop:16}}>
-  <h4 style={{marginTop:0}}>Canonical workflow timeline and human review</h4>
+  <h4 style={{marginTop:0}}>Run timeline and review</h4>
   <p style={{fontSize:12,color:"#475569"}}>Read-only step evidence from the tenant-scoped
    WorkflowExecution ledger. Approval is submitted only to the existing independent
    ApprovalService. No step is completed directly by this console.</p>
   <button style={{...button,background:"#64748b"}} disabled={busy}
    onClick={()=>void load().catch(e=>setError(e instanceof Error?e.message:"Refresh failed"))}>
-   Refresh canonical run and inbox</button>
+   Refresh</button>
   {run&&<>
    <p role="status" style={{fontSize:13}}>
     Status: <strong>{run.status}</strong> · Completed: <strong>{run.completed}/{run.total}</strong> ·
@@ -158,10 +158,10 @@ export default function OfflineDagRunInspector({runId,identity,refreshKey}:{
     </label>
     <div style={{display:"flex",gap:8,marginTop:9}}>
      <button disabled={busy||!canDecide||reason.trim().length<12||iAmUnsure||confirmed.length<acceptance.length||(!!gate?.uncertainty?.length&&resolution.trim().length<10)}
-      style={button} onClick={()=>void decide("APPROVED")}>Approve offline DAG step</button>
+      style={button} onClick={()=>void decide("APPROVED")}>Approve step</button>
      <button disabled={busy||!canDecide||reason.trim().length<12}
       style={{...button,background:"#b91c1c"}}
-      onClick={()=>void decide("REJECTED")}>Reject offline DAG step</button>
+      onClick={()=>void decide("REJECTED")}>Reject step</button>
      <button disabled={busy||!canDecide||reason.trim().length<10}
       style={{...button,background:"#b45309"}} title="Leave unticked what you are unsure about; your note goes to the requester"
       onClick={()=>void unsure()}>I'm unsure — ask another reviewer</button>

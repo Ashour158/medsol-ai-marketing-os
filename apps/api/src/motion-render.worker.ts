@@ -1,5 +1,7 @@
-import {Injectable,Logger,type OnModuleDestroy,type OnModuleInit} from '@nestjs/common';
+import {workerLoop} from './worker-supervision.js';
+import {Injectable,Logger,Optional,type OnModuleDestroy,type OnModuleInit} from '@nestjs/common';
 import {PrismaService} from './prisma.service.js';
+import {MarketingWorkerHealthService} from './marketing-worker-health.service.js';
 import {MotionStudioService} from './motion-studio.service.js';
 
 export const motionWorkerConfigured=()=>process.env.MARKETING_MOTION_WORKER_ENABLED==='true';
@@ -14,16 +16,30 @@ export const motionWorkerConfigured=()=>process.env.MARKETING_MOTION_WORKER_ENAB
 export class MotionRenderWorker implements OnModuleInit,OnModuleDestroy{
  private readonly log=new Logger('MotionRenderWorker');
  private timer:ReturnType<typeof setInterval>|undefined;
+ private heartbeatTimer:ReturnType<typeof setInterval>|undefined;
+ private workerId:string|undefined;
  private cursor:string|null=null;
  private busy=false;
  private stopping=false;
- constructor(private readonly db:PrismaService,private readonly motion:MotionStudioService){}
+ constructor(private readonly db:PrismaService,private readonly motion:MotionStudioService,@Optional() private readonly health?:MarketingWorkerHealthService){}
  onModuleInit(){
   if(!motionWorkerConfigured())return;
-  this.timer=setInterval(()=>{void this.pulse().catch(e=>this.log.error('Motion worker pulse failed: '+(e as Error).message));},5000);
+  if(this.health){
+   this.workerId=this.health.newIdentity();
+   const beat=()=>void this.health?.heartbeat(this.workerId!,'BUSY','MOTION_RENDER').catch(()=>this.log.warn('Motion heartbeat unavailable'));
+   beat();
+   this.heartbeatTimer=setInterval(beat,10_000);
+   this.heartbeatTimer.unref?.();
+  }
+  this.timer=setInterval(workerLoop(()=>this.pulse(),this.log,'Motion worker pulse failed'),5000);
   this.timer.unref?.();
  }
- onModuleDestroy(){this.stopping=true;if(this.timer)clearInterval(this.timer);}
+ async onModuleDestroy(){
+  this.stopping=true;
+  if(this.timer)clearInterval(this.timer);
+  if(this.heartbeatTimer)clearInterval(this.heartbeatTimer);
+  if(this.workerId)await this.health?.stop(this.workerId,'MOTION_RENDER').catch(()=>undefined);
+ }
  /** One pass over up to five tenants; stops after the first rendered job so long renders don't starve the loop. */
  async pulse(){
   if(this.stopping||this.busy)return{status:'BUSY' as const,rendered:0,failed:0};

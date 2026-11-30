@@ -5,11 +5,12 @@ import SyntheticChannelPlanStudio from "./synthetic-channel-plan-studio";
 import {selectedCreativeIsCurrent} from "../lib/journey-creative-current";
 import {CAMPAIGN_STAGE_ORDER} from "../lib/campaign-readiness";
 import {validateOfflineCreativeDownload,deriveOfflineEditableSvgDraft} from "../lib/offline-creative-export";
+import {useWorkspaceOptions} from "../lib/workspace-options";
 
 type Identity={organizationId:string;userId:string;email:string;role:string};
 type Brand={id:string;name:string;status?:string};
-type ProductChoice={id:string;name:string;code:string;lifecycle?:string};
-type CampaignChoice={id:string;name:string;code:string;status:string};
+export type ProductChoice={id:string;name:string;code:string;lifecycle?:string};
+export type CampaignChoice={id:string;name:string;code:string;status:string};
 type Journey={
  campaign:{id:string;name:string;brandId:string;status:string;code:string;objectiveId?:string|null;productId?:string|null};
  workflow:{id:string;status:string;currentStep:string}|null;
@@ -94,7 +95,8 @@ async function shaText(value:string){
 }
 const dateAt=(days:number)=>new Date(Date.now()+days*86400_000).toISOString();
 
-export default function OfflineCampaignJourneyStudio({identity,campaigns=[],products=[],campaignHandoff}:{identity:Identity|null;campaigns?:readonly CampaignChoice[];products?:readonly ProductChoice[];campaignHandoff?:{organizationId:string;userId:string;campaignId:string;revision:number}|null}){
+export default function OfflineCampaignJourneyStudio({identity,campaigns=[],products=[],campaignHandoff,managed=false}:{identity:Identity|null;campaigns?:readonly CampaignChoice[];products?:readonly ProductChoice[];campaignHandoff?:{organizationId:string;userId:string;campaignId:string;revision:number}|null;managed?:boolean}){
+ const objectives=useWorkspaceOptions("objectives",managed&&!!identity);
  const [brands,setBrands]=useState<Brand[]>([]);
  const [brandId,setBrandId]=useState("");
  const [newBrandName,setNewBrandName]=useState("");
@@ -257,7 +259,7 @@ export default function OfflineCampaignJourneyStudio({identity,campaigns=[],prod
   });
   await refresh();
  };
- return <details style={{marginTop:20,background:"white",border:"1px solid #cbd5e1",
+ return <details open={managed} style={{marginTop:20,background:"white",border:"1px solid #cbd5e1",
   borderRadius:14,padding:22}} aria-label="Complete offline campaign journey workspace">
   <summary style={{cursor:"pointer",fontWeight:800,fontSize:22,color:"#124d83"}}>
    Integrated Campaign Journey · Full Offline Lab
@@ -281,10 +283,12 @@ export default function OfflineCampaignJourneyStudio({identity,campaigns=[],prod
      </select>
     </label>}
     <p style={{fontSize:12,color:"#475569"}}>Refresh the command center to update the portfolio, then load the selected timeline. The server checks tenant and access again.</p>
+    {managed&&campaigns.length===0&&<p className="ui-empty">No campaigns are available to resume.</p>}
+    <details open={!managed}><summary>Advanced: look up a campaign by reference</summary>
     <label style={label}>Tenant campaign ID
      <input style={input} value={lookupCampaignId} onChange={e=>setLookupCampaignId(e.target.value)}
       placeholder="Paste an approved or in-progress campaign ID"/>
-    </label>
+    </label></details>
     <button style={secondary} disabled={blocked||!lookupCampaignId.trim()}
      onClick={()=>void run(async()=>{await refresh(lookupCampaignId.trim());setNotice("Canonical journey timeline refreshed")})}>
      Load durable cross-engine timeline
@@ -325,8 +329,8 @@ export default function OfflineCampaignJourneyStudio({identity,campaigns=[],prod
      <button style={{...secondary,marginLeft:8}} disabled={blocked} onClick={()=>void run(async()=>{setBrands(await api("tenancy/brands") as Brand[]);setNotice("Tenant brand registry refreshed");})}>Refresh tenant brands</button>
     </fieldset>}
     <label style={label}>Brand
-     {brands.length?<select style={input} value={brandId} onChange={e=>setBrandId(e.target.value)}>
-      <option value="">Choose active brand</option>
+     {brands.length||managed?<select style={input} value={brandId} onChange={e=>setBrandId(e.target.value)}>
+      <option value="">{managed&&!brands.length?"No active brands available":"Choose active brand"}</option>
       {brands.filter(x=>!x.status||x.status==="ACTIVE").map(x=><option key={x.id} value={x.id}>{x.name}</option>)}
      </select>:<input style={input} value={brandId} onChange={e=>setBrandId(e.target.value)}
       placeholder="Existing tenant Brand ID"/>}
@@ -335,10 +339,15 @@ export default function OfflineCampaignJourneyStudio({identity,campaigns=[],prod
      <input style={input} maxLength={160} value={objectiveName}
       onChange={e=>setObjectiveName(e.target.value)}/>
     </label>
-    <label style={label}>Objective ID
+    {managed?<label style={label}>Existing marketing objective<select style={input} value={objectiveId} onChange={e=>setObjectiveId(e.target.value)}>
+     <option value="">{objectives.data?.length?"Choose an objective":objectives.data?"No objectives available":"Loading objectives…"}</option>
+     {objectiveId&&!objectives.data?.some(objective=>objective.id===objectiveId)&&<option value={objectiveId}>{objectiveName}</option>}
+     {objectives.data?.map(objective=><option key={objective.id} value={objective.id}>{objective.name}</option>)}
+    </select></label>:<label style={label}>Objective ID
      <input style={input} value={objectiveId} onChange={e=>setObjectiveId(e.target.value)}
       placeholder="Select an existing objective or create one"/>
-    </label>
+    </label>}
+    {objectives.error&&<p role="alert">{objectives.error}</p>}
     <button style={secondary} disabled={blocked||!manager||objectiveName.trim().length<3}
      onClick={()=>void run(async()=>{
       const created=await api("objectives",{name:objectiveName,
@@ -585,10 +594,11 @@ export default function OfflineCampaignJourneyStudio({identity,campaigns=[],prod
       setDestinationRef(response.destinationRef);
       setNotice("Registered PENDING_VERIFICATION destination metadata; no account, OAuth or provider access");
      })}>Register inert social destination metadata</button>
+    <details open={!managed}><summary>Advanced: enter an existing destination reference</summary>
     <label style={label}>Pending-verification destination reference
      <input style={input} value={destinationRef} onChange={e=>setDestinationRef(e.target.value)}
       placeholder="internal:connected-destination/..."/>
-    </label>
+    </label></details>
     <label style={label}>Current approved brand policy version
      <input style={input} value={brandPolicyVersion} onChange={e=>setBrandPolicyVersion(e.target.value)}
       placeholder="v1 (must be currently approved)"/>

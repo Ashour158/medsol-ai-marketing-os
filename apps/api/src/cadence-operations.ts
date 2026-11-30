@@ -1,5 +1,6 @@
 import {Prisma} from '@prisma/client';
 import type {PermissionId} from '@medsol/contracts';
+import {currencyMinorDigits} from '@medsol/contracts';
 import {WORK_TYPE,budgetMath,taskInput} from './x1-work-planning-domain.js';
 
 /**
@@ -44,7 +45,8 @@ export function expiryLabel(at:Date,now:Date){
  const d=daysUntil(at,now);
  return d<0?'expired '+iso(at):d===0?'expires today':'expires in '+d+' day'+(d===1?'':'s')+' ('+iso(at)+')';
 }
-const money=(minor:number,currency:string)=>(minor/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})+' '+currency;
+// ISO 4217 exponent per currency (JPY 0, KWD 3); never assume cents.
+const money=(minor:number,currency:string)=>{let d=2;try{d=currencyMinorDigits(currency);}catch{}return (minor/10**d).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d})+' '+currency;};
 
 // Close-out Z4b: managers receive a distinct, deduplicated SLA escalation.
 function managerEscalation(input:{

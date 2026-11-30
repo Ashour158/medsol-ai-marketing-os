@@ -173,7 +173,7 @@ export default function MarketIntelligenceStudio({identity}:{identity:Identity})
     border:"1px solid #dbe4ed",borderRadius:9}}>
     <strong>Reviewed evidence change watch · session only</strong>
     <p style={{fontSize:12,color:"#475569"}}>
-     Filter to 1–20 topics, capture a baseline, refresh the canonical reviewed registry,
+     Filter to 1–20 topics, capture a baseline, refresh the reviewed topic registry,
      and compare. No background polling, crawling or market-change verification.
     </p>
     <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>

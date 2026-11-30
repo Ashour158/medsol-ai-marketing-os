@@ -31,7 +31,31 @@ describe("R3-U exhaustive controller permission and danger-route matrix",()=>{
   // +2 WF54 recurring offline DAG series read and cancel routes.
   // +35 Build-24 K6 routes (apps/api/src/controllers/k6.controller.ts).
   // +1 Build-24 K7 brain wiring view.
-  expect(endpoints).toHaveLength(603); // +10 Close-out Z7b; +31 Close-out Z6b; +3 Close-out Z5b; +5 Close-out Z4b; +1 Close-out round 2 E32; +4 Close-out round 2 E06; +3 Close-out round 2 E07/E08; +1 Close-out round 2 WF28; +1 Close-out round 2 WF83; +1 Close-out round 2 WF80; +6 Close-out round 2 E40; +1 Close-out Z7 runtime; +3 Close-out Z6 exchange rates; +2 Close-out Z3 conflicts; +1 Close-out Z3; +1 Close-out Z2 threads; +2 Close-out Z2; +1 Close-out Z1 captions; +8 Close-out M1 motion; +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +11 Close-out K10; Close-out Y4; +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +20 Close-out Y2; Close-out Y5 +23; +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +1 Close-out Y6; +7 Close-out Y6 render
+  expect(endpoints).toHaveLength(617); // +2 R4d manual invoice routes; +1 R4b creative approval picker; +4 R3f SaaS; +4 R3e operations; +1 campaign portfolio; +1 campaign phase; +10 Close-out Z7b; +31 Close-out Z6b; +3 Close-out Z5b; +5 Close-out Z4b; +1 Close-out round 2 E32; +4 Close-out round 2 E06; +3 Close-out round 2 E07/E08; +1 Close-out round 2 WF28; +1 Close-out round 2 WF83; +1 Close-out round 2 WF80; +6 Close-out round 2 E40; +1 Close-out Z7 runtime; +3 Close-out Z6 exchange rates; +2 Close-out Z3 conflicts; +1 Close-out Z3; +1 Close-out Z2 threads; +2 Close-out Z2; +1 Close-out Z1 captions; +8 Close-out M1 motion; +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +11 Close-out K10; Close-out Y4; +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +20 Close-out Y2; Close-out Y5 +23; +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +1 Close-out Y6; +7 Close-out Y6 render
+  expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/admin/subscription/invoices',route:'/marketing/admin/subscription/invoices'});
+  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/admin/subscription/invoices',route:'/marketing/admin/subscription/invoices'});
+  for(const method of ['GET','POST'])expect(permissionForMarketingRoute(method,'/marketing/admin/subscription/invoices')).toBe('MANAGE_TENANT');
+  expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/publications/editorial-calendar/brands',route:'/marketing/publications/editorial-calendar/brands'});
+  expect(permissionForMarketingRoute('GET','/marketing/publications/editorial-calendar/brands')).toBe('READ_AUDIT');
+  expect(endpoints).toContainEqual({method:'GET',pattern:'/health/metrics',route:'/health/metrics'});
+  expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/operations/metrics',route:'/marketing/operations/metrics'});
+  expect(permissionForMarketingRoute('GET','/health/metrics')).toBe('READ_AUDIT');
+  expect(permissionForMarketingRoute('GET','/marketing/operations/metrics')).toBe('READ_AUDIT');
+  expect(endpoints).toContainEqual({method:'GET',pattern:'/health/ready',route:'/health/ready'});
+  expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/operations/readiness',route:'/marketing/operations/readiness'});
+  expect(permissionForMarketingRoute('GET','/health/ready')).toBeNull();
+  expect(permissionForMarketingRoute('GET','/marketing/operations/readiness')).toBe('READ_AUDIT');
+  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/tenancy/onboarding',route:'/marketing/tenancy/onboarding'});
+  expect(permissionForMarketingRoute('POST','/marketing/tenancy/onboarding')).toBeNull();
+  expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/workspace/preferences',route:'/marketing/workspace/preferences'});
+  expect(permissionForMarketingRoute('GET','/marketing/workspace/preferences')).toBeNull();
+  expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/workspace/usage',route:'/marketing/workspace/usage'});
+  expect(permissionForMarketingRoute('GET','/marketing/workspace/usage')).toBe('READ_PORTFOLIO');
+  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/workspace/usage',route:'/marketing/workspace/usage'});
+  expect(permissionForMarketingRoute('POST','/marketing/workspace/usage')).toBe('READ_PORTFOLIO');
+
+  expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/publications/creative-choices',route:'/marketing/publications/creative-choices'});
+  expect(permissionForMarketingRoute('GET','/marketing/publications/creative-choices')).toBe('MANAGE_CAMPAIGN');
   // Close-out Z4b
   expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/work/reconciliation-schedules',
    route:'/marketing/work/reconciliation-schedules'});
@@ -822,6 +846,8 @@ describe("R3-U exhaustive controller permission and danger-route matrix",()=>{
   expect(permissionForMarketingRoute('POST','/marketing/audience/message-rehearsals')).toBe('MANAGE_TENANT');
   expect(permissionForMarketingRoute('POST','/marketing/campaigns/id-acceptance/channel-plans/id-acceptance/rehearse')).toBe('MANAGE_CAMPAIGN');
   expect(permissionForMarketingRoute('GET','/marketing/campaigns/id-acceptance/channel-plans')).toBe('READ_AUDIT');
+  expect(permissionForMarketingRoute('GET','/marketing/campaigns/id-acceptance/phase')).toBe('READ_PORTFOLIO');
+  expect(permissionForMarketingRoute('GET','/marketing/campaigns/portfolio')).toBe('READ_PORTFOLIO');
   expect(permissionForMarketingRoute('POST','/marketing/campaigns/id-acceptance/channel-plans')).toBe('MANAGE_CAMPAIGN');
   expect(permissionForMarketingRoute('POST','/marketing/products/synthetic-price-proposals')).toBe('MANAGE_CAMPAIGN');
   expect(permissionForMarketingRoute('GET','/marketing/products/synthetic-price-proposals')).toBe('READ_AUDIT');
@@ -843,9 +869,9 @@ describe("R3-U exhaustive controller permission and danger-route matrix",()=>{
     e.pattern==='/marketing/assets/:id/offline-revisions')).toBe(true);
   expect(new Set(endpoints.map(r=>r.method+" "+r.pattern)).size).toBe(endpoints.length);
   for(const e of endpoints){
-   if(e.route==="/health"||e.route==="/readyz")continue;
+   if(e.route==="/health"||e.route==="/readyz"||e.route==="/health/ready")continue;
    const permission=permissionForMarketingRoute(e.method,e.route);
-   if(["/marketing/me","/marketing/me/permissions","/marketing/sessions","/marketing/sessions/revoke"].includes(e.route)){
+   if(["/marketing/me","/marketing/me/permissions","/marketing/sessions","/marketing/sessions/revoke","/marketing/workspace/preferences","/marketing/tenancy/onboarding"].includes(e.route)){
     expect(permission,e.pattern).toBeNull();
    }else expect(permission,e.method+" "+e.pattern).not.toBeNull();
   }

@@ -9,7 +9,7 @@ export default function KitLifecycle({session}:{session:WorkspaceSession}){
  const x=useX1<{catalog:Kit[];installations:Installation[]}>('admin/kits/installations',view);
  if(!view)return <p role="alert">You need configuration viewing permission.</p>;
  return <section className="alpha-card"><h3>Management kit lifecycle</h3><Feedback {...x}/>
- {!x.data?.installations.length&&<p>No installed or submitted kits.</p>}
+ {!x.data?.installations.length&&<p className="ui-empty">No installed or submitted kits.</p>}
  {manage&&x.data&&<Submit busy={x.busy} button="Submit kit change for review" onSubmit={f=>{
   const kitId=String(f.get('kitId')),existing=x.data?.installations.find(i=>i.kitId===kitId);
   void x.post('admin/kits/installations',{kitId,action:String(f.get('action')),defaultAssigneeRole:String(f.get('role')),

@@ -1,3 +1,4 @@
+import type {TenantProvisioner} from './oidc-identity.js';
 import {BadRequestException,ConflictException,ForbiddenException,Injectable,NotFoundException} from '@nestjs/common';
 import {Prisma} from '@prisma/client';
 import {randomUUID} from 'node:crypto';
@@ -112,6 +113,25 @@ export class TenantBrandService{
    return{reviews:rows.slice(0,100).map(a=>({approvalId:a.id,decision:a.decision,...readActivationReview(a),expired:!!a.scopeExpiresAt&&a.scopeExpiresAt<=new Date(),historicalOnly:true})),windowCapped:rows.length>100,externalEffectsAuthorized:false};
   });
  }
+ async provisionFirstAdministrator(authority:TenantProvisioner,name:unknown){
+  if(typeof name!=='string'||name.trim().length<2||name.length>120)throw new BadRequestException('Enter a company name of 2 to 120 characters');
+  const organizationId=authority.organizationId;
+  return withMarketingTenant(this.db,organizationId,async tx=>{
+   await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${'tenant-provision:'+organizationId}))::text`;
+   if(await tx.organization.findUnique({where:{id:organizationId}}))
+    throw new ConflictException('This tenant already exists. Ask its administrator to invite you.');
+   const organization=await tx.organization.create({data:{id:organizationId,name:name.trim()}});
+   const admin=await tx.user.create({data:{
+    organizationId,email:authority.email,name:authority.email.split('@')[0]!,role:'ADMIN',oidcSubject:authority.subject,
+   }});
+   await tx.auditEvent.create({data:{
+    organizationId,actorType:'HUMAN',actorId:admin.id,action:'TENANT_FIRST_ADMIN_PROVISIONED',
+    objectType:'Organization',objectId:organizationId,correlationId:organizationId,after:{role:'ADMIN'},
+   }});
+   return {organizationId:organization.id,firstAdministratorId:admin.id,externalEffectsAuthorized:false};
+  });
+ }
+
  async createBrand(organizationId:string,actorId:string,raw:{slug?:unknown;name?:unknown}){
   id(organizationId,'tenant');id(actorId,'operator');
   const slug=str(raw?.slug,'brand slug',80).toLowerCase();

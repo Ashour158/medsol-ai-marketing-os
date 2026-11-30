@@ -4,10 +4,10 @@ Generated 2026-11-30 from `packages/contracts/src/closeout-remaining.ts`.
 
 | | Items |
 |---|---|
-| Acceptance only (built; needs independent sign-off) | 42 |
+| Acceptance only (built; needs independent sign-off) | 47 |
 | Built in-house; also needs owner decisions | 102 |
-| In-house work still to build | 0 |
-| Total PARTIAL items | 144 |
+| In-house work still to build | 4 |
+| Total PARTIAL items | 153 |
 
 ## Owner decisions and what each unlocks
 
@@ -29,3 +29,7 @@ Generated 2026-11-30 from `packages/contracts/src/closeout-remaining.ts`.
 
 | ID | Work |
 |---|---|
+| E49 | R4b usability completion: legacy console hops, ID pickers, guided email journey, in-page dialogs, Social tab |
+| WF89 | R4b usability completion: legacy console hops, ID pickers, guided email journey, in-page dialogs, Social tab |
+| E50 | R4c multi-replica rate limits and metrics, worker supervision, restore drill evidence |
+| WF90 | R4c multi-replica rate limits and metrics, worker supervision, restore drill evidence |

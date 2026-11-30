@@ -1,3 +1,4 @@
+import {R3F_AGENT_HOOKS} from './saas-foundations-agent-hooks.js';
 import {AGENT_ROSTER} from '@medsol/agent-runtime';
 import {TARGET_BRAINS,TARGET_ENGINES,TARGET_WORKFLOWS,isPermissionId,validateAgentHooks,type AgentHook} from '@medsol/contracts';
 import {X3_AGENT_HOOKS} from './creative-rights-agent-hooks.js';
@@ -60,6 +61,7 @@ export const ALL_AGENT_HOOKS:readonly AgentHook[]=validateAgentHooks([
  ...Z7_AGENT_HOOKS,
  // Close-out Z7b
  ...Z7B_AGENT_HOOKS,
+ ...R3F_AGENT_HOOKS,
  ...X6_AGENT_HOOKS,
  ...K9_AGENT_HOOKS,
  ...K10_AGENT_HOOKS,

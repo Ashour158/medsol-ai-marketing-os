@@ -1,3 +1,4 @@
+import type {PrismaService} from './prisma.service.js';
 import {afterAll,beforeAll,describe,expect,it} from 'vitest';
 import {PrismaClient} from '@prisma/client';
 import {randomBytes,randomUUID} from 'node:crypto';
@@ -24,7 +25,7 @@ describe.skipIf(!enabled)('Close-out Z3 PostgreSQL: asset-wide rights, scheduled
  const org='z3-'+randomUUID(),other='z3-other-'+randomUUID();
  const mk=(o:string)=>{const id='z3u-'+randomUUID();return{userId:id,organizationId:o,role:'ADMIN',email:id+'@example.invalid',subject:'sub-'+id};};
  const admin=mk(org),checker=mk(org),foreign=mk(other);
- const files=new Y6RenderingService(db as any),notes=new NotificationService(db as any);
+ const files=new Y6RenderingService(db as PrismaService),notes=new NotificationService(db as PrismaService);
  const dir=mkdtempSync(join(tmpdir(),'z3-store-'));
  const prev={dir:process.env.MARKETING_DOC_STORAGE_DIR,key:process.env.MARKETING_DOC_STORAGE_KEY};
  let assetId='',rev1='',rev2='',brandId='';
@@ -104,7 +105,7 @@ describe.skipIf(!enabled)('Close-out Z3 PostgreSQL: asset-wide rights, scheduled
  });
 
  it('flags field stock for recall the moment its regulated material is withdrawn',async()=>{
-  const compliance=new ComplianceService(db as any,new GovernedProfileService(db as any));
+  const compliance=new ComplianceService(db as PrismaService,new GovernedProfileService(db as PrismaService));
   const m=await tx(t=>t.regulatedMaterial.create({data:{organizationId:org,title:'Detail aid',materialType:'LEAFLET',contentDigest:'sha256:'+'c'.repeat(64),content:{},
    jurisdiction:'EG',productType:'RX',audience:'HCP',checks:{},claimRefIds:[],status:'APPROVED',approvalCode:'EG-1',expiresAt:new Date(Date.now()+90*DAY),createdBy:admin.userId}}));
   const s=await tx(t=>t.marketingMaterialStock.create({data:{organizationId:org,name:'Detail aid print run',materialKind:'PRINTED',regulatedMaterialId:m.id,approvalCode:'EG-1',
@@ -117,8 +118,8 @@ describe.skipIf(!enabled)('Close-out Z3 PostgreSQL: asset-wide rights, scheduled
  });
 
  it('resolves a reviewed knowledge conflict only with an independent decision, replacing the losing source',async()=>{
-  const learning=new MarketingLearningService(db as any);
-  const y5=new Y5IntelligenceOperations(db as any,new GovernedProfileService(db as any),learning);
+  const learning=new MarketingLearningService(db as PrismaService);
+  const y5=new Y5IntelligenceOperations(db as PrismaService,new GovernedProfileService(db as PrismaService),learning);
   const ingest=(t:string)=>learning.ingestKnowledge(org,admin,{sourceKey:'z3-'+randomUUID(),title:'Source '+t,text:'Synthetic fixture text about product dosing schedules, '+t+' version, for internal evaluation only.',
    sourceUrl:'https://example.org/z3-'+t,accessMode:'AGENT_SCOPED',agentScope:['MKT-SCI-001'],expiresAt:new Date(Date.now()+10*DAY).toISOString()});
   const a=await ingest('alpha'),b=await ingest('beta');

@@ -1,6 +1,6 @@
 # Acceptance checklists — Workflows
 
-Generated from the registry on 2026-11-30 (85 items). Do not edit by hand; regenerate with `node scripts/closeout/acceptance-pack.mjs`.
+Generated from the registry on 2026-11-30 (90 items). Do not edit by hand; regenerate with `node scripts/closeout/acceptance-pack.mjs`.
 
 Accept an item only when every box is ticked by someone other than its builder. An item can be marked COMPLETE in the registry only when it is accepted here, nothing is listed under "Not built yet", and every owner decision it needs has been made and verified.
 
@@ -556,7 +556,7 @@ Accept an item only when every box is ticked by someone other than its builder. 
 
 ### WF28 — Multi-agent team assembly
 
-**Goal:** Multi-agent team assembly; v2.5: permissioned collaboration, typed handover and chat-to-task assembly Close-out round 2 (1 Dec 2026, in-house): delivered runtime handover validation. Each member's input and output types are signed into its release step contract. A finished member's result is sealed as a typed handover envelope (type, producer, payload digest; a missing or malformed payload is refused). The next member starts only when the nearest upstream agent's envelope has exactly the type it expects (results carried over by a run migration included); otherwise the run blocks with an audited HANDOVER_TYPE_MISMATCH. Delivered chat-to-team assembly: a conversation owner or member turns a WF79 conversation into a TEAM draft. The conversation's agent comes first, then canonical agents named in it, in order of first mention, with chained handover types. The draft goes through the normal compile, review and release path, and no agent is created. Remaining: permissioned parallel collaboration and independent acceptance.
+**Goal:** Multi-agent team assembly; v2.5: permissioned collaboration, typed handover and chat-to-task assembly Close-out round 2 (30 Nov 2026, in-house): delivered runtime handover validation. Each member's input and output types are signed into its release step contract. A finished member's result is sealed as a typed handover envelope (type, producer, payload digest; a missing or malformed payload is refused). The next member starts only when the nearest upstream agent's envelope has exactly the type it expects (results carried over by a run migration included); otherwise the run blocks with an audited HANDOVER_TYPE_MISMATCH. Delivered chat-to-team assembly: a conversation owner or member turns a WF79 conversation into a TEAM draft. The conversation's agent comes first, then canonical agents named in it, in order of first mention, with chained handover types. The draft goes through the normal compile, review and release path, and no agent is created. Remaining: permissioned parallel collaboration and independent acceptance.
 
 **Delivered — verify each:**
 - [ ] persistent agent teams of up to eight canonical agents with typed handovers (each member receives what the previous one hands on), compiled through the existing agent-release owner (exact, trusted, active releases and safe capabilities) into a reviewed offline workflow; teams reference agents and create none _(Close-out K9)_
@@ -1123,6 +1123,11 @@ Accept an item only when every box is ticked by someone other than its builder. 
 
 **Goal:** E37/E24/E25: internal service catalog, request triage, capacity/dependencies, accepted task graph, independent review, delivery acceptance and SLA/coverage; v2.5: custom service forms, versioned SLA, scoped workflow and acceptance
 
+**Delivered — verify each:**
+- [ ] internal request deduplication, linked human work, delivery review and versioned SLA. Independently reviewed reassignment applies to a pending signed workflow gate within the tenant. Opt-in recurring offline signed workflows have a finite series of two to seven runs, with an admin view and cancellation _(Close-out R3H)_
+
+**Scope limits:** general scheduling, independently accepted operator workflows and end-to-end service coverage.
+
 **Standard checks:**
 - [ ] Sign in as a user who holds the permission for this capability and open its tab; it loads without an error.
 - [ ] Do the main task once with realistic (non-production) data and confirm the result is saved and shown.
@@ -1592,7 +1597,9 @@ Accept an item only when every box is ticked by someone other than its builder. 
 **Goal:** E20/E21: metric definitions, approved dimensions, target and report layouts, scheduling, snapshot/export and access recheck
 
 **Delivered — verify each:**
-- [ ] custom KPIs over a governed metric catalog (9 metrics from owner tables, no arbitrary queries), bounded filters, target, direction and warning level, independent approval (maker ≠ checker), retirement, values with source lineage where NO_DATA is never zero, a Custom KPIs report and dashboard source _(Close-out K10)_
+- [ ] independently reviewed KPI definitions for nine approved owner metrics with bounded filters, source lineage, recipient and source permission checks, and daily internal history. Named dashboard layouts assemble catalogued widgets. Reports use separately defined report types and schedules _(Close-out R3H)_
+
+**Scope limits:** user-authored metrics, widgets and report templates outside the existing catalogs, and independent acceptance.
 
 **Standard checks:**
 - [ ] Sign in as a user who holds the permission for this capability and open its tab; it loads without an error.
@@ -1831,6 +1838,109 @@ Accept an item only when every box is ticked by someone other than its builder. 
 - [ ] Where an approval applies, confirm the author cannot approve their own item and a second person can.
 - [ ] Open Settings → Audit and confirm each change above was recorded with who, what and when.
 - [ ] Confirm nothing was sent, posted, charged or published outside the system (simulated features are labelled as such).
+
+**Evidence to attach:** screenshots of the main task and the refusals, the audit export filtered to the test records, and the test data used.
+
+**Sign-off:** Accepted ☐ Rejected ☐  Reviewer (not the builder): ____________  Role: ____________  Date: ________  Notes: ____________
+
+### WF86 — Verified first administrator onboarding
+
+**Goal:** Provision the signed organization and its first administrator, then continue through company setup.
+
+**Delivered — verify each:**
+- [ ] first-administrator provisioning gated by a trusted, signed organization-owner claim _(Close-out R3F)_
+
+**Standard checks:**
+- [ ] Sign in as a user who holds the permission for this capability and open its tab; it loads without an error.
+- [ ] Do the main task once with realistic (non-production) data and confirm the result is saved and shown.
+- [ ] Sign in as a user without the permission: the action is refused (not only hidden).
+- [ ] Sign in as a user of another company: the record cannot be seen or changed.
+- [ ] Edit the same record in two windows: the second save is refused with "changed since you opened it".
+- [ ] Where an approval applies, confirm the author cannot approve their own item and a second person can.
+- [ ] Open Settings → Audit and confirm each change above was recorded with who, what and when.
+- [ ] Confirm nothing was sent, posted, charged or published outside the system (simulated features are labelled as such).
+
+**Evidence to attach:** screenshots of the main task and the refusals, the audit export filtered to the test records, and the test data used.
+
+**Sign-off:** Accepted ☐ Rejected ☐  Reviewer (not the builder): ____________  Role: ____________  Date: ________  Notes: ____________
+
+### WF87 — Localized and configurable workspace
+
+**Goal:** Arabic and English shell preferences, contextual help and tenant feature flags.
+
+**Delivered — verify each:**
+- [ ] English and Arabic shell navigation, per-tab help and settings-owned tenant flags _(Close-out R3F)_
+
+**Standard checks:**
+- [ ] Sign in as a user who holds the permission for this capability and open its tab; it loads without an error.
+- [ ] Do the main task once with realistic (non-production) data and confirm the result is saved and shown.
+- [ ] Sign in as a user without the permission: the action is refused (not only hidden).
+- [ ] Sign in as a user of another company: the record cannot be seen or changed.
+- [ ] Edit the same record in two windows: the second save is refused with "changed since you opened it".
+- [ ] Where an approval applies, confirm the author cannot approve their own item and a second person can.
+- [ ] Open Settings → Audit and confirm each change above was recorded with who, what and when.
+- [ ] Confirm nothing was sent, posted, charged or published outside the system (simulated features are labelled as such).
+
+**Evidence to attach:** screenshots of the main task and the refusals, the audit export filtered to the test records, and the test data used.
+
+**Sign-off:** Accepted ☐ Rejected ☐  Reviewer (not the builder): ____________  Role: ____________  Date: ________  Notes: ____________
+
+### WF88 — Internal workspace usage
+
+**Goal:** Record and read tenant-only counts of allowed workspace events.
+
+**Delivered — verify each:**
+- [ ] opt-in collection and tenant-scoped inspection of 30 days of daily workspace-open counts _(Close-out R3F)_
+
+**Standard checks:**
+- [ ] Sign in as a user who holds the permission for this capability and open its tab; it loads without an error.
+- [ ] Do the main task once with realistic (non-production) data and confirm the result is saved and shown.
+- [ ] Sign in as a user without the permission: the action is refused (not only hidden).
+- [ ] Sign in as a user of another company: the record cannot be seen or changed.
+- [ ] Edit the same record in two windows: the second save is refused with "changed since you opened it".
+- [ ] Where an approval applies, confirm the author cannot approve their own item and a second person can.
+- [ ] Open Settings → Audit and confirm each change above was recorded with who, what and when.
+- [ ] Confirm nothing was sent, posted, charged or published outside the system (simulated features are labelled as such).
+
+**Evidence to attach:** screenshots of the main task and the refusals, the audit export filtered to the test records, and the test data used.
+
+**Sign-off:** Accepted ☐ Rejected ☐  Reviewer (not the builder): ____________  Role: ____________  Date: ________  Notes: ____________
+
+### WF89 — Guided marketing workspace
+
+**Goal:** Use native workflow screens and shared controls for normal marketing work.
+
+**Standard checks:**
+- [ ] Sign in as a user who holds the permission for this capability and open its tab; it loads without an error.
+- [ ] Do the main task once with realistic (non-production) data and confirm the result is saved and shown.
+- [ ] Sign in as a user without the permission: the action is refused (not only hidden).
+- [ ] Sign in as a user of another company: the record cannot be seen or changed.
+- [ ] Edit the same record in two windows: the second save is refused with "changed since you opened it".
+- [ ] Where an approval applies, confirm the author cannot approve their own item and a second person can.
+- [ ] Open Settings → Audit and confirm each change above was recorded with who, what and when.
+- [ ] Confirm nothing was sent, posted, charged or published outside the system (simulated features are labelled as such).
+
+**Not built yet (do not test):** R4b usability completion: legacy console hops, ID pickers, guided email journey, in-page dialogs, Social tab.
+
+**Evidence to attach:** screenshots of the main task and the refusals, the audit export filtered to the test records, and the test data used.
+
+**Sign-off:** Accepted ☐ Rejected ☐  Reviewer (not the builder): ____________  Role: ____________  Date: ________  Notes: ____________
+
+### WF90 — API and worker operations
+
+**Goal:** Operate the API and workers through readiness checks, structured diagnostics, rate limits and documented recovery.
+
+**Standard checks:**
+- [ ] Sign in as a user who holds the permission for this capability and open its tab; it loads without an error.
+- [ ] Do the main task once with realistic (non-production) data and confirm the result is saved and shown.
+- [ ] Sign in as a user without the permission: the action is refused (not only hidden).
+- [ ] Sign in as a user of another company: the record cannot be seen or changed.
+- [ ] Edit the same record in two windows: the second save is refused with "changed since you opened it".
+- [ ] Where an approval applies, confirm the author cannot approve their own item and a second person can.
+- [ ] Open Settings → Audit and confirm each change above was recorded with who, what and when.
+- [ ] Confirm nothing was sent, posted, charged or published outside the system (simulated features are labelled as such).
+
+**Not built yet (do not test):** R4c multi-replica rate limits and metrics, worker supervision, restore drill evidence.
 
 **Evidence to attach:** screenshots of the main task and the refusals, the audit export filtered to the test records, and the test data used.
 

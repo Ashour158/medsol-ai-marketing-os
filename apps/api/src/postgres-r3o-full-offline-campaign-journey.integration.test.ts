@@ -1,3 +1,4 @@
+import type {PrismaService} from './prisma.service.js';
 import {OFFLINE_CAMPAIGN_STAGE_KEYS} from '@medsol/contracts';
 import {buildCustomerDeliveryDossier} from './customer-delivery-dossier.js';
 import {describe,it,expect} from 'vitest';
@@ -85,22 +86,22 @@ describe.skipIf(!enabled)('R3-O full actual-PostgreSQL offline campaign journey 
     name:'Offline patient-safe scientific marketing',
     description:'Execute synthetic campaign with no real provider or marketing effects'
    }});
-   const agents=new AgentService(db as any);
-   const campaigns=new CampaignService(db as any,new OutboxService(db as any));
-   const workflows=new MarketingWorkflowService(db as any,agents,campaigns,
-    new WorkflowLeaseService(db as any));
-   const approval=new ApprovalService(db as any,workflows);
-   const reads=new MarketingReadService(db as any);
-   const learning=new MarketingLearningService(db as any);
-   const performance=new MarketingPerformanceService(db as any);
-   const ledger=new BrainRunLedgerService(db as any);
-   const brainExecutor=new BrainRunExecutorService(db as any,agents,ledger,
-    learning,reads,new BrandMasterService(db as any),performance);
-   const media=new VerifiedMediaEvidenceService(db as any);
-   const creatives=new CreativeAssetService(db as any);
-   const publications=new CampaignPublicationService(db as any);
-   const hub=new PlatformIntegrationHubService(db as any);
-   const email=new SyntheticAudienceEmailService(db as any);
+   const agents=new AgentService(db as PrismaService);
+   const campaigns=new CampaignService(db as PrismaService,new OutboxService(db as PrismaService));
+   const workflows=new MarketingWorkflowService(db as PrismaService,agents,campaigns,
+    new WorkflowLeaseService(db as PrismaService));
+   const approval=new ApprovalService(db as PrismaService,workflows);
+   const reads=new MarketingReadService(db as PrismaService);
+   const learning=new MarketingLearningService(db as PrismaService);
+   const performance=new MarketingPerformanceService(db as PrismaService);
+   const ledger=new BrainRunLedgerService(db as PrismaService);
+   const brainExecutor=new BrainRunExecutorService(db as PrismaService,agents,ledger,
+    learning,reads,new BrandMasterService(db as PrismaService),performance);
+   const media=new VerifiedMediaEvidenceService(db as PrismaService);
+   const creatives=new CreativeAssetService(db as PrismaService);
+   const publications=new CampaignPublicationService(db as PrismaService);
+   const hub=new PlatformIntegrationHubService(db as PrismaService);
+   const email=new SyntheticAudienceEmailService(db as PrismaService);
    const identity={organizationId:org,userId:reviewer,role:'ADMIN',
     subject,email:reviewer+'@example.invalid'};
    const brief='Generate an evidence-first biotechnology research engagement campaign, no unsupported scientific claims or real providers';
@@ -271,7 +272,7 @@ describe.skipIf(!enabled)('R3-O full actual-PostgreSQL offline campaign journey 
    await db.user.create({data:{id:conversionAuthor,organizationId:org,name:'Synthetic conversion operator',
     role:'ADMIN',oidcSubject:conversionSubject,email:conversionAuthor+'@example.invalid'}});
    const conversionIdentity={organizationId:org,userId:conversionAuthor,role:'ADMIN',subject:conversionSubject,email:conversionAuthor+'@example.invalid'};
-   const conversion=new SyntheticConversionService(db as any);
+   const conversion=new SyntheticConversionService(db as PrismaService);
    const form=await conversion.create(org,conversionIdentity,{campaignId,brandId,formKey:'fixture-'+randomUUID(),
     headline:'Synthetic research inquiry',cta:'Request information'});
    const decideConversion=(approvalId:string)=>approval.approve({organizationId:org,approvalId,approverUserId:reviewer,
@@ -299,7 +300,7 @@ describe.skipIf(!enabled)('R3-O full actual-PostgreSQL offline campaign journey 
     signed:false,externalEffectsAuthorized:false
    });
    const product=await withMarketingTenant(db,org,tx=>tx.marketingProduct.create({data:{organizationId:org,code:'SYNTHETIC-PRICING',name:'Synthetic pricing product'}}));
-   const catalog=new MarketingCatalogService(db as any);
+   const catalog=new MarketingCatalogService(db as PrismaService);
    const pricing={proposalKey:'fixture-'+randomUUID(),productId:product.id,kind:'PROMOTION',currency:'EGP',basePriceMicros:'100000000',
     proposedPriceMicros:'80000000',assumedUnitCostMicros:'50000000',quantity:10,expiresAt:later(7),scenarioOnly:true};
    const proposal=await catalog.proposeSyntheticPrice(org,conversionIdentity,pricing);
@@ -337,7 +338,7 @@ describe.skipIf(!enabled)('R3-O full actual-PostgreSQL offline campaign journey 
    const invalidated=await campaigns.proposeChannelPlan(org,conversionIdentity,campaignId,{...channelInput,requestKey:'fixture-'+randomUUID()});
    const unexecuted=await campaigns.proposeChannelPlan(org,conversionIdentity,campaignId,{...channelInput,requestKey:'fixture-'+randomUUID()});
    await decideConversion(unexecuted.approvalId);
-   const tenant=new TenantBrandService(db as any,new TenantRolePolicyService(db as any));
+   const tenant=new TenantBrandService(db as PrismaService,new TenantRolePolicyService(db as PrismaService));
    const partnerGrant=await tenant.grantAgency(org,reviewer,{agencyOrganizationId:other,brandId,actions:['CAMPAIGN_READ'],expiresAt:later(14)});
    const partnerInput={...channelInput,requestKey:'fixture-'+randomUUID(),kind:'PARTNER_ENABLEMENT',channel:'PARTNER_KIT',expiresAt:later(2),
     partner:{productId:product.id,agencyGrantId:partnerGrant.id,creativeApprovalId:scope.approvalId,territory:'Egypt'}};

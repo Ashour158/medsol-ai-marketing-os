@@ -19,8 +19,8 @@ export default function AiWorkforce({session}:{session:WorkspaceSession}){
  const w=useX2<Data>("workforce",allowed),s=useX2<Stats>("workforce/performance",allowed);
  if(!allowed)return <p role="alert">You need workforce:view to view workforce records.</p>;
  const d=w.data,post=(p:string,b:unknown)=>void w.post(p,b);
- return <section className="ws-panel"><h2>AI workforce</h2><p>Simulation profiles only — no new executing agents or model calls. Profiles configure existing canonical identities for deterministic evaluation.</p><Feedback {...w}/>
- {manage&&<Form busy={w.busy} button="Create draft profile" onSubmit={f=>post("workforce/profiles",{expectedVersion:0,profile:{agentId:val(f,"agent"),displayName:val(f,"name"),instructions:val(f,"instructions")}})}><Select name="agent" title="Canonical agent" options={CANONICAL_AGENT_IDS}/><Field name="name" title="Profile name"/><Area name="instructions" title="Instructions for simulation review"/></Form>}
+ return <section className="ws-panel"><h2>AI workforce</h2><p>Simulation profiles only — no new executing agents or model calls. Profiles adjust how an existing agent behaves, for review before use.</p><Feedback {...w}/>
+ {manage&&<Form busy={w.busy} button="Create draft profile" onSubmit={f=>post("workforce/profiles",{expectedVersion:0,profile:{agentId:val(f,"agent"),displayName:val(f,"name"),instructions:val(f,"instructions")}})}><Select name="agent" title="Agent" options={CANONICAL_AGENT_IDS}/><Field name="name" title="Profile name"/><Area name="instructions" title="Instructions for simulation review"/></Form>}
  {d?.profiles.map(p=><article key={p.id}><h3>{p.displayName}</h3><p>{p.agentId} · {label(p.status)} · v{p.version}</p><p>{p.instructions}</p>
  {manage&&p.status==="DRAFT"&&p.createdBy===session.userId&&<button disabled={w.busy} onClick={()=>post("workforce/profiles/"+p.id+"/submit",{expectedVersion:p.version})}>Submit simulation qualification</button>}
  {manage&&p.status==="QUALIFYING"&&p.createdBy!==session.userId&&<Review path={"workforce/profiles/"+p.id} row={{...p,status:"IN_REVIEW"}} post={post} busy={w.busy}/>}
@@ -42,7 +42,7 @@ export default function AiWorkforce({session}:{session:WorkspaceSession}){
    </select>
   </label>
   <Feedback {...runtime}/>
-  {!runtime.loading&&runtime.data?.agents.length===0&&<p>No runs or visible ledger entries in this window. Try a longer window.</p>}
+  {!runtime.loading&&runtime.data?.agents.length===0&&<p className="ui-empty">No runs or visible ledger entries in this window. Try a longer window.</p>}
   {!runtime.loading&&runtime.data?.agents.map(agent=><article key={agent.agentId}>
    <h4>{agent.name}</h4>
    <p>{agent.recorded} recorded · {agent.completed} completed · {agent.failed} failed · {agent.blocked} blocked

@@ -2,8 +2,11 @@
 import {useState,useEffect,useCallback} from 'react';
 import {APPROVAL_OBJECT_TYPES,PERMISSION_CATALOG,requiredApprovalSteps,type ApprovalContext} from '@medsol/contracts';
 import {apiJson,can,type WorkspaceSession} from '../../lib/workspace-session';
+import MoneyInput from '../shared/MoneyInput';
+import {useOrganizationCurrency} from '../../lib/use-organization-currency';
 import {blankRule,ruleForm,rulePayload,type RuleForm,type RuleRecord} from '../../lib/admin-access';
 export default function RulesAdmin({session}:{session:WorkspaceSession}){
+ const currency=useOrganizationCurrency();
  const [rules,setRules]=useState<RuleRecord[]>([]),[form,setForm]=useState<RuleForm>(blankRule),[editing,setEditing]=useState<RuleRecord|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false);
  const manage=can(session,'rules:manage'),view=manage||can(session,'approvals:view');
  const refresh=useCallback(async()=>{if(!view)return;try{setRules(await apiJson<RuleRecord[]>('admin/rules'));}catch(e){setError(String(e));}},[view]);useEffect(()=>{void refresh();},[refresh]);
@@ -15,7 +18,7 @@ export default function RulesAdmin({session}:{session:WorkspaceSession}){
  {manage&&<form onSubmit={e=>{e.preventDefault();void save();}}><h3>{editing?'Edit rule':'New rule'}</h3><label>Name<input value={form.name} required onChange={e=>set('name',e.target.value)}/></label>
  <label>Object type<select value={form.objectType} onChange={e=>set('objectType',e.target.value as RuleForm['objectType'])}>{APPROVAL_OBJECT_TYPES.map(t=><option key={t}>{t}</option>)}</select></label>
  <label>Minimum risk<select value={form.minRisk} onChange={e=>set('minRisk',e.target.value as RuleForm['minRisk'])}><option value="">Any</option>{['R0','R1','R2','R3','R4'].map(x=><option key={x}>{x}</option>)}</select></label>
- <label>Budget above (minor units)<input type="number" min="0" value={form.budget} onChange={e=>set('budget',e.target.value)}/></label>
+ <MoneyInput key={currency+"|"+(form.name||"new")} label="Budget above" currency={currency} required={false} {...(form.budget.trim()?{defaultMinor:Number(form.budget)}:{})} onMinorChange={m=>set('budget',m===null?'':String(m))}/>
  <label>Channels (comma separated)<input value={form.channels} onChange={e=>set('channels',e.target.value)}/></label><label>Countries (ISO codes)<input value={form.countries} onChange={e=>set('countries',e.target.value)}/></label>
  <label>Regulated claims<select value={form.claims} onChange={e=>set('claims',e.target.value as RuleForm['claims'])}><option value="">Any</option><option value="true">Yes</option><option value="false">No</option></select></label>
  <label>Required permission<select value={form.permission} onChange={e=>set('permission',e.target.value)}>{PERMISSION_CATALOG.map(p=><option key={p.id} value={p.id}>{p.label}</option>)}</select></label>

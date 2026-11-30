@@ -1,3 +1,4 @@
+import type {PrismaService} from './prisma.service.js';
 import {describe,expect,it} from 'vitest';
 import {PrismaClient} from '@prisma/client';
 import {randomUUID} from 'node:crypto';
@@ -33,9 +34,9 @@ describe.skipIf(!enabled)('Close-out round 2 E07/E08 PostgreSQL: calendar coordi
    await tx(t=>t.brand.create({data:{id:brandId,organizationId:org,slug:'e07-brand',name:'E07 brand',createdBy:creator.id}}));
    await db.brandMasterRevision.create({data:{id:randomUUID(),organizationId:org,version:1,status:'APPROVED',sourceReference:'internal:reviewed',
     rules:{voice:'Plain',primaryColor:'#124d83',requiredDisclaimers:[],prohibitedClaims:[]},proposedBy:creator.id,approvedBy:reviewer.id,approvedAt:new Date()}});
-   const flows=new MarketingWorkflowService(db as any,new AgentService(db as any),{} as any,new WorkflowLeaseService(db as any));
-   const approvals=new ApprovalService(db as any,flows),creatives=new CreativeAssetService(db as any),hub=new PlatformIntegrationHubService(db as any);
-   const pubs=new CampaignPublicationService(db as any);
+   const flows=new MarketingWorkflowService(db as PrismaService,new AgentService(db as PrismaService),{} as any,new WorkflowLeaseService(db as PrismaService));
+   const approvals=new ApprovalService(db as PrismaService,flows),creatives=new CreativeAssetService(db as PrismaService),hub=new PlatformIntegrationHubService(db as PrismaService);
+   const pubs=new CampaignPublicationService(db as PrismaService);
    const destination=await hub.register(org,reviewer.id,{brandId,providerKey:'META_GRAPH',destinationLabel:'OFFLINE ONLY'});
    const approve=(approvalId:string,who=reviewer)=>approvals.approve({organizationId:org,commandId:randomUUID(),correlationId:randomUUID(),approvalId,approverUserId:who.id,decision:'APPROVED',rationale:'Independent slot review'});
    const approvedSlot=async(seed:number,at:Date)=>{

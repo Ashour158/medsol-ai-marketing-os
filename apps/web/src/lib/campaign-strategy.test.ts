@@ -9,6 +9,8 @@ describe("Close-out round 2 E06 strategy editor helpers",()=>{
  });
  it("formats minor units and parses edited JSON safely",()=>{
   expect(formatMinor(350000,"EGP")).toBe("3,500.00 EGP");
+  expect(formatMinor(350000,"JPY")).toBe("350,000 JPY");
+  expect(formatMinor(350000,"KWD")).toBe("350.000 KWD");
   expect(parseStrategyText("{").ok).toBe(false);
   expect(parseStrategyText("[]")).toEqual({ok:false,error:"The plan must be a JSON object"});
   expect(parseStrategyText('{"program":"x"}')).toEqual({ok:true,value:{program:"x"}});

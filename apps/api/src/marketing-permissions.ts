@@ -34,6 +34,11 @@ export function assertMarketingPermission(identity: VerifiedIdentity | undefined
 }
 
 export function permissionForMarketingRoute(method: string, path: string): MarketingPermission | null {
+  if(method==='GET'&&path==='/health/ready')return null;
+  if(method==='GET'&&(path==='/health/metrics'||path==='/marketing/operations/metrics'))return 'READ_AUDIT';
+  if(method==='POST'&&path==='/marketing/tenancy/onboarding')return null;
+  if(method==='GET'&&path==='/marketing/workspace/preferences')return null;
+  if(path==='/marketing/workspace/usage'&&(method==='GET'||method==='POST'))return 'READ_PORTFOLIO';
  // Close-out M1 Motion Studio (fine creative:view/edit/approve and claims:review checked in MotionStudioService)
   if(method==='GET'&&(path==='/marketing/motion'||/^\/marketing\/motion\/jobs\/[A-Za-z0-9_-]+$/.test(path)))return 'READ_PORTFOLIO';
   // Close-out Z1
@@ -169,6 +174,7 @@ export function permissionForMarketingRoute(method: string, path: string): Marke
  if(method==='POST'&&/^\/marketing\/admin\/imports\/[A-Za-z0-9_-]+\/action$/.test(path))return 'MANAGE_TENANT';
  // Close-out Z5b
  if(method==='GET'&&/^\/marketing\/admin\/imports\/[A-Za-z0-9_-]+\/preview$/.test(path))return 'MANAGE_TENANT';
+ if((method==='GET'||method==='POST')&&path==='/marketing/admin/subscription/invoices')return 'MANAGE_TENANT';
  if(method==='GET'&&/^\/marketing\/admin\/subscription$/.test(path))return 'READ_TENANCY';
  if(method==='POST'&&/^\/marketing\/admin\/subscription$/.test(path))return 'MANAGE_TENANT';
  if(method==='GET'&&/^\/marketing\/admin\/subscription\/deletion$/.test(path))return 'MANAGE_TENANT';
@@ -476,6 +482,8 @@ export function permissionForMarketingRoute(method: string, path: string): Marke
   // Close-out round 2 (E07/E08)
   if(method==='GET'&&path==='/marketing/publications/reschedules')return 'READ_PORTFOLIO';
   if(method==='POST'&&(path==='/marketing/publications/reschedules'||path==='/marketing/publications/reschedules/propose'))return 'MANAGE_CAMPAIGN';
+  if(method==='GET'&&path==='/marketing/publications/editorial-calendar/brands')return 'READ_AUDIT';
+  if(method==='GET'&&path==='/marketing/publications/creative-choices')return 'MANAGE_CAMPAIGN';
   if(method==='GET'&&path==='/marketing/publications')return 'READ_PORTFOLIO';
   if(method==='GET'&&/^\/marketing\/publications\/[^/]+$/.test(path))return 'READ_AUDIT';
   if(method==='GET'&&/^\/marketing\/publications\/[^/]+\/(preflight|performance|reconciliation|release-readiness)$/.test(path))
@@ -583,12 +591,15 @@ export function permissionForMarketingRoute(method: string, path: string): Marke
   if (method === 'POST' && path === '/marketing/campaigns/transition') return 'MANAGE_CAMPAIGN';
   // Close-out round 2 (E06): campaign strategy plans (fine permissions campaign:view / campaign:edit / campaign:approve in the service).
   if (method === 'GET' && /^\/marketing\/campaigns\/[A-Za-z0-9_-]+\/strategy$/.test(path)) return 'READ_PORTFOLIO';
+  // Campaign lifecycle wiring: phase, next action and gate status.
+  if (method === 'GET' && /^\/marketing\/campaigns\/[A-Za-z0-9_-]+\/phase$/.test(path)) return 'READ_PORTFOLIO';
+  if (method === 'GET' && path === '/marketing/campaigns/portfolio') return 'READ_PORTFOLIO';
   if (method === 'POST' && /^\/marketing\/campaigns\/[A-Za-z0-9_-]+\/strategy(\/[A-Za-z0-9_-]+\/submit)?$/.test(path)) return 'MANAGE_CAMPAIGN';
   if (method === 'POST' && /^\/marketing\/campaigns\/[A-Za-z0-9_-]+\/strategy\/[A-Za-z0-9_-]+\/decide$/.test(path)) return 'DECIDE_APPROVAL';
   if (method === 'POST' && path === '/marketing/requests') return 'ASSESS';
   if (method === 'POST' && path === '/marketing/workflows') return 'EXECUTE_WORKFLOW';
   if (method === 'POST' && /^\/marketing\/workflows\/[^/]+\/resume$/.test(path)) return 'RESUME_WORKFLOW';
-  if (method === 'GET' && (path === '/marketing/operations/delivery'||path === '/marketing/operations/workers')) return 'READ_AUDIT';
+  if (method === 'GET' && (path === '/marketing/operations/delivery'||path === '/marketing/operations/workers'||path === '/marketing/operations/readiness')) return 'READ_AUDIT';
   // Close-out Z7b
   if(method==='GET'&&(path==='/marketing/agents/runtime-studio'||path==='/marketing/studio/kit-packages'))
    return 'READ_PORTFOLIO';

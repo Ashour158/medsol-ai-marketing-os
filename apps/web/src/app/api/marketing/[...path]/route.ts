@@ -1,3 +1,4 @@
+import {takeBffRate} from "../../../../lib/bff-rate-limit";
 import { NextRequest, NextResponse } from "next/server";
 import { SESSION_COOKIE, sameOrigin, unseal, type Session } from "../../../../lib/marketing-auth";
 
@@ -208,6 +209,7 @@ function y2RouteAllowed(method:string,path:readonly string[]){return (
  (method==='POST'&&path.length===4&&path[0]==='admin'&&path[1]==='imports'&&/^[A-Za-z0-9_-]{1,128}$/.test(path[2]??'')&&path[3]==='action') ||
  // Close-out Z5b
  (method==='GET'&&path.length===4&&path[0]==='admin'&&path[1]==='imports'&&path[3]==='preview'&&/^[A-Za-z0-9_-]{1,128}$/.test(path[2]??'')) ||
+ ((method==='GET'||method==='POST')&&path.length===3&&path[0]==='admin'&&path[1]==='subscription'&&path[2]==='invoices') ||
  (method==='GET'&&path.length===2&&path[0]==='admin'&&path[1]==='subscription') ||
  (method==='POST'&&path.length===2&&path[0]==='admin'&&path[1]==='subscription') ||
  (method==='GET'&&path.length===3&&path[0]==='admin'&&path[1]==='subscription'&&path[2]==='deletion') ||
@@ -378,6 +380,9 @@ function z7bRouteAllowed(method:string,path:readonly string[]){
 const apiBase = process.env.MARKETING_API_INTERNAL_URL ?? "http://localhost:3001";
 
 async function forward(request: NextRequest, context: { params: Promise<{ path: string[] }> }) {
+  const rate=takeBffRate(request.headers);
+  if(!rate.allowed)return NextResponse.json({error:"Too many requests. Try again shortly."},
+   {status:429,headers:{"Retry-After":String(rate.retryAfter)}});
   const { path } = await context.params;
   const [resource, id, action, operation] = path;
   // URL normalization can turn untrusted "..", separators or encoded
@@ -470,7 +475,10 @@ async function forward(request: NextRequest, context: { params: Promise<{ path: 
        (request.method==="GET" && (path.length===1 || (path.length===2 && !!id && /^[a-z0-9-]{3,64}$/.test(id)) || (path.length===3 && !!id && /^[a-z0-9-]{3,64}$/.test(id) && action==="csv"))) ||
        (request.method==="POST" && ((path.length===2 && id==="schedules") || (path.length===4 && id==="schedules" && !!action && operation==="disable")))
       )) ||
-      (resource === "workspace" && !(path.length===2 && id==="layout" && (request.method==="GET"||request.method==="POST"))) ||
+      (resource === "workspace" && !(path.length===2&&(
+       (id==="layout"||id==="usage")&&(request.method==="GET"||request.method==="POST")||
+       id==="preferences"&&request.method==="GET"
+      ))) ||
       (resource === "calendar" && !((request.method==="GET" && (
        (path.length===2 && (id==="observances"||id==="industry-packs")) ||
        (path.length===3 && id==="observances" && action==="ics")
@@ -482,10 +490,12 @@ async function forward(request: NextRequest, context: { params: Promise<{ path: 
        (request.method==="POST" && ((path.length===2 && id==="generate") || (path.length===3 && !!id && (action==="revise"||action==="archive"))))
       )) ||
       (resource === "publications" && !(
+       (path.length===3&&id==="editorial-calendar"&&action==="brands"&&request.method==="GET") ||
        (path.length===1&&(request.method==="GET"||request.method==="POST")) ||
        (path.length===2&&id==="reschedules"&&request.method==="POST") ||
        (path.length===3&&id==="reschedules"&&action==="propose"&&request.method==="POST") ||
-       (path.length===2&&!!id&&request.method==="GET") ||
+       (path.length===2&&id==="creative-choices"&&request.method==="GET") ||
+       (path.length===2&&id!=="creative-choices"&&!!id&&request.method==="GET") ||
        (path.length===3&&!!id&&request.method==="GET"&&
           (action==="preflight"||action==="performance"||action==="reconciliation"||action==="release-readiness"||action==="dispatch-reservation")) ||
        (path.length===3&&!!id&&request.method==="POST"&&
@@ -544,6 +554,7 @@ async function forward(request: NextRequest, context: { params: Promise<{ path: 
         (path.length===5&&!!id&&action==="strategy"&&!!operation&&["submit","decide"].includes(path[4]??"")&&request.method==="POST")||
         (path.length===5&&!!id&&action==="channel-plans"&&!!operation&&path[4]==="rehearse"&&request.method==="POST")||
         (path.length===3&&!!id&&action==="channel-plans"&&["GET","POST"].includes(request.method))||
+        (path.length===3&&!!id&&action==="phase"&&request.method==="GET")||
         (request.method === "GET" && (path.length === 1 || (path.length === 2 && !!id))) ||
         (request.method === "POST" && (path.length === 1 ||
           (path.length === 2 && id === "transition")))
@@ -577,7 +588,7 @@ async function forward(request: NextRequest, context: { params: Promise<{ path: 
         (path.length === 3 && id === "runs" && request.method === "GET") ||
         (path.length === 4 && id === "runs" && !!action && ((operation === "recovery" && request.method === "GET") || ((operation === "execute" || operation === "quarantine" || operation === "cancel") && request.method === "POST")))
       )) ||
-      (resource === "operations" && !(path.length === 2 && (id === "delivery" || id === "workers") && request.method === "GET")) ||
+      (resource === "operations" && !(path.length === 2 && (id === "delivery" || id === "workers" || id === "readiness" || id === "metrics") && request.method === "GET")) ||
       (resource === "agents" && !(
         z7bRouteAllowed(request.method,path) ||
         (request.method === "GET" && (
@@ -627,7 +638,9 @@ async function forward(request: NextRequest, context: { params: Promise<{ path: 
       signal: AbortSignal.timeout(15000)
     });
     const body = await response.text();
-    return new NextResponse(body, { status: response.status, headers: { "content-type": response.headers.get("content-type") ?? "application/json", "cache-control": "no-store" } });
+    return new NextResponse(body, { status: response.status, headers: { "content-type": response.headers.get("content-type") ?? "application/json", "cache-control": "no-store",
+      // Busy answers keep the API's Retry-After so the shell waits the right time.
+      ...(response.headers.get("retry-after") ? { "retry-after": response.headers.get("retry-after")! } : {}) } });
   } catch {
     return NextResponse.json({ error: "Marketing API unavailable" }, { status: 502 });
   }

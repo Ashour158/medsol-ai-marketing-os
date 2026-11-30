@@ -1,3 +1,6 @@
+import {choice as selectChoice,exact as exactObject,identifier,integer as number} from './validation.js';
+import {str as boundedText} from './validation.js';
+export {integer as number,list} from './validation.js';
 import {BadRequestException,ConflictException,ForbiddenException,NotFoundException} from '@nestjs/common';
 import {Prisma} from '@prisma/client';
 import {randomUUID} from 'node:crypto';
@@ -10,14 +13,12 @@ import {reportCsv} from './report-catalog.js';
 export const offline={externalEffectsAuthorized:false as const};
 export const json=(v:unknown)=>v as Prisma.InputJsonValue;
 export const digest=digestOf;
-export function exact(raw:unknown,required:readonly string[],optional:readonly string[]=[]){if(!raw||typeof raw!=='object'||Array.isArray(raw))throw new BadRequestException('Object required');const b=raw as Record<string,unknown>;if(required.some(k=>!Object.hasOwn(b,k))||Object.keys(b).some(k=>![...required,...optional].includes(k)))throw new BadRequestException('Unexpected or missing field');return b;}
-export function str(v:unknown,max=200,min=1){if(typeof v!=='string'||v.trim().length<min||v.length>max)throw new BadRequestException('Invalid bounded text');return v.trim();}
-export function id(v:unknown){const s=str(v,128);if(!/^[A-Za-z0-9_-]+$/.test(s))throw new BadRequestException('Invalid reference');return s;}
+export const exact=(raw:unknown,required:readonly string[],optional:readonly string[]=[])=>exactObject(raw,required,optional,{fields:'Unexpected or missing field'});
+export const str=(value:unknown,max=200,min=1)=>boundedText(value,max,min,'Invalid bounded text');
+export const id=(value:unknown)=>identifier(value,'Invalid bounded text');
 export function optId(v:unknown){return v==null||v===''?null:id(v);}
-export function number(v:unknown,min=0,max=2000000000){if(typeof v!=='number'||!Number.isSafeInteger(v)||v<min||v>max)throw new BadRequestException('Integer out of bounds');return v;}
 export function bool(v:unknown){if(typeof v!=='boolean')throw new BadRequestException('Boolean required');return v;}
-export function list<T>(v:unknown,parse:(v:unknown)=>T,max=50,min=0){if(!Array.isArray(v)||v.length>max||v.length<min)throw new BadRequestException('Invalid bounded list');return v.map(parse);}
-export function choice<T extends string>(v:unknown,a:readonly T[]):T{if(typeof v!=='string'||!a.includes(v as T))throw new BadRequestException('Unsupported selection');return v as T;}
+export const choice=<T extends string>(value:unknown,options:readonly T[])=>selectChoice(value,options,'Unsupported selection');
 export function date(v:unknown){const s=str(v,30),d=new Date(s);if(!Number.isFinite(d.getTime())||d.toISOString()!==s)throw new BadRequestException('Canonical UTC date required');return d;}
 export function dates(start:unknown,end:unknown){const startsAt=date(start),endsAt=date(end);if(endsAt<=startsAt||endsAt.getTime()-startsAt.getTime()>366*86400000)throw new BadRequestException('Invalid date interval');return{startsAt,endsAt};}
 export function timeZone(v:unknown){const s=str(v,100);try{new Intl.DateTimeFormat('en-US',{timeZone:s});}catch{throw new BadRequestException('Invalid time zone');}return s;}

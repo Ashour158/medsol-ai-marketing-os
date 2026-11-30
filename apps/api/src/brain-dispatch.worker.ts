@@ -1,3 +1,4 @@
+import {workerLoop} from './worker-supervision.js';
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit, Optional } from '@nestjs/common';
 import { PrismaService,withMarketingTenant } from './prisma.service.js';
 import { BrainRunExecutorService } from './brain-run-executor.service.js';
@@ -85,7 +86,7 @@ export class BrainDispatchWorker implements OnModuleInit, OnModuleDestroy {
   }
   const configured=Number(process.env.MARKETING_BRAIN_POLL_MS??'10000');
   const period=Number.isFinite(configured)?Math.max(1000,Math.min(60000,configured)):10000;
-  this.poller=setInterval(()=>{void this.tick().catch(error=>this.log.error('Brain scheduler tick failed',error instanceof Error?error.stack:String(error)));},period);
+  this.poller=setInterval(workerLoop(()=>this.tick(),this.log,'Brain scheduler tick failed'),period);
   this.poller.unref?.();
   this.log.log('Governed brain dispatcher enabled; non-idempotent and uncertain executions are never auto-replayed');
  }

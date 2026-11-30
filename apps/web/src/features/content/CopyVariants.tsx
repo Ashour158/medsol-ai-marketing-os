@@ -15,7 +15,7 @@ export default function CopyVariants({session}:{session:WorkspaceSession}){
   expectedVersion:0})}><Select name="campaign" title="Campaign" options={d.campaigns}/>
  <Select name="channel" title="Channel" options={["SOCIAL","EMAIL","WEB","PRINT","INTERNAL"]}/>
  <Field name="headline" title="Headline"/><Area name="body" title="Body"/><Field name="cta" title="Call to action"/></Form>}
- {d&&!d.items.length&&<p>No copy variants. Choose a campaign to create a draft.</p>}
+ {d&&!d.items.length&&<p className="ui-empty">No copy variants. Choose a campaign to create a draft.</p>}
  {d?.items.map(i=><article className="alpha-card" key={i.id}><h3>{i.content.headline}</h3><p>{i.content.body}</p><p>{i.content.cta}</p>
  <p>{d.campaigns.find(c=>c.id===i.campaignId)?.name??"Historical campaign"} · {contentLabel(i.status)} · {i.channel}</p>
  {edit&&i.createdBy===session.userId&&["DRAFT","REVIEW_REQUIRED","REJECTED"].includes(i.status)&&

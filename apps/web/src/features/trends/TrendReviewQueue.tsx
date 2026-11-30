@@ -23,8 +23,8 @@ export default function TrendReviewQueue({session,draft}:{session:WorkspaceSessi
    <p>{draft.title}</p>
    <Select name="reviewer" title="Independent creative reviewer" options={queue.data.reviewers}/>
   </Form>}
-  {draft&&queue.data?.reviewers.length===0&&<p>No independent creative reviewer is available.</p>}
-  {queue.data?.reviews.length===0&&<p>No expedited requests are assigned to you or submitted by you.</p>}
+  {draft&&queue.data?.reviewers.length===0&&<p className="ui-empty">No independent creative reviewer is available.</p>}
+  {queue.data?.reviews.length===0&&<p className="ui-empty">No expedited requests are assigned to you or submitted by you.</p>}
   {queue.data?.reviews.map(review=><article key={review.id}>
    <h4>{review.title}</h4>
    <p>{label(review.decision)}{review.dueAt&&" · Due "+new Date(review.dueAt).toLocaleString()}</p>

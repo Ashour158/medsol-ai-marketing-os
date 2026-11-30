@@ -1,9 +1,15 @@
 "use client";
+import {useConfirmDialog} from "../shared/ConfirmDialog";
+import {useWorkspaceOptions} from "../../lib/workspace-options";
+import {apiJson,can,type WorkspaceSession} from "../../lib/workspace-session";
+import {humanize} from "../../lib/ui-format";
+import {LoadingList,Select,Submit} from "../shared/WorkspaceFields";
+import RecordSummary from "../shared/RecordSummary";
 import {useEffect,useState} from "react";
-import SocialDiscussionTriageLab from "./social-discussion-triage-lab";
-import EditorialCalendarStudio from "./editorial-calendar-studio";
+import SocialDiscussionTriageLab from "../../app/social-discussion-triage-lab";
+import EditorialCalendarStudio from "../../app/editorial-calendar-studio";
 import {socialSimulationCsv,saveOfflineCsv,type SocialTrialExport}
- from "../lib/offline-evidence-csv";
+ from "../../lib/offline-evidence-csv";
 
 type Identity={userId:string;organizationId:string;email:string;role:string};
 const SIMULATED_SCENARIOS=["SUCCESS","POLICY_REJECTED","RATE_LIMITED","TOKEN_EXPIRED",
@@ -41,12 +47,13 @@ type Reconciliation={correlationState:string;publicationStatus:string;
  verifiedRemoteReceipts:number;providerReceiptVerified:false;
  externallyPublished:false;externalEffectsAuthorized:false;
  reasons:string[];lastSignedWebhookAt:string|null};
-const btn={padding:"10px 14px",background:"#124d83",color:"white",fontWeight:650 as const,
- border:0,borderRadius:8,cursor:"pointer"};
-const field={width:"100%",padding:10,boxSizing:"border-box" as const,
- border:"1px solid #cbd5e1",borderRadius:8,background:"#fff",marginTop:5};
-/** No platform publish/send/spend. Simulations are *only* internal evidence. */
-export default function CampaignPublicationStudio({identity}:{identity:Identity|null}){
+/** All controls operate on offline evidence and simulation only. */
+export default function SocialPublishing({session}:{session:WorkspaceSession}){
+ return <CampaignPublicationStudio identity={session} session={session}/>;
+}
+
+export function CampaignPublicationStudio({identity,session}:{identity:Identity|null;session?:WorkspaceSession}){
+ const {askReason}=useConfirmDialog();
  const [campaigns,setCampaigns]=useState<Campaign[]>([]);
  const [publications,setPublications]=useState<Publication[]>([]);
  const [campaignId,setCampaignId]=useState("");
@@ -65,15 +72,7 @@ export default function CampaignPublicationStudio({identity}:{identity:Identity|
  const [holdReason,setHoldReason]=useState("");
  const [holdKey,setHoldKey]=useState("");
  const [error,setError]=useState(""),[notice,setNotice]=useState(""),[busy,setBusy]=useState(false);
- async function call(path:string,body?:unknown):Promise<any>{
-  const response=await fetch("/api/marketing/"+path,{method:body===undefined?"GET":"POST",
-   cache:"no-store",headers:body===undefined?{}:{"content-type":"application/json"},
-   ...(body===undefined?{}:{body:JSON.stringify(body)})});
-  const result:unknown=await response.json();
-  if(!response.ok)throw new Error(typeof result==="object"&&result!==null&&"message" in result?
-   String(result.message):"Request failed ("+response.status+")");
-  return result;
- }
+ const call=<T=unknown,>(path:string,body?:unknown)=>apiJson<T>(path,body===undefined?{}:{method:"POST",body});
  async function inventory(){
   const [c,p]=await Promise.all([call("campaigns"),call("publications")]);
   setCampaigns(c as Campaign[]);setPublications(p as Publication[]);
@@ -103,66 +102,55 @@ export default function CampaignPublicationStudio({identity}:{identity:Identity|
   void inventory().catch(e=>setError(e instanceof Error?e.message:"Unable to load publications"));
  // eslint-disable-next-line react-hooks/exhaustive-deps
  },[identity?.organizationId,identity?.userId]);
- const canPlan=!!identity&&["ADMIN","SUPER_ADMIN","CMO","MARKETING_DIRECTOR"].includes(identity.role.toUpperCase());
+ const canPlan=session?can(session,"campaign:edit"):!!identity&&["ADMIN","SUPER_ADMIN","CMO","MARKETING_DIRECTOR"].includes(identity.role.toUpperCase());
  const canHold=!!identity&&["ADMIN","SUPER_ADMIN"].includes(identity.role.toUpperCase());
- const canSimulate=!!identity&&["ADMIN","SUPER_ADMIN","CMO","MARKETING_DIRECTOR",
+ const canSimulate=session?can(session,"social:schedule"):!!identity&&["ADMIN","SUPER_ADMIN","CMO","MARKETING_DIRECTOR",
   "MARKETING_MANAGER","MARKETING_SPECIALIST"].includes(identity.role.toUpperCase());
- return <details style={{marginTop:20,background:"white",border:"1px solid #dbe4ed",
-  borderRadius:14,padding:22}} aria-label="R2 publication sandbox and reconciliation">
-  <summary style={{cursor:"pointer",color:"#124d83",fontWeight:750,fontSize:21}}>
-   R2 · Campaign-to-Publication Sandbox
-  </summary>
-  <p style={{color:"#475569",fontSize:13}}>
-   Connect a human-approved campaign to a human-approved creative revision and
-   simulate an exact publication request. <strong>No real platform delivery occurs.</strong>
-   Source-confirmed performance remains separate from sandbox receipts.
-  </p>
-  {!identity?<p>Sign in with organization SSO to inspect your tenant&apos;s publication evidence.</p>:<>
-   {error&&<p role="alert" style={{color:"#b91c1c"}}>{error}</p>}
-   {notice&&<p role="status" style={{color:"#166534"}}>{notice}</p>}
-   <button style={btn} disabled={busy} onClick={()=>void run(inventory)}>Refresh workflow</button>
-   <section style={{marginTop:16,padding:14,border:"1px solid #e2e8f0",borderRadius:10}}>
-    <h3 style={{marginTop:0}}>1. Link approved campaign and creative</h3>
-    <p style={{color:"#64748b",fontSize:12}}>
-     First use the existing Brain-led campaign workflow with an active Brand ID,
-     obtain independent campaign approval, then create and approve the exact
-     asset through Creative Governance Studio. The two approval records stay authoritative.
-    </p>
-    <div style={{display:"grid",gap:12,gridTemplateColumns:"repeat(auto-fit,minmax(235px,1fr))"}}>
+ const creatives=useWorkspaceOptions("publications/creative-choices?campaignId="+encodeURIComponent(campaignId),canPlan&&!!campaignId);
+ return <details className="ui-card" open={session?true:undefined} aria-label="R2 publication sandbox and reconciliation">
+  <summary>Social publishing · Campaign-to-Publication Sandbox</summary>
+  <p className="ui-lead"><span className="ui-badge ui-badge-sim">Simulation</span> Prepare and check approved publication plans. No provider receives posts or requests.</p>
+  {!identity?<p>Sign in to inspect publication evidence.</p>:<>
+   {error&&<p role="alert" className="ui-feedback ui-feedback-error">{error}</p>}
+   {notice&&<p role="status" className="ui-feedback">{notice}</p>}
+   <button className="ui-btn" disabled={busy} onClick={()=>void run(inventory)}>Refresh workflow</button>
+   <section className="ui-card">
+    <h3>Link approved campaign and creative</h3>
+    <Submit button="Prepare internal publication intent" busy={!canPlan||busy||!campaignId||!approvalId} onSubmit={()=>void run(async()=>{
+     const output=await call<{publicationId:string}>("publications",{campaignId,approvalId,requestKey:crypto.randomUUID()});
+     await inventory();await detailFor(output.publicationId);
+     setNotice("Immutable publication intent prepared. External delivery remains disabled.");
+    })}>
      <label>Approved, brand-bound campaign
-      <select style={field} value={campaignId} onChange={e=>setCampaignId(e.target.value)}>
+      <select className="ui-select" value={campaignId} required onChange={e=>{setCampaignId(e.target.value);setApprovalId("");}}>
        <option value="">Choose approved campaign</option>
-       {campaigns.filter(c=>c.status==="APPROVED"&&c.brandId).map(c=>
-        <option value={c.id} key={c.id}>{c.code} · {c.name}</option>)}
+       {campaigns.filter(c=>c.status==="APPROVED"&&c.brandId).map(c=><option value={c.id} key={c.id}>{c.name}</option>)}
       </select>
      </label>
-     <label>Exact creative approval ID
-      <input style={field} value={approvalId} onChange={e=>setApprovalId(e.target.value)}
-       placeholder="Approval ID from creative rights and scope workflow"/>
-     </label>
-    </div>
-    <button style={{...btn,marginTop:12}} disabled={!canPlan||busy||!campaignId||!approvalId.trim()}
-     onClick={()=>void run(async()=>{
-      const output=await call("publications",{campaignId,approvalId:approvalId.trim(),
-       requestKey:crypto.randomUUID()}) as {publicationId:string};
-      await inventory();await detailFor(output.publicationId);
-      setNotice("Immutable publication intent prepared. External delivery remains disabled.");
-     })}>Prepare internal publication intent</button>
+     {campaignId&&<label>Approved creative
+      <select className="ui-select" value={approvalId} required onChange={e=>setApprovalId(e.target.value)}>
+       <option value="">Choose an approved creative</option>
+       {creatives.data?.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}
+      </select>
+     </label>}
+     {campaignId&&!creatives.data&&!creatives.error&&<LoadingList label="Loading approved creative"/>}
+     {creatives.error&&<p role="alert">{creatives.error}</p>}
+    </Submit>
    </section>
    <section style={{marginTop:16,padding:14,border:"1px solid #e2e8f0",borderRadius:10}}>
     <h3 style={{marginTop:0}}>2. Inspect controls and dry-run</h3>
     <label>Publication plan
-     <select style={field} value={selectedId} onChange={e=>void run(async()=>{
+     <select className="ui-select" value={selectedId} onChange={e=>void run(async()=>{
       if(!e.target.value){setSelectedId("");setDetail(null);setReconciliation(null);setRelease(null);return;}
       await detailFor(e.target.value);
      })}>
       <option value="">Select existing publication intent</option>
       {publications.map(p=><option key={p.id} value={p.id}>
-       {p.id.slice(0,12)} · {p.status} · v{p.version}</option>)}
+       {campaigns.find(c=>c.id===p.campaignId)?.name??"Campaign"} · {humanize(p.status)} · v{p.version}</option>)}
      </select>
     </label>
     {detail&&<>
-     <p><strong>{detail.status}</strong> · Version {detail.version} · Campaign {detail.campaignId}</p>
+     <p><strong>{detail.status}</strong> · Version {detail.version} · {campaigns.find(c=>c.id===detail.campaignId)?.name??"Campaign"}</p>
      <p style={{color:"#64748b",fontSize:12}}>Immutable SHA-256 scope: {detail.scopeDigest}</p>
      <p style={{fontSize:13}}>Internal simulation gate:
       <strong>{detail.preflight.internalReady?" PASS":" BLOCKED"}</strong> ·
@@ -175,9 +163,9 @@ export default function CampaignPublicationStudio({identity}:{identity:Identity|
       <ul>{detail.preflight.limitations.map(r=><li key={r}>{r.replaceAll("_"," ")}</li>)}</ul>
      </details>
      <div style={{display:"flex",gap:10,flexWrap:"wrap",marginTop:12}}>
-      <button style={btn} disabled={busy} onClick={()=>void run(()=>detailFor(detail.id))}>
+      <button className="ui-btn" disabled={busy} onClick={()=>void run(()=>detailFor(detail.id))}>
        Revalidate exact scope</button>
-      <button style={btn} disabled={busy||!canSimulate||detail.status!=="PREPARED"||
+      <button className="ui-btn" disabled={busy||!canSimulate||detail.status!=="PREPARED"||
        !detail.preflight.internalReady}
        onClick={()=>void run(async()=>{
         const r=await call("publications/"+encodeURIComponent(detail.id)+"/simulate",{
@@ -185,9 +173,9 @@ export default function CampaignPublicationStudio({identity}:{identity:Identity|
         await detailFor(detail.id);await inventory();
         setNotice(r.status==="SIMULATED"?"Local sandbox receipt recorded; no platform action occurred.":"No simulation completed.");
        })}>Execute local sandbox (no publish)</button>
-      <button style={{...btn,background:"#92400e"}} disabled={busy||!canPlan||detail.status!=="PREPARED"}
+      <button className="ui-btn" disabled={busy||!canPlan||detail.status!=="PREPARED"}
        onClick={()=>void run(async()=>{
-        const reason=window.prompt("Reason to cancel this internal publication plan (12+ characters):");
+        const reason=await askReason("Reason to cancel this internal publication plan (12+ characters)",12);
         if(!reason||reason.trim().length<12)return;
         await call("publications/"+encodeURIComponent(detail.id)+"/cancel",{
          expectedVersion:detail.version,reason:reason.trim()});
@@ -204,7 +192,7 @@ export default function CampaignPublicationStudio({identity}:{identity:Identity|
        or readback is never a live post, real delivery receipt or platform metric.
       </p>
       <label>Simulation scenario
-       <select style={field} disabled={busy||!canSimulate||detail.status!=="PREPARED"}
+       <select className="ui-select" disabled={busy||!canSimulate||detail.status!=="PREPARED"}
         value={scenario} onChange={e=>{
          setScenario(e.target.value as ProviderScenario);
          setSimulationKey("");setSimulationReport(null);
@@ -213,7 +201,7 @@ export default function CampaignPublicationStudio({identity}:{identity:Identity|
          {s.replaceAll("_"," ")}</option>)}
        </select>
       </label>
-      <button style={{...btn,marginTop:10}}
+      <button className="ui-btn"
        disabled={busy||!canSimulate||detail.status!=="PREPARED"||
         !detail.preflight.internalReady||
         !detail.preflight.integrationEvidence?.destinationRegistered}
@@ -237,7 +225,7 @@ export default function CampaignPublicationStudio({identity}:{identity:Identity|
         Deduplicated: {simulationReport.simulation.deduplicatedVirtualCallbackCount}</p>
        <p>Actual provider requests: 0 · Verified real receipts: 0 ·
         Automatic retry: disabled</p>
-       <button type="button" style={{...btn,background:"#475569",marginTop:8}}
+       <button type="button" className="ui-btn"
         disabled={busy||!canSimulate}
         onClick={()=>{
          try{saveOfflineCsv(socialSimulationCsv(simulationReport),
@@ -265,7 +253,7 @@ export default function CampaignPublicationStudio({identity}:{identity:Identity|
       {reconciliation?.reasons.length?
        <p style={{color:"#92400e",fontSize:12}}>
         {reconciliation.reasons.join(" · ").replaceAll("_"," ")}</p>:null}
-      <button style={{...btn,background:"#475569"}} disabled={busy}
+      <button className="ui-btn" disabled={busy}
        onClick={()=>void run(()=>detailFor(detail.id))}>
        Recheck source correlation</button>
      </section>
@@ -283,7 +271,7 @@ export default function CampaignPublicationStudio({identity}:{identity:Identity|
        <ul>{(release?.blockers??[]).map(reason=>
         <li key={reason}>{reason.replaceAll("_"," ")}</li>)}</ul>
       </details>
-      <button style={{...btn,background:"#475569",marginTop:10}} disabled={busy}
+      <button className="ui-btn" disabled={busy}
        onClick={()=>void run(()=>detailFor(detail.id))}>Refresh governed-release evidence</button>
      </section>
      <section aria-label="Operator permanent dispatch hold" style={{marginTop:16,padding:14,
@@ -296,10 +284,10 @@ export default function CampaignPublicationStudio({identity}:{identity:Identity|
        publication are required to replace a blocked intent.
       </p>
       <textarea aria-label="Reason for permanent dispatch hold"
-       style={{...field,minHeight:60}} disabled={busy||!canHold||detail.status!=="PREPARED"}
+       className="ui-select" disabled={busy||!canHold||detail.status!=="PREPARED"}
        value={holdReason} onChange={e=>setHoldReason(e.target.value)}
        placeholder="Specific security or release hold rationale (12–500 characters)" />
-      <button style={{...btn,marginTop:10,background:"#7f1d1d"}}
+      <button className="ui-btn"
        disabled={busy||!canHold||detail.status!=="PREPARED"||
         holdReason.trim().length<12||holdReason.trim().length>500}
        onClick={()=>void run(async()=>{
@@ -328,11 +316,11 @@ export default function CampaignPublicationStudio({identity}:{identity:Identity|
        {" "}· Real provider requests: <strong>0</strong>
       </p>
       <textarea aria-label="Preauthorization escrow rationale"
-       style={{...field,minHeight:60}}
+       className="ui-select"
        disabled={busy||!canHold||detail.status!=="PREPARED"}
        value={preauthReason} onChange={e=>setPreauthReason(e.target.value)}
        placeholder="Reason for staging a no-send authorization escrow (12–500 characters)" />
-      <button style={{...btn,marginTop:10,background:"#475569"}}
+      <button className="ui-btn"
        disabled={busy||!canHold||detail.status!=="PREPARED"||
         preauthReason.trim().length<12||preauthReason.trim().length>500}
        onClick={()=>void run(async()=>{
@@ -345,7 +333,7 @@ export default function CampaignPublicationStudio({identity}:{identity:Identity|
         await Promise.all([inventory(),detailFor(detail.id)]);
        })}>Stage authorization escrow · No send</button>
       {preauth?.authorizationEscrowState==="EXPIRED_NOT_SENT"&&
-       <button style={{...btn,marginTop:10,background:"#7f1d1d"}}
+       <button className="ui-btn"
         disabled={busy||!canHold||detail.status!=="AWAITING_AUTHORIZATION"}
         onClick={()=>void run(async()=>{
          await call("publications/"+encodeURIComponent(detail.id)+
@@ -363,14 +351,13 @@ export default function CampaignPublicationStudio({identity}:{identity:Identity|
    </section>
    <section style={{marginTop:16,padding:14,border:"1px solid #e2e8f0",borderRadius:10}}>
     <h3 style={{marginTop:0}}>3. Verify campaign performance evidence</h3>
-    <button style={btn} disabled={busy||!detail} onClick={()=>void run(async()=>{
+    <button className="ui-btn" disabled={busy||!detail} onClick={()=>void run(async()=>{
      setReport(await call("publications/"+encodeURIComponent(detail!.id)+"/performance"));
     })}>Load independently reviewed metric observations</button>
     <p style={{color:"#64748b",fontSize:12}}>Sandbox simulations generate zero impressions, clicks,
      leads or revenue. Only separately ingested and independently reviewed source observations
      can appear in this report.</p>
-    {report!==null&&<pre style={{padding:13,background:"#f1f5f9",overflowWrap:"anywhere",
-     whiteSpace:"pre-wrap",fontSize:12}}>{JSON.stringify(report,null,2)}</pre>}
+    {report!==null&&<RecordSummary value={report}/>}
    </section>
   </>}
   {identity&&<EditorialCalendarStudio key={identity.organizationId+":"+identity.userId} organizationId={identity.organizationId}
