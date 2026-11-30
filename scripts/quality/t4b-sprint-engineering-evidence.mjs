@@ -9,6 +9,7 @@ import {readFileSync,writeFileSync} from "node:fs";
 import {createHash} from "node:crypto";
 import {resolve} from "node:path";
 import {fileURLToPath} from "node:url";
+import {isFullyForcedCensus} from "./rls-census-baseline.mjs";
 const sha=t=>"sha256:"+createHash("sha256").update(t).digest("hex");
 const fail=m=>{throw Error("T4B_ENGINEERING_HANDOFF_BLOCKED: "+m);};
 const specs=[
@@ -40,9 +41,8 @@ export function verifySprintEvidence(entries,run){
   e[id]=source.data;
  }
  if(e.rls.status!=="DISPOSABLE_CI_INVENTORY_PASSED"||
-    e.rls.tenantTableCount!==50||e.rls.forceRlsTenantTableCount!==50||
-    e.rls.uncoveredTenantTableCount!==0)
-  fail("actual 50-table FORCE RLS census absent");
+    !isFullyForcedCensus(e.rls))
+  fail("actual full FORCE RLS census (>=50 tables, zero uncovered) absent");
  if(e.staging.verdict!=="OFFLINE_DISPOSABLE_TEST_ALLOWED"||
     e.staging.actualExternalPublishAndEmailAllowed!==false||
     e.staging.productionReady!==false)

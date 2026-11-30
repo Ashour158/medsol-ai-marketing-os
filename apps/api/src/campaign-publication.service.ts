@@ -1,3 +1,5 @@
+import {rightsClearance} from './rights-clearance.js';
+import {effectiveSettingsInTransaction,externalEffectsDenied} from './settings.service.js';
 import {BadRequestException,ConflictException,ForbiddenException,Injectable,NotFoundException} from '@nestjs/common';
 import {Prisma} from '@prisma/client';
 import {createHash,randomUUID} from 'node:crypto';
@@ -11,6 +13,7 @@ import {
 import {hasMarketingPermission} from './marketing-permissions.js';
 import type {VerifiedIdentity} from './oidc-identity.js';
 import {editorialCalendar,type EditorialEntry} from './editorial-calendar.js';
+import {parseRescheduleTime,requestRescheduleIn,supersededApprovalIds} from './calendar-reschedule.js';
 import {assertActorPermissionInTenantTransaction} from './tenant-role-policy.service.js';
 
 /**
@@ -85,6 +88,8 @@ export class CampaignPublicationService{
   if(!campaignApproval?.decidedBy)reasons.push('recorded_campaign_human_approval_required');
   if(!campaign?.brandId)reasons.push('campaign_must_bind_tenant_brand');
   if(!revision)reasons.push('creative_revision_missing');
+  // Close-out round 2 (E07): a slot that was moved to a new approved time can no longer be published at the old one.
+  if((await supersededApprovalIds(tx,organizationId,[pub.approvalId])).size)reasons.push('approval_superseded_by_reschedule');
   if(!approval||approval.decision!=='APPROVED'||approval.objectType!=='CreativeAssetRevision'||
       approval.objectId!==pub.creativeAssetRevisionId||
       approval.creativeAssetRevisionId!==pub.creativeAssetRevisionId)
@@ -121,6 +126,9 @@ export class CampaignPublicationService{
    if(asset&&(approval?.decidedBy===asset.createdBy||approval?.decidedBy===revision?.createdBy))
     reasons.push('independent_media_approver_required');
   }
+  // Close-out Z3: one rights owner for every release path (asset-wide attachments, flagged uses, expiry).
+  if(!(await rightsClearance(tx,organizationId,{assetRevisionIds:[pub.creativeAssetRevisionId],campaignIds:[pub.campaignId]})).clear)
+   reasons.push('rights_clearance_required');
   // Observation-only R2B preflight: the absence of verified provider
   // credentials cannot be filled by a model, client-declared capability,
   // registered destination or the synthetic sandbox receipt.
@@ -258,7 +266,10 @@ export class CampaignPublicationService{
     orderBy:{id:'asc'},take:201,include:{creativeAssetRevision:{include:{asset:true}},
     publications:{select:{status:true,scopeDigest:true},take:2}}});
    if(approvals.length>200)throw new ConflictException('Editorial approval window exceeds 200 active candidates; no incomplete schedule proposed');
-   const entries:EditorialEntry[]=approvals.flatMap(approval=>{
+   const superseded=await supersededApprovalIds(tx,organizationId,approvals.map(a=>a.id));
+   const moves=await tx.calendarReschedule.findMany({where:{organizationId,status:'PENDING',fromApprovalId:{in:approvals.map(a=>a.id)}},
+    select:{id:true,fromApprovalId:true,toApprovalId:true,toScheduledAt:true,source:true}});
+   const entries:EditorialEntry[]=approvals.filter(a=>!superseded.has(a.id)).flatMap(approval=>{
     const scope=approval.scope,revision=approval.creativeAssetRevision,asset=revision?.asset;
     if(!isExactCreativeScope(scope)||!revision||!asset||scope.brandId!==brandId||
      scope.assetId!==asset.id||scope.revisionId!==revision.id||scope.revisionVersion!==revision.version||
@@ -272,7 +283,67 @@ export class CampaignPublicationService{
      scheduledAt:scope.scheduledAt,expiresAt:scope.expiresAt,approvalDecision:approval.decision,publicationStatus:linked[0]?.status??null,current}];
    });
    return{organizationId,brandId,start,end,asOf:now.toISOString(),...editorialCalendar(entries,start,end,spacing),
+    pendingMoves:moves.map(m=>({...m,toScheduledAt:m.toScheduledAt.toISOString()})),
     source:'EXISTING_EXACT_CREATIVE_APPROVALS',providerOptimizationVerified:false};
+  });
+ }
+ /**
+  * Close-out round 2 (E07): move an approved slot. Requests a new exact approval at the new time; the calendar changes
+  * only when an independent reviewer approves it (see calendar-reschedule.ts).
+  */
+ async requestReschedule(organizationId:string,identity:VerifiedIdentity,raw:unknown){
+  if(!identity||identity.organizationId!==organizationId)throw new ForbiddenException('Verified editorial operator required');
+  if(!raw||typeof raw!=='object'||Array.isArray(raw)||Object.keys(raw).some(k=>!['approvalId','scheduledAt','reason'].includes(k)))
+   throw new BadRequestException('approvalId, scheduledAt and reason are required');
+  const r=raw as Record<string,unknown>,approvalId=id(r.approvalId,'approval');
+  const reason=typeof r.reason==='string'&&r.reason.trim().length>=5&&r.reason.length<=500?r.reason.trim():(()=>{throw new BadRequestException('reason required (5-500 characters)');})();
+  const scheduledAt=parseRescheduleTime(r.scheduledAt,new Date());
+  return this.scoped(organizationId,async tx=>{
+   await assertActorPermissionInTenantTransaction(tx,identity,'MANAGE_CAMPAIGN');
+   return requestRescheduleIn(tx,organizationId,identity.userId,{approvalId,scheduledAt,reason,source:'MANUAL'});
+  });
+ }
+ /**
+  * Close-out round 2 (E08): automatic rescheduling. Turns every spacing conflict in the window into a move request to the
+  * first free 15-minute slot (the calendar's advisory suggestion). Each move still needs an independent approval; nothing
+  * is approved or moved automatically. Platform timing rules are not known until channels are connected.
+  */
+ async proposeRescheduleFixes(organizationId:string,identity:VerifiedIdentity,raw:unknown){
+  const view=await this.calendar(organizationId,identity,raw);
+  const approvedIds=new Set(view.entries.filter(e=>e.approvalDecision==='APPROVED').map(e=>e.approvalId));
+  const pendingFrom=new Set(view.pendingMoves.map(m=>m.fromApprovalId));
+  const results:{approvalId:string;outcome:string;toApprovalId?:string;to?:string}[]=[];
+  for(const sgn of view.suggestions){
+   if(!approvedIds.has(sgn.approvalId)){results.push({approvalId:sgn.approvalId,outcome:'SKIPPED_NOT_APPROVED'});continue;}
+   // A pending move on either side of a conflicting pair already resolves it once approved.
+   const pairs=view.conflicts.filter(c=>c.approvalId===sgn.approvalId||c.conflictingApprovalId===sgn.approvalId);
+   if(pendingFrom.has(sgn.approvalId)||(pairs.length>0&&pairs.every(c=>pendingFrom.has(c.approvalId)||pendingFrom.has(c.conflictingApprovalId)))){
+    results.push({approvalId:sgn.approvalId,outcome:'SKIPPED_MOVE_PENDING'});continue;}
+   if(!sgn.proposedScheduledAt){results.push({approvalId:sgn.approvalId,outcome:'NO_FREE_SLOT_IN_WINDOW'});continue;}
+   const other=view.conflicts.find(c=>c.approvalId===sgn.approvalId||c.conflictingApprovalId===sgn.approvalId);
+   try{
+    const moved=await this.scoped(organizationId,async tx=>{
+     await assertActorPermissionInTenantTransaction(tx,identity,'MANAGE_CAMPAIGN');
+     return requestRescheduleIn(tx,organizationId,identity.userId,{approvalId:sgn.approvalId,scheduledAt:new Date(sgn.proposedScheduledAt!),source:'CONFLICT_SUGGESTION',
+      reason:'Keep '+view.spacingMinutes+' minutes from slot '+(other?(other.approvalId===sgn.approvalId?other.conflictingApprovalId:other.approvalId):'nearby')});
+    });
+    results.push({approvalId:sgn.approvalId,outcome:'MOVE_REQUESTED',toApprovalId:moved.toApprovalId,to:moved.to});
+    // One side of a conflicting pair is enough: once it moves, the pair is resolved.
+    if(other)pendingFrom.add(other.approvalId===sgn.approvalId?other.conflictingApprovalId:other.approvalId);
+   }catch(e){
+    if(!(e instanceof ConflictException||e instanceof BadRequestException||e instanceof NotFoundException))throw e;
+    results.push({approvalId:sgn.approvalId,outcome:'REFUSED: '+e.message});
+   }
+  }
+  return{organizationId,conflicts:view.conflicts.length,results,requiresIndependentApproval:true as const,platformTimingVerified:false as const,externalEffectsAuthorized:false as const};
+ }
+ async reschedules(organizationId:string,identity:VerifiedIdentity){
+  if(!identity||identity.organizationId!==organizationId)throw new ForbiddenException('Verified editorial operator required');
+  return this.scoped(organizationId,async tx=>{
+   await assertActorPermissionInTenantTransaction(tx,identity,'READ_PORTFOLIO');
+   const rows=await tx.calendarReschedule.findMany({where:{organizationId},orderBy:{createdAt:'desc'},take:200});
+   return{organizationId,reschedules:rows.map(r=>({...r,fromScheduledAt:r.fromScheduledAt.toISOString(),toScheduledAt:r.toScheduledAt.toISOString(),
+    decidedAt:r.decidedAt?.toISOString()??null,createdAt:r.createdAt.toISOString(),updatedAt:r.updatedAt.toISOString()})),externalEffectsAuthorized:false as const};
   });
  }
  async detail(organizationId:string,publicationIdInput:unknown){
@@ -509,6 +580,8 @@ export class CampaignPublicationService{
      pub.status==='PREPARED',
     noProviderKillSwitch:false
    };
+   const settings=await effectiveSettingsInTransaction(tx,organizationId);
+   const settingsKillSwitch=externalEffectsDenied(settings,false);
    const gate=evaluateSocialPublishingRelease(evidence);
    // R1 canonical commercial policy is additional AND authorization. Its
    // subscription and provider context are deliberately absent here.
@@ -529,6 +602,7 @@ export class CampaignPublicationService{
     ...(isObserved?[]:['trusted_provider_observation_not_current']),
     ...(media?.evidenceOrigin==='OFFLINE_DB_RASTER'?
        ['synthetic_db_raster_cannot_authorize_real_provider_delivery']:[]),
+    ...(settingsKillSwitch?['organization_external_effects_kill_switch']:[]),
     'real_provider_dispatch_and_receipt_adapter_not_activated'
    ])];
    return{
@@ -538,7 +612,7 @@ export class CampaignPublicationService{
     candidateEncryptedTokenPresent:pendingProviderCredential,
     trustedAccountObservationFresh:isObserved,
     mediaReadbackClean:cleanMedia,mediaObjectVersionVerified:!!knownVersion,
-    releasePrerequisitesMet:gate.eligible,
+    releasePrerequisitesMet:gate.eligible&&!settingsKillSwitch,
     commercialPolicyEligible:commercial.allowed,
     externalReady:false as const,externalEffectsAuthorized:false as const,
     outgoingProviderCallsMade:0 as const,

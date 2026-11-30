@@ -1,0 +1,304 @@
+import {BadRequestException,ConflictException,ForbiddenException,Injectable,Logger,type OnModuleDestroy,type OnModuleInit} from '@nestjs/common';
+// Close-out Z6b
+import {materializeContentSeries} from './content-reuse-plans.js';
+import {evergreenSweep,expireDueRights} from './rights-clearance.js';
+import {Prisma} from '@prisma/client';
+import {NOTIFICATION_EVENT_TYPES,effectiveChannels,notificationEventType,searchObservances,type NotificationChannel,type PermissionId} from '@medsol/contracts';
+import {PrismaService,withMarketingTenant} from './prisma.service.js';
+import {assignedRole,fallbackFinePermissions,resolveEffectivePermissions} from './effective-permissions.js';
+import {nextRunAt,reportDefinition,scheduledPeriod,type Cadence} from './report-catalog.js';
+import type {VerifiedIdentity} from './oidc-identity.js';
+import {approverPermission,cadenceSignals} from './agent-cadence.js';
+// Close-out Z4b
+import {sweepWorkRollover} from './x1-work-operations.js';
+import {sweepMetricReconciliations} from './metric-reconciliation.js';
+import {assignedTrendReviewer,TREND_APPROVAL_TYPE} from './trend-review.js';
+// Close-out Z4
+import {sweepRecurringWork} from './y3-work-operations.js';
+import {dueBriefDay,parseBriefHour} from './personal-brief-schedule.js';
+// Close-out Z5b
+import {canReceiveKpi,recordDueKpiSnapshots} from './kpi-history.js';
+import {exact,lock} from './x1-work-planning-domain.js';
+
+/**
+ * K2 notification owner. Notifications are DERIVED from canonical owners
+ * (Approval, BrainRun, IncidentResponse, CampaignPublication, observances,
+ * ReportSchedule) by an idempotent sweep keyed on (tenant, user, dedupeKey).
+ * They inform people; they never authorize, approve or trigger an action.
+ * At launch only IN_APP delivery exists; email/webhook adapters are not wired.
+ */
+type Draft={type:string;title:string;body:string;link:string|null;sourceType:string;sourceId:string;dedupeKey:string;
+ audience:{permission:PermissionId}|{userIds:string[]};exclude?:string[]};
+type Member={id:string;role:string;brandIds?:Prisma.JsonValue};
+const DAY=86400000;
+const SWEEP_MIN_INTERVAL_MS=60_000;
+const clip=(s:string,n:number)=>s.length>n?s.slice(0,n-1)+'…':s;
+
+@Injectable()
+export class NotificationService implements OnModuleInit,OnModuleDestroy{
+ private readonly log=new Logger('NotificationService');
+ private readonly lastSweep=new Map<string,number>();
+ private timer:NodeJS.Timeout|null=null;
+ constructor(private readonly db:PrismaService){}
+ onModuleInit(){
+  const ms=Number(process.env.MARKETING_NOTIFICATION_SWEEP_MS??0);
+  if(Number.isInteger(ms)&&ms>=60_000)this.timer=setInterval(()=>void this.sweepAll().catch(e=>this.log.warn('sweep failed: '+(e instanceof Error?e.message:e))),ms);
+ }
+ onModuleDestroy(){if(this.timer)clearInterval(this.timer);}
+
+ async sweepAll(now=new Date()){
+  const orgs=await this.db.organization.findMany({select:{id:true},take:1000});
+  for(const o of orgs){
+   // Close-out Z4: use the existing timer. Task writes precede the notification projection.
+   await sweepRecurringWork(this.db,o.id,now,id=>this.log.warn('Could not process recurring rule '+id))
+    .catch(()=>this.log.warn('Could not enumerate recurring rules for tenant '+o.id));
+   // Close-out Z4b
+   await sweepWorkRollover(this.db,o.id,now).catch(()=>this.log.warn('Could not roll over work for tenant '+o.id));
+   await sweepMetricReconciliations(this.db,o.id,now,id=>this.log.warn('Could not reconcile metrics for schedule '+id))
+    .catch(()=>this.log.warn('Could not enumerate reconciliation schedules for tenant '+o.id));
+   // Close-out Z3 (E43, WF60): scheduled maintenance before notifying, so the same pass reports what it found.
+   await this.maintain(o.id,now).catch(e=>this.log.warn('maintenance '+o.id+': '+(e instanceof Error?e.message:e)));
+   // Close-out Z5b
+   await recordDueKpiSnapshots(this.db,o.id,now).catch(e=>this.log.warn('KPI snapshot '+o.id+': '+(e instanceof Error?e.message:e)));
+   await this.sweep(o.id,now,true).catch(e=>this.log.warn('sweep '+o.id+': '+(e instanceof Error?e.message:e)));
+  }
+ }
+ /** Close-out Z3: expire lapsed rights (flagging their uses) and return overdue evergreen derivatives to review. System actions, audited. */
+ async maintain(organizationId:string,now=new Date()){
+  return withMarketingTenant(this.db,organizationId,async tx=>{
+   const rights=await expireDueRights(tx,organizationId,{type:'SYSTEM',id:'rights-expiry-sweep'},now);
+   const evergreen=await evergreenSweep(tx,organizationId,now);
+   // Close-out Z6b
+   await materializeContentSeries(tx,organizationId,now);
+   return {rights,evergreen};
+  });
+ }
+ /** Idempotent: re-running never duplicates a notification for the same user and dedupe key. */
+ async sweep(organizationId:string,now=new Date(),force=false):Promise<{created:number}>{
+  const last=this.lastSweep.get(organizationId)??0;
+  if(!force&&now.getTime()-last<SWEEP_MIN_INTERVAL_MS)return{created:0};
+  this.lastSweep.set(organizationId,now.getTime());
+  if(this.lastSweep.size>5000)this.lastSweep.clear();
+  return withMarketingTenant(this.db,organizationId,async tx=>{
+   const members=await tx.user.findMany({
+    where:{organizationId,disabledAt:null},take:5000,
+    select:{id:true,role:true,brandIds:true,tenantRoleDefinitionId:true,templateKey:true,tenantRole:{select:{status:true,permissions:true}}},
+   });
+   const preferenceRows=await tx.notificationPreference.findMany({
+    where:{organizationId},select:{id:true,userId:true,preferences:true,briefHourUtc:true},
+   });
+   const prefs=new Map(preferenceRows.map(p=>[p.userId,(p.preferences??{}) as Record<string,NotificationChannel[]>]));
+   const drafts:Draft[]=[];
+   const since=new Date(now.getTime()-7*DAY);
+   for(const a of await tx.approval.findMany({where:{organizationId,decision:'PENDING'},take:500,orderBy:{createdAt:'desc'},
+    select:{id:true,objectType:true,riskLevel:true,requestedBy:true,scopeExpiresAt:true,scope:true}})){
+    // Close-out Z4b: an expedited request is delivered only to its current creative reviewer.
+    if(a.objectType===TREND_APPROVAL_TYPE){
+     const reviewerId=assignedTrendReviewer(a.scope);
+     const reviewer=members.find(member=>member.id===reviewerId);
+     const permissions=reviewer?fallbackFinePermissions(reviewer):[];
+     if(reviewer&&reviewer.id!==a.requestedBy&&permissions.includes('creative:approve')&&
+        permissions.includes('approvals:decide')&&permissions.includes('trends:view')&&a.scopeExpiresAt){
+      const expired=a.scopeExpiresAt<=now;
+      drafts.push({type:expired?'approval.expiring':'approval.requested',
+       title:expired?'Trend review window closed':'Expedited trend review requested',
+       body:'Review deadline '+a.scopeExpiresAt.toISOString(),link:'/app/trends',sourceType:'Approval',sourceId:a.id,
+       dedupeKey:'trend.review:'+a.id+':'+(expired?'closed':'requested'),audience:{userIds:[reviewer.id]},
+      });
+     }
+     continue;
+    }
+    const approver:PermissionId=approverPermission(a.objectType);
+    drafts.push({type:'approval.requested',title:'Approval needed: '+a.objectType,body:'A '+a.riskLevel+' '+a.objectType+' is waiting for an independent decision.',
+     link:'/app/approvals',sourceType:'Approval',sourceId:a.id,dedupeKey:'approval.requested:'+a.id,audience:{permission:approver},exclude:a.requestedBy?[a.requestedBy]:[]});
+    if(a.scopeExpiresAt&&a.scopeExpiresAt.getTime()>now.getTime()&&a.scopeExpiresAt.getTime()-now.getTime()<DAY)
+     drafts.push({type:'approval.expiring',title:'Approval expires within 24 hours',body:a.objectType+' approval expires at '+a.scopeExpiresAt.toISOString().slice(0,16).replace('T',' ')+' UTC.',
+      link:'/app/approvals',sourceType:'Approval',sourceId:a.id,dedupeKey:'approval.expiring:'+a.id,audience:{permission:approver},exclude:a.requestedBy?[a.requestedBy]:[]});
+   }
+   for(const a of await tx.approval.findMany({where:{organizationId,decision:{not:'PENDING'},decidedAt:{gte:since},requestedBy:{not:null}},take:500,
+    select:{id:true,objectType:true,decision:true,requestedBy:true}}))
+    drafts.push({type:'approval.decided',title:'Your '+a.objectType+' was '+a.decision.toLowerCase().replace(/_/g,' '),body:'An independent reviewer recorded a decision.',
+     link:'/app/approvals',sourceType:'Approval',sourceId:a.id,dedupeKey:'approval.decided:'+a.id,audience:{userIds:[a.requestedBy!]}});
+   for(const r of await tx.brainRun.findMany({where:{organizationId,status:{in:['FAILED','QUARANTINED','NEEDS_INTERVENTION']},updatedAt:{gte:since}},take:200,
+    select:{id:true,status:true,currentAgentId:true}}))
+    drafts.push({type:'agent.run_failed',title:'AI run needs attention: '+r.status.toLowerCase().replace(/_/g,' '),body:'Agent '+(r.currentAgentId??'run')+' stopped and needs review.',
+     link:'/app/agents',sourceType:'BrainRun',sourceId:r.id,dedupeKey:'agent.run_failed:'+r.id+':'+r.status,audience:{permission:'agents:run'}});
+   for(const i of await tx.incidentResponse.findMany({where:{organizationId,acknowledgedAt:null},take:200,select:{id:true,kind:true}}))
+    drafts.push({type:'incident.opened',title:'Incident open: '+i.kind,body:'An operational incident is unacknowledged.',link:'/app/operations',
+     sourceType:'IncidentResponse',sourceId:i.id,dedupeKey:'incident.opened:'+i.id,audience:{permission:'operations:view'}});
+   for(const p of await tx.campaignPublication.findMany({where:{organizationId,status:'OUTCOME_UNKNOWN'},take:200,select:{id:true}}))
+    drafts.push({type:'publication.outcome_unknown',title:'Publication outcome unknown',body:'Reconcile with the provider before any retry.',link:'/app/social',
+     sourceType:'CampaignPublication',sourceId:p.id,dedupeKey:'publication.outcome_unknown:'+p.id,audience:{permission:'operations:view'}});
+   const today=now.toISOString().slice(0,10);
+   const countries=(process.env.MARKETING_MOMENT_COUNTRIES??'').split(',').map(c=>c.trim().toUpperCase()).filter(c=>/^[A-Z]{2}$/.test(c));
+   const horizon=new Date(now.getTime()+200*DAY).toISOString().slice(0,10);
+   const openedSince=new Date(now.getTime()-3*DAY).toISOString().slice(0,10);
+   for(const m of searchObservances({from:today,to:horizon,countries,excludeSomber:true,limit:1000}).occurrences)
+    if(m.prepStartDate<=today&&m.prepStartDate>=openedSince&&m.startDate>today&&(m.countries==='GLOBAL'?m.category!=='AWARENESS'||m.industries.includes('ALL'):true))
+     drafts.push({type:'moment.upcoming',title:'Prep window open: '+m.name,body:clip(m.name+' starts '+m.startDate+(m.dateCertainty==='ESTIMATED'?' (estimated)':'')+'. '+m.guidance,1000),
+      link:'/app/calendar',sourceType:'Observance',sourceId:m.observanceId,dedupeKey:'moment.upcoming:'+m.observanceId+':'+m.startDate,audience:{permission:'calendar:manage'}});
+   drafts.push(...await this.dueReports(tx,organizationId,now,members));
+   // Build-24 K7: cadence signals of the new engines (same source as the daily brief).
+   for(const sig of await cadenceSignals(tx,organizationId,now))if(sig.type)
+    drafts.push({type:sig.type,title:clip(sig.title,200),body:clip(sig.detail,1000),link:sig.link,sourceType:sig.sourceType,sourceId:sig.sourceId,
+     dedupeKey:sig.dedupeKey,...(sig.excludeUserIds?{exclude:sig.excludeUserIds}:{}),
+     audience:sig.userIds?{userIds:sig.userIds.filter(id=>members.some(m=>m.id===id&&fallbackFinePermissions(m).includes(sig.permission)))}:
+      {permission:sig.permission}});
+   // Close-out Z4: a daily brief entry opens the role-scoped workspace projection.
+   const membersById=new Map(members.map(member=>[member.id,member]));
+   for(const preference of preferenceRows){
+    const day=dueBriefDay(preference.briefHourUtc,now);
+    if(!day)continue;
+    const member=membersById.get(preference.userId);
+    if(!member)continue;
+    const requiresTenantRole=process.env.MARKETING_REQUIRE_TENANT_ROLE==='true'&&!['ADMIN','SUPER_ADMIN'].includes(member.role.toUpperCase());
+    if(requiresTenantRole&&!assignedRole(member))continue;
+    const permissions=fallbackFinePermissions(member);
+    if(!permissions.includes('dashboard:view')||!permissions.includes('notifications:view'))continue;
+    drafts.push({
+     type:'brief.daily',title:'Your daily operating brief is ready',
+     body:'Open your workspace home to review your priorities and pending actions.',
+     link:'/app/home',sourceType:'NotificationPreference',sourceId:preference.id,dedupeKey:'brief.daily:'+day,
+     audience:{userIds:[preference.userId]},
+    });
+   }
+   return{created:await this.materialize(tx,organizationId,drafts,members,prefs)};
+  });
+ }
+ private async dueReports(tx:Prisma.TransactionClient,organizationId:string,now:Date,members:Member[]):Promise<Draft[]>{
+  const out:Draft[]=[];
+  for(const s of await tx.reportSchedule.findMany({where:{organizationId,enabled:true,nextRunAt:{lte:now}},take:100})){
+   const def=reportDefinition(s.reportId);
+   const period=scheduledPeriod(s.cadence as Cadence,s.nextRunAt);
+   // Close-out Z5b
+   const kpis=s.reportId==='custom-kpis'?await tx.customKpiDefinition.findMany({
+    where:{organizationId,status:'APPROVED'},select:{definition:true,recipientIds:true},take:200,
+   }):null;
+   const allowed=(s.recipients as string[]).filter(id=>{
+    const member=members.find(row=>row.id===id);
+    if(!member||kpis&&member.brandIds!=null)return false;
+    const permissions=fallbackFinePermissions(member);
+    return permissions.includes(def.permission)&&(!kpis||kpis.some(kpi=>canReceiveKpi(kpi,id,permissions)));
+   });
+   const q=new URLSearchParams({report:def.id,from:period.from,to:period.to,...Object.fromEntries(Object.entries((s.params??{}) as Record<string,unknown>).map(([k,v])=>[k,Array.isArray(v)?v.join(','):String(v)]))});
+   if(allowed.length)out.push({type:'report.ready',title:def.title+' report is ready',body:'Covers '+period.from+' to '+period.to+'. Opening it shows current data for that period.',
+    link:'/app/reports?'+q.toString(),sourceType:'ReportSchedule',sourceId:s.id,dedupeKey:'report.ready:'+s.id+':'+s.nextRunAt.toISOString(),audience:{userIds:allowed}});
+   await tx.reportSchedule.update({where:{id:s.id},data:{lastRunAt:now,nextRunAt:nextRunAt(s.cadence as Cadence,now)}});
+  }
+  return out;
+ }
+ private async materialize(tx:Prisma.TransactionClient,organizationId:string,drafts:Draft[],members:Member[],prefs:Map<string,Record<string,NotificationChannel[]>>):Promise<number>{
+  const perms=new Map(members.map(m=>[m.id,fallbackFinePermissions(m)]));
+  const rows:Prisma.NotificationCreateManyInput[]=[];
+  for(const d of drafts){
+   const event=notificationEventType(d.type);
+   const recipients='userIds' in d.audience?d.audience.userIds.filter(id=>perms.has(id)):members.filter(m=>perms.get(m.id)!.includes((d.audience as {permission:PermissionId}).permission)).map(m=>m.id);
+   for(const userId of recipients){
+    if(d.exclude?.includes(userId))continue;
+    if(!effectiveChannels(d.type,prefs.get(userId)??{},false).includes('IN_APP'))continue;
+    rows.push({organizationId,userId,type:d.type,severity:event.severity,title:clip(d.title,160),body:clip(d.body,1000),link:d.link,
+     sourceType:d.sourceType,sourceId:d.sourceId,dedupeKey:clip(d.dedupeKey,300)});
+   }
+  }
+  if(!rows.length)return 0;
+  // Close-out Z5b
+  const reminders=rows.filter(row=>row.type==='company.section_stale');
+  if(!reminders.length)return (await tx.notification.createMany({data:rows,skipDuplicates:true})).count;
+  const standard=rows.filter(row=>row.type!=='company.section_stale');
+  const inserted=await tx.notification.createManyAndReturn({
+   data:reminders,skipDuplicates:true,select:{dedupeKey:true,sourceId:true},
+  });
+  const events=new Map<string,{sourceId:string;recipients:number}>();
+  for(const reminder of inserted){
+   if(!reminder.sourceId)continue;
+   const row=events.get(reminder.dedupeKey)??{sourceId:reminder.sourceId,recipients:0};
+   row.recipients++;
+   events.set(reminder.dedupeKey,row);
+  }
+  if(events.size)await tx.auditEvent.createMany({data:[...events].map(([key,event])=>({
+   organizationId,actorType:'SYSTEM',actorId:'notifications',action:'COMPANY_SECTION_STALE_REMINDER',
+   objectType:'GovernedProfile',objectId:event.sourceId,correlationId:key,
+   after:{recipients:event.recipients,externalEffectsAuthorized:false},
+  }))});
+  return inserted.length+(standard.length?(await tx.notification.createMany({data:standard,skipDuplicates:true})).count:0);
+ }
+
+ async list(identity:VerifiedIdentity,query:Record<string,unknown>|undefined){
+  await this.sweep(identity.organizationId).catch(e=>this.log.warn('lazy sweep failed: '+(e instanceof Error?e.message:e)));
+  const q=query??{};
+  const unread=q.unread==='true'||q.unread==='1';
+  const cursor=typeof q.cursor==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(q.cursor)?q.cursor:undefined;
+  return withMarketingTenant(this.db,identity.organizationId,async tx=>{
+   const where={organizationId:identity.organizationId,userId:identity.userId,...(unread?{readAt:null}:{})};
+   const items=await tx.notification.findMany({where,orderBy:[{createdAt:'desc'},{id:'desc'}],take:51,...(cursor?{cursor:{id:cursor},skip:1}:{})});
+   const unreadCount=await tx.notification.count({where:{organizationId:identity.organizationId,userId:identity.userId,readAt:null}});
+   return{organizationId:identity.organizationId,userId:identity.userId,unreadCount,
+    items:items.slice(0,50).map(n=>({id:n.id,type:n.type,severity:n.severity,title:n.title,body:n.body,link:n.link,readAt:n.readAt?.toISOString()??null,createdAt:n.createdAt.toISOString()})),
+    nextCursor:items.length>50?items[49]!.id:null,authorizesActions:false as const};
+  });
+ }
+ async unreadCount(identity:VerifiedIdentity){
+  await this.sweep(identity.organizationId).catch(()=>undefined);
+  return withMarketingTenant(this.db,identity.organizationId,async tx=>({organizationId:identity.organizationId,userId:identity.userId,
+   unreadCount:await tx.notification.count({where:{organizationId:identity.organizationId,userId:identity.userId,readAt:null}})}));
+ }
+ async markRead(identity:VerifiedIdentity,body:unknown){
+  const b=(body??{}) as {ids?:unknown;all?:unknown};
+  const all=b.all===true;
+  const ids=Array.isArray(b.ids)?b.ids:[];
+  if(!all&&(ids.length===0||ids.length>200||ids.some(i=>typeof i!=='string'||!/^[A-Za-z0-9_-]{1,128}$/.test(i))))throw new BadRequestException('ids (1–200) or all:true required');
+  return withMarketingTenant(this.db,identity.organizationId,async tx=>{
+   const r=await tx.notification.updateMany({where:{organizationId:identity.organizationId,userId:identity.userId,readAt:null,...(all?{}:{id:{in:ids as string[]}})},data:{readAt:new Date()}});
+   return{updated:r.count};
+  });
+ }
+ async preferences(identity:VerifiedIdentity){
+  return withMarketingTenant(this.db,identity.organizationId,async tx=>{
+   const p=await tx.notificationPreference.findUnique({where:{organizationId_userId:{organizationId:identity.organizationId,userId:identity.userId}}});
+   const fine=fallbackFinePermissions(identity);
+   return{organizationId:identity.organizationId,userId:identity.userId,version:p?.version??0,
+    briefHourUtc:p?.briefHourUtc??null,externalEffectsAuthorized:false as const,
+    preferences:(p?.preferences??{}) as Record<string,NotificationChannel[]>,
+    events:NOTIFICATION_EVENT_TYPES.filter(e=>fine.includes(e.audiencePermission)||e.audiencePermission==='notifications:view')
+     .map(e=>({type:e.type,label:e.label,severity:e.severity,mutable:e.mutable,defaultChannels:e.defaultChannels})),
+    availableChannels:['IN_APP'] as const,emailDeliveryConfigured:false as const};
+  });
+ }
+ async savePreferences(identity:VerifiedIdentity,body:unknown){
+  const b=exact(body,['preferences','expectedVersion'],['briefHourUtc']);
+  const briefHourUtc=parseBriefHour(b.briefHourUtc);
+  if(!Number.isInteger(b.expectedVersion)||(b.expectedVersion as number)<0)throw new BadRequestException('expectedVersion required');
+  if(!b.preferences||typeof b.preferences!=='object'||Array.isArray(b.preferences))throw new BadRequestException('preferences object required');
+  const clean:Record<string,NotificationChannel[]>={};
+  for(const [type,channels] of Object.entries(b.preferences as Record<string,unknown>)){
+   const event=NOTIFICATION_EVENT_TYPES.find(e=>e.type===type);
+   if(!event)throw new BadRequestException('Unknown notification type '+type);
+   if(!Array.isArray(channels)||channels.some(c=>!['IN_APP','EMAIL','WEBHOOK'].includes(c as string)))throw new BadRequestException('Invalid channels for '+type);
+   if(!event.mutable&&!channels.includes('IN_APP'))throw new ForbiddenException(type+' is critical and cannot be muted');
+   clean[type]=[...new Set(channels as NotificationChannel[])];
+  }
+  return withMarketingTenant(this.db,identity.organizationId,async tx=>{
+   const organizationId=identity.organizationId;
+   const userId=identity.userId;
+   const {permissions}=await resolveEffectivePermissions(tx,identity);
+   if(!permissions.includes('notifications:view'))throw new ForbiddenException('Marketing permission denied: notifications:view');
+   if(briefHourUtc!==undefined&&briefHourUtc!==null&&!permissions.includes('dashboard:view'))
+    throw new ForbiddenException('Marketing permission denied: dashboard:view');
+   await lock(tx,organizationId,'notification-preferences:'+userId);
+   const key={organizationId_userId:{organizationId,userId}};
+   const current=await tx.notificationPreference.findUnique({where:key});
+   if((current?.version??0)!==b.expectedVersion)throw new ConflictException('Preferences changed; reload and retry');
+   const data={preferences:clean as Prisma.InputJsonValue,...(briefHourUtc===undefined?{}:{briefHourUtc})};
+   const saved=current
+    ?await tx.notificationPreference.update({where:key,data:{...data,version:{increment:1}}})
+    :await tx.notificationPreference.create({data:{organizationId,userId,...data}});
+   await tx.auditEvent.create({data:{
+    organizationId,actorType:'HUMAN',actorId:userId,action:'NOTIFICATION_PREFERENCES_SAVED',
+    objectType:'NotificationPreference',objectId:saved.id,correlationId:saved.id+':'+saved.version,
+    before:{version:current?.version??0,briefHourUtc:current?.briefHourUtc??null},
+    after:{version:saved.version,briefHourUtc:saved.briefHourUtc,externalEffectsAuthorized:false},
+   }});
+   return{version:saved.version,preferences:clean,briefHourUtc:saved.briefHourUtc,externalEffectsAuthorized:false as const};
+  });
+ }
+}

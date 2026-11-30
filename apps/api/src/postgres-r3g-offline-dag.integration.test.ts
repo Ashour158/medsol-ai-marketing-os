@@ -97,6 +97,19 @@ describe('R3-G signed offline DAG and canonical PostgreSQL workflow acceptance',
     approverUserId:maker,decision:'APPROVED' as const,
     rationale:'Reviewed the offline scientific and brand recommendations'};
    await expect(approvals.approve(reviewCmd)).rejects.toThrow('Independent');
+   expect(pending.scope).toMatchObject({outputPin:{
+    schema:'medsol.wf80-dag-output-pin.v1',completedCount:5,
+    digest:expect.stringMatching(/^sha256:[a-f0-9]{64}$/)}});
+   if(!started.workflowExecutionId)throw new Error('Expected workflow ID for exact evidence');
+   const agentStep=await db.workflowStepExecution.findFirstOrThrow({where:{
+    organizationId:org,workflowExecutionId:started.workflowExecutionId,stepKey:'science'}});
+   await db.workflowStepExecution.updateMany({where:{organizationId:org,id:agentStep.id},
+    data:{output:{tamperedFixture:true}}});
+   await expect(approvals.approve({...reviewCmd,approverUserId:reviewer,
+    commandId:randomUUID()})).rejects.toThrow('Completed DAG output changed');
+   expect((await db.approval.findFirstOrThrow({where:{organizationId:org,id:pending.id}})).decision).toBe('PENDING');
+   await db.workflowStepExecution.updateMany({where:{organizationId:org,id:agentStep.id},
+    data:{output:agentStep.output as import('@prisma/client').Prisma.InputJsonValue}});
    const approved=await approvals.approve({...reviewCmd,
     approverUserId:reviewer,commandId:randomUUID()});
    expect(approved).toMatchObject({decision:'APPROVED'});

@@ -1,18 +1,19 @@
 /**
- * Read-only export of the canonical Blueprint v2.1 target inventory.
+ * Read-only export of the canonical Blueprint v2.5 target inventory.
  * The registry is planning evidence, NOT live feature detection or certification.
  * No new engine, workflow, approval or tenant data authority is created.
  */
+import {TARGET_BLUEPRINT_VERSION,TARGET_COUNTS} from '@medsol/contracts';
 export type GapEntry={id:string;name:string;owner:string;release:string;state:string;
  blocker?:string;goal?:string};
 export type GapInventory={version:string;targetStateOnly:boolean;
  counts:Record<string,number>;engines:GapEntry[];workflows:GapEntry[]};
 export const GAP_STATES=['NOT_IMPLEMENTED','DRAFT_ONLY','PARTIAL','VERIFIED_IMPLEMENTED'] as const;
 export function validateGapInventory(input:GapInventory){
- if(input?.version!=='2.1'||input.targetStateOnly!==true||
-  input.counts?.engines!==36||input.counts?.workflows!==41||
-  input.engines?.length!==36||input.workflows?.length!==41)
-  throw Error('Blueprint inventory must contain the canonical 36 engines and 41 workflows');
+ if(input?.version!==TARGET_BLUEPRINT_VERSION||input.targetStateOnly!==true||
+  input.counts?.engines!==TARGET_COUNTS.engines||input.counts?.workflows!==TARGET_COUNTS.workflows||
+  input.engines?.length!==TARGET_COUNTS.engines||input.workflows?.length!==TARGET_COUNTS.workflows)
+  throw Error('Blueprint inventory must contain the canonical '+TARGET_COUNTS.engines+' engines and '+TARGET_COUNTS.workflows+' workflows');
  const seen=new Set<string>();
  for(const [prefix,items] of [['E',input.engines],['WF',input.workflows]] as const){
   for(let i=0;i<items.length;i++){
@@ -46,7 +47,7 @@ export function gapInventoryCsv(input:GapInventory){
 }
 export function gapCounts(input:GapInventory){
  const {engines,workflows}=validateGapInventory(input);
- return {total:77,engines:36,workflows:41,
+ return {total:TARGET_COUNTS.engines+TARGET_COUNTS.workflows,engines:TARGET_COUNTS.engines,workflows:TARGET_COUNTS.workflows,
   byState:Object.fromEntries(GAP_STATES.map(s=>[s,[...engines,...workflows]
    .filter(x=>x.state===s).length])) as Record<string,number>};
 }

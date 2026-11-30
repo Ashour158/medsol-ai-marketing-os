@@ -7,6 +7,31 @@ import {BadRequestException,Injectable,OnModuleDestroy,OnModuleInit} from '@nest
  * organization's ID. A transaction is mandatory because pooled session-level
  * SET would leak context between unrelated requests.
  */
+/**
+ * Retries a whole transaction on PostgreSQL serialization failures or deadlocks
+ * (Prisma P2034, SQLSTATE 40001 / 40P01) with jittered backoff. Never retries any
+ * other error. Safe only because transaction callbacks touch the database alone:
+ * external effects are prohibited inside transactions (AGENTS rule 7).
+ */
+export function isSerializationFailure(error:unknown):boolean{
+ const e=error as {code?:unknown;meta?:{code?:unknown};message?:unknown}|null;
+ if(!e)return false;
+ if(e.code==='P2034')return true;
+ const pg=e.meta?.code??e.code;
+ if(pg==='40001'||pg==='40P01')return true;
+ return typeof e.message==='string'&&/could not serialize access|deadlock detected|write conflict or a deadlock/i.test(e.message);
+}
+/** Six attempts with exponential backoff and jitter (about 0.8s at most): long SERIALIZABLE
+ * transactions under concurrent load can lose several SSI pivots in a row. */
+export async function withSerializableRetry<T>(run:()=>Promise<T>,attempts=6,baseDelayMs=25):Promise<T>{
+ for(let attempt=1;;attempt++){
+  try{return await run();}
+  catch(error){
+   if(attempt>=attempts||!isSerializationFailure(error))throw error;
+   await new Promise(r=>setTimeout(r,baseDelayMs*2**(attempt-1)+Math.floor(Math.random()*baseDelayMs*attempt)));
+  }
+ }
+}
 export function withMarketingTenant<T>(
  db:PrismaClient,organizationId:string,
  work:(tx:Prisma.TransactionClient)=>Promise<T>,
@@ -15,10 +40,10 @@ export function withMarketingTenant<T>(
  if(typeof organizationId!=='string'||
     !/^[a-zA-Z0-9_-]{1,128}$/.test(organizationId))
   throw new BadRequestException('Trusted tenant context required');
- return db.$transaction(async tx=>{
+ return withSerializableRetry(()=>db.$transaction(async tx=>{
   await tx.$queryRaw`SELECT set_config('app.marketing_tenant_id', ${organizationId}, true)`;
   return work(tx);
- },options);
+ },options));
 }
 
 /**
@@ -37,6 +62,13 @@ export function assertRuntimeDatabaseRole(rows:readonly {
 }
 @Injectable()
 export class PrismaService extends PrismaClient implements OnModuleInit,OnModuleDestroy{
+ constructor(){
+  super();
+  // Every interactive transaction opened through the app's client retries serialization failures.
+  const original=this.$transaction.bind(this) as (...args:unknown[])=>Promise<unknown>;
+  (this as unknown as {$transaction:(...args:unknown[])=>Promise<unknown>}).$transaction=(...args:unknown[])=>
+   typeof args[0]==='function'?withSerializableRetry(()=>original(...args)):original(...args);
+ }
  async onModuleInit(){
   await this.$connect();
   if(process.env.NODE_ENV==='production'){

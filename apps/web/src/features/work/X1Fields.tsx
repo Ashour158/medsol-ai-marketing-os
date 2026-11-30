@@ -1,0 +1,8 @@
+"use client";
+import type {ReactNode,FormEvent} from "react";
+import type {Ref} from "../../lib/x1-work-planning";
+export function Feedback({loading,error,notice,refresh}:{loading:boolean;error:string;notice:string;refresh:()=>Promise<void>}){return <div aria-live="polite">{loading&&<p>Loading workspace…</p>}{error&&<p role="alert">{error}<button type="button" onClick={()=>void refresh()}>Reload</button></p>}{notice&&<p role="status">{notice}</p>}</div>;}
+export function Submit({children,button,busy,onSubmit}:{children:ReactNode;button:string;busy:boolean;onSubmit:(f:FormData)=>void}){function handle(e:FormEvent<HTMLFormElement>){e.preventDefault();onSubmit(new FormData(e.currentTarget));}return <form className="ws-form" onSubmit={handle}>{children}<button type="submit" disabled={busy}>{button}</button></form>;}
+export function Field({name,label,value,type="text",required=true,min,max,step}:{name:string;label:string;value?:string|number;type?:string;required?:boolean;min?:number;max?:number;step?:string}){return <label>{label}<input name={name} type={type} defaultValue={value??""} required={required} min={min} max={max} step={step}/></label>;}
+export function Select({name,label,options,optional=false,value}:{name:string;label:string;options:readonly Ref[];optional?:boolean;value?:string}){return <label>{label}<select name={name} required={!optional} defaultValue={value??""}><option value="">{optional?"None":"Select…"}</option>{options.map(o=><option key={o.id} value={o.id}>{o.name}</option>)}</select></label>;}
+export function Area({name,label,required=true,value=""}:{name:string;label:string;required?:boolean;value?:string}){return <label>{label}<textarea name={name} required={required} defaultValue={value}/></label>;}

@@ -23,6 +23,7 @@ import ProviderContractTrialStudio from "./provider-contract-trial-studio";
 import OfflineSubscriptionStudio from "./offline-subscription-studio";
 import OfflineCampaignJourneyStudio from "./offline-campaign-journey-studio";
 import CampaignReadinessBoard from "./campaign-readiness-board";
+import ObservanceCalendarStudio from "./observance-calendar-studio";
 import CustomerDeliveryDossierStudio from "./customer-delivery-dossier-studio";
 import {gapCounts,gapInventoryCsv,gapClosureStatus} from "../lib/blueprint-gap-register";
 
@@ -42,6 +43,11 @@ export default function Home() {
     if(!WORKSPACE_LINKS.some(x=>x.id===id))return;
     setFocused(id);setNavigationRevision(n=>n+1);
   }
+  // K1: the new /app shell links here as /#<panel>; open that panel on arrival.
+  useEffect(()=>{
+    const id=window.location.hash.slice(1);
+    if(/^[a-z][a-z0-9-]{1,40}$/.test(id)&&WORKSPACE_LINKS.some(x=>x.id===id)){setFocused(id);setNavigationRevision(n=>n+1);}
+  },[]);
   useEffect(()=>{
     if(!focused)return;
     const target=document.getElementById(focused);
@@ -176,7 +182,7 @@ export default function Home() {
       <div><div className="alpha-brand"><span className="alpha-brand-mark" aria-hidden="true">M</span>MEDSOL · AI MARKETING OS</div>
       <h1>Marketing Command Center</h1>
       <p>One workspace for campaign strategy, governed AI agents, creative production and operational intelligence.</p></div>
-      <div className="alpha-environment"><strong>Internal Alpha</strong><br/>Offline simulations · Human approval required</div>
+      <div className="alpha-environment"><strong>Internal Alpha</strong><br/>Offline simulations · Human approval required<br/><a href="/app" style={{color:"#fff"}}>Open the new workspace →</a></div>
     </header>
     <WorkspaceNavigation authenticated={Boolean(identity)} focused={focused} onNavigate={navigateWorkspace} onShowAll={()=>setFocused("")}/>
     <div className="alpha-content">
@@ -204,6 +210,7 @@ export default function Home() {
     <div data-workspace-panel hidden={isHidden("readiness-board")}><CampaignReadinessBoard key={identity?identity.organizationId+":"+identity.userId:"signed-out"} identity={identity} onNavigate={navigateWorkspace} onOpenCampaign={openCampaign}/></div>
     <div data-workspace-panel hidden={isHidden("delivery-dossier")}><CustomerDeliveryDossierStudio key={identity?identity.organizationId+":"+identity.userId:"signed-out"} identity={identity}/></div>
     <div id="journey" data-workspace-panel hidden={isHidden("journey")} style={{scrollMarginTop:120}}><OfflineCampaignJourneyStudio key={identity?identity.organizationId+":"+identity.userId+":"+(campaignHandoff?.organizationId===identity.organizationId&&campaignHandoff?.userId===identity.userId?campaignHandoff.revision:0):"signed-out"} identity={identity} campaigns={identity?campaigns:[]} products={identity?products:[]} campaignHandoff={campaignHandoff}/></div>
+    <div id="moments-calendar" data-workspace-panel hidden={isHidden("moments-calendar")} style={{scrollMarginTop:120}}><ObservanceCalendarStudio key={identity?identity.organizationId+":"+identity.userId:"signed-out"} identity={identity}/></div>
     <div id="creative" data-workspace-panel hidden={isHidden("creative")} style={{scrollMarginTop:120}}><CreativeGovernanceStudio key={identity?identity.organizationId+":"+identity.userId:"signed-out"} identity={identity} /></div>
     <div id="social" data-workspace-panel hidden={isHidden("social")} style={{scrollMarginTop:120}}><CampaignPublicationStudio key={identity?identity.organizationId+":"+identity.userId:"signed-out"} identity={identity}/></div>
     <div id="email" data-workspace-panel hidden={isHidden("email")} style={{scrollMarginTop:120}}><SyntheticEmailStudio key={identity?identity.organizationId+":"+identity.userId:"signed-out"} identity={identity}/></div>
@@ -368,7 +375,7 @@ export default function Home() {
         </div>}
       </div>
       <div style={{marginTop:20,padding:18,border:"1px solid #cbd5e1",borderRadius:12}}>
-        <h3 style={{marginTop:0}}>Blueprint v2.1 — development target register</h3>
+        <h3 style={{marginTop:0}}>Blueprint v2.5 — development target register</h3>
         <p style={{color:"#64748b",fontSize:13}}>Target-state concepts are NOT activated agents or functional external integrations. This register tracks planned scope separately from what has passed production acceptance.</p>
         <button style={buttonStyle} disabled={busy} onClick={()=>perform(async()=>{
           setBlueprintInventory(await call("architecture/blueprint") as NonNullable<typeof blueprintInventory>);
@@ -393,12 +400,12 @@ export default function Home() {
               }catch(e){setError(e instanceof Error?e.message:"Gap register export denied");}
             }} style={{padding:"8px 12px",borderRadius:8,border:"1px solid #94a3b8",
               background:"#fff",cursor:"pointer"}}>
-              Export 36-engine + 41-workflow gaps (unsigned CSV)
+              Export 39-engine + 43-workflow gaps (unsigned CSV)
             </button>
           </div>
           <section aria-label="Tranche closure gate" style={{padding:12,border:"1px solid #cbd5e1",borderRadius:8,marginBottom:12}}>
             <strong>Tranche 1 · NOT CLOSED</strong>
-            <p style={{fontSize:12}}>{gapClosureStatus(blueprintInventory).unresolvedEngines.length}/36 engine targets and {gapClosureStatus(blueprintInventory).unresolvedWorkflows.length}/41 workflow targets lack verified implementation classification. Independent acceptance is required even if all planning classifications are later updated.</p>
+            <p style={{fontSize:12}}>{gapClosureStatus(blueprintInventory).unresolvedEngines.length}/39 engine targets and {gapClosureStatus(blueprintInventory).unresolvedWorkflows.length}/43 workflow targets lack verified implementation classification. Independent acceptance is required even if all planning classifications are later updated.</p>
             <details><summary>Unresolved target identifiers</summary>
              <p style={{fontSize:12,overflowWrap:"anywhere"}}>Engines: {gapClosureStatus(blueprintInventory).unresolvedEngines.join(", ")||"None in registry"}</p>
              <p style={{fontSize:12,overflowWrap:"anywhere"}}>Workflows: {gapClosureStatus(blueprintInventory).unresolvedWorkflows.join(", ")||"None in registry"}</p>

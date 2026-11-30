@@ -1,3 +1,4 @@
+import {X6ChannelOperations} from './x6-channel-operations.js';
 import {BadRequestException,ConflictException,ForbiddenException,Injectable,NotFoundException} from '@nestjs/common';
 import {Prisma} from '@prisma/client';
 import type {VerifiedIdentity} from './oidc-identity.js';
@@ -17,6 +18,7 @@ function required(value:unknown,name:string,max=500):string{
 }
 @Injectable()
 export class MarketingPerformanceService{
+ channelOperations(){return new X6ChannelOperations(this.db);}
  constructor(private readonly db:PrismaService){}
  async proposeExperiment(org:string,identity:VerifiedIdentity,raw:unknown){
   const input=normalizeExperimentInput(raw);

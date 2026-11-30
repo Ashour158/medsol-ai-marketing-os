@@ -17,6 +17,7 @@ export const WORKSPACE_LINKS:readonly WorkspaceLink[]=[
  {id:'workflow-operations',label:'Workflow execution & recovery',category:'Operate'},
  {id:'workflow-studio',label:'Workflow Studio',category:'Execute'},
  {id:'blueprint-studio',label:'Blueprint Studio',category:'Execute'},
+ {id:'moments-calendar',label:'Marketing moments calendar (national, religious & awareness days)',category:'Intelligence'},
  {id:'market-intelligence',label:'Market intelligence',category:'Intelligence'},
  {id:'knowledge',label:'Knowledge Fabric',category:'Intelligence'},
  {id:'memory',label:'Governed memory',category:'Intelligence'},

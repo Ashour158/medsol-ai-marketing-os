@@ -1,14 +1,68 @@
+// Close-out Z7
+import {Z7bAgentLearningController} from './controllers/z7b-agent-learning.controller.js';
+import {Z7WorkforceRuntimeController} from './controllers/z7-workforce-runtime.controller.js';
+import {Y3WorkFinanceController} from './controllers/y3-work-finance.controller.js';
+// Close-out Z4b
+import {Z4bCadenceController} from './controllers/z4b-cadence.controller.js';
+// Close-out Y1
+import {Y1ContentController} from './controllers/y1-content.controller.js';
+// Close-out Y2
+// Close-out Z5b
+import {Z5bConfigurationController} from './controllers/z5b-configuration.controller.js';
+import {Y2AdminController} from './controllers/y2-admin.controller.js';
+import type {NestExpressApplication} from '@nestjs/platform-express';
+import type {IncomingMessage,ServerResponse} from 'node:http';
+import {Y5Controller} from './controllers/y5.controller.js';
+import {Y5IntelligenceOperations} from './y5-intelligence-operations.js';
+import {CloseoutMediaController} from './controllers/co-y6-media.controller.js';
+import {X3CreativeController} from './controllers/x3-creative.controller.js';
+import {X4AdminController} from './controllers/x4-admin.controller.js';
+import {X5WorkforceController} from './controllers/x5-workforce.controller.js';
+import {X6IntegrationsController} from './controllers/x6-integrations.controller.js';
+import {K8Controller} from './controllers/k8.controller.js';
+import {K9Controller} from './controllers/k9.controller.js';
+import {K10Controller} from './controllers/k10.controller.js';
+import {Y6RenderController} from './controllers/y6-render.controller.js';
+import {Y6RenderingService} from './y6-rendering.service.js';
+import {M1MotionController} from './controllers/m1-motion.controller.js';
+import {MotionStudioService} from './motion-studio.service.js';
+import {MotionRenderWorker} from './motion-render.worker.js';
+// Close-out Z6
+// Close-out Z6b
+import {Z6bPlanningController} from './controllers/z6b-planning.controller.js';
+import {Z6PlanningController} from './controllers/z6-planning.controller.js';
+import {ConfigReportingService} from './config-reporting.service.js';
+import {WorkflowStudioService} from './workflow-studio.service.js';
+import {X1WorkController} from './controllers/x1-work.controller.js';
+import {Y4HandoffController} from './controllers/y4-handoff.controller.js';
+import {X2EventsFieldController} from './controllers/x2-events-field.controller.js';
+import {DashboardService} from './dashboard.service.js';
+import {SettingsService} from './settings.service.js';
+import {AppManagementService} from './app-management.service.js';
 import {SyntheticConversionService} from './synthetic-conversion.service.js';
 import {SocialCommunityCaseService} from './social-community-case.service.js';
 import {buildCustomerDeliveryDossier} from './customer-delivery-dossier.js';
 import {triageSocialDiscussion} from '@medsol/agent-runtime';
 import {BadRequestException} from '@nestjs/common';
+import {observanceSearchFromQuery,observanceIcsFromQuery,industryPackList} from './observance-calendar-api.js';
+import {WorkspaceLayoutService} from './workspace-layout.service.js';
+import {NotificationService} from './notification.service.js';
+import {ReportingService} from './reporting.service.js';
+import {reportCsv} from './report-catalog.js';
+import {ContentDraftingService} from './content-drafting.service.js';
+import {K6Controller} from './controllers/k6.controller.js';
+import {K7Controller} from './controllers/k7.controller.js';
+import {GovernedProfileService} from './k6-profiles.service.js';
+import {CampaignStrategyService} from './campaign-strategy.service.js';
+import {C2StrategyController} from './controllers/c2-strategy.controller.js';
+import {CompanyBrandService,ComplianceService,MarketIntelService,QualityService} from './k6.service.js';
+import {DailyBriefService} from './daily-brief.service.js';
 import {assertStartupAuthConfiguration} from './runtime-auth-configuration.js';
 import {AgentManifestReleaseService} from './agent-manifest-release.service.js';
 import {ensureRuntimeReady,type RuntimeRole} from './deployment-readiness.js';
 import 'reflect-metadata'; import {ProviderContractTrialService} from './provider-contract-trial.service.js'; import {GovernedToolRegistryService} from './governed-tool-registry.service.js'; import {PlatformIntegrationHubService} from './platform-integration-hub.service.js'; import {VerifiedMediaEvidenceService} from './verified-media-evidence.service.js'; import {CampaignPublicationService} from './campaign-publication.service.js';
 import {SyntheticAudienceEmailService} from './synthetic-audience-email.service.js'; import {CreativeAssetService} from './creative-asset.service.js'; import {TenantBrandService} from './tenant-brand.service.js'; import {TenantRolePolicyService} from './tenant-role-policy.service.js'; import {MarketingWorkerHealthService} from './marketing-worker-health.service.js'; import {MarketingIncidentResponseService} from './marketing-incident-response.service.js'; import {MarketingPerformanceService} from './marketing-performance.service.js'; import {MarketingCommandCenterService} from './marketing-command-center.service.js'; import {BrandMasterService} from './brand-master.service.js'; import {BrainHandoffConsumer} from './brain-handoff-consumer.service.js'; import {SkillReleaseService} from './skill-release.service.js'; import {ScientificLiteratureConnector} from './scientific-literature.connector.js'; import {BrainDispatchWorker} from './brain-dispatch.worker.js'; import {BrainRunExecutorService} from './brain-run-executor.service.js'; import {BrainRunLedgerService} from './brain-run-ledger.service.js'; import {MarketingLearningService} from './marketing-learning.service.js'; import {randomUUID} from 'node:crypto'; import {MarketingBrainService} from './marketing-brain.service.js'; import {DeliveryOperationsService} from './delivery-operations.service.js'; import {WorkflowLeaseService} from './workflow-lease.service.js'; import {ModelBudgetService} from './model-budget.service.js'; import {GovernedModelService} from './governed-model.service.js'; import {AuthSessionService} from './auth-session.service.js'; import {MarketingCatalogService} from './marketing-catalog.service.js'; import {MarketingReadService} from './marketing-read.service.js'; import {APP_GUARD} from '@nestjs/core'; import {BootstrapAuthGuard} from './bootstrap-auth.guard.js'; import {NestFactory} from '@nestjs/core'; import {Body,Controller,Get,Module,Post,Param,Req,ForbiddenException,ServiceUnavailableException} from '@nestjs/common'; import {MarketingRequestSchema,CreateCampaignCommandSchema,TransitionCampaignCommandSchema,ApproveObjectCommandSchema,getBlueprintV2Inventory} from '@medsol/contracts'; import {PrismaService} from './prisma.service.js'; import {OutboxService} from './outbox.service.js'; import {CampaignService} from './campaign.service.js'; import {ApprovalService} from './approval.service.js'; import {MarketingOrchestratorService} from './marketing-orchestrator.service.js'; import {AgentService} from './agent.service.js'; import {MarketingWorkflowService} from './marketing-workflow.service.js'; import {OutboxPublisherService} from './outbox-publisher.service.js'; import {InboxService} from './inbox.service.js';
-@Controller() class AppController{constructor(private readonly orchestrator:MarketingOrchestratorService,private readonly campaigns:CampaignService,private readonly approvals:ApprovalService,private readonly agents:AgentService,private readonly workflows:MarketingWorkflowService,private readonly reads:MarketingReadService,private readonly catalog:MarketingCatalogService,private readonly sessions:AuthSessionService,private readonly modelBudgets:ModelBudgetService,private readonly deliveries:DeliveryOperationsService,private readonly brain:MarketingBrainService,private readonly learning:MarketingLearningService,private readonly literature:ScientificLiteratureConnector,private readonly brandMaster:BrandMasterService,private readonly skillRelease:SkillReleaseService,private readonly brainRuns:BrainRunLedgerService,private readonly brainExecutor:BrainRunExecutorService,private readonly commandCenter:MarketingCommandCenterService,private readonly performance:MarketingPerformanceService,private readonly incidentResponses:MarketingIncidentResponseService,private readonly workerHealth:MarketingWorkerHealthService,private readonly tenantBrands:TenantBrandService,private readonly tenantRoles:TenantRolePolicyService,private readonly creativeAssets:CreativeAssetService,private readonly publications:CampaignPublicationService,private readonly integrationHub:PlatformIntegrationHubService,private readonly verifiedMedia:VerifiedMediaEvidenceService,private readonly syntheticEmail:SyntheticAudienceEmailService,private readonly governedTools:GovernedToolRegistryService,private readonly providerTrials:ProviderContractTrialService,private readonly agentManifests:AgentManifestReleaseService,private readonly communityCases:SocialCommunityCaseService,private readonly conversion:SyntheticConversionService,private readonly prisma:PrismaService){} @Get('health') health(){return{status:'ok',service:'medsol-ai-marketing-api',version:'0.3.0'}}
+@Controller() class AppController{constructor(private readonly orchestrator:MarketingOrchestratorService,private readonly campaigns:CampaignService,private readonly approvals:ApprovalService,private readonly agents:AgentService,private readonly workflows:MarketingWorkflowService,private readonly reads:MarketingReadService,private readonly catalog:MarketingCatalogService,private readonly sessions:AuthSessionService,private readonly modelBudgets:ModelBudgetService,private readonly deliveries:DeliveryOperationsService,private readonly brain:MarketingBrainService,private readonly learning:MarketingLearningService,private readonly literature:ScientificLiteratureConnector,private readonly brandMaster:BrandMasterService,private readonly skillRelease:SkillReleaseService,private readonly brainRuns:BrainRunLedgerService,private readonly brainExecutor:BrainRunExecutorService,private readonly commandCenter:MarketingCommandCenterService,private readonly performance:MarketingPerformanceService,private readonly incidentResponses:MarketingIncidentResponseService,private readonly workerHealth:MarketingWorkerHealthService,private readonly tenantBrands:TenantBrandService,private readonly tenantRoles:TenantRolePolicyService,private readonly creativeAssets:CreativeAssetService,private readonly publications:CampaignPublicationService,private readonly integrationHub:PlatformIntegrationHubService,private readonly verifiedMedia:VerifiedMediaEvidenceService,private readonly syntheticEmail:SyntheticAudienceEmailService,private readonly governedTools:GovernedToolRegistryService,private readonly providerTrials:ProviderContractTrialService,private readonly agentManifests:AgentManifestReleaseService,private readonly communityCases:SocialCommunityCaseService,private readonly conversion:SyntheticConversionService,private readonly prisma:PrismaService,private readonly workspaceLayouts:WorkspaceLayoutService,private readonly notificationsService:NotificationService,private readonly reporting:ReportingService,private readonly drafting:ContentDraftingService,private readonly briefs:DailyBriefService,private readonly dashboards:DashboardService,private readonly settings:SettingsService,private readonly appManagement:AppManagementService){} @Get('health') health(){return{status:'ok',service:'medsol-ai-marketing-api',version:'0.3.0'}}
  @Get('readyz') async readyz(){try{
   const rows=await this.prisma.$queryRaw<RuntimeRole[]>`SELECT r.rolsuper,r.rolbypassrls,r.rolcreaterole,r.rolcreatedb FROM pg_roles r WHERE r.rolname=current_user`;
   return ensureRuntimeReady(rows,process.env.NODE_ENV==='production');
@@ -118,6 +172,57 @@ import {SyntheticAudienceEmailService} from './synthetic-audience-email.service.
  @Post('marketing/email/simulations') simulateEmailJourney(@Req() req:any,@Body() b:any){return this.syntheticEmail.simulateEmailJourney(req.identity.organizationId,req.identity,b)}
  @Get('marketing/publications') listPublicationIntents(@Req() req:any){return this.publications.list(req.identity.organizationId,req.query?.campaignId)}
  @Post('marketing/publications') createPublicationIntent(@Req() req:any,@Body() b:any){return this.publications.prepare(req.identity.organizationId,req.identity.userId,b)}
+ /** Marketing-moments calendar: national, religious, commercial and industry
+  * awareness observances. Read-only reference data, never a schedule write. */
+ @Get('marketing/calendar/observances') async observances(@Req() req:any){const settings=await this.settings.effectiveSettings(req.identity.organizationId);return observanceSearchFromQuery(req.identity.organizationId,req.query,settings)}
+ @Get('marketing/calendar/observances/ics') async observancesIcs(@Req() req:any){const settings=await this.settings.effectiveSettings(req.identity.organizationId);return observanceIcsFromQuery(req.identity.organizationId,req.query,settings)}
+ @Get('marketing/calendar/industry-packs') industryPacks(){return industryPackList()}
+ /** K1 managed workspace tabs: presentation layout only, never authorization. */
+ @Get('marketing/workspace/layout') workspaceLayout(@Req() req:any){return this.workspaceLayouts.get(req.identity.organizationId)}
+ @Post('marketing/workspace/layout') saveWorkspaceLayout(@Req() req:any,@Body() b:unknown){return this.workspaceLayouts.save(req.identity.organizationId,req.identity,b)}
+ /** K2 notifications (in-app, derived from canonical owners) and read-only reporting. */
+ @Get('marketing/notifications') notifications(@Req() req:any){return this.notificationsService.list(req.identity,req.query)}
+ @Get('marketing/notifications/unread-count') notificationUnread(@Req() req:any){return this.notificationsService.unreadCount(req.identity)}
+ @Post('marketing/notifications/read') notificationRead(@Req() req:any,@Body() b:unknown){return this.notificationsService.markRead(req.identity,b)}
+ @Get('marketing/notifications/preferences') notificationPrefs(@Req() req:any){return this.notificationsService.preferences(req.identity)}
+ @Post('marketing/notifications/preferences') saveNotificationPrefs(@Req() req:any,@Body() b:unknown){return this.notificationsService.savePreferences(req.identity,b)}
+ @Get('marketing/dashboards/executive') dashboard0(@Req() req:any){return this.dashboards.read(req.identity,'executive',req.query)}
+ @Get('marketing/dashboards/campaigns') dashboard1(@Req() req:any){return this.dashboards.read(req.identity,'campaigns',req.query)}
+ @Get('marketing/dashboards/approvals') dashboard2(@Req() req:any){return this.dashboards.read(req.identity,'approvals',req.query)}
+ @Get('marketing/dashboards/workload') dashboard3(@Req() req:any){return this.dashboards.read(req.identity,'workload',req.query)}
+ @Get('marketing/dashboards/ai-usage') dashboard4(@Req() req:any){return this.dashboards.read(req.identity,'ai-usage',req.query)}
+ @Get('marketing/dashboards/layouts') dashboardLayouts(@Req() req:any){return this.dashboards.layouts(req.identity)}
+ @Post('marketing/dashboards/layouts') saveDashboard(@Req() req:any,@Body() b:unknown){return this.dashboards.save(req.identity,b)}
+ @Post('marketing/dashboards/layouts/shared') shareDashboard(@Req() req:any,@Body() b:unknown){return this.dashboards.save(req.identity,b,true)}
+ @Get('marketing/admin/settings') adminSettings(@Req() req:any){return this.settings.get(req.identity,req.query?.scope,req.query?.ref)}
+ @Post('marketing/admin/settings/update') updateSettings(@Req() req:any,@Body() b:unknown){return this.settings.update(req.identity,b)}
+ @Get('marketing/admin/settings/schema') settingsSchema(@Req() req:any){return this.settings.schema(req.identity)}
+ @Get('marketing/admin/settings/claims-review') settingsClaims(@Req() req:any){return this.settings.claimsReview(req.identity)}
+ @Get('marketing/admin/integrations-overview') appIntegrations(@Req() req:any){return this.appManagement.integrations(req.identity)}
+ @Get('marketing/admin/audit') adminAudit(@Req() req:any){return this.appManagement.audit(req.identity,req.query)}
+ @Get('marketing/admin/audit/export') exportAudit(@Req() req:any){return this.appManagement.exportAudit(req.identity,req.query)}
+ @Get('marketing/reports') reportCatalog(@Req() req:any){return this.reporting.catalog(req.identity)}
+ @Get('marketing/reports/schedules') reportSchedules(@Req() req:any){return this.reporting.listSchedules(req.identity)}
+ @Post('marketing/reports/schedules') createReportSchedule(@Req() req:any,@Body() b:unknown){return this.reporting.createSchedule(req.identity,b)}
+ @Post('marketing/reports/schedules/:id/disable') disableReportSchedule(@Req() req:any,@Param('id') id:string){return this.reporting.disableSchedule(req.identity,id)}
+ @Get('marketing/reports/:id/csv') async reportCsvExport(@Req() req:any,@Param('id') id:string){
+  const r=await this.reporting.run(req.identity,id,req.query);
+  return{organizationId:r.organizationId,filename:r.reportId+'-'+r.from+'-to-'+r.to+'.csv',contentType:'text/csv',csv:reportCsv(r),mutatesState:false};
+ }
+ @Get('marketing/reports/:id') runReport(@Req() req:any,@Param('id') id:string){return this.reporting.run(req.identity,id,req.query)}
+ /** K3 governed drafting (budgeted model or labelled template), WF42 daily brief and moment content plans. Internal drafts only. */
+ @Get('marketing/ai/status') aiStatus(@Req() req:any){return this.drafting.status(req.identity)}
+ @Get('marketing/brief/daily') dailyBrief(@Req() req:any){return this.briefs.daily(req.identity,req.query)}
+ @Get('marketing/drafts') listDrafts(@Req() req:any){return this.drafting.list(req.identity,req.query)}
+ @Post('marketing/drafts/generate') generateDraft(@Req() req:any,@Body() b:unknown){return this.drafting.generate(req.identity,b)}
+ @Get('marketing/drafts/:id') getDraft(@Req() req:any,@Param('id') id:string){return this.drafting.get(req.identity,id)}
+ @Post('marketing/drafts/:id/revise') reviseDraft(@Req() req:any,@Param('id') id:string,@Body() b:unknown){return this.drafting.revise(req.identity,id,b)}
+ @Post('marketing/drafts/:id/archive') archiveDraft(@Req() req:any,@Param('id') id:string){return this.drafting.archive(req.identity,id)}
+ @Post('marketing/calendar/plan-proposals') momentPlan(@Req() req:any,@Body() b:any){return this.drafting.generate(req.identity,{...(b&&typeof b==='object'?b:{}),kind:'MOMENT_PLAN'})}
+ // Close-out round 2 (E07/E08): moving approved slots through a new independent approval; conflict fixes as move requests.
+ @Get('marketing/publications/reschedules') calendarReschedules(@Req() req:any){return this.publications.reschedules(req.identity.organizationId,req.identity)}
+ @Post('marketing/publications/reschedules') requestCalendarReschedule(@Req() req:any,@Body() b:unknown){return this.publications.requestReschedule(req.identity.organizationId,req.identity,b)}
+ @Post('marketing/publications/reschedules/propose') proposeCalendarReschedules(@Req() req:any,@Body() b:unknown){return this.publications.proposeRescheduleFixes(req.identity.organizationId,req.identity,b)}
  @Get('marketing/publications/editorial-calendar') editorialCalendar(@Req() req:any){
   return this.publications.calendar(req.identity.organizationId,req.identity,req.query);
  }
@@ -162,6 +267,19 @@ import {SyntheticAudienceEmailService} from './synthetic-audience-email.service.
  @Post('marketing/assets/revisions/:id/rights-review') reviewCreativeRights(@Req() req:any,@Param('id') id:string,@Body() body:any){return this.creativeAssets.reviewRights(req.identity.organizationId,req.identity.userId,id,body?.reason,body?.comparison)}
  @Post('marketing/assets/revisions/:id/submit-approval') submitCreativeApproval(@Req() req:any,@Param('id') id:string,@Body() body:any){return this.creativeAssets.submitForApproval(req.identity.organizationId,req.identity.userId,id,body)}
  @Get('marketing/assets/approvals/:id') creativeApprovalState(@Req() req:any,@Param('id') id:string){return this.creativeAssets.reviewApprovalState(req.identity.organizationId,id)}
+ @Get('marketing/me/permissions') myPermissions(@Req() req:any){if(!req.identity)throw new ForbiddenException('OIDC required');return this.tenantRoles.effective(req.identity)}
+ @Get('marketing/admin/users') adminUsers(@Req() req:any){return this.tenantRoles.adminUsers(req.identity)}
+ @Post('marketing/admin/users/invite') adminInvite(@Req() req:any,@Body() b:any){return this.tenantRoles.inviteUser(req.identity,b)}
+ @Post('marketing/admin/users/:id/role') adminAssign(@Req() req:any,@Param('id') id:string,@Body() b:any){return this.tenantRoles.adminAssign(req.identity,id,b)}
+ @Post('marketing/admin/users/:id/disable') adminDisableUser(@Req() req:any,@Param('id') id:string){return this.tenantRoles.adminUserStatus(req.identity,id,true)}
+ @Post('marketing/admin/users/:id/enable') adminEnableUser(@Req() req:any,@Param('id') id:string){return this.tenantRoles.adminUserStatus(req.identity,id,false)}
+ @Get('marketing/admin/roles') adminRoles(@Req() req:any){return this.tenantRoles.adminRoles(req.identity)}
+ @Post('marketing/admin/roles') adminCreateRole(@Req() req:any,@Body() b:any){return this.tenantRoles.adminCreateRole(req.identity,b)}
+ @Post('marketing/admin/roles/:id/update') adminUpdateRole(@Req() req:any,@Param('id') id:string,@Body() b:any){return this.tenantRoles.adminUpdateRole(req.identity,id,b)}
+ @Post('marketing/admin/roles/:id/disable') adminDisableRole(@Req() req:any,@Param('id') id:string){return this.tenantRoles.disable(req.identity,id,'Disabled by tenant administrator')}
+ @Get('marketing/admin/rules') adminRules(@Req() req:any){return this.tenantRoles.adminRules(req.identity)}
+ @Post('marketing/admin/rules') adminCreateRule(@Req() req:any,@Body() b:unknown){return this.tenantRoles.saveRule(req.identity,b)}
+ @Post('marketing/admin/rules/:id/update') adminUpdateRule(@Req() req:any,@Param('id') id:string,@Body() b:unknown){return this.tenantRoles.saveRule(req.identity,b,id)}
  @Get('marketing/tenancy/roles') listTenantRoles(@Req() req:any){return this.tenantRoles.list(req.identity.organizationId,req.identity)}
  @Post('marketing/tenancy/roles') createTenantRole(@Req() req:any,@Body() b:any){return this.tenantRoles.create(req.identity,b)}
  @Post('marketing/tenancy/roles/assign') assignTenantRole(@Req() req:any,@Body() b:any){return this.tenantRoles.assign(req.identity,b?.userId,b?.roleId)}
@@ -208,6 +326,28 @@ import {SyntheticAudienceEmailService} from './synthetic-audience-email.service.
  @Get('marketing/architecture/readiness') r3Readiness(@Req() req:any){return this.commandCenter.r3ReleaseReadiness(req.identity.organizationId)}
  @Get('marketing/architecture/runs/:id/recovery') dagRecoveryEvidence(@Req() req:any,@Param('id') id:string){return this.workflows.dagRecoveryEvidence(req.identity.organizationId,req.identity,id)}
  @Post('marketing/architecture/runs') launchOfflineDag(@Req() req:any,@Body() b:any){return this.workflows.dagLaunch(req.identity.organizationId,req.identity,b)}
+ @Get('marketing/architecture/series/:id') readRecurringDag(@Req() req:any,@Param('id') id:string){return this.workflows.dagSeries(req.identity.organizationId,req.identity,id)}
+ @Post('marketing/architecture/series/:id/cancel') cancelRecurringDag(@Req() req:any,@Param('id') id:string){return this.workflows.dagSeries(req.identity.organizationId,req.identity,id,true)}
  @Post('marketing/architecture/runs/:id/tick') tickOfflineDag(@Req() req:any,@Param('id') id:string){return this.workflows.dagTick(req.identity.organizationId,req.identity,id)}
- @Get('marketing/architecture/blueprint') blueprintV2Inventory(){return getBlueprintV2Inventory()} @Post('marketing/architecture/blueprint/simulate') virtualBlueprint(@Req() req:any,@Body() b:any){return this.workflows.simulateBlueprint(req.identity.organizationId,req.identity,b)} @Get('marketing/brain/plan') brainPlan(){return this.brain.plan()} @Post('marketing/brain/assess') brainAssess(@Body() body:any,@Req() req:any){return this.brain.assess({...body,organizationId:req.identity.organizationId,correlationId:body?.correlationId||randomUUID()})} @Get('marketing/operations/delivery') deliveryOperations(@Req() req:any){return this.deliveries.summary(req.headers['x-organization-id'])} @Get('marketing/operations/workers') workerOperations(){return this.workerHealth.summary()} @Get('marketing/agents/budget') agentBudget(@Req() req:any){return this.modelBudgets.summary(req.headers['x-organization-id'])} @Get('marketing/agents/operations') agentOperations(@Req() req:any){return this.reads.agentOperations(req.headers['x-organization-id'])} @Get('marketing/agents/executions/:id') agentExecution(@Param('id') id:string,@Req() req:any){return this.reads.agentExecution(req.headers['x-organization-id'],id)} @Get('marketing/agents/executions') agentExecutions(@Req() req:any){return this.reads.agentExecutions(req.headers['x-organization-id'])} @Get('marketing/approvals/pending') pendingApprovals(@Req() req:any){return this.approvals.listPending(req.headers['x-organization-id'])} @Get('marketing/agents') agentsList(){return this.agents.list()} @Post('marketing/requests') assess(@Body() b:unknown){return this.orchestrator.assess(MarketingRequestSchema.parse(b))} @Post('marketing/workflows') startWorkflow(@Body() b:unknown,@Req() req:any){return this.workflows.start(MarketingRequestSchema.parse(b),req.identity?.userId)} @Post('marketing/workflows/:id/resume') resumeWorkflow(@Param('id') id:string,@Req() req:any){return this.workflows.resume(id,req.headers['x-organization-id'])} @Get('marketing/workflows/:id') workflow(@Param('id') id:string,@Req() req:any){return this.workflows.get(id,req.headers['x-organization-id'])} @Get('marketing/campaigns/:id/channel-plans') listChannelPlans(@Req() req:any,@Param('id') id:string){return this.campaigns.channelPlans(req.identity.organizationId,req.identity,id)} @Post('marketing/campaigns/:id/channel-plans/:approvalId/rehearse') rehearseChannelPlan(@Req() req:any,@Param('id') id:string,@Param('approvalId') approvalId:string,@Body() b:any){return this.campaigns.rehearseChannelPlan(req.identity.organizationId,req.identity,id,approvalId,b)} @Post('marketing/campaigns/:id/channel-plans') proposeChannelPlan(@Req() req:any,@Param('id') id:string,@Body() b:any){return this.campaigns.proposeChannelPlan(req.identity.organizationId,req.identity,id,b)} @Post('marketing/campaigns') create(@Body() b:unknown,@Req() req:any){return this.campaigns.create(CreateCampaignCommandSchema.parse(b),req.identity?.userId)} @Post('marketing/campaigns/transition') transition(@Body() b:unknown,@Req() req:any){return this.campaigns.transition(TransitionCampaignCommandSchema.parse(b),req.identity?.userId)} @Post('marketing/approvals/decide') approve(@Body() b:unknown,@Req() req:any){if(!req.identity)throw new ForbiddenException('Verified user identity required');const cmd=ApproveObjectCommandSchema.parse(b);if(cmd.approverUserId!==req.identity.userId || cmd.organizationId!==req.identity.organizationId)throw new ForbiddenException('Approval actor and tenant must match authenticated user');return this.approvals.approve(cmd)}}
-@Module({controllers:[AppController],providers:[{provide:APP_GUARD,useClass:BootstrapAuthGuard},PrismaService,MarketingReadService,MarketingCatalogService,AuthSessionService,ModelBudgetService,GovernedModelService,WorkflowLeaseService,DeliveryOperationsService,MarketingBrainService,MarketingLearningService,ScientificLiteratureConnector,BrandMasterService,TenantBrandService,TenantRolePolicyService,CreativeAssetService,CampaignPublicationService,PlatformIntegrationHubService,VerifiedMediaEvidenceService, SyntheticAudienceEmailService,GovernedToolRegistryService,ProviderContractTrialService,AgentManifestReleaseService,SocialCommunityCaseService,SyntheticConversionService,MarketingWorkerHealthService,MarketingIncidentResponseService,MarketingCommandCenterService,MarketingPerformanceService,SkillReleaseService,BrainRunLedgerService,BrainRunExecutorService,BrainDispatchWorker,BrainHandoffConsumer,OutboxService,OutboxPublisherService,InboxService,CampaignService,ApprovalService,AgentService,MarketingOrchestratorService,MarketingWorkflowService]}) class AppModule{} async function bootstrap(){assertStartupAuthConfiguration(process.env);const app=await NestFactory.create(AppModule);await app.listen(Number(process.env.PORT??3001))} bootstrap();
+ @Get('marketing/architecture/blueprint') blueprintV2Inventory(){return getBlueprintV2Inventory()} @Post('marketing/architecture/blueprint/simulate') virtualBlueprint(@Req() req:any,@Body() b:any){return this.workflows.simulateBlueprint(req.identity.organizationId,req.identity,b)} @Get('marketing/brain/plan') brainPlan(){return this.brain.plan()} @Post('marketing/brain/assess') brainAssess(@Body() body:any,@Req() req:any){return this.brain.assess({...body,organizationId:req.identity.organizationId,correlationId:body?.correlationId||randomUUID()})} @Get('marketing/operations/delivery') deliveryOperations(@Req() req:any){return this.deliveries.summary(req.headers['x-organization-id'])} @Get('marketing/operations/workers') workerOperations(){return this.workerHealth.summary()} @Get('marketing/agents/budget') agentBudget(@Req() req:any){return this.modelBudgets.summary(req.headers['x-organization-id'])} @Get('marketing/agents/operations') agentOperations(@Req() req:any){return this.reads.agentOperations(req.headers['x-organization-id'])} @Get('marketing/agents/executions/:id') agentExecution(@Param('id') id:string,@Req() req:any){return this.reads.agentExecution(req.headers['x-organization-id'],id)} @Get('marketing/agents/executions') agentExecutions(@Req() req:any){return this.reads.agentExecutions(req.headers['x-organization-id'])} @Get('marketing/approvals/pending') pendingApprovals(@Req() req:any){return this.approvals.listPending(req.headers['x-organization-id'])} @Get('marketing/agents') agentsList(){return this.agents.list()} @Post('marketing/requests') assess(@Body() b:unknown){return this.orchestrator.assess(MarketingRequestSchema.parse(b))} @Post('marketing/workflows') startWorkflow(@Body() b:unknown,@Req() req:any){return this.workflows.start(MarketingRequestSchema.parse(b),req.identity?.userId)} @Post('marketing/workflows/:id/resume') resumeWorkflow(@Param('id') id:string,@Req() req:any){return this.workflows.resume(id,req.headers['x-organization-id'])} @Get('marketing/workflows/:id') workflow(@Param('id') id:string,@Req() req:any){return this.workflows.get(id,req.headers['x-organization-id'])} @Get('marketing/campaigns/:id/channel-plans') listChannelPlans(@Req() req:any,@Param('id') id:string){return this.campaigns.channelPlans(req.identity.organizationId,req.identity,id)} @Post('marketing/campaigns/:id/channel-plans/:approvalId/rehearse') rehearseChannelPlan(@Req() req:any,@Param('id') id:string,@Param('approvalId') approvalId:string,@Body() b:any){return this.campaigns.rehearseChannelPlan(req.identity.organizationId,req.identity,id,approvalId,b)} @Post('marketing/campaigns/:id/channel-plans') proposeChannelPlan(@Req() req:any,@Param('id') id:string,@Body() b:any){return this.campaigns.proposeChannelPlan(req.identity.organizationId,req.identity,id,b)} @Post('marketing/campaigns') create(@Body() b:unknown,@Req() req:any){return this.campaigns.create(CreateCampaignCommandSchema.parse(b),req.identity?.userId)} @Post('marketing/campaigns/transition') transition(@Body() b:unknown,@Req() req:any){return this.campaigns.transition(TransitionCampaignCommandSchema.parse(b),req.identity?.userId)} @Post('marketing/approvals/:id/uncertain') approvalUncertain(@Req() req:any,@Param('id') id:string,@Body() b:unknown){if(!req.identity)throw new ForbiddenException('Verified user identity required');return this.approvals.recordUncertainty(req.identity,id,b)} @Post('marketing/approvals/decide') approve(@Body() b:unknown,@Req() req:any){if(!req.identity)throw new ForbiddenException('Verified user identity required');const cmd=ApproveObjectCommandSchema.parse(b);if(cmd.approverUserId!==req.identity.userId || cmd.organizationId!==req.identity.organizationId)throw new ForbiddenException('Approval actor and tenant must match authenticated user');return this.approvals.approve(cmd)}}
+@Module({controllers:[AppController,K6Controller,K7Controller,X1WorkController,X2EventsFieldController,X3CreativeController,X4AdminController,X5WorkforceController,X6IntegrationsController,K8Controller,K9Controller,K10Controller,Y3WorkFinanceController,Y4HandoffController,Y1ContentController,Y2AdminController,Y5Controller,CloseoutMediaController,Y6RenderController,M1MotionController,Z6PlanningController,Z7WorkforceRuntimeController,C2StrategyController,
+ // Close-out Z5b
+ Z5bConfigurationController,
+ // Close-out Z4b
+ Z4bCadenceController,
+ // Close-out Z6b
+ Z6bPlanningController,
+ // Close-out Z7b
+ Z7bAgentLearningController,
+],providers:[{provide:APP_GUARD,useClass:BootstrapAuthGuard},PrismaService,WorkspaceLayoutService,NotificationService,ReportingService,DashboardService,SettingsService,AppManagementService,ContentDraftingService,DailyBriefService,MarketingReadService,MarketingCatalogService,AuthSessionService,ModelBudgetService,GovernedModelService,WorkflowLeaseService,DeliveryOperationsService,MarketingBrainService,MarketingLearningService,ScientificLiteratureConnector,BrandMasterService,TenantBrandService,TenantRolePolicyService,CreativeAssetService,CampaignPublicationService,PlatformIntegrationHubService,VerifiedMediaEvidenceService, SyntheticAudienceEmailService,GovernedToolRegistryService,ProviderContractTrialService,AgentManifestReleaseService,SocialCommunityCaseService,SyntheticConversionService,MarketingWorkerHealthService,MarketingIncidentResponseService,MarketingCommandCenterService,MarketingPerformanceService,SkillReleaseService,BrainRunLedgerService,BrainRunExecutorService,BrainDispatchWorker,BrainHandoffConsumer,OutboxService,OutboxPublisherService,InboxService,CampaignService,ApprovalService,AgentService,MarketingOrchestratorService,MarketingWorkflowService,GovernedProfileService,CompanyBrandService,ComplianceService,MarketIntelService,QualityService,WorkflowStudioService,ConfigReportingService,Y6RenderingService,Y5IntelligenceOperations,MotionStudioService,MotionRenderWorker,CampaignStrategyService]}) class AppModule{} async function bootstrap(){assertStartupAuthConfiguration(process.env);const app=await NestFactory.create<NestExpressApplication>(AppModule);
+ // Close-out Y2: bounded parser; larger bodies allowed only on import and vault routes.
+ const bodyParserOptions = {
+  limit: '14mb',
+  verify(req:IncomingMessage,_res:ServerResponse,buf:Buffer){
+   const path=(req.url??'').split('?')[0];
+   const limit=path==='/marketing/knowledge/documents/vault'||path==='/marketing/motion/tracks'?14_000_000:path==='/marketing/admin/imports'?6_000_000:1_500_000;
+   if(buf.length>limit)throw new Error('Marketing request too large');
+  }
+ };
+ app.useBodyParser('json',bodyParserOptions);
+await app.listen(Number(process.env.PORT??3001))} bootstrap();

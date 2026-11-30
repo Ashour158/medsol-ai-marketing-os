@@ -18,11 +18,17 @@ RUN pnpm exec prisma generate --schema prisma/schema.prisma \
 # not affected by CVE-2026-107494 and CVE-2026-124709 (Ubuntu security tracker).
 # Do not copy the builder OS or npm/Corepack. Apply available signed distro
 # updates, preserve package metadata and scan the actual resulting filesystem.
+# Close-out Y6: ffmpeg (LGPL, called by the API as a child process with a fixed argument vector) trims video;
+# the Noto fonts ship in apps/api/assets/fonts.
+# Close-out M1: the Motion Studio drives a headless Chromium through our own DevTools client (no driver package).
+# Ubuntu's chromium apt package is a snap stub that cannot run in a container, so this image does not bundle one:
+# operators provide a Chromium build (mounted or layered) and set MARKETING_CHROMIUM_PATH. Without it, motion
+# renders fail with "No Chromium found on the server" and every other feature is unaffected.
 FROM ${RUNTIME_IMAGE} AS common
 WORKDIR /app
 RUN apt-get update \
  && DEBIAN_FRONTEND=noninteractive apt-get upgrade -y \
- && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends ca-certificates libssl3t64 libstdc++6 libgcc-s1 zlib1g \
+ && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends ca-certificates libssl3t64 libstdc++6 libgcc-s1 zlib1g ffmpeg \
  && rm -rf /var/lib/apt/lists/*
 COPY --from=build /usr/local/bin/node /usr/local/bin/node
 COPY --from=build --chown=65532:65532 /app /app

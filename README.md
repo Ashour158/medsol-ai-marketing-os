@@ -1,6 +1,6 @@
 # Medsol AI Marketing OS
 
-Enterprise AI Marketing Operating System for Medsol Corporation.
+Industry-neutral enterprise AI Marketing Operating System. Medsol Corporation is the design customer; industry specifics are configured through [industry packs](docs/blueprint-v2/MASTER_BLUEPRINT.md), and the Command Center includes a marketing moments calendar of national, religious, commercial and industry awareness days.
 
 Current release: v0.2.0 — executable governance vertical slice.
 
@@ -21,8 +21,7 @@ See docs/architecture/16-executable-vertical-slice.md.
 The current executable release is a **governed internal vertical slice**; it is not the full customer-facing commercial Agentic Marketing & Communications OS. The approved v2.0 scope and v2.1 amendment is tracked in:
 
 - [Master implementation and architectural Reuse Map](docs/blueprint-v2/MASTER_IMPLEMENTATION_CONTROL.md)
-- [Complete consolidated Master Blueprint v2.1](docs/blueprint-v2/MASTER_BLUEPRINT_V2_1_CONSOLIDATED.md)
-- [v2.1 change register and engineering contracts](docs/blueprint-v2/MASTER_BLUEPRINT_V2_1_AMENDMENT.md)
+- [Master Blueprint v2.5 — the single consolidated blueprint](docs/blueprint-v2/MASTER_BLUEPRINT.md)
 - [Deep cognitive Brain and specialist persona charter](docs/blueprint-v2/AGENT_BRAINS_AND_STUDIO_CHARTERS.md)
 - [Planned 500-case acceptance matrix](docs/blueprint-v2/QUALITY_500_CASE_PROGRAM.md)
 - `packages/contracts/src/blueprint-v2.ts`: all **36 logical engines**, **41 workflow families**, **13 studios**, **10 cognitive roles**, and **12 specialist UX personas** mapped to the existing 13 canonical agents.

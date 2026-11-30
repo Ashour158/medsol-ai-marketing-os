@@ -40,11 +40,11 @@ describe('authoritative versioned Brand Master',()=>{
  it('fails closed after bounded serializable conflict retries, with no ghost audit',async()=>{
   const {tx,db,service}=setup();
   const conflict=Object.assign(new Error('transaction serialization'),{code:'P2034'});
-  db.$transaction.mockRejectedValueOnce(conflict).mockRejectedValueOnce(conflict).mockRejectedValueOnce(conflict);
+  for(let i=0;i<6;i++)db.$transaction.mockRejectedValueOnce(conflict); // withSerializableRetry default: six attempts
   await expect(service.propose('tenant','author',{
    sourceReference:'internal:approved-brand-guidelines-v1',rules
   })).rejects.toThrow('Concurrent brand revision');
-  expect(db.$transaction).toHaveBeenCalledTimes(3);
+  expect(db.$transaction).toHaveBeenCalledTimes(6);
   expect(tx.auditEvent.create).not.toHaveBeenCalled();
  });
  it('blocks unsupported styling and duplicate terms',async()=>{

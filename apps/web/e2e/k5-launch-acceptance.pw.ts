@@ -1,0 +1,210 @@
+import {test,expect,type Page,type APIRequestContext} from '@playwright/test';
+import {seal,SESSION_COOKIE} from '../src/lib/marketing-auth';
+
+/**
+ * K5 Day-4 launch acceptance on the integrated build (K1–K4 + C1–C3):
+ * Chromium -> TLS Next (production build) -> encrypted-cookie BFF -> compiled Nest
+ * -> NON-BYPASSRLS PostgreSQL. Identities are signed by the disposable loopback JWKS
+ * from R3-Y; no real Entra, AI provider or external effect is contacted.
+ */
+const frontend='https://127.0.0.1:3443';
+const api='http://127.0.0.1:3210';
+const issuer='http://127.0.0.1:3216';
+const org='r3y-tenant-a';
+type Persona='admin'|'reviewer'|'viewer'|'foreign';
+const orgOf=(p:Persona)=>p==='foreign'?'r3y-tenant-b':org;
+
+async function signIn(page:Page,request:APIRequestContext,actor:Persona){
+ const issued=await request.post(issuer+'/__issue?persona='+actor);
+ expect(issued.status()).toBe(200);
+ const jwt=String((await issued.json()).token);
+ const expiresAt=Date.now()+9*60_000;
+ const created=await request.post(api+'/marketing/sessions',{headers:{authorization:'Bearer '+jwt,'x-organization-id':orgOf(actor)},data:{expiresAt}});
+ expect(created.status(),await created.text()).toBe(201);
+ const {sessionId}=await created.json();
+ const cookie=await seal({accessToken:jwt,organizationId:orgOf(actor),sessionId,expiresAt},540);
+ await page.context().clearCookies();
+ await page.context().addCookies([{name:SESSION_COOKIE,value:cookie,url:frontend,httpOnly:true,secure:true,sameSite:'Lax'}]);
+}
+/** Records every server error and page crash so a journey fails with the evidence. */
+function watch(page:Page){
+ const problems:string[]=[];
+ page.on('response',r=>{if(r.url().includes('/api/')&&r.status()>=500)problems.push(r.status()+' '+r.request().method()+' '+new URL(r.url()).pathname);});
+ page.on('pageerror',e=>problems.push('pageerror '+e.message));
+ return problems;
+}
+async function bff(page:Page,path:string,body?:unknown):Promise<{status:number;result:any}>{
+ return page.evaluate(async ({path,body,hasBody})=>{
+  const r=await fetch('/api/marketing/'+path,{method:hasBody?'POST':'GET',credentials:'same-origin',
+   ...(hasBody?{headers:{'content-type':'application/json'},body:JSON.stringify(body)}:{})});
+  const raw=await r.text();let result:unknown;try{result=JSON.parse(raw)}catch{result={text:raw}}
+  return{status:r.status,result};
+ },{path,body,hasBody:body!==undefined});
+}
+const ok=(r:{status:number;result:unknown})=>{expect(r.status,JSON.stringify(r.result)).toBeGreaterThanOrEqual(200);expect(r.status,JSON.stringify(r.result)).toBeLessThan(300);};
+async function openTab(page:Page,id:string,heading:RegExp){
+ await page.goto('/app/'+id);
+ await expect(page.getByRole('heading',{name:heading}).first()).toBeVisible();
+ // Optional review screenshots for the acceptance report (off in CI).
+ if(process.env.K5_SCREENSHOT_DIR){await page.waitForLoadState('networkidle');await page.screenshot({path:process.env.K5_SCREENSHOT_DIR+'/'+test.info().title.slice(0,4)+'-'+id+'.png',fullPage:true});}
+}
+
+test.describe.configure({mode:'serial'});
+
+test('K5-1 admin: navigation, dashboards, settings with version conflict, audit trail and export',async({page,request})=>{
+ const problems=watch(page);
+ await signIn(page,request,'admin');
+ await openTab(page,'home',/Home/);
+ const nav=page.getByRole('navigation',{name:'Workspaces'});
+ for(const label of ['Dashboards','Settings','Audit trail','Users & roles','Approval rules','Integrations'])
+  await expect(nav.getByRole('link',{name:new RegExp('^'+label)})).toBeVisible();
+ await openTab(page,'dashboards',/^Dashboards$/);
+ const exec=await bff(page,'dashboards/executive');
+ expect(exec.status,JSON.stringify(exec.result)).toBe(200);
+ expect(exec.result.organizationId).toBe(org);
+ const layouts=await bff(page,'dashboards/layouts');
+ expect(layouts.status).toBe(200);
+ await openTab(page,'settings',/Settings center/);
+ const before=await bff(page,'admin/settings?scope=ORGANIZATION');
+ expect(before.status).toBe(200);
+ const v=before.result.version as number;
+ const saved=await bff(page,'admin/settings/update',{scope:'ORGANIZATION',ref:'',patch:{'org.displayName':'K5 acceptance '+Date.now()},expectedVersion:v});
+ ok(saved);
+ expect(saved.result.version).toBe(v+1);
+ const stale=await bff(page,'admin/settings/update',{scope:'ORGANIZATION',ref:'',patch:{'org.displayName':'stale write'},expectedVersion:v});
+ expect(stale.status).toBe(409);
+ const secret=await bff(page,'admin/settings/update',{scope:'ORGANIZATION',ref:'',patch:{'org.displayName':'sk-proj-abcdefghijklmnop'},expectedVersion:v+1});
+ expect(secret.status).toBe(400);
+ await openTab(page,'audit',/Audit activity/);
+ const audit=await bff(page,'admin/audit');
+ expect(audit.status).toBe(200);
+ expect(audit.result.records.some((r:any)=>r.action==='SETTINGS_UPDATED')).toBe(true);
+ const csv=await bff(page,'admin/audit/export');
+ expect(csv.status).toBe(200);
+ expect(csv.result.contentType).toBe('text/csv');
+ await openTab(page,'users',/Users|users/);
+ const users=await bff(page,'admin/users');
+ expect(users.status).toBe(200);
+ await openTab(page,'integrations',/Integrations|integration/i);
+ const integrations=await bff(page,'admin/integrations-overview');
+ expect(integrations.status).toBe(200);
+ expect(integrations.result.externalEffectsAuthorized).toBe(false);
+ expect(problems,'server errors or page crashes').toEqual([]);
+});
+
+test('K5-2 manager journey: calendar ICS, governed template draft, brief, inbox and report',async({page,request})=>{
+ const problems=watch(page);
+ await signIn(page,request,'admin');
+ await openTab(page,'calendar',/Marketing moments|Calendar|calendar/i);
+ const ics=await bff(page,'calendar/observances/ics?from=2027-01-01&to=2027-03-31&countries=EG');
+ expect(ics.status).toBe(200);
+ expect(String(ics.result.ics)).toContain('BEGIN:VCALENDAR');
+ const draft=await bff(page,'drafts/generate',{kind:'SOCIAL_POST',channel:'LINKEDIN',brief:'Announce our new online appointment booking for clinics.'});
+ ok(draft);
+ expect(draft.result.source).toBe('TEMPLATE');
+ expect(draft.result.published).toBe(false);
+ const brief=await bff(page,'brief/daily');
+ expect(brief.status).toBe(200);
+ expect(brief.result.aiGenerated).toBe(false);
+ await openTab(page,'content',/Content/);
+ await openTab(page,'inbox',/Inbox|Notifications/);
+ const unread=await bff(page,'notifications/unread-count');
+ expect(unread.status).toBe(200);
+ expect(Number.isInteger(unread.result.unreadCount)).toBe(true);
+ await openTab(page,'reports',/Reports/);
+ const catalog=await bff(page,'reports');
+ expect(catalog.status).toBe(200);
+ expect(problems,'server errors or page crashes').toEqual([]);
+});
+
+test('K5-3 viewer: admin workspaces hidden and refused server-side; own profile settings allowed',async({page,request})=>{
+ const problems=watch(page);
+ await signIn(page,request,'viewer');
+ await openTab(page,'home',/Home/);
+ const nav=page.getByRole('navigation',{name:'Workspaces'});
+ for(const label of ['Settings','Users & roles','Audit trail','Approval rules'])
+  await expect(nav.getByRole('link',{name:new RegExp('^'+label)})).toHaveCount(0);
+ await page.goto('/app/settings');
+ await expect(page.locator('section[role=alert]')).toContainText("You don't have access");
+ const org=await bff(page,'admin/settings/update',{scope:'ORGANIZATION',ref:'',patch:{'org.displayName':'viewer takeover'},expectedVersion:1});
+ expect(org.status).toBe(403);
+ expect((await bff(page,'admin/audit')).status).toBe(403);
+ expect((await bff(page,'admin/users')).status).toBe(403);
+ expect((await bff(page,'drafts/generate',{kind:'SOCIAL_POST',channel:'X',brief:'Viewer must not be able to draft this.'})).status).toBe(403);
+ const mine=await bff(page,'admin/settings?scope=USER');
+ expect(mine.status,JSON.stringify(mine.result)).toBe(200);
+ const own=await bff(page,'admin/settings/update',{scope:'USER',ref:'',patch:{'user.locale':'ar'},expectedVersion:mine.result.version});
+ ok(own);
+ const other=await bff(page,'admin/settings/update',{scope:'USER',ref:'r3y-stage-admin',patch:{'user.locale':'ar'},expectedVersion:0});
+ expect(other.status).toBe(403);
+ expect(problems,'server errors or page crashes').toEqual([]);
+});
+
+test('K5-4 a user from another company is refused, and tenant spoofing is ignored',async({page,request})=>{
+ // One company per deployment (FIXED tenant mode): a validly signed user of tenant B gets no session here.
+ const issued=await request.post(issuer+'/__issue?persona=foreign');
+ const jwt=String((await issued.json()).token);
+ for(const header of ['r3y-tenant-b',org]){
+  const r=await request.post(api+'/marketing/sessions',{headers:{authorization:'Bearer '+jwt,'x-organization-id':header},data:{expiresAt:Date.now()+60_000}});
+  expect(r.status()).toBe(403);
+ }
+ // A signed-in tenant-A admin cannot redirect reads or writes to tenant B through the query or body.
+ const problems=watch(page);
+ await signIn(page,request,'admin');
+ await openTab(page,'home',/Home/);
+ const audit=await bff(page,'admin/audit?organizationId=r3y-tenant-b');
+ expect(audit.status).toBe(400);
+ const drafts=await bff(page,'drafts?organizationId=r3y-tenant-b');
+ expect([200,400]).toContain(drafts.status);
+ if(drafts.status===200)expect(drafts.result.organizationId).toBe(org);
+ const spoof=await bff(page,'drafts/generate',{organizationId:'r3y-tenant-b',kind:'SOCIAL_POST',channel:'X',brief:'Body tenant ids must never be honoured.'});
+ expect([400,403]).toContain(spoof.status);
+ expect(problems,'server errors or page crashes').toEqual([]);
+});
+
+test('K5-5 Build-24 K6 screens: company setup, brand voice, regulated review, trends and quality load and work',async({page,request})=>{
+ const problems=watch(page);
+ await signIn(page,request,'admin');
+ await openTab(page,'company',/Company setup/);
+ const ctx=await bff(page,'company/context');
+ expect(ctx.status).toBe(200);
+ await openTab(page,'brand',/Brand & voice/);
+ await openTab(page,'compliance',/Regulated review/);
+ const check=await bff(page,'compliance/check',{jurisdiction:'EU',productType:'RX_DRUG',audience:'PATIENT_CONSUMER',content:{headline:'Ask your doctor'}});
+ expect(check.status).toBe(201);
+ expect(check.result.certifiesCompliance).toBe(false);
+ await openTab(page,'trends',/Trends & competitors/);
+ await openTab(page,'quality',/Quality & safety/);
+ await openTab(page,'agents',/AI agents and brains/);
+ const wiring=await bff(page,'brain/wiring');
+ expect(wiring.status).toBe(200);
+ expect(wiring.result.brains).toHaveLength(10);
+ expect(wiring.result.createsAgents).toBe(false);
+ const brief=await bff(page,'brief/daily');
+ expect(brief.status).toBe(200);
+ expect(brief.result.sections.map((x:{id:string})=>x.id)).toContain('setup');
+ const intake=await bff(page,'quality/safety-intake',{text:'Great service, thank you'});
+ expect([200,201]).toContain(intake.status);
+ expect(intake.result.escalated).toBe(false);
+ expect(problems,'server errors or page crashes').toEqual([]);
+});
+
+test('K5-6 every workspace tab an admin can see opens without a server error or page crash',async({page,request})=>{
+ test.setTimeout(300000);
+ const problems=watch(page);
+ await signIn(page,request,'admin');
+ await page.goto('/app/home');
+ const nav=page.getByRole('navigation',{name:'Workspaces'});
+ await expect(nav).toBeVisible();
+ const paths=await nav.locator('a[href^="/app/"]').evaluateAll(as=>as.map(a=>(a as HTMLAnchorElement).getAttribute('href')!));
+ expect(paths.length).toBeGreaterThan(30);
+ const blank:string[]=[];
+ for(const path of paths){
+  await page.goto(path);
+  await expect(page.locator('.alpha-content')).toBeVisible();
+  // Each tab renders its own heading or the shared "being prepared" card; never a blank panel.
+  try{await expect(page.locator('.alpha-content :is(h2,h3)').first()).toBeVisible({timeout:8000});}catch{blank.push(path);}
+ }
+ expect(blank,'tabs without any visible heading').toEqual([]);
+ expect(problems,'server errors or page crashes across '+paths.length+' tabs').toEqual([]);
+});

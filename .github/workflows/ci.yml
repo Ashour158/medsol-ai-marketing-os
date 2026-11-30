@@ -73,6 +73,8 @@ jobs:
         run: sha256sum -c alpha-lockfile.sha256
       - name: Install
         run: pnpm install --frozen-lockfile
+      - name: Install ffmpeg for the Y6 video trim engine tests
+        run: command -v ffmpeg || (sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends ffmpeg)
       - name: Check free GitHub Codespaces offline port and manual CI policies
         run: node --test scripts/quality/t7c-free-github.nodecheck.mjs
       - name: Generate Prisma client
@@ -98,7 +100,7 @@ jobs:
           test "$(psql -h localhost -p 5432 -U marketing_test -d marketing_upgrade_test -Atc "SELECT count(*) FROM \"Organization\" WHERE \"id\"='upgrade-tenant' AND \"name\"='Historical tenant';")" = "1"
       - name: Test
         run: pnpm test
-      - name: Audit all 50 tenant-owned PostgreSQL tables for FORCE RLS (zero uncovered allowed)
+      - name: Audit all tenant-owned PostgreSQL tables (50-table floor) for FORCE RLS (zero uncovered allowed)
         env:
           MARKETING_R3N_RLS_CI_ONLY: '1'
         run: node scripts/quality/r3n-tenant-rls-inventory.mjs --output r3n-rls-inventory.json
@@ -181,6 +183,8 @@ jobs:
         run: pnpm --filter @medsol/web exec playwright test --config playwright.staging.config.ts
       - name: Run T1D interactive signed-OIDC browser login with real Nest and PostgreSQL (disposable only)
         run: pnpm --filter @medsol/web exec playwright test --config playwright.disposable-oidc.config.ts
+      - name: Run K5 launch acceptance journeys (admin, manager, viewer, cross-tenant) on the integrated real stack
+        run: pnpm --filter @medsol/web exec playwright test --config playwright.k5-launch.config.ts
       - name: Preserve T1D synthetic OIDC login traces (not independently certified)
         if: always()
         uses: actions/upload-artifact@v4

@@ -1,8 +1,52 @@
 import {describe,expect,it} from 'vitest';
 import {TARGET_ENGINES,TARGET_WORKFLOWS,TARGET_STUDIOS,TARGET_BRAINS,TARGET_PERSONAS,
-  TARGET_COUNTS,RELEASE_GATES,getBlueprintV2Inventory} from './blueprint-v2.js';
+  TARGET_COUNTS,RELEASE_GATES,getBlueprintV2Inventory,type TargetDomain} from './blueprint-v2.js';
 
-describe('Master Blueprint v2.1 complete declarative coverage',()=>{
+/** Registry IDs promoted to PARTIAL by delivered tranches. Each tranche APPENDS its own line (merge: keep every line). */
+const DELIVERED_PARTIAL:readonly string[]=[
+ 'E23','WF31','WF78','WF27','WF30','S10','S08','WF85', // Close-out Z7b
+ 'WF54','WF69','WF80','WF84', // v2.5 tranches (29 Nov)
+ 'E40','E44','WF44','WF45','WF47','WF50','WF63','WF64','WF66','WF77', // Build-24 K6
+ 'E37','E38','WF42','WF51','WF55','WF56','WF65', // Build-24 X1
+ 'E39','E45','E46','WF43','WF49','WF52','WF53','WF61','WF62', // Build-24 X2
+ 'E41','E42','E43','WF46','WF48','WF81', // Build-24 X3
+ 'WF12','WF70','WF72','WF73','WF74','WF76','S12', // Build-24 X4
+ 'WF27','WF71','WF78','WF79','WF83','WF85','S08', // Build-24 X5
+ 'WF03','WF13','WF15','WF57','WF58','WF59','WF68', // Build-24 X6
+ 'S09','S10','WF28', // Close-out K9
+ 'WF75', // Close-out K10
+ 'E10','E12','E13','WF60','WF67','WF82', // Close-out Y1
+ // Close-out Y2: WF70, WF74, WF12, WF69, WF71 and WF76 already present above.
+ 'E37','WF42','WF54','WF63','WF69','WF76', // Close-out Z4
+ 'WF72','WF44', // Close-out Z5
+ 'WF44','WF70','WF72','WF73','WF74','WF75','S11','S12', // Close-out Z5b
+ 'WF50','E38', // Close-out Z6
+ 'E02','E12','E43','WF12','WF23','WF25','WF48','WF55','WF56','WF60','WF61','WF65','WF67','WF81', // Close-out Z6b
+ 'WF85', // Close-out Z7
+ 'E37','WF47','WF64','WF66','WF69', // Close-out Z4b
+];
+describe('Master Blueprint v2.5 complete declarative coverage',()=>{
+ it('records Y3 depth without claiming verified operation',()=>{
+  for(const id of ["E37","E38","WF51","WF54","WF55","WF56","WF65"]){
+   const target=[...TARGET_ENGINES,...TARGET_WORKFLOWS].find(x=>x.id===id)!;
+   expect(target.state).toBe('PARTIAL');expect(target.blocker).toContain('Close-out Y3:');
+  }
+ });
+
+ it('records Y4 depth without claiming verified operation',()=>{
+  for(const id of ["E39","E45","E46","WF43","WF49","WF52","WF53","WF61","WF62"]){
+   const target:TargetDomain=[...TARGET_ENGINES,...TARGET_WORKFLOWS].find(x=>x.id===id)!;
+   expect(target.state).toBe('PARTIAL');expect(target.blocker).toContain('Close-out Y4:');
+  }
+ });
+ it('records Y5 depth without claiming verified operation',()=>{
+  for(const id of ["WF44","E01","WF50","E44","WF66","WF84","WF63","WF64","WF26"]){
+   const target:TargetDomain=[...TARGET_ENGINES,...TARGET_WORKFLOWS].find(x=>x.id===id)!;
+   expect(target.state).toBe('PARTIAL');
+   expect(target.blocker).toContain('Close-out Y5 (30 Nov 2026): delivered');
+   expect(target.blocker).toContain('Remaining:');
+  }
+ });
  it('keeps every unique blueprint identifier in one canonical target register',()=>{
   const expectIds=(rows:readonly {id:string}[],expected:number,regex:RegExp)=>{
    expect(rows).toHaveLength(expected);
@@ -10,21 +54,21 @@ describe('Master Blueprint v2.1 complete declarative coverage',()=>{
    expect(new Set(ids).size).toBe(expected);
    for(const id of ids)expect(id).toMatch(regex);
   };
-  expectIds(TARGET_ENGINES,TARGET_COUNTS.engines,/^E(?:0[1-9]|[12][0-9]|3[0-6])$/);
-  expectIds(TARGET_WORKFLOWS,TARGET_COUNTS.workflows,/^WF(?:0[1-9]|[12][0-9]|3[0-9]|4[01])$/);
+  expectIds(TARGET_ENGINES,TARGET_COUNTS.engines,/^E(?:0[1-9]|[123][0-9]|4[0-6])$/);
+  expectIds(TARGET_WORKFLOWS,TARGET_COUNTS.workflows,/^WF(?:0[1-9]|[1-7][0-9]|8[0-5])$/);
   expectIds(TARGET_STUDIOS,TARGET_COUNTS.studios,/^S(?:0[1-9]|1[0-3])$/);
   expectIds(TARGET_BRAINS,TARGET_COUNTS.brains,/^B(?:0[1-9]|10)$/);
   expectIds(TARGET_PERSONAS,TARGET_COUNTS.personas,/^AG-[A-Z]+$/);
   expect(TARGET_ENGINES.map(x=>x.id)).toEqual(
-   Array.from({length:36},(_,i)=>'E'+String(i+1).padStart(2,'0')));
+   Array.from({length:46},(_,i)=>'E'+String(i+1).padStart(2,'0')));
   expect(TARGET_WORKFLOWS.map(x=>x.id)).toEqual(
-   Array.from({length:41},(_,i)=>'WF'+String(i+1).padStart(2,'0')));
+   Array.from({length:85},(_,i)=>'WF'+String(i+1).padStart(2,'0')));
  });
  it('never represents an unbuilt external effect as implemented or authorized',()=>{
   for(const id of ['E01','E03','E04','E07','E08','E09','E10','E11','E12','E13','E14','E15','E16','E17','E18','E19','E20','E21','E22','E28','E29','E30','E31','E32','E33','E34'])
    expect(TARGET_ENGINES.find(e=>e.id===id)?.state).toBe('PARTIAL');
   for(const id of ['WF03','WF12','WF13','WF15','WF27','WF28'])
-   expect(TARGET_WORKFLOWS.find(e=>e.id===id)?.state).toBe('NOT_IMPLEMENTED');
+   expect(TARGET_WORKFLOWS.find(e=>e.id===id)?.state).toBe(DELIVERED_PARTIAL.includes(id)?'PARTIAL':'NOT_IMPLEMENTED');
   for(const id of ['WF01','WF05','WF06','WF08','WF09','WF10','WF11','WF14','WF16','WF17','WF18','WF19','WF20','WF21','WF22','WF29','WF30','WF32','WF33','WF36','WF37','WF38','WF24','WF26','WF34','WF35','WF39','WF40','WF41'])
    expect(TARGET_WORKFLOWS.find(e=>e.id===id)?.state).toBe('PARTIAL');
   expect([...TARGET_ENGINES,...TARGET_WORKFLOWS,...TARGET_STUDIOS]
@@ -64,11 +108,75 @@ describe('Master Blueprint v2.1 complete declarative coverage',()=>{
  });
  it('publishes a non-executable snapshot and does not grant external authority',()=>{
   const snapshot=getBlueprintV2Inventory();
-  expect(snapshot.version).toBe('2.1');
+  expect(snapshot.version).toBe('2.5');
   expect(snapshot.targetStateOnly).toBe(true);
   expect(Object.keys(snapshot).sort()).toEqual(['asOfCommit','brains','counts','engines','personas',
    'releaseGates','studios','targetStateOnly','version','workflows'].sort());
   expect(JSON.stringify(snapshot)).not.toContain('apiKey');
   expect(JSON.stringify(snapshot)).not.toContain('tokenSecret');
+ });
+ it('pins v2.4 operational workflows to existing owners and unimplemented targets',()=>{
+  const expected=[
+   ['WF54','MarketingWorkflowService','R1'],['WF55','CampaignService','R2'],
+   ['WF56','CampaignService','R2'],['WF57','Conversion & Growth','R4'],
+   ['WF58','MarketingLearningService','R4'],['WF59','MarketingPerformanceService','R3'],
+   ['WF60','Creative & DAM','R2'],['WF61','MarketingProduct','R4'],
+   ['WF62','CampaignService','R2'],['WF63','MarketingIncidentResponseService','R1'],
+   ['WF64','Social & Community','R2'],['WF65','CampaignService','R2'],
+   ['WF66','MarketingPerformanceService','R2'],['WF67','Creative & DAM','R2'],
+   ['WF68','Email & Messaging','R4']
+  ];
+  const added:readonly TargetDomain[]=TARGET_WORKFLOWS.filter(x=>x.blocker?.startsWith('Product-owner-requested v2.4 target.'));
+  expect(added.map(x=>[x.id,x.owner,x.release])).toEqual(expected);
+  expect(added.every(x=>(x.state==='NOT_IMPLEMENTED'||DELIVERED_PARTIAL.includes(x.id)&&x.state==='PARTIAL')&&(x.goal?.length??0)>20&&(x.blocker?.length??0)>30)).toBe(true);
+  expect(TARGET_COUNTS).toEqual({engines:46,workflows:85,studios:13,brains:10,personas:13});
+  expect(TARGET_WORKFLOWS.find(x=>x.id==='WF34')?.release).toBe('R5');
+  expect(TARGET_WORKFLOWS.find(x=>x.id==='WF35')?.release).toBe('R5');
+  expect(TARGET_WORKFLOWS.find(x=>x.id==='WF59')?.blocker).toContain('WF34/R5');
+  expect(TARGET_WORKFLOWS.find(x=>x.id==='WF64')?.blocker).toContain('no clinical/legal assessment or automated regulatory reporting');
+ });
+ it('pins the v2.5 lifecycle additions and preserves executable authority boundaries',()=>{
+  const additions:readonly TargetDomain[]=TARGET_WORKFLOWS.filter(x=>x.blocker?.startsWith('Product-owner-requested v2.5 target.'));
+  expect(additions.map(x=>[x.id,x.owner,x.release])).toEqual([
+   ['WF69','MarketingWorkflowService','R1'],['WF70','MarketingWorkflowService','R1'],
+   ['WF71','MarketingLearningService','R1'],['WF72','Identity & Governance','R1'],
+   ['WF73','MarketingWorkflowService','R3'],['WF74','Integration Hub','R4'],
+   ['WF75','MarketingPerformanceService','R2'],['WF76','MarketingIncidentResponseService','R1'],
+   ['WF77','MarketingLearningService','R3'],['WF78','MarketingLearningService','R3'],
+   ['WF79','BrainRunLedgerService','R3'],['WF80','ApprovalService','R1'],
+   ['WF81','Creative & DAM','R3'],['WF82','Creative & DAM','R2'],
+   ['WF83','BrainRunLedgerService','R3'],['WF84','MarketingLearningService','R1'],
+   ['WF85','AgentRuntime','R3']
+  ]);
+  expect(additions.every(x=>(x.state==='NOT_IMPLEMENTED'||DELIVERED_PARTIAL.includes(x.id)&&x.state==='PARTIAL')&&(x.goal?.length??0)>20&&(x.blocker?.length??0)>30)).toBe(true);
+  expect(TARGET_PERSONAS.find(x=>x.id==='AG-ADS')).toEqual({id:'AG-ADS',name:'Advertising and Paid Media Manager',canonicalAgentId:'MKT-ANA-001',state:'PERSONA_ALIAS_TARGET'});
+  expect(TARGET_WORKFLOWS.find(x=>x.id==='WF34')?.release).toBe('R5');
+  expect(TARGET_WORKFLOWS.find(x=>x.id==='WF59')?.release).toBe('R3');
+  expect(TARGET_WORKFLOWS.find(x=>x.id==='WF78')?.blocker).toContain('No automatic fine-tuning');
+  expect(TARGET_WORKFLOWS.find(x=>x.id==='WF80')?.blocker).toContain('mandatory gates non-overridable');
+  expect(TARGET_WORKFLOWS.find(x=>x.id==='WF83')?.blocker).toContain('no retroactive changes or ambiguous effect replay');
+ });
+ it('records the approved v2.3 amendment as unbuilt targets with existing owners',()=>{
+  const v23=[...TARGET_ENGINES,...TARGET_WORKFLOWS].filter(x=>x.blocker?.startsWith('Approved in v2.3'));
+  expect(v23.map(x=>x.id)).toEqual(['E40','E41','E42','E43','E44','E45','E46',
+   ...Array.from({length:10},(_,i)=>'WF'+(44+i))]);
+  expect(v23.every(x=>(x.state as string)==='NOT_IMPLEMENTED'||DELIVERED_PARTIAL.includes(x.id)&&x.state==='PARTIAL')).toBe(true);
+  const review=TARGET_ENGINES.find(e=>e.id==='E40')!;
+  expect(review.owner).toBe('ApprovalService');
+  expect(review.blocker).toContain('no second approval engine');
+  expect(review.blocker).toContain('never certifies compliance');
+  const media=TARGET_ENGINES.find(e=>e.id==='E42')!;
+  expect(media.blocker).toContain('audited cancellation of pending edit proposals');
+  expect(media.blocker).toContain('Remaining: real media render');
+ });
+ it('records only delivered tranche slices as PARTIAL, never verified, with remaining gates',()=>{
+  for(const id of DELIVERED_PARTIAL){
+   const w:TargetDomain=[...TARGET_ENGINES,...TARGET_WORKFLOWS,...TARGET_STUDIOS].find(x=>x.id===id)!;
+   expect(w.state,id).toBe('PARTIAL');
+   expect(w.blocker,id).toMatch(/Delivered|delivered/);
+   expect(w.blocker,id).toContain('Remaining:');
+  }
+  const newer=[...TARGET_ENGINES,...TARGET_WORKFLOWS].filter(x=>/^(E(3[7-9]|4\d)|WF(4[2-9]|[5-8]\d))$/.test(x.id));
+  expect(newer.filter(x=>x.state==='PARTIAL').map(x=>x.id).sort()).toEqual([...new Set(DELIVERED_PARTIAL.filter(id=>/^(E(3[7-9]|4\d)|WF(4[2-9]|[5-8]\d))$/.test(id)))].sort());
  });
 });

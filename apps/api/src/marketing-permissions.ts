@@ -34,6 +34,359 @@ export function assertMarketingPermission(identity: VerifiedIdentity | undefined
 }
 
 export function permissionForMarketingRoute(method: string, path: string): MarketingPermission | null {
+ // Close-out M1 Motion Studio (fine creative:view/edit/approve and claims:review checked in MotionStudioService)
+  if(method==='GET'&&(path==='/marketing/motion'||/^\/marketing\/motion\/jobs\/[A-Za-z0-9_-]+$/.test(path)))return 'READ_PORTFOLIO';
+  // Close-out Z1
+  if(method==='GET'&&/^\/marketing\/motion\/projects\/[A-Za-z0-9_-]+\/captions\/[A-Za-z0-9_.-]{1,20}$/.test(path))return 'READ_PORTFOLIO';
+  if(method==='POST'&&(path==='/marketing/motion/projects'||path==='/marketing/motion/tracks'||/^\/marketing\/motion\/projects\/[A-Za-z0-9_-]+\/(compile|submit|render)$/.test(path)))return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/motion\/projects\/[A-Za-z0-9_-]+\/decide$/.test(path))return 'DECIDE_APPROVAL';
+ // Close-out Y6 (fine collateral:*, media:edit, creative:view, ugc:* checked in Y6RenderingService)
+  if(method==='POST'&&/^\/marketing\/collateral\/[A-Za-z0-9_-]+\/render$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='GET'&&(path==='/marketing/renders'||/^\/marketing\/renders\/[A-Za-z0-9_-]+$/.test(path)))return 'READ_PORTFOLIO';
+  if(method==='POST'&&/^\/marketing\/media\/edit-proposals\/[A-Za-z0-9_-]+\/render$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&(path==='/marketing/ugc/expiry-sweep'||/^\/marketing\/ugc\/[A-Za-z0-9_-]+\/attach$/.test(path)))return 'MANAGE_CAMPAIGN';
+  if(method==='GET'&&/^\/marketing\/ugc\/[A-Za-z0-9_-]+\/where-used$/.test(path))return 'READ_PORTFOLIO';
+ // Close-out K10 (fine config:*, reports:*, per-object view/edit checked in ConfigReportingService)
+  if(method==='GET'&&/^\/marketing\/admin\/releases\/[A-Za-z0-9_-]+$/.test(path))return 'READ_TENANCY';
+  if(method==='POST'&&/^\/marketing\/admin\/releases\/[A-Za-z0-9_-]+\/(apply|rollback)$/.test(path))return 'MANAGE_TENANT';
+  if(method==='GET'&&/^\/marketing\/custom-fields\/[A-Za-z0-9_-]+$/.test(path))return 'READ_PORTFOLIO';
+  if(method==='POST'&&/^\/marketing\/custom-fields\/[A-Za-z0-9_-]+\/[A-Za-z0-9_-]+$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='GET'&&(path==='/marketing/kpis/custom'||path==='/marketing/dashboards/custom-kpis'))return 'READ_PORTFOLIO';
+  if(method==='POST'&&(path==='/marketing/kpis/custom'||/^\/marketing\/kpis\/custom\/[A-Za-z0-9_-]+\/(submit|decide|retire)$/.test(path)))return 'MANAGE_CAMPAIGN';
+ // Close-out Y3
+ if(method==='POST'&&/^\/marketing\/plans\/closeouts\/[A-Za-z0-9_-]+\/lessons$/.test(path))return 'MANAGE_TENANT';
+ if(method==='POST'&&/^\/marketing\/work\/gates\/[A-Za-z0-9_-]+\/reassign$/.test(path))return 'DECIDE_APPROVAL';
+ if(method==='GET'&&/^\/marketing\/work\/recurrence$/.test(path))return 'READ_PORTFOLIO';
+ if(method==='POST'&&/^\/marketing\/work\/recurrence$/.test(path))return 'MANAGE_CAMPAIGN';
+ if(method==='POST'&&/^\/marketing\/work\/recurrence\/[A-Za-z0-9_-]+\/action$/.test(path))return 'MANAGE_CAMPAIGN';
+ if(method==='POST'&&/^\/marketing\/work\/requests\/[A-Za-z0-9_-]+\/delivery$/.test(path))return 'READ_PORTFOLIO';
+ // Close-out Z4b
+ if((method==='GET'||method==='POST')&&path==='/marketing/work/reconciliation-schedules')return 'MANAGE_TENANT';
+ if(method==='GET'&&path==='/marketing/work/trend-reviews')return 'READ_PORTFOLIO';
+ if(method==='POST'&&path==='/marketing/work/trend-reviews')return 'EXECUTE_WORKFLOW';
+ if(method==='POST'&&path==='/marketing/work/trend-reviews/decide')return 'DECIDE_APPROVAL';
+ if(method==='GET'&&/^\/marketing\/plans\/finance-depth$/.test(path))return 'READ_PORTFOLIO';
+ if(method==='POST'&&/^\/marketing\/plans\/amendments$/.test(path))return 'MANAGE_CAMPAIGN';
+ if(method==='POST'&&/^\/marketing\/plans\/amendments\/[A-Za-z0-9_-]+\/decide$/.test(path))return 'DECIDE_APPROVAL';
+ if(method==='POST'&&/^\/marketing\/plans\/scenarios$/.test(path))return 'MANAGE_CAMPAIGN';
+ if(method==='POST'&&/^\/marketing\/plans\/scenarios\/[A-Za-z0-9_-]+\/decide$/.test(path))return 'DECIDE_APPROVAL';
+ if(method==='POST'&&/^\/marketing\/plans\/fx-preview$/.test(path))return 'READ_PORTFOLIO';
+ // Close-out Z6b
+ if(method==='GET'&&/^\/marketing\/plans\/purchases\/[A-Za-z0-9_-]+\/order-amendments$/.test(path))return 'READ_PORTFOLIO';
+ if(method==='POST'&&/^\/marketing\/plans\/purchases\/[A-Za-z0-9_-]+\/order-amendments$/.test(path))return 'MANAGE_OBJECTIVE';
+ if(method==='GET'&&/^\/marketing\/plans\/closeouts\/[A-Za-z0-9_-]+\/settlement-evidence$/.test(path))return 'READ_PORTFOLIO';
+ if(method==='POST'&&/^\/marketing\/plans\/closeouts\/[A-Za-z0-9_-]+\/settlement-evidence$/.test(path))return 'MANAGE_OBJECTIVE';
+ if(method==='GET'&&/^\/marketing\/field\/cofund\/[A-Za-z0-9_-]+\/invoices$/.test(path))return 'READ_PORTFOLIO';
+ if(method==='POST'&&/^\/marketing\/field\/cofund\/[A-Za-z0-9_-]+\/invoices$/.test(path))return 'MANAGE_CAMPAIGN';
+ // Close-out Z6b
+ if(method==='GET'&&path==='/marketing/plans/portfolio')return 'READ_PORTFOLIO';
+ if(method==='POST'&&/^\/marketing\/plans\/portfolio\/[A-Za-z0-9_-]+\/revision$/.test(path))return 'MANAGE_OBJECTIVE';
+ if(method==='POST'&&/^\/marketing\/plans\/portfolio\/[A-Za-z0-9_-]+\/review$/.test(path))return 'DECIDE_APPROVAL';
+ if(method==='POST'&&/^\/marketing\/plans\/portfolio\/[A-Za-z0-9_-]+\/entitlements$/.test(path))return 'MANAGE_OBJECTIVE';
+ if(method==='POST'&&/^\/marketing\/plans\/portfolio\/[A-Za-z0-9_-]+\/entitlement-review$/.test(path))return 'DECIDE_APPROVAL';
+ if(method==='POST'&&/^\/marketing\/launches\/[A-Za-z0-9_-]+\/source-sync$/.test(path))return 'MANAGE_OBJECTIVE';
+ // Close-out Z6b
+ if(method==='GET'&&path==='/marketing/brand/policies')return 'READ_PORTFOLIO';
+ if(method==='POST'&&/^\/marketing\/brand\/policies\/[A-Za-z0-9_-]+$/.test(path))return 'MANAGE_CAMPAIGN';
+ if(method==='POST'&&/^\/marketing\/brand\/policies\/[A-Za-z0-9_-]+\/review$/.test(path))return 'MANAGE_CAMPAIGN';
+ if(method==='POST'&&/^\/marketing\/compliance\/branded-claims\/[A-Za-z0-9_-]+$/.test(path))return 'MANAGE_CAMPAIGN';
+ if(method==='POST'&&/^\/marketing\/compliance\/branded-claims\/[A-Za-z0-9_-]+\/review$/.test(path))return 'DECIDE_APPROVAL';
+ // Close-out Z6b
+ if(method==='GET'&&path==='/marketing/localization/memory')return 'READ_PORTFOLIO';
+ if(method==='POST'&&/^\/marketing\/localization\/memory\/[A-Za-z0-9_-]+$/.test(path))return 'DECIDE_APPROVAL';
+ if(method==='GET'&&path==='/marketing/repurposing/series')return 'READ_PORTFOLIO';
+ if(method==='POST'&&path==='/marketing/repurposing/series')return 'MANAGE_CAMPAIGN';
+ if(method==='POST'&&/^\/marketing\/repurposing\/series\/[A-Za-z0-9_-]+$/.test(path))return 'MANAGE_CAMPAIGN';
+ if(method==='GET'&&path==='/marketing/ugc/advocacy')return 'READ_PORTFOLIO';
+ if(method==='POST'&&path==='/marketing/ugc/advocacy')return 'MANAGE_CAMPAIGN';
+ if(method==='POST'&&/^\/marketing\/ugc\/advocacy\/[A-Za-z0-9_-]+\/share$/.test(path))return 'MANAGE_CAMPAIGN';
+ if(method==='GET'&&path==='/marketing/ugc/acquisitions')return 'READ_PORTFOLIO';
+ if(method==='POST'&&path==='/marketing/ugc/acquisitions')return 'MANAGE_CAMPAIGN';
+ if(method==='POST'&&/^\/marketing\/ugc\/acquisitions\/[A-Za-z0-9_-]+\/decide$/.test(path))return 'DECIDE_APPROVAL';
+ // Close-out Z6
+ if(method==='GET'&&path==='/marketing/plans/exchange-rates')return 'READ_PORTFOLIO';
+ if(method==='POST'&&path==='/marketing/plans/exchange-rates')return 'MANAGE_CAMPAIGN';
+ if(method==='POST'&&/^\/marketing\/plans\/exchange-rates\/[A-Za-z0-9_-]+\/decide$/.test(path))return 'DECIDE_APPROVAL';
+ if(method==='POST'&&/^\/marketing\/plans\/purchases\/[A-Za-z0-9_-]+\/reconcile$/.test(path))return 'MANAGE_CAMPAIGN';
+ if(method==='GET'&&/^\/marketing\/goals\/history$/.test(path))return 'READ_PORTFOLIO';
+ if(method==='POST'&&/^\/marketing\/goals\/rollup$/.test(path))return 'READ_PORTFOLIO';
+ if(method==='POST'&&/^\/marketing\/goals\/monthly-review$/.test(path))return 'MANAGE_CAMPAIGN';
+ if(method==='GET'&&/^\/marketing\/launches\/readiness$/.test(path))return 'READ_PORTFOLIO';
+ if(method==='POST'&&/^\/marketing\/launches\/[A-Za-z0-9_-]+\/territory-action$/.test(path))return 'MANAGE_CAMPAIGN';
+ if(method==='POST'&&/^\/marketing\/plans\/closeouts\/[A-Za-z0-9_-]+\/archive$/.test(path))return 'MANAGE_CAMPAIGN';
+ // Close-out Y4
+  if(method==='GET'&&path==='/marketing/events/handoffs')return 'READ_PORTFOLIO';
+  if(method==='POST'&&path==='/marketing/events/handoffs')return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/events\/handoffs\/[A-Za-z0-9_-]+\/accept$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='GET'&&/^\/marketing\/events\/handoffs\/[A-Za-z0-9_-]+\/budget$/.test(path))return 'READ_PORTFOLIO';
+  if(method==='GET'&&path==='/marketing/field/handoffs')return 'READ_PORTFOLIO';
+  if(method==='POST'&&path==='/marketing/field/handoffs')return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/field\/handoffs\/[A-Za-z0-9_-]+\/accept$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='GET'&&/^\/marketing\/field\/handoffs\/[A-Za-z0-9_-]+\/budget$/.test(path))return 'READ_PORTFOLIO';
+  if(method==='GET'&&path==='/marketing/engagements/handoffs')return 'READ_PORTFOLIO';
+  if(method==='POST'&&path==='/marketing/engagements/handoffs')return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/engagements\/handoffs\/[A-Za-z0-9_-]+\/accept$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='GET'&&/^\/marketing\/engagements\/handoffs\/[A-Za-z0-9_-]+\/budget$/.test(path))return 'READ_PORTFOLIO';
+  if(method==='GET'&&path==='/marketing/engagements/transparency-summary')return 'MANAGE_CAMPAIGN';
+ // Close-out Y5
+  if(method==='POST'&&/^\/marketing\/company\/context\/import\/preview$/.test(path))return 'MANAGE_TENANT';
+  if(method==='POST'&&/^\/marketing\/company\/context\/import\/save$/.test(path))return 'MANAGE_TENANT';
+  if(method==='GET'&&/^\/marketing\/company\/context\/review-dates$/.test(path))return 'READ_PORTFOLIO';
+  if(method==='GET'&&/^\/marketing\/brand-voice\/guidelines$/.test(path))return 'READ_PORTFOLIO';
+  if(method==='GET'&&/^\/marketing\/brand-voice\/guidelines\/[A-Za-z0-9_-]+$/.test(path))return 'READ_PORTFOLIO';
+  if(method==='GET'&&/^\/marketing\/brand-voice\/examples$/.test(path))return 'READ_PORTFOLIO';
+  if(method==='POST'&&/^\/marketing\/brand-voice\/examples\/[A-Za-z0-9_-]+\/submit$/.test(path))return 'MANAGE_TENANT';
+  if(method==='POST'&&/^\/marketing\/brand-voice\/examples\/[A-Za-z0-9_-]+\/decide$/.test(path))return 'MANAGE_TENANT';
+  if(method==='POST'&&/^\/marketing\/brand-voice\/term-proposal$/.test(path))return 'MANAGE_TENANT';
+  if(method==='GET'&&/^\/marketing\/trends\/baselines$/.test(path))return 'READ_PORTFOLIO';
+  if(method==='POST'&&/^\/marketing\/quality\/reconciliation$/.test(path))return 'MANAGE_TENANT';
+  if(method==='GET'&&/^\/marketing\/knowledge\/conflicts$/.test(path))return 'MANAGE_TENANT';
+  if(method==='POST'&&/^\/marketing\/knowledge\/conflicts$/.test(path))return 'MANAGE_TENANT';
+  if(method==='POST'&&/^\/marketing\/knowledge\/conflicts\/[A-Za-z0-9_-]+\/review$/.test(path))return 'MANAGE_TENANT';
+  if(method==='POST'&&/^\/marketing\/knowledge\/conflicts\/[A-Za-z0-9_-]+\/(resolve|decide)$/.test(path))return 'MANAGE_TENANT'; // Close-out Z3
+  if(method==='GET'&&/^\/marketing\/quality\/operations$/.test(path))return 'MANAGE_TENANT';
+  if(method==='POST'&&/^\/marketing\/quality\/cases\/[A-Za-z0-9_-]+\/root-cause$/.test(path))return 'MANAGE_TENANT';
+  if(method==='POST'&&/^\/marketing\/quality\/cases\/[A-Za-z0-9_-]+\/effectiveness$/.test(path))return 'MANAGE_TENANT';
+  if(method==='POST'&&/^\/marketing\/quality\/safety-procedure$/.test(path))return 'MANAGE_TENANT';
+  if(method==='POST'&&/^\/marketing\/quality\/safety-procedure\/[A-Za-z0-9_-]+\/decide$/.test(path))return 'MANAGE_TENANT';
+  if(method==='POST'&&/^\/marketing\/quality\/community\/[A-Za-z0-9_-]+\/safety$/.test(path))return 'MANAGE_TENANT';
+  if(method==='GET'&&/^\/marketing\/loyalty\/ledger$/.test(path))return 'MANAGE_TENANT';
+  if(method==='POST'&&/^\/marketing\/loyalty\/rewards$/.test(path))return 'MANAGE_TENANT';
+  if(method==='POST'&&/^\/marketing\/loyalty\/rewards\/[A-Za-z0-9_-]+\/decide$/.test(path))return 'MANAGE_TENANT';
+ // Close-out K9 (fine workflow:view / workflow:manage checked in WorkflowStudioService)
+  if(method==='GET'&&(path==='/marketing/studio'||path==='/marketing/studio/runs'))return 'READ_PORTFOLIO';
+  // Close-out Z2 (fine workflow:manage checked in WorkflowStudioService)
+  if(method==='POST'&&/^\/marketing\/studio\/runs\/[A-Za-z0-9_-]+\/(steps|migrate)$/.test(path))return 'EXECUTE_WORKFLOW';
+  if(method==='POST'&&(path==='/marketing/studio/compile'||path==='/marketing/studio/drafts'||path==='/marketing/studio/teams/from-conversation'))return 'EXECUTE_WORKFLOW';
+  if(method==='POST'&&/^\/marketing\/studio\/drafts\/[A-Za-z0-9_-]+\/compile$/.test(path))return 'EXECUTE_WORKFLOW';
+  if(method==='POST'&&/^\/marketing\/studio\/runs\/[A-Za-z0-9_-]+\/control$/.test(path))return 'EXECUTE_WORKFLOW';
+ // Close-out Y2
+ if(method==='GET'&&/^\/marketing\/admin\/kits\/installations$/.test(path))return 'READ_TENANCY';
+ if(method==='POST'&&/^\/marketing\/admin\/kits\/installations$/.test(path))return 'MANAGE_TENANT';
+ if(method==='POST'&&/^\/marketing\/admin\/kits\/installations\/[A-Za-z0-9_-]+\/decide$/.test(path))return 'MANAGE_TENANT';
+ if(method==='GET'&&/^\/marketing\/admin\/imports$/.test(path))return 'READ_TENANCY';
+ if(method==='POST'&&/^\/marketing\/admin\/imports$/.test(path))return 'MANAGE_TENANT';
+ if(method==='POST'&&/^\/marketing\/admin\/imports\/[A-Za-z0-9_-]+\/action$/.test(path))return 'MANAGE_TENANT';
+ // Close-out Z5b
+ if(method==='GET'&&/^\/marketing\/admin\/imports\/[A-Za-z0-9_-]+\/preview$/.test(path))return 'MANAGE_TENANT';
+ if(method==='GET'&&/^\/marketing\/admin\/subscription$/.test(path))return 'READ_TENANCY';
+ if(method==='POST'&&/^\/marketing\/admin\/subscription$/.test(path))return 'MANAGE_TENANT';
+ if(method==='GET'&&/^\/marketing\/admin\/subscription\/deletion$/.test(path))return 'MANAGE_TENANT';
+ if(method==='POST'&&/^\/marketing\/admin\/subscription\/deletion$/.test(path))return 'MANAGE_TENANT';
+ if(method==='POST'&&/^\/marketing\/admin\/subscription\/deletion\/[A-Za-z0-9_-]+\/decide$/.test(path))return 'MANAGE_TENANT';
+ // Close-out Z6b
+ if((method==='GET'||method==='POST')&&path==='/marketing/admin/subscription/portable-export')return 'MANAGE_TENANT';
+ if(method==='GET'&&/^\/marketing\/admin\/subscription\/portable-export\/[A-Za-z0-9_-]+$/.test(path))return 'MANAGE_TENANT';
+ if(method==='POST'&&/^\/marketing\/admin\/subscription\/export$/.test(path))return 'MANAGE_TENANT';
+ if(method==='GET'&&/^\/marketing\/admin\/sla\/calendar$/.test(path))return 'READ_TENANCY';
+ if(method==='POST'&&/^\/marketing\/admin\/sla\/calendar$/.test(path))return 'MANAGE_TENANT';
+ if(method==='POST'&&/^\/marketing\/support\/[A-Za-z0-9_-]+\/sla-exception$/.test(path))return 'MANAGE_TENANT';
+ if(method==='GET'&&/^\/marketing\/support\/[A-Za-z0-9_-]+\/diagnostics$/.test(path))return 'MANAGE_TENANT';
+ // Close-out Z5b
+ if(method==='GET'&&/^\/marketing\/kpis\/custom\/[A-Za-z0-9_-]+\/history$/.test(path))return 'READ_PORTFOLIO';
+ if(method==='GET'&&path==='/marketing/knowledge/studio')return 'READ_PORTFOLIO';
+ if(method==='GET'&&/^\/marketing\/knowledge\/documents\/vault$/.test(path))return 'READ_PORTFOLIO';
+ if(method==='POST'&&/^\/marketing\/knowledge\/documents\/vault$/.test(path))return 'MANAGE_TENANT';
+ if(method==='GET'&&/^\/marketing\/knowledge\/documents\/vault\/[A-Za-z0-9_-]+\/download$/.test(path))return 'MANAGE_TENANT';
+ if(method==='POST'&&/^\/marketing\/knowledge\/documents\/vault\/[A-Za-z0-9_-]+\/ingest$/.test(path))return 'MANAGE_TENANT';
+ // Close-out K8
+  if(method==='GET'&&/^\/marketing\/collateral\/[A-Za-z0-9_-]+\/compliance$/.test(path))return 'READ_PORTFOLIO';
+ // Close-out Y1
+  if(method==='GET'&&/^\/marketing\/repurposing$/.test(path))
+   return 'READ_PORTFOLIO';
+  if(method==='POST'&&/^\/marketing\/repurposing$/.test(path))
+   return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/repurposing\/[A-Za-z0-9_-]+\/action$/.test(path))
+   return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/repurposing\/source\/[A-Za-z0-9_-]+\/withdraw$/.test(path))
+   return 'DECIDE_APPROVAL';
+  if(method==='GET'&&/^\/marketing\/localization$/.test(path))
+   return 'READ_PORTFOLIO';
+  if(method==='POST'&&/^\/marketing\/localization$/.test(path))
+   return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/localization\/[A-Za-z0-9_-]+\/action$/.test(path))
+   return 'MANAGE_CAMPAIGN';
+  if(method==='GET'&&/^\/marketing\/templates$/.test(path))
+   return 'READ_PORTFOLIO';
+  if(method==='POST'&&/^\/marketing\/templates$/.test(path))
+   return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/templates\/[A-Za-z0-9_-]+\/action$/.test(path))
+   return 'MANAGE_CAMPAIGN';
+  if(method==='GET'&&/^\/marketing\/copy-variants$/.test(path))
+   return 'READ_PORTFOLIO';
+  if(method==='POST'&&/^\/marketing\/copy-variants$/.test(path))
+   return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/copy-variants\/[A-Za-z0-9_-]+\/action$/.test(path))
+   return 'MANAGE_CAMPAIGN';
+ // Build-24 X3
+  if(method==='GET'&&/^\/marketing\/collateral$/.test(path))return 'READ_PORTFOLIO';
+  if(method==='POST'&&/^\/marketing\/collateral$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='GET'&&/^\/marketing\/collateral\/[A-Za-z0-9_-]+\/preview$/.test(path))return 'READ_PORTFOLIO';
+  if(method==='POST'&&/^\/marketing\/collateral\/[A-Za-z0-9_-]+\/submit$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/collateral\/[A-Za-z0-9_-]+\/decide$/.test(path))return 'DECIDE_APPROVAL';
+  if(method==='GET'&&/^\/marketing\/ugc$/.test(path))return 'READ_PORTFOLIO';
+  if(method==='POST'&&/^\/marketing\/ugc$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/ugc\/[A-Za-z0-9_-]+\/grant$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/ugc\/[A-Za-z0-9_-]+\/decide$/.test(path))return 'DECIDE_APPROVAL';
+  if(method==='POST'&&/^\/marketing\/ugc\/[A-Za-z0-9_-]+\/withdraw$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='GET'&&/^\/marketing\/media\/edit-proposals$/.test(path))return 'READ_PORTFOLIO';
+  if(method==='POST'&&/^\/marketing\/media\/edit-proposals$/.test(path))return 'MANAGE_CAMPAIGN';
+  // Close-out Y6
+  if(method==='POST'&&/^\/marketing\/media\/edit-proposals\/[^/]+\/cancel$/.test(path))return 'MANAGE_CAMPAIGN';
+ // Build-24 X4
+  if(method==='GET'&&/^\/marketing\/admin\/kits$/.test(path))return 'READ_TENANCY';
+  if(method==='POST'&&/^\/marketing\/admin\/kits\/preview$/.test(path))return 'READ_TENANCY';
+  if(method==='POST'&&/^\/marketing\/admin\/fields$/.test(path))return 'MANAGE_TENANT';
+  if(method==='POST'&&/^\/marketing\/admin\/forms\/preview$/.test(path))return 'READ_TENANCY';
+  if(method==='POST'&&/^\/marketing\/admin\/releases$/.test(path))return 'MANAGE_TENANT';
+  if(method==='POST'&&/^\/marketing\/admin\/releases\/[A-Za-z0-9_-]+\/submit$/.test(path))return 'MANAGE_TENANT';
+  if(method==='POST'&&/^\/marketing\/admin\/releases\/[A-Za-z0-9_-]+\/decide$/.test(path))return 'MANAGE_TENANT';
+  if(method==='POST'&&/^\/marketing\/admin\/imports\/preview$/.test(path))return 'MANAGE_TENANT';
+  if(method==='GET'&&/^\/marketing\/support$/.test(path))return 'READ_PORTFOLIO';
+  if(method==='POST'&&/^\/marketing\/support$/.test(path))return 'READ_PORTFOLIO';
+  if(method==='POST'&&/^\/marketing\/support\/[A-Za-z0-9_-]+\/action$/.test(path))return 'READ_PORTFOLIO';
+ // Build-24 X5
+  if(method==='GET'&&/^\/marketing\/workforce$/.test(path))return 'READ_PORTFOLIO';
+  if(method==='POST'&&/^\/marketing\/workforce\/profiles$/.test(path))return 'MANAGE_TENANT';
+  if(method==='POST'&&/^\/marketing\/workforce\/profiles\/[A-Za-z0-9_-]+\/submit$/.test(path))return 'MANAGE_TENANT';
+  if(method==='POST'&&/^\/marketing\/workforce\/profiles\/[A-Za-z0-9_-]+\/decide$/.test(path))return 'MANAGE_TENANT';
+  if(method==='POST'&&/^\/marketing\/workforce\/profiles\/[A-Za-z0-9_-]+\/pause$/.test(path))return 'MANAGE_TENANT';
+  if(method==='POST'&&/^\/marketing\/workforce\/examples$/.test(path))return 'MANAGE_TENANT';
+  if(method==='POST'&&/^\/marketing\/workforce\/examples\/[A-Za-z0-9_-]+\/decide$/.test(path))return 'MANAGE_TENANT';
+  if(method==='POST'&&/^\/marketing\/workforce\/threads$/.test(path))return 'READ_PORTFOLIO';
+  if(method==='POST'&&/^\/marketing\/workforce\/threads\/[A-Za-z0-9_-]+\/messages$/.test(path))return 'READ_PORTFOLIO';
+  if(method==='POST'&&/^\/marketing\/workforce\/threads\/[A-Za-z0-9_-]+\/participants$/.test(path))return 'READ_PORTFOLIO'; // Close-out Z2
+  if(method==='POST'&&/^\/marketing\/workforce\/messages\/[A-Za-z0-9_-]+\/confirm$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='GET'&&/^\/marketing\/workforce\/performance$/.test(path))return 'READ_PORTFOLIO';
+  if(method==='POST'&&/^\/marketing\/workforce\/runs\/[A-Za-z0-9_-]+\/cancel$/.test(path))return 'MANAGE_TENANT';
+  if(method==='POST'&&/^\/marketing\/workforce\/runs\/[A-Za-z0-9_-]+\/control$/.test(path))return 'MANAGE_TENANT'; // Close-out round 2 WF83
+  if(method==='GET'&&/^\/marketing\/knowledge\/documents$/.test(path))return 'READ_AUDIT';
+  if(method==='POST'&&/^\/marketing\/knowledge\/documents$/.test(path))return 'MANAGE_TENANT';
+  if(method==='POST'&&/^\/marketing\/knowledge\/documents\/[A-Za-z0-9_-]+\/review$/.test(path))return 'MANAGE_TENANT';
+  if(method==='POST'&&/^\/marketing\/knowledge\/documents\/[A-Za-z0-9_-]+\/revoke$/.test(path))return 'MANAGE_TENANT';
+ // Build-24 X6
+  if(method==='GET'&&/^\/marketing\/connections$/.test(path))return 'READ_TENANCY';
+  if(method==='POST'&&/^\/marketing\/connections\/[A-Za-z0-9_-]+\/submit$/.test(path))return 'MANAGE_TENANT';
+  if(method==='POST'&&/^\/marketing\/connections\/[A-Za-z0-9_-]+\/decide$/.test(path))return 'MANAGE_TENANT';
+  if(method==='POST'&&/^\/marketing\/connections\/[A-Za-z0-9_-]+\/revoke$/.test(path))return 'MANAGE_TENANT';
+  if(method==='GET'&&/^\/marketing\/ai-providers$/.test(path))return 'READ_TENANCY';
+  if(method==='POST'&&/^\/marketing\/ai-providers\/benchmark$/.test(path))return 'MANAGE_TENANT';
+  if(method==='GET'&&/^\/marketing\/leads$/.test(path))return 'READ_PORTFOLIO';
+  if(method==='POST'&&/^\/marketing\/leads$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/leads\/[A-Za-z0-9_-]+\/action$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='GET'&&/^\/marketing\/web$/.test(path))return 'READ_PORTFOLIO';
+  if(method==='POST'&&/^\/marketing\/web\/snapshots$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/web\/snapshots\/[A-Za-z0-9_-]+\/task$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='GET'&&/^\/marketing\/ads$/.test(path))return 'READ_PORTFOLIO';
+  if(method==='POST'&&/^\/marketing\/ads\/proposals$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/ads\/proposals\/[A-Za-z0-9_-]+\/decide$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/education\/preview$/.test(path))return 'MANAGE_CAMPAIGN';
+ // Build-24 X1 — work and planning
+  if(method==='GET'&&/^\/marketing\/work$/.test(path))return 'READ_PORTFOLIO';
+  if(method==='POST'&&/^\/marketing\/work\/catalog$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/work\/requests$/.test(path))return 'READ_PORTFOLIO';
+  if(method==='POST'&&path==='/marketing/work/requests/intake')return 'READ_PORTFOLIO'; // Close-out round 2 E32 (tasks:view in the service)
+  if(method==='POST'&&/^\/marketing\/work\/requests\/[A-Za-z0-9_-]+\/triage$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/work\/tasks$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/work\/tasks\/[A-Za-z0-9_-]+\/edit$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/work\/tasks\/[A-Za-z0-9_-]+\/transition$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/work\/tasks\/[A-Za-z0-9_-]+\/decide$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/work\/capacity$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='GET'&&/^\/marketing\/work\/weekly-plan$/.test(path))return 'READ_PORTFOLIO';
+  if(method==='GET'&&/^\/marketing\/plans$/.test(path))return 'READ_AUDIT';
+  if(method==='POST'&&/^\/marketing\/plans\/lines$/.test(path))return 'MANAGE_OBJECTIVE';
+  if(method==='POST'&&/^\/marketing\/plans\/lines\/[A-Za-z0-9_-]+\/submit$/.test(path))return 'MANAGE_OBJECTIVE';
+  if(method==='POST'&&/^\/marketing\/plans\/lines\/[A-Za-z0-9_-]+\/decide$/.test(path))return 'MANAGE_OBJECTIVE';
+  if(method==='POST'&&/^\/marketing\/plans\/purchases$/.test(path))return 'MANAGE_OBJECTIVE';
+  if(method==='POST'&&/^\/marketing\/plans\/purchases\/[A-Za-z0-9_-]+\/quotes$/.test(path))return 'MANAGE_OBJECTIVE';
+  if(method==='POST'&&/^\/marketing\/plans\/purchases\/[A-Za-z0-9_-]+\/submit$/.test(path))return 'MANAGE_OBJECTIVE';
+  if(method==='POST'&&/^\/marketing\/plans\/purchases\/[A-Za-z0-9_-]+\/decide$/.test(path))return 'MANAGE_OBJECTIVE';
+  if(method==='POST'&&/^\/marketing\/plans\/purchases\/[A-Za-z0-9_-]+\/po$/.test(path))return 'MANAGE_OBJECTIVE';
+  if(method==='POST'&&/^\/marketing\/plans\/purchases\/[A-Za-z0-9_-]+\/delivery$/.test(path))return 'MANAGE_OBJECTIVE';
+  if(method==='POST'&&/^\/marketing\/plans\/purchases\/[A-Za-z0-9_-]+\/invoice$/.test(path))return 'MANAGE_OBJECTIVE';
+  if(method==='GET'&&/^\/marketing\/goals$/.test(path))return 'READ_AUDIT';
+  if(method==='POST'&&/^\/marketing\/goals\/kpis$/.test(path))return 'MANAGE_OBJECTIVE';
+  if(method==='POST'&&/^\/marketing\/goals\/kpis\/[A-Za-z0-9_-]+\/observe$/.test(path))return 'MANAGE_OBJECTIVE';
+  if(method==='POST'&&/^\/marketing\/goals\/kpis\/[A-Za-z0-9_-]+\/corrective$/.test(path))return 'MANAGE_OBJECTIVE';
+  if(method==='POST'&&/^\/marketing\/launches$/.test(path))return 'MANAGE_OBJECTIVE';
+  if(method==='POST'&&/^\/marketing\/launches\/[A-Za-z0-9_-]+\/submit$/.test(path))return 'MANAGE_OBJECTIVE';
+  if(method==='POST'&&/^\/marketing\/launches\/[A-Za-z0-9_-]+\/decide$/.test(path))return 'MANAGE_OBJECTIVE';
+  if(method==='POST'&&/^\/marketing\/plans\/closeouts$/.test(path))return 'MANAGE_OBJECTIVE';
+  if(method==='POST'&&/^\/marketing\/plans\/closeouts\/[A-Za-z0-9_-]+\/submit$/.test(path))return 'MANAGE_OBJECTIVE';
+  if(method==='POST'&&/^\/marketing\/plans\/closeouts\/[A-Za-z0-9_-]+\/decide$/.test(path))return 'MANAGE_OBJECTIVE';
+ // Build-24 X2 — events, field and engagement
+  if(method==='GET'&&/^\/marketing\/events$/.test(path))return 'READ_PORTFOLIO';
+  if(method==='POST'&&/^\/marketing\/events$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/events\/[A-Za-z0-9_-]+\/schedule$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/events\/[A-Za-z0-9_-]+\/transition$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/events\/[A-Za-z0-9_-]+\/vendors$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/events\/[A-Za-z0-9_-]+\/registrations$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/events\/[A-Za-z0-9_-]+\/outcomes$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/events\/vendors\/[A-Za-z0-9_-]+\/submit$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/events\/vendors\/[A-Za-z0-9_-]+\/decide$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/events\/registrations\/[A-Za-z0-9_-]+\/action$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='GET'&&/^\/marketing\/field$/.test(path))return 'READ_PORTFOLIO';
+  if(method==='POST'&&/^\/marketing\/field\/placements$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/field\/stock$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/field\/trade$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/field\/placements\/[A-Za-z0-9_-]+\/evidence$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/field\/stock\/[A-Za-z0-9_-]+\/move$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/field\/stock\/[A-Za-z0-9_-]+\/recall$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/field\/recalls\/[A-Za-z0-9_-]+\/acknowledge$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='GET'&&/^\/marketing\/engagements$/.test(path))return 'READ_PORTFOLIO';
+  if(method==='POST'&&/^\/marketing\/engagements$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/engagements\/[A-Za-z0-9_-]+\/submit$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/engagements\/[A-Za-z0-9_-]+\/decide$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/engagements\/[A-Za-z0-9_-]+\/contract$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/engagements\/[A-Za-z0-9_-]+\/delivery$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/engagements\/disclosure$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/creators$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/creators\/[A-Za-z0-9_-]+\/submit$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/creators\/[A-Za-z0-9_-]+\/decide$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/creators\/[A-Za-z0-9_-]+\/content$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/internal-comms$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/internal-comms\/[A-Za-z0-9_-]+\/submit$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/internal-comms\/[A-Za-z0-9_-]+\/decide$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/internal-comms\/[A-Za-z0-9_-]+\/feedback$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/field\/cofund$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/field\/cofund\/[A-Za-z0-9_-]+\/submit$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/field\/cofund\/[A-Za-z0-9_-]+\/decide$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/field\/cofund\/[A-Za-z0-9_-]+\/settlement$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/field\/cofund\/[A-Za-z0-9_-]+\/dispute$/.test(path))return 'MANAGE_CAMPAIGN';
+ // ── Build-24 K6: company context, brand voice, regulated review, trends, quality ──
+ // Coarse floor = the legacy permission behind each route's fine permission (services check the fine one).
+ {
+  const K6:[string,RegExp,MarketingPermission][]=[
+   ['GET',/^\/marketing\/company\/context$/,'READ_PORTFOLIO'],
+   ['POST',/^\/marketing\/company\/context(\/[A-Za-z0-9_-]+\/(submit|decide))?$/,'MANAGE_TENANT'],
+   ['GET',/^\/marketing\/brand-voice$/,'READ_PORTFOLIO'],
+   ['POST',/^\/marketing\/brand-voice\/score$/,'READ_PORTFOLIO'],
+   ['POST',/^\/marketing\/brand-voice(\/foundation|\/[A-Za-z0-9_-]+\/(submit|decide))?$/,'MANAGE_CAMPAIGN'],
+   ['GET',/^\/marketing\/compliance\/(rulebooks|rulebooks\/starters|rulebook|claims|materials|submissions|materials\/[A-Za-z0-9_-]+\/annotations)$/,'READ_PORTFOLIO'],
+   ['POST',/^\/marketing\/compliance\/materials\/[A-Za-z0-9_-]+\/annotations$/,'DECIDE_APPROVAL'],
+   ['POST',/^\/marketing\/compliance\/annotations\/[A-Za-z0-9_-]+\/action$/,'MANAGE_CAMPAIGN'],
+   ['POST',/^\/marketing\/compliance\/(submissions|submissions\/[A-Za-z0-9_-]+\/status)$/,'MANAGE_TENANT'],
+   ['POST',/^\/marketing\/compliance\/check$/,'READ_PORTFOLIO'],
+   ['POST',/^\/marketing\/compliance\/rulebooks\/[A-Za-z0-9_-]+\/decide$/,'DECIDE_APPROVAL'],
+   ['POST',/^\/marketing\/compliance\/materials\/[A-Za-z0-9_-]+\/decide$/,'DECIDE_APPROVAL'],
+   ['POST',/^\/marketing\/compliance\/(rulebooks|rulebooks\/[A-Za-z0-9_-]+\/submit|claims|claims\/[A-Za-z0-9_-]+\/retire|materials\/[A-Za-z0-9_-]+\/withdraw|sweep)$/,'MANAGE_TENANT'],
+   ['POST',/^\/marketing\/compliance\/materials(\/[A-Za-z0-9_-]+\/submit)?$/,'MANAGE_CAMPAIGN'],
+   ['GET',/^\/marketing\/(trends|competitors)$/,'READ_PORTFOLIO'],
+   ['POST',/^\/marketing\/trends\/observations$/,'SUBMIT_EVIDENCE'],
+   ['POST',/^\/marketing\/trends\/fast-lane$/,'EXECUTE_WORKFLOW'],
+   ['GET',/^\/marketing\/quality\/cases$/,'READ_AUDIT'],
+   ['POST',/^\/marketing\/quality\/safety-intake$/,'READ_PORTFOLIO'],
+   ['POST',/^\/marketing\/quality\/(cases|cases\/[A-Za-z0-9_-]+\/transition|data-checks)$/,'READ_AUDIT'],
+  ];
+  const hit=K6.find(([m,re])=>m===method&&re.test(path));
+  if(hit)return hit[2];
+ }
+ if(method==='GET'&&path==='/marketing/dashboards/ai-usage')return 'READ_AUDIT';
+ if(method==='GET'&&/^\/marketing\/dashboards\/(executive|campaigns|approvals|workload|layouts)$/.test(path)||method==='POST'&&path==='/marketing/dashboards/layouts')return 'READ_PORTFOLIO';
+ if(method==='POST'&&path==='/marketing/dashboards/layouts/shared')return 'MANAGE_CAMPAIGN';
+ if(method==='GET'&&['/marketing/admin/settings','/marketing/admin/settings/schema'].includes(path)||method==='POST'&&path==='/marketing/admin/settings/update')return 'READ_PORTFOLIO';
+ if(method==='GET'&&['/marketing/admin/settings/claims-review','/marketing/admin/integrations-overview'].includes(path))return 'READ_TENANCY';
+ if(method==='GET'&&['/marketing/admin/audit','/marketing/admin/audit/export'].includes(path))return 'READ_AUDIT';
   if(method==='GET'&&/^\/marketing\/journeys\/[A-Za-z0-9_-]+$/.test(path))
    return 'READ_AUDIT';
   if(method==='GET'&&/^\/marketing\/journeys\/[A-Za-z0-9_-]+\/dossier$/.test(path))
@@ -57,6 +410,8 @@ export function permissionForMarketingRoute(method: string, path: string): Marke
    return 'ASSESS'; // manager-only actions are additionally checked in the case service
   if(method==='POST'&&path==='/marketing/social/discussions/triage-preview')
    return 'ASSESS';
+  // Close-out Z3 (fine creative:view checked in Y6RenderingService)
+  if(method==='GET'&&/^\/marketing\/assets\/[A-Za-z0-9_-]+\/where-used$/.test(path))return 'READ_PORTFOLIO';
   if(method==='POST'&&/^\/marketing\/assets\/[A-Za-z0-9_-]+\/offline-layered-revisions$/.test(path))return 'MANAGE_CAMPAIGN';
   if(method==='GET'&&/^\/marketing\/assets\/revisions\/[A-Za-z0-9_-]+\/layered-preview$/.test(path))return 'READ_PORTFOLIO';
   if(method==='POST'&&(path==='/marketing/assets/offline-raster'||
@@ -107,6 +462,20 @@ export function permissionForMarketingRoute(method: string, path: string): Marke
    return 'MANAGE_TENANT';
   if(method==='GET'&&path==='/marketing/email/simulations')return 'READ_TENANCY';
   if(method==='POST'&&path==='/marketing/email/simulations')return 'MANAGE_TENANT';
+  if(method==='GET'&&/^\/marketing\/calendar\/(observances|observances\/ics|industry-packs)$/.test(path))return 'READ_PORTFOLIO';
+  if(path==='/marketing/workspace/layout'&&method==='GET')return 'READ_PORTFOLIO';
+  if(path==='/marketing/workspace/layout'&&method==='POST')return 'MANAGE_TENANT';
+  // K2: personal inbox and read-only reports; fine permissions are re-checked per report in ReportingService.
+  if(/^\/marketing\/notifications(\/unread-count|\/preferences)?$/.test(path)&&method==='GET')return 'READ_PORTFOLIO';
+  if(/^\/marketing\/notifications\/(read|preferences)$/.test(path)&&method==='POST')return 'READ_PORTFOLIO';
+  if(method==='GET'&&/^\/marketing\/reports(\/schedules|\/[a-z0-9-]{3,64}(\/csv)?)?$/.test(path))return 'READ_PORTFOLIO';
+  if(method==='POST'&&/^\/marketing\/reports\/schedules(\/[A-Za-z0-9_-]{1,128}\/disable)?$/.test(path))return 'MANAGE_CAMPAIGN';
+  // K3: drafting runs an agent (EXECUTE_WORKFLOW); reading drafts, AI status and the brief is portfolio-level. Fine checks in services.
+  if(method==='GET'&&/^\/marketing\/(ai\/status|brief\/daily|drafts|drafts\/[A-Za-z0-9_-]{1,128})$/.test(path))return 'READ_PORTFOLIO';
+  if(method==='POST'&&/^\/marketing\/(drafts\/generate|drafts\/[A-Za-z0-9_-]{1,128}\/(revise|archive)|calendar\/plan-proposals)$/.test(path))return 'EXECUTE_WORKFLOW';
+  // Close-out round 2 (E07/E08)
+  if(method==='GET'&&path==='/marketing/publications/reschedules')return 'READ_PORTFOLIO';
+  if(method==='POST'&&(path==='/marketing/publications/reschedules'||path==='/marketing/publications/reschedules/propose'))return 'MANAGE_CAMPAIGN';
   if(method==='GET'&&path==='/marketing/publications')return 'READ_PORTFOLIO';
   if(method==='GET'&&/^\/marketing\/publications\/[^/]+$/.test(path))return 'READ_AUDIT';
   if(method==='GET'&&/^\/marketing\/publications\/[^/]+\/(preflight|performance|reconciliation|release-readiness)$/.test(path))
@@ -158,7 +527,10 @@ export function permissionForMarketingRoute(method: string, path: string): Marke
   if(method==='POST'&&/^\/marketing\/command-center\/incidents\/(BRAIN_STALE|BRAIN_NEEDS_INTERVENTION|OUTBOX_DEAD_LETTER)\/[^/]+\/acknowledge$/.test(path))return 'DECIDE_APPROVAL';
   if(method==='GET'&&(path==='/marketing/brand/active'||path==='/marketing/brand/revisions'))return 'READ_AUDIT';
   if(method==='POST'&&(path==='/marketing/brand/propose'||path==='/marketing/brand/decide'))return 'DECIDE_APPROVAL';
-  if (method === 'GET' && path === '/marketing/me') return null;
+  if (method === 'GET' && ['/marketing/me','/marketing/me/permissions'].includes(path)) return null;
+  if(method==='GET'&&['/marketing/admin/users','/marketing/admin/roles'].includes(path))return 'READ_TENANCY';
+  if(method==='GET'&&path==='/marketing/admin/rules')return 'READ_APPROVALS';
+  if(method==='POST'&&(['/marketing/admin/users/invite','/marketing/admin/roles','/marketing/admin/rules'].includes(path)||/^\/marketing\/admin\/users\/[A-Za-z0-9_-]+\/(role|disable|enable)$/.test(path)||/^\/marketing\/admin\/roles\/[A-Za-z0-9_-]+\/(update|disable)$/.test(path)||/^\/marketing\/admin\/rules\/[A-Za-z0-9_-]+\/update$/.test(path)))return 'MANAGE_TENANT';
   if (method === 'POST' && (path === '/marketing/sessions' || path === '/marketing/sessions/revoke')) return null;
   if(method==='GET'&&(
    path==='/marketing/learning/memories'||
@@ -194,22 +566,42 @@ export function permissionForMarketingRoute(method: string, path: string): Marke
   if(method==='POST'&&(path==='/marketing/architecture/deployments'||
     /^\/marketing\/architecture\/deployments\/[^/]+\/(approve|activate|revoke)$/.test(path)))
    return 'MANAGE_TENANT';
+  if((method==='GET'&&/^\/marketing\/architecture\/series\/[^/]+$/.test(path))||(method==='POST'&&/^\/marketing\/architecture\/series\/[^/]+\/cancel$/.test(path)))return 'MANAGE_TENANT';
   if(method==='POST'&&(path==='/marketing/architecture/runs'||
     /^\/marketing\/architecture\/runs\/[^/]+\/tick$/.test(path)))
    return 'EXECUTE_WORKFLOW';
   if (method === 'GET' && path === '/marketing/architecture/blueprint') return 'READ_AUDIT';
   if (method === 'POST' && path === '/marketing/architecture/blueprint/simulate') return 'EXECUTE_WORKFLOW';
   if (method === 'GET' && path === '/marketing/brain/plan') return 'READ_AUDIT';
+  if (method === 'GET' && path === '/marketing/brain/wiring') return 'READ_PORTFOLIO'; // Build-24 K7, fine agents:view
   if (method === 'POST' && path === '/marketing/brain/assess') return 'EXECUTE_WORKFLOW';
   if (method === 'GET' && path === '/marketing/approvals/pending') return 'READ_APPROVALS';
   if (method === 'POST' && path === '/marketing/approvals/decide') return 'DECIDE_APPROVAL';
+  if (method === 'POST' && /^\/marketing\/approvals\/[A-Za-z0-9_-]+\/uncertain$/.test(path)) return 'DECIDE_APPROVAL'; // Close-out round 2 WF80
   if (method === 'POST' && path === '/marketing/objectives') return 'MANAGE_OBJECTIVE';
   if (method === 'POST' && path === '/marketing/campaigns') return 'MANAGE_CAMPAIGN';
   if (method === 'POST' && path === '/marketing/campaigns/transition') return 'MANAGE_CAMPAIGN';
+  // Close-out round 2 (E06): campaign strategy plans (fine permissions campaign:view / campaign:edit / campaign:approve in the service).
+  if (method === 'GET' && /^\/marketing\/campaigns\/[A-Za-z0-9_-]+\/strategy$/.test(path)) return 'READ_PORTFOLIO';
+  if (method === 'POST' && /^\/marketing\/campaigns\/[A-Za-z0-9_-]+\/strategy(\/[A-Za-z0-9_-]+\/submit)?$/.test(path)) return 'MANAGE_CAMPAIGN';
+  if (method === 'POST' && /^\/marketing\/campaigns\/[A-Za-z0-9_-]+\/strategy\/[A-Za-z0-9_-]+\/decide$/.test(path)) return 'DECIDE_APPROVAL';
   if (method === 'POST' && path === '/marketing/requests') return 'ASSESS';
   if (method === 'POST' && path === '/marketing/workflows') return 'EXECUTE_WORKFLOW';
   if (method === 'POST' && /^\/marketing\/workflows\/[^/]+\/resume$/.test(path)) return 'RESUME_WORKFLOW';
   if (method === 'GET' && (path === '/marketing/operations/delivery'||path === '/marketing/operations/workers')) return 'READ_AUDIT';
+  // Close-out Z7b
+  if(method==='GET'&&(path==='/marketing/agents/runtime-studio'||path==='/marketing/studio/kit-packages'))
+   return 'READ_PORTFOLIO';
+  if(method==='POST'&&(path==='/marketing/agents/runtime-studio/rollouts'||
+    /^\/marketing\/agents\/runtime-studio\/([A-Za-z0-9_-]+\/policy|teaching\/[A-Za-z0-9_-]+)$/.test(path)))
+   return 'MANAGE_TENANT';
+  if(method==='POST'&&/^\/marketing\/agents\/runtime-studio\/rollouts\/[A-Za-z0-9_-]+$/.test(path))
+   return 'DECIDE_APPROVAL';
+  if(method==='POST'&&(path==='/marketing/studio/kit-packages'||
+    /^\/marketing\/studio\/kit-packages\/(compile\/[A-Za-z0-9_-]+|[A-Za-z0-9_-]+\/(sandbox|draft))$/.test(path)))
+   return 'EXECUTE_WORKFLOW';
+  // Close-out Z7
+  if (method==='GET'&&path==='/marketing/agents/workforce-runtime')return 'READ_PORTFOLIO';
   if (method === 'GET' && ((path === '/marketing/agents/operations' || path === '/marketing/agents/budget') || /^\/marketing\/agents\/executions\/[^/]+$/.test(path))) return 'READ_AUDIT';
   if (method === 'GET' && /^\/marketing\/campaigns\/[^/]+$/.test(path)) return 'READ_AUDIT';
   if (method === 'GET' && (

@@ -1,0 +1,158 @@
+import { isIndustryId } from './industry-packs.js';
+import type { PermissionId } from './access-catalog.js';
+
+/**
+ * Launch contract L3 — organization/brand/user settings schema, notification
+ * catalog and approval rules. Values are validated here; persistence belongs
+ * to the API settings owner (one versioned, audited settings document per scope).
+ * Secrets (API keys, tokens) are NEVER settings: they live in the credential vault.
+ */
+export type SettingScope='ORGANIZATION'|'BRAND'|'USER';
+type SettingType='string'|'boolean'|'integer'|'enum'|'string[]'|'industry[]'|'country[]';
+export interface SettingDefinition{key:string;label:string;scope:SettingScope;type:SettingType;
+ default:unknown;editPermission:PermissionId;options?:readonly string[];min?:number;max?:number;section:string;help?:string}
+const s=(d:SettingDefinition)=>d;
+const TIMEZONES_HINT='IANA time zone, e.g. Africa/Cairo';
+export const SETTINGS_SCHEMA:readonly SettingDefinition[]=[
+ s({key:'org.displayName',label:'Organization display name',scope:'ORGANIZATION',type:'string',default:'',editPermission:'settings:manage',section:'Organization',max:120}),
+ s({key:'org.industryPacks',label:'Industries',scope:'ORGANIZATION',type:'industry[]',default:[],editPermission:'settings:manage',section:'Organization',help:'Drives claims review, KPIs and calendar relevance'}),
+ s({key:'org.countries',label:'Operating countries',scope:'ORGANIZATION',type:'country[]',default:[],editPermission:'settings:manage',section:'Organization'}),
+ s({key:'org.timezone',label:'Default time zone',scope:'ORGANIZATION',type:'string',default:'UTC',editPermission:'settings:manage',section:'Organization',help:TIMEZONES_HINT}),
+ s({key:'org.locale',label:'Default language',scope:'ORGANIZATION',type:'enum',default:'en',options:['en','ar','fr','de','es','pt','tr'],editPermission:'settings:manage',section:'Organization'}),
+ s({key:'org.weekStart',label:'Week starts on',scope:'ORGANIZATION',type:'enum',default:'MONDAY',options:['SATURDAY','SUNDAY','MONDAY'],editPermission:'settings:manage',section:'Organization'}),
+ s({key:'org.currency',label:'Reporting currency',scope:'ORGANIZATION',type:'string',default:'USD',editPermission:'settings:manage',section:'Organization',max:3}),
+ s({key:'brand.defaultChannels',label:'Default channels',scope:'BRAND',type:'string[]',default:[],editPermission:'settings:manage',section:'Brand'}),
+ s({key:'brand.toneOfVoice',label:'Tone of voice summary',scope:'BRAND',type:'string',default:'',editPermission:'settings:manage',section:'Brand',max:500}),
+ s({key:'ai.draftingEnabled',label:'AI drafting enabled',scope:'ORGANIZATION',type:'boolean',default:false,editPermission:'settings:manage',section:'AI',help:'Real model calls; budget and approvals still apply'}),
+ s({key:'ai.provider',label:'AI provider',scope:'ORGANIZATION',type:'enum',default:'disabled',options:['disabled','anthropic','openai','gemini'],editPermission:'settings:manage',section:'AI'}),
+ s({key:'ai.monthlyBudgetUsd',label:'Monthly AI budget (USD)',scope:'ORGANIZATION',type:'integer',default:0,min:0,max:100000,editPermission:'settings:manage',section:'AI'}),
+ s({key:'approvals.expiryHours',label:'Approval validity (hours)',scope:'ORGANIZATION',type:'integer',default:72,min:1,max:720,editPermission:'rules:manage',section:'Approvals'}),
+ s({key:'notifications.digestHour',label:'Daily brief hour (local)',scope:'ORGANIZATION',type:'integer',default:8,min:0,max:23,editPermission:'notifications:manage',section:'Notifications'}),
+ s({key:'notifications.emailEnabled',label:'Email notifications',scope:'ORGANIZATION',type:'boolean',default:false,editPermission:'notifications:manage',section:'Notifications'}),
+ s({key:'notifications.webhookChannels',label:'Slack/Teams webhook channel names',scope:'ORGANIZATION',type:'string[]',default:[],editPermission:'notifications:manage',section:'Notifications',help:'Webhook URLs are stored in the credential vault, not here'}),
+ s({key:'features.killSwitchExternalEffects',label:'Global stop for all external effects',scope:'ORGANIZATION',type:'boolean',default:true,editPermission:'operations:manage',section:'Safety'}),
+ s({key:'data.auditRetentionDays',label:'Audit retention (days)',scope:'ORGANIZATION',type:'integer',default:2555,min:365,max:3650,editPermission:'settings:manage',section:'Data'}),
+ s({key:'user.locale',label:'My language',scope:'USER',type:'enum',default:'en',options:['en','ar','fr','de','es','pt','tr'],editPermission:'notifications:view',section:'Profile'}),
+ s({key:'user.timezone',label:'My time zone',scope:'USER',type:'string',default:'',editPermission:'notifications:view',section:'Profile',help:TIMEZONES_HINT}),
+ s({key:'user.emailDigest',label:'Email me the daily brief',scope:'USER',type:'boolean',default:false,editPermission:'notifications:view',section:'Profile'})
+];
+const isTimeZone=(v:string)=>{if(!v)return true;try{new Intl.DateTimeFormat('en',{timeZone:v});return true;}catch{return false;}};
+export function validateSetting(key:string,value:unknown):{ok:true;value:unknown}|{ok:false;error:string}{
+ const d=SETTINGS_SCHEMA.find(x=>x.key===key);
+ if(!d)return{ok:false,error:'Unknown setting '+key};
+ const fail=(e:string)=>({ok:false as const,error:key+': '+e});
+ switch(d.type){
+  case 'string':
+   if(typeof value!=='string'||value.length>(d.max??200))return fail('text too long or invalid');
+   if(/timezone$/i.test(key)&&!isTimeZone(value))return fail('unknown time zone');
+   if(key==='org.currency'&&!/^[A-Z]{3}$/.test(value))return fail('ISO 4217 code required');
+   return{ok:true,value:value.trim()};
+  case 'boolean':return typeof value==='boolean'?{ok:true,value}:fail('true/false required');
+  case 'integer':return Number.isInteger(value)&&(value as number)>=(d.min??0)&&(value as number)<=(d.max??Number.MAX_SAFE_INTEGER)?{ok:true,value}:fail('integer out of range');
+  case 'enum':return typeof value==='string'&&d.options!.includes(value)?{ok:true,value}:fail('unsupported option');
+  case 'string[]':return Array.isArray(value)&&value.length<=30&&value.every(v=>typeof v==='string'&&v.length>0&&v.length<=60)?{ok:true,value:[...new Set(value)]}:fail('list invalid');
+  case 'industry[]':return Array.isArray(value)&&value.length<=22&&value.every(isIndustryId)?{ok:true,value:[...new Set(value)]}:fail('unknown industry');
+  case 'country[]':return Array.isArray(value)&&value.length<=60&&value.every(v=>typeof v==='string'&&/^[A-Z]{2}$/.test(v))?{ok:true,value:[...new Set(value)]}:fail('ISO country codes required');
+ }
+}
+export function defaultSettings(scope:SettingScope):Record<string,unknown>{
+ return Object.fromEntries(SETTINGS_SCHEMA.filter(x=>x.scope===scope).map(x=>[x.key,x.default]));
+}
+
+// ── Notifications ───────────────────────────────────────────────────────
+export type NotificationChannel='IN_APP'|'EMAIL'|'WEBHOOK';
+export type NotificationSeverity='INFO'|'ACTION'|'WARNING'|'CRITICAL';
+export interface NotificationEventType{type:string;label:string;severity:NotificationSeverity;
+ /** Recipients are resolved server-side from this permission (plus explicit assignee). */
+ audiencePermission:PermissionId;defaultChannels:readonly NotificationChannel[];
+ /** CRITICAL events cannot be muted below IN_APP. */
+ mutable:boolean}
+const n=(type:string,label:string,severity:NotificationSeverity,audiencePermission:PermissionId,defaultChannels:NotificationChannel[]):NotificationEventType=>
+ ({type,label,severity,audiencePermission,defaultChannels,mutable:severity!=='CRITICAL'});
+export const NOTIFICATION_EVENT_TYPES:readonly NotificationEventType[]=[
+ n('approval.requested','Approval requested from you','ACTION','approvals:view',['IN_APP','EMAIL']),
+ n('approval.decided','Your submission was approved or rejected','INFO','campaign:view',['IN_APP']),
+ n('approval.expiring','Approval expires soon','WARNING','approvals:view',['IN_APP']),
+ n('support.ticket_updated','Support ticket updated','ACTION','support:view',['IN_APP']),
+ n('task.assigned','Task assigned to you','ACTION','tasks:view',['IN_APP','EMAIL']),
+ n('task.overdue','Task overdue','WARNING','tasks:view',['IN_APP']),
+ // Close-out Z4b
+ n('sla.escalated','SLA breach escalated to the responsible queue','WARNING','notifications:view',['IN_APP']),
+ n('campaign.status_changed','Campaign status changed','INFO','campaign:view',['IN_APP']),
+ n('publication.outcome_unknown','Publication outcome unknown — reconcile','CRITICAL','operations:view',['IN_APP','EMAIL','WEBHOOK']),
+ n('incident.opened','Incident opened','CRITICAL','operations:view',['IN_APP','EMAIL','WEBHOOK']),
+ n('agent.run_failed','Agent run failed or quarantined','WARNING','agents:view',['IN_APP']),
+ n('budget.threshold','Budget threshold reached','WARNING','budget:view',['IN_APP','EMAIL']),
+ n('moment.upcoming','Marketing moment prep window opens','INFO','calendar:view',['IN_APP']),
+ n('report.ready','Scheduled report ready','INFO','reports:view',['IN_APP','EMAIL']),
+ n('brief.daily','Daily operating brief','INFO','dashboard:view',['IN_APP']),
+ n('security.role_changed','Your role or permissions changed','WARNING','notifications:view',['IN_APP','EMAIL']),
+ n('mention','You were mentioned','ACTION','notifications:view',['IN_APP']),
+ // Build-24 K6
+ n('safety.signal','Possible safety signal reported — route within your procedure','CRITICAL','quality:view',['IN_APP','EMAIL','WEBHOOK']),
+ n('material.review_due','Regulated material due for re-review or expiring','WARNING','compliance:view',['IN_APP','EMAIL']),
+ n('material.recalled','Withdrawn or expired field material recall','CRITICAL','field:view',['IN_APP']),
+ n('material.withdrawn','Regulated material withdrawn or re-opened','WARNING','compliance:view',['IN_APP','EMAIL']),
+ // Close-out Z5b
+ n('company.section_stale','Approved company section due for review','ACTION','company:manage',['IN_APP']),
+ n('trend.window_open','Relevant rising trend — window to act','INFO','trends:view',['IN_APP']),
+ n('quality.overdue','Corrective action or quality case overdue','WARNING','quality:view',['IN_APP']),
+ // Close-out K8
+ n('event.follow_up','Event ended — record outcome and follow-ups','ACTION','events:view',['IN_APP']),
+ n('rights.expiring','Content rights or creator agreement expiring','WARNING','ugc:view',['IN_APP','EMAIL']),
+ n('lead.sla_breached','Lead follow-up overdue','WARNING','leads:view',['IN_APP']),
+ // Close-out Z2
+ n('workflow.notice','Workflow notice for you','INFO','workflow:view',['IN_APP']),
+ n('workflow.step_overdue','Workflow review step overdue','WARNING','workflow:view',['IN_APP','EMAIL']),
+ // Close-out round 2 (WF80)
+ n('workflow.step_uncertain','A reviewer is unsure about a workflow step','ACTION','workflow:view',['IN_APP'])
+];
+export function notificationEventType(type:string):NotificationEventType{
+ const e=NOTIFICATION_EVENT_TYPES.find(x=>x.type===type);
+ if(!e)throw Error('Unknown notification type '+type);
+ return e;
+}
+/** Applies a user's preferences without allowing CRITICAL events to be silenced. */
+export function effectiveChannels(type:string,prefs:Readonly<Record<string,readonly NotificationChannel[]>>={},orgEmailEnabled=false):NotificationChannel[]{
+ const e=notificationEventType(type);
+ let ch=[...(prefs[type]??e.defaultChannels)].filter(c=>e.defaultChannels.includes(c)||c==='IN_APP');
+ if(!orgEmailEnabled)ch=ch.filter(c=>c!=='EMAIL');
+ if(!e.mutable&&!ch.includes('IN_APP'))ch.unshift('IN_APP');
+ return [...new Set(ch)];
+}
+
+// ── Approval rules ──────────────────────────────────────────────────────
+export const APPROVAL_OBJECT_TYPES=['CAMPAIGN','CREATIVE','PUBLICATION','EMAIL_SEND','BUDGET','PRICE_OFFER','CUSTOM_MOMENT'] as const;
+export type ApprovalObjectType=typeof APPROVAL_OBJECT_TYPES[number];
+export interface ApprovalRule{id:string;name:string;objectType:ApprovalObjectType;enabled:boolean;
+ when:{minRisk?:'R0'|'R1'|'R2'|'R3'|'R4';budgetAboveMinor?:number;channels?:readonly string[];countries?:readonly string[];regulatedClaims?:boolean};
+ require:{permission:PermissionId;approvals:number;roleKeys?:readonly string[]}}
+export interface ApprovalContext{objectType:ApprovalObjectType;risk:'R0'|'R1'|'R2'|'R3'|'R4';budgetMinor?:number;channel?:string;country?:string;regulatedClaims?:boolean}
+export interface ApprovalStep{ruleId:string;name:string;permission:PermissionId;approvals:number;roleKeys:readonly string[]}
+const RISK=['R0','R1','R2','R3','R4'];
+/**
+ * Deterministic: returns every required approval step for an object. Hard floors
+ * that rules can never remove: at least one approver for R2+ external effects,
+ * claims review whenever regulated claims are present, and maker ≠ checker
+ * (enforced by ApprovalService on decision, never by configuration).
+ */
+export function requiredApprovalSteps(rules:readonly ApprovalRule[],ctx:ApprovalContext):ApprovalStep[]{
+ const steps:ApprovalStep[]=[];
+ for(const r of rules){
+  if(!r.enabled||r.objectType!==ctx.objectType)continue;
+  const w=r.when;
+  if(w.minRisk&&RISK.indexOf(ctx.risk)<RISK.indexOf(w.minRisk))continue;
+  if(w.budgetAboveMinor!==undefined&&!((ctx.budgetMinor??0)>w.budgetAboveMinor))continue;
+  if(w.channels?.length&&!(ctx.channel&&w.channels.includes(ctx.channel)))continue;
+  if(w.countries?.length&&!(ctx.country&&w.countries.includes(ctx.country)))continue;
+  if(w.regulatedClaims!==undefined&&w.regulatedClaims!==!!ctx.regulatedClaims)continue;
+  steps.push({ruleId:r.id,name:r.name,permission:r.require.permission,approvals:Math.max(1,Math.min(5,r.require.approvals)),roleKeys:r.require.roleKeys??[]});
+ }
+ const floorPermission:Partial<Record<ApprovalObjectType,PermissionId>>={CAMPAIGN:'campaign:approve',CREATIVE:'creative:approve',
+  PUBLICATION:'campaign:approve',EMAIL_SEND:'email:release',BUDGET:'budget:manage',PRICE_OFFER:'budget:manage',CUSTOM_MOMENT:'calendar:manage'};
+ if(RISK.indexOf(ctx.risk)>=2&&!steps.length)
+  steps.push({ruleId:'platform-floor',name:'Platform minimum approval',permission:floorPermission[ctx.objectType]!,approvals:1,roleKeys:[]});
+ if(ctx.regulatedClaims&&!steps.some(s=>s.permission==='claims:review'))
+  steps.push({ruleId:'platform-claims-floor',name:'Regulated claims review',permission:'claims:review',approvals:1,roleKeys:[]});
+ return steps;
+}

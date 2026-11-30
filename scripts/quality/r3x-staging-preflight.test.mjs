@@ -19,6 +19,13 @@ test('R3X permits only disposable offline CI and emits no secrets or signoff',()
  assert.equal(manifest.database.forceRlsTables,50);
  assert.equal(JSON.stringify(manifest).includes('secret'),false);
 });
+test('R3X accepts added tenant tables only when every one is FORCE RLS',()=>{
+ const grown={...census(),tenantTableCount:53,forceRlsTenantTableCount:53};
+ assert.equal(assertDisposableStaging(base(),grown).database.forceRlsTables,53);
+ assert.throws(()=>assertDisposableStaging(base(),{...grown,forceRlsTenantTableCount:52}),/census/);
+ assert.throws(()=>assertDisposableStaging(base(),{...grown,uncoveredTenantTableCount:1}),/census/);
+ assert.throws(()=>assertDisposableStaging(base(),{...census(),tenantTableCount:49,forceRlsTenantTableCount:49}),/census/);
+});
 test('R3X rejects customer and public network database URLs',()=>{
  for(const bad of [
   'postgresql://marketing_test:x@db.prod.internal:5432/marketing_test?schema=public',

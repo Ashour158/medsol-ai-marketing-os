@@ -39,6 +39,7 @@ export default function SyntheticConversionLab({enabled}:{enabled:boolean}){
  }|null>(null);
  const [mockConsent,setMockConsent]=useState<OfflineHandoffInput["mockConsent"]>("DENIED");
  const [mockDedupe,setMockDedupe]=useState<OfflineHandoffInput["mockDedupe"]>("UNIQUE");
+ const [safetyNote,setSafetyNote]=useState("");
  const [mockTransport,setMockTransport]=useState<OfflineHandoffInput["mockTransport"]>("ACCEPTED");
  const [mockKey,setMockKey]=useState("synthetic-request-001");
  const [handoff,setHandoff]=useState<{input:OfflineHandoffInput;
@@ -234,13 +235,17 @@ export default function SyntheticConversionLab({enabled}:{enabled:boolean}){
      onChange={e=>{setTransport(e.target.value);setSubmissionKey("");}}>
      {["ACCEPTED","REJECTED","OUTCOME_UNKNOWN"].map(x=><option key={x}>{x}</option>)}
     </select></label>
+    <label>Fictional safety test note (optional)<input style={field} value={safetyNote} maxLength={500} disabled={!enabled||durableBusy}
+     onChange={e=>{setSafetyNote(e.target.value);setSubmissionKey("");}}/></label>
     <button type="button" style={{...btn,marginTop:8}} disabled={!enabled||durableBusy||!purpose||!contactId||currentForm.approvalDecision!=="APPROVED"}
      onClick={()=>void durableAction(async()=>{
       const key=submissionKey||"fixture-"+crypto.randomUUID();if(!submissionKey)setSubmissionKey(key);
       const result=await durableCall("/"+encodeURIComponent(currentForm.formId)+"/submit",{contactId,requestKey:key,
-       formDigest:currentForm.contentDigest,mockCrmPurposeGranted:true,mockTransport:transport});
+       formDigest:currentForm.contentDigest,mockCrmPurposeGranted:true,mockTransport:transport,
+       ...(safetyNote.trim()?{safetyNote:safetyNote.trim()}:{}),
+      });
       if(result.crmHandoffsExecuted!==0||result.externalEffectsAuthorized!==false)throw Error("Unexpected external action");
-      setDurableNotice(result.outcome+(result.replayed?" · existing fixture replayed":" · durable synthetic record"));await refreshForms();
+      setDurableNotice(result.safetyRouted?"Fictional signal routed to the restricted quality queue.":result.outcome+(result.replayed?" · existing fixture replayed":" · durable synthetic record"));await refreshForms();
      })}>Record synthetic form submission</button>
    </>}
    {durableError&&<p role="alert" style={{color:"#991b1b"}}>{durableError}</p>}

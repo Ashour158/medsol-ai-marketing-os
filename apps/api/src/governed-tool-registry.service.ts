@@ -2,7 +2,7 @@ import {BadRequestException,ConflictException,ForbiddenException,
  Injectable,NotFoundException} from '@nestjs/common';
 import {Prisma} from '@prisma/client';
 import {randomUUID} from 'node:crypto';
-import {PrismaService} from './prisma.service.js';
+import {PrismaService,withSerializableRetry} from './prisma.service.js';
 import {hasMarketingPermission} from './marketing-permissions.js';
 import type {VerifiedIdentity} from './oidc-identity.js';
 import {parseToolManifest,toolManifestDigest,verifyTrustedToolSignature,
@@ -23,10 +23,10 @@ export class GovernedToolRegistryService{
  constructor(private readonly db:PrismaService){}
  private transaction<T>(organizationId:string,fn:(tx:Prisma.TransactionClient)=>Promise<T>){
   slug(organizationId,'tenant',160);
-  return this.db.$transaction(async tx=>{
+  return withSerializableRetry(()=>this.db.$transaction(async tx=>{
    await tx.$queryRaw`SELECT set_config('app.marketing_tenant_id', ${organizationId}, true)`;
    return fn(tx);
-  },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable});
+  },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable}));
  }
  private async authorize(tx:Prisma.TransactionClient,organizationId:string,
   identity:VerifiedIdentity){
@@ -39,6 +39,10 @@ export class GovernedToolRegistryService{
   if(!user||user.role.toUpperCase()!==identity.role.toUpperCase()||
    !['ADMIN','SUPER_ADMIN'].includes(user.role.toUpperCase()))
    throw new ForbiddenException('Active matching OIDC tenant admin required');
+ }
+ /** Read-only redacted integration projection. Caller checks integrations:view. */
+ async overview(organizationId:string){
+  return this.transaction(organizationId,async tx=>(await tx.governedToolRegistration.findMany({where:{organizationId},orderBy:[{updatedAt:'desc'},{id:'asc'}],take:100,select:{id:true,kind:true,serverKey:true,status:true}})).map(r=>({id:r.id,provider:r.serverKey,kind:r.kind,status:r.status,lastHealth:null,simulated:true,externalEffectsAuthorized:false})));
  }
  async list(organizationId:string,identity:VerifiedIdentity){
   return this.transaction(organizationId,async tx=>{

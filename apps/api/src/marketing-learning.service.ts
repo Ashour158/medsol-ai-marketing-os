@@ -1,3 +1,5 @@
+import {X5WorkforceOperations} from './x5-workforce-operations.js';
+import {X6ChannelOperations} from './x6-channel-operations.js';
 import type {MarketingResearchWatch} from '@prisma/client';
 import {governedSourceImport} from './governed-source-import.js';
 import {FEEDBACK_PREFIX,buildSyntheticFeedback,encodeSyntheticFeedback,decodeSyntheticFeedback} from './synthetic-feedback.js';
@@ -34,10 +36,11 @@ import {chunkKnowledge,knowledgeTerms,sparseKnowledgeVector,knowledgeCosine,
  evidenceScore,knowledgeSourceDigest} from './knowledge-retrieval.js';
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { createHash, randomUUID } from 'node:crypto';
-import { PrismaService } from './prisma.service.js';
+import { PrismaService,withSerializableRetry } from './prisma.service.js';
 import { AGENT_ROSTER } from '@medsol/agent-runtime';
 import {isSpecialistId,assertReviewedSpecialist} from './offline-specialist.js';
 import {reviewedMarketSignals} from './market-signal-diagnostics.js';
+import {findReviewedKnowledgeConflict} from './wf84-knowledge-conflict.js';
 
 type SignalInput={topic:string;sector:string;sourceUrl:string;sourceTitle:string;observedAt:string;sourcePublishedAt?:string;evidence:{summary:string;excerpt?:string}};
 function required(value:unknown,name:string,max=1000):string {
@@ -51,6 +54,8 @@ function parseDate(value:string):Date {
 }
 @Injectable()
 export class MarketingLearningService {
+ workforceOperations(){return new X5WorkforceOperations(this.db);}
+ channelOperations(){return new X6ChannelOperations(this.db);}
  constructor(private readonly db:PrismaService){}
  async ingest(organizationId:string,raw:SignalInput){
   const topic=required(raw?.topic,'topic',180),sector=required(raw?.sector,'sector',120);
@@ -89,10 +94,11 @@ export class MarketingLearningService {
   fn:(tx:Prisma.TransactionClient)=>Promise<T>){
   if(!organizationId||organizationId.length>160)
    throw new BadRequestException('Tenant identity required');
-  return this.db.$transaction(async tx=>{
+  // Database-only and rollback-atomic, so a serialization conflict under concurrent workers is safely retried.
+  return withSerializableRetry(()=>this.db.$transaction(async tx=>{
    await tx.$queryRaw`SELECT set_config('app.marketing_tenant_id', ${organizationId}, true)`;
    return fn(tx);
-  },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable});
+  },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable}));
  }
  private async knowledgeActor(tx:Prisma.TransactionClient,org:string,
   identity:VerifiedIdentity,action:'MANAGE_TENANT'|'READ_AUDIT'){
@@ -334,50 +340,7 @@ export class MarketingLearningService {
    const doc=await tx.knowledgeDocument.findFirst({where:{organizationId:org,id}});
    if(!doc)throw new NotFoundException('Knowledge document not found in tenant');
    if(doc.status==='REVOKED')return{documentId:id,status:'REVOKED',replayed:true};
-   const changed=await tx.knowledgeDocument.updateMany({where:{
-    id,organizationId:org,status:doc.status},data:{
-    status:'REVOKED',title:'[REVOKED]',sourceUrl:null,
-    revokedBy:identity.userId,revokedAt:new Date()
-   }});
-   if(changed.count!==1)throw new ConflictException('Concurrent knowledge revocation');
-   const scrub=await tx.knowledgeChunk.updateMany({where:{
-    organizationId:org,documentId:id},data:{content:'',terms:[],vector:[]}});
-   // Revoke every dependent memory and graph edge atomically with the source.
-   // Historical agent execution records and backups require separate retention.
-   const memoryScrub=await tx.agentKnowledgeMemory.updateMany({where:{
-    organizationId:org,documentId:id,status:{not:'REVOKED'}},data:{
-    status:'REVOKED',content:'',revokedBy:identity.userId,revokedAt:new Date()}});
-   const edgeScrub=await tx.knowledgeRelation.updateMany({where:{
-    organizationId:org,status:{not:'REVOKED'},
-    OR:[{fromDocumentId:id},{toDocumentId:id}]},data:{
-    status:'REVOKED',note:'',revokedBy:identity.userId,revokedAt:new Date()}});
-   const signals=await tx.learningSignal.findMany({where:{
-    organizationId:org,knowledgeDocumentId:id},select:{id:true}});
-   await tx.learningSignal.updateMany({where:{
-    organizationId:org,knowledgeDocumentId:id},data:{
-    status:'REVOKED',sourceUrl:'https://revoked.invalid/',sourceTitle:'[REVOKED]',
-    topic:'[REVOKED]',sector:'[REVOKED]',evidence:{revoked:true}
-   }});
-   if(signals.length){
-    await tx.agentSkillProposal.updateMany({where:{
-     organizationId:org,evidenceSignalId:{in:signals.map(x=>x.id)}},
-     data:{status:'WITHDRAWN_SOURCE_REVOKED',
-      evaluation:{evaluationStatus:'SOURCE_REVOKED',requiresNewCodeReview:true}}});
-   }
-   await tx.auditEvent.create({data:{organizationId:org,actorType:'HUMAN',
-    actorId:identity.userId,action:'KNOWLEDGE_SOURCE_REVOKED_AND_SCRUBBED',
-    objectType:'KnowledgeDocument',objectId:id,correlationId:id,
-    after:{reason,contentDigest:doc.contentDigest,
-     scrubbedChunks:scrub.count,scrubbedMemories:memoryScrub.count,
-     revokedGraphEdges:edgeScrub.count,linkedSignals:signals.length,
-     requiresHistoricalRetentionReview:true,externalEffectsAuthorized:false}}});
-   await tx.outboxEvent.create({data:{organizationId:org,eventId:randomUUID(),
-    eventType:'KnowledgeSourceRevokedInternal',aggregateType:'KnowledgeDocument',
-    aggregateId:id,correlationId:id,
-    payload:{documentId:id,sourceRevoked:true,externalEffectsAuthorized:false}}});
-   return{documentId:id,status:'REVOKED',scrubbedChunks:scrub.count,
-    scrubbedMemories:memoryScrub.count,revokedGraphEdges:edgeScrub.count,
-    withdrawnSignals:signals.length,replayed:false};
+   return revokeKnowledgeDocumentIn(tx,org,identity.userId,doc,reason);
   });
  }
  /**
@@ -473,6 +436,10 @@ export class MarketingLearningService {
     select:{id:true,documentId:true,content:true,contentDigest:true,
      expiresAt:true,sourceDocument:{select:{contentDigest:true,sourceKey:true}}}
    });
+   const eligibleMemories=memories.filter(m=>safeForAgentEvidence(m.content));
+   const conflict=await findReviewedKnowledgeConflict(tx,org,agentId,
+    [...base.results.map(x=>x.documentId),...eligibleMemories.map(x=>x.documentId)],now);
+   if(conflict)throw new ConflictException('Reviewed knowledge conflict requires qualified human resolution before agent use');
    const sourceIds=[...new Set(base.results.map(x=>x.documentId))];
    const relations=sourceIds.length?await tx.knowledgeRelation.findMany({
     where:{organizationId:org,status:'REVIEWED',
@@ -486,7 +453,7 @@ export class MarketingLearningService {
      relationType:true,noteDigest:true,
      toDocument:{select:{title:true,contentDigest:true,sourceKey:true}}}
    }):[];
-   return{...base,memories:memories.filter(m=>safeForAgentEvidence(m.content)).map(m=>({
+   return{...base,memories:eligibleMemories.map(m=>({
     memoryId:m.id,documentId:m.documentId,
     citationRef:'km:'+m.id+':'+m.contentDigest.slice(7,19),
     text:m.content,contentDigest:m.contentDigest,
@@ -644,6 +611,8 @@ export class MarketingLearningService {
     throw new ConflictException('Only proposed graph edges may be reviewed');
    if(edge.createdBy===identity.userId)
     throw new ForbiddenException('Independent graph edge reviewer required');
+   if(edge.relationType==='REPORTS_CONFLICT')
+    await assertActorPermissionInTenantTransaction(tx,identity,'MANAGE_TENANT');
    const now=new Date();
    if(decision==='APPROVE'){
     const docs=await tx.knowledgeDocument.count({where:{
@@ -677,6 +646,12 @@ export class MarketingLearningService {
    const edge=await tx.knowledgeRelation.findFirst({where:{organizationId:org,id}});
    if(!edge)throw new NotFoundException('Knowledge relation not found');
    if(edge.status==='REVOKED')return{edgeId:id,status:'REVOKED',replayed:true};
+   const withdrawsConflict=edge.status==='REVIEWED'&&edge.relationType==='REPORTS_CONFLICT';
+   if(withdrawsConflict){
+    if(edge.createdBy===identity.userId)
+     throw new ForbiddenException('Independent reviewer required to withdraw a reviewed knowledge conflict');
+    await assertActorPermissionInTenantTransaction(tx,identity,'MANAGE_TENANT');
+   }
    const now=new Date();
    const changed=await tx.knowledgeRelation.updateMany({where:{
     organizationId:org,id,status:edge.status},data:{
@@ -686,7 +661,7 @@ export class MarketingLearningService {
    await tx.auditEvent.create({data:{organizationId:org,actorType:'HUMAN',
     actorId:identity.userId,action:'KNOWLEDGE_GRAPH_EDGE_REVOKED',
     objectType:'KnowledgeRelation',objectId:id,correlationId:id,
-    after:{reason,sourceRevocation:false,noteScrubbed:true}}});
+    after:{reason,sourceRevocation:false,noteScrubbed:true,conflictHoldWithdrawn:withdrawsConflict,scientificTruthVerified:false}}});
    return{edgeId:id,status:'REVOKED' as const,replayed:false};
   });
  }
@@ -1159,4 +1134,55 @@ export class MarketingLearningService {
    return{signalId,status:'REVIEWED'};
   });
  }
+}
+
+/** Revokes a knowledge source and scrubs every dependent (chunks, memories, graph edges, signals, skill proposals) in the
+ * caller's tenant transaction. Close-out Z3: shared by manual revocation and governed conflict resolution (WF84). */
+export async function revokeKnowledgeDocumentIn(tx:Prisma.TransactionClient,org:string,actorId:string,
+ doc:{id:string;status:string;contentDigest:string},reason:string){
+ const id=doc.id;
+   const changed=await tx.knowledgeDocument.updateMany({where:{
+    id,organizationId:org,status:doc.status},data:{
+    status:'REVOKED',title:'[REVOKED]',sourceUrl:null,
+    revokedBy:actorId,revokedAt:new Date()
+   }});
+   if(changed.count!==1)throw new ConflictException('Concurrent knowledge revocation');
+   const scrub=await tx.knowledgeChunk.updateMany({where:{
+    organizationId:org,documentId:id},data:{content:'',terms:[],vector:[]}});
+   // Revoke every dependent memory and graph edge atomically with the source.
+   // Historical agent execution records and backups require separate retention.
+   const memoryScrub=await tx.agentKnowledgeMemory.updateMany({where:{
+    organizationId:org,documentId:id,status:{not:'REVOKED'}},data:{
+    status:'REVOKED',content:'',revokedBy:actorId,revokedAt:new Date()}});
+   const edgeScrub=await tx.knowledgeRelation.updateMany({where:{
+    organizationId:org,status:{not:'REVOKED'},
+    OR:[{fromDocumentId:id},{toDocumentId:id}]},data:{
+    status:'REVOKED',note:'',revokedBy:actorId,revokedAt:new Date()}});
+   const signals=await tx.learningSignal.findMany({where:{
+    organizationId:org,knowledgeDocumentId:id},select:{id:true}});
+   await tx.learningSignal.updateMany({where:{
+    organizationId:org,knowledgeDocumentId:id},data:{
+    status:'REVOKED',sourceUrl:'https://revoked.invalid/',sourceTitle:'[REVOKED]',
+    topic:'[REVOKED]',sector:'[REVOKED]',evidence:{revoked:true}
+   }});
+   if(signals.length){
+    await tx.agentSkillProposal.updateMany({where:{
+     organizationId:org,evidenceSignalId:{in:signals.map(x=>x.id)}},
+     data:{status:'WITHDRAWN_SOURCE_REVOKED',
+      evaluation:{evaluationStatus:'SOURCE_REVOKED',requiresNewCodeReview:true}}});
+   }
+   await tx.auditEvent.create({data:{organizationId:org,actorType:'HUMAN',
+    actorId:actorId,action:'KNOWLEDGE_SOURCE_REVOKED_AND_SCRUBBED',
+    objectType:'KnowledgeDocument',objectId:id,correlationId:id,
+    after:{reason,contentDigest:doc.contentDigest,
+     scrubbedChunks:scrub.count,scrubbedMemories:memoryScrub.count,
+     revokedGraphEdges:edgeScrub.count,linkedSignals:signals.length,
+     requiresHistoricalRetentionReview:true,externalEffectsAuthorized:false}}});
+   await tx.outboxEvent.create({data:{organizationId:org,eventId:randomUUID(),
+    eventType:'KnowledgeSourceRevokedInternal',aggregateType:'KnowledgeDocument',
+    aggregateId:id,correlationId:id,
+    payload:{documentId:id,sourceRevoked:true,externalEffectsAuthorized:false}}});
+   return{documentId:id,status:'REVOKED' as const,scrubbedChunks:scrub.count,
+    scrubbedMemories:memoryScrub.count,revokedGraphEdges:edgeScrub.count,
+    withdrawnSignals:signals.length,replayed:false};
 }

@@ -1,6 +1,6 @@
 # Agentic Marketing & Communications OS — v2.1 implementation control
 
-**Baseline:** Master Blueprint v2.0 plus approved v2.1 amendment. New [v2.1 engine/workflow and depth contracts](MASTER_BLUEPRINT_V2_1_AMENDMENT.md) supersede v2.0 only for amended capabilities; all prior security/owner invariants remain.  
+**Baseline:** Master Blueprint v2.0 plus approved v2.1 amendment. New [v2.1 engine/workflow and depth contracts](MASTER_BLUEPRINT.md) (Part VI-B) supersede v2.0 only for amended capabilities; all prior security/owner invariants remain.  
 **Code inspected:** `main` at `b1900a7d0aba7e6d12b5a61752dfc7bf98548da5`.  
 **Classification:** approved product **target**, not implementation or production certification.  
 **Authoritative control:** one concept, one domain write owner; no shadow agents, approval engines, workflow engines, tables, or integrators.
@@ -8,6 +8,10 @@
 ## Current delivery priority — Alpha first (26 November 2026)
 
 The product owner approved prioritizing a working internal Alpha over further feature expansion. [Alpha-first release plan](ALPHA_FIRST_RELEASE_PLAN.md) governs engineering order and the scoped go/no-go gates. The full R0–R5 target below remains intact, including all commercial/security/provider acceptance requirements; its order is historical target sequencing, not a requirement to finish all commercial features before Alpha. The original Tranche 1 full-scope acceptance remains open. No current implementation or release status is promoted by this decision.
+
+## v2.2 proposed amendment — industry-neutral OS and marketing moments (28 November 2026)
+
+[Industry packs, marketing moments calendar (implemented), gap register and license-screened OSS adoption plan](MASTER_BLUEPRINT.md) (Part VII). The product is industry-neutral; industry specifics are packs, never agent identities. Proposed E37–E39 / WF42–WF43 do not change the canonical registry counts until approved.
 
 ## What has actually been added in this tranche
 
@@ -113,7 +117,7 @@ The static validator accepts valid draft graphs but always returns `deployAuthor
 
 ## v2.1 amendment (approved target and partial executable logic)
 
-[Read the complete consolidated Master Blueprint v2.1](MASTER_BLUEPRINT_V2_1_CONSOLIDATED.md), including the authoritative v2.1 capability, workflow, schema, brain and acceptance amendment.
+[Read the Master Blueprint (v2.5, single consolidated document)](MASTER_BLUEPRINT.md), including the authoritative v2.1 capability, workflow, schema, brain and acceptance amendment.
 
 E34 Search/AI Discovery, E35 Voice of Customer and E36 Corporate Communications extend **existing** Intelligence/Strategy, Social/Community and Content/Brand/Campaign ownership. They do not justify independent agent identities. The ten brains, thirteen canonical agents and thirteen workspaces are unchanged.
 

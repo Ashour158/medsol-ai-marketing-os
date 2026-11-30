@@ -1,7 +1,7 @@
 import {BadRequestException,Injectable,Optional} from '@nestjs/common';
 import {MarketingWorkerHealthService} from './marketing-worker-health.service.js';
 import {MarketingIncidentResponseService,type IncidentKind} from './marketing-incident-response.service.js';
-import {PrismaService,withMarketingTenant} from './prisma.service.js';
+import {PrismaService,withMarketingTenant,withSerializableRetry} from './prisma.service.js';
 import {MarketingReadService} from './marketing-read.service.js';
 import {DeliveryOperationsService} from './delivery-operations.service.js';
 import {ModelBudgetService} from './model-budget.service.js';
@@ -32,7 +32,7 @@ export class MarketingCommandCenterService {
   if(!/^[A-Za-z0-9_-]{3,160}$/.test(organizationId))
    throw new BadRequestException('Stable tenant identifier required');
   const now=new Date(),staleBefore=new Date(now.getTime()-15*60_000);
-  const counts=await this.db.$transaction(async tx=>{
+  const counts=await withSerializableRetry(()=>this.db.$transaction(async tx=>{
    await tx.$queryRaw`SELECT set_config('app.marketing_tenant_id', ${organizationId}, true)`;
    const [dagActive,dagApproved,dagBlocked,dagWaiting,
     dagExpiredLease,brainPending,brainStale,brainIntervention,
@@ -71,7 +71,7 @@ export class MarketingCommandCenterService {
     brainPending,brainStale,brainIntervention,deadLetters,
     knowledgeReviewed,knowledgeQuarantined,memoryApproved,memoryExpired,
     graphReviewed,skillsWaiting,signedAgents,toolsRegistered};
-  });
+  }));
   const incidentCount=counts.dagBlocked+counts.dagExpiredLease+
    counts.brainStale+counts.brainIntervention+counts.deadLetters;
   const gates=[

@@ -7,6 +7,9 @@ import {type MarketingPermission} from './marketing-permissions.js';
 import {assertActorPermissionInTenantTransaction} from './tenant-role-policy.service.js';
 import type {VerifiedIdentity} from './oidc-identity.js';
 import {communityReviewScope,communityReviewMatches,COMMUNITY_REVIEW_OBJECT} from './community-review-scope.js';
+import {addSlaTime,communityElapsedPolicy} from './wf69-sla-clock.js';
+// Close-out Z4b
+import {captureSafetyCase} from './safety-intake-routing.js';
 
 const identifier=(raw:unknown,label:string)=>{
  if(typeof raw!=='string'||! /^[A-Za-z0-9_-]{1,128}$/.test(raw))
@@ -18,8 +21,12 @@ const object=(raw:unknown,allowed:readonly string[])=>{
   throw new BadRequestException('Invalid bounded community case input');
  return raw as Record<string,unknown>;
 };
-const slaHours=(priority:string)=>priority==='URGENT'?1:priority==='HIGH'?4:priority==='NORMAL'?24:72;
-const slaDeadline=(priority:string,now:Date)=>new Date(now.getTime()+slaHours(priority)*3600000);
+// Preserve the existing elapsed-time safety deadlines, including weekends.
+// Future tenant business calendars must not weaken these community floors.
+const slaDeadline=(priority:string,now:Date)=>{
+ const policy=communityElapsedPolicy(priority);
+ return new Date(addSlaTime(policy,now.getTime(),policy.targetMinutes*60000));
+};
 export const crisisSlaWorkerConfigured=()=>process.env.MARKETING_BRAIN_WORKER_ENABLED==='true'&&process.env.MARKETING_CRISIS_SLA_WORKER_ENABLED==='true';
 type ReviewProjection={escalation:string;approvalId:string|null;decision:string};
 const projection=(row:SocialCommunityCase,specialistReviews:ReviewProjection[]=[])=>({
@@ -91,6 +98,9 @@ export class SocialCommunityCaseService{
    const row=await tx.socialCommunityCase.create({data:{id:randomUUID(),organizationId:org,brandId,
     discussionId,discussionDigest,disposition:triage.disposition,escalations:triage.escalations,
     priority,createdBy:actor,createdAt:now,updatedAt:now,slaDueAt:slaDeadline(priority,now)}});
+   if(typeof r.text==='string')await captureSafetyCase(tx,{
+    organizationId:org,actorId:actor,sourceRef:'community:'+row.id,text:r.text,keepText:false,
+   },now);
    await tx.auditEvent.create({data:{organizationId:org,actorType:'HUMAN',actorId:actor,
     action:'SOCIAL_CASE_CREATED',objectType:'SocialCommunityCase',objectId:row.id,
     correlationId:row.id,after:projection(row)}});
