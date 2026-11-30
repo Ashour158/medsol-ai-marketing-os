@@ -6,4 +6,6 @@ The gate reads exact, time-limited dependency audit exceptions. The allowlist st
 
 A local disposable PostgreSQL 16 instance restored a backup with identical table counts. The restore found 152 tenant tables with FORCE RLS and policies. The restored restricted application role saw its tenant fixture and could not see the other tenant. The PostgreSQL limiter test opened two connection pools and verified that simultaneous requests could not overdraw either bucket.
 
+The compiled API returned HTTP 200 when no workers were required and HTTP 503 with a missing Brain worker heartbeat when that worker was required.
+
 The hosted K5 identity fixture requires the GitHub Actions environment. Local storage and database checks used the pinned Prisma JavaScript adapter because the engine download returned HTTP 403. The observability export and code scanning choices remain with the owner.

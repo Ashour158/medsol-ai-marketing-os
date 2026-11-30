@@ -14,7 +14,7 @@ Build with `pnpm --filter @medsol/api build`. Run HTTP via `node apps/api/dist/m
 
 A production API (`MARKETING_DEPLOYMENT_ENV=production`) that runs no worker itself refuses to start until `MARKETING_REQUIRED_WORKERS` is set (empty means none). On the API, set `MARKETING_REQUIRED_WORKERS=BRAIN_DISPATCH,MOTION_RENDER` for both workers, or list the applicable kinds. The readiness probe is `GET /health/ready`. It fails if PostgreSQL is unreachable, its production role is unsafe, or a required worker lacks a recent heartbeat. The existing liveness endpoint is `/health`. The authenticated operation status is `/api/marketing/operations/readiness`.
 
-Request logs consist of allowlisted fields and an internally generated `X-Request-Id`. A tenant identifier is attached after identity verification. The event sink is the extension point for an approved telemetry exporter. The token buckets are local to each replica. Set the per-minute rates through `MARKETING_RATE_LIMIT_TENANT_PER_MINUTE` and `MARKETING_RATE_LIMIT_USER_PER_MINUTE`.
+Request logs consist of allowlisted fields and an internally generated `X-Request-Id`. A tenant identifier is attached after identity verification. The event sink is the extension point for an approved telemetry exporter. Set the shared API bucket rates through `MARKETING_RATE_LIMIT_TENANT_PER_MINUTE` and `MARKETING_RATE_LIMIT_USER_PER_MINUTE`.
 
 ## Continuous delivery outline
 
