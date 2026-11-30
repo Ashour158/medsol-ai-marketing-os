@@ -1,3 +1,4 @@
+import {mediaBreakdown,validateMediaFlights,type MediaFlight} from './media-flight-planning.js';
 import {BadRequestException} from '@nestjs/common';
 /**
  * Close-out round 2 (E06): the full campaign strategy plan, a versioned and independently approved document per campaign.
@@ -8,7 +9,7 @@ import {BadRequestException} from '@nestjs/common';
 export const STRATEGY_CHANNELS=['SOCIAL','EMAIL','WEB','SEARCH','DISPLAY','VIDEO','EVENTS','FIELD','PR','PARTNER','PRINT','OTHER'] as const;
 export const SCENARIO_KINDS=['BASE','UPSIDE','DOWNSIDE'] as const;
 export type Tactic={id:string;name:string;channel:typeof STRATEGY_CHANNELS[number];objective:string;startDate:string;endDate:string;budgetMinor:number;
- kpi:{name:string;target:number;unit:string}};
+ kpi:{name:string;target:number;unit:string};mediaFlights?:MediaFlight[]};
 export type CampaignStrategy={program:string;positioning:string;currency:string;budgetCapMinor:number|null;
  audiences:{name:string;insight:string}[];keyMessages:{message:string;proofPoint:string|null}[];tactics:Tactic[];
  scenarios:{kind:typeof SCENARIO_KINDS[number];assumptions:string[];expectedOutcome:string;probability:number}[];
@@ -27,7 +28,7 @@ export function validateCampaignStrategy(raw:unknown):CampaignStrategy{
  const currency=typeof s.currency==='string'&&/^[A-Z]{3}$/.test(s.currency)?s.currency:(()=>{throw new BadRequestException('strategy.currency: ISO code such as EGP');})();
  const cap=s.budgetCapMinor===undefined||s.budgetCapMinor===null?null:s.budgetCapMinor;
  if(cap!==null&&(!Number.isSafeInteger(cap)||(cap as number)<0))throw new BadRequestException('strategy.budgetCapMinor: whole minor units, 0 or more');
- const tactics=list(s.tactics,'strategy.tactics',1,30,(x,i)=>{const t=obj(x,'tactics['+i+']');only(t,['id','name','channel','objective','startDate','endDate','budgetMinor','kpi'],'tactics['+i+']');
+ const tactics=list(s.tactics,'strategy.tactics',1,30,(x,i)=>{const t=obj(x,'tactics['+i+']');only(t,['id','name','channel','objective','startDate','endDate','budgetMinor','kpi','mediaFlights'],'tactics['+i+']');
   const id=typeof t.id==='string'&&SLUG.test(t.id)?t.id:(()=>{throw new BadRequestException('tactics['+i+'].id: lowercase slug');})();
   if(!(STRATEGY_CHANNELS as readonly string[]).includes(t.channel as string))throw new BadRequestException('tactics['+i+'].channel: one of '+STRATEGY_CHANNELS.join(', '));
   const startDate=day(t.startDate,'tactics['+i+'].startDate'),endDate=day(t.endDate,'tactics['+i+'].endDate');
@@ -35,8 +36,9 @@ export function validateCampaignStrategy(raw:unknown):CampaignStrategy{
   if(!Number.isSafeInteger(t.budgetMinor)||(t.budgetMinor as number)<0)throw new BadRequestException('tactics['+i+'].budgetMinor: whole minor units');
   const k=obj(t.kpi,'tactics['+i+'].kpi');only(k,['name','target','unit'],'tactics['+i+'].kpi');
   if(typeof k.target!=='number'||!Number.isFinite(k.target)||k.target<0)throw new BadRequestException('tactics['+i+'].kpi.target: a number, 0 or more');
+  const budgetMinor=t.budgetMinor as number;
   return{id,name:txt(t.name,'tactics['+i+'].name',2,120),channel:t.channel as Tactic['channel'],objective:txt(t.objective,'tactics['+i+'].objective',5,300),startDate,endDate,
-   budgetMinor:t.budgetMinor as number,kpi:{name:txt(k.name,'tactics['+i+'].kpi.name',2,80),target:k.target,unit:txt(k.unit,'tactics['+i+'].kpi.unit',1,20)}};});
+   budgetMinor,...(t.mediaFlights===undefined?{}:{mediaFlights:validateMediaFlights(t.mediaFlights,{startDate,endDate,budgetMinor})}),kpi:{name:txt(k.name,'tactics['+i+'].kpi.name',2,80),target:k.target,unit:txt(k.unit,'tactics['+i+'].kpi.unit',1,20)}};});
  if(new Set(tactics.map(t=>t.id)).size!==tactics.length)throw new BadRequestException('strategy.tactics: ids must be unique');
  const scenarios=list(s.scenarios,'strategy.scenarios',1,3,(x,i)=>{const c=obj(x,'scenarios['+i+']');only(c,['kind','assumptions','expectedOutcome','probability'],'scenarios['+i+']');
   if(!(SCENARIO_KINDS as readonly string[]).includes(c.kind as string))throw new BadRequestException('scenarios['+i+'].kind: BASE, UPSIDE or DOWNSIDE');
@@ -62,7 +64,7 @@ export function validateCampaignStrategy(raw:unknown):CampaignStrategy{
 }
 
 /** Media plan and readiness derived from the plan (never stored separately, so it cannot drift). */
-export function strategySummary(s:CampaignStrategy){
+export function strategySummary(s:CampaignStrategy,asOf=new Date()){
  const byChannel=Object.fromEntries(STRATEGY_CHANNELS.map(c=>[c,s.tactics.filter(t=>t.channel===c).reduce((t,x)=>t+x.budgetMinor,0)]).filter(([,v])=>(v as number)>0));
  const total=s.tactics.reduce((t,x)=>t+x.budgetMinor,0);
  const window={start:s.tactics.map(t=>t.startDate).sort()[0]!,end:s.tactics.map(t=>t.endDate).sort().at(-1)!};
@@ -73,5 +75,5 @@ export function strategySummary(s:CampaignStrategy){
   {id:'KEY_DECISIONS_RECORDED',ok:s.decisions.length>0,detail:s.decisions.length+' decision(s) in the register'},
  ];
  return{totalBudgetMinor:total,currency:s.currency,mediaPlan:byChannel,window,tactics:s.tactics.length,kpis:s.tactics.map(t=>({tactic:t.id,...t.kpi})),
-  checks,readyForReview:checks.every(c=>c.ok),plannedOnly:true as const,externalEffectsAuthorized:false as const};
+  mediaBreakdown:mediaBreakdown(s.tactics,asOf),checks,readyForReview:checks.every(c=>c.ok),plannedOnly:true as const,externalEffectsAuthorized:false as const};
 }
