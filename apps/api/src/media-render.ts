@@ -68,6 +68,7 @@ export function bidiRuns(text:string):BidiRun[]{
  });
  return runs;
 }
+import {bidiSegments} from './unicode-bidi.js';
 /** E41 / WF46: collateral PDF; drafts always carry a proof watermark plus trim, bleed and safe-area marks. */
 export async function renderCollateralPdf(doc:CollateralForRender,opts:{proof:boolean}):Promise<Buffer>{
  const {PDFDocument,rgb,degrees}=await import('pdf-lib');
@@ -89,14 +90,9 @@ export async function renderCollateralPdf(doc:CollateralForRender,opts:{proof:bo
  /** Pieces to draw, in visual left-to-right order, with their widths. Spaces become gaps measured in the Latin font. */
  const piecesOf=(text:string,weight:'regular'|'bold',sz:number)=>{
   const lw=(t:string)=>latin[weight].widthOfTextAtSize(t,sz);
-  const runs=bidiRuns(text).map(r=>{
-   if(!r.arabic){const t=r.parts.map(p=>p.text).join('');const blank=r.parts.every(p=>p.space);
-    return [{text:blank?'':t,width:blank?lw(t):fontFor(false,weight).widthOfTextAtSize(t,sz),font:fontFor(false,weight)}];}
-   // Arabic words read right to left inside their run.
-   return r.parts.map(p=>p.space?{text:'',width:lw(p.text),font:latin[weight] as Font}:
-    {text:p.text,width:fontFor(true,weight).widthOfTextAtSize(p.text,sz),font:fontFor(true,weight)}).reverse();
-  });
-  return (rtl?runs.reverse():runs).flat();
+  // Close-out round 2 (E41): full Unicode bidi algorithm (embeddings, isolates, numbers, brackets) gives the visual order.
+  return bidiSegments(text,rtl).map(g=>g.space?{text:'',width:lw(g.text),font:latin[weight] as Font}
+   :{text:g.text,width:fontFor(g.arabic,weight).widthOfTextAtSize(g.text,sz),font:fontFor(g.arabic,weight)});
  };
  const widthOf=(text:string,weight:'regular'|'bold',sz:number)=>piecesOf(text,weight,sz).reduce((w,p)=>w+p.width,0);
  pdf.setTitle(doc.title);pdf.setProducer('MedSol Marketing OS (internal render)');pdf.setCreator('MedSol Marketing OS');

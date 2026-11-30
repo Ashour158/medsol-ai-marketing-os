@@ -98,7 +98,10 @@ describe('Close-out Z1 mixed Arabic/Latin collateral (E41)',()=>{
    bullets:['بداية سريعة','مرة واحدة يوميًا'],footer:'للمهنيين الصحيين فقط.',references:['Product label, 2026']}};
   const pdf=await renderCollateralPdf(doc as never,{proof:false});
   const text=(await extractDocumentText(pdf,'application/pdf')).text;
-  for(const piece of ['Cardio-X','2026','25%','10 mg','Product label, 2026'])expect(text).toContain(piece);
+  for(const piece of ['Cardio-X','2026','10 mg','Product label, 2026'])expect(text).toContain(piece);
+  // Close-out round 2 (E41): under the full bidi algorithm, digits after Arabic letters are Arabic numbers, so in an
+  // Arabic line the percent sign is drawn to the left of 25 (Arabic convention), as conforming renderers do.
+  expect(text).toMatch(/%\s?25/);
   expect(/[؀-ۿ]{3,}/.test(text)).toBe(true);
  });
 });
