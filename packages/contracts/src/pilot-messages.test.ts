@@ -6,6 +6,10 @@ describe("Pilot workspace messages",()=>{
   expect(pilotMessage("en","Company setup")).toBe("Company setup");
   expect(pilotMessage("ar","Company setup")).toBe("إعداد الشركة");
   expect(pilotMessage("ar","Customer-owned title")).toBe("Customer-owned title");
+  expect(pilotMessage("ar","constructor")).toBe("constructor");
+  expect(pilotMessage("ar","Review due")).toBe("حان موعد المراجعة");
+  expect(pilotMessage("ar","Today")).toBe("اليوم");
+  expect(pilotMessage("ar","Simulated publications")).toBe("المنشورات المحاكية");
  });
  it("supplies bilingual task guides for each pilot tab",()=>{
   for(const tab of ["home","company","campaigns","strategy","approvals","calendar","dashboards","inbox"]){

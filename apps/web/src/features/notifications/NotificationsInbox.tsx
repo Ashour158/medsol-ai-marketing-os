@@ -1,5 +1,5 @@
 "use client";
-import {usePilotMessages} from "../../lib/pilot-messages";
+import {usePilotLanguage,usePilotMessages} from "../../lib/pilot-messages";
 import {useCallback,useEffect,useState} from "react";
 import {apiJson,type WorkspaceSession} from "../../lib/workspace-session";
 import {SEVERITY_STYLE,groupByDay,inAppEnabled,safeAppLink,toggleInApp,type InboxItem,type Prefs} from "../../lib/notifications-reports";
@@ -8,7 +8,7 @@ import {SEVERITY_STYLE,groupByDay,inAppEnabled,safeAppLink,toggleInApp,type Inbo
 type ListResponse={organizationId:string;userId:string;unreadCount:number;items:InboxItem[];nextCursor:string|null;authorizesActions:false};
 type PrefResponse={version:number;briefHourUtc?:number|null;preferences:Prefs;events:{type:string;label:string;severity:string;mutable:boolean;defaultChannels:string[]}[]};
 export default function NotificationsInbox({session}:{session:WorkspaceSession}){
- const tr=usePilotMessages();
+ const tr=usePilotMessages(),locale=usePilotLanguage();
  const [data,setData]=useState<ListResponse|null>(null);
  const [unreadOnly,setUnreadOnly]=useState(false);
  const [prefs,setPrefs]=useState<PrefResponse|null>(null),[draft,setDraft]=useState<Prefs>({});
@@ -55,7 +55,7 @@ export default function NotificationsInbox({session}:{session:WorkspaceSession})
  }
  return <section className="alpha-card" aria-label={tr("Inbox and notifications")}>
   <div className="alpha-status-row">
-   <div><h2 style={{margin:0}}>{tr("Inbox")}</h2><p className="alpha-subtle" style={{margin:"4px 0 0"}}>{data?data.unreadCount+" unread":tr("Loading…")} {tr("· updates from approvals, AI runs, incidents, marketing moments and scheduled reports")}</p></div>
+   <div><h2 style={{margin:0}}>{tr("Inbox")}</h2><p className="alpha-subtle" style={{margin:"4px 0 0"}}>{data?data.unreadCount.toLocaleString(locale)+" "+tr("unread"):tr("Loading…")} {tr("· updates from approvals, AI runs, incidents, marketing moments and scheduled reports")}</p></div>
    <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
     <label style={{fontSize:".85rem"}}><input type="checkbox" checked={unreadOnly} onChange={e=>setUnreadOnly(e.target.checked)}/> {tr("Unread only")}</label>
     <button type="button" disabled={busy||!data?.unreadCount} onClick={()=>void markRead("all")}>{tr("Mark all read")}</button>
@@ -68,7 +68,7 @@ export default function NotificationsInbox({session}:{session:WorkspaceSession})
    <p className="alpha-subtle">{tr("Email and Slack/Teams delivery switch on once your organization connects a sender. Critical alerts can't be turned off.")}</p>
    {prefs.events.map(e=><label key={e.type} style={{display:"block",fontSize:".85rem",padding:"3px 0"}}>
     <input type="checkbox" checked={inAppEnabled(draft,e.type,e.defaultChannels)} disabled={!e.mutable}
-     onChange={x=>setDraft(d=>toggleInApp(d,e.type,x.target.checked,e.mutable,e.defaultChannels))}/> {e.label}{!e.mutable&&<span className="alpha-subtle"> {tr("(critical, always on)")}</span>}</label>)}
+     onChange={x=>setDraft(d=>toggleInApp(d,e.type,x.target.checked,e.mutable,e.defaultChannels))}/> {tr(e.label)}{!e.mutable&&<span className="alpha-subtle"> {tr("(critical, always on)")}</span>}</label>)}
    {prefs.events.some(event=>event.type==="brief.daily")&&<label>
     {tr("Daily brief time (UTC)")}
     <select value={briefHour} onChange={event=>setBriefHour(event.target.value)}>
@@ -80,13 +80,13 @@ export default function NotificationsInbox({session}:{session:WorkspaceSession})
   </div>}
   {data&&data.items.length===0&&<p className="alpha-subtle" style={{marginTop:16}}>{unreadOnly?tr("No unread notifications."):tr("Nothing here yet. You'll see approvals waiting for you, AI runs that need attention, incidents and scheduled reports.")}</p>}
   {data&&groupByDay(data.items).map(g=><div key={g.label}>
-   <div className="alpha-nav-group">{g.label}</div>
+   <div className="alpha-nav-group">{tr(g.label)}</div>
    <ul className="alpha-status-list">{g.items.map(n=>{const s=SEVERITY_STYLE[n.severity]??SEVERITY_STYLE.INFO;const href=safeAppLink(n.link);return <li key={n.id} style={{alignItems:"flex-start",opacity:n.readAt?.7:1}}>
     <div style={{minWidth:0}}>
-     <span style={{fontSize:".68rem",fontWeight:700,padding:"1px 7px",borderRadius:999,background:s.bg,color:s.fg}}>{s.label}</span>{" "}
-     <strong>{n.title}</strong>{!n.readAt&&<span aria-label="unread" style={{display:"inline-block",width:8,height:8,borderRadius:4,background:"#2563eb",marginLeft:6}}/>}
+     <span style={{fontSize:".68rem",fontWeight:700,padding:"1px 7px",borderRadius:999,background:s.bg,color:s.fg}}>{tr(s.label)}</span>{" "}
+     <strong>{tr(n.title)}</strong>{!n.readAt&&<span aria-label={tr("unread")} style={{display:"inline-block",width:8,height:8,borderRadius:4,background:"#2563eb",marginInlineStart:6}}/>}
      <div className="alpha-subtle">{n.body}</div>
-     <div className="alpha-subtle" style={{fontSize:".72rem"}}>{new Date(n.createdAt).toLocaleString()}</div>
+     <div className="alpha-subtle" style={{fontSize:".72rem"}}>{new Date(n.createdAt).toLocaleString(locale==="ar"?"ar":undefined)}</div>
     </div>
     <div style={{display:"flex",gap:6,flexShrink:0}}>
      {href&&<a href={href} onClick={()=>{if(!n.readAt)void markRead([n.id]);}}>{tr("Open")}</a>}
