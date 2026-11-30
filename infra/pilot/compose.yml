@@ -69,6 +69,8 @@ services:
       NODE_ENV: production
       PORT: "3000"
       MARKETING_API_INTERNAL_URL: http://api:3001
+      # Caddy (proxy) writes X-Real-IP; the web app is reachable only through it on the private network.
+      MARKETING_TRUSTED_CLIENT_IP_HEADER: x-real-ip
     depends_on: {api: {condition: service_healthy}}
     networks: [private, egress]
     restart: unless-stopped
