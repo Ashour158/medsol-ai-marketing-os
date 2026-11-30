@@ -12,7 +12,7 @@ export function gatesFor(to:string,f:CampaignFacts):PhaseGate[]{
  switch(to){
   // Advisory: automated proposal workflows send campaigns for approval; the approver sees whether a plan is approved.
   case'APPROVAL_PENDING':return[g('strategy','An approved strategy plan',f.strategyApproved,'strategy',false)];
-  case'IN_PRODUCTION':return[g('budget','At least one budget line',f.planLines>0,'budget'),g('kpis','At least one KPI target',f.kpiTargets>0,'goals')];
+  case'IN_PRODUCTION':return[g('budget','At least one approved budget line',f.planLines>0,'budget'),g('kpis','At least one KPI target',f.kpiTargets>0,'goals')];
   case'REVIEW':return[g('copy','At least one piece of copy drafted',f.copyVariants>0,'content')];
   case'LIVE':return[g('schedule','At least one scheduled post',f.publications>0,'calendar')];
   case'ANALYZED':return[g('results','At least one reviewed result',f.reviewedResults>0,'performance')];
@@ -45,10 +45,11 @@ export async function campaignFacts(tx:Prisma.TransactionClient,org:string,campa
  const w={organizationId:org,campaignId};
  const [strategy,planLines,kpiTargets,copyVariants,publications,reviewedResults,closeout]=await Promise.all([
   tx.governedProfile.findFirst({where:{organizationId:org,kind:'CAMPAIGN_STRATEGY',scopeKey:campaignId,status:'APPROVED'},select:{id:true}}),
-  tx.marketingPlanLine.count({where:{...w,status:{not:'CANCELLED'}}}),
+  tx.marketingPlanLine.count({where:{...w,status:'APPROVED'}}),
   tx.marketingKpiTarget.count({where:w}),
   tx.copyVariant.count({where:w}),
-  tx.campaignPublication.count({where:{...w,status:{not:'CANCELLED'}}}),
+  // Failed, blocked or unresolved posts are not a schedule.
+  tx.campaignPublication.count({where:{...w,status:{notIn:['CANCELLED','BLOCKED','FAILED','OUTCOME_UNKNOWN']}}}),
   tx.marketingMetricObservation.count({where:{...w,status:'REVIEWED'}}),
   tx.marketingCampaignCloseout.findFirst({where:w,select:{status:true}}),
  ]);
