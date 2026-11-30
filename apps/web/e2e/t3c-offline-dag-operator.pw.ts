@@ -91,12 +91,12 @@ test("T18-001 separately signed maker/checker completes version-pinned offline D
  const release=signedManifest();await activate(page,release);
  const runId=await launch(page,release.id);
  await expect(page.getByText("The requesting operator cannot approve their own workflow.")).toBeVisible();
- await expect(page.getByRole("button",{name:"Approve offline DAG step"})).toBeDisabled();
+ await expect(page.getByRole("button",{name:"Approve step"})).toBeDisabled();
  await change(page,"reviewer");await inspect(page,runId);
  await page.getByRole("textbox",{name:"Offline workflow decision rationale"})
   .fill("Reviewed bounded synthetic market assessment with source controls");
- await page.getByRole("button",{name:"Approve offline DAG step"}).click();
- await expect(page.getByText("Independent canonical approval recorded.")).toBeVisible();
+ await page.getByRole("button",{name:"Approve step"}).click();
+ await expect(page.getByText("Approved. The workflow can now continue.")).toBeVisible();
  await change(page,"admin");await inspect(page,runId);
  await page.getByRole("button",{name:"Advance bounded steps"}).click();
  await expect(page.getByRole("table",{name:"Durable offline workflow steps"}))
@@ -115,7 +115,7 @@ test("T18-002 signed reviewer rejection blocks workflow; no automatic execution 
  await change(page,"reviewer");await inspect(page,runId);
  await page.getByRole("textbox",{name:"Offline workflow decision rationale"})
   .fill("Rejected internal review due to missing verifiable supporting evidence");
- await page.getByRole("button",{name:"Reject offline DAG step"}).click();
+ await page.getByRole("button",{name:"Reject step"}).click();
  await expect(page.getByText("Canonical rejection recorded;")).toBeVisible();
  await expect(page.getByRole("status").filter({hasText:"Status: BLOCKED"})).toBeVisible();
  const w=await ok(page,"workflows/"+runId);

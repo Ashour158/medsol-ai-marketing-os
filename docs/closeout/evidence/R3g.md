@@ -8,7 +8,7 @@ Campaign strategy tactics now contain dated flights and placements. The same dra
 
 - `apps/api/src/campaign-strategy.ts` and `media-flight-planning.ts` validate and project the existing approved strategy document.
 - `apps/web/src/features/planning/MediaFlights.tsx` supplies the flight editor and report in the Strategy tab.
-- Registry entries E06, WF34 and WF59 describe the planning scope. No new API route, table, approval process or dependency was needed.
+- The advertising persona AG-ADS and registry entries E06, WF34 and WF59 describe the planning scope. No new API route, table, approval process or dependency was needed.
 
 ## Verification
 
