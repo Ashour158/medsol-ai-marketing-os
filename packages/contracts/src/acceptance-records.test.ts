@@ -25,10 +25,11 @@ describe('R4e independent acceptance',()=>{
   // Records without matching registry state are flagged too: the registry must be updated with the record.
   expect(goNoGo(allVerified,[]).checks.find(c=>c.id==='registry-matches-records')!.ok).toBe(false);
  });
- it('records the owner deferral of every external decision, with what stays limited, leaving only Part XII ratification',()=>{
+ it('records the owner deferral of every external decision, with what stays limited, with Part XII approved',()=>{
   expect(Object.keys(EXTERNAL_DECISION_STATES).sort()).toEqual(Object.keys(EXTERNAL_DECISIONS).sort());
   expect(Object.values(EXTERNAL_DECISION_STATES).every(d=>d.state==='DEFERRED')).toBe(true);
-  expect(LAUNCH_DECISIONS.filter(d=>d.state==='PENDING').map(d=>d.id)).toEqual(['PART_XII']);
+  expect(LAUNCH_DECISIONS.filter(d=>d.state==='PENDING')).toEqual([]);
+  expect(LAUNCH_DECISIONS.find(d=>d.id==='PART_XII')).toMatchObject({state:'DECIDED'});
   expect(LAUNCH_DECISIONS.filter(d=>d.state==='DEFERRED').every(d=>(d.note?.length??0)>40)).toBe(true);
  });
 });

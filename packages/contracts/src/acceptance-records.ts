@@ -20,7 +20,7 @@ export const PILOT_CRITICAL=['WF86','WF44','E06','WF65','E07','E08','WF59'] as c
 /** Owner decisions for the launch, with their recorded state. Update when the owner decides or defers. */
 export type OwnerDecisionState='PENDING'|'DECIDED'|'DEFERRED';
 export const LAUNCH_DECISIONS:readonly {id:string;decision:string;state:OwnerDecisionState;note?:string}[]=[
- {id:'PART_XII',decision:'Ratify blueprint Part XII (E47–E50, WF86–WF90) and bump the version',state:'PENDING'},
+ {id:'PART_XII',decision:'Ratify blueprint Part XII (E47–E50, WF86–WF91) and bump the version',state:'DECIDED',note:'Approved by the owner on 30 Nov 2026; blueprint is v2.6.'},
  // Owner, 30 Nov 2026: all external decisions deferred for the pilot. Each note says what stays simulated or limited.
  {id:'BILLING',decision:EXTERNAL_DECISIONS.COMMERCIAL_BILLING,state:'DEFERRED',note:'Pilot without a payment provider: plans, seats and quotas enforced in-app, manual invoice records only (WF91).'},
  {id:'SSO_SCIM',decision:'Choose the SSO/SCIM provider and rollout',state:'DEFERRED',note:'Customers sign in with their existing OIDC identity provider; no SCIM, administrators invite users in-app.'},

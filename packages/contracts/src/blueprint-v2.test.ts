@@ -124,7 +124,7 @@ describe('Master Blueprint v2.5 complete declarative coverage',()=>{
  });
  it('publishes a non-executable snapshot and does not grant external authority',()=>{
   const snapshot=getBlueprintV2Inventory();
-  expect(snapshot.version).toBe('2.5');
+  expect(snapshot.version).toBe('2.6');
   expect(snapshot.targetStateOnly).toBe(true);
   expect(Object.keys(snapshot).sort()).toEqual(['asOfCommit','brains','counts','engines','personas',
    'releaseGates','studios','targetStateOnly','version','workflows'].sort());

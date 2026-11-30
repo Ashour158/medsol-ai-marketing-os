@@ -27,7 +27,7 @@ No item stays PARTIAL without a named next step. `TARGET_BLUEPRINT_VERSION` move
 
 ## Owner decisions (gates)
 
-**30 Nov 2026:** decisions 2–6 and every external dependency are **deferred for the pilot**. Each feature they unlock stays simulated, the pilot uses non-personal data, and the legal drafts stay unpublished (notes in `LAUNCH_DECISIONS`). Decision 1 (ratify Part XII) is still pending.
+**30 Nov 2026:** decisions 2–6 and every external dependency are **deferred for the pilot**. Each feature they unlock stays simulated, the pilot uses non-personal data, and the legal drafts stay unpublished (notes in `LAUNCH_DECISIONS`). Decision 1, ratify Part XII, was approved on 30 Nov 2026, and the blueprint is now v2.6.
 
 1. **Ratify Part XII** (E47–E50, WF86–WF90) and bump the blueprint version.
 2. **Billing:** plans and pricing; whether a payment provider is used, and which.
@@ -41,8 +41,8 @@ Run `node scripts/release/go-no-go.mjs` for the automated part. It checks the pi
 
 - [ ] CI green on main: typecheck, unit tests, Postgres suite on a fresh database, migrations plus drift, FORCE RLS census, K5 real-stack, container rehearsal.
 - [ ] No high-severity open findings from the latest five-role review.
-- [ ] Part XII ratified; registry reconciled with no stale blockers.
+- [x] Part XII ratified (v2.6, 30 Nov 2026); registry reconciled with no stale blockers.
 - [ ] Pilot-critical path VERIFIED_IMPLEMENTED: onboarding (WF86), company setup (WF44), campaigns and phases (E06/WF65), approvals, calendar (E07/E08), reporting (WF59).
 - [ ] Restore drill done in staging; runbooks for incident, rollback and restore.
 - [ ] Simulated or synthetic features are labelled in the UI and API.
-- [ ] Owner decisions 2–6 recorded, as "deferred" or as a choice.
+- [x] Owner decisions 2–6 recorded, as "deferred" or as a choice (all deferred for the pilot, 30 Nov 2026).

@@ -1,7 +1,7 @@
 # AGENTIC MARKETING & COMMUNICATIONS OPERATING SYSTEM
-## Enterprise Master Blueprint v2.5 — the single consolidated reference
+## Enterprise Master Blueprint v2.6 — the single consolidated reference
 
-**Version:** 2.5 with a proposed Round 3 foundations amendment (30 November 2026). The 2.5 baseline was approved on 29 November 2026. This is the **only** blueprint document. Earlier versioned files (v2.1 consolidated, v2.1 amendment, and the v2.2, v2.3, v2.4 and v2.5 amendments plus the v2.5 annex) were merged here verbatim and deleted; their history stays in git.
+**Version:** 2.6 (approved by the product owner, 30 November 2026): the 2.5 baseline (approved 29 November 2026) plus Part XII, the Round 3 foundations amendment. This is the **only** blueprint document. Earlier versioned files (v2.1 consolidated, v2.1 amendment, and the v2.2, v2.3, v2.4 and v2.5 amendments plus the v2.5 annex) were merged here verbatim and deleted; their history stays in git.
 
 **How to read it:** Parts I–VI are the v2.1 base. Parts VII–XI add each later approved version in order. **Where a later Part differs from an earlier one, the later Part governs.** Counts and states are governed by the typed registry `packages/contracts/src/blueprint-v2.ts`, which tests pin: **50 engines, 91 workflow families (WF01–WF91), 13 studios, 10 brains, 13 persona aliases, 13 canonical executing agents.** Earlier counts quoted inside Parts I–VI (for example "33 logical engines" or "36 workflow families") are historical.
 
@@ -16,7 +16,7 @@
 | IX | v2.4: marketing department operations and commercial excellence | WF54–WF68 |
 | X | v2.5: application management, AI workforce, marketing intelligence | WF69–WF85, AG-ADS |
 | XI | v2.5 implementation and acceptance specification | — |
-| XII | Proposed Round 3 foundations amendment | E47–E50, WF86–WF91 |
+| XII | v2.6: Round 3 foundations (SaaS entry, usage evidence, design system, operations, pilot entitlements) | E47–E50, WF86–WF91 |
 
 
 **Document date:** 18 November 2026  
@@ -2379,7 +2379,7 @@ E. WF74, WF34 R5 and other external/marketplace gates only after authorized prov
 
 For each tranche: exact source-of-truth reuse map before code; migration/schema drift and FORCE RLS if adding table; additive API/BFF route inventories and existing permission catalog; real service/unit/browser/PostgreSQL tests with negative cases; UI and accessibility; acceptance evidence and rollback; update registry state only for genuinely validated scope. No new launch scope, no production claims and no automatic spend, posting, sending or model/provider calls. No parallel implementation owner. All conditions here are future requirements.
 
-# Part XII — Proposed Round 3 foundations amendment
+# Part XII — v2.6 Round 3 foundations amendment (approved 30 November 2026)
 
 | ID | Capability | Canonical owner |
 |---|---|---|

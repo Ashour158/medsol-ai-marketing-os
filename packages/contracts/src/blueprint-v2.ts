@@ -1,5 +1,5 @@
 /**
- * Master Blueprint v2.5 target-state register; the prose specification is the single document docs/blueprint-v2/MASTER_BLUEPRINT.md.
+ * Master Blueprint v2.6 target-state register; the prose specification is the single document docs/blueprint-v2/MASTER_BLUEPRINT.md.
  * This register is the canonical reference: new capabilities are added here first.
  * Declarative classification only: NOTHING here registers executable agents,
  * exposes external network connectors, approves actions, or creates database owners.
@@ -433,7 +433,7 @@ export const TARGET_ENGINES = [
     "release": "R1",
     "owner": "Tenancy & Commercial",
     "state": "PARTIAL",
-    "blocker": "Proposed Round 3 SaaS amendment. Close-out R3F: delivered verified tenant creation, first administrator setup and a handoff to Company Setup. R4d adds bilingual pilot task guides and a signed-tenant K5 journey for staging. Remaining: K5 execution and independent pilot acceptance."
+    "blocker": "Approved Part XII (v2.6) SaaS amendment. Close-out R3F: delivered verified tenant creation, first administrator setup and a handoff to Company Setup. R4d adds bilingual pilot task guides and a signed-tenant K5 journey for staging. Remaining: K5 execution and independent pilot acceptance."
   },
   {
     "id": "E48",
@@ -442,7 +442,7 @@ export const TARGET_ENGINES = [
     "release": "R1",
     "owner": "ReportingService",
     "state": "PARTIAL",
-    "blocker": "Proposed Round 3 SaaS amendment. Close-out R3F: delivered audited daily tenant counts of authorized workspace opens and an internal report. R4d adds opt-in activation milestones derived from tenant audit events. Remaining: independent validation of the pilot funnel."
+    "blocker": "Approved Part XII (v2.6) SaaS amendment. Close-out R3F: delivered audited daily tenant counts of authorized workspace opens and an internal report. R4d adds opt-in activation milestones derived from tenant audit events. Remaining: independent validation of the pilot funnel."
   },
   {
     "id": "E49",
@@ -451,7 +451,7 @@ export const TARGET_ENGINES = [
     "release": "R1",
     "owner": "Marketing Workspace",
     "state": "PARTIAL",
-    "blocker": "Proposed Round 3 design-system amendment (Part XII). Delivered: shared UI classes and native Campaigns, Approvals, Strategy, Calendar and Community tabs (55ebf3b); R3a ISO-correct money inputs, R3b structured forms and pickers, R3c shared field kit (merged 30 Nov 2026, PR #227); R4a ISO 4217 currency exponents for every money field. R4b adds native journey and activity links, named options, guided email inputs, shared decisions and currency-specific totals. Remaining: independent usability acceptance, K5 browser verification and owner ratification of Part XII."
+    "blocker": "Approved Part XII (v2.6) design-system amendment. Delivered: shared UI classes and native Campaigns, Approvals, Strategy, Calendar and Community tabs (55ebf3b); R3a ISO-correct money inputs, R3b structured forms and pickers, R3c shared field kit (merged 30 Nov 2026, PR #227); R4a ISO 4217 currency exponents for every money field. R4b adds native journey and activity links, named options, guided email inputs, shared decisions and currency-specific totals. Remaining: independent usability acceptance, K5 browser verification and owner ratification of Part XII."
   },
   {
     "id": "E50",
@@ -460,7 +460,7 @@ export const TARGET_ENGINES = [
     "release": "R1",
     "owner": "Platform Operations",
     "state": "PARTIAL",
-    "blocker": "Proposed Round 3 operations amendment (Part XII). Delivered (R3e, merged PR #227; R4a): JSON request logs with request and verified tenant id and redacted messages, error class and stack; per-process tenant/user rate limits applied before session and permission lookups plus a capped onboarding bucket; readiness covering database role and required workers (production refuses to start without MARKETING_REQUIRED_WORKERS); request metrics; separate worker process mode; HA/PITR and release runbook. R4c adds tenant-fenced shared PostgreSQL buckets, trusted-proxy address buckets, replica-labelled metrics and worker-age alerts. Restore evidence is collected in CI and locally. Remaining: owner deployment and tracing decisions and independent deployment acceptance."
+    "blocker": "Approved Part XII (v2.6) operations amendment. Delivered (R3e, merged PR #227; R4a): JSON request logs with request and verified tenant id and redacted messages, error class and stack; per-process tenant/user rate limits applied before session and permission lookups plus a capped onboarding bucket; readiness covering database role and required workers (production refuses to start without MARKETING_REQUIRED_WORKERS); request metrics; separate worker process mode; HA/PITR and release runbook. R4c adds tenant-fenced shared PostgreSQL buckets, trusted-proxy address buckets, replica-labelled metrics and worker-age alerts. Restore evidence is collected in CI and locally. Remaining: owner deployment and tracing decisions and independent deployment acceptance."
   }
 ] as const satisfies readonly TargetDomain[];
 export const TARGET_WORKFLOWS = [
@@ -1233,7 +1233,7 @@ export const TARGET_WORKFLOWS = [
     "release": "R1",
     "owner": "TenantBrandService",
     "state": "PARTIAL",
-    "blocker": "Proposed Round 3 SaaS amendment. Close-out R3F: delivered first-administrator provisioning gated by a trusted, signed organization-owner claim. R4d adds a disposable K5 browser journey from signed onboarding through a separately reviewed internal post. Remaining: K5 execution and independent pilot acceptance."
+    "blocker": "Approved Part XII (v2.6) SaaS amendment. Close-out R3F: delivered first-administrator provisioning gated by a trusted, signed organization-owner claim. R4d adds a disposable K5 browser journey from signed onboarding through a separately reviewed internal post. Remaining: K5 execution and independent pilot acceptance."
   },
   {
     "id": "WF87",
@@ -1242,7 +1242,7 @@ export const TARGET_WORKFLOWS = [
     "release": "R1",
     "owner": "SettingsService",
     "state": "PARTIAL",
-    "blocker": "Proposed Round 3 SaaS amendment. Close-out R3F: delivered English and Arabic shell navigation, per-tab help and settings-owned tenant flags. R4d adds a shared Arabic message catalog and bilingual guides for the eight pilot tabs. Remaining: pilot review of inherited content and independent Arabic acceptance."
+    "blocker": "Approved Part XII (v2.6) SaaS amendment. Close-out R3F: delivered English and Arabic shell navigation, per-tab help and settings-owned tenant flags. R4d adds a shared Arabic message catalog and bilingual guides for the eight pilot tabs. Remaining: pilot review of inherited content and independent Arabic acceptance."
   },
   {
     "id": "WF88",
@@ -1251,7 +1251,7 @@ export const TARGET_WORKFLOWS = [
     "release": "R1",
     "owner": "ReportingService",
     "state": "PARTIAL",
-    "blocker": "Proposed Round 3 SaaS amendment. Close-out R3F: delivered opt-in collection and tenant-scoped inspection of 30 days of daily workspace-open counts. R4d adds an opt-in tenant activation funnel for onboarding, first campaign, approval and scheduled post. Remaining: independent funnel review."
+    "blocker": "Approved Part XII (v2.6) SaaS amendment. Close-out R3F: delivered opt-in collection and tenant-scoped inspection of 30 days of daily workspace-open counts. R4d adds an opt-in tenant activation funnel for onboarding, first campaign, approval and scheduled post. Remaining: independent funnel review."
   },
   {
     "id": "WF89",
@@ -1260,7 +1260,7 @@ export const TARGET_WORKFLOWS = [
     "release": "R1",
     "owner": "Marketing Workspace",
     "state": "PARTIAL",
-    "blocker": "Proposed Round 3 design-system amendment (Part XII). Delivered the native campaign, review, strategy and scheduling surfaces (55ebf3b) and the merged R3a\u2013R3c money, structured-form and field-kit work (PR #227). R4b adds guided publication controls, scheduling links and disclosure choices. Remaining: K5 browser verification and independent usability acceptance."
+    "blocker": "Approved Part XII (v2.6) design-system amendment. Delivered the native campaign, review, strategy and scheduling surfaces (55ebf3b) and the merged R3a\u2013R3c money, structured-form and field-kit work (PR #227). R4b adds guided publication controls, scheduling links and disclosure choices. Remaining: K5 browser verification and independent usability acceptance."
   },
   {
     "id": "WF90",
@@ -1269,7 +1269,7 @@ export const TARGET_WORKFLOWS = [
     "release": "R1",
     "owner": "Platform Operations",
     "state": "PARTIAL",
-    "blocker": "Proposed Round 3 operations amendment (Part XII). Delivered readiness, request metrics, redacted structured logs, rate limits and worker process mode (R3e and R4a, PR #227). R4c adds supervision for separate workers, an advisory gate and a disposable database backup and restore drill with tenant smoke reads. Remaining: independent deployment acceptance."
+    "blocker": "Approved Part XII (v2.6) operations amendment. Delivered readiness, request metrics, redacted structured logs, rate limits and worker process mode (R3e and R4a, PR #227). R4c adds supervision for separate workers, an advisory gate and a disposable database backup and restore drill with tenant smoke reads. Remaining: independent deployment acceptance."
     },
   {
     "id": "WF91",
@@ -1278,7 +1278,7 @@ export const TARGET_WORKFLOWS = [
     "release": "R1",
     "owner": "Tenancy & Commercial",
     "state": "PARTIAL",
-    "blocker": "Proposed Part XII pilot amendment. Delivered optional campaign quota on the existing seat entitlement and audited manual invoice records. Remaining: owner plan and pricing decisions and independent pilot acceptance."
+    "blocker": "Approved Part XII (v2.6) pilot amendment. Delivered optional campaign quota on the existing seat entitlement and audited manual invoice records. Remaining: owner plan and pricing decisions and independent pilot acceptance."
   }
 ] as const satisfies readonly TargetDomain[];
 export const TARGET_STUDIOS = [
@@ -1537,7 +1537,7 @@ export const TARGET_PERSONAS = [
     "state": "PERSONA_ALIAS_TARGET"
   }
 ] as const satisfies readonly TargetAlias[];
-export const TARGET_BLUEPRINT_VERSION='2.5' as const;
+export const TARGET_BLUEPRINT_VERSION='2.6' as const;
 export const TARGET_COUNTS = {engines:50,workflows:91,studios:13,brains:10,personas:13} as const;
 export const RELEASE_GATES = {
  R0:['Migration dry-run on existing data','Multi-process staging fault injection','Provider billing discrepancy governance','High vulnerability review','Restore drill'],
