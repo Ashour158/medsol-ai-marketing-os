@@ -8,8 +8,9 @@ import { isPermissionId, type PermissionId } from './access-catalog.js';
  * API independently enforces every call (hiding a tab is never authorization).
  */
 export type TabGroup='Home'|'Plan'|'Create'|'Publish'|'Measure'|'Intelligence'|'Admin'|'Operate';
-/** LIVE = real persisted workflow; SIMULATION = offline/synthetic, labelled in UI. */
-export type TabMaturity='LIVE'|'BETA'|'SIMULATION';
+/** LIVE = real persisted workflow; SIMULATION = offline/synthetic, labelled in UI;
+ * INTERNAL = real records, but only this system's own data until analytics/CRM sources are connected. */
+export type TabMaturity='LIVE'|'BETA'|'SIMULATION'|'INTERNAL';
 export interface WorkspaceTab{
  id:string;label:string;group:TabGroup;path:string;requiredPermission:PermissionId;
  maturity:TabMaturity;defaultEnabled:boolean;defaultOrder:number;
@@ -53,8 +54,9 @@ export const WORKSPACE_TABS:readonly WorkspaceTab[]=[
  t('ads','Advertising','Publish','ads:view','SIMULATION',330),
  t('web','Website','Publish','web:view','SIMULATION',340),
  t('leads','Leads & sales feedback','Publish','leads:view','SIMULATION',350),
- t('performance','Performance','Measure','analytics:view','LIVE',410,{legacyPanelId:'performance'}),
- t('reports','Reports','Measure','reports:view','LIVE',420),
+ t('community','Community & comments','Publish','social:view','SIMULATION',315),
+ t('performance','Performance','Measure','analytics:view','INTERNAL',410,{legacyPanelId:'performance'}),
+ t('reports','Reports','Measure','reports:view','INTERNAL',420),
  t('readiness','Campaign readiness','Measure','campaign:view','LIVE',430,{legacyPanelId:'readiness-board'}),
  t('agents','AI agents','Intelligence','agents:view','LIVE',510,{legacyPanelId:'agent-brain'}),
  t('market-intelligence','Market intelligence','Intelligence','knowledge:view','LIVE',520,{legacyPanelId:'market-intelligence'}),

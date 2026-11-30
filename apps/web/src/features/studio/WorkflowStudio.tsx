@@ -51,10 +51,10 @@ export default function WorkflowStudio({session}:{session:WorkspaceSession}){
  return <section>
   <h2>Workflow studio</h2>
   <p className="alpha-subtle">Design workflows from agent, human and approval steps. Every agent result passes a human review. Releases need an offline signature
-   and a second administrator; runs use the bounded offline runtime with no external effects.</p>
+   and a second administrator; runs happen inside MedSol only and never send anything outside.</p>
   <Message msg={msg}/>{studio.error&&<p role="alert">{studio.error}</p>}
   {!studio.data?<p>Loading the studio…</p>:<>
-   {studio.data.runtime&&<p className="alpha-subtle">Offline runtime {studio.data.runtime.offlineDagExecutionEnabled?"enabled":"disabled (runs cannot start)"} ·
+   {studio.data.runtime&&<p className="alpha-subtle">Workflow runs {studio.data.runtime.offlineDagExecutionEnabled?"are enabled":"are switched off (runs cannot start)"} ·
     trusted signer {studio.data.runtime.trustedSignerConfigured?"configured ("+studio.data.runtime.signerKeyId+")":"not configured"}</p>}
    <div className="alpha-card"><h3>Drafts</h3>
     {studio.data.drafts.filter(d=>d.kind==="WORKFLOW").length?<ul>{studio.data.drafts.filter(d=>d.kind==="WORKFLOW").map(d=><li key={d.id}>
@@ -149,7 +149,7 @@ function Runs({runs,manage,reload,setMsg,runtimeEnabled,releases}:{runs:RunView[
   try{const m=await apiJson<{newRunId:string;carried:string[];rerun:string[]}>("studio/runs/"+encodeURIComponent(r.id)+"/migrate",{method:"POST",body:{expectedVersion:r.version,targetDeploymentId,reason:reason[r.id]??""}});
    setMsg({ok:true,text:"Moved to the new release. Kept: "+(m.carried.join(", ")||"none")+". Will run again: "+m.rerun.join(", ")+"."});await reload();}catch(e){setMsg({ok:false,text:(e as Error).message});}};
  const start=async()=>{try{await apiJson("architecture/runs",{method:"POST",body:{...launch,requestKey:"studio-"+Date.now().toString(36)+Math.random().toString(36).slice(2,8)}});
-  setMsg({ok:true,text:"Run started on the offline runtime."});await reload();}catch(e){setMsg({ok:false,text:(e as Error).message});}};
+  setMsg({ok:true,text:"Run started."});await reload();}catch(e){setMsg({ok:false,text:(e as Error).message});}};
  return <div className="alpha-card ws-form"><h3>Runs and supervision</h3>
   {manage&&runtimeEnabled&&<details><summary>Start a run</summary>
    <label>Active workflow<select value={launch.blueprintId} onChange={e=>setLaunch({...launch,blueprintId:e.target.value})}><option value="">Choose…</option>

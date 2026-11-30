@@ -31,7 +31,7 @@ export default function TeamBuilder({session}:{session:WorkspaceSession}){
  const problems=handoverProblems(form.members);
  return <section className="alpha-card" style={{marginTop:16}}>
   <h2>Agent teams</h2>
-  <p className="alpha-subtle">A team is a reference to canonical agents in order, each handing a named result to the next. It creates no new agents, and its
+  <p className="alpha-subtle">A team is a list of existing agents in order, each handing a named result to the next. It creates no new agents, and its
    result always goes to a human review step.</p>
   <Message msg={msg}/>
   {!studio.data?<p>Loading teams…</p>:<>

@@ -1,0 +1,50 @@
+/** Shared, pure display helpers so every screen speaks the same plain language. */
+export function formatMoney(minor:number,currency="EGP",locale="en-GB"){
+ if(!Number.isFinite(minor))return "—";
+ try{return new Intl.NumberFormat(locale,{style:"currency",currency,minimumFractionDigits:2,maximumFractionDigits:2}).format(minor/100);}
+ catch{return (minor/100).toFixed(2)+" "+currency;}
+}
+/** "IN_REVIEW" → "In review"; "approval_pending" → "Approval pending". */
+export function humanize(value:string|null|undefined){
+ if(!value)return "";
+ const s=value.replace(/[_-]+/g," ").trim().toLowerCase();
+ return s.charAt(0).toUpperCase()+s.slice(1);
+}
+export function relativeTime(iso:string|Date,now=new Date()){
+ const t=typeof iso==="string"?Date.parse(iso):iso.getTime();
+ if(!Number.isFinite(t))return "";
+ const s=Math.round((t-now.getTime())/1000),a=Math.abs(s);
+ const rtf=new Intl.RelativeTimeFormat("en",{numeric:"auto"});
+ if(a<60)return rtf.format(s,"second");if(a<3600)return rtf.format(Math.round(s/60),"minute");
+ if(a<86400)return rtf.format(Math.round(s/3600),"hour");if(a<86400*30)return rtf.format(Math.round(s/86400),"day");
+ return new Date(t).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"});
+}
+export function initials(nameOrEmail:string){
+ const base=nameOrEmail.split("@")[0]!.replace(/[._-]+/g," ").trim();
+ const parts=base.split(/\s+/).filter(Boolean);
+ return ((parts[0]?.[0]??"?")+(parts[1]?.[0]??"")).toUpperCase();
+}
+/** Campaign lifecycle, grouped into the stages a marketer recognises. */
+export const CAMPAIGN_FLOW:Record<string,readonly string[]>={IDEA:["ASSESSMENT"],ASSESSMENT:["PROPOSED"],PROPOSED:["APPROVAL_PENDING"],APPROVAL_PENDING:[],APPROVED:["PLANNING"],
+ PLANNING:["IN_PRODUCTION"],IN_PRODUCTION:["REVIEW"],REVIEW:["READY"],READY:["LIVE"],LIVE:["OPTIMIZING","COMPLETED"],OPTIMIZING:["LIVE","COMPLETED"],COMPLETED:["ANALYZED"],
+ ANALYZED:["LEARNED"],LEARNED:["ARCHIVED"],ARCHIVED:[]};
+export const CAMPAIGN_STAGES:readonly {id:string;label:string;statuses:readonly string[]}[]=[
+ {id:"shape",label:"Shaping",statuses:["IDEA","ASSESSMENT","PROPOSED"]},
+ {id:"approve",label:"Awaiting approval",statuses:["APPROVAL_PENDING"]},
+ {id:"plan",label:"Planning & production",statuses:["APPROVED","PLANNING","IN_PRODUCTION","REVIEW","READY"]},
+ {id:"live",label:"Live",statuses:["LIVE","OPTIMIZING"]},
+ {id:"done",label:"Completed & learning",statuses:["COMPLETED","ANALYZED","LEARNED","ARCHIVED"]},
+];
+export const stageOf=(status:string)=>CAMPAIGN_STAGES.find(s=>s.statuses.includes(status))?.id??"shape";
+/** Approval object types → the workspace where they are decided, and a plain name. */
+export function approvalKind(objectType:string):{label:string;tab:string|null}{
+ const t=objectType.replace(/^Governed:/,"");
+ const map:Record<string,{label:string;tab:string|null}>={
+  Campaign:{label:"Campaign",tab:null},CreativeAssetRevision:{label:"Creative asset",tab:null},BlueprintWorkflowStep:{label:"Workflow step",tab:"workflows"},
+  RegulatedMaterial:{label:"Regulated material",tab:"compliance"},ProfileCampaignStrategy:{label:"Campaign strategy",tab:"strategy"},
+  ProfileMarketingContext:{label:"Company context",tab:"company"},ProfileBrandVoice:{label:"Brand voice",tab:"brand"},ProfileRulebook:{label:"Review rulebook",tab:"compliance"},
+  CustomKpi:{label:"Custom KPI",tab:"goals"},MarketingConfigPackage:{label:"Configuration package",tab:"configuration"},PlanExchangeRate:{label:"Exchange rate",tab:"budget"},
+  WorkflowStepSkip:{label:"Workflow step skip",tab:"workflows"},BrainRunStepSkip:{label:"Agent run step skip",tab:"workforce"},
+ };
+ return map[t]??{label:humanize(t.replace(/([a-z])([A-Z])/g,"$1 $2")),tab:objectType.startsWith("Governed:")?"tasks":null};
+}

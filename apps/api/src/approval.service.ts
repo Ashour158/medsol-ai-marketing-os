@@ -41,12 +41,12 @@ import {EXACT_APPROVAL_EXECUTION_GRACE_MS,exactCreativeScopeHash,isExactCreative
   const cases=ids.length?await tx.socialCommunityCase.findMany({where:{organizationId,id:{in:ids},status:'PENDING_REVIEW'}}):[];
   return pending.filter(a=>a.objectType!==COMMUNITY_REVIEW_OBJECT||cases.some(row=>communityReviewMatches(row,a)))
    .map(a=>{
-    const {id,objectType,objectId,requiredAuthority,riskLevel,workflowExecutionId,scopeDigest,scopeExpiresAt,createdAt}=a;
+    const {id,objectType,objectId,requiredAuthority,riskLevel,workflowExecutionId,scopeDigest,scopeExpiresAt,createdAt,requestedBy}=a;
     const s=objectType===SPECIALIST_REHEARSAL?readRehearsal(a):undefined;
     const output=objectType===SPECIALIST_OUTPUT_REVIEW?readOutputReview(a):undefined;
     const retirement=objectType===SPECIALIST_RETIREMENT?readRetirement(a):undefined;
     const configuration=objectType===SPECIALIST_CONFIG?readConfig(a):undefined;
-    return{id,objectType,objectId,requiredAuthority,riskLevel,workflowExecutionId,scopeDigest,scopeExpiresAt,createdAt,requiredSteps:a.requiredSteps,stepVotes:a.stepVotes,
+    return{id,objectType,objectId,requiredAuthority,riskLevel,workflowExecutionId,scopeDigest,scopeExpiresAt,createdAt,requestedBy,requiredSteps:a.requiredSteps,stepVotes:a.stepVotes,
      ...(objectType==='BlueprintWorkflowStep'&&a.scope&&typeof a.scope==='object'&&!Array.isArray(a.scope)&&'outputPin' in a.scope?{outputPin:a.scope.outputPin}:{}),
      ...(objectType==='BlueprintWorkflowStep'&&a.scope&&typeof a.scope==='object'&&!Array.isArray(a.scope)&&'assignmentPin' in a.scope?{assignmentPin:a.scope.assignmentPin}:{}),
      // Close-out round 2 (WF80): the signed step contract and any recorded reviewer uncertainty travel with the gate.

@@ -3,14 +3,21 @@ import {useCallback,useEffect,useMemo,useState} from "react";
 import {defaultTabLayout,visibleTabs,type TabLayout} from "@medsol/contracts";
 import {buildSession,groupTabs,isMe,parseLayoutResponse,tabAccess,type ResolvedSession} from "../../lib/workspace-shell";
 import TabContent from "./tab-content";
+import {initials} from "../../lib/ui-format";
+
+/** Small line icons per navigation group (inline SVG; no icon package). */
+const GROUP_ICON:Record<string,string>={Home:"M3 10.5 10 4l7 6.5V17a1 1 0 0 1-1 1h-4v-5H8v5H4a1 1 0 0 1-1-1z",Plan:"M4 5h12v12H4zM4 9h12M8 3v4m4-4v4",
+ Create:"m4 16 1-4 8-8 3 3-8 8zM12 5l3 3",Publish:"M4 10 16 4l-3 13-3-5zm6 2 6-8",Measure:"M4 16V9m4 7V5m4 11v-5m4 5V7",
+ Intelligence:"M10 3a5 5 0 0 0-3 9v2h6v-2a5 5 0 0 0-3-9zM8 17h4",Admin:"M10 7a3 3 0 1 0 0 6 3 3 0 0 0 0-6zm0-4v2m0 10v2M3 10h2m10 0h2",Operate:"M4 10h3l2-5 3 10 2-5h2"};
+function GroupIcon({group}:{group:string}){return <svg className="ui-nav-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={GROUP_ICON[group]??GROUP_ICON.Home}/></svg>;}
 
 /** K1 workspace shell: permission-aware, admin-managed tabs. Navigation is not authorization. */
 type Load={state:"loading"}|{state:"signed-out";message?:string}|{state:"ready";session:ResolvedSession;layout:TabLayout;version:number};
-const MATURITY_LABEL={LIVE:"",BETA:"Beta",SIMULATION:"Simulation"} as const;
+const MATURITY_LABEL={LIVE:"",BETA:"Beta",SIMULATION:"Simulation",INTERNAL:"Internal data"} as const;
 
 export default function WorkspaceShell({tabId}:{tabId:string}){
  const [load,setLoad]=useState<Load>({state:"loading"});
- const [navOpen,setNavOpen]=useState(false);
+ const [navOpen,setNavOpen]=useState(false),[navFilter,setNavFilter]=useState("");
  const refresh=useCallback(async()=>{
   try{
    const meRes=await fetch("/api/marketing/me",{cache:"no-store",credentials:"same-origin"});
@@ -59,26 +66,28 @@ export default function WorkspaceShell({tabId}:{tabId:string}){
   window.location.href="/app";
  }
  return <main className="alpha-shell">
-  <header className="alpha-header ws-no-print" style={{padding:"16px 22px"}}>
-   <div><div className="alpha-brand"><span className="alpha-brand-mark" aria-hidden="true">M</span>AI MARKETING OS</div>
-    <h1 style={{fontSize:"1.4rem",margin:"6px 0 0"}}>{current?.label??"Workspace"}</h1></div>
+  <header className="alpha-header ws-no-print">
+   <div style={{display:"flex",alignItems:"center",gap:12}}><span className="alpha-brand-mark" aria-hidden="true" style={{width:34,height:34}}>M</span>
+    <div><div className="alpha-brand" style={{fontSize:".66rem"}}>MEDSOL MARKETING OS</div>
+    <h1 style={{margin:"2px 0 0"}}>{current?.label??"Workspace"}</h1></div></div>
    <div style={{display:"flex",gap:10,alignItems:"center",flexWrap:"wrap"}}>
     <button type="button" className="ws-menu-button" aria-expanded={navOpen} aria-controls="ws-nav" onClick={()=>setNavOpen(o=>!o)}>Menu</button>
-    <a href="/app/inbox" className="alpha-environment" style={{color:"#fff",textDecoration:"none"}} aria-label={"Open inbox"+(unread?", "+unread+" unread":"")}>Inbox{unread?<span style={{marginLeft:6,background:"#f59e0b",color:"#1f2937",borderRadius:999,padding:"0 7px",fontWeight:800,fontSize:".75rem"}}>{unread>99?"99+":unread}</span>:null}</a>
-    <div className="alpha-environment"><strong>{session.email}</strong><br/>{session.roleKey??session.role}{session.permissionSource==="ROLE_TEMPLATE_FALLBACK"?" · default role":""}</div>
-    <button type="button" onClick={()=>void signOut()} style={{background:"transparent",color:"#fff",border:"1px solid #92bacb",borderRadius:8,padding:"8px 12px",cursor:"pointer"}}>Sign out</button>
+    <a href="/app/inbox" className="ui-btn" style={{textDecoration:"none"}} aria-label={"Open inbox"+(unread?", "+unread+" unread":"")}>Inbox{unread?<span className="ui-inbox-dot">{unread>99?"99+":unread}</span>:null}</a>
+    <div className="ui-user"><span className="ui-avatar" aria-hidden="true">{initials(session.email)}</span>
+     <span><strong>{session.email}</strong><small>{(session.roleKey??session.role).toLowerCase().replace(/_/g," ")}{session.permissionSource==="ROLE_TEMPLATE_FALLBACK"?" · default role":""}</small></span></div>
+    <button type="button" className="ui-btn" onClick={()=>void signOut()}>Sign out</button>
    </div>
   </header>
   <nav id="ws-nav" aria-label="Workspaces" className={"alpha-sidebar ws-nav ws-no-print"+(navOpen?" ws-nav-open":"")}>
-   {groupTabs(tabs).map(g=><div key={g.group}>
+   <input className="ui-nav-filter ui-search" type="search" placeholder="Find a workspace" aria-label="Find a workspace" value={navFilter} onChange={e=>setNavFilter(e.target.value)}/>
+   {groupTabs(tabs).map(g=>{const items=g.tabs.filter(t=>t.label.toLowerCase().includes(navFilter.trim().toLowerCase()));if(!items.length)return null;
+    return <div key={g.group}>
     <div className="alpha-nav-group">{g.group}</div>
-    {g.tabs.map(t=><a key={t.id} href={t.path} aria-current={t.id===tabId?"page":undefined}
-     style={t.id===tabId?{background:"#e7f2f5",color:"#075d65",fontWeight:650}:undefined}>
-     {t.label}{MATURITY_LABEL[t.maturity]&&<span className="alpha-pill" style={{marginLeft:6,fontSize:".62rem",padding:"1px 6px"}}>{MATURITY_LABEL[t.maturity]}</span>}
+    {items.map(t=><a key={t.id} href={t.path} aria-current={t.id===tabId?"page":undefined}>
+     <GroupIcon group={g.group}/><span>{t.label}</span>{MATURITY_LABEL[t.maturity]&&<span className={"ui-tag ui-tag-"+t.maturity.toLowerCase()}>{MATURITY_LABEL[t.maturity]}</span>}
     </a>)}
-   </div>)}
-   <p className="alpha-subtle" style={{marginTop:16}}>Menus follow your role. The server checks every action.</p>
-   <a href="/" style={{fontSize:".72rem"}}>Classic Command Center</a>
+   </div>;})}
+   <p className="alpha-subtle" style={{margin:"16px 8px 4px",fontSize:".74rem"}}>Menus follow your role. The server checks every action.</p>
   </nav>
   <div className="alpha-content">
    {access.state==="OK"&&<TabContent tab={access.tab} session={session} layout={layout} layoutVersion={version} onLayoutSaved={()=>void refresh()}/>}

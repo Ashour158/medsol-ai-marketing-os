@@ -36,8 +36,8 @@ export const STAGE_LABELS:Record<string,string>={PARSE:"Read the design",TYPE_CH
 export const STATUS_LABELS:Record<StageReport["status"],string>={PASS:"Passed",WARN:"Passed with warnings",FAIL:"Failed",SKIPPED:"Not run"};
 export function nodeTypeLabel(t:string){return NODE_TYPES.find(n=>n[0]===t)?.[1]??t.toLowerCase().replace(/_/g," ");}
 export function profileLabel(p:CompileReport["executableProfile"]){
- return p==="OFFLINE_DAG"?"Ready to sign: runs on the bounded offline runtime after independent approval"
-  :p==="DESIGN_ONLY"?"Design only: valid, but outside what the offline runtime can execute":"Not valid yet";
+ return p==="OFFLINE_DAG"?"Ready to sign: it can run once a second administrator approves it"
+  :p==="DESIGN_ONLY"?"Design only: valid, but it uses steps that cannot run yet":"Not valid yet";
 }
 
 /** A linear starter: start → one step per entry → end; every agent step is followed by an approval. */
