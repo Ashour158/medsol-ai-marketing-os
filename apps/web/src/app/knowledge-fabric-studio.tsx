@@ -101,7 +101,7 @@ export default function KnowledgeFabricStudio({identity}:{identity:Identity|null
   {isAdmin&&<fieldset style={{border:'1px solid #cbd5e1',padding:12,marginBottom:15}}>
    <legend>Customer feedback · synthetic research rehearsal</legend>
    <p>Fixture counts only. Do not enter real customer information. Small theme counts are suppressed and no agent or external channel can access this cohort.</p>
-   <label>Brand<select className="ui-select" value={feedbackBrand} disabled={busy||!brands.data} onChange={e=>{setFeedbackBrand(e.target.value);setFeedbackKey('');}}>
+   <label>Feedback brand<select className="ui-select" value={feedbackBrand} disabled={busy||!brands.data} onChange={e=>{setFeedbackBrand(e.target.value);setFeedbackKey('');}}>
     <option value="">{brands.data?.length?"Choose a brand":brands.data?"No brands available":"Loading brands…"}</option>
     {brands.data?.map(brand=><option key={brand.id} value={brand.id}>{brand.name}</option>)}
    </select></label>

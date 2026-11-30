@@ -645,8 +645,11 @@ test('T1E-007 signed staging operator drives real offline campaign workflow, no 
  await brain.getByRole('button',{name:'Load persisted brain runs'}).click();
  await brain.getByRole('combobox',{name:'Select brain run'}).selectOption(runId);
  await brain.getByRole('textbox',{name:'Cancel queued run rationale'}).fill('Obsolete internal rehearsal, never dispatched');
- page.once('dialog',dialog=>dialog.accept());
  await brain.getByRole('button',{name:'Cancel queued Brain run'}).click();
+ // R4b: confirmation is an accessible in-page dialog, not window.confirm.
+ const confirmDialog=page.getByRole('dialog',{name:'Cancel this unclaimed run? Already running work cannot be cancelled here.'});
+ await expect(confirmDialog).toBeVisible();
+ await confirmDialog.getByRole('button',{name:'Confirm',exact:true}).click();
  await expect(brain.getByRole('button',{name:'Cancel queued Brain run'})).toHaveCount(0);
  const cancelled=await bff(page,'brain/runs/'+runId);
  expect(cancelled.status).toBe(200);
