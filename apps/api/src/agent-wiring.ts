@@ -8,6 +8,8 @@ import {Z5_AGENT_HOOKS} from './field-expression-agent-hooks.js';
 import {X4_AGENT_HOOKS} from './admin-config-agent-hooks.js';
 // Close-out Z7
 import {Z7_AGENT_HOOKS} from './workforce-runtime-agent-hooks.js';
+// Close-out Z7b
+import {Z7B_AGENT_HOOKS} from './agent-learning-agent-hooks.js';
 import {X5_AGENT_HOOKS} from './workforce-agent-hooks.js';
 // Close-out Y1
 import {Y1_AGENT_HOOKS} from './content-lifecycle-agent-hooks.js';
@@ -46,6 +48,8 @@ export const ALL_AGENT_HOOKS:readonly AgentHook[]=validateAgentHooks([
  ...Y2_AGENT_HOOKS,
  ...X5_AGENT_HOOKS,
  ...Z7_AGENT_HOOKS,
+ // Close-out Z7b
+ ...Z7B_AGENT_HOOKS,
  ...X6_AGENT_HOOKS,
  ...K9_AGENT_HOOKS,
  ...K10_AGENT_HOOKS,

@@ -74,7 +74,9 @@ export class WorkflowStudioService{
   return compileStudioDraft(b.graph,b.stepSettings,b.canaryPercent===undefined?100:intIn(b.canaryPercent,'canaryPercent',1,100));
  }
 
- async saveDraft(identity:VerifiedIdentity,raw:unknown){
+ async saveDraft(
+  identity:VerifiedIdentity,raw:unknown,onSaved?:(tx:Prisma.TransactionClient,draftId:string)=>Promise<void>,
+ ){
   need(identity,'workflow:manage');
   const b=exact(raw,['expectedVersion','kind','blueprintId','definitionVersion','title'],['id','description','graph','stepSettings','team','layout']);
   const kind=b.kind as typeof KINDS[number];
@@ -123,6 +125,8 @@ export class WorkflowStudioService{
    }
    await tx.auditEvent.create({data:{organizationId:org,actorType:'HUMAN',actorId:identity.userId,action:'STUDIO_DRAFT_SAVED',objectType:'WorkflowStudioDraft',
     objectId:row.id,correlationId:row.id,after:{kind,blueprintId,definitionVersion,version:row.version}}});
+   // Close-out Z7b: package linkage commits with the canonical draft write.
+   await onSaved?.(tx,row.id);
    return this.view(row);
   });
  }

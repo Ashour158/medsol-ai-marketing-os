@@ -217,7 +217,7 @@ export const TARGET_ENGINES = [
     "release": "R3",
     "owner": "MarketingLearningService",
     "state": "PARTIAL",
-    "blocker": "Skill proposals have fixed safety tests, no runtime rollout"
+    "blocker": "Skill proposals have fixed safety tests, no runtime rollout Close-out Z7b (30 Nov 2026): delivered a per-tenant skill rollout with independent approval and runtime-triggered fallback to a still-current predecessor. Remaining: Independent acceptance."
   },
   {
     "id": "E24",
@@ -666,7 +666,7 @@ export const TARGET_WORKFLOWS = [
     "release": "R3",
     "owner": "AgentRuntime",
     "state": "PARTIAL",
-    "blocker": "Signed canonical agent manifest releases; arbitrary agent factory/registration remains. Build-24 X5 (29 Nov 2026): delivered canonical profile drafts and independently reviewed deterministic qualification. Remaining: runtime tool/model policies and live qualification; independent acceptance.",
+    "blocker": "Signed canonical agent manifest releases; arbitrary agent factory/registration remains. Build-24 X5 (29 Nov 2026): delivered canonical profile drafts and independently reviewed deterministic qualification. Remaining: runtime tool/model policies and live qualification; independent acceptance. Close-out Z7b (30 Nov 2026): delivered tenant capability and local-model policies with tool and remote-dispatch checks at the canonical execution boundary. Remaining: Authorized live-model and tool provider decisions and independent acceptance.",
     "goal": "Agent factory and registration; v2.5: tenant agent setup, specialist job manifest, supervised qualification/playground, examples, model/tool policy and staged activation"
   },
   {
@@ -693,7 +693,7 @@ export const TARGET_WORKFLOWS = [
     "release": "R3",
     "owner": "MarketingWorkflowService",
     "state": "PARTIAL",
-    "blocker": "Durable virtual compilation and bounded signed offline execution; live deployment not authorized. Close-out K9 (30 Nov 2026): delivered the staged blueprint compile pipeline (blueprint §13.3 stages through PACKAGE) and offline-signable manifest; SIGN/STAGE/PROMOTE stay with the trusted key holder and two administrators. Remaining: natural-language drafting, signed kit/reference dependency compilation, isolated test environment and live deployment.",
+    "blocker": "Durable virtual compilation and bounded signed offline execution; live deployment not authorized. Close-out K9 (30 Nov 2026): delivered the staged blueprint compile pipeline (blueprint §13.3 stages through PACKAGE) and offline-signable manifest; SIGN/STAGE/PROMOTE stay with the trusted key holder and two administrators. Remaining: natural-language drafting, signed kit/reference dependency compilation, isolated test environment and live deployment. Close-out Z7b (30 Nov 2026): delivered versioned signed workflow kit dependencies and isolated deterministic tenant sandbox verification. Remaining: Provider-gated natural-language authoring and deployment decisions and independent acceptance.",
     "goal": "Blueprint compilation and deployment; v2.5: natural-language draft, signed kit/reference dependency compiler, isolated test and controlled configuration release"
   },
   {
@@ -702,7 +702,7 @@ export const TARGET_WORKFLOWS = [
     "release": "R3",
     "owner": "SkillReleaseService",
     "state": "PARTIAL",
-    "blocker": "Evaluated skill evidence and release controls; complete runtime rollout/rollback remains.",
+    "blocker": "Evaluated skill evidence and release controls; complete runtime rollout/rollback remains. Close-out Z7b (30 Nov 2026): delivered approved skill canaries, promotion after executed safety checks, and automatic and manual rollback. Remaining: Independent acceptance.",
     "goal": "Skill and learning release; v2.4: human-accepted quality corrections and outcome evidence, evaluated release; v2.5: approved prompt/skill library, held-out evaluation, teaching feedback, benchmark, human release and rollback"
   },
   {
@@ -1125,7 +1125,7 @@ export const TARGET_WORKFLOWS = [
     "owner": "MarketingLearningService",
     "state": "PARTIAL",
     "goal": "E05/E23/WF31: labelled positive/negative examples, rights/purpose, annotation, reference and held-out corpora, reviewed feedback",
-    "blocker": "Product-owner-requested v2.5 target. No automatic fine-tuning; license, ACL, corpus separation, revocation, evaluation and independent acceptance remain. Build-24 X5 (29 Nov 2026): delivered reviewed rights-bearing positive and negative teaching examples with held-out simulation. Remaining: runtime evaluation, retention and promotion; No automatic fine-tuning; independent acceptance."
+    "blocker": "Product-owner-requested v2.5 target. No automatic fine-tuning; license, ACL, corpus separation, revocation, evaluation and independent acceptance remain. Build-24 X5 (29 Nov 2026): delivered reviewed rights-bearing positive and negative teaching examples with held-out simulation. Remaining: runtime evaluation, retention and promotion; No automatic fine-tuning; independent acceptance. Close-out Z7b (30 Nov 2026): delivered runtime evaluation against independently reviewed, retained held-out examples and versioned expiry and retirement. Remaining: Independent acceptance."
   },
   {
     "id": "WF79",
@@ -1188,7 +1188,7 @@ export const TARGET_WORKFLOWS = [
     "owner": "AgentRuntime",
     "state": "PARTIAL",
     "goal": "WF27/WF31/E37/E20: role coverage, capacity, SLA, accepted quality, cost, diagnostics and human development plans",
-    "blocker": "Product-owner-requested v2.5 target. No autonomous manifest/skill promotion; evidence and denominator, bounded role changes, retirement and independent acceptance remain. Build-24 X5 (29 Nov 2026): delivered simulation preview and acceptance counts. Remaining: runtime telemetry, evaluation and cost accounting; independent acceptance. Close-out Z7 (29 Nov 2026): delivered execution telemetry and permissioned estimated and verified costs from the existing ledgers. Remaining: runtime evaluation and independent acceptance."
+    "blocker": "Product-owner-requested v2.5 target. No autonomous manifest/skill promotion; evidence and denominator, bounded role changes, retirement and independent acceptance remain. Build-24 X5 (29 Nov 2026): delivered simulation preview and acceptance counts. Remaining: runtime telemetry, evaluation and cost accounting; independent acceptance. Close-out Z7 (29 Nov 2026): delivered execution telemetry and permissioned estimated and verified costs from the existing ledgers. Remaining: runtime evaluation and independent acceptance. Close-out Z7b (30 Nov 2026): delivered recorded scores and held-out coverage tied to real execution IDs alongside existing internal model-budget telemetry. Remaining: Independent acceptance."
   }
 ] as const satisfies readonly TargetDomain[];
 export const TARGET_STUDIOS = [
@@ -1257,7 +1257,7 @@ export const TARGET_STUDIOS = [
     "owner": "AgentRuntime",
     "state": "PARTIAL",
     "goal": "Agent Studio; v2.5: tenant agent setup, individual/group chat, playground, benchmark and supervision console" ,
-    "blocker": "Build-24 X5 (29 Nov 2026): delivered workforce profile, teaching, conversation and supervision screens. Remaining: full runtime Agent Studio and integrations; independent acceptance. Close-out K9 (30 Nov 2026): delivered agent teams in the AI agents workspace. Remaining: full runtime Agent Studio and integrations; independent acceptance."
+    "blocker": "Build-24 X5 (29 Nov 2026): delivered workforce profile, teaching, conversation and supervision screens. Remaining: full runtime Agent Studio and integrations; independent acceptance. Close-out K9 (30 Nov 2026): delivered agent teams in the AI agents workspace. Remaining: full runtime Agent Studio and integrations; independent acceptance. Close-out Z7b (30 Nov 2026): delivered Agent Studio access to runtime policies, reviewed canaries, live execution evaluation records and retention controls. Remaining: Independent acceptance."
   },
   {
     "id": "S09",
@@ -1275,7 +1275,7 @@ export const TARGET_STUDIOS = [
     "owner": "MarketingWorkflowService",
     "state": "PARTIAL",
     "goal": "Blueprint Studio; v2.5: functional/industry kit, forms and cross-owner configuration package management",
-    "blocker": "Close-out K9 (30 Nov 2026): delivered a Blueprint Studio for workflow and team definitions: version lineage against releases, structural diff, JSON package export and verified import that always recompiles and never inherits approval. Remaining: functional/industry kit packaging and cross-owner configuration packages (X4/Y2, K10), natural-language draft generation, signed package import with dependency scan and migration of in-flight runs; independent acceptance."
+    "blocker": "Close-out K9 (30 Nov 2026): delivered a Blueprint Studio for workflow and team definitions: version lineage against releases, structural diff, JSON package export and verified import that always recompiles and never inherits approval. Remaining: functional/industry kit packaging and cross-owner configuration packages (X4/Y2, K10), natural-language draft generation, signed package import with dependency scan and migration of in-flight runs; independent acceptance. Close-out Z7b (30 Nov 2026): delivered portable workflow kit manifests, trusted signed import, dependency revalidation, and an approval-free draft handoff. Remaining: Provider-gated authoring decisions and independent acceptance."
   },
   {
     "id": "S11",

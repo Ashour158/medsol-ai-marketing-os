@@ -168,6 +168,11 @@ model Organization {
   copyVariants CopyVariant[]
   managementKitInstallationRecords ManagementKitInstallation[]
   masterDataImportRecords MasterDataImport[]
+  // Close-out Z7b
+  agentDispatchPolicies AgentDispatchPolicy[]
+  agentSkillRollouts AgentSkillRollout[]
+  agentRuntimeEvaluations AgentRuntimeEvaluation[]
+  blueprintKitPackages BlueprintKitPackage[]
   tenantEntitlementRecords TenantEntitlement[]
   tenantDeletionRequestRecords TenantDeletionRequest[]
   slaCalendarRevisionRecords SlaCalendarRevision[]
@@ -236,6 +241,9 @@ model AgentExecution {
   completedAt DateTime?
   agent Agent @relation(fields:[organizationId,agentId],references:[organizationId,id],onDelete:Restrict)
   organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  // Close-out Z7b
+  runtimeEvaluation AgentRuntimeEvaluation?
+  @@unique([organizationId,id])
   @@index([organizationId,correlationId])
   // Close-out Z7
   @@index([organizationId,startedAt])
@@ -529,7 +537,10 @@ model AgentSkillProposal {
   decidedBy String?
   decidedAt DateTime?
   createdAt DateTime @default(now())
+  // Close-out Z7b
+  rollouts AgentSkillRollout[]
   organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
   @@unique([organizationId,agentId,skillKey,version], map:"AgentSkillProposal_org_agent_skill_version_key")
   @@index([organizationId,status,createdAt], map:"AgentSkillProposal_org_status_created_idx")
 }
@@ -2177,6 +2188,9 @@ model AgentTeachingExample {
   expected String
   rightsNote String
   status String @default("IN_REVIEW")
+  // Close-out Z7b
+  retentionUntil DateTime?
+  retentionState String @default("RETAINED")
   approvalId String?
   createdBy String
   version Int @default(1)
@@ -2964,4 +2978,82 @@ model WorkRequestAttachment {
   @@unique([organizationId,id])
   @@index([organizationId,requestId])
   @@index([organizationId,uploadedBy,createdAt])
+}
+
+// Close-out Z7b
+model AgentDispatchPolicy {
+ id String @id @default(cuid())
+ organizationId String
+ agentId String
+ active Boolean @default(true)
+ capabilities Json
+ reason String
+ version Int @default(1)
+ createdBy String
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ @@unique([organizationId,id])
+ @@unique([organizationId,agentId])
+}
+
+model AgentSkillRollout {
+ id String @id @default(cuid())
+ organizationId String
+ proposalId String
+ proposalVersion Int
+ agentId String
+ skillKey String
+ canaryPercent Int
+ status String @default("IN_REVIEW")
+ approvalId String?
+ reason String
+ previousRolloutId String?
+ createdBy String
+ version Int @default(1)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ proposal AgentSkillProposal @relation(fields:[organizationId,proposalId],references:[organizationId,id],onDelete:Restrict)
+ evaluations AgentRuntimeEvaluation[]
+ @@unique([organizationId,id])
+ @@index([organizationId,agentId,skillKey,status])
+}
+
+model AgentRuntimeEvaluation {
+ id String @id @default(cuid())
+ organizationId String
+ executionId String
+ agentId String
+ rolloutId String?
+ score Int
+ status String
+ evidence Json
+ recordedAt DateTime @default(now())
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ execution AgentExecution @relation(fields:[organizationId,executionId],references:[organizationId,id],onDelete:Restrict)
+ rollout AgentSkillRollout? @relation(fields:[organizationId,rolloutId],references:[organizationId,id],onDelete:Restrict)
+ @@unique([organizationId,id])
+ @@unique([organizationId,executionId])
+ @@index([organizationId,agentId,recordedAt])
+}
+
+model BlueprintKitPackage {
+ id String @id @default(cuid())
+ organizationId String
+ digest String
+ title String
+ manifest Json
+ signature String
+ signerKeyId String
+ status String @default("IMPORTED")
+ sandboxResult Json?
+ draftId String?
+ createdBy String
+ version Int @default(1)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ @@unique([organizationId,id])
+ @@unique([organizationId,digest])
 }

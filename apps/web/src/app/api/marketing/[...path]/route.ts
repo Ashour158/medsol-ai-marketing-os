@@ -309,6 +309,22 @@ function y5RouteAllowed(method:string,path:readonly string[]){return (
  (method==="POST"&&path.length===2&&path[0]==="loyalty"&&path[1]==="rewards")||
  (method==="POST"&&path.length===4&&path[0]==="loyalty"&&path[1]==="rewards"&&!!path[2]&&path[3]==="decide")
 );}
+// Close-out Z7b
+function z7bRouteAllowed(method:string,path:readonly string[]){
+ const [resource,section,action,id]=path;
+ return (
+  resource==="agents"&&section==="runtime-studio"&&(
+   method==="GET"&&path.length===2||method==="POST"&&(
+    path.length===3&&action==="rollouts"||
+    path.length===4&&!!action&&!!id&&(id==="policy"||action==="rollouts"||action==="teaching")
+   )
+  )||
+  resource==="studio"&&section==="kit-packages"&&(
+   path.length===2&&(method==="GET"||method==="POST")||
+   method==="POST"&&path.length===4&&!!action&&!!id&&(action==="compile"||id==="sandbox"||id==="draft")
+  )
+ );}
+
 const apiBase = process.env.MARKETING_API_INTERNAL_URL ?? "http://localhost:3001";
 
 async function forward(request: NextRequest, context: { params: Promise<{ path: string[] }> }) {
@@ -324,7 +340,7 @@ async function forward(request: NextRequest, context: { params: Promise<{ path: 
   if (!resource || !routes.has(resource) || (path.length > 5 && !(resource==="tenancy" && request.method==="GET" &&
        [6,7].includes(path.length))) ||
       (resource === "me" && !(request.method==="GET"&&(path.length===1||(path.length===2&&path[1]==="permissions")))) ||
-(resource==="studio"&&!k9RouteAllowed(request.method,path)) ||
+(resource==="studio"&&!k9RouteAllowed(request.method,path)&&!z7bRouteAllowed(request.method,path)) ||
 ((resource==="custom-fields"||resource==="kpis")&&!k10RouteAllowed(request.method,path)) ||
 (X3_RESOURCES.has(resource)&&!x3RouteAllowed(request.method,path)&&!y6RouteAllowed(request.method,path)) ||
 (resource==="renders"&&!y6RouteAllowed(request.method,path)) ||
@@ -513,6 +529,7 @@ async function forward(request: NextRequest, context: { params: Promise<{ path: 
       )) ||
       (resource === "operations" && !(path.length === 2 && (id === "delivery" || id === "workers") && request.method === "GET")) ||
       (resource === "agents" && !(
+        z7bRouteAllowed(request.method,path) ||
         (request.method === "GET" && (
           // Close-out Z7
           (path.length === 2 && id === "workforce-runtime") ||

@@ -1,5 +1,6 @@
 "use client";
 import {useState} from "react";
+import SignedKitPackages from "./SignedKitPackages";
 import {apiJson,can,type WorkspaceSession} from "../../lib/workspace-session";
 import {diffGraphs,diffIsEmpty,exportPackage,parsePackage,type CompileReport,type Draft,type StudioGraph} from "../../lib/workflow-studio";
 import {CompileReportView,Message,useStudio} from "./StudioParts";
@@ -66,5 +67,6 @@ export default function BlueprintStudio({session}:{session:WorkspaceSession}){
    <button type="button" onClick={()=>void verify()}>Check package</button>{" "}<button type="button" disabled={!importText.trim()} onClick={()=>void importDraft()}>Import as draft</button>
    {preview&&<CompileReportView report={preview}/>}
   </div>}
+  <SignedKitPackages session={session} drafts={drafts} reloadDrafts={studio.reload}/>
  </section>;
 }
