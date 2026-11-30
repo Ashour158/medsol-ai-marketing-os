@@ -527,6 +527,7 @@ export function permissionForMarketingRoute(method: string, path: string): Marke
   if (method === 'POST' && path === '/marketing/brain/assess') return 'EXECUTE_WORKFLOW';
   if (method === 'GET' && path === '/marketing/approvals/pending') return 'READ_APPROVALS';
   if (method === 'POST' && path === '/marketing/approvals/decide') return 'DECIDE_APPROVAL';
+  if (method === 'POST' && /^\/marketing\/approvals\/[A-Za-z0-9_-]+\/uncertain$/.test(path)) return 'DECIDE_APPROVAL'; // Close-out round 2 WF80
   if (method === 'POST' && path === '/marketing/objectives') return 'MANAGE_OBJECTIVE';
   if (method === 'POST' && path === '/marketing/campaigns') return 'MANAGE_CAMPAIGN';
   if (method === 'POST' && path === '/marketing/campaigns/transition') return 'MANAGE_CAMPAIGN';

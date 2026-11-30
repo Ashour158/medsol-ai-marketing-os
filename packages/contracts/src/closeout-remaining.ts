@@ -146,7 +146,7 @@ export const CLOSEOUT_REMAINING:readonly RemainingWork[]=[
  {id:'WF77',internal:null,external:['LICENSED_DATA']},
  {id:'WF78',internal:'Runtime evaluation and retention of teaching evidence',external:[]},
  {id:'WF79',internal:null,external:['AI_PROVIDER']},
- {id:'WF80',internal:'Evaluator uncertainty handling',external:[]},
+ {id:'WF80',internal:null,external:[]},
  {id:'WF81',internal:'Creative resource acquisition records',external:['LICENSED_DATA']},
  {id:'WF82',internal:null,external:['NEW_ENGINES']},
  {id:'WF83',internal:'Brain-run parity for step controls',external:[]},

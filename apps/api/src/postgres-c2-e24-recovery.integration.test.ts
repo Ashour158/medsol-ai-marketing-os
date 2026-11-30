@@ -36,7 +36,7 @@ describe.skipIf(!enabled)('Close-out round 2 E24 PostgreSQL: error handlers and 
  const approvals=new ApprovalService(db as any,flows);
  const studio=new WorkflowStudioService(db as any,{} as any,flows);
  const manifest={draft:graph,canaryPercent:100,maxSteps:16,executionMode:'DETERMINISTIC_NO_MODEL' as const};
- const tx=<T>(fn:(t:any)=>Promise<T>)=>withMarketingTenant(db,org,fn);
+ const tx=(fn:(t:any)=>Promise<any>):Promise<any>=>withMarketingTenant(db,org,fn);
  const run=(id:string)=>tx(t=>t.workflowExecution.findFirstOrThrow({where:{organizationId:org,id}}));
  const step=(id:string,key:string)=>tx(t=>t.workflowStepExecution.findFirstOrThrow({where:{organizationId:org,workflowExecutionId:id,stepKey:key}}));
  const launch=async(who=author)=>(await flows.dagLaunch(org,who,{blueprintId:'e24-recovery-flow',requestKey:'e24-'+randomUUID(),objective:'Ship the kit',market:'EG'})).workflowExecutionId!;
@@ -87,10 +87,10 @@ describe.skipIf(!enabled)('Close-out round 2 E24 PostgreSQL: error handlers and 
   const rework=await tx(t=>t.workflowExecution.findFirstOrThrow({where:{organizationId:org,id:rec.handler.result}}));
   expect((rework.input as {title:string;assignee:string})).toMatchObject({title:'Rework the field kit',assignee:author.userId});
   const notes=await tx(t=>t.notification.findMany({where:{organizationId:org,sourceId:id},select:{title:true}}));
-  expect(notes.map(n=>n.title)).toEqual(expect.arrayContaining(['The field kit is on its way','Withdrawn: The field kit is on its way']));
+  expect(notes.map((n:{title:string})=>n.title)).toEqual(expect.arrayContaining(['The field kit is on its way','Withdrawn: The field kit is on its way']));
   expect((await step(id,'cmd')).output).toMatchObject({compensated:{by:'undo-cmd'}});
   const audits=await tx(t=>t.auditEvent.findMany({where:{organizationId:org,objectId:id,action:{in:['DAG_ERROR_HANDLED','DAG_STEP_COMPENSATED']}},select:{action:true}}));
-  expect(audits.map(a=>a.action).sort()).toEqual(['DAG_ERROR_HANDLED','DAG_STEP_COMPENSATED','DAG_STEP_COMPENSATED']);
+  expect(audits.map((a:{action:string})=>a.action).sort()).toEqual(['DAG_ERROR_HANDLED','DAG_STEP_COMPENSATED','DAG_STEP_COMPENSATED']);
  });
 
  it('terminating a run compensates, but keeps a task someone already finished',async()=>{

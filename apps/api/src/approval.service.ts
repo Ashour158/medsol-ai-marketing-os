@@ -7,6 +7,7 @@ import {countApprovalVote,type CountedVote} from './c1-approval-steps.js';
 import {dagOutputPinMatches} from './wf80-dag-output-pin.js';
 import {assertAssignedReviewer} from './wf54-assignment.js';
 import {matchesCurrentAssignment} from './y3-gate-reassignment.js'; // Close-out Y3
+import {assertUncertaintyResolved,parseUncertainty,uncertaintiesOf} from './wf80-uncertainty.js';
 import {assertCampaignTransition} from '@medsol/domain';
 import {randomUUID} from 'node:crypto';
 import {SYNTHETIC_LEAD_REVIEW,currentSyntheticLeadTarget,matchSyntheticQualification} from './synthetic-lead-qualification.js';
@@ -47,12 +48,46 @@ import {EXACT_APPROVAL_EXECUTION_GRACE_MS,exactCreativeScopeHash,isExactCreative
     return{id,objectType,objectId,requiredAuthority,riskLevel,workflowExecutionId,scopeDigest,scopeExpiresAt,createdAt,requiredSteps:a.requiredSteps,stepVotes:a.stepVotes,
      ...(objectType==='BlueprintWorkflowStep'&&a.scope&&typeof a.scope==='object'&&!Array.isArray(a.scope)&&'outputPin' in a.scope?{outputPin:a.scope.outputPin}:{}),
      ...(objectType==='BlueprintWorkflowStep'&&a.scope&&typeof a.scope==='object'&&!Array.isArray(a.scope)&&'assignmentPin' in a.scope?{assignmentPin:a.scope.assignmentPin}:{}),
+     // Close-out round 2 (WF80): the signed step contract and any recorded reviewer uncertainty travel with the gate.
+     ...(objectType==='BlueprintWorkflowStep'&&a.scope&&typeof a.scope==='object'&&!Array.isArray(a.scope)&&'contract' in a.scope?{contract:a.scope.contract}:{}),
+     ...(objectType==='BlueprintWorkflowStep'&&uncertaintiesOf(a.scope).length?{uncertainty:uncertaintiesOf(a.scope)}:{}),
      ...(output?{specialistOutputReview:{sourceApprovalId:output.sourceApprovalId,sourceExecutionId:output.sourceExecutionId,agentId:output.agentId,requestedBy:output.requestedBy,structuredDraftDigest:output.structuredDraftDigest,draft:output.draft,fixtureOnly:true,scientificVerification:false,executionAuthorized:false,externalEffectsAuthorized:false}}:{}),
      ...(configuration?{specialistConfiguration:{agentId:configuration.input.agentId,mission:configuration.input.mission,evidenceRequired:configuration.input.evidenceRequired,maxObjectiveChars:configuration.input.maxObjectiveChars,version:configuration.version,reviewSkills:configuration.input.reviewSkills??null,skillEvaluation:configuration.skillEvaluation??null,learningEvidence:configuration.learningEvidence??null,requestedBy:configuration.requestedBy,externalEffectsAuthorized:false}}:{}),
      ...(retirement?{specialistRetirement:{agentId:retirement.input.agentId,reason:retirement.input.reason,requestedBy:retirement.requestedBy,expectedStatus:retirement.expectedStatus,targetStatus:retirement.targetStatus,externalEffectsAuthorized:false}}:{}),
      ...(s?{specialistReview:{objective:s.input.objective,market:s.input.market,templateId:s.templateId,templateVersion:s.templateVersion,templateDigest:s.templateDigest,requestedBy:s.requestedBy,contextPin:s.contextPin??null,brainMode:s.input.brainMode??null,configuration:s.configuration??null,handover:s.handover??null,simulationMode:s.input.simulationMode??null,evaluationMode:s.input.evaluationMode??null,allocationRequestDigest:s.input.allocationRequestDigest??null,structuredDraftMode:s.input.structuredDraftMode??null,budgetRehearsalMode:s.input.budgetRehearsalMode??null,externalEffectsAuthorized:false}}:{})};
    });
  })}
+
+ /**
+  * Close-out round 2 (WF80): a reviewer records uncertainty on a pending workflow gate instead of deciding it.
+  * Same independence rules as a decision; the requester is told, and the gate now needs a different reviewer.
+  */
+ async recordUncertainty(identity:{organizationId:string;userId:string},approvalId:string,raw:unknown){
+  const org=identity.organizationId;
+  return withMarketingTenant(this.db,org,async tx=>{
+   await tx.$queryRaw`SELECT "id" FROM "Approval" WHERE "organizationId"=${org} AND "id"=${approvalId} FOR UPDATE`;
+   const a=await tx.approval.findFirst({where:{id:approvalId,organizationId:org,objectType:'BlueprintWorkflowStep'}});
+   if(!a)throw new NotFoundException('Workflow review not found');
+   if(a.decision!=='PENDING')throw new BadRequestException('Approval is already decided');
+   if(a.requestedBy===identity.userId)throw new ForbiddenException('The requester cannot review their own workflow step');
+   const reviewer=await tx.user.findFirst({where:{id:identity.userId,organizationId:org,disabledAt:null}});
+   if(!reviewer?.oidcSubject||!['ADMIN','SUPER_ADMIN','MARKETING_DIRECTOR','CMO'].includes(reviewer.role.toUpperCase()))throw new ForbiddenException('Approver lacks authorized marketing approval role');
+   await assertActorPermissionInTenantTransaction(tx,{organizationId:org,userId:reviewer.id,email:reviewer.email,role:reviewer.role,subject:reviewer.oidcSubject},'DECIDE_APPROVAL');
+   const scope=(a.scope??{}) as {contract?:{acceptance?:string[];label?:string};assignmentPin?:{reviewerUserId?:string}};
+   if(scope.assignmentPin?.reviewerUserId&&scope.assignmentPin.reviewerUserId!==identity.userId)throw new ForbiddenException('Only the assigned reviewer can review this step');
+   const u=parseUncertainty(raw,scope.contract?.acceptance??[]);
+   const prior=uncertaintiesOf(a.scope);
+   if(prior.length>=10)throw new ConflictException('Too much uncertainty recorded; reject the step or reassign it');
+   const entry={reviewerId:identity.userId,...u,at:new Date().toISOString()};
+   await tx.approval.update({where:{id:a.id},data:{scope:{...(a.scope as object),uncertainty:[...prior,entry]} as Prisma.InputJsonValue}});
+   if(a.requestedBy)await tx.notification.createMany({data:[{organizationId:org,userId:a.requestedBy,type:'workflow.step_uncertain',severity:'ACTION',
+    title:('A reviewer is unsure: '+(scope.contract?.label??a.objectId)).slice(0,160),body:u.note.slice(0,500),link:'/app/studio',sourceType:'Approval',sourceId:a.id,
+    dedupeKey:('workflow.step_uncertain:'+a.id+':'+prior.length).slice(0,300)}],skipDuplicates:true});
+   await tx.auditEvent.create({data:{organizationId:org,actorType:'HUMAN',actorId:identity.userId,action:'APPROVAL_UNCERTAINTY_RECORDED',objectType:a.objectType,objectId:a.objectId,
+    correlationId:randomUUID(),after:{approvalId:a.id,unsure:u.unsure,note:u.note,workflowExecutionId:a.workflowExecutionId,secondReviewerRequired:true}}});
+   return{approvalId:a.id,uncertainty:[...prior,entry],secondReviewerRequired:true as const,decision:'PENDING' as const};
+  });
+ }
 
  private async reconcile(organizationId:string,result:{approvalId:string;decision:string;workflowExecutionId:string|null}){
   if(result.decision==='APPROVED' || result.decision==='APPROVED_WITH_CONDITIONS') await this.workflows.completeAfterApproval(result.workflowExecutionId,organizationId,result);
@@ -84,6 +119,7 @@ import {EXACT_APPROVAL_EXECUTION_GRACE_MS,exactCreativeScopeHash,isExactCreative
     if(!await tx.brand.findFirst({where:{organizationId:cmd.organizationId,id:row.brandId,status:'ACTIVE'}}))
      throw new ConflictException('Active community brand required');
    }
+   let uncertaintyOutcome:ReturnType<typeof assertUncertaintyResolved>=null;
    if(a.objectType==='BlueprintWorkflowStep'){
     if(!a.workflowExecutionId||a.requestedBy===cmd.approverUserId)
      throw new ForbiddenException('Independent human decision required for pinned DAG step');
@@ -119,6 +155,8 @@ import {EXACT_APPROVAL_EXECUTION_GRACE_MS,exactCreativeScopeHash,isExactCreative
      const missing=acceptance.filter(c=>!confirmed.has(c));
      if(missing.length)throw new ConflictException('Confirm every acceptance criterion before approving: '+missing.join('; '));
     }
+    // Close-out round 2 (WF80): recorded evaluator uncertainty needs a second reviewer and a written resolution.
+    uncertaintyOutcome=assertUncertaintyResolved(a.scope,cmd.approverUserId,cmd.decision,cmd.uncertaintyResolution);
     // R3-J: an approval must not launder a revoked or untrusted release back
     // into RUNNING. This transaction rechecks provenance at decision time.
     if(cmd.decision==='APPROVED'){
@@ -338,7 +376,7 @@ import {EXACT_APPROVAL_EXECUTION_GRACE_MS,exactCreativeScopeHash,isExactCreative
    }
    await tx.commandReceipt.create({data:{organizationId:cmd.organizationId,commandId:cmd.commandId,commandType:'ApproveObject',correlationId:cmd.correlationId,status:'COMPLETED',response:{approvalId:a.id,decision:next.decision,workflowExecutionId:a.workflowExecutionId}}});
    await tx.auditEvent.create({data:{organizationId:cmd.organizationId,actorType:'HUMAN',actorId:cmd.approverUserId,action:'APPROVAL_DECIDED',objectType:a.objectType,objectId:a.objectId,before:{decision:a.decision},after:{decision:next.decision,rationale:cmd.rationale,
-    ...(cmd.acceptanceConfirmed?.length?{acceptanceConfirmed:cmd.acceptanceConfirmed}:{})},correlationId:cmd.correlationId}});
+    ...(cmd.acceptanceConfirmed?.length?{acceptanceConfirmed:cmd.acceptanceConfirmed}:{}),...(uncertaintyOutcome??{})},correlationId:cmd.correlationId}});
    if(a.objectType==='CreativeAssetRevision')await tx.auditEvent.create({data:{
     organizationId:cmd.organizationId,actorType:'HUMAN',actorId:cmd.approverUserId,
     action:'CREATIVE_SCOPE_DECIDED',objectType:'CreativeAssetRevision',objectId:a.objectId,

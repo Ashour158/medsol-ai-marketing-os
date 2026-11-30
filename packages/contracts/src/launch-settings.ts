@@ -99,7 +99,9 @@ export const NOTIFICATION_EVENT_TYPES:readonly NotificationEventType[]=[
  n('lead.sla_breached','Lead follow-up overdue','WARNING','leads:view',['IN_APP']),
  // Close-out Z2
  n('workflow.notice','Workflow notice for you','INFO','workflow:view',['IN_APP']),
- n('workflow.step_overdue','Workflow review step overdue','WARNING','workflow:view',['IN_APP','EMAIL'])
+ n('workflow.step_overdue','Workflow review step overdue','WARNING','workflow:view',['IN_APP','EMAIL']),
+ // Close-out round 2 (WF80)
+ n('workflow.step_uncertain','A reviewer is unsure about a workflow step','ACTION','workflow:view',['IN_APP'])
 ];
 export function notificationEventType(type:string):NotificationEventType{
  const e=NOTIFICATION_EVENT_TYPES.find(x=>x.type===type);
