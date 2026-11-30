@@ -1,5 +1,7 @@
 "use client";
 import {useState} from "react";
+import {formatMoney,humanize} from "../lib/ui-format";
+import MoneyInput from "../features/shared/MoneyInput";
 import type {combinedReviewedCommercial} from "@medsol/contracts";
 import {reviewedCommercialEvidenceCsv,saveOfflineCsv,type CommercialEvidenceManifest} from "../lib/offline-evidence-csv";
 import OfflineRevenueScenarioStudio from "./offline-revenue-scenario-studio";
@@ -7,7 +9,7 @@ import SyntheticConversionLab from "./synthetic-conversion-lab";
 import SyntheticExperimentStudio from "./synthetic-experiment-studio";
 import SyntheticPricingStudio from "./synthetic-pricing-studio";
 type Campaign={id:string;name:string;code:string};
-type Observation={id:string;campaignId:string;metricKey:string;value:string;status:string;sourceReference:string;submittedBy:string};
+type Observation={currency?:string|null;id:string;campaignId:string;metricKey:string;value:string;status:string;sourceReference:string;submittedBy:string};
 type MonetarySummary={status:string;matchedGroups:number;incompleteGroups:number;currencyConflictGroups:number;unknownCurrencyRows:number;currencies:{currency:string;matchedGroups:number;reportedSpendMicros:string;reportedRevenueMicros:string;grossProfitMatchedGroups:number;reportedGrossProfitMicros:string|null}[]};
 type PerformanceSummary={combinedCommercialReconciliation?:ReturnType<typeof combinedReviewedCommercial>;organizationId:string;evidenceManifest?:CommercialEvidenceManifest;monetaryReconciliation?:MonetarySummary;status:string;campaign:{id:string;name:string};totals:Record<string,string>;
  derived:{ctrPercent:number|null;clickToLeadPercent:number|null;spendMicrosPerLead:string|null;
@@ -21,13 +23,16 @@ type PerformanceSummary={combinedCommercialReconciliation?:ReturnType<typeof com
  rates:{ctrPercent:number|null;clickToLeadPercent:number|null;leadQualificationPercent:number|null};
  attributionValidated:false;roiValidated:false;revenueVerified:false;spendCurrencyVerified:false;
  independentVerification:false}};
+const currencyMetric=(key:string)=>key.endsWith("_micros");
+const metricLabel=(key:string)=>humanize(key.replace(/_micros$/,""));
+const micros=(value:string,currency:string)=>formatMoney(Number(value),currency,"en-GB",6);
 export default function PerformanceConsole({enabled}:{enabled:boolean}){
  const [campaigns,setCampaigns]=useState<Campaign[]>([]);
  const [campaignId,setCampaignId]=useState("");
  const [summary,setSummary]=useState<PerformanceSummary|null>(null);
  const [observations,setObservations]=useState<Observation[]>([]);
  const [metricKey,setMetricKey]=useState("impressions");
- const [value,setValue]=useState("");
+ const [value,setValue]=useState(""),[moneyValue,setMoneyValue]=useState<number|null>(null);
  const [currency,setCurrency]=useState("");
  const [sourceRecordId,setSourceRecordId]=useState("");
  const [sourceReference,setSourceReference]=useState("");
@@ -70,14 +75,14 @@ export default function PerformanceConsole({enabled}:{enabled:boolean}){
     {summary&&<div style={{marginTop:12,fontSize:13}}>
      <strong>{summary.campaign.name} — {summary.status}</strong>
      <table style={{width:"100%",marginTop:9,borderCollapse:"collapse"}}>
-      <tbody>{Object.entries(summary.totals).map(([k,v])=><tr key={k}><td style={{padding:"5px 0"}}>{k}</td><td style={{textAlign:"right"}}>{v}</td></tr>)}</tbody>
+      <tbody>{Object.entries(summary.totals).filter(([key])=>!currencyMetric(key)).map(([k,v])=><tr key={k}><td style={{padding:"5px 0"}}>{metricLabel(k)}</td><td style={{textAlign:"right"}}>{v}</td></tr>)}</tbody>
      </table>
      <p>CTR: {summary.derived.ctrPercent===null?"Insufficient denominator":summary.derived.ctrPercent+"%"}</p>
      <p>Click-to-lead: {summary.derived.clickToLeadPercent===null?"Insufficient denominator":summary.derived.clickToLeadPercent+"%"}</p>
-     <p>Cost/lead: {summary.derived.spendMicrosPerLead??"Unknown"} micro currency units</p>
+
      <p>Lead qualification: {summary.derived.leadQualificationPercent===null?
        "Insufficient or inconsistent reviewed funnel":summary.derived.leadQualificationPercent+"%"}</p>
-     <p>Cost/qualified lead: {summary.derived.spendMicrosPerQualifiedLead??"Unknown"} micro currency units</p>
+
      <p>Pending reviews: {summary.pendingReviewCount}</p>
      {summary.warnings.length>0&&<div role="note" style={{
       background:"#f8fafc",border:"1px solid #e2e8f0",
@@ -110,8 +115,8 @@ export default function PerformanceConsole({enabled}:{enabled:boolean}){
       <p>Unknown-currency rows: {summary.monetaryReconciliation.unknownCurrencyRows}</p>
       {summary.monetaryReconciliation.currencies.map(row=><div key={row.currency} style={{borderTop:"1px solid #e2e8f0",padding:"8px 0"}}>
        <strong>{row.currency} · {row.matchedGroups} matched source groups</strong>
-       <p>Reported spend: {row.reportedSpendMicros} · reported revenue: {row.reportedRevenueMicros} micro units</p>
-       <p>Reported gross profit: {row.reportedGrossProfitMicros??"Not supplied"} micro units ({row.grossProfitMatchedGroups} groups)</p>
+       <p>Reported spend: {micros(row.reportedSpendMicros,row.currency)} · reported revenue: {micros(row.reportedRevenueMicros,row.currency)}</p>
+       <p>Reported gross profit: {row.reportedGrossProfitMicros===null?"Not supplied":micros(row.reportedGrossProfitMicros,row.currency)} ({row.grossProfitMatchedGroups} groups)</p>
       </div>)}
       <small>Human-reviewed source reports only. No cross-currency total, FX, finance verification, attributed revenue or verified ROI.</small>
      </section>}
@@ -121,11 +126,11 @@ export default function PerformanceConsole({enabled}:{enabled:boolean}){
       {summary.combinedCommercialReconciliation.currencies.map(row=><div key={row.currency} style={{borderTop:"1px solid #e2e8f0",padding:"8px 0"}}>
        <strong>{row.currency} · {row.matchedGroups} complete source records</strong>
        <p>Impressions {row.impressions} · clicks {row.clicks} · leads {row.leads} · qualified {row.qualifiedLeads}</p>
-       <p>Reported spend {row.reportedSpendMicros} · revenue {row.reportedRevenueMicros} · gross profit {row.reportedGrossProfitMicros??"Incomplete evidence"} (micro units)</p>
-       <p>Spend per lead {row.spendMicrosPerLead??"Undefined"} · per qualified lead {row.spendMicrosPerQualifiedLead??"Undefined"} (micro units)</p>
+       <p>Reported spend {micros(row.reportedSpendMicros,row.currency)} · revenue {micros(row.reportedRevenueMicros,row.currency)} · gross profit {row.reportedGrossProfitMicros===null?"Incomplete evidence":micros(row.reportedGrossProfitMicros,row.currency)}</p>
+       <p>Spend per lead {row.spendMicrosPerLead===null?"Undefined":micros(row.spendMicrosPerLead,row.currency)} · per qualified lead {row.spendMicrosPerQualifiedLead===null?"Undefined":micros(row.spendMicrosPerQualifiedLead,row.currency)}</p>
        <p>Reported revenue / spend {row.reportedRevenueToSpendRatio??"Undefined"} ×</p>
       </div>)}
-      <small>Same-record, same-currency evidence only. Ratios are truncated to four decimals; unit costs to whole micro units. No causal attribution, actual ROI, FX or finance certification.</small>
+      <small>Same-record, same-currency evidence only. Ratios and unit costs are shown to the precision of the reviewed source data. No causal attribution, actual ROI, FX or finance certification.</small>
      </section>}
      {summary.evidenceManifest&&<div style={{marginTop:12}}>
       <p>Reviewed evidence rows: {summary.evidenceManifest.rowCount??"Bound exceeded"} · unsigned source fingerprint only</p>
@@ -149,14 +154,16 @@ export default function PerformanceConsole({enabled}:{enabled:boolean}){
    </div>
    <div>
     <h4 style={{margin:"0 0 10px"}}>Import source observation</h4>
-    <label>Metric<select style={field} value={metricKey} onChange={e=>setMetricKey(e.target.value)}>
-     {["impressions","clicks","engagements","leads","qualified_leads","spend_micros","reported_revenue_micros","reported_gross_profit_micros"].map(k=><option key={k}>{k}</option>)}
+    <label>Metric<select style={field} value={metricKey} onChange={e=>{setMetricKey(e.target.value);setMoneyValue(null);}}>
+     {["impressions","clicks","engagements","leads","qualified_leads","spend_micros","reported_revenue_micros","reported_gross_profit_micros"]
+      .map(k=><option key={k} value={k}>{metricLabel(k)}</option>)}
     </select></label>
-    {(metricKey==="spend_micros"||metricKey.startsWith("reported_"))&&<label style={{display:"block",marginTop:8}}>Source currency code
-     <input style={field} value={currency} maxLength={3} placeholder="USD, EGP, EUR" onChange={e=>setCurrency(e.target.value.toUpperCase())}/>
-     <small>Amounts in millionths of the stated currency. Unknown legacy spend is excluded from currency matching.</small>
-    </label>}
-    <label style={{display:"block",marginTop:8}}>Value (nonnegative integer)<input style={field} inputMode="numeric" value={value} onChange={e=>setValue(e.target.value)}/></label>
+    {currencyMetric(metricKey)?<>
+     <label>Currency code<input style={field} value={currency} maxLength={3} placeholder="USD, EGP, EUR"
+      onChange={e=>{setCurrency(e.target.value.toUpperCase());setMoneyValue(null);}}/></label>
+     <MoneyInput key={metricKey+currency} label="Amount" currency={currency} precision={6}
+      disabled={!/^[A-Z]{3}$/.test(currency)} onMinorChange={setMoneyValue}/>
+    </>:<label>Value<input style={field} inputMode="numeric" value={value} onChange={e=>setValue(e.target.value)}/></label>}
     <label style={{display:"block",marginTop:8}}>Source record ID<input style={field} value={sourceRecordId} onChange={e=>setSourceRecordId(e.target.value)} placeholder="export-20261118-row-5"/></label>
     <label style={{display:"block",marginTop:8}}>Evidence reference<input style={field} value={sourceReference} onChange={e=>setSourceReference(e.target.value)} placeholder="internal:approved-analytics-export"/></label>
     <label style={{display:"block",marginTop:8}}>Source observation timestamp (UTC ISO)
@@ -165,11 +172,11 @@ export default function PerformanceConsole({enabled}:{enabled:boolean}){
     </label>
     <small>Use the original identical source timestamp for each metric of the same record.
      Leave blank for a separate current-time observation.</small>
-    <button style={{...button,marginTop:10}} disabled={busy||!campaignId||!/^\d+$/.test(value)||!sourceRecordId.trim()||!sourceReference.trim()}
+    <button style={{...button,marginTop:10}} disabled={busy||!campaignId||(currencyMetric(metricKey)?moneyValue===null:!/^\d+$/.test(value))||!sourceRecordId.trim()||!sourceReference.trim()}
      onClick={()=>act(async()=>{
-      await call("performance/ingest",{campaignId,metricKey,value:Number(value),sourceSystem:"MANUAL_EXPORT",sourceRecordId:sourceRecordId.trim(),
+      await call("performance/ingest",{campaignId,metricKey,value:currencyMetric(metricKey)?moneyValue:Number(value),sourceSystem:"MANUAL_EXPORT",sourceRecordId:sourceRecordId.trim(),
        sourceReference:sourceReference.trim(),observedAt:observedAt.trim()||new Date().toISOString(),
-       ...((metricKey==="spend_micros"||metricKey.startsWith("reported_"))&&currency?{currency}: {})});
+       ...(currencyMetric(metricKey)?{currency}:{})});
       setNotice("Observation quarantined for independent review.");await refresh();
      })}>Submit evidence for review</button>
    </div>
@@ -177,7 +184,7 @@ export default function PerformanceConsole({enabled}:{enabled:boolean}){
     <h4 style={{margin:"0 0 10px"}}>Independent performance review</h4>
     <label>Pending observation<select style={field} value={reviewId} onChange={e=>setReviewId(e.target.value)}>
      <option value="">Choose quarantined source</option>{observations.filter(x=>x.status==="QUARANTINED").map(x=>
-      <option key={x.id} value={x.id}>{x.metricKey}={x.value} · {x.campaignId.slice(0,9)} · {x.submittedBy.slice(0,9)}</option>)}
+      <option key={x.id} value={x.id}>{metricLabel(x.metricKey)} · {currencyMetric(x.metricKey)?(x.currency?micros(x.value,x.currency):"Currency unavailable"):x.value} · {x.campaignId.slice(0,9)} · {x.submittedBy.slice(0,9)}</option>)}
     </select></label>
     <label style={{display:"block",marginTop:8}}>Evidence review rationale<textarea style={field} value={rationale} onChange={e=>setRationale(e.target.value)} rows={3}/></label>
     <button style={{...button,marginTop:10}} disabled={busy||!reviewId||rationale.trim().length<12}

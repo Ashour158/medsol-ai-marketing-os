@@ -73,7 +73,7 @@ export class SupplierInvoiceLinkage{
     orderBy:{createdAt:'desc'},take:100,select:{id:true,reference:true,purchaseId:true,version:true,amountMinor:true},
    }):[];
    return {
-    claimId:claim.id,claimVersion:claim.version,status:claim.status,createdBy:claim.createdBy,claimMinor:claim.claimMinor,
+    claimId:claim.id,claimVersion:claim.version,status:claim.status,createdBy:claim.createdBy,claimMinor:claim.claimMinor,currency:claim.currency,
     allocations:links,candidates,manualEvidence:true,...offline,
    };
   });

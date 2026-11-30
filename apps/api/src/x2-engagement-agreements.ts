@@ -16,7 +16,7 @@ const coopDigest=(p:MarketingCoopClaim,links:unknown[]=[])=>digest([
 const commDigest=(p:MarketingInternalCommunication)=>digest([p.id,p.version,p.title,p.brief,p.audienceClass,p.draftRef]);
 export class X2EngagementOperations{
  constructor(private readonly db:PrismaService){}
- async list(actor:VerifiedIdentity){const org=actor.organizationId;return withMarketingTenant(this.db,org,async tx=>{await authorize(tx,actor,'engagements:view');await regulated(tx,org);return{engagements:await tx.professionalEngagement.findMany({where:{organizationId:org},take:200,orderBy:{plannedDate:'desc'}}),draftForComplianceReview:true,...offline};});}
+ async list(actor:VerifiedIdentity){const org=actor.organizationId;return withMarketingTenant(this.db,org,async tx=>{await authorize(tx,actor,'engagements:view');await regulated(tx,org);return{currency:await currency(tx,org),engagements:await tx.professionalEngagement.findMany({where:{organizationId:org},take:200,orderBy:{plannedDate:'desc'}}),draftForComplianceReview:true,...offline};});}
  async create(actor:VerifiedIdentity,raw:unknown){
   const b=exact(raw,['engagementType','professional','purpose','deliverables','fmvRef','compensationMinor','plannedDate']),org=actor.organizationId,p=exact(b.professional,['name','specialty','institution','country']),country=str(p.country,2).toUpperCase();
   if(!/^[A-Z]{2}$/.test(country))throw new BadRequestException('Country must be ISO alpha-2');

@@ -1,5 +1,7 @@
 "use client";
-import {useState} from 'react';
+import {useState} from "react";
+import {formatMoney} from "../../lib/ui-format";
+import MoneyInput from "../shared/MoneyInput";
 import {can,type WorkspaceSession} from '../../lib/workspace-session';
 import {useX1} from '../../lib/x1-work-planning';
 import {recordedDay} from '../../lib/finance-evidence';
@@ -14,7 +16,7 @@ const base='plans/portfolio';
 export default function ProductPortfolio({session}:{session:WorkspaceSession}){
  const allowed=can(session,'budget:view'),manage=can(session,'budget:manage'),review=can(session,'approvals:decide');
  const w=useX1<{products:{id:string;name:string;lifecycle:string}[];portfolio:Portfolio[];entitlements:Entitlement[]}>(base,allowed);
- const [selected,setSelected]=useState('');
+ const [selected,setSelected]=useState(''),[currency,setCurrency]=useState('');
  if(!allowed)return <p role="alert">You need budget viewing permission to open the portfolio.</p>;
  const current=w.data?.portfolio.find(row=>row.productId===selected&&row.status==='APPROVED');
  const reviews=w.data?.portfolio.filter(row=>row.productId===selected)??[];
@@ -69,14 +71,15 @@ export default function ProductPortfolio({session}:{session:WorkspaceSession}){
     });
    }}>
     <Field name="market" label="ISO market code"/><Field name="locale" label="Approved locale (such as en-GB)"/>
-    <Field name="currency" label="Currency code"/><Select name="availability" label="Commercial availability" options={options(['ENABLED','BLOCKED'])}/>
-    <Field name="stock" label="Units in internal source" type="number" min={0}/><Field name="price" label="Price in minor units" type="number" min={0}/>
+    <label>Currency code<input name="currency" value={currency} required maxLength={3} pattern="[A-Z]{3}"
+     onChange={event=>setCurrency(event.target.value.toUpperCase())}/></label><Select name="availability" label="Commercial availability" options={options(['ENABLED','BLOCKED'])}/>
+    <Field name="stock" label="Units in internal source" type="number" min={0}/>{currency.length===3&&<MoneyInput key={currency} name="price" label="Price" currency={currency}/>}
     <Field name="stockSource" label="Internal stock source reference"/><Field name="priceSource" label="Internal price source reference"/>
     <Area name="evidence" label="Commercial evidence"/>
     <Field name="observed" label="Source observation date" type="date"/><Field name="expiry" label="Entitlement expiry" type="date"/>
    </Submit>}
    {entitlements.map(row=><div key={row.id}>
-    <p>{row.market} · {row.locale} · {row.availability.toLowerCase()} · {row.stockUnits} units · {row.priceMinor} {row.currency} minor units</p>
+    <p>{row.market} · {row.locale} · {row.availability.toLowerCase()} · {row.stockUnits} units · {formatMoney(row.priceMinor,row.currency)}</p>
     <p>{row.status.toLowerCase().replaceAll('_',' ')} · Expires {row.validUntil.slice(0,10)}</p>
     {manage&&review&&row.status==='IN_REVIEW'&&row.createdBy!==session.userId&&
      <Submit busy={w.busy} button="Review market entitlement" onSubmit={f=>decide(row,'entitlement-review',f)}>{decisionFields()}</Submit>}
