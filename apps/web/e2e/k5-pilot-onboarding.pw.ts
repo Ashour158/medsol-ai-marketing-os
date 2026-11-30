@@ -38,7 +38,7 @@ test("K5 pilot provisions its first administrator and independently schedules an
   await page.getByLabel("Company name").fill("Pilot company");
   await page.getByRole("button",{name:"Create workspace"}).click();
   await expect(page).toHaveURL(/\/app\/company/);
-  await expect(page.getByRole("heading",{name:"Company setup",exact:true})).toBeVisible();
+  await expect(page.getByRole("heading",{name:"Company setup",exact:true,level:2})).toBeVisible();
   await page.getByLabel("Company name", {exact:true}).fill("Pilot company");
   await page.getByLabel("What you do", {exact:true}).fill("Provide education about the company's services.");
   await page.getByRole("button",{name:"Save draft",exact:true}).click();
@@ -52,7 +52,7 @@ test("K5 pilot provisions its first administrator and independently schedules an
   await select(request,"pilotReviewer");
   await reviewer.goto("/api/auth/login");
   await reviewer.goto("/app/company");
-  await expect(reviewer.getByRole("heading",{name:"Company setup",exact:true})).toBeVisible();
+  await expect(reviewer.getByRole("heading",{name:"Company setup",exact:true,level:2})).toBeVisible();
   const checker=await api<Identity>(reviewer,"me");
   expect(checker.organizationId).toBe(owner.organizationId);
   expect(checker.userId).not.toBe(owner.userId);

@@ -1,0 +1,230 @@
+{
+  "config": {
+    "argv": [
+      "/opt/node22/bin/node",
+      "/home/user/medsol-ai-marketing-os/apps/web/node_modules/@playwright/test/cli.js",
+      "test",
+      "--config",
+      "playwright.k5-launch.config.ts",
+      "--trace",
+      "off"
+    ],
+    "configFile": "/home/user/medsol-ai-marketing-os/apps/web/playwright.k5-launch.config.ts",
+    "rootDir": "/home/user/medsol-ai-marketing-os/apps/web/e2e",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "ci": {
+        "commitHref": "undefined/undefined/commit/undefined",
+        "buildHref": "undefined/undefined/actions/runs/123456"
+      },
+      "gitCommit": {
+        "shortHash": "105c671e",
+        "hash": "105c671e5d7eb1f5ea702d1c3be14dac3ee21a00",
+        "subject": "R4c restore drill: restore through plain SQL without client-only settings (pg_dump 17 transaction_timeout on a PostgreSQL 16 server)",
+        "body": "R4c restore drill: restore through plain SQL without client-only settings (pg_dump 17 transaction_timeout on a PostgreSQL 16 server)\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_017g5jwDow6ULqg4wJLi1bWQ\n",
+        "author": {
+          "name": "Claude",
+          "email": "noreply@anthropic.com",
+          "time": 1796074313000
+        },
+        "committer": {
+          "name": "Claude",
+          "email": "noreply@anthropic.com",
+          "time": 1796074313000
+        },
+        "branch": "claude/stoic-hawking-uj6x8o"
+      },
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "/home/user/medsol-ai-marketing-os/apps/web/k5-pilot-test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "ci": {
+            "commitHref": "undefined/undefined/commit/undefined",
+            "buildHref": "undefined/undefined/actions/runs/123456"
+          },
+          "gitCommit": {
+            "shortHash": "105c671e",
+            "hash": "105c671e5d7eb1f5ea702d1c3be14dac3ee21a00",
+            "subject": "R4c restore drill: restore through plain SQL without client-only settings (pg_dump 17 transaction_timeout on a PostgreSQL 16 server)",
+            "body": "R4c restore drill: restore through plain SQL without client-only settings (pg_dump 17 transaction_timeout on a PostgreSQL 16 server)\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_017g5jwDow6ULqg4wJLi1bWQ\n",
+            "author": {
+              "name": "Claude",
+              "email": "noreply@anthropic.com",
+              "time": 1796074313000
+            },
+            "committer": {
+              "name": "Claude",
+              "email": "noreply@anthropic.com",
+              "time": 1796074313000
+            },
+            "branch": "claude/stoic-hawking-uj6x8o"
+          },
+          "actualWorkers": 1
+        },
+        "id": "",
+        "name": "",
+        "testDir": "/home/user/medsol-ai-marketing-os/apps/web/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "**/k5-pilot-onboarding.pw.ts"
+        ],
+        "timeout": 100000
+      }
+    ],
+    "filteredProjects": [
+      {
+        "grep": {},
+        "grepInvert": null,
+        "outputDir": "/home/user/medsol-ai-marketing-os/apps/web/k5-pilot-test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "ci": {
+            "commitHref": "undefined/undefined/commit/undefined",
+            "buildHref": "undefined/undefined/actions/runs/123456"
+          },
+          "gitCommit": {
+            "shortHash": "105c671e",
+            "hash": "105c671e5d7eb1f5ea702d1c3be14dac3ee21a00",
+            "subject": "R4c restore drill: restore through plain SQL without client-only settings (pg_dump 17 transaction_timeout on a PostgreSQL 16 server)",
+            "body": "R4c restore drill: restore through plain SQL without client-only settings (pg_dump 17 transaction_timeout on a PostgreSQL 16 server)\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_017g5jwDow6ULqg4wJLi1bWQ\n",
+            "author": {
+              "name": "Claude",
+              "email": "noreply@anthropic.com",
+              "time": 1796074313000
+            },
+            "committer": {
+              "name": "Claude",
+              "email": "noreply@anthropic.com",
+              "time": 1796074313000
+            },
+            "branch": "claude/stoic-hawking-uj6x8o"
+          },
+          "actualWorkers": 1
+        },
+        "name": "",
+        "testDir": "/home/user/medsol-ai-marketing-os/apps/web/e2e",
+        "snapshotDir": "/home/user/medsol-ai-marketing-os/apps/web/e2e",
+        "testIgnore": [],
+        "testMatch": "**/k5-pilot-onboarding.pw.ts",
+        "timeout": 100000,
+        "use": {
+          "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.8154.6 Safari/537.36",
+          "viewport": {
+            "width": 1280,
+            "height": 720
+          },
+          "screen": {
+            "width": 1920,
+            "height": 1080
+          },
+          "deviceScaleFactor": 1,
+          "isMobile": false,
+          "hasTouch": false,
+          "defaultBrowserType": "chromium",
+          "browserName": "chromium",
+          "baseURL": "https://127.0.0.1:3443",
+          "ignoreHTTPSErrors": true,
+          "trace": "off",
+          "screenshot": "only-on-failure",
+          "launchOptions": {
+            "executablePath": "/opt/pw-browsers/chromium"
+          }
+        },
+        "dependencies": [],
+        "ignoreSnapshots": false,
+        "__projectId": ""
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "list",
+        null
+      ],
+      [
+        "json",
+        {
+          "outputFile": "k5-pilot-report/k5-results.json"
+        }
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "default",
+    "updateSourceMethod": "patch",
+    "version": "1.65.1",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "k5-pilot-onboarding.pw.ts",
+      "file": "k5-pilot-onboarding.pw.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "K5 pilot provisions its first administrator and independently schedules an internal post",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 4297,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-30T21:40:33.723Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "413a4e3fc5c6cf0dede7-ac02360ec48ff3cfcfc4",
+          "file": "k5-pilot-onboarding.pw.ts",
+          "line": 31,
+          "column": 1
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-11-30T21:40:30.974Z",
+    "duration": 7727.918000000001,
+    "expected": 1,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  }
+}
