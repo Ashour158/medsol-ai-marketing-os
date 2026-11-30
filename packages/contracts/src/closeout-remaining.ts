@@ -157,7 +157,7 @@ export const CLOSEOUT_REMAINING:readonly RemainingWork[]=[
  {id:'S06',internal:null,external:['LIVE_CHANNELS']},
  {id:'S07',internal:null,external:['CRM_ANALYTICS_FINANCE']},
  {id:'S08',internal:'Agent Studio runtime surface',external:[]},
- {id:'S09',internal:'Drag-to-position canvas layouts',external:['EXTERNAL_TOOLS']},
+ {id:'S09',internal:null,external:['EXTERNAL_TOOLS']},
  {id:'S10',internal:'Kit packaging and signed package import',external:['AI_PROVIDER']},
  {id:'S11',internal:'Knowledge Studio integration',external:[]},
 {id:'S02',internal:null,external:['LICENSED_DATA']},

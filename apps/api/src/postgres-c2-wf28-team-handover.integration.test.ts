@@ -73,6 +73,21 @@ describe.skipIf(!enabled)('Close-out round 2 WF28 PostgreSQL: runtime handover v
   expect(await tx(t=>t.auditEvent.count({where:{organizationId:org,objectId:id,action:'DAG_HANDOVER_REJECTED'}}))).toBe(1);
  });
 
+ it('S09: saves canvas positions with a workflow draft without changing what is compiled or signed',async()=>{
+  const graph={id:'s09-layout',version:1,nodes:[{id:'start',type:'TRIGGER'},{id:'ask',type:'HUMAN_TASK'},{id:'end',type:'END'}],edges:[{from:'start',to:'ask'},{from:'ask',to:'end'}]};
+  const settings={ask:{label:'Check',acceptance:['Looks right']}};
+  const plain=await studio.saveDraft(author,{expectedVersion:0,kind:'WORKFLOW',blueprintId:'s09-layout',definitionVersion:1,title:'Layout',graph,stepSettings:settings});
+  const a=await studio.compileDraft(author,plain.id,{expectedVersion:plain.version});
+  const placed=await studio.saveDraft(author,{id:plain.id,expectedVersion:a.draft.version,kind:'WORKFLOW',blueprintId:'s09-layout',definitionVersion:1,title:'Layout',graph,stepSettings:settings,
+   layout:{start:{x:40,y:300},ask:{x:400,y:40},removed:{x:1,y:1}}}) as any;
+  expect(placed.layout).toEqual({start:{x:40,y:300},ask:{x:400,y:40}});
+  const b=await studio.compileDraft(author,placed.id,{expectedVersion:placed.version});
+  expect(b.report.digest).toBe(a.report.digest);
+  expect(JSON.stringify(b.report.manifest)).not.toContain('"x"');
+  await expect(studio.saveDraft(author,{id:plain.id,expectedVersion:b.draft.version,kind:'WORKFLOW',blueprintId:'s09-layout',definitionVersion:1,title:'Layout',graph,
+   layout:{ask:{x:-5,y:0}}})).rejects.toThrow('between 0 and 5000');
+ });
+
  it('assembles a team draft from a conversation for its owner or members only',async()=>{
   const profile=await tx(t=>t.tenantAgentProfile.create({data:{organizationId:org,agentId:'MKT-STR-001',displayName:'Analyst',instructions:'Review markets',status:'ACTIVE',createdBy:author.userId}}));
   const thread=await tx(t=>t.agentConversation.create({data:{organizationId:org,profileId:profile.id,title:'Q1 launch in Egypt',ownerId:author.userId}}));

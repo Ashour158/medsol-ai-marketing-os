@@ -2283,6 +2283,8 @@ model WorkflowStudioDraft {
   graph Json
   stepSettings Json
   team Json?
+  // Close-out round 2 (S09): saved canvas positions (presentation only; not signed)
+  layout Json?
   compileReport Json?
   compiledDigest String?
   status String @default("DRAFT")

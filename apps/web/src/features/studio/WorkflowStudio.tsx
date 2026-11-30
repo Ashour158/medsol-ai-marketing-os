@@ -2,7 +2,7 @@
 import {useEffect,useState} from "react";
 import {apiJson,can,type WorkspaceSession} from "../../lib/workspace-session";
 import WorkflowCanvas from "./WorkflowCanvas";
-import {COMMAND_LABELS,COMMAND_OWNERS,recoveryTargets,withTypeDefaults,NODE_TYPES,allowedControls,edgesToText,linearGraph,nodeTypeLabel,parseEdgesText,runStatusLabel,
+import {COMMAND_LABELS,COMMAND_OWNERS,pruneLayout,recoveryTargets,type Layout,withTypeDefaults,NODE_TYPES,allowedControls,edgesToText,linearGraph,nodeTypeLabel,parseEdgesText,runStatusLabel,
  type CompileReport,type Draft,type RunView,type StepSetting,type StudioGraph,type StudioNode} from "../../lib/workflow-studio";
 import {CompileReportView,Message,useStudio,type Release} from "./StudioParts";
 
@@ -15,6 +15,7 @@ export default function WorkflowStudio({session}:{session:WorkspaceSession}){
  const studio=useStudio(view);
  const [agents,setAgents]=useState<Agent[]>([]),[runs,setRuns]=useState<RunView[]|null>(null);
  const [editing,setEditing]=useState<Draft|null>(null),[graph,setGraph]=useState<StudioGraph|null>(null),[edgeText,setEdgeText]=useState("");
+ const [layout,setLayout]=useState<Layout|null>(null);
  const [settings,setSettings]=useState<Record<string,StepSetting>>({}),[meta,setMeta]=useState({blueprintId:"",definitionVersion:1,title:"",description:""});
  const [report,setReport]=useState<CompileReport|null>(null),[msg,setMsg]=useState<{ok:boolean;text:string}|null>(null),[busy,setBusy]=useState(false);
  useEffect(()=>{if(!view)return;
@@ -24,7 +25,7 @@ export default function WorkflowStudio({session}:{session:WorkspaceSession}){
  async function loadRuns(){try{setRuns((await apiJson<{runs:RunView[]}>("studio/runs")).runs);}catch{setRuns([]);}}
  const run=async(fn:()=>Promise<void>)=>{setBusy(true);setMsg(null);try{await fn();}catch(e){setMsg({ok:false,text:(e as Error).message});}finally{setBusy(false);}};
  function open(d:Draft|null){
-  setReport(d?.compileReport??null);setMsg(null);setEditing(d);
+  setReport(d?.compileReport??null);setMsg(null);setEditing(d);setLayout(d?.layout??null);
   if(d&&d.kind==="WORKFLOW"&&"nodes" in d.graph){setGraph(d.graph as StudioGraph);setEdgeText(edgesToText((d.graph as StudioGraph).edges));setSettings(d.stepSettings??{});
    setMeta({blueprintId:d.blueprintId,definitionVersion:d.definitionVersion,title:d.title,description:d.description});}
   else{const g=linearGraph("new-workflow",1,[{type:"AGENT_TASK",agentId:"MKT-STR-001"},{type:"APPROVAL"}]);setGraph(g);setEdgeText(edgesToText(g.edges));setSettings({});
@@ -40,7 +41,7 @@ export default function WorkflowStudio({session}:{session:WorkspaceSession}){
   .map(([k,v])=>[k,{label:v.label.trim(),slaHours:v.slaHours??null,acceptance:v.acceptance.map(a=>a.trim()).filter(a=>a.length>=3)}]));
  const save=()=>run(async()=>{const g=current();if(!g)return;
   const d=await apiJson<Draft>("studio/drafts",{method:"POST",body:{...(editing?{id:editing.id}:{}),expectedVersion:editing?.version??0,kind:"WORKFLOW",
-   blueprintId:meta.blueprintId,definitionVersion:meta.definitionVersion,title:meta.title,description:meta.description,graph:g,stepSettings:cleanSettings(g)}});
+   blueprintId:meta.blueprintId,definitionVersion:meta.definitionVersion,title:meta.title,description:meta.description,graph:g,stepSettings:cleanSettings(g),...(pruneLayout(layout,g)?{layout:pruneLayout(layout,g)}:{})}});
   await studio.reload();open(d);setMsg({ok:true,text:"Draft saved. Compile it to check it against the blueprint rules."});});
  const compile=()=>run(async()=>{if(!editing)return;
   const r=await apiJson<{draft:Draft;report:CompileReport}>("studio/drafts/"+encodeURIComponent(editing.id)+"/compile",{method:"POST",body:{expectedVersion:editing.version}});
@@ -96,7 +97,7 @@ export default function WorkflowStudio({session}:{session:WorkspaceSession}){
        </>:"—"}</td></tr>)}
      </tbody></table>
      <button type="button" onClick={()=>setGraph({...graph,nodes:[...graph.nodes,{id:"step-"+String(graph.nodes.length).padStart(2,"0"),type:"HUMAN_TASK"}]})}>Add step</button>
-     <WorkflowCanvas graph={{...graph,edges:parseEdgesText(edgeText).edges}} disabled={!manage||busy}
+     <WorkflowCanvas graph={{...graph,edges:parseEdgesText(edgeText).edges}} disabled={!manage||busy} layout={layout} onLayoutChange={setLayout}
       onChange={g=>{setGraph({...graph,nodes:g.nodes});setEdgeText(edgesToText(g.edges));}}/>
      <label>Flow (one connection per line: <code>from -&gt; to</code>)<textarea rows={6} value={edgeText} onChange={e=>setEdgeText(e.target.value)}/></label>
      <button type="button" onClick={()=>void save()}>Save draft</button>{" "}

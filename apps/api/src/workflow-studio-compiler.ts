@@ -128,6 +128,26 @@ export function compileStudioDraft(graph:unknown,stepSettingsRaw?:unknown,canary
  };
 }
 
+/**
+ * Close-out round 2 (S09): saved canvas positions, keyed by node id. Presentation only: the layout is never part of the
+ * graph, the compile report or the signed manifest. Positions for nodes no longer in the graph are dropped.
+ */
+export const LAYOUT_MAX=5000;
+export function parseLayout(raw:unknown,nodeIds:readonly string[]):Record<string,{x:number;y:number}>|null{
+ if(raw===undefined||raw===null)return null;
+ if(typeof raw!=='object'||Array.isArray(raw))throw new BadRequestException('layout must be an object keyed by step id');
+ const entries=Object.entries(raw as Record<string,unknown>);
+ if(entries.length>100)throw new BadRequestException('layout: at most 100 steps');
+ const out:Record<string,{x:number;y:number}>={};
+ for(const [id,p] of entries){
+  const v=p as {x?:unknown;y?:unknown}|null;
+  if(!v||typeof v!=='object'||Object.keys(v).some(k=>k!=='x'&&k!=='y')||!Number.isInteger(v.x)||!Number.isInteger(v.y)||
+   (v.x as number)<0||(v.y as number)<0||(v.x as number)>LAYOUT_MAX||(v.y as number)>LAYOUT_MAX)
+   throw new BadRequestException('layout.'+id+': whole-number x and y between 0 and '+LAYOUT_MAX);
+  if(nodeIds.includes(id))out[id]={x:v.x as number,y:v.y as number};
+ }
+ return Object.keys(out).length?out:null;
+}
 /** WF28: one team member with a typed handover (what it receives and what it hands on). */
 export type TeamMember={agentId:string;roleLabel:string;expectedVersion:number;input:string;output:string};
 export function parseTeam(raw:unknown):{purpose:string;members:TeamMember[]}{

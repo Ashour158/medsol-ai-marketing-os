@@ -9,7 +9,10 @@ export type StepSetting={label:string;slaHours?:number|null;acceptance:string[]}
 export type StageReport={stage:string;status:"PASS"|"WARN"|"FAIL"|"SKIPPED";issues:{code:string;nodeId?:string;detail:string}[]};
 export type CompileReport={ok:boolean;stages:StageReport[];executableProfile:"OFFLINE_DAG"|"DESIGN_ONLY"|"INVALID";digest:string|null;signaturePayload:string|null;
  manifest:unknown;estimate:{steps:number;agentTasks:number;humanReviews:number;maxAgentSeconds:number;modelCalls:0};releaseSteps:string[]};
+export type Layout=Record<string,{x:number;y:number}>;
 export type Draft={id:string;kind:"WORKFLOW"|"TEAM";blueprintId:string;definitionVersion:number;title:string;description:string;graph:StudioGraph|Record<string,never>;
+ /** Close-out round 2 (S09): saved canvas positions (presentation only). */
+ layout?:Layout|null;
  stepSettings:Record<string,StepSetting>;team:{purpose:string;members:TeamMember[]}|null;compileReport:CompileReport|null;compiledDigest:string|null;status:string;
  version:number;updatedAt:string};
 export type TeamMember={agentId:string;roleLabel:string;expectedVersion?:number;input:string;output:string};
@@ -158,4 +161,22 @@ export function layoutGraph(g:Pick<StudioGraph,"nodes"|"edges">,box={w:150,h:54,
  for(const n of g.nodes){const c=level.get(n.id)??0,r=rows.get(c)??0;rows.set(c,r+1);pos[n.id]={x:20+c*(box.w+box.gapX),y:20+r*(box.h+box.gapY)};}
  const cols=Math.max(1,...[...level.values()].map(v=>v+1)),maxRows=Math.max(1,...rows.values());
  return{pos,width:40+cols*(box.w+box.gapX),height:40+maxRows*(box.h+box.gapY),box};
+}
+
+/* Close-out round 2 (S09): drag-to-position. Saved positions override the automatic layout; the graph itself never changes. */
+export const GRID=10,LAYOUT_MAX=5000;
+const snap=(v:number)=>Math.min(LAYOUT_MAX,Math.max(0,Math.round(v/GRID)*GRID));
+/** Final positions: saved ones where present, automatic ones for the rest; plus the canvas size that fits them all. */
+export function positionsFor(g:Pick<StudioGraph,"nodes"|"edges">,saved:Layout|null|undefined){
+ const auto=layoutGraph(g),pos:Layout={};
+ for(const n of g.nodes)pos[n.id]=saved?.[n.id]??auto.pos[n.id]!;
+ const xs=Object.values(pos).map(p=>p.x),ys=Object.values(pos).map(p=>p.y);
+ return{pos,box:auto.box,width:Math.max(auto.width,(xs.length?Math.max(...xs):0)+auto.box.w+40),height:Math.max(auto.height,(ys.length?Math.max(...ys):0)+auto.box.h+40)};
+}
+/** Move one step (snapped to the grid, kept on the canvas). */
+export function moveNode(layout:Layout|null|undefined,id:string,x:number,y:number):Layout{return{...(layout??{}),[id]:{x:snap(x),y:snap(y)}};}
+/** Drop positions of steps that no longer exist (sent with the draft). */
+export function pruneLayout(layout:Layout|null|undefined,g:Pick<StudioGraph,"nodes">):Layout|null{
+ if(!layout)return null;const ids=new Set(g.nodes.map(n=>n.id));
+ const kept=Object.fromEntries(Object.entries(layout).filter(([k])=>ids.has(k)));return Object.keys(kept).length?kept:null;
 }

@@ -10,7 +10,7 @@ import {offlineDagDigest,offlineDagTrust,parseOfflineDagManifest,planOfflineDag,
 import {createGovernedApproval,decideGovernedApproval} from './approval.service.js';
 import {runDagRecovery} from './dag-recovery.js';
 import {createHash,randomUUID} from 'node:crypto';
-import {proposeTeamFromConversation} from './workflow-studio-compiler.js';
+import {parseLayout,proposeTeamFromConversation} from './workflow-studio-compiler.js';
 import {SUPERVISION_ACTIONS,compileStudioDraft,parseTeam,supervisionTransition,teamAssemblyPayload,teamHandoverIssues,
  type CompileReport,type SupervisionAction} from './workflow-studio-compiler.js';
 
@@ -76,7 +76,7 @@ export class WorkflowStudioService{
 
  async saveDraft(identity:VerifiedIdentity,raw:unknown){
   need(identity,'workflow:manage');
-  const b=exact(raw,['expectedVersion','kind','blueprintId','definitionVersion','title'],['id','description','graph','stepSettings','team']);
+  const b=exact(raw,['expectedVersion','kind','blueprintId','definitionVersion','title'],['id','description','graph','stepSettings','team','layout']);
   const kind=b.kind as typeof KINDS[number];
   if(!KINDS.includes(kind))throw new BadRequestException('kind must be WORKFLOW or TEAM');
   const blueprintId=typeof b.blueprintId==='string'&&/^[a-z0-9][a-z0-9_-]{2,65}$/.test(b.blueprintId)?b.blueprintId:'';
@@ -95,6 +95,9 @@ export class WorkflowStudioService{
    if(b.graph!==undefined)throw new BadRequestException('Team drafts are compiled from their members; do not send a graph');
    team=json(parseTeam(b.team));
   }
+  // Close-out round 2 (S09): canvas positions for the graph's steps (workflow drafts only).
+  const nodeIds=kind==='WORKFLOW'?((b.graph as {nodes?:{id?:unknown}[]}).nodes??[]).map(n=>String(n?.id??'')):[];
+  const layout=parseLayout(b.layout,nodeIds);
   const stepSettings=b.stepSettings===undefined?{}:b.stepSettings;
   if(!stepSettings||typeof stepSettings!=='object'||Array.isArray(stepSettings)||JSON.stringify(stepSettings).length>50000)
    throw new BadRequestException('stepSettings must be an object');
@@ -103,7 +106,7 @@ export class WorkflowStudioService{
    const released=await tx.blueprintDeployment.findFirst({where:{organizationId:org,blueprintId:kind==='TEAM'?'team-'+blueprintId.replace(/^team-/,''):blueprintId,
     revision:definitionVersion},select:{id:true}});
    if(released)throw new ConflictException('This definition version has a release; save it as definitionVersion '+(definitionVersion+1));
-   const data={kind,blueprintId,definitionVersion,title,description,graph,stepSettings:json(stepSettings),team,compileReport:Prisma.DbNull,compiledDigest:null,
+   const data={kind,blueprintId,definitionVersion,title,description,graph,stepSettings:json(stepSettings),team,layout:layout?json(layout):Prisma.DbNull,compileReport:Prisma.DbNull,compiledDigest:null,
     status:'DRAFT',updatedBy:identity.userId};
    let row;
    if(b.id===undefined){
@@ -395,7 +398,7 @@ export class WorkflowStudioService{
  }
 
  private view(d:{id:string;kind:string;blueprintId:string;definitionVersion:number;title:string;description:string;graph:Prisma.JsonValue;
-  stepSettings:Prisma.JsonValue;team:Prisma.JsonValue;compileReport:Prisma.JsonValue;compiledDigest:string|null;status:string;createdBy:string;updatedBy:string;
+  stepSettings:Prisma.JsonValue;team:Prisma.JsonValue;layout?:Prisma.JsonValue;compileReport:Prisma.JsonValue;compiledDigest:string|null;status:string;createdBy:string;updatedBy:string;
   version:number;createdAt:Date;updatedAt:Date}){
   return{...d,createdAt:d.createdAt.toISOString(),updatedAt:d.updatedAt.toISOString(),...offline};
  }
