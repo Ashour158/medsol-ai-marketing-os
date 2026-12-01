@@ -5,14 +5,14 @@ import MoneyInput from "../shared/MoneyInput";
 import OwnerRecordFields from "../configuration-k10/OwnerRecordFields";
 import HandoffPanel from "./HandoffPanel";
 import {can,type WorkspaceSession} from "../../lib/workspace-session";
-import {useX2,label,val,num,split,utc,type EventData,type Event} from "../../lib/x2-events-field";
+import {useX2,label,val,num,split,utc,zonedLocalToUtc,formatInZone,type EventData,type Event} from "../../lib/x2-events-field";
 import {Feedback,Form,Field,Select,Area,Review} from "./X2Fields";
 const next:Record<string,string[]>={IDEA:["PLANNED","CANCELLED"],PLANNED:["CONFIRMED","CANCELLED"],CONFIRMED:["LIVE","CANCELLED"],LIVE:["COMPLETED","CANCELLED"],COMPLETED:["REVIEWED"]};
 export default function EventsHome({session}:{session:WorkspaceSession}){
  const allowed=can(session,"events:view"),manage=can(session,"events:manage"),x=useX2<EventData>("events",allowed),d=x.data;
  if(!allowed)return <section className="alpha-card"><h2>Events</h2><p role="alert">You need events:view.</p></section>;
  const post=(p:string,v:unknown)=>void x.post(p,v);
- function create(f:FormData){post("events",{title:val(f,"title"),eventType:val(f,"type"),purpose:val(f,"purpose"),audience:val(f,"audience"),venue:val(f,"venue"),virtual:f.has("virtual"),startsAt:utc(val(f,"start")),endsAt:utc(val(f,"end")),timeZone:val(f,"zone"),capacity:num(f,"capacity"),goals:{leads:num(f,"leads"),meetings:num(f,"meetings"),attendance:num(f,"attendance"),pipelineMinor:num(f,"pipeline")},budget:[{name:"Event allocation",plannedMinor:num(f,"budget"),planLineId:val(f,"plan")||null}],expectedVersion:0});}
+ function create(f:FormData){post("events",{title:val(f,"title"),eventType:val(f,"type"),purpose:val(f,"purpose"),audience:val(f,"audience"),venue:val(f,"venue"),virtual:f.has("virtual"),startsAt:zonedLocalToUtc(val(f,"start"),val(f,"zone")),endsAt:zonedLocalToUtc(val(f,"end"),val(f,"zone")),timeZone:val(f,"zone"),capacity:num(f,"capacity"),goals:{leads:num(f,"leads"),meetings:num(f,"meetings"),attendance:num(f,"attendance"),pipelineMinor:num(f,"pipeline")},budget:[{name:"Event allocation",plannedMinor:num(f,"budget"),planLineId:val(f,"plan")||null}],expectedVersion:0});}
  function schedule(e:Event,f:FormData){post("events/"+e.id+"/schedule",{expectedVersion:e.version,checklist:e.checklist.map((i,j)=>({...i,label:val(f,"label"+j),dueAt:utc(val(f,"due"+j)),done:f.has("done"+j),owner:val(f,"owner"+j)||null})),runOfShow:e.runOfShow.map((i,j)=>({label:val(f,"show"+j),at:utc(val(f,"at"+j))}))});}
  return <section><h2>Events & experiences</h2><p>Planning and internal evidence only. Registration uses synthetic .test or .invalid addresses. No invitations or external bookings are sent.</p><Feedback {...x}/>
  {d&&<>{manage&&<div className="alpha-card"><h3>New event</h3><Form busy={x.busy} button="Create event plan" onSubmit={create}>
@@ -20,7 +20,7 @@ export default function EventsHome({session}:{session:WorkspaceSession}){
   <MoneyInput name="pipeline" label="Pipeline target" currency={d.currency} defaultMinor={0}/>
   <MoneyInput name="budget" label="Event budget" currency={d.currency} defaultMinor={0}/><Field name="plan" title="Approved plan line reference (optional)" required={false}/>
  </Form></div>}
- {!d.events.length&&<p className="ui-empty">No events yet.</p>}{d.events.map(e=><article className="alpha-card" key={e.id+":"+e.version}><h3>{e.title}</h3><p>{label(e.status)} · {e.eventType} · {e.venue} · {new Date(e.startsAt).toLocaleString()} – {new Date(e.endsAt).toLocaleString()} ({e.timeZone})</p><p>{e.purpose} · Audience: {e.audience}</p><p>Registered {e.registered} / {e.capacity} · Waitlist {e.waitlisted} · Attended {e.checkedIn} · Consented leads {e.consentedLeadCount}</p><p>Targets: {e.goals.leads} leads · {e.goals.meetings} meetings · {e.goals.attendance} attendance · {formatMoney(e.goals.pipelineMinor,e.currency)} pipeline. Budget: {formatMoney(e.budget.reduce((s,i)=>s+i.plannedMinor,0),e.currency)}</p>
+ {!d.events.length&&<p className="ui-empty">No events yet.</p>}{d.events.map(e=><article className="alpha-card" key={e.id+":"+e.version}><h3>{e.title}</h3><p>{label(e.status)} · {e.eventType} · {e.venue} · {formatInZone(e.startsAt,e.timeZone)} – {formatInZone(e.endsAt,e.timeZone)} ({e.timeZone})</p><p>{e.purpose} · Audience: {e.audience}</p><p>Registered {e.registered} / {e.capacity} · Waitlist {e.waitlisted} · Attended {e.checkedIn} · Consented leads {e.consentedLeadCount}</p><p>Targets: {e.goals.leads} leads · {e.goals.meetings} meetings · {e.goals.attendance} attendance · {formatMoney(e.goals.pipelineMinor,e.currency)} pipeline. Budget: {formatMoney(e.budget.reduce((s,i)=>s+i.plannedMinor,0),e.currency)}</p>
  {manage&&next[e.status]?.length&&<Form busy={x.busy} button="Change event state" onSubmit={f=>post("events/"+e.id+"/transition",{expectedVersion:e.version,to:val(f,"to"),reason:val(f,"reason")})}><Select name="to" title="Next state" options={next[e.status]??[]}/><Area name="reason" title="Reason" required={false}/></Form>}
 
  <OwnerRecordFields session={session} objectType="EVENT" objectId={e.id}/>

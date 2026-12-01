@@ -1,4 +1,5 @@
 "use client";
+import {campaignCode} from "../../lib/organization";
 import {usePilotLanguage,usePilotMessages} from "../../lib/pilot-messages";
 import {useCallback,useEffect,useMemo,useState} from "react";
 import {apiJson,can,type WorkspaceSession} from "../../lib/workspace-session";
@@ -50,9 +51,8 @@ export default function CampaignsBoard({session}:{session:WorkspaceSession}){
   catch(e){setMsg({ok:false,text:(e as Error).message});setCampaigns([]);}
  },[]);
  useEffect(()=>{void load();},[load]);
- const run=async(fn:()=>Promise<unknown>,ok:string)=>{setBusy(true);setMsg(null);try{await fn();await load();setMsg({ok:true,text:ok});}catch(e){setMsg({ok:false,text:(e as Error).message});}finally{setBusy(false);}};
+ const run=async(fn:()=>Promise<unknown>,ok:string)=>{setBusy(true);setMsg(null);try{await fn();await load();setMsg({ok:true,text:ok});return true;}catch(e){setMsg({ok:false,text:(e as Error).message});return false;}finally{setBusy(false);}};
  const ids=()=>({commandId:crypto.randomUUID(),correlationId:crypto.randomUUID(),organizationId:session.organizationId});
- const code=(name:string)=>name.toUpperCase().replace(/[^A-Z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,24)||"CAMPAIGN";
  const filtered=useMemo(()=>(campaigns??[]).filter(c=>(c.name+" "+c.code).toLowerCase().includes(query.toLowerCase())),[campaigns,query]);
  const row=(id:string)=>portfolio?.campaigns.find(r=>r.campaignId===id);
  const live=(campaigns??[]).filter(c=>["LIVE","OPTIMIZING"].includes(c.status)).length,waiting=(campaigns??[]).filter(c=>c.status==="APPROVAL_PENDING").length;
@@ -75,7 +75,7 @@ export default function CampaignsBoard({session}:{session:WorkspaceSession}){
     <small>{tr("Spent")} {formatMoney(total.actualMinor,total.currency)} · {percentOf(total.actualMinor,total.plannedMinor)??0}{tr("% of budget")}</small>
    </div>)}
   </div>}
-  {creating&&edit&&<form className="ui-card ui-form-grid" onSubmit={e=>{e.preventDefault();void run(()=>apiJson("campaigns",{method:"POST",body:{...ids(),name:form.name.trim(),code:code(form.name),objectiveId:form.objectiveId,riskLevel:form.riskLevel,...(form.brandId?{brandId:form.brandId}:{})}}),tr("Campaign created.")).then(()=>{setCreating(false);setForm({name:"",objectiveId:"",brandId:"",riskLevel:"R1"});});}}>
+  {creating&&edit&&<form className="ui-card ui-form-grid" onSubmit={e=>{e.preventDefault();void run(()=>apiJson("campaigns",{method:"POST",body:{...ids(),name:form.name.trim(),code:campaignCode(form.name),objectiveId:form.objectiveId,riskLevel:form.riskLevel,...(form.brandId?{brandId:form.brandId}:{})}}),tr("Campaign created.")).then(saved=>{if(saved){setCreating(false);setForm({name:"",objectiveId:"",brandId:"",riskLevel:"R1"});}});}}>
    <label>{tr("Campaign name")}<input required minLength={2} value={form.name} onChange={e=>setForm({...form,name:e.target.value})} placeholder={tr("e.g. Spring physio push")}/></label>
    <label>{tr("Business objective")}<select required value={form.objectiveId} onChange={e=>setForm({...form,objectiveId:e.target.value})}>
     <option value="">{tr("Choose an objective…")}</option>{objectives.map(o=><option key={o.id} value={o.id}>{o.name}</option>)}</select></label>

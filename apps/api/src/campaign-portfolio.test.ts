@@ -36,3 +36,17 @@ it('lists currencies independently even when one campaign uses more than one',()
  expect(result.campaigns[0]?.resultsByCurrency.map(row=>[row.currency,row.spendMicros]))
   .toEqual([['EGP','3000000'],['KWD','1200000']]);
 });
+import {resultsBreakdown as breakdownR6b,resultsFor as resultsR6b} from './campaign-portfolio.js';
+describe('R6b executive return uses matched evidence only',()=>{
+ it('never divides one campaign\'s revenue by another campaign\'s spend, and never adds currencies',()=>{
+  const m=(campaignId:string,metricKey:string,value:bigint,currency='EGP')=>({campaignId,metricKey,currency,value});
+  // Release-review fixture: revenue on A only, spend on B only → no ratio anywhere.
+  expect(breakdownR6b([m('A','reported_revenue_micros',1_200_000_000n),m('B','spend_micros',1_000_000n)]))
+   .toEqual([{currency:'EGP',spendMicros:'1000000',revenueMicros:'1200000000',returnOnSpend:null,returnBasisCampaigns:0}]);
+  // A matched campaign forms the ratio; the unmatched one does not distort it.
+  expect(breakdownR6b([m('A','reported_revenue_micros',300n),m('A','spend_micros',100n),m('B','spend_micros',900n)])[0])
+   .toMatchObject({returnOnSpend:3,returnBasisCampaigns:1});
+  // Mixed currencies: no combined amount.
+  expect(resultsR6b([m('A','spend_micros',2n,'EGP'),m('A','spend_micros',3n,'USD')])).toMatchObject({status:'MIXED_CURRENCY',spendMicros:null,currency:null});
+ });
+});

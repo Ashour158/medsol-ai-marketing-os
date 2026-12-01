@@ -41,3 +41,12 @@ export function onTimeLabel(row:Pick<AgentSlaRow,'onTimeRate'|'stuck'>){
  const pct=Math.round(row.onTimeRate*100);
  return pct+'% on time'+(row.stuck?' · '+row.stuck+' stuck':'');
 }
+/**
+ * R6b: campaign codes are unique per company. Latin letters and digits from the name are kept as a readable prefix; a short
+ * random suffix keeps names the slug cannot represent (Arabic and other scripts) from colliding.
+ */
+export function campaignCode(name:string,random:()=>number=Math.random){
+ const base=name.normalize('NFKD').toUpperCase().replace(/[^A-Z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,20)||'CAMPAIGN';
+ let suffix='';for(let i=0;i<6;i++)suffix+='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(random()*32)];
+ return base+'-'+suffix;
+}

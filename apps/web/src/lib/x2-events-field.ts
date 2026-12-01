@@ -30,3 +30,27 @@ export type Placement={id:string;version:number;channel:string;market:string;cur
 export type Claim=Versioned&{partner:string;productId:string;claimMinor:number;fundMinor:number;currency:string;disputeReason:string|null};
 export type FieldData={currency:string;stocks:Stock[];recalls:Recall[];placements:Placement[];claims:Claim[];trade:{id:string;version:number;retailer:string;activity:string;market:string;outcome:string}[];products:Ref[]};
 export type Engagement=Versioned&{engagementType:string;professional:{name:string;specialty:string;institution:string;country:string};purpose:string;deliverables:string;fmvRef:string;compensationMinor:number;currency:string;plannedDate:string;deliveryEvidence:string|null};
+/** Offset (minutes) of a time zone at an instant, from Intl only. */
+function offsetMinutes(instant:number,timeZone:string){
+ const p=Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone,hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'})
+  .formatToParts(new Date(instant)).filter(x=>x.type!=='literal').map(x=>[x.type,Number(x.value)]));
+ return (Date.UTC(p.year!,p.month!-1,p.day!,p.hour!,p.minute!,p.second!)-Math.floor(instant/1000)*1000)/60000;
+}
+/**
+ * R6b: an event's "YYYY-MM-DDTHH:mm" is wall-clock time in the event's own zone, not the browser's. Converts it to UTC
+ * (two passes settle daylight-saving boundaries). Invalid zones or values throw so the form can say so.
+ */
+export function zonedLocalToUtc(local:string,timeZone:string):string{
+ const m=/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(local);
+ if(!m)throw new Error('Enter a date and time');
+ new Intl.DateTimeFormat('en-US',{timeZone}); // throws RangeError for an unknown zone
+ const wall=Date.UTC(+m[1]!,+m[2]!-1,+m[3]!,+m[4]!,+m[5]!);
+ let guess=wall-offsetMinutes(wall,timeZone)*60000;
+ guess=wall-offsetMinutes(guess,timeZone)*60000;
+ return new Date(guess).toISOString();
+}
+/** Shows a stored instant in the event's zone, labelled with that zone. */
+export function formatInZone(iso:string,timeZone:string,locale?:string){
+ try{return new Intl.DateTimeFormat(locale,{timeZone,dateStyle:'medium',timeStyle:'short'}).format(new Date(iso));}
+ catch{return new Date(iso).toISOString();}
+}

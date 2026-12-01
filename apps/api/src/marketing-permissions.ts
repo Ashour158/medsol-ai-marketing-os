@@ -3,6 +3,8 @@ import type { VerifiedIdentity } from './oidc-identity.js';
 
 const managers = new Set(['SUPER_ADMIN', 'ADMIN', 'MARKETING_DIRECTOR', 'CMO']);
 const operators = new Set([...managers, 'MARKETING_MANAGER', 'MARKETING_SPECIALIST']);
+// R6b: marketing managers plan and run campaigns, objectives and events (their template grants these); they never approve.
+const planners = new Set([...managers, 'MARKETING_MANAGER']);
 const viewers = new Set([...operators, 'USER', 'VIEWER', 'ANALYST']);
 export type MarketingPermission = 'READ_TENANCY' | 'MANAGE_TENANT' | 'READ_PORTFOLIO' | 'READ_APPROVALS' | 'READ_AUDIT' | 'ASSESS' | 'SUBMIT_EVIDENCE' | 'EXECUTE_WORKFLOW' | 'RESUME_WORKFLOW' | 'MANAGE_CAMPAIGN' | 'MANAGE_OBJECTIVE' | 'DECIDE_APPROVAL';
 
@@ -24,7 +26,8 @@ export function hasMarketingPermission(identity: VerifiedIdentity | undefined, p
     case 'READ_APPROVALS': case 'READ_AUDIT': return managers.has(role);
     case 'ASSESS': case 'SUBMIT_EVIDENCE': return operators.has(role);
     case 'EXECUTE_WORKFLOW': case 'RESUME_WORKFLOW': return operators.has(role);
-    case 'MANAGE_CAMPAIGN': case 'MANAGE_OBJECTIVE': case 'DECIDE_APPROVAL': return managers.has(role);
+    case 'MANAGE_CAMPAIGN': case 'MANAGE_OBJECTIVE': return planners.has(role);
+    case 'DECIDE_APPROVAL': return managers.has(role);
     default: return false;
   }
 }

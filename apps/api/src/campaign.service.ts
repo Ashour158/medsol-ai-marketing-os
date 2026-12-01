@@ -117,8 +117,8 @@ export class CampaignService{
   });if(prior)return prior.response;
   return this.db.$transaction(async tx=>{
    await tx.$queryRaw`SELECT set_config('app.marketing_tenant_id', ${cmd.organizationId}, true)`;
-   const objective=await tx.marketingObjective.findFirst({where:{id:cmd.objectiveId,organizationId:cmd.organizationId,status:'ACTIVE',
-    ...(scope==='ALL'?{}:{campaigns:{some:{organizationId:cmd.organizationId,...brandWhere(scope)}}})}});if(!objective)throw new NotFoundException('Objective not found in tenant');
+   // Objectives are company-level (not brand-owned): any active objective may anchor a campaign; the brand check below scopes the campaign.
+   const objective=await tx.marketingObjective.findFirst({where:{id:cmd.objectiveId,organizationId:cmd.organizationId,status:'ACTIVE'}});if(!objective)throw new NotFoundException('Objective not found in tenant');
    if(cmd.productId){const p=await tx.marketingProduct.findFirst({where:{id:cmd.productId,organizationId:cmd.organizationId}});if(!p)throw new NotFoundException('Product not found in tenant')}
    if(cmd.brandId){const b=await tx.brand.findFirst({where:{organizationId:cmd.organizationId,id:cmd.brandId,status:'ACTIVE'}});if(!b)throw new NotFoundException('Active campaign brand not found in tenant')}
    const dup=await tx.campaign.findUnique({where:{organizationId_code:{organizationId:cmd.organizationId,code:cmd.code}}});if(dup)throw new ConflictException('Campaign code already exists');
@@ -186,7 +186,7 @@ export class CampaignService{
   if(scope==='ALL')return portfolio;
   const [brandOptions,objectiveOptions]=await Promise.all([
    tx.brand.findMany({where:{organizationId:org,id:{in:scope},status:'ACTIVE'},select:{id:true,name:true},orderBy:{name:'asc'}}),
-   tx.marketingObjective.findMany({where:{organizationId:org,status:'ACTIVE',campaigns:{some:{organizationId:org,...brandWhere(scope)}}},select:{id:true,name:true,status:true},orderBy:{name:'asc'}}),
+   tx.marketingObjective.findMany({where:{organizationId:org,status:'ACTIVE'},select:{id:true,name:true,status:true},orderBy:{name:'asc'},take:200}),
   ]);
   return {...portfolio,brandRestricted:true,brandOptions,objectiveOptions};
  });}

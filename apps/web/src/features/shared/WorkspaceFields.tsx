@@ -1,5 +1,5 @@
 "use client";
-import type {FormEvent,ReactNode} from "react";
+import {useState,type FormEvent,type ReactNode} from "react";
 import {humanize} from "../../lib/ui-format";
 
 export function LoadingList({label="Loading workspace"}:{label?:string}){
@@ -23,11 +23,15 @@ export function Feedback({loading,error,notice,retry}:{
 export function Submit({children,button,busy,onSubmit}:{
  children:ReactNode;button:string;busy:boolean;onSubmit:(data:FormData)=>void;
 }){
+ const [inputError,setInputError]=useState("");
  function submit(event:FormEvent<HTMLFormElement>){
   event.preventDefault();
-  onSubmit(new FormData(event.currentTarget));
+  setInputError("");
+  // Input that cannot be turned into a request (for example an unknown time zone) is shown here; the form keeps its values.
+  try{onSubmit(new FormData(event.currentTarget));}catch(e){setInputError(e instanceof Error?e.message:String(e));}
  }
  return <form className="ui-form-stack" onSubmit={submit} aria-busy={busy}>
+  {inputError&&<p role="alert">{inputError}</p>}
   <div className="ui-form-grid">{children}</div>
   <div className="ui-form-end"><button className="ui-btn ui-btn-primary" type="submit" disabled={busy}>{button}</button></div>
  </form>;

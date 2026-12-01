@@ -18,6 +18,7 @@ describe('K2 report catalog',()=>{
   const r:ReportResult={reportId:'x',title:'x',organizationId:'o',generatedAt:'',from:'',to:'',columns:[{key:'a',label:'A'}],
    rows:[{a:'=cmd()'},{a:'say "hi"'},{a:null}],summary:{},simulated:false,notes:[],truncated:false,mutatesState:false};
   expect(reportCsv(r)).toBe('"A"\r\n"\'=cmd()"\r\n"say ""hi"""\r\n""\r\n');
+  expect(reportCsv({...r,simulated:true}).split('\r\n')[1]).toContain('SIMULATED');
  });
  it('schedules at 07:00 UTC and reports on the previous period',()=>{
   expect(nextRunAt('DAILY',new Date('2026-11-28T06:00:00Z')).toISOString()).toBe('2026-11-28T07:00:00.000Z');

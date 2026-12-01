@@ -35,7 +35,8 @@ export function resultsFor(rows:PortfolioInput['metrics']):Results{
  const currencies=new Set(money.map(r=>r.currency??''));
  const mixed=currencies.size>1;
  const status=!rows.length?'NO_DATA':mixed?'MIXED_CURRENCY':'REPORTED';
- return{leads:leads?.toString()??null,spendMicros:spend?.toString()??null,revenueMicros:revenue?.toString()??null,
+ // Never add amounts across currencies: a mixed-currency result has no combined spend or revenue (see the per-currency breakdown).
+ return{leads:leads?.toString()??null,spendMicros:mixed?null:spend?.toString()??null,revenueMicros:mixed?null:revenue?.toString()??null,
   currency:!mixed&&money.length?(money[0]!.currency??null):null,
   // Reported revenue per unit of reported spend, same currency only; two decimals without float overflow.
   returnOnSpend:!mixed&&spend!==null&&spend>0n&&revenue!==null?Number(revenue*100n/spend)/100:null,
@@ -50,11 +51,22 @@ export function budgetBreakdown(lines:PortfolioInput['planLines'],purchases:Port
   return budget&&'plannedMinor' in budget?[budget]:[];
  });
 }
+/**
+ * Totals per currency. The return ratio uses only campaigns that report both spend and revenue in that currency (a matched
+ * cohort), so revenue from one campaign is never divided by spend from another; with no such campaign it is unavailable.
+ */
 export function resultsBreakdown(rows:PortfolioInput['metrics']){
  const moneyRows=rows.filter(metric=>metric.metricKey==='spend_micros'||metric.metricKey==='reported_revenue_micros');
  return currencies(moneyRows).map(currency=>{
-  const results=resultsFor(moneyRows.filter(metric=>metric.currency===currency));
-  return {currency,spendMicros:results.spendMicros,revenueMicros:results.revenueMicros,returnOnSpend:results.returnOnSpend};
+  const inCurrency=moneyRows.filter(metric=>metric.currency===currency);
+  const totals=resultsFor(inCurrency);
+  const byCampaign=new Map<string,{spend:bigint;revenue:bigint;hasSpend:boolean;hasRevenue:boolean}>();
+  for(const m of inCurrency){const c=byCampaign.get(m.campaignId)??{spend:0n,revenue:0n,hasSpend:false,hasRevenue:false};
+   if(m.metricKey==='spend_micros'){c.spend+=m.value;c.hasSpend=true;}else{c.revenue+=m.value;c.hasRevenue=true;}byCampaign.set(m.campaignId,c);}
+  const matched=[...byCampaign.values()].filter(c=>c.hasSpend&&c.hasRevenue&&c.spend>0n);
+  const spend=matched.reduce((a,c)=>a+c.spend,0n),revenue=matched.reduce((a,c)=>a+c.revenue,0n);
+  return {currency,spendMicros:totals.spendMicros,revenueMicros:totals.revenueMicros,
+   returnOnSpend:matched.length?Number(revenue*100n/spend)/100:null,returnBasisCampaigns:matched.length};
  });
 }
 export function assemblePortfolio(input:PortfolioInput){

@@ -109,5 +109,12 @@ export function portfolioReturn(rows:readonly PortfolioResultRow[]){
  return{campaignsWithResults:reported.length,live:rows.filter(r=>r.status==="LIVE"||r.status==="OPTIMIZING").length,
   leads:reported.length?leads.toString():null,currency:single,mixedCurrency:currencies.size>1,
   spendMicros:single?spend.toString():null,revenueMicros:single?revenue.toString():null,
-  returnOnSpend:single&&spend>0n?Number(revenue*100n/spend)/100:null};
+  // Only campaigns that report both spend and revenue form the return: never revenue of one campaign over spend of another.
+  returnOnSpend:single?matchedReturn(reported.filter(r=>r.results.currency===single)):null};
+}
+function matchedReturn(rows:readonly PortfolioResultRow[]){
+ const matched=rows.filter(r=>r.results.spendMicros&&r.results.revenueMicros&&BigInt(r.results.spendMicros)>0n);
+ if(!matched.length)return null;
+ const spend=matched.reduce((a,r)=>a+BigInt(r.results.spendMicros!),0n),revenue=matched.reduce((a,r)=>a+BigInt(r.results.revenueMicros!),0n);
+ return Number(revenue*100n/spend)/100;
 }

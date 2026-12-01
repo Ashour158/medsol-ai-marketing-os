@@ -84,6 +84,32 @@ After accepting a grant, an agency user needs somewhere to work.
 2. **Proxy and images:** a CSP for the Caddyfile, compatible with the Next app (test it in K5), and `postgres`/`caddy` images pinned by digest in `infra/pilot/compose.yml`.
 3. **Backups:** document an off-host encrypted copy and a cron schedule for `infra/pilot/backup.sh`.
 
+## R6i: findings from the Codex release-readiness review (1 Dec 2026)
+
+**Already fixed by Claude in R6b:**
+- Marketing managers pass the campaign and objective gates (MANAGE_CAMPAIGN and MANAGE_OBJECTIVE), never DECIDE_APPROVAL.
+- Brand-scoped users can choose any active objective for their first campaign.
+- Campaign codes are collision-safe (`campaignCode`), and the form keeps its input after a failed save.
+- Event times are converted in the event's zone (`zonedLocalToUtc`, `formatInZone`).
+- The executive return uses only matched campaigns, and amounts are never added across currencies.
+- Simulated CSV exports carry a "Data source" column.
+
+Still for Codex:
+
+1. **Content creators (MARKETING_SPECIALIST) per route.**
+   - **Problem:** the `content-creator` template grants `creative:edit`, `collateral:edit` and `media:edit`, but those fine permissions map to MANAGE_CAMPAIGN, which specialists do not hold. Do not simply widen MANAGE_CAMPAIGN: about 120 routes share it, including publication scheduling.
+   - **Fix:** give each creator route its own fine permission and check exactly that permission. These routes are Motion project create, track, compile and submit; collateral create and submit; media edit proposals; copy variants; drafts; and creative asset drafts. For example, add a `routeFinePermission(method, path)` map that the guard checks with `holdsFine`. Then stop the projection ceiling from dropping those fine permissions for specialists.
+   - **Tests:** allowed and denied actions for every standard template, through the authenticated API.
+2. **Approval recovery for email and publication.**
+   - **Problem:** `synthetic-email-studio.tsx` loses the idempotency key after navigation. `SocialPublishing.tsx` re-sends the same key after a rejection.
+   - **Fix:** keep a durable "resume pending request" action (load the pending request from the API, not from component state) and an explicit "start a new request" action after a rejection, an expiry or a changed scope.
+   - **Tests:** two users, navigating away, reloading, rejection, expiry, and exactly one resulting plan or simulation.
+3. **Calendar conflicts:** show campaign and asset names, not raw approval or asset ids.
+4. **Pacing:** treat a missing simulated cost as "no model", not zero, so new placements do not show negative variance.
+5. **Arabic and keyboard:**
+   - request age and expiry in the inbox use the locale;
+   - the step-up alert moves keyboard focus to the "Sign in again" link.
+
 ## Done means
 - typecheck, unit tests, API build, Postgres suite on a fresh database with no drift, and K5 all green;
 - screenshots of the changed screens;

@@ -34,3 +34,18 @@ describe('R6a brand-restricted workspace',()=>{
   expect(buildSession(me,{userId:'u',organizationId:'o',permissions:perms,brandScope:'ALL'}).brandScoped).toBeUndefined();
  });
 });
+import {portfolioReturn} from './ui-format';
+import {campaignCode} from './organization';
+describe('R6b executive panel and campaign codes',()=>{
+ it('shows no return when revenue and spend come from different campaigns',()=>{
+  const row=(spend:string|null,revenue:string|null)=>({status:'LIVE',results:{spendMicros:spend,revenueMicros:revenue,leads:null,currency:'EGP',status:'REPORTED'}});
+  expect(portfolioReturn([row(null,'1200000000'),row('1000000',null)]).returnOnSpend).toBeNull();
+  expect(portfolioReturn([row('100','300'),row('900',null)]).returnOnSpend).toBe(3);
+ });
+ it('gives distinct codes to Arabic names and keeps Latin text readable',()=>{
+  const a=campaignCode('حملة الربيع'),b=campaignCode('حملة الصيف');
+  expect(a).toMatch(/^CAMPAIGN-[A-Z0-9]{6}$/);expect(a).not.toBe(b);
+  expect(campaignCode('Spring Launch 2026',()=>0)).toBe('SPRING-LAUNCH-2026-AAAAAA');
+  expect(campaignCode('x'.repeat(60))).toMatch(/^[A-Z0-9_-]+$/);
+ });
+});
