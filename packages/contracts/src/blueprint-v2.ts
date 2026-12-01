@@ -470,7 +470,7 @@ export const TARGET_WORKFLOWS = [
     "release": "R1",
     "owner": "Tenancy & Commercial",
     "state": "PARTIAL",
-    "blocker": "Tenant/brand/agency grant foundation; full customer onboarding and commercial entitlement remain. R5b (1 Dec 2026): departments, teams, branches and regions with heads and reporting lines; agency renewal after revocation or expiry; an agency-side client list. Remaining: two-sided agency acceptance handshake and independent acceptance. R5c: two-sided agency relationship (the agency accepts a grant before it can be used). R5e enforces restricted brand membership on daily campaign, content, calendar and approval reads and writes. Independent two-brand acceptance remains.",
+    "blocker": "Tenant/brand/agency grant foundation; full customer onboarding and commercial entitlement remain. R5b (1 Dec 2026): departments, teams, branches and regions with heads and reporting lines; agency renewal after revocation or expiry; an agency-side client list. Remaining: two-sided agency acceptance handshake and independent acceptance. R5c: two-sided agency relationship (the agency accepts a grant before it can be used). R5e enforces restricted brand membership on daily campaign, content, calendar and approval reads and writes. Independent two-brand acceptance remains. R6d adds read-only campaign navigation for accepted client-brand grants. Independent acceptance remains.",
     "goal": "Tenant and agency onboarding; v2.5: organization teams/branches, delegated access, guided setup and recertification"
   },
   {
