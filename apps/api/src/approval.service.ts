@@ -331,6 +331,12 @@ import {EXACT_APPROVAL_EXECUTION_GRACE_MS,exactCreativeScopeHash,isExactCreative
      throw new ForbiddenException('Independent creative approval reviewer required');
    }
    if(a.requestedBy===cmd.approverUserId)throw new ForbiddenException('Requesters cannot approve their own work');
+   if(a.objectType==='Campaign'){
+    if(a.scopeExpiresAt&&a.scopeExpiresAt<=new Date())throw new ConflictException('This approval request has expired; move the campaign back to Proposed and send it again');
+    // An agent may send a campaign for approval on a person's behalf; whoever created the campaign is still its maker.
+    const created=await tx.auditEvent.findFirst({where:{organizationId:cmd.organizationId,objectType:'Campaign',objectId:a.objectId,action:'CAMPAIGN_CREATED'},select:{actorId:true}});
+    if(created?.actorId===cmd.approverUserId)throw new ForbiddenException('The person who created a campaign cannot approve it');
+   }
    if(cmd.decision==='APPROVED_WITH_CONDITIONS')throw new BadRequestException('Conditional approval requires a conditions enforcement workflow and is not yet supported');
    if(a.requiredSteps!=null){
     if(!['Campaign','CreativeAssetRevision'].includes(a.objectType)||!Array.isArray(a.requiredSteps)||!a.requiredSteps.length||a.stepVotes!=null&&!Array.isArray(a.stepVotes))throw new ConflictException('Invalid persisted approval steps');

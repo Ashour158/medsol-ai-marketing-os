@@ -43,7 +43,7 @@ describe.skipIf(!enabled)('PostgreSQL R1 tenant, brand and agency grant authorit
    expect(await svc.resolveAgencyReadScope({...agencyIdentity,userId:'not-a-member'},clientId,clientBrand.id,'CAMPAIGN_READ')).toEqual({authorized:false});
    await expect(svc.grantAgency(clientId,clientAdmin,{agencyOrganizationId:agencyId,
     brandId:clientBrand.id,actions:['CAMPAIGN_READ'],
-    expiresAt:new Date(Date.now()+7*86400_000).toISOString()})).rejects.toThrow('Existing agency relationship');
+    expiresAt:new Date(Date.now()+7*86400_000).toISOString()})).rejects.toThrow('already covers');
    expect(await svc.revokeAgency(clientId,clientAdmin,grant.id,
     'Agency project completed and access should be removed')).toMatchObject({
      revoked:true,replay:false,authorityChanged:true});

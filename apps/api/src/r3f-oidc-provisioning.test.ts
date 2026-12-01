@@ -29,4 +29,18 @@ describe('R3f onboarding authorization',()=>{
    organizationId:'first-test-tenant',email:'owner@example.invalid',
   });
  });
+ it('accepts the Microsoft Entra verified-domain claim (xms_edov) in place of email_verified, and nothing weaker',async()=>{
+  vi.stubEnv('MARKETING_IDENTITY_PROVIDER',undefined);
+  vi.stubEnv('MARKETING_ENTRA_TENANT_ID',tenant);
+  vi.stubEnv('MARKETING_ENTRA_API_SCOPE','api://offline-fixture/marketing');
+  vi.stubEnv('MARKETING_TENANT_RESOLUTION_MODE','SIGNED_OIDC_CLAIM');
+  const base={sub:'test-person',tid:tenant,oid:'22222222-2222-2222-2222-222222222222',marketing_org_id:'first-test-tenant',scp:'marketing',email:'Owner@Example.invalid',marketing_org_owner:true};
+  const response=(payload:Record<string,unknown>)=>({payload,protectedHeader:{alg:'RS256'}});
+  vi.mocked(jwtVerify).mockResolvedValueOnce(response({...base,xms_edov:true}))
+   .mockResolvedValueOnce(response({...base,xms_edov:false}))
+   .mockResolvedValueOnce(response(base));
+  await expect(verifyTenantProvisioner('Bearer fixture',config)).resolves.toMatchObject({email:'owner@example.invalid'});
+  await expect(verifyTenantProvisioner('Bearer fixture',config)).rejects.toThrow('provisioning authority');
+  await expect(verifyTenantProvisioner('Bearer fixture',config)).rejects.toThrow('provisioning authority');
+ });
 });

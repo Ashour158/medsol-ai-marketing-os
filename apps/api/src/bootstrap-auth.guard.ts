@@ -4,7 +4,7 @@ import {verifiedRequestTenant} from './request-telemetry.js';
 import { CanActivate, ExecutionContext, Injectable, ForbiddenException, HttpException, Optional, UnauthorizedException } from '@nestjs/common';
 import {marketingTenantResolutionMode} from '@medsol/contracts';
 import { verifyBootstrapRequest } from './bootstrap-auth.js';
-import { verifyOidcIdentity, type VerifiedIdentity } from './oidc-identity.js';
+import { verifyOidcIdentity, type VerifiedIdentity ,verifyTenantProvisioner} from './oidc-identity.js';
 import { assertMarketingPermission, permissionForMarketingRoute } from './marketing-permissions.js';
 import { PrismaService,withMarketingTenant } from './prisma.service.js';
 import {resolveEffectivePermissions,markVerifiedSession} from './effective-permissions.js';
@@ -37,7 +37,13 @@ export class BootstrapAuthGuard implements CanActivate {
     const req = context.switchToHttp().getRequest<AuthenticatedRequest>();
     if (req.method === 'GET' && ['/health','/readyz','/health/ready'].includes(req.url?.split('?')[0] ?? '')) return true;
     // Prospective users have no membership or session. The handler verifies signed provisioning authority itself.
-    if(req.method==='POST'&&req.url?.split('?')[0]==='/marketing/tenancy/onboarding'){await this.limit(req,this.onboardingLimiter,'onboarding','onboarding');return true;}
+    if(req.method==='POST'&&req.url?.split('?')[0]==='/marketing/tenancy/onboarding'){
+      // Verify the signed provisioning token first, so anonymous traffic is refused without draining the shared signup
+      // bucket; then limit per verified person, under a per-process cap. The handler re-verifies authority itself.
+      if(process.env.MARKETING_AUTH_MODE!=='oidc')throw new ForbiddenException('Self-service onboarding is unavailable');
+      const who=await verifyTenantProvisioner(req.headers.authorization,{issuer:process.env.MARKETING_OIDC_ISSUER??'',
+       audience:process.env.MARKETING_OIDC_AUDIENCE??'',jwksUrl:process.env.MARKETING_OIDC_JWKS_URL??''});
+      await this.limit(req,this.onboardingLimiter,'onboarding',who.subject);return true;}
     const authMode=process.env.MARKETING_AUTH_MODE??'bootstrap';
     const tenantMode=marketingTenantResolutionMode(process.env.MARKETING_TENANT_RESOLUTION_MODE);
     const fixedOrganizationId=process.env.MARKETING_BOOTSTRAP_ORGANIZATION_ID;

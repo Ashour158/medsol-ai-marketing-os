@@ -106,10 +106,18 @@ describe.skipIf(!enabled)('R3-L verified agency delegation, FORCE RLS and irreve
    for(const action of actions)
     expect(await svc.resolveAgencyReadScope(identity,client,brand.id,action))
      .toEqual({authorized:false});
+   // Renewal after revocation is a new audited grant; the revoked row is history and is never reactivated.
+   const renewed=await svc.grantAgency(client,clientAdmin,{
+    agencyOrganizationId:agency,brandId:brand.id,
+    actions:['CAMPAIGN_READ'],expiresAt:grantDate()});
+   expect(renewed.id).not.toBe(grant.id);
+   expect(await db.auditEvent.count({where:{organizationId:client,action:'AGENCY_GRANT_RENEWED',objectId:renewed.id}})).toBe(1);
+   // Only one active grant per agency and brand.
    await expect(svc.grantAgency(client,clientAdmin,{
     agencyOrganizationId:agency,brandId:brand.id,
     actions:['CAMPAIGN_READ'],expiresAt:grantDate()}))
-    .rejects.toThrow('silently restored');
+    .rejects.toThrow('already covers');
+   await svc.revokeAgency(client,clientAdmin,renewed.id,'End of the renewed delegated read period');
    const proof=await db.$transaction(async tx=>{
     await tx.$queryRaw`SELECT set_config('app.marketing_tenant_id', ${client}, true)`;
     return tx.agencyGrant.findFirstOrThrow({
@@ -118,7 +126,7 @@ describe.skipIf(!enabled)('R3-L verified agency delegation, FORCE RLS and irreve
    expect(proof.status).toBe('REVOKED');
    expect(proof.version).toBe(2);
    expect(await db.auditEvent.count({where:{organizationId:client,
-    action:'AGENCY_GRANT_REVOKED'}})).toBe(1);
+    action:'AGENCY_GRANT_REVOKED'}})).toBe(2);
    expect(await db.modelUsage.count({where:{organizationId:client}})).toBe(0);
   }finally{
    // Terminal agency history cannot be physically deleted by design.

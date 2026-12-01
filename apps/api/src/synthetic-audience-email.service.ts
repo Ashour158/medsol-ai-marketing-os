@@ -1,4 +1,5 @@
 import {X6ChannelOperations} from './x6-channel-operations.js';
+import {CAMPAIGN_EXECUTABLE_STATUSES} from '@medsol/domain';
 import {BadRequestException,ConflictException,ForbiddenException,Injectable,NotFoundException} from '@nestjs/common';
 import {Prisma} from '@prisma/client';
 import {createHash,randomUUID} from 'node:crypto';
@@ -220,7 +221,7 @@ export class SyntheticAudienceEmailService{
   return this.scoped(organizationId,async tx=>{
    await this.administrator(tx,organizationId,identity);
    const campaign=await tx.campaign.findFirst({where:{
-    organizationId,id:campaignId,status:'APPROVED',brandId
+    organizationId,id:campaignId,status:{in:[...CAMPAIGN_EXECUTABLE_STATUSES]},brandId
    },select:{id:true}});
    if(!campaign)throw new ConflictException('Same-brand independently approved campaign required');
    const approval=await tx.approval.findFirst({where:{organizationId,objectType:'Campaign',
@@ -320,7 +321,7 @@ export class SyntheticAudienceEmailService{
   const purpose=String(v.purpose),scenario=String(v.scenario),commandId='message-'+source([organizationId,requestKey]);
   return this.scoped(organizationId,async tx=>{
    await this.administrator(tx,organizationId,identity);
-   const campaign=await tx.campaign.findFirst({where:{organizationId,id:campaignId,brandId,status:'APPROVED'},select:{id:true,version:true}});
+   const campaign=await tx.campaign.findFirst({where:{organizationId,id:campaignId,brandId,status:{in:[...CAMPAIGN_EXECUTABLE_STATUSES]}},select:{id:true,version:true}});
    const brand=await tx.brand.findFirst({where:{organizationId,id:brandId,status:'ACTIVE'},select:{id:true}});
    const approval=await tx.approval.findFirst({where:{organizationId,objectType:'Campaign',objectId:campaignId,decision:'APPROVED',decidedBy:{not:null}},select:{id:true,requestedBy:true,decidedBy:true}});
    if(!campaign||!brand||!approval?.decidedBy||approval.decidedBy===approval.requestedBy)

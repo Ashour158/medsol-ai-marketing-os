@@ -82,9 +82,12 @@ describe('R3e API operations',()=>{
   const key='sk'+'A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8';
   expect(redactLogText('key '+key+' at /home/runner/work/medsol-ai-marketing-os/apps/api/dist/main.js')).toBe('key [opaque] at /home/runner/work/medsol-ai-marketing-os/apps/api/dist/main.js');
  });
- it('caps unauthenticated onboarding attempts with its own bucket',()=>{
-  const limiter=new RequestRateLimiter(onboardingLimitsFrom({MARKETING_RATE_LIMIT_ONBOARDING_PER_MINUTE:'2'}),()=>0);
-  expect([limiter.take('onboarding','onboarding').allowed,limiter.take('onboarding','onboarding').allowed,limiter.take('onboarding','onboarding').allowed]).toEqual([true,true,false]);
+ it('caps verified onboarding attempts per person and per process',()=>{
+  const limiter=new RequestRateLimiter(onboardingLimitsFrom({MARKETING_RATE_LIMIT_ONBOARDING_PER_MINUTE:'4'}),()=>0);
+  // One person gets three attempts a minute; others still have room until the process-wide cap.
+  expect([1,2,3,4].map(()=>limiter.take('onboarding','person-a').allowed)).toEqual([true,true,true,false]);
+  expect(limiter.take('onboarding','person-b').allowed).toBe(true);
+  expect(limiter.take('onboarding','person-c').allowed).toBe(false);
  });
 });
 

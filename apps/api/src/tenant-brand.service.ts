@@ -176,16 +176,25 @@ export class TenantBrandService{
     const [brand,agency,existing]=await Promise.all([
      tx.brand.findFirst({where:{id:brandId,organizationId,status:'ACTIVE'},select:{id:true}}),
      tx.organization.findUnique({where:{id:agencyOrganizationId},select:{id:true}}),
-     tx.agencyGrant.findUnique({where:{clientOrganizationId_agencyOrganizationId_brandId:{
-      clientOrganizationId:organizationId,agencyOrganizationId,brandId}}})
+     tx.agencyGrant.findFirst({where:{clientOrganizationId:organizationId,agencyOrganizationId,brandId,status:'ACTIVE'},
+      orderBy:{createdAt:'desc'}})
     ]);
     if(!brand||!agency)throw new NotFoundException('Client brand or agency organization not found');
-    if(existing)throw new ConflictException('Existing agency relationship must be reviewed; revoked grants cannot be silently restored');
+    // Renewal: an expired grant is closed (revoked, audited) and a new grant starts; revoked history is never restored.
+    if(existing&&existing.expiresAt>new Date())throw new ConflictException('An active grant already covers this agency and brand; revoke it before changing it');
+    if(existing){
+     const closed=await tx.agencyGrant.updateMany({where:{id:existing.id,clientOrganizationId:organizationId,status:'ACTIVE',version:existing.version},
+      data:{status:'REVOKED',version:{increment:1},revokedBy:actorId,revokedAt:new Date()}});
+     if(closed.count!==1)throw new ConflictException('Concurrent grant change; refresh and retry');
+     await tx.auditEvent.create({data:{organizationId,actorType:'HUMAN',actorId,action:'AGENCY_GRANT_EXPIRED_CLOSED',objectType:'AgencyGrant',
+      objectId:existing.id,correlationId:existing.id,after:{status:'REVOKED',reason:'Expired grant closed on renewal',externalEffectsAuthorized:false}}});
+    }
+    const previous=await tx.agencyGrant.findFirst({where:{clientOrganizationId:organizationId,agencyOrganizationId,brandId,status:'REVOKED'},orderBy:{createdAt:'desc'},select:{id:true}});
     const grant=await tx.agencyGrant.create({data:{id:randomUUID(),clientOrganizationId:organizationId,
      agencyOrganizationId,brandId,actions:permittedActions,expiresAt,createdBy:actorId}});
     await tx.auditEvent.create({data:{organizationId,actorType:'HUMAN',actorId,
-     action:'AGENCY_GRANT_CREATED',objectType:'AgencyGrant',objectId:grant.id,correlationId:grant.id,
-     after:{agencyOrganizationId,brandId,actions:permittedActions,expiresAt:expiresAt.toISOString(),
+     action:previous?'AGENCY_GRANT_RENEWED':'AGENCY_GRANT_CREATED',objectType:'AgencyGrant',objectId:grant.id,correlationId:grant.id,
+     after:{agencyOrganizationId,brandId,actions:permittedActions,expiresAt:expiresAt.toISOString(),...(previous?{renews:previous.id}:{}),
       externalEffectsAuthorized:false}}});
     return{id:grant.id,brandId,agencyOrganizationId,actions:permittedActions,
      expiresAt,status:'ACTIVE',externalEffectsAuthorized:false};

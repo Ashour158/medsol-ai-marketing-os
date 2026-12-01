@@ -47,9 +47,18 @@ export class NotificationService implements OnModuleInit,OnModuleDestroy{
  }
  onModuleDestroy(){if(this.timer)clearInterval(this.timer);}
 
+ /** Every tenant, in pages ordered by id, so no tenant beyond the first page is ever skipped. */
+ async *tenants(pageSize=500){
+  let cursor:string|null=null;
+  for(;;){
+   const page:{id:string}[]=await this.db.organization.findMany({where:cursor?{id:{gt:cursor}}:{},orderBy:{id:'asc'},take:pageSize,select:{id:true}});
+   yield* page;
+   if(page.length<pageSize)return;
+   cursor=page[page.length-1]!.id;
+  }
+ }
  async sweepAll(now=new Date()){
-  const orgs=await this.db.organization.findMany({select:{id:true},take:1000});
-  for(const o of orgs){
+  for await(const o of this.tenants()){
    // Close-out Z4: use the existing timer. Task writes precede the notification projection.
    await sweepRecurringWork(this.db,o.id,now,id=>this.log.warn('Could not process recurring rule '+id))
     .catch(()=>this.log.warn('Could not enumerate recurring rules for tenant '+o.id));

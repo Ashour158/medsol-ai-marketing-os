@@ -66,7 +66,7 @@ describe.skipIf(process.env.MARKETING_DB_INTEGRATION!=='1')('Z7b runtime Studio 
     sourceUrl:'https://example.invalid/fixture',sourceTitle:'Approved fixture',observedAt:new Date(),evidence:{},status:'REVIEWED',
    }});
    return tx.agentSkillProposal.create({data:{
-    organizationId:f.org,agentId,skillKey,version,rationale:reason,evidenceSignalId:signal.id,
+    organizationId:f.org,agentId,skillKey,version,rationale:reason,evidenceSignalId:signal.id,evaluation:{evaluationStatus:'NOT_RUN',proposedBy:f.maker.userId},
    }});
   });
   await skills.evaluate(f.org,f.maker.userId,proposal.id);

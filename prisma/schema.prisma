@@ -731,7 +731,8 @@ model AgencyGrant {
   clientOrganization Organization @relation("AgencyClientGrants",fields:[clientOrganizationId],references:[id],onDelete:Restrict)
   agencyOrganization Organization @relation("AgencyDelegateGrants",fields:[agencyOrganizationId],references:[id],onDelete:Restrict)
   brand Brand @relation(fields:[clientOrganizationId,brandId],references:[organizationId,id],onDelete:Restrict)
-  @@unique([clientOrganizationId,agencyOrganizationId,brandId],map:"AgencyGrant_scope_key")
+  // R5a: at most one ACTIVE grant per scope (partial unique index "AgencyGrant_active_scope_key" in migration r5a_agency_grant_renewal).
+  @@index([clientOrganizationId,agencyOrganizationId,brandId],map:"AgencyGrant_scope_idx")
   @@index([clientOrganizationId,status,expiresAt])
   @@index([agencyOrganizationId,status,expiresAt])
 }

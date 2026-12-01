@@ -1,4 +1,5 @@
 import type {Prisma} from '@prisma/client';
+import {isCampaignExecutable} from '@medsol/domain';
 import type {OfflineCampaignStage} from '@medsol/contracts';
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService,withMarketingTenant } from './prisma.service.js';
@@ -189,7 +190,7 @@ export async function readOfflineJourneyInTransaction(tx:Prisma.TransactionClien
     // Brand-scoped drafts must not be misrepresented as exclusive campaign
     // property until the exact scope/PublicationIntent binds that revision.
     const linkedRevisions=new Set(pubs.map(p=>p.creativeAssetRevisionId));
-    const approvedCampaign=campaign.status==='APPROVED'&&
+    const approvedCampaign=isCampaignExecutable(campaign.status)&&
      campaignApprovals.some(a=>a.decision==='APPROVED');
     const staged={
      briefRecorded:!!workflow,

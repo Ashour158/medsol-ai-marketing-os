@@ -1,4 +1,5 @@
 import {assertRightsClear} from './rights-clearance.js';
+import {CAMPAIGN_EXECUTABLE_STATUSES} from '@medsol/domain';
 import {BadRequestException,ConflictException,NotFoundException} from '@nestjs/common';
 import type {Approval,Prisma} from '@prisma/client';
 import {createHash} from 'node:crypto';
@@ -51,7 +52,7 @@ export async function buildChannelPlan(tx:Prisma.TransactionClient,org:string,ac
  const expiry=new Date(input.expiresAt);
  if(expiry<=now||expiry.getTime()>now.getTime()+30*86400000)throw new BadRequestException('Channel plan expiry must be within 30 days');
  if(lock)await tx.$queryRaw`SELECT "id" FROM "Campaign" WHERE "organizationId"=${org} AND "id"=${campaignId} FOR UPDATE`;
- const campaign=await tx.campaign.findFirst({where:{organizationId:org,id:campaignId,status:'APPROVED'},select:{id:true,version:true,brandId:true,productId:true}});
+ const campaign=await tx.campaign.findFirst({where:{organizationId:org,id:campaignId,status:{in:[...CAMPAIGN_EXECUTABLE_STATUSES]}},select:{id:true,version:true,brandId:true,productId:true}});
  if(!campaign?.brandId)throw new NotFoundException('Current approved tenant brand campaign required');
  if(lock)await tx.$queryRaw`SELECT "id" FROM "Brand" WHERE "organizationId"=${org} AND "id"=${campaign.brandId} FOR UPDATE`;
  const brand=await tx.brand.findFirst({where:{organizationId:org,id:campaign.brandId,status:'ACTIVE'},select:{id:true}});

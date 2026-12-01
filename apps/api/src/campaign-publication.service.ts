@@ -1,4 +1,5 @@
 import {rightsClearance} from './rights-clearance.js';
+import {CAMPAIGN_EXECUTABLE_STATUSES,isCampaignExecutable} from '@medsol/domain';
 import {effectiveSettingsInTransaction,externalEffectsDenied} from './settings.service.js';
 import {BadRequestException,ConflictException,ForbiddenException,Injectable,NotFoundException} from '@nestjs/common';
 import {Prisma} from '@prisma/client';
@@ -84,7 +85,7 @@ export class CampaignPublicationService{
    tx.approval.findFirst({where:{organizationId,objectType:'Campaign',objectId:pub.campaignId,
     decision:'APPROVED'},select:{id:true,decidedBy:true}})
   ]);
-  if(!campaign||campaign.status!=='APPROVED')reasons.push('human_approved_campaign_required');
+  if(!campaign||!isCampaignExecutable(campaign.status))reasons.push('human_approved_campaign_required');
   if(!campaignApproval?.decidedBy)reasons.push('recorded_campaign_human_approval_required');
   if(!campaign?.brandId)reasons.push('campaign_must_bind_tenant_brand');
   if(!revision)reasons.push('creative_revision_missing');
@@ -244,7 +245,7 @@ export class CampaignPublicationService{
   const organizationId=identity.organizationId,campaignId=id(query.campaignId,'campaign'),now=new Date();
   return this.scoped(organizationId,async tx=>{
    await assertActorPermissionInTenantTransaction(tx,identity,'MANAGE_CAMPAIGN');
-   const campaign=await tx.campaign.findFirst({where:{organizationId,id:campaignId,status:'APPROVED'},select:{brandId:true}});
+   const campaign=await tx.campaign.findFirst({where:{organizationId,id:campaignId,status:{in:[...CAMPAIGN_EXECUTABLE_STATUSES]}},select:{brandId:true}});
    if(!campaign?.brandId)return [];
    const candidates=await tx.approval.findMany({where:{organizationId,objectType:'CreativeAssetRevision',decision:'APPROVED',
     scopeExpiresAt:{gt:now},

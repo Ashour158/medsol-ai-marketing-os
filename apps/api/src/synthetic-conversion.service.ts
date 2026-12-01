@@ -1,4 +1,5 @@
 import {X6ChannelOperations} from './x6-channel-operations.js';
+import {CAMPAIGN_EXECUTABLE_STATUSES} from '@medsol/domain';
 import {BadRequestException,ConflictException,ForbiddenException,Injectable,NotFoundException} from '@nestjs/common';
 import {Prisma,type MarketingConversionForm,type MarketingConversionSubmission} from '@prisma/client';
 import {createHash,randomUUID} from 'node:crypto';
@@ -54,7 +55,7 @@ export class SyntheticConversionService{
   },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable}));
  }
  private async campaign(tx:Tx,org:string,campaignId:string,brandId:string,version?:number){
-  const c=await tx.campaign.findFirst({where:{organizationId:org,id:campaignId,brandId,status:'APPROVED',
+  const c=await tx.campaign.findFirst({where:{organizationId:org,id:campaignId,brandId,status:{in:[...CAMPAIGN_EXECUTABLE_STATUSES]},
    ...(version===undefined?{}:{version})},select:{id:true,version:true}});
   const b=await tx.brand.findFirst({where:{organizationId:org,id:brandId,status:'ACTIVE'},select:{id:true}});
   const approval=await tx.approval.findFirst({where:{organizationId:org,objectType:'Campaign',objectId:campaignId,

@@ -26,7 +26,7 @@ export async function GET() {
     url.searchParams.set("client_id", cfg.clientId);
     url.searchParams.set("redirect_uri", cfg.origin + "/api/auth/callback");
     url.searchParams.set("scope",cfg.identityProvider==='STAGING_OIDC'?
-     "openid profile marketing":"openid profile "+entraScope());
+     "openid profile email marketing":"openid profile email "+entraScope());
     url.searchParams.set("state", state);
     url.searchParams.set("nonce", nonce);
     url.searchParams.set("code_challenge", challenge(verifier));

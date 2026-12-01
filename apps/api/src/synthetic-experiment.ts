@@ -1,4 +1,5 @@
 import {BadRequestException,ConflictException,NotFoundException} from '@nestjs/common';
+import {CAMPAIGN_EXECUTABLE_STATUSES} from '@medsol/domain';
 import {type Prisma,type Approval} from '@prisma/client';
 import {createHash} from 'node:crypto';
 export const SYNTHETIC_EXPERIMENT='SyntheticExperimentPlan';
@@ -40,7 +41,7 @@ export function assignSyntheticExperiment(org:string,input:Input,consentIds:Read
  });
 }
 async function target(tx:Tx,org:string,input:Input){
- const campaign=await tx.campaign.findFirst({where:{organizationId:org,id:input.campaignId,status:'APPROVED'}});
+ const campaign=await tx.campaign.findFirst({where:{organizationId:org,id:input.campaignId,status:{in:[...CAMPAIGN_EXECUTABLE_STATUSES]}}});
  if(!campaign||!campaign.brandId)throw new ConflictException('Current approved brand campaign required');
  const brand=await tx.brand.findFirst({where:{organizationId:org,id:campaign.brandId,status:'ACTIVE'}});
  const campaignApproval=await tx.approval.findFirst({where:{organizationId:org,objectType:'Campaign',objectId:campaign.id,decision:'APPROVED',decidedBy:{not:null}}});

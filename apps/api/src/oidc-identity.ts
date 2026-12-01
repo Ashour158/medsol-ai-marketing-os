@@ -53,7 +53,10 @@ async function verifiedClaims(authorization:unknown,organizationId:string,config
   try{verifiedOrganizationId=resolveMarketingOrganizationId(payload,organizationId,
    marketingTenantResolutionMode(process.env.MARKETING_TENANT_RESOLUTION_MODE));}
   catch{throw new UnauthorizedException('Verified OIDC organization context required');}
-  const verifiedEmail=payload.email_verified===true&&typeof payload.email==='string'&&payload.email.length<=254?payload.email.trim().toLowerCase():undefined;
+  // Standard OIDC marks a verified address with email_verified; Microsoft Entra never sends it and instead offers the optional
+ // xms_edov claim (email domain owner verified). Either must be present: an unverified email never binds an invitation.
+ const emailVerified=payload.email_verified===true||(identityProvider!=='STAGING_OIDC'&&(payload.xms_edov===true||payload.xms_edov==='1'||payload.xms_edov==='true'));
+ const verifiedEmail=emailVerified&&typeof payload.email==='string'&&payload.email.length<=254?payload.email.trim().toLowerCase():undefined;
   const provisioningAuthorized=payload.marketing_org_owner===true&&
    marketingTenantResolutionMode(process.env.MARKETING_TENANT_RESOLUTION_MODE)==='SIGNED_OIDC_CLAIM';
   return {subject,organizationId:verifiedOrganizationId,verifiedEmail,provisioningAuthorized};

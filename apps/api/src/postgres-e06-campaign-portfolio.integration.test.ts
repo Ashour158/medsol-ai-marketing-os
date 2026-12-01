@@ -47,6 +47,21 @@ describe.skipIf(!enabled)('PostgreSQL E06/WF65 campaign phase gates and portfoli
    expect((await campaigns.portfolio(org)).campaigns.find(c=>c.campaignId===strict.campaignId)!.moves[0]).toMatchObject({to:'APPROVAL_PENDING',ready:false});
    await db.governedProfile.create({data:{organizationId:org,kind:'CAMPAIGN_STRATEGY',scopeKey:strict.campaignId,version:1,status:'APPROVED',content:{},digest:'sha256:'+'0'.repeat(64),submittedBy:author.id}});
    await expect(sendForApproval()).resolves.toMatchObject({status:'APPROVAL_PENDING'});
+   // Rework: a pending decision cannot be bypassed; after a rejection the campaign returns to Proposed and can be resubmitted.
+   const backToProposal=async()=>{const c=await db.campaign.findUniqueOrThrow({where:{id:strict.campaignId}});
+    return campaigns.transition({commandId:randomUUID(),correlationId:randomUUID(),organizationId:org,campaignId:c.id,to:'PROPOSED',expectedVersion:c.version},author.id);};
+   await expect(backToProposal()).rejects.toThrow(/sent it back/);
+   await db.approval.updateMany({where:{organizationId:org,objectId:strict.campaignId,decision:'PENDING'},data:{decision:'REJECTED',decidedAt:new Date()}});
+   await expect(backToProposal()).resolves.toMatchObject({status:'PROPOSED'});
+   await expect(sendForApproval()).resolves.toMatchObject({status:'APPROVAL_PENDING'});
+   expect(await db.approval.count({where:{organizationId:org,objectId:strict.campaignId,decision:'PENDING'}})).toBe(1);
+   // A request that lapses (approvals.expiryHours) can be returned for rework; the system records it as rejected, audited.
+   const pending=await db.approval.findFirstOrThrow({where:{organizationId:org,objectId:strict.campaignId,decision:'PENDING'}});
+   expect(pending.scopeExpiresAt!.getTime()).toBeGreaterThan(Date.now()+71*3_600_000);
+   await db.approval.update({where:{id:pending.id},data:{scopeExpiresAt:new Date(Date.now()-1000)}});
+   await expect(backToProposal()).resolves.toMatchObject({status:'PROPOSED'});
+   expect(await db.approval.findUniqueOrThrow({where:{id:pending.id}})).toMatchObject({decision:'REJECTED',decidedBy:'SYSTEM:approval-expiry'});
+   expect(await db.auditEvent.count({where:{organizationId:org,action:'APPROVAL_EXPIRED',objectId:pending.id}})).toBe(1);
   }finally{
    await db.$executeRawUnsafe('DELETE FROM "MarketingPurchase" WHERE "organizationId"=$1',org).catch(()=>{});
    await db.$disconnect();

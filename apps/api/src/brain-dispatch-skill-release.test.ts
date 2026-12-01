@@ -55,6 +55,15 @@ describe('skill evaluation release controls',()=>{
   const service=new SkillReleaseService(db);
   await expect(service.decide('t','human','p','APPROVE','Evaluated and authorized release')).rejects.toThrow('must pass');
  });
+ it('refuses a release decision by the person who proposed the skill, or when the proposer is unknown',async()=>{
+  const proposal=(proposedBy?:string)=>({id:'p',organizationId:'t',status:'EVALUATED',evidenceSignalId:'s',
+   evaluation:{evaluationStatus:'PASSED',...(proposedBy?{proposedBy}:{})}});
+  const service=(row:unknown)=>new SkillReleaseService({$transaction:vi.fn(async(fn:any)=>fn({
+   $queryRaw:vi.fn().mockResolvedValue([]),agentSkillProposal:{findFirst:vi.fn().mockResolvedValue(row),updateMany:vi.fn()},
+   learningSignal:{findFirst:vi.fn().mockResolvedValue({id:'s',status:'REVIEWED',knowledgeDocumentId:null})}}))} as any);
+  await expect(service(proposal('mallory')).decide('t','mallory','p','APPROVE','Approving my own proposal')).rejects.toThrow('proposed a skill cannot');
+  await expect(service(proposal()).decide('t','reviewer','p','APPROVE','Proposer was overwritten')).rejects.toThrow('proposer of this skill is not recorded');
+ });
  it('restricts skill decisions to managers',()=>{
   expect(permissionForMarketingRoute('POST','/marketing/learning/skills/evaluate')).toBe('DECIDE_APPROVAL');
   expect(permissionForMarketingRoute('POST','/marketing/learning/skills/decide')).toBe('DECIDE_APPROVAL');

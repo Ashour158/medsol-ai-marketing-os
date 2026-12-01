@@ -1,6 +1,6 @@
 import type {Prisma} from '@prisma/client';
 import {CAMPAIGN_TRANSITIONS} from '@medsol/domain';
-import {gatesFor,NEXT_ACTION,strategyRequiredIn,type CampaignFacts} from './campaign-phase.js';
+import {approvalReturned,gatesFor,NEXT_ACTION,strategyRequiredIn,type CampaignFacts} from './campaign-phase.js';
 /**
  * E06/WF65 portfolio view: one read for the whole campaign board. Each campaign's phase (next action, gated moves),
  * its approved budget against committed and invoiced spend, and descriptive results from reviewed observations only.
@@ -16,7 +16,7 @@ export interface PortfolioInput{
  purchases:{planLineId:string;committedMinor:number;actualMinor:number}[];
  metrics:{campaignId:string;metricKey:string;currency:string|null;value:bigint}[];
 }
-const empty:CampaignFacts={strategyApproved:false,planLines:0,kpiTargets:0,copyVariants:0,publications:0,reviewedResults:0,closeoutAccepted:false};
+const empty:CampaignFacts={strategyApproved:false,planLines:0,kpiTargets:0,copyVariants:0,approvedCopy:0,publications:0,reviewedResults:0,closeoutAccepted:false,approvalRejected:false};
 
 export function moneyFor(lines:PortfolioInput['planLines'],purchases:PortfolioInput['purchases']):Money{
  if(!lines.length)return null;
@@ -59,7 +59,7 @@ function resultsBreakdown(rows:PortfolioInput['metrics']){
 export function assemblePortfolio(input:PortfolioInput){
  const rows=input.campaigns.map(c=>{
   const facts=input.facts.get(c.id)??empty;
-  const moves=(CAMPAIGN_TRANSITIONS[c.status]??[]).filter(to=>to!=='APPROVED').map(to=>{const gates=gatesFor(to,facts);return{to,gates,ready:gates.every(g=>g.ok||!g.blocking)};});
+  const moves=(CAMPAIGN_TRANSITIONS[c.status]??[]).filter(to=>to!=='APPROVED').map(to=>{const gates=gatesFor(to,facts,c.status);return{to,gates,ready:gates.every(g=>g.ok||!g.blocking)};});
   const planLines=input.planLines.filter(line=>line.campaignId===c.id);
   const metrics=input.metrics.filter(metric=>metric.campaignId===c.id);
   return{campaignId:c.id,status:c.status,version:c.version,strategyApproved:facts.strategyApproved,next:NEXT_ACTION[c.status]??null,moves,
@@ -79,22 +79,26 @@ const count=(rows:{campaignId:string|null;_count:{_all:number}}[])=>new Map(rows
 export async function loadPortfolio(tx:Prisma.TransactionClient,org:string){
  const campaigns=await tx.campaign.findMany({where:{organizationId:org},select:{id:true,status:true,version:true},orderBy:{updatedAt:'desc'},take:500});
  const ids=campaigns.map(c=>c.id),w={organizationId:org,campaignId:{in:ids}};
- const [strategies,planCounts,kpis,copy,pubs,reviewed,closeouts,planLines,metrics]=await Promise.all([
+ const [strategies,planCounts,kpis,copy,approvedCopy,pubs,reviewed,closeouts,planLines,metrics,approvals]=await Promise.all([
   tx.governedProfile.findMany({where:{organizationId:org,kind:'CAMPAIGN_STRATEGY',status:'APPROVED',scopeKey:{in:ids}},select:{scopeKey:true}}),
   tx.marketingPlanLine.groupBy({by:['campaignId'],where:{...w,status:'APPROVED'},_count:{_all:true}}),
   tx.marketingKpiTarget.groupBy({by:['campaignId'],where:w,_count:{_all:true}}),
   tx.copyVariant.groupBy({by:['campaignId'],where:w,_count:{_all:true}}),
+  tx.copyVariant.groupBy({by:['campaignId'],where:{...w,status:'APPROVED'},_count:{_all:true}}),
   tx.campaignPublication.groupBy({by:['campaignId'],where:{...w,status:{notIn:['CANCELLED','BLOCKED','FAILED','OUTCOME_UNKNOWN']}},_count:{_all:true}}),
   tx.marketingMetricObservation.groupBy({by:['campaignId'],where:{...w,status:'REVIEWED'},_count:{_all:true}}),
   tx.marketingCampaignCloseout.findMany({where:{...w,status:'REVIEW_ACCEPTED'},select:{campaignId:true,lessons:true,updatedAt:true},orderBy:{updatedAt:'desc'}}),
   tx.marketingPlanLine.findMany({where:{...w,status:'APPROVED'},select:{id:true,campaignId:true,currency:true,plannedMinor:true},take:5000}),
   tx.marketingMetricObservation.groupBy({by:['campaignId','metricKey','currency'],where:{...w,status:'REVIEWED',metricKey:{in:['leads','spend_micros','reported_revenue_micros']}},_sum:{value:true}}),
+  // Latest campaign approval per campaign (newest first): a rejection opens the rework move.
+  tx.approval.findMany({where:{organizationId:org,objectType:'Campaign',objectId:{in:ids}},orderBy:{createdAt:'desc'},select:{objectId:true,decision:true,scopeExpiresAt:true},take:2000}),
  ]);
  const purchases=await tx.marketingPurchase.groupBy({by:['planLineId'],where:{organizationId:org,planLineId:{in:planLines.map(l=>l.id)},status:{notIn:['DRAFT','REJECTED','CANCELLED']}},_sum:{committedMinor:true,actualMinor:true}});
  const approved=new Set(strategies.map(s=>s.scopeKey)),accepted=new Set(closeouts.map(c=>c.campaignId)),strategyRequired=await strategyRequiredIn(tx,org);
- const maps=[planCounts,kpis,copy,pubs,reviewed].map(count);
- const facts=new Map(ids.map(id=>[id,{strategyRequired,strategyApproved:approved.has(id),planLines:maps[0]!.get(id)??0,kpiTargets:maps[1]!.get(id)??0,copyVariants:maps[2]!.get(id)??0,
-  publications:maps[3]!.get(id)??0,reviewedResults:maps[4]!.get(id)??0,closeoutAccepted:accepted.has(id)}]));
+ const maps=[planCounts,kpis,copy,pubs,reviewed,approvedCopy].map(count);
+ const latest=new Map<string,(typeof approvals)[number]>();for(const a of approvals)if(!latest.has(a.objectId))latest.set(a.objectId,a);
+ const facts=new Map(ids.map(id=>[id,{strategyRequired,strategyApproved:approved.has(id),planLines:maps[0]!.get(id)??0,kpiTargets:maps[1]!.get(id)??0,copyVariants:maps[2]!.get(id)??0,approvedCopy:maps[5]!.get(id)??0,
+  publications:maps[3]!.get(id)??0,reviewedResults:maps[4]!.get(id)??0,closeoutAccepted:accepted.has(id),approvalRejected:approvalReturned(latest.get(id))}]));
  const portfolio=assemblePortfolio({campaigns,facts,planLines,
   purchases:purchases.map(p=>({planLineId:p.planLineId,committedMinor:p._sum.committedMinor??0,actualMinor:p._sum.actualMinor??0})),
   metrics:metrics.map(m=>({campaignId:m.campaignId,metricKey:m.metricKey,currency:m.currency,value:m._sum.value??0n}))});

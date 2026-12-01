@@ -1109,7 +1109,9 @@ export class MarketingLearningService {
   }
   const existing=await tx.agentSkillProposal.findUnique({where:{organizationId_agentId_skillKey_version:{organizationId,agentId,skillKey,version:1}}});
   if(existing)return existing;
-  return tx.agentSkillProposal.create({data:{id:randomUUID(),organizationId,agentId,skillKey,rationale,evidenceSignalId:signal.id,version:1,status:'PROPOSED',evaluation:{evaluationStatus:'NOT_RUN',proposedBy:actorId}}});
+  const created=await tx.agentSkillProposal.create({data:{id:randomUUID(),organizationId,agentId,skillKey,rationale,evidenceSignalId:signal.id,version:1,status:'PROPOSED',evaluation:{evaluationStatus:'NOT_RUN',proposedBy:actorId}}});
+  await tx.auditEvent.create({data:{organizationId,actorType:'HUMAN',actorId,action:'AGENT_SKILL_PROPOSED',objectType:'AgentSkillProposal',objectId:created.id,correlationId:randomUUID(),after:{agentId,skillKey,evidenceSignalId:signal.id}}});
+  return created;
   });
  }
  async verify(organizationId:string,actorId:string,signalId:string){

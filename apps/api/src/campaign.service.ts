@@ -1,6 +1,6 @@
 import {assertCampaignQuotaIn} from './y2-seat-entitlement.js';
 import {loadPortfolio} from './campaign-portfolio.js';
-import {lockGateRows,blockingFailures,campaignFacts,gatesFor,hasBlockingGates,NEXT_ACTION} from './campaign-phase.js';
+import {approvalExpiryIn,lockGateRows,blockingFailures,campaignFacts,gatesFor,hasBlockingGates,NEXT_ACTION} from './campaign-phase.js';
 import {X1CommercialOperations} from './x1-commercial-operations.js';
 import {X2EventOperations} from './x2-event-operations.js';
 import {X2FieldOperations} from './x2-field-operations.js';
@@ -17,7 +17,16 @@ import {assertCampaignTransition,CAMPAIGN_TRANSITIONS} from '@medsol/domain';
 import {CreateCampaignCommand,TransitionCampaignCommand} from '@medsol/contracts';
 import {randomUUID} from 'node:crypto';
 
-@Injectable() export class CampaignService{
+/** Pending campaign approval requests past their validity window become REJECTED by the system (audited), never approved. */
+async function expireLapsedCampaignApprovals(tx:Prisma.TransactionClient,org:string,campaignId:string,correlationId:string,now=new Date()){
+ const lapsed=await tx.approval.findMany({where:{organizationId:org,objectType:'Campaign',objectId:campaignId,decision:'PENDING',scopeExpiresAt:{lte:now}},select:{id:true}});
+ for(const a of lapsed){
+  const n=await tx.approval.updateMany({where:{id:a.id,organizationId:org,decision:'PENDING'},data:{decision:'REJECTED',decidedBy:'SYSTEM:approval-expiry',decidedAt:now}});
+  if(n.count)await tx.auditEvent.create({data:{organizationId:org,actorType:'SYSTEM',actorId:'approval-expiry',action:'APPROVAL_EXPIRED',objectType:'Approval',objectId:a.id,correlationId,after:{decision:'REJECTED',reason:'approvals.expiryHours elapsed'}}});
+ }
+}
+@Injectable()
+export class CampaignService{
  commercialOperations(){return new X1CommercialOperations(this.db);}
  eventOperations(){return new X2EventOperations(this.db);}
  fieldOperations(){return new X2FieldOperations(this.db);}
@@ -114,12 +123,15 @@ import {randomUUID} from 'node:crypto';
    if(cmd.expectedVersion!==undefined && c.version!==cmd.expectedVersion)throw new ConflictException('Campaign version is stale; refresh the authoritative campaign state before retrying');
    try{assertCampaignTransition(c.status,cmd.to)}catch(e){throw new BadRequestException((e as Error).message)}
    if(cmd.to==='APPROVAL_PENDING'){
+    await expireLapsedCampaignApprovals(tx,c.organizationId,c.id,cmd.correlationId);
     const existing=await tx.approval.findFirst({where:{organizationId:c.organizationId,objectType:'Campaign',objectId:c.id,decision:'PENDING'}});
-    if(!existing)await tx.approval.create({data:{organizationId:c.organizationId,objectType:'Campaign',objectId:c.id,requiredAuthority:'HUMAN_MARKETING_AUTHORITY',riskLevel:c.riskLevel,requestedBy:actorId??'MKT-OPS-001',requiredSteps:await snapshotApprovalSteps(tx,c.organizationId,{objectType:'CAMPAIGN',risk:c.riskLevel,...approvalMetadataContext(c.metadata)}),...(cmd.workflowExecutionId ? {workflowExecutionId:cmd.workflowExecutionId} : {})}});
+    if(!existing)await tx.approval.create({data:{organizationId:c.organizationId,objectType:'Campaign',objectId:c.id,requiredAuthority:'HUMAN_MARKETING_AUTHORITY',riskLevel:c.riskLevel,requestedBy:actorId??'MKT-OPS-001',scopeExpiresAt:await approvalExpiryIn(tx,c.organizationId),requiredSteps:await snapshotApprovalSteps(tx,c.organizationId,{objectType:'CAMPAIGN',risk:c.riskLevel,...approvalMetadataContext(c.metadata)}),...(cmd.workflowExecutionId ? {workflowExecutionId:cmd.workflowExecutionId} : {})}});
     else if(cmd.workflowExecutionId && !existing.workflowExecutionId)await tx.approval.update({where:{id:existing.id},data:{workflowExecutionId:cmd.workflowExecutionId}});
    }
-   if(hasBlockingGates(cmd.to)||cmd.to==='APPROVAL_PENDING'){await lockGateRows(tx,cmd.organizationId,c.id,cmd.to);const failed=blockingFailures(cmd.to,await campaignFacts(tx,cmd.organizationId,c.id));
+   if(hasBlockingGates(cmd.to,c.status)||cmd.to==='APPROVAL_PENDING'){await lockGateRows(tx,cmd.organizationId,c.id,cmd.to);const failed=blockingFailures(cmd.to,await campaignFacts(tx,cmd.organizationId,c.id),c.status);
     if(failed.length)throw new BadRequestException('Before moving to '+cmd.to+': '+failed.map(x=>x.label).join('; '));}
+   // Rework after a lapsed request: close it (system-recorded expiry) so the resubmission starts a fresh request.
+   if(cmd.to==='PROPOSED'&&c.status==='APPROVAL_PENDING')await expireLapsedCampaignApprovals(tx,cmd.organizationId,c.id,cmd.correlationId);
    if(cmd.to==='APPROVED')throw new BadRequestException('Campaign approval must be executed through the authoritative ApprovalService with a recorded human decision');
    const changed=await tx.campaign.updateMany({where:{id:c.id,organizationId:cmd.organizationId,version:c.version,status:c.status},data:{status:cmd.to,version:{increment:1}}});
    if(changed.count!==1)throw new ConflictException('Campaign changed concurrently; reload and retry');
@@ -138,7 +150,7 @@ import {randomUUID} from 'node:crypto';
    const c=await tx.campaign.findFirst({where:{id:campaignId,organizationId:org},select:{id:true,status:true,version:true}});
    if(!c)throw new NotFoundException('Campaign not found in tenant');
    const facts=await campaignFacts(tx,org,c.id);
-   const moves=(CAMPAIGN_TRANSITIONS[c.status]??[]).filter(to=>to!=='APPROVED').map(to=>{const gates=gatesFor(to,facts);return{to,gates,ready:gates.every(x=>x.ok||!x.blocking)};});
+   const moves=(CAMPAIGN_TRANSITIONS[c.status]??[]).filter(to=>to!=='APPROVED').map(to=>{const gates=gatesFor(to,facts,c.status);return{to,gates,ready:gates.every(x=>x.ok||!x.blocking)};});
    return{campaignId:c.id,status:c.status,version:c.version,next:NEXT_ACTION[c.status]??null,moves,facts,externalEffectsAuthorized:false as const};
   });
  }
