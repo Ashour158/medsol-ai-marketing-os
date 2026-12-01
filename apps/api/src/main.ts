@@ -37,7 +37,7 @@ async function bootstrap(){
   limit: '14mb',
   verify(req:IncomingMessage,_res:ServerResponse,buf:Buffer){
    const path=(req.url??'').split('?')[0];
-   const limit=path==='/marketing/knowledge/documents/vault'||path==='/marketing/motion/tracks'?14_000_000:path==='/marketing/admin/imports'?6_000_000:1_500_000;
+   const limit=path==='/marketing/knowledge/documents/vault'||path==='/marketing/motion/tracks'||path==='/marketing/work/requests/intake'?14_000_000:path==='/marketing/admin/imports'?6_000_000:1_500_000;
    if(buf.length>limit)throw new Error('Marketing request too large');
   }
  };

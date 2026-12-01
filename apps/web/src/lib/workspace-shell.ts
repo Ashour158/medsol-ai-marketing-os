@@ -4,7 +4,7 @@ import type {WorkspaceSession} from "./workspace-session";
 
 /** K1 shell logic (pure, tested). The shell only decides what to SHOW; the API decides what is allowed. */
 export type Me={userId:string;organizationId:string;email:string;role:string};
-export type PermissionsResponse={userId?:unknown;organizationId?:unknown;permissions?:unknown;roleKey?:unknown};
+export type PermissionsResponse={userId?:unknown;organizationId?:unknown;permissions?:unknown;roleKey?:unknown;brandScope?:unknown};
 export interface ResolvedSession extends WorkspaceSession{permissionSource:"SERVER"|"ROLE_TEMPLATE_FALLBACK"}
 
 const SAFE_ID=/^[A-Za-z0-9_@.:-]{1,320}$/;
@@ -17,7 +17,7 @@ export function buildSession(me:Me,server:PermissionsResponse|null):ResolvedSess
  const base={userId:me.userId,organizationId:me.organizationId,email:me.email,role:me.role};
  if(server&&server.userId===me.userId&&server.organizationId===me.organizationId&&Array.isArray(server.permissions)){
   const permissions=[...new Set(server.permissions.filter(isPermissionId))];
-  return{...base,permissions,...(typeof server.roleKey==="string"?{roleKey:server.roleKey}:{}),permissionSource:"SERVER"};
+  return{...base,permissions,...(typeof server.roleKey==="string"?{roleKey:server.roleKey}:{}),...(Array.isArray(server.brandScope)?{brandScoped:true}:{}),permissionSource:"SERVER"};
  }
  const template=legacyRoleTemplate(me.role);
  return{...base,permissions:template.permissions,roleKey:template.key,permissionSource:"ROLE_TEMPLATE_FALLBACK"};
@@ -34,11 +34,11 @@ export function tabAccess(tabId:string,session:WorkspaceSession,layout:TabLayout
  const def=WORKSPACE_TABS.find(t=>t.id===tabId);
  if(!def)return{state:"UNKNOWN"};
  if(!session.permissions.includes(def.requiredPermission))return{state:"FORBIDDEN",permission:def.requiredPermission,label:def.label};
- const tab=visibleTabs(session.permissions,layout,roleKey).find(t=>t.id===tabId);
+ const tab=visibleTabs(session.permissions,layout,roleKey,session.brandScoped===true).find(t=>t.id===tabId);
  return tab?{state:"OK",tab}:{state:"DISABLED",label:def.label};
 }
 export function firstTab(session:WorkspaceSession,layout:TabLayout,roleKey?:string):string{
- return visibleTabs(session.permissions,layout,roleKey)[0]?.id??"home";
+ return visibleTabs(session.permissions,layout,roleKey,session.brandScoped===true)[0]?.id??"home";
 }
 
 // ── Tab management editor operations (pure; result must still pass validateTabLayout) ──

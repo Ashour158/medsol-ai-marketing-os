@@ -591,7 +591,7 @@ export async function submitCreativeApprovalIn(tx:Prisma.TransactionClient,organ
    const approval=await tx.approval.create({data:{
     id:randomUUID(),organizationId,objectType:'CreativeAssetRevision',objectId:revision.id,
     creativeAssetRevisionId:revision.id,requiredAuthority:'HUMAN_CREATIVE_RELEASE',
-    riskLevel:'R2',requestedBy:actorId,scopeDigest,scope,scopeExpiresAt:expiresAt,requiredSteps:await snapshotApprovalSteps(tx,organizationId,{objectType:'CREATIVE',risk:'R2',...approvalMetadataContext(brandMaster.rules),channel:scope.channel})
+    riskLevel:'R2',requestedBy:actorId,scopeDigest,scope,scopeExpiresAt:expiresAt,requiredSteps:await snapshotApprovalSteps(tx,organizationId,{objectType:'CREATIVE',risk:'R2',...approvalMetadataContext(brandMaster.rules),channel:scope.channel},actorId)
    }});
    await tx.auditEvent.create({data:{organizationId,actorType:'HUMAN',actorId,
     action:'CREATIVE_APPROVAL_REQUESTED',objectType:'CreativeAssetRevision',objectId:revision.id,

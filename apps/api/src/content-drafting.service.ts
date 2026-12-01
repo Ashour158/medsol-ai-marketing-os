@@ -1,3 +1,6 @@
+import {brandWhere,requireBrand} from './brand-access.js';
+import {MarketingLearningService} from './marketing-learning.service.js';
+import {requestConfiguredGate} from './configured-approval-gates.js';
 import {BadRequestException,ConflictException,ForbiddenException,Injectable,Logger,NotFoundException} from '@nestjs/common';
 import {Prisma} from '@prisma/client';
 import {randomUUID} from 'node:crypto';
@@ -99,18 +102,19 @@ export class ContentDraftingService{
  async status(identity:VerifiedIdentity){
   const mode=aiMode();
   const org=identity.organizationId;
-  const budget=await this.budgets.summary(org);
-  const brands=await withMarketingTenant(this.db,org,async tx=>{
+  const {brands,restricted}=await withMarketingTenant(this.db,org,async tx=>{
    const scope=await brandScope(tx,identity,'agents:view');
    const approvedVoices=await tx.governedProfile.findMany({where:{
     organizationId:org,kind:'BRAND_VOICE',status:'APPROVED',scopeKey:scope==='ALL'?{not:'org'}:{in:scope},
    },select:{scopeKey:true},distinct:['scopeKey'],take:200,orderBy:{scopeKey:'asc'}});
-   return tx.brand.findMany({where:{organizationId:org,status:'ACTIVE',id:{in:approvedVoices.map(voice=>voice.scopeKey)}},
+   const brands=await tx.brand.findMany({where:{organizationId:org,status:'ACTIVE',id:{in:approvedVoices.map(voice=>voice.scopeKey)}},
     select:{id:true,name:true},orderBy:[{name:'asc'},{id:'asc'}],take:200});
+   return {brands,restricted:scope!=='ALL'};
   });
-  return{organizationId:org,mode,brands,externalEffectsAuthorized:false as const,realModel:mode==='openai'||mode==='anthropic'||mode==='gemini',
-   budget:budget.enabled?{limitUsd:Number(budget.limitMicros)/1e6,estimatedSpentUsd:Number(budget.estimatedSpentMicros)/1e6,reservedUsd:Number(budget.reservedMicros)/1e6}:null,
-   label:mode==='disabled'?'AI not connected — drafts use templates':mode==='simulation'?'Simulated AI — drafts use templates':budget.enabled?'AI drafting on':'AI connected but no budget set — drafts use templates',
+  const budget=restricted?null:await this.budgets.summary(org);
+  return{organizationId:org,mode:restricted?'disabled':mode,brands,brandRestricted:restricted,externalEffectsAuthorized:false as const,realModel:!restricted&&(mode==='openai'||mode==='anthropic'||mode==='gemini'),
+   budget:budget?.enabled?{limitUsd:Number(budget.limitMicros)/1e6,estimatedSpentUsd:Number(budget.estimatedSpentMicros)/1e6,reservedUsd:Number(budget.reservedMicros)/1e6}:null,
+   label:restricted?'Brand drafts use approved templates':mode==='disabled'?'AI not connected — drafts use templates':mode==='simulation'?'Simulated AI — drafts use templates':budget?.enabled?'AI drafting on':'AI connected but no budget set — drafts use templates',
    draftsRequireHumanReview:true as const};
  }
  private moment(input:DraftInput):ObservanceOccurrence|null{
@@ -133,8 +137,11 @@ export class ContentDraftingService{
     voice:v?[v.personality,v.preferredWords.length?'Prefer: '+v.preferredWords.join(', '):'',v.bannedWords.length?'Never use: '+v.bannedWords.join(', '):''].filter(Boolean).join('. '):null};
   });
   try{
+   const topic=input.brief.trim().slice(0,400);
+   const context=topic.length>=3?await new MarketingLearningService(this.db).contextForAgent(identity.organizationId,CONTENT_AGENT,topic).catch(()=>null):null;
+   const lessons=(context?.results??[]).filter(source=>source.sourceKey.startsWith('closeout-lesson-')).map(source=>({citation:source.citationRef,text:source.snippet}));
    const result=await this.models.complete(requestId,{organizationId:identity.organizationId,correlationId,agentId:CONTENT_AGENT,
-    purpose:'INTERNAL_MARKETING_DRAFT',input:buildDraftPrompt(input,moment,company),maxOutputTokens:1200,timeoutMs:25000,estimatedCostMicros:reserveMicros()});
+    purpose:'INTERNAL_MARKETING_DRAFT',input:buildDraftPrompt(input,moment,company,lessons),maxOutputTokens:1200,timeoutMs:25000,estimatedCostMicros:reserveMicros()});
    if(result.text.startsWith('[SYNTHETIC'))return{content:null,source:'SIMULATED_MODEL',requestId};
    const parsed=parseModelDraft(input.kind,result.text);
    if(!parsed)return{content:null,source:'TEMPLATE',requestId,flag:{code:'MODEL_OUTPUT_UNPARSEABLE',severity:'WARNING',message:'The AI reply did not match the expected format; a template draft is shown instead.'}};
@@ -148,6 +155,7 @@ export class ContentDraftingService{
  async generate(identity:VerifiedIdentity,raw:unknown,options?:{templateOnly?:boolean;trendReviewEnd?:string}){
   if(!holdsFine(identity,'agents:run'))throw new ForbiddenException('Marketing permission denied: agents:run');
   const brandId=draftBrandId(raw);
+  if(!brandId)await withMarketingTenant(this.db,identity.organizationId,async tx=>requireBrand(await brandScope(tx,identity,'agents:run'),null));
   const brand=brandId?await withMarketingTenant(this.db,identity.organizationId,tx=>currentBrandPolicy(tx,identity,brandId)):null;
   const input=validateDraftInput(raw);
   if(brand)input.brandName=brand.pin.brandName;
@@ -208,7 +216,10 @@ export class ContentDraftingService{
     after:{kind:input.kind,source,flags:flags.map(f=>f.code),modelRequestId:requestId,brandId,brandPolicyPin:brand?.pin??null,
      ...(options?.trendReviewEnd?{trendReviewEnd:options.trendReviewEnd}:{})},
    }});
-   return this.view(d);
+   const approvalId=input.kind==='MOMENT_PLAN'?await requestConfiguredGate(tx,{organizationId:identity.organizationId,requestedBy:identity.userId,
+    objectType:'CustomMomentPlan',objectId:d.id,key:d.id+':'+d.version,context:{objectType:'CUSTOM_MOMENT',risk:'R2',...(d.channel?{channel:d.channel}:{})},
+    evidence:[d.version,d.observanceId,d.observanceDate,d.content],subjectVersion:d.version}):null;
+   return {...this.view(d),...(approvalId?{approvalId,approvalStatus:'PENDING' as const}:{})};
   });
  }
  private view(d:{id:string;kind:string;channel:string|null;language:string;title:string;status:string;source:string;content:unknown;qualityFlags:unknown;brief:string;
@@ -228,7 +239,7 @@ export class ContentDraftingService{
   return withMarketingTenant(this.db,org,async tx=>{
    const scope=await brandScope(tx,identity,'agents:view');
    const drafts=await tx.contentDraft.findMany({
-    where:{organizationId:org,status,...(scope==='ALL'?{}:{OR:[{brandId:null},{brandId:{in:scope}}]})},
+    where:{organizationId:org,status,...brandWhere(scope)},
     orderBy:{updatedAt:'desc'},take:100,
    });
    return {organizationId:org,drafts:drafts.map(d=>this.view(d)),externalEffectsAuthorized:false as const};
@@ -238,7 +249,7 @@ export class ContentDraftingService{
   if(!holdsFine(identity,'agents:view'))throw new ForbiddenException('Marketing permission denied: agents:view');
   if(!/^[A-Za-z0-9_-]{1,128}$/.test(id))throw new BadRequestException('Invalid draft');
   return withMarketingTenant(this.db,identity.organizationId,async tx=>{
-   const d=await tx.contentDraft.findFirst({where:{organizationId:identity.organizationId,id}});
+   const d=await tx.contentDraft.findFirst({where:{organizationId:identity.organizationId,id,...brandWhere(await brandScope(tx,identity,'agents:view'))}});
    if(!d)throw new NotFoundException('Draft not found');
    if(d.brandId)await requireDraftBrand(tx,identity,d.brandId,'agents:view');
    return this.view(d);
@@ -254,7 +265,7 @@ export class ContentDraftingService{
   if(!Number.isInteger(b.expectedVersion))throw new BadRequestException('expectedVersion required');
   if(!/^[A-Za-z0-9_-]{1,128}$/.test(id))throw new BadRequestException('Invalid draft');
   return withMarketingTenant(this.db,identity.organizationId,async tx=>{
-   const d=await tx.contentDraft.findFirst({where:{organizationId:identity.organizationId,id}});
+   const d=await tx.contentDraft.findFirst({where:{organizationId:identity.organizationId,id,...brandWhere(await brandScope(tx,identity,'agents:run'))}});
    if(!d)throw new NotFoundException('Draft not found');
    const brand=d.brandId?await currentBrandPolicy(tx,identity,d.brandId):null;
    if(d.status!=='DRAFT')throw new BadRequestException('Archived drafts cannot be edited');
@@ -307,14 +318,17 @@ export class ContentDraftingService{
      after:{draftId:id,draftVersion:saved.version,status:evidence.status,approvalId:approval.id}
     }});
    }
-   return this.view(saved);
+   const approvalId=saved.kind==='MOMENT_PLAN'?await requestConfiguredGate(tx,{organizationId:identity.organizationId,requestedBy:identity.userId,
+    objectType:'CustomMomentPlan',objectId:saved.id,key:saved.id+':'+saved.version,context:{objectType:'CUSTOM_MOMENT',risk:'R2',...(saved.channel?{channel:saved.channel}:{})},
+    evidence:[saved.version,saved.observanceId,saved.observanceDate,saved.content],subjectVersion:saved.version}):null;
+   return {...this.view(saved),...(approvalId?{approvalId,approvalStatus:'PENDING' as const}:{})};
   });
  }
  async archive(identity:VerifiedIdentity,id:string){
   if(!holdsFine(identity,'agents:run'))throw new ForbiddenException('Marketing permission denied: agents:run');
   if(!/^[A-Za-z0-9_-]{1,128}$/.test(id))throw new BadRequestException('Invalid draft');
   return withMarketingTenant(this.db,identity.organizationId,async tx=>{
-   const d=await tx.contentDraft.findFirst({where:{organizationId:identity.organizationId,id}});
+   const d=await tx.contentDraft.findFirst({where:{organizationId:identity.organizationId,id,...brandWhere(await brandScope(tx,identity,'agents:run'))}});
    if(!d)throw new NotFoundException('Draft not found');
    if(d.brandId)await requireDraftBrand(tx,identity,d.brandId,'agents:run');
    if(d.status==='ARCHIVED')return{id,status:'ARCHIVED',replay:true};

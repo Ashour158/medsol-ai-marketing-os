@@ -153,12 +153,31 @@ export class MarketingLearningService {
    createdAt:row.createdAt,revokedAt:row.revokedAt,
    independentlyVerified:false,externalEffectsAuthorized:false};
  }
+ async ingestCloseoutLesson(org:string,identity:VerifiedIdentity,raw:unknown){
+  const input=raw as {closeoutId?:unknown;lessonIndex?:unknown;shareWithDrafting?:unknown};
+  if(!input||Object.keys(input).some(k=>!['closeoutId','lessonIndex','shareWithDrafting'].includes(k))||
+    typeof input.lessonIndex!=='number'||!Number.isSafeInteger(input.lessonIndex)||input.lessonIndex<0||typeof input.shareWithDrafting!=='boolean')
+   throw new BadRequestException('Choose one accepted lesson and its sharing preference');
+  const closeoutId=this.knowledgeId(input.closeoutId,'closeout reference'),lessonIndex=input.lessonIndex;
+  const lesson=await this.knowledgeTx(org,async tx=>{
+   await this.knowledgeActor(tx,org,identity,'MANAGE_TENANT');
+   const closeout=await tx.marketingCampaignCloseout.findFirst({where:{organizationId:org,id:closeoutId,status:'REVIEW_ACCEPTED'},select:{lessons:true}});
+   const value=closeout&&Array.isArray(closeout.lessons)?closeout.lessons[lessonIndex]:null;
+   const text=(value as {text?:unknown}|null)?.text;
+   if(typeof text!=='string'||!text.trim())throw new NotFoundException('Accepted close-out lesson not found');
+   return text;
+  });
+  const share=input.shareWithDrafting;
+  return this.ingestKnowledge(org,identity,{sourceKey:`closeout-lesson-${closeoutId}-${lessonIndex}-${share?'drafting':'review'}`,
+   title:'Accepted campaign close-out lesson',text:lesson,accessMode:share?'AGENT_SCOPED':'REVIEWERS_ONLY',agentScope:share?['MKT-CONT-001']:[]},true);
+ }
  async ingestKnowledge(org:string,identity:VerifiedIdentity,raw:{
    sourceKey?:unknown;title?:unknown;text?:unknown;sourceUrl?:unknown;
    publishedAt?:unknown;expiresAt?:unknown;accessMode?:unknown;
    agentScope?:unknown;governedImport?:unknown;businessProfile?:unknown;businessProfileAttested?:unknown;syntheticFeedback?:unknown
- }){
+ },closeoutOrigin=false){
   const sourceKey=this.knowledgeId(raw?.sourceKey,'source key');
+  if(sourceKey.startsWith('closeout-lesson-')!==closeoutOrigin)throw new BadRequestException('Close-out lessons require accepted source intake');
   if(sourceKey.length<12)throw new BadRequestException('Source key must have at least 12 characters');
   const profileMode=raw?.businessProfile!==undefined;
   if(profileMode!==sourceKey.startsWith(BUSINESS_PROFILE_PREFIX)||(!profileMode&&raw?.businessProfileAttested!==undefined))throw new BadRequestException('Reserved business profile source key requires structured intake');
@@ -1109,7 +1128,9 @@ export class MarketingLearningService {
   }
   const existing=await tx.agentSkillProposal.findUnique({where:{organizationId_agentId_skillKey_version:{organizationId,agentId,skillKey,version:1}}});
   if(existing)return existing;
-  return tx.agentSkillProposal.create({data:{id:randomUUID(),organizationId,agentId,skillKey,rationale,evidenceSignalId:signal.id,version:1,status:'PROPOSED',evaluation:{evaluationStatus:'NOT_RUN',proposedBy:actorId}}});
+  const created=await tx.agentSkillProposal.create({data:{id:randomUUID(),organizationId,agentId,skillKey,rationale,evidenceSignalId:signal.id,version:1,status:'PROPOSED',evaluation:{evaluationStatus:'NOT_RUN',proposedBy:actorId}}});
+  await tx.auditEvent.create({data:{organizationId,actorType:'HUMAN',actorId,action:'AGENT_SKILL_PROPOSED',objectType:'AgentSkillProposal',objectId:created.id,correlationId:randomUUID(),after:{agentId,skillKey,evidenceSignalId:signal.id}}});
+  return created;
   });
  }
  async verify(organizationId:string,actorId:string,signalId:string){

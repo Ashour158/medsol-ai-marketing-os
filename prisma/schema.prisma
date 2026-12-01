@@ -46,6 +46,10 @@ enum AuditActorType {
   SYSTEM
 }
 model Organization {
+  // R5b
+  orgUnits OrgUnit[]
+  agencyAcceptances AgencyGrantAcceptance[]
+  approvalDelegations ApprovalDelegation[]
   workspaceUsage TenantWorkspaceUsage[]
   // Close-out Z4b
   reconciliationSchedules MetricReconciliationSchedule[]
@@ -223,6 +227,9 @@ model User {
   templateKey String?
   brandIds Json?
   invitedAt DateTime?
+  // R5b (WF01/WF22): place in the organization structure and direct reporting line (validated in OrgStructureService).
+  orgUnitId String?
+  managerUserId String?
   tenantRole TenantRoleDefinition? @relation(fields:[organizationId,tenantRoleDefinitionId],references:[organizationId,id],onDelete:Restrict)
   authSessions AuthSession[]
   disabledAt DateTime?
@@ -275,6 +282,12 @@ model MarketingObjective {
   name String
   description String
   metric Json?
+  period String?
+  ownerUserId String?
+  target String?
+  createdBy String?
+  approvalId String?
+  rolledFromObjectiveId String?
   status String @default("ACTIVE")
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -282,6 +295,8 @@ model MarketingObjective {
   campaigns Campaign[]
   @@unique([organizationId,id])
   @@index([organizationId,status])
+  @@index([organizationId,period])
+  @@unique([organizationId,period,rolledFromObjectiveId],map:"MarketingObjective_org_period_rollover_key")
 }
 model MarketingProduct {
   id String @id @default(cuid())
@@ -501,6 +516,8 @@ model ModelBudget {
   limitMicros BigInt
   reservedMicros BigInt @default(0)
   spentMicros BigInt @default(0)
+  // R5c: spend is per calendar month (UTC); the period rolls over automatically and is audited.
+  periodStart DateTime @default(now())
   updatedAt DateTime @updatedAt
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
 }
@@ -731,7 +748,9 @@ model AgencyGrant {
   clientOrganization Organization @relation("AgencyClientGrants",fields:[clientOrganizationId],references:[id],onDelete:Restrict)
   agencyOrganization Organization @relation("AgencyDelegateGrants",fields:[agencyOrganizationId],references:[id],onDelete:Restrict)
   brand Brand @relation(fields:[clientOrganizationId,brandId],references:[organizationId,id],onDelete:Restrict)
-  @@unique([clientOrganizationId,agencyOrganizationId,brandId],map:"AgencyGrant_scope_key")
+  acceptance AgencyGrantAcceptance?
+  // R5a: at most one ACTIVE grant per scope (partial unique index "AgencyGrant_active_scope_key" in migration r5a_agency_grant_renewal).
+  @@index([clientOrganizationId,agencyOrganizationId,brandId],map:"AgencyGrant_scope_idx")
   @@index([clientOrganizationId,status,expiresAt])
   @@index([agencyOrganizationId,status,expiresAt])
 }
@@ -1729,6 +1748,8 @@ model MarketingPlanLine {
  program String
  tactic String
  campaignId String?
+ objectiveId String?
+ rolledFromPlanLineId String?
  brandId String?
  productId String?
  market String
@@ -1744,6 +1765,8 @@ model MarketingPlanLine {
  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
  @@unique([organizationId,id])
  @@index([organizationId,updatedAt])
+ @@index([organizationId,objectiveId])
+ @@unique([organizationId,year,quarter,rolledFromPlanLineId],map:"MarketingPlanLine_org_quarter_rollover_key")
 }
 model MarketingPurchase {
  id String @id @default(cuid())
@@ -2740,6 +2763,8 @@ model TenantEntitlement {
   plan String
   seatLimit Int
   campaignLimit Int?
+  // R5c (WF91/E27): optional monthly allowance of AI agent model calls for the plan.
+  agentRunMonthlyLimit Int?
   features Json
   version Int @default(1)
   createdAt DateTime @default(now())
@@ -3437,4 +3462,54 @@ model TenantManualInvoice {
  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
  @@unique([organizationId,id])
  @@unique([organizationId,reference])
+}
+
+// ── R5b: organization structure, reporting lines and approval delegation (WF01, WF22, E25) ──
+model OrgUnit {
+  id String @id @default(cuid())
+  organizationId String
+  name String
+  kind String
+  parentId String?
+  managerUserId String?
+  status String @default("ACTIVE")
+  version Int @default(1)
+  createdBy String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@unique([organizationId,name])
+  @@index([organizationId,parentId])
+}
+model ApprovalDelegation {
+  id String @id @default(cuid())
+  organizationId String
+  delegatorUserId String
+  delegateUserId String
+  startsAt DateTime
+  endsAt DateTime
+  reason String
+  status String @default("ACTIVE")
+  createdBy String
+  revokedBy String?
+  revokedAt DateTime?
+  createdAt DateTime @default(now())
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@index([organizationId,delegateUserId,status])
+  @@index([organizationId,delegatorUserId,status])
+}
+// ── R5c: two-sided agency relationship (WF01) ──
+model AgencyGrantAcceptance {
+  id String @id @default(cuid())
+  organizationId String
+  clientOrganizationId String
+  grantId String @unique
+  acceptedBy String
+  acceptedAt DateTime @default(now())
+  grant AgencyGrant @relation(fields:[grantId],references:[id],onDelete:Cascade)
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@index([clientOrganizationId])
 }

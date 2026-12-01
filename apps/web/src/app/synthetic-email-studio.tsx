@@ -48,6 +48,7 @@ export default function SyntheticEmailStudio({identity}:{identity:Identity|null}
  const [fixtureEventId,setFixtureEventId]=useState("");
  const [feedbackNotice,setFeedbackNotice]=useState("");
  const [mailKey,setMailKey]=useState("");
+ const [pendingEmailKey,setPendingEmailKey]=useState<string|null>(null);
  const [content,setContent]=useState("Controlled mock email campaign. No real recipients.");
  const [scenario,setScenario]=useState("ACCEPTED");
  const [domainScenario,setDomainScenario]=useState("ALIGNED");
@@ -257,8 +258,12 @@ export default function SyntheticEmailStudio({identity}:{identity:Identity|null}
      contentDigest:"sha256:"+hex,requestKey,scenario,senderDomainScenario:domainScenario,
      ...(journeyEnabled?{journey:JSON.parse(journeyJson)}:{})
     });
-    setResult(r as EmailResult);
+    if(r&&typeof r==="object"&&"status" in r&&r.status==="APPROVAL_PENDING"){
+     setPendingEmailKey(requestKey);setResult(null);return;
+    }
+    setPendingEmailKey(null);setResult(r as EmailResult);
    })}>Simulate consent-gated email journey · No send</button>
+  {pendingEmailKey&&pendingEmailKey===mailKey&&<p role="status">Email approval requested. After independent review, repeat the simulation with these same inputs.</p>}
   {result&&<section style={{marginTop:14,padding:12,background:"#f8fafc",
    borderRadius:9,fontSize:13}}>
    <p><strong>{result.status}</strong> · Audience: {result.results.syntheticRecipients} ·

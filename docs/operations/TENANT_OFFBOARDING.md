@@ -20,6 +20,8 @@ The steps run in this order. Steps 1–4 happen in the app and are governed (mak
    - **How it erases:**
      - In one transaction under the tenant's row-level-security context, it removes every row in every table with an `organizationId` column, then the organization itself.
      - It then deletes the tenant's encrypted files from `MARKETING_DOC_STORAGE_DIR`.
+     - It also removes agency grants and acceptances in both directions (the tenant as client or as agency).
+     - With `MARKETING_MEDIA_S3_BUCKET` set, it purges every stored media version under `tenants/<org>/` in S3. Versions still under COMPLIANCE object lock cannot be deleted early; the output lists them (`media.retained`). Re-run `node dist/tenant-erasure-cli.js --org <id> --media-only` after the retention date, and keep a bucket lifecycle rule that expires old versions as a backstop.
      - It refuses unless the request is `READY_FOR_HANDOFF`, independently approved and past its waiting period.
      - Other tenants cannot be touched.
    - **Records.** Keep the printed certificate (tables, row counts, file count, operator, time and SHA-256 digest) in the operator's records. The tenant's own audit log is erased with it.

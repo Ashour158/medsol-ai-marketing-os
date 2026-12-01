@@ -108,11 +108,14 @@ export function validateTabLayout(raw:unknown):{ok:true;layout:TabLayout}|{ok:fa
 }
 export interface VisibleTab extends WorkspaceTab{label:string;order:number;pinned:boolean}
 /** Tabs a user should see: permission-gated, layout-filtered, ordered, role pins first. */
-export function visibleTabs(granted:readonly PermissionId[],layout:TabLayout=defaultTabLayout(),roleKey?:string):VisibleTab[]{
+/** Tabs whose API routes enforce brand scope (apps/api/src/brand-access.ts). Brand-restricted users see only these. */
+export const BRAND_SCOPED_TAB_IDS=['campaigns','content','approvals','inbox'] as const;
+export function visibleTabs(granted:readonly PermissionId[],layout:TabLayout=defaultTabLayout(),roleKey?:string,brandScoped=false):VisibleTab[]{
  const byId=new Map(layout.entries.map(e=>[e.tabId,e]));
  const pins=roleKey?layout.rolePins?.[roleKey]??[]:[];
  return WORKSPACE_TABS.filter(tab=>{
   if(!isPermissionId(tab.requiredPermission)||!granted.includes(tab.requiredPermission))return false;
+  if(brandScoped&&!(BRAND_SCOPED_TAB_IDS as readonly string[]).includes(tab.id))return false;
   const entry=byId.get(tab.id);
   return tab.locked?true:entry?entry.enabled:tab.defaultEnabled;
  }).map(tab=>{const e=byId.get(tab.id);return{...tab,label:e?.label??tab.label,order:e?.order??tab.defaultOrder,pinned:pins.includes(tab.id)};})

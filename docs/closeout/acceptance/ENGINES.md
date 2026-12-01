@@ -989,7 +989,7 @@ Accept an item only when every box is ticked by someone other than its builder. 
 **Goal:** Verified tenant provisioning, first administrator and existing company setup, with workspace preferences and help.
 
 **Delivered — verify each:**
-- [ ] verified tenant creation, first administrator setup and a handoff to Company Setup _(Close-out R3F)_
+- [ ] verified tenant creation, first administrator setup and a handoff to Company Setup. R4d adds bilingual pilot task guides and a signed-tenant K5 journey for staging _(Close-out R3F)_
 
 **Standard checks:**
 - [ ] Sign in as a user who holds the permission for this capability and open its tab; it loads without an error.
@@ -1010,7 +1010,7 @@ Accept an item only when every box is ticked by someone other than its builder. 
 **Goal:** Bounded opt-in internal tenant usage counts with an audited reporting boundary.
 
 **Delivered — verify each:**
-- [ ] audited daily tenant counts of authorized workspace opens and an internal report _(Close-out R3F)_
+- [ ] audited daily tenant counts of authorized workspace opens and an internal report. R4d adds opt-in activation milestones derived from tenant audit events _(Close-out R3F)_
 
 **Standard checks:**
 - [ ] Sign in as a user who holds the permission for this capability and open its tab; it loads without an error.
@@ -1040,8 +1040,6 @@ Accept an item only when every box is ticked by someone other than its builder. 
 - [ ] Open Settings → Audit and confirm each change above was recorded with who, what and when.
 - [ ] Confirm nothing was sent, posted, charged or published outside the system (simulated features are labelled as such).
 
-**Not built yet (do not test):** R4b usability completion: legacy console hops, ID pickers, guided email journey, in-page dialogs, Social tab.
-
 **Evidence to attach:** screenshots of the main task and the refusals, the audit export filtered to the test records, and the test data used.
 
 **Sign-off:** Accepted ☐ Rejected ☐  Reviewer (not the builder): ____________  Role: ____________  Date: ________  Notes: ____________
@@ -1059,8 +1057,6 @@ Accept an item only when every box is ticked by someone other than its builder. 
 - [ ] Where an approval applies, confirm the author cannot approve their own item and a second person can.
 - [ ] Open Settings → Audit and confirm each change above was recorded with who, what and when.
 - [ ] Confirm nothing was sent, posted, charged or published outside the system (simulated features are labelled as such).
-
-**Not built yet (do not test):** R4c multi-replica rate limits and metrics, worker supervision, restore drill evidence.
 
 **Evidence to attach:** screenshots of the main task and the refusals, the audit export filtered to the test records, and the test data used.
 

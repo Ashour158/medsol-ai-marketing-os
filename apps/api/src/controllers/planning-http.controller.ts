@@ -1,3 +1,4 @@
+import {requestBrandScope} from '../effective-permissions.js';
 import {SyntheticConversionService} from '../synthetic-conversion.service.js';
 import {buildCustomerDeliveryDossier} from '../customer-delivery-dossier.js';
 import {DailyBriefService} from '../daily-brief.service.js';
@@ -6,7 +7,7 @@ import {BrandMasterService} from '../brand-master.service.js';
 import {MarketingLearningService} from '../marketing-learning.service.js';
 import {MarketingCatalogService} from '../marketing-catalog.service.js';
 import {MarketingReadService} from '../marketing-read.service.js';
-import {Body,Controller,Get,Post,Param,Req} from '@nestjs/common';
+import {Body,Controller,Get,Post,Param,Query,Req} from '@nestjs/common';
 import {CreateCampaignCommandSchema,TransitionCampaignCommandSchema} from '@medsol/contracts';
 import {CampaignService} from '../campaign.service.js';
 import type {MarketingHttpRequest,MarketingHttpBody} from '../marketing-http.js';
@@ -48,21 +49,30 @@ export class PlanningHttpController {
  overview(@Req() req:MarketingHttpRequest){return this.reads.overview(req.headers['x-organization-id'])}
 
  @Get('marketing/campaigns')
- listCampaigns(@Req() req:MarketingHttpRequest){return this.reads.campaigns(req.headers['x-organization-id'])}
+ listCampaigns(@Req() req:MarketingHttpRequest){return this.reads.campaigns(req.identity.organizationId,requestBrandScope(req.identity))}
 
  @Get('marketing/campaigns/portfolio')
- campaignPortfolio(@Req() req:MarketingHttpRequest){return this.campaigns.portfolio(req.identity.organizationId);}
+ campaignPortfolio(@Req() req:MarketingHttpRequest){return this.campaigns.portfolio(req.identity.organizationId,requestBrandScope(req.identity));}
 
  @Get('marketing/campaigns/:id/phase')
  campaignPhase(@Req() req:MarketingHttpRequest,@Param('id') id:string){
-  return this.campaigns.phase(req.identity.organizationId,id);
+  return this.campaigns.phase(req.identity.organizationId,id,requestBrandScope(req.identity));
  }
 
  @Get('marketing/campaigns/:id')
- campaignDetail(@Param('id') id:string,@Req() req:MarketingHttpRequest){return this.reads.campaign(req.headers['x-organization-id'],id)}
+ campaignDetail(@Param('id') id:string,@Req() req:MarketingHttpRequest){return this.reads.campaign(req.identity.organizationId,id,requestBrandScope(req.identity))}
 
  @Post('marketing/objectives')
  createObjective(@Body() b:Parameters<MarketingCatalogService['createObjective']>[2],@Req() req:MarketingHttpRequest){return this.catalog.createObjective(req.headers['x-organization-id'],req.identity,b)}
+
+ @Get('marketing/objectives/quarterly')
+ quarter(@Req() req:MarketingHttpRequest,@Query('period') period:unknown){return this.catalog.quarter(req.identity,period)}
+
+ @Post('marketing/objectives/quarterly/rollover')
+ rollQuarter(@Req() req:MarketingHttpRequest,@Body() b:unknown){return this.catalog.rollQuarter(req.identity,b)}
+
+ @Post('marketing/objectives/:id/review')
+ reviewQuarter(@Req() req:MarketingHttpRequest,@Param('id') id:string,@Body() b:unknown){return this.catalog.reviewQuarter(req.identity,id,b)}
 
  @Get('marketing/objectives')
  listObjectives(@Req() req:MarketingHttpRequest){return this.reads.objectives(req.headers['x-organization-id'])}
@@ -98,8 +108,8 @@ export class PlanningHttpController {
  proposeChannelPlan(@Req() req:MarketingHttpRequest,@Param('id') id:string,@Body() b:MarketingHttpBody){return this.campaigns.proposeChannelPlan(req.identity.organizationId,req.identity,id,b)}
 
  @Post('marketing/campaigns')
- create(@Body() b:unknown,@Req() req:MarketingHttpRequest){return this.campaigns.create(CreateCampaignCommandSchema.parse(b),req.identity?.userId)}
+ create(@Body() b:unknown,@Req() req:MarketingHttpRequest){return this.campaigns.create(CreateCampaignCommandSchema.parse(b),req.identity?.userId,requestBrandScope(req.identity))}
 
  @Post('marketing/campaigns/transition')
- transition(@Body() b:unknown,@Req() req:MarketingHttpRequest){return this.campaigns.transition(TransitionCampaignCommandSchema.parse(b),req.identity?.userId)}
+ transition(@Body() b:unknown,@Req() req:MarketingHttpRequest){return this.campaigns.transition(TransitionCampaignCommandSchema.parse(b),req.identity?.userId,requestBrandScope(req.identity))}
 }

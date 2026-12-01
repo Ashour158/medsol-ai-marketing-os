@@ -10,7 +10,7 @@ import type {PrismaClient} from '@prisma/client';
  * tenant; tables are emptied in dependency order (savepoint retry on foreign-key conflicts). Dry run by default.
  */
 export type ErasureTable={table:string;rows:number};
-export type ErasurePlan={organizationId:string;requestId:string;tables:ErasureTable[];fileKeys:string[];archives:number};
+export type ErasurePlan={organizationId:string;requestId:string;tables:ErasureTable[];fileKeys:string[];archives:number;agencyGrants:number};
 export type ErasureCertificate=ErasurePlan&{operator:string;erasedAt:string;remaining:0;digest:string};
 
 const ID=/^[A-Za-z0-9_-]{1,128}$/;
@@ -55,7 +55,9 @@ async function plan(tx:Tx,org:string,requestId:string):Promise<ErasurePlan>{
   for(const r of rows)if(r.storageKey&&/^[a-f0-9-]{36}$/.test(r.storageKey))fileKeys.push(r.storageKey);
  }
  const archives=counted.find(t=>t.table==='TenantPortableArchive')?.rows??0;
- return{organizationId:org,requestId,tables:counted,fileKeys:[...new Set(fileKeys)].sort(),archives};
+ // Agency grants are keyed by client and agency, not organizationId; both directions belong to this tenant's erasure.
+ const [g]=await tx.$queryRawUnsafe<{n:bigint}[]>('SELECT count(*)::bigint AS n FROM "AgencyGrant" WHERE "clientOrganizationId"=$1 OR "agencyOrganizationId"=$1',org);
+ return{organizationId:org,requestId,tables:counted,fileKeys:[...new Set(fileKeys)].sort(),archives,agencyGrants:Number(g?.n??0n)};
 }
 
 export async function eraseTenant(db:PrismaClient,o:{organizationId:string;requestId:string;operator:string;execute:boolean;
@@ -68,6 +70,9 @@ export async function eraseTenant(db:PrismaClient,o:{organizationId:string;reque
   const p=await plan(tx,o.organizationId,o.requestId);
   if(!p.archives&&!o.exportAcknowledged)throw new Error('No portable export exists; create one or acknowledge that the customer declined it');
   if(!o.execute)return{dryRun:true as const,plan:p};
+  // Only this transaction may delete agency grants, and only this tenant's (policy + trigger, migration r5a).
+  await tx.$queryRaw`SELECT set_config('app.marketing_tenant_erasure', ${o.organizationId}, true)`;
+  await tx.$executeRawUnsafe('DELETE FROM "AgencyGrant" WHERE "clientOrganizationId"=$1 OR "agencyOrganizationId"=$1',o.organizationId);
   // Children first: retry each table under a savepoint until every row is gone or no progress is possible.
   let pending=p.tables.map(t=>t.table).filter(t=>t!=='Organization');
   for(let pass=0;pending.length&&pass<pending.length+2;pass++){

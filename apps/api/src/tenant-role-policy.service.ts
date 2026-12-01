@@ -1,3 +1,5 @@
+import {reroutePinnedSteps} from './c1-approval-steps.js';
+import {effectiveSettingsInTransaction} from './settings.service.js';
 import {assertSeatAvailableIn} from './y2-seat-entitlement.js'; // Close-out Y2
 import {BadRequestException,ConflictException,ForbiddenException,Injectable,NotFoundException} from '@nestjs/common';
 import {Prisma} from '@prisma/client';
@@ -24,6 +26,11 @@ const rolePermissions=(value:unknown):MarketingPermission[]=>{
  return value;
 };
 /** Same restrictive IAM check, reusable inside an already tenant-scoped transaction. */
+/** security.invitationExpiryDays (default 14): a pending invitation older than this no longer binds at first sign-in. */
+export async function invitationExpiryDaysIn(tx:Prisma.TransactionClient,organizationId:string){
+ const v=Number((await effectiveSettingsInTransaction(tx,organizationId))['security.invitationExpiryDays']??14);
+ return Number.isInteger(v)&&v>=1&&v<=90?v:14;
+}
 export async function assertActorPermissionInTenantTransaction(tx:Prisma.TransactionClient,actor:VerifiedIdentity,permission:MarketingPermission):Promise<void>{
  if(!hasMarketingPermission(actor,permission))
   throw new ForbiddenException('Marketing permission denied: '+permission);
@@ -178,7 +185,9 @@ export class TenantRolePolicyService{
  async adminUsers(actor:VerifiedIdentity){return this.transaction(actor.organizationId,async tx=>{
   await this.assertFine(tx,actor,'users:view');
   const users=await tx.user.findMany({where:{organizationId:actor.organizationId},include:{tenantRole:true,authSessions:{orderBy:{createdAt:'desc'},take:1}},orderBy:{email:'asc'}});
-  return users.map(u=>({id:u.id,email:u.email,role:u.role,roleKey:u.tenantRole?.key??u.templateKey??null,disabled:!!u.disabledAt,pending:!u.oidcSubject,lastSeen:u.authSessions[0]?.createdAt??null,brandScope:u.brandIds??'ALL'}));
+  const days=await invitationExpiryDaysIn(tx,actor.organizationId),now=Date.now();
+  return users.map(u=>({id:u.id,email:u.email,role:u.role,roleKey:u.tenantRole?.key??u.templateKey??null,disabled:!!u.disabledAt,pending:!u.oidcSubject,lastSeen:u.authSessions[0]?.createdAt??null,brandScope:u.brandIds??'ALL',
+   invitedAt:u.invitedAt,invitationExpired:!u.oidcSubject&&!!u.invitedAt&&u.invitedAt.getTime()+days*86_400_000<now,orgUnitId:u.orgUnitId,managerUserId:u.managerUserId}));
  });}
  async inviteUser(actor:VerifiedIdentity,input:{email?:unknown;roleKey?:unknown;brandIds?:unknown}){
   const email=typeof input?.email==='string'?input.email.trim().toLowerCase():'';
@@ -195,6 +204,38 @@ export class TenantRolePolicyService{
    const user=await tx.user.create({data:{organizationId:actor.organizationId,email,name:email,...role,invitedAt:new Date(),...(Array.isArray(brands)?{brandIds:brands}:{})}});
    await this.roleChanged(tx,actor,user.id,'INVITED');
    return{id:user.id,email:user.email,pending:true};
+  });
+ }
+ /**
+  * E47/WF86: renew a pending invitation's validity window. Sending email to the person is deferred (no external effects);
+  * the response carries the sign-in address to share, labelled as not sent.
+  */
+ async resendInvitation(actor:VerifiedIdentity,id:string){
+  return this.transaction(actor.organizationId,async tx=>{
+   await this.assertFine(tx,actor,'users:manage');
+   const u=await tx.user.findFirst({where:{organizationId:actor.organizationId,id}});
+   if(!u)throw new NotFoundException('User not found in tenant');
+   if(u.oidcSubject||!u.invitedAt)throw new ConflictException('Only a pending invitation can be resent');
+   if(u.disabledAt)throw new ConflictException('This invitation was revoked; invite the person again');
+   const invitedAt=new Date();
+   await tx.user.update({where:{organizationId_id:{organizationId:actor.organizationId,id}},data:{invitedAt}});
+   await tx.auditEvent.create({data:{organizationId:actor.organizationId,actorType:'HUMAN',actorId:actor.userId,action:'INVITATION_RESENT',objectType:'User',objectId:id,correlationId:randomUUID(),after:{invitedAt:invitedAt.toISOString(),emailSent:false}}});
+   const days=await invitationExpiryDaysIn(tx,actor.organizationId);
+   return{id,email:u.email,invitedAt,expiresAt:new Date(invitedAt.getTime()+days*86_400_000),emailSent:false,externalEffectsAuthorized:false as const,
+    instructions:'Ask the person to open the workspace and sign in with '+u.email+'. Email delivery is not enabled.'};
+  });
+ }
+ /** Withdraw a pending invitation before it is accepted (frees the seat; the row stays for audit). */
+ async revokeInvitation(actor:VerifiedIdentity,id:string){
+  return this.transaction(actor.organizationId,async tx=>{
+   await this.assertFine(tx,actor,'users:manage');
+   const u=await tx.user.findFirst({where:{organizationId:actor.organizationId,id}});
+   if(!u)throw new NotFoundException('User not found in tenant');
+   if(u.oidcSubject||!u.invitedAt)throw new ConflictException('Only a pending invitation can be revoked; disable an active user instead');
+   if(u.disabledAt)return{id,revoked:true,replay:true};
+   await tx.user.update({where:{organizationId_id:{organizationId:actor.organizationId,id}},data:{disabledAt:new Date()}});
+   await this.roleChanged(tx,actor,id,'INVITATION_REVOKED');
+   return{id,revoked:true,replay:false};
   });
  }
  async adminAssign(actor:VerifiedIdentity,id:string,input:{roleKey?:unknown}){
@@ -217,7 +258,9 @@ export class TenantRolePolicyService{
    if(!disabled&&u.disabledAt)await assertSeatAvailableIn(tx,actor.organizationId);
    await tx.user.update({where:{organizationId_id:{organizationId:actor.organizationId,id}},data:{disabledAt:disabled?new Date():null}});
    await this.guardLockout(tx,actor);await this.revokeUsers(tx,actor.organizationId,[id]);await this.roleChanged(tx,actor,id,disabled?'DISABLED':'ENABLED');
-   return{id,disabled};
+   // Approvals waiting on this person as line manager move on instead of getting stuck.
+   const reroutedApprovals=disabled?await reroutePinnedSteps(tx,actor.organizationId,id,actor.userId):0;
+   return{id,disabled,reroutedApprovals};
   });
  }
  async adminRoles(actor:VerifiedIdentity){return this.transaction(actor.organizationId,async tx=>{

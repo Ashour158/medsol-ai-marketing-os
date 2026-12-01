@@ -15,8 +15,9 @@ export function limitsFrom(env:NodeJS.ProcessEnv):Limits{
 
 /** Unauthenticated self-serve onboarding: one shared bucket (default 30 attempts a minute per process). */
 export function onboardingLimitsFrom(env:NodeJS.ProcessEnv):Limits{
+ // The tenant key is one shared signup cap per process; the user key is the verified person (a few attempts each).
  const perMinute=bounded(env.MARKETING_RATE_LIMIT_ONBOARDING_PER_MINUTE,30);
- return {tenant:{capacity:perMinute,perMinute},user:{capacity:perMinute,perMinute},maxKeys:4};
+ return {tenant:{capacity:perMinute,perMinute},user:{capacity:3,perMinute:3},maxKeys:2048};
 }
 
 export class RequestRateLimiter {

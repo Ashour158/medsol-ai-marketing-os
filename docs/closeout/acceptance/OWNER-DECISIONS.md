@@ -1,5 +1,7 @@
 # Owner decisions needed
 
+> **Status, 30 Nov 2026:** the owner has **deferred every decision below for the pilot**. Every feature they unlock stays simulated and labelled (`externalEffectsAuthorized:false`) until the owner reopens a decision. Machine-readable record: `EXTERNAL_DECISION_STATES` and `LAUNCH_DECISIONS` in `packages/contracts/src/acceptance-records.ts`.
+
 The code cannot make these decisions. Each one unlocks the items listed in `SUMMARY.md`. Until a decision is made, its features stay simulated and labelled as such (`externalEffectsAuthorized:false`).
 
 | # | Decision | What we need from you | Unlocks |

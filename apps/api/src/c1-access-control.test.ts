@@ -10,7 +10,10 @@ const active=(permissions:string[])=>({status:'ACTIVE',permissions});
 describe('C1 effective permissions',()=>{
  it('projects templates, legacy and fine role arrays with the original ceiling',()=>{
   expect(projectFinePermissions(actor('MARKETING_MANAGER'),null)).toContain('campaign:view');
-  expect(projectFinePermissions(actor('MARKETING_MANAGER'),null)).not.toContain('campaign:edit');
+  // R6b: managers plan and run campaigns and events (as their template says) but never approve.
+  expect(projectFinePermissions(actor('MARKETING_MANAGER'),null)).toEqual(expect.arrayContaining(['campaign:edit','events:manage']));
+  expect(projectFinePermissions(actor('MARKETING_MANAGER'),null)).not.toContain('campaign:approve');
+  expect(projectFinePermissions(actor('MARKETING_SPECIALIST'),null)).not.toContain('campaign:edit');
   expect(projectFinePermissions(actor('ADMIN'),active(['users:view','users:manage']))).toEqual(['users:view','users:manage']);
   expect(projectFinePermissions(actor('VIEWER'),active(['users:view','users:manage']))).toEqual([]);
   expect(projectFinePermissions(actor('ADMIN'),active(['READ_PORTFOLIO']))).toContain('campaign:view');

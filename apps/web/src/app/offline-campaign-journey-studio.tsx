@@ -630,8 +630,9 @@ export default function OfflineCampaignJourneyStudio({identity,campaigns=[],prod
       const id=creativeApprovalId||
        proposedCreative?.approvals.find(a=>a.decision==="APPROVED")?.id;
       const result=await api("publications",{
-       campaignId,approvalId:id,requestKey:uuid()
+       campaignId,approvalId:id,requestKey:(await shaText(JSON.stringify([campaignId,id]))).slice(7)
       });
+      if(result.status==="APPROVAL_PENDING"){setNotice("Publication approval requested. Repeat preparation after independent review.");return;}
       setPublicationId(result.publicationId);
       await refresh();setNotice("Canonical publication intent prepared; provider egress permanently blocked");
      })}>Prepare governed publication intent</button>
@@ -667,10 +668,10 @@ export default function OfflineCampaignJourneyStudio({identity,campaigns=[],prod
     </label>
     <button style={secondary} disabled={blocked||!admin||!campaignId||!syntheticContacts.length}
      onClick={()=>void run(async()=>{
-      const result=await api("email/simulations",{
-       brandId,campaignId,contactIds:syntheticContacts.map(x=>x.contactId),
-       contentDigest:await shaText(emailCopy),requestKey:uuid(),scenario:"ACCEPTED"
-      });
+      const contactIds=syntheticContacts.map(x=>x.contactId).sort(),contentDigest=await shaText(emailCopy);
+      const requestKey=(await shaText(JSON.stringify([brandId,campaignId,contactIds,contentDigest]))).slice(7);
+      const result=await api("email/simulations",{brandId,campaignId,contactIds,contentDigest,requestKey,scenario:"ACCEPTED"});
+      if(result.status==="APPROVAL_PENDING"){setNotice("Email approval requested. Repeat the simulation after independent review.");return;}
       await refresh();setNotice("Synthetic email "+result.status+
        "; actual messages sent: "+result.results.actualMessagesSent);
      })}>Simulate consent-gated email — no real send</button>

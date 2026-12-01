@@ -3,6 +3,8 @@ import type { VerifiedIdentity } from './oidc-identity.js';
 
 const managers = new Set(['SUPER_ADMIN', 'ADMIN', 'MARKETING_DIRECTOR', 'CMO']);
 const operators = new Set([...managers, 'MARKETING_MANAGER', 'MARKETING_SPECIALIST']);
+// R6b: marketing managers plan and run campaigns, objectives and events (their template grants these); they never approve.
+const planners = new Set([...managers, 'MARKETING_MANAGER']);
 const viewers = new Set([...operators, 'USER', 'VIEWER', 'ANALYST']);
 export type MarketingPermission = 'READ_TENANCY' | 'MANAGE_TENANT' | 'READ_PORTFOLIO' | 'READ_APPROVALS' | 'READ_AUDIT' | 'ASSESS' | 'SUBMIT_EVIDENCE' | 'EXECUTE_WORKFLOW' | 'RESUME_WORKFLOW' | 'MANAGE_CAMPAIGN' | 'MANAGE_OBJECTIVE' | 'DECIDE_APPROVAL';
 
@@ -24,7 +26,8 @@ export function hasMarketingPermission(identity: VerifiedIdentity | undefined, p
     case 'READ_APPROVALS': case 'READ_AUDIT': return managers.has(role);
     case 'ASSESS': case 'SUBMIT_EVIDENCE': return operators.has(role);
     case 'EXECUTE_WORKFLOW': case 'RESUME_WORKFLOW': return operators.has(role);
-    case 'MANAGE_CAMPAIGN': case 'MANAGE_OBJECTIVE': case 'DECIDE_APPROVAL': return managers.has(role);
+    case 'MANAGE_CAMPAIGN': case 'MANAGE_OBJECTIVE': return planners.has(role);
+    case 'DECIDE_APPROVAL': return managers.has(role);
     default: return false;
   }
 }
@@ -536,6 +539,19 @@ export function permissionForMarketingRoute(method: string, path: string): Marke
   if(method==='GET'&&(path==='/marketing/brand/active'||path==='/marketing/brand/revisions'))return 'READ_AUDIT';
   if(method==='POST'&&(path==='/marketing/brand/propose'||path==='/marketing/brand/decide'))return 'DECIDE_APPROVAL';
   if (method === 'GET' && ['/marketing/me','/marketing/me/permissions'].includes(path)) return null;
+  // R5b (WF22): your own sessions.
+  if(method==='GET'&&path==='/marketing/me/sessions')return null;
+  if(method==='POST'&&/^\/marketing\/me\/sessions\/[A-Za-z0-9_-]{1,128}\/revoke$/.test(path))return null;
+  // R5b (WF01, E25, E47): organization structure, invitation lifecycle and approval cover.
+  if(method==='GET'&&path==='/marketing/admin/org-structure')return 'READ_TENANCY';
+  if(method==='POST'&&(path==='/marketing/admin/org-units'||/^\/marketing\/admin\/org-units\/[A-Za-z0-9_-]+\/archive$/.test(path)||
+   /^\/marketing\/admin\/users\/[A-Za-z0-9_-]+\/(reporting|invitation\/resend|invitation\/revoke|sessions\/revoke)$/.test(path)))return 'MANAGE_TENANT';
+  if(method==='GET'&&path==='/marketing/approvals/delegations')return 'READ_APPROVALS';
+  // R5b (WF85, WF01): agent turnaround and spend; the agency's own client list.
+  if(method==='GET'&&path==='/marketing/agents/sla')return 'READ_PORTFOLIO';
+  if(method==='GET'&&path==='/marketing/tenancy/agency-clients')return 'READ_PORTFOLIO';
+  if(method==='POST'&&/^\/marketing\/tenancy\/agency-clients\/[A-Za-z0-9_-]{1,128}\/accept$/.test(path))return 'MANAGE_TENANT';
+  if(method==='POST'&&(path==='/marketing/approvals/delegations'||/^\/marketing\/approvals\/delegations\/[A-Za-z0-9_-]+\/revoke$/.test(path)))return 'DECIDE_APPROVAL';
   if(method==='GET'&&['/marketing/admin/users','/marketing/admin/roles'].includes(path))return 'READ_TENANCY';
   if(method==='GET'&&path==='/marketing/admin/rules')return 'READ_APPROVALS';
   if(method==='POST'&&(['/marketing/admin/users/invite','/marketing/admin/roles','/marketing/admin/rules'].includes(path)||/^\/marketing\/admin\/users\/[A-Za-z0-9_-]+\/(role|disable|enable)$/.test(path)||/^\/marketing\/admin\/roles\/[A-Za-z0-9_-]+\/(update|disable)$/.test(path)||/^\/marketing\/admin\/rules\/[A-Za-z0-9_-]+\/update$/.test(path)))return 'MANAGE_TENANT';
@@ -586,6 +602,8 @@ export function permissionForMarketingRoute(method: string, path: string): Marke
   if (method === 'GET' && path === '/marketing/approvals/pending') return 'READ_APPROVALS';
   if (method === 'POST' && path === '/marketing/approvals/decide') return 'DECIDE_APPROVAL';
   if (method === 'POST' && /^\/marketing\/approvals\/[A-Za-z0-9_-]+\/uncertain$/.test(path)) return 'DECIDE_APPROVAL'; // Close-out round 2 WF80
+  if (method === 'GET' && path === '/marketing/objectives/quarterly') return 'READ_PORTFOLIO';
+  if(method==='POST'&&(path==='/marketing/objectives/quarterly/rollover'||/^\/marketing\/objectives\/[A-Za-z0-9_-]{1,128}\/review$/.test(path)))return 'MANAGE_OBJECTIVE';
   if (method === 'POST' && path === '/marketing/objectives') return 'MANAGE_OBJECTIVE';
   if (method === 'POST' && path === '/marketing/campaigns') return 'MANAGE_CAMPAIGN';
   if (method === 'POST' && path === '/marketing/campaigns/transition') return 'MANAGE_CAMPAIGN';

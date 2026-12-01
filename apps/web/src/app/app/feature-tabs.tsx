@@ -12,6 +12,8 @@ import CommunityWorkspace from "../../features/campaigns/CommunityWorkspace";
 import ApprovalsInbox from "../../features/approvals/ApprovalsInbox";
 import ContentStudio from "../../features/content/ContentStudio";
 import {UsersAdmin,RolesAdmin,RulesAdmin} from "../../features/admin-access";
+import {can} from "../../lib/workspace-session";
+import {OrgStructure,ApprovalCover,MySessions,AgentSla,AgencyClients} from "../../features/organization";
 import {DashboardsHome} from "../../features/dashboards";
 import {SettingsCenter,AuditViewer} from "../../features/settings";
 import CompanySetup from "../../features/company/CompanySetup";
@@ -59,7 +61,7 @@ import SocialPublishing from "../../features/social/SocialPublishing";
 
 /** Users & roles tab: C1 user administration plus the role editor. */
 function UsersAndRoles({session}:{session:WorkspaceSession}){
- return <div className="ws-form"><UsersAdmin session={session}/><div style={{marginTop:16}}><RolesAdmin session={session}/></div></div>;
+ return <div className="ws-form"><UsersAdmin session={session}/><OrgStructure session={session}/><div style={{marginTop:16}}><RolesAdmin session={session}/></div></div>;
 }
 /** Configuration tab: X4 centre plus K10 release apply/rollback and custom field values. */
 function ConfigurationTab({session}:{session:WorkspaceSession}){
@@ -89,11 +91,23 @@ function UgcTab({session}:{session:WorkspaceSession}){
 }
 /** AI agents tab: K7 brain wiring plus K9 agent teams. */
 function AgentsTab({session}:{session:WorkspaceSession}){
- return <><BrainWiring session={session}/><TeamBuilder session={session}/></>;
+ return <><BrainWiring session={session}/><TeamBuilder session={session}/><AgentSla session={session}/></>;
 }
 /** Collateral tab: X3 studio plus the K8 regulated release check. */
 function CollateralTab({session}:{session:WorkspaceSession}){
  return <><CollateralStudio session={session}/><RegulatedCollateralCheck session={session}/><CollateralExports session={session}/></>;
+}
+/** R5b: company setup plus, for agencies, the clients that share brands with them. */
+function CompanyTab({session}:{session:WorkspaceSession}){
+ return <><CompanySetup session={session}/><AgencyClients session={session}/></>;
+}
+/** R6a: every approver can arrange cover where they decide; everyone manages their own sessions from the inbox. */
+function ApprovalsTab({session}:{session:WorkspaceSession}){
+ const approver=!session.brandScoped&&(can(session,'campaign:approve')||can(session,'creative:approve')||can(session,'approvals:decide'));
+ return <><ApprovalsInbox session={session}/>{approver&&<ApprovalCover session={session}/>}</>;
+}
+function InboxTab({session}:{session:WorkspaceSession}){
+ return <><NotificationsInbox session={session}/><MySessions session={session}/></>;
 }
 function ApprovalRules({session}:{session:WorkspaceSession}){
  return <div className="ws-form"><RulesAdmin session={session}/></div>;
@@ -106,7 +120,7 @@ function ApprovalRules({session}:{session:WorkspaceSession}){
  */
 export const FEATURE_TABS:Readonly<Record<string,ComponentType<{session:WorkspaceSession}>>>={
  social:SocialPublishing,
- inbox:NotificationsInbox,
+ inbox:InboxTab,
  reports:ReportsCenter,
  content:ContentTab,
  motion:MotionStudio, // Close-out M1
@@ -116,7 +130,7 @@ export const FEATURE_TABS:Readonly<Record<string,ComponentType<{session:Workspac
  settings:SettingsTab,
  audit:AuditViewer,
  // Build-24 K6
- company:CompanySetup,
+ company:CompanyTab,
  brand:BrandVoice,
  compliance:RegulatedReview,
  trends:TrendsCompetitors,
@@ -156,5 +170,5 @@ export const FEATURE_TABS:Readonly<Record<string,ComponentType<{session:Workspac
  journey:JourneyWorkspace,
  calendar:CalendarWorkspace,
  community:CommunityWorkspace,
- approvals:ApprovalsInbox
+ approvals:ApprovalsTab
 };

@@ -11,7 +11,7 @@ import {readJsonValue,recordValue} from "../../lib/structured-form";
 import {Feedback,Submit,Field,Area,Select} from '../work/X1Fields';
 // Close-out Z5b
 import {offboardingLabel,parseObject} from '../../lib/y2-admin';
-type Entitlement={plan:string;seatLimit:number;campaignLimit?:number|null;version:number;features:object};
+type Entitlement={plan:string;seatLimit:number;campaignLimit?:number|null;agentRunMonthlyLimit?:number|null;version:number;features:object};
 type Deletion={id:string;version:number;status:string;notBefore:string;requestedBy:string};
 export default function SubscriptionSeats({session}:{session:WorkspaceSession}){
  const view=can(session,'settings:view'),manage=can(session,'settings:manage');
@@ -25,11 +25,12 @@ export default function SubscriptionSeats({session}:{session:WorkspaceSession}){
  <p>Occupied seats: {x.data?.occupied??'—'} / {x.data?.entitlement?.seatLimit??'not configured'}</p>
  <p>Offboarding records coordinate an internal handoff. Billing and deletion are disabled.</p>{error&&<p role="alert">{error}</p>}
  {manage&&x.data&&<Submit busy={x.busy} button="Save internal entitlement" onSubmit={f=>{
-  try{void x.post('admin/subscription',{plan:f.get('plan'),seatLimit:Number(f.get('limit')),campaignLimit:f.get('campaignLimit')?Number(f.get('campaignLimit')):null,
+  try{void x.post('admin/subscription',{plan:f.get('plan'),seatLimit:Number(f.get('limit')),campaignLimit:f.get('campaignLimit')?Number(f.get('campaignLimit')):null,agentRunMonthlyLimit:f.get('agentRunMonthlyLimit')?Number(f.get('agentRunMonthlyLimit')):null,
    features:parseObject(String(f.get('features'))),expectedVersion:x.data?.entitlement?.version??0});}
   catch(e){setError(String(e));}
  }}><Field name="plan" label="Plan name"/><Field name="limit" label="Seat limit" type="number" min={1}/>
  <Field name="campaignLimit" label="Active campaign quota (optional)" type="number" min={1} max={10000} value={x.data.entitlement?.campaignLimit??""} required={false}/>
+ <Field name="agentRunMonthlyLimit" label="AI agent calls per month (optional)" type="number" min={1} max={10000000} value={x.data.entitlement?.agentRunMonthlyLimit??""} required={false}/>
  <FeatureOptions current={x.data.entitlement?.features??{}}/></Submit>}
  <p>Active campaigns {x.data?.campaignCount??"—"} / {x.data?.entitlement?.campaignLimit??"unlimited"}</p>
  {manage&&<section>

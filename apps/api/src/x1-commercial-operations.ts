@@ -1,3 +1,4 @@
+import type {ApprovalContext} from '@medsol/contracts';
 import {BadRequestException,ConflictException,ForbiddenException,NotFoundException} from '@nestjs/common';
 import {Prisma,type MarketingPlanLine,type MarketingPurchase,type MarketingKpiTarget,type MarketingLaunchReadiness,type MarketingCampaignCloseout} from '@prisma/client';
 import {PrismaService,withMarketingTenant} from './prisma.service.js';
@@ -10,7 +11,7 @@ import {audit,authorize,lock,exact,str,identifier,optionalId,integer,ids,list,ch
 const channels=['social','search','email','events','print','OOH','broadcast','sponsorship','trade','field','PR','website','other'] as const;
 const decision=(b:Record<string,unknown>)=>choice(b.decision,['APPROVED','REJECTED'] as const);
 const period=(v:unknown)=>{const s=str(v,7);if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(s))throw new BadRequestException('Period must be YYYY-MM');return s;};
-const planDigest=(p:MarketingPlanLine)=>hash([p.id,p.version,p.year,p.quarter,p.program,p.tactic,p.campaignId,p.brandId,p.productId,p.market,p.channel,p.currency,p.plannedMinor]);
+const planDigest=(p:MarketingPlanLine)=>hash([p.id,p.version,p.year,p.quarter,p.program,p.tactic,p.campaignId,p.brandId,p.productId,p.market,p.channel,p.currency,p.plannedMinor,...(p.objectiveId?[p.objectiveId]:[])]);
 const purchaseDigest=(p:MarketingPurchase)=>hash([p.id,p.version,p.planLineId,p.title,p.quotes,p.selectedQuote,p.selectionReason]);
 const launchDigest=(p:MarketingLaunchReadiness)=>hash([p.id,p.version,p.productId,p.markets,p.launchDate.toISOString(),
  p.checklist,p.decisionReason,...(p.territoryEvidenceDigest?[p.territoryEvidenceDigest]:[])]);
@@ -38,8 +39,8 @@ async function getPurchase(tx:Prisma.TransactionClient,org:string,id:unknown){co
 async function getKpi(tx:Prisma.TransactionClient,org:string,id:unknown){const r=await tx.marketingKpiTarget.findFirst({where:{organizationId:org,id:identifier(id)}});if(!r)throw new NotFoundException('KPI not found');return r;}
 async function getLaunch(tx:Prisma.TransactionClient,org:string,id:unknown){const r=await tx.marketingLaunchReadiness.findFirst({where:{organizationId:org,id:identifier(id)}});if(!r)throw new NotFoundException('Launch not found');return r;}
 async function getCloseout(tx:Prisma.TransactionClient,org:string,id:unknown){const r=await tx.marketingCampaignCloseout.findFirst({where:{organizationId:org,id:identifier(id)}});if(!r)throw new NotFoundException('Closeout not found');return r;}
-async function requestReview(tx:Prisma.TransactionClient,actor:VerifiedIdentity,type:string,id:string,digest:string,version:number){
- return (await import('./approval.service.js')).createGovernedApproval(tx,{organizationId:actor.organizationId,objectType:type,objectId:id,scopeDigest:digest,requestedBy:actor.userId,requiredAuthority:'FINANCE_OR_COMMERCIAL_REVIEW',riskLevel:'R2',scope:{version}});
+async function requestReview(tx:Prisma.TransactionClient,actor:VerifiedIdentity,type:string,id:string,digest:string,version:number,approvalContext?:ApprovalContext){
+ return (await import('./approval.service.js')).createGovernedApproval(tx,{organizationId:actor.organizationId,objectType:type,objectId:id,scopeDigest:digest,requestedBy:actor.userId,requiredAuthority:'FINANCE_OR_COMMERCIAL_REVIEW',riskLevel:'R2',scope:{version},...(approvalContext?{approvalContext}:{})});
 }
 async function decideReview(tx:Prisma.TransactionClient,actor:VerifiedIdentity,type:string,id:string,approvalId:string|null,digest:string,b:Record<string,unknown>){
  if(!approvalId)throw new ConflictException('No pending review');
@@ -83,10 +84,16 @@ export class X1CommercialOperations{
   return{...p,currency:settings['org.currency'],allocations:[...allocations.values()],campaigns:refs[0],brands:refs[1],products:refs[2],users:refs[3],launches:await tx.marketingLaunchReadiness.findMany({where:{organizationId:org},take:200}),closeouts:await tx.marketingCampaignCloseout.findMany({where:{organizationId:org},take:200}),...offline};
  });}
  async savePlan(actor:VerifiedIdentity,raw:unknown){
-  const b=exact(raw,['year','quarter','program','tactic','market','channel','plannedMinor','expectedVersion'],['id','campaignId','brandId','productId']),org=actor.organizationId;
-  const data={year:integer(b.year,2020,2100),quarter:integer(b.quarter,1,4),program:str(b.program,120),tactic:str(b.tactic,160),market:str(b.market,100),channel:choice(b.channel,channels),plannedMinor:integer(b.plannedMinor,1),campaignId:optionalId(b.campaignId),brandId:optionalId(b.brandId),productId:optionalId(b.productId)};
+  const b=exact(raw,['year','quarter','program','tactic','market','channel','plannedMinor','expectedVersion'],['id','campaignId','brandId','productId','objectiveId']),org=actor.organizationId;
+  const data={year:integer(b.year,2020,2100),quarter:integer(b.quarter,1,4),program:str(b.program,120),tactic:str(b.tactic,160),market:str(b.market,100),channel:choice(b.channel,channels),plannedMinor:integer(b.plannedMinor,1),campaignId:optionalId(b.campaignId),brandId:optionalId(b.brandId),productId:optionalId(b.productId),objectiveId:optionalId(b.objectiveId)};
   return withMarketingTenant(this.db,org,async tx=>{await authorize(tx,actor,'budget:manage');await lock(tx,org,'planning');
    await links(tx,org,data.campaignId,data.brandId,data.productId);const id=optionalId(b.id),prior=id?await getPlan(tx,org,id):null;
+   if(b.objectiveId===undefined&&prior)data.objectiveId=prior.objectiveId;
+   if(data.objectiveId){
+    const target=await tx.marketingObjective.findFirst({where:{organizationId:org,id:data.objectiveId,period:`${data.year}-Q${data.quarter}`},select:{id:true}});
+    const campaign=data.campaignId?await tx.campaign.findFirst({where:{organizationId:org,id:data.campaignId},select:{objectiveId:true}}):null;
+    if(!target||(campaign&&campaign.objectiveId!==target.id))throw new BadRequestException('Objective must match the campaign and planning quarter');
+   }
    if((prior?.version??0)!==integer(b.expectedVersion,0))throw new ConflictException('Plan version changed');
    if(prior&&prior.status!=='DRAFT')throw new ConflictException('Only draft allocations can be edited; approved amendments need a new plan line');
    const settings=await effectiveSettingsInTransaction(tx,org),currency=str(settings['org.currency'],3);
@@ -100,11 +107,12 @@ export class X1CommercialOperations{
   return withMarketingTenant(this.db,org,async tx=>{await authorize(tx,actor,'budget:manage');await lock(tx,org,'planning');const p=await getPlan(tx,org,id);assertVersion(p,b.expectedVersion);
    if(decide){if(p.status!=='IN_REVIEW'||p.createdBy===actor.userId)throw new ForbiddenException('Independent allocation reviewer required');
     const a=await decideReview(tx,actor,'MarketingPlanLine',p.id,p.approvalId,planDigest(p),b);
+    if(a.decision==='PENDING')return {...p,...offline};
     const row=await tx.marketingPlanLine.update({where:{id:p.id},data:{status:a.decision==='APPROVED'?'APPROVED':'DRAFT',version:{increment:1},approvalId:a.id}});
     await audit(tx,actor,'PLAN_DECIDED','MarketingPlanLine',row.id,{status:row.status,approvalId:a.id});return{...row,...offline};
    }
    if(p.status!=='DRAFT'||p.createdBy!==actor.userId)throw new ConflictException('Plan creator must submit a draft');
-   const a=await requestReview(tx,actor,'MarketingPlanLine',p.id,planDigest({...p,version:p.version+1}),p.version+1);
+   const a=await requestReview(tx,actor,'MarketingPlanLine',p.id,planDigest({...p,version:p.version+1}),p.version+1,{objectType:'BUDGET',risk:'R2',budgetMinor:p.plannedMinor,budgetCurrency:p.currency,channel:p.channel});
    const row=await tx.marketingPlanLine.update({where:{id:p.id},data:{status:'IN_REVIEW',approvalId:a.id,version:{increment:1}}});
    await audit(tx,actor,'PLAN_SUBMITTED','MarketingPlanLine',row.id,{approvalId:a.id});return{...row,...offline};
   });
@@ -132,13 +140,14 @@ export class X1CommercialOperations{
     data={...data,status:'QUOTED',quotes:json(quotes),selectedQuote,selectionReason:str(b.selectionReason,1000,3)};
    }else if(kind==='submit'){
     purchaseNext(p.status,'IN_REVIEW');if(p.requestedBy!==actor.userId)throw new ForbiddenException('Requester submits purchase');
-    const a=await requestReview(tx,actor,'MarketingPurchase',p.id,purchaseDigest({...p,version:p.version+1}),p.version+1);data={...data,status:'IN_REVIEW',approvalId:a.id};
+    const q=(p.quotes as unknown as Quote[])[p.selectedQuote??-1];if(!q)throw new ConflictException('Selected quote missing');
+    const a=await requestReview(tx,actor,'MarketingPurchase',p.id,purchaseDigest({...p,version:p.version+1}),p.version+1,{objectType:'BUDGET',risk:'R2',budgetMinor:q.minor,budgetCurrency:plan.currency,channel:plan.channel});data={...data,status:'IN_REVIEW',approvalId:a.id};
    }else if(kind==='decide'){
     if(p.status!=='IN_REVIEW'||p.requestedBy===actor.userId)throw new ForbiddenException('Independent purchase reviewer required');
     const q=(p.quotes as unknown as Quote[])[p.selectedQuote??-1];if(!q)throw new ConflictException('Selected quote missing');
     const totals=sum(await tx.marketingPurchase.findMany({where:{organizationId:org,planLineId:p.planLineId,id:{not:p.id}}}));
     if(decision(b)==='APPROVED'&&Math.max(totals.committed,totals.actual)+q.minor>plan.plannedMinor)throw new ConflictException('Commitment exceeds approved allocation');
-    const a=await decideReview(tx,actor,'MarketingPurchase',p.id,p.approvalId,purchaseDigest(p),b);data={...data,status:a.decision==='APPROVED'?'APPROVED':'REJECTED',committedMinor:a.decision==='APPROVED'?q.minor:0};
+    const a=await decideReview(tx,actor,'MarketingPurchase',p.id,p.approvalId,purchaseDigest(p),b);if(a.decision==='PENDING')return {...p,...offline};data={...data,status:a.decision==='APPROVED'?'APPROVED':'REJECTED',committedMinor:a.decision==='APPROVED'?q.minor:0};
    }else if(kind==='po'){
     purchaseNext(p.status,'PO_RECORDED');const poRef=str(b.poRef,160);
     if(await tx.marketingPurchase.findFirst({where:{organizationId:org,poRef,id:{not:p.id}}}))throw new ConflictException('PO reference already recorded');

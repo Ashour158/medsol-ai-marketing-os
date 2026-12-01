@@ -63,6 +63,7 @@ describe.skipIf(!enabled)('R3-M real Postgres tenant and agency cross-engine acc
    const grant=await svc.grantAgency(client,admin,{brandId:mine.id,
     agencyOrganizationId:agency,actions:['CAMPAIGN_READ'],
     expiresAt:new Date(Date.now()+5*86400000).toISOString()});
+   await db.$transaction(async tx=>{await tx.$queryRaw`SELECT set_config('app.marketing_tenant_id', ${agency}, true)`;await tx.agencyGrantAcceptance.create({data:{organizationId:agency,clientOrganizationId:client,grantId:grant.id,acceptedBy:'agency-admin'}});});
    await db.$executeRawUnsafe('CREATE ROLE "'+role+'" NOLOGIN');roleCreated=true;
    await db.$executeRawUnsafe('GRANT SELECT,INSERT,UPDATE ON "Brand" TO "'+role+'"');
    await db.$executeRawUnsafe('GRANT SELECT ON "AgencyGrant" TO "'+role+'"');
@@ -122,6 +123,7 @@ describe.skipIf(!enabled)('R3-M real Postgres tenant and agency cross-engine acc
    const grant=await svc.grantAgency(client,admin,{brandId:brand.id,
     agencyOrganizationId:agency,actions:['CAMPAIGN_READ'],
     expiresAt:new Date(Date.now()+5*86400000).toISOString()});
+   await db.$transaction(async tx=>{await tx.$queryRaw`SELECT set_config('app.marketing_tenant_id', ${agency}, true)`;await tx.agencyGrantAcceptance.create({data:{organizationId:agency,clientOrganizationId:client,grantId:grant.id,acceptedBy:'agency-admin'}});});
    expect(permissionForMarketingRoute('GET',
     '/marketing/tenancy/clients/'+client+'/brands/'+brand.id+'/campaigns')).toBe('READ_PORTFOLIO');
    const response=await svc.delegatedCampaigns(identity,client,brand.id);

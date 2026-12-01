@@ -53,6 +53,14 @@ services:
       MARKETING_AUTH_MODE: oidc
       MARKETING_BRAIN_WORKER_ENABLED: "true"
       MARKETING_NOTIFICATION_SWEEP_MS: "300000"
+      # Least privilege: pilot.env also feeds compose interpolation, so blank the secrets this service never uses.
+      PILOT_DB_OWNER_PASSWORD: ""
+      PILOT_DB_RUNTIME_PASSWORD: ""
+      MARKETING_ENTRA_CLIENT_SECRET: ""
+      MARKETING_SESSION_SECRET: ""
+      # Encrypted document vault and rendered media (persistent volume; the root filesystem is read-only).
+      MARKETING_DOC_STORAGE_DIR: /data/documents
+    volumes: ["pilot_documents:/data/documents"]
     depends_on: {db-roles: {condition: service_completed_successfully}}
     networks: [private, egress]
     restart: unless-stopped
@@ -71,6 +79,13 @@ services:
       MARKETING_API_INTERNAL_URL: http://api:3001
       # Caddy (proxy) writes X-Real-IP; the web app is reachable only through it on the private network.
       MARKETING_TRUSTED_CLIENT_IP_HEADER: x-real-ip
+      # The web app needs only the session secret and the Entra client secret; never database or AI credentials.
+      PILOT_DB_OWNER_PASSWORD: ""
+      PILOT_DB_RUNTIME_PASSWORD: ""
+      MARKETING_DOC_STORAGE_KEY: ""
+      MARKETING_ANTHROPIC_API_KEY: ""
+      MARKETING_OPENAI_API_KEY: ""
+      MARKETING_GEMINI_API_KEY: ""
     depends_on: {api: {condition: service_healthy}}
     networks: [private, egress]
     restart: unless-stopped
@@ -99,6 +114,7 @@ services:
     command: ["node","dist/pilot-provision.js","/config/pilot-tenants.json"]
     networks: [private]
 volumes:
+  pilot_documents:
   pilot_pg: {}
   pilot_caddy: {}
 networks:

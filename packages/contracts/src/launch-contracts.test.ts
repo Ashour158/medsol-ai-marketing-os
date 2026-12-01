@@ -1,7 +1,7 @@
 import {describe,expect,it} from 'vitest';
 import {PERMISSION_CATALOG,ROLE_TEMPLATES,LOCKOUT_GUARD_PERMISSIONS,validateRolePermissions,allows,isPermissionId} from './access-catalog.js';
 import {WORKSPACE_TABS,defaultTabLayout,validateTabLayout,visibleTabs} from './workspace-tabs.js';
-import {SETTINGS_SCHEMA,validateSetting,defaultSettings,NOTIFICATION_EVENT_TYPES,effectiveChannels,requiredApprovalSteps,type ApprovalRule} from './launch-settings.js';
+import {SETTINGS_SCHEMA,validateSetting,defaultSettings,NOTIFICATION_EVENT_TYPES,effectiveChannels,requiredApprovalSteps,openApprovalSteps,type ApprovalRule} from './launch-settings.js';
 
 describe('L1 access catalog',()=>{
  it('has unique module:action permissions and valid role templates',()=>{
@@ -81,6 +81,26 @@ describe('L3 settings, notifications and approval rules',()=>{
   expect(requiredApprovalSteps(rules,{objectType:'CAMPAIGN',risk:'R2',budgetMinor:10}).map(s=>s.ruleId)).toEqual(['platform-floor']);
   expect(requiredApprovalSteps([],{objectType:'CREATIVE',risk:'R1',regulatedClaims:true}).map(s=>s.permission)).toEqual(['claims:review']);
   expect(requiredApprovalSteps([],{objectType:'CREATIVE',risk:'R1'})).toEqual([]);
+ });
+ it('compares budget thresholds only in the same currency, and applies the rule when currencies differ or are unknown',()=>{
+  const rules:ApprovalRule[]=[{id:'big-usd',name:'Large USD budget',objectType:'CAMPAIGN',enabled:true,when:{budgetAboveMinor:1_000_000,budgetCurrency:'USD'},require:{permission:'campaign:approve',approvals:2}}];
+  const ids=(ctx:object)=>requiredApprovalSteps(rules,{objectType:'CAMPAIGN',risk:'R2',...ctx}).map(s=>s.ruleId);
+  expect(ids({budgetMinor:500_000,budgetCurrency:'USD'})).toEqual(['platform-floor']);
+  expect(ids({budgetMinor:2_000_000,budgetCurrency:'USD'})).toEqual(['big-usd']);
+  expect(ids({budgetMinor:500_000,budgetCurrency:'EGP'})).toEqual(['big-usd']);
+  expect(ids({budgetMinor:500_000})).toEqual(['big-usd']);
+ });
+ it('orders approval levels: level 2 opens only after every level-1 step has its approvals',()=>{
+  const rules:ApprovalRule[]=[
+   {id:'manager',name:'Line manager',objectType:'CAMPAIGN',enabled:true,when:{},require:{permission:'campaign:approve',approvals:1,level:1,approver:'LINE_MANAGER'}},
+   {id:'director',name:'Director',objectType:'CAMPAIGN',enabled:true,when:{budgetAboveMinor:100},require:{permission:'campaign:approve',approvals:1,level:2}}];
+  const steps=requiredApprovalSteps(rules,{objectType:'CAMPAIGN',risk:'R2',budgetMinor:500});
+  expect(steps.map(s=>[s.ruleId,s.level,s.approver])).toEqual([['manager',1,'LINE_MANAGER'],['director',2,'PERMISSION']]);
+  expect(openApprovalSteps(steps,()=>0).map(s=>s.ruleId)).toEqual(['manager']);
+  expect(openApprovalSteps(steps,id=>id==='manager'?1:0).map(s=>s.ruleId)).toEqual(['director']);
+  expect(openApprovalSteps(steps,()=>1)).toEqual([]);
+  // Steps without a level (older snapshots, platform floors) are level 1.
+  expect(openApprovalSteps([{ruleId:'legacy',name:'x',permission:'campaign:approve',approvals:1,roleKeys:[]}],()=>0).map(s=>s.ruleId)).toEqual(['legacy']);
  });
 });
 

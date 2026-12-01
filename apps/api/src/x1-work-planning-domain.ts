@@ -17,6 +17,8 @@ export const version=(raw:unknown)=>integer(raw,1);
 export function assertVersion(row:{version:number},expected:unknown){if(row.version!==version(expected))throw new ConflictException('Version changed; reload before retrying');}
 export const json=(x:unknown)=>x as Prisma.InputJsonValue;
 export const hash=digestOf;
+/** For routes whose owner filters every read and write by brand (apps/api/src/brand-access.ts): brand-scoped users may pass. Returns the scope to apply. */
+export async function authorizeBranded(tx:Prisma.TransactionClient,actor:VerifiedIdentity,permission:string){const p=await resolveEffectivePermissions(tx,actor);if(!holdsFine(actor,permission))throw new ForbiddenException('Marketing permission denied: '+permission);return p.brandScope;}
 export async function authorize(tx:Prisma.TransactionClient,actor:VerifiedIdentity,permission:string){const p=await resolveEffectivePermissions(tx,actor);if(p.brandScope!=='ALL'||!holdsFine(actor,permission))throw new ForbiddenException('Marketing permission denied: '+permission);}
 export async function lock(tx:Prisma.TransactionClient,org:string,key:string){await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${'x1:'+org+':'+key}))::text`;}
 export async function audit(tx:Prisma.TransactionClient,actor:VerifiedIdentity,action:string,objectType:string,objectId:string,after:unknown,before?:unknown){

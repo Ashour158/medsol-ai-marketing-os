@@ -54,7 +54,7 @@ export class Y2AdminOperations{
    const occupied=await tx.user.count({where:{organizationId:org,disabledAt:null}});
    const campaignCount=await tx.campaign.count({where:{organizationId:org,status:{not:'ARCHIVED'}}});
    if(raw===undefined)return {entitlement:prior,occupied,campaignCount,...offline};
-   const b=exact(raw,['plan','seatLimit','features','expectedVersion'],['campaignLimit']);
+   const b=exact(raw,['plan','seatLimit','features','expectedVersion'],['campaignLimit','agentRunMonthlyLimit']);
    if((prior?.version??0)!==integer(b.expectedVersion))throw new ConflictException('Entitlement version changed');
    const seatLimit=integer(b.seatLimit,1,10000);
    if(seatLimit<occupied)throw new ConflictException('Seat limit below current occupancy');
@@ -64,10 +64,12 @@ export class Y2AdminOperations{
    const campaignLimit=b.campaignLimit===undefined?prior?.campaignLimit??null:
     b.campaignLimit===null?null:integer(b.campaignLimit,1,10000);
    if(campaignLimit!==null&&campaignLimit<campaignCount)throw new ConflictException('Campaign limit below current usage');
-   const data={plan:str(b.plan,80),seatLimit,campaignLimit,features:json(features)};
+   const agentRunMonthlyLimit=b.agentRunMonthlyLimit===undefined?prior?.agentRunMonthlyLimit??null:
+    b.agentRunMonthlyLimit===null?null:integer(b.agentRunMonthlyLimit,1,10_000_000);
+   const data={plan:str(b.plan,80),seatLimit,campaignLimit,agentRunMonthlyLimit,features:json(features)};
    const row=prior?await tx.tenantEntitlement.update({where:{id:prior.id},data:{...data,version:{increment:1}}}):
     await tx.tenantEntitlement.create({data:{organizationId:org,...data}});
-   await auditY2(tx,a,'ENTITLEMENT_SAVED','TenantEntitlement',row.id,{seatLimit,campaignLimit,version:row.version});
+   await auditY2(tx,a,'ENTITLEMENT_SAVED','TenantEntitlement',row.id,{seatLimit,campaignLimit,agentRunMonthlyLimit,version:row.version});
    return {entitlement:row,occupied,campaignCount,...offline};
   });
  }

@@ -1,6 +1,6 @@
 # Acceptance checklists — Workflows
 
-Generated from the registry on 2026-11-30 (90 items). Do not edit by hand; regenerate with `node scripts/closeout/acceptance-pack.mjs`.
+Generated from the registry on 2026-11-30 (91 items). Do not edit by hand; regenerate with `node scripts/closeout/acceptance-pack.mjs`.
 
 Accept an item only when every box is ticked by someone other than its builder. An item can be marked COMPLETE in the registry only when it is accepted here, nothing is listed under "Not built yet", and every owner decision it needs has been made and verified.
 
@@ -1848,7 +1848,7 @@ Accept an item only when every box is ticked by someone other than its builder. 
 **Goal:** Provision the signed organization and its first administrator, then continue through company setup.
 
 **Delivered — verify each:**
-- [ ] first-administrator provisioning gated by a trusted, signed organization-owner claim _(Close-out R3F)_
+- [ ] first-administrator provisioning gated by a trusted, signed organization-owner claim. R4d adds a disposable K5 browser journey from signed onboarding through a separately reviewed internal post _(Close-out R3F)_
 
 **Standard checks:**
 - [ ] Sign in as a user who holds the permission for this capability and open its tab; it loads without an error.
@@ -1869,7 +1869,7 @@ Accept an item only when every box is ticked by someone other than its builder. 
 **Goal:** Arabic and English shell preferences, contextual help and tenant feature flags.
 
 **Delivered — verify each:**
-- [ ] English and Arabic shell navigation, per-tab help and settings-owned tenant flags _(Close-out R3F)_
+- [ ] English and Arabic shell navigation, per-tab help and settings-owned tenant flags. R4d adds a shared Arabic message catalog and bilingual guides for the eight pilot tabs _(Close-out R3F)_
 
 **Standard checks:**
 - [ ] Sign in as a user who holds the permission for this capability and open its tab; it loads without an error.
@@ -1890,7 +1890,7 @@ Accept an item only when every box is ticked by someone other than its builder. 
 **Goal:** Record and read tenant-only counts of allowed workspace events.
 
 **Delivered — verify each:**
-- [ ] opt-in collection and tenant-scoped inspection of 30 days of daily workspace-open counts _(Close-out R3F)_
+- [ ] opt-in collection and tenant-scoped inspection of 30 days of daily workspace-open counts. R4d adds an opt-in tenant activation funnel for onboarding, first campaign, approval and scheduled post _(Close-out R3F)_
 
 **Standard checks:**
 - [ ] Sign in as a user who holds the permission for this capability and open its tab; it loads without an error.
@@ -1920,8 +1920,6 @@ Accept an item only when every box is ticked by someone other than its builder. 
 - [ ] Open Settings → Audit and confirm each change above was recorded with who, what and when.
 - [ ] Confirm nothing was sent, posted, charged or published outside the system (simulated features are labelled as such).
 
-**Not built yet (do not test):** R4b usability completion: legacy console hops, ID pickers, guided email journey, in-page dialogs, Social tab.
-
 **Evidence to attach:** screenshots of the main task and the refusals, the audit export filtered to the test records, and the test data used.
 
 **Sign-off:** Accepted ☐ Rejected ☐  Reviewer (not the builder): ____________  Role: ____________  Date: ________  Notes: ____________
@@ -1940,7 +1938,25 @@ Accept an item only when every box is ticked by someone other than its builder. 
 - [ ] Open Settings → Audit and confirm each change above was recorded with who, what and when.
 - [ ] Confirm nothing was sent, posted, charged or published outside the system (simulated features are labelled as such).
 
-**Not built yet (do not test):** R4c multi-replica rate limits and metrics, worker supervision, restore drill evidence.
+**Evidence to attach:** screenshots of the main task and the refusals, the audit export filtered to the test records, and the test data used.
+
+**Sign-off:** Accepted ☐ Rejected ☐  Reviewer (not the builder): ____________  Role: ____________  Date: ________  Notes: ____________
+
+### WF91 — Pilot entitlements and manual invoices
+
+**Goal:** Apply the tenant's plan, seats and campaign quota, and record manual invoices without making payments.
+
+**Standard checks:**
+- [ ] Sign in as a user who holds the permission for this capability and open its tab; it loads without an error.
+- [ ] Do the main task once with realistic (non-production) data and confirm the result is saved and shown.
+- [ ] Sign in as a user without the permission: the action is refused (not only hidden).
+- [ ] Sign in as a user of another company: the record cannot be seen or changed.
+- [ ] Edit the same record in two windows: the second save is refused with "changed since you opened it".
+- [ ] Where an approval applies, confirm the author cannot approve their own item and a second person can.
+- [ ] Open Settings → Audit and confirm each change above was recorded with who, what and when.
+- [ ] Confirm nothing was sent, posted, charged or published outside the system (simulated features are labelled as such).
+
+**Needs an owner decision first (out of scope for this acceptance):** Set up commercial entitlements and billing.
 
 **Evidence to attach:** screenshots of the main task and the refusals, the audit export filtered to the test records, and the test data used.
 

@@ -5,7 +5,7 @@ import {NotificationService} from '../notification.service.js';
 import {TenantBrandService} from '../tenant-brand.service.js';
 import {TenantRolePolicyService} from '../tenant-role-policy.service.js';
 import {AuthSessionService} from '../auth-session.service.js';
-import {Body,Controller,Get,Post,Param,Req,ForbiddenException} from '@nestjs/common';
+import {Body,Controller,Get,Post,Param,Query,Req,ForbiddenException} from '@nestjs/common';
 import {ApproveObjectCommandSchema} from '@medsol/contracts';
 import {ApprovalService} from '../approval.service.js';
 import type {MarketingHttpRequest,MarketingHttpBody} from '../marketing-http.js';
@@ -24,7 +24,7 @@ export class GovernanceHttpController {
  ){}
 
  @Post('marketing/sessions')
- createSession(@Body() b:{expiresAt:number},@Req() req:MarketingHttpRequest){if(!req.identity)throw new ForbiddenException('OIDC required');return this.sessions.register(req.identity.organizationId,req.identity.userId,b?.expiresAt)}
+ createSession(@Body() b:{expiresAt:number},@Req() req:MarketingHttpRequest){if(!req.identity)throw new ForbiddenException('OIDC required');return this.sessions.register(req.identity.organizationId,req.identity.userId,b?.expiresAt,req.identity.mfa)}
 
  @Post('marketing/sessions/revoke')
  revokeSession(@Req() req:MarketingHttpRequest){if(!req.identity)throw new ForbiddenException('OIDC required');return this.sessions.revoke(req.identity.organizationId,req.identity.userId,req.headers['x-marketing-session-id']!)}
@@ -163,11 +163,13 @@ export class GovernanceHttpController {
  revokeAgencyGrant(@Param('id') id:string,@Req() req:MarketingHttpRequest,@Body() b:MarketingHttpBody){return this.tenantBrands.revokeAgency(req.identity.organizationId,req.identity.userId,id,b?.reason)}
 
  @Get('marketing/approvals/pending')
- pendingApprovals(@Req() req:MarketingHttpRequest){return this.approvals.listPending(req.headers['x-organization-id'])}
+ pendingApprovals(@Req() req:MarketingHttpRequest,@Query() query:Record<string,unknown>){
+  return Object.keys(query).length?this.approvals.inbox(req.identity,query):this.approvals.listPending(req.identity.organizationId,req.identity);
+ }
 
  @Post('marketing/approvals/:id/uncertain')
  approvalUncertain(@Req() req:MarketingHttpRequest,@Param('id') id:string,@Body() b:unknown){if(!req.identity)throw new ForbiddenException('Verified user identity required');return this.approvals.recordUncertainty(req.identity,id,b)}
 
  @Post('marketing/approvals/decide')
- approve(@Body() b:unknown,@Req() req:MarketingHttpRequest){if(!req.identity)throw new ForbiddenException('Verified user identity required');const cmd=ApproveObjectCommandSchema.parse(b);if(cmd.approverUserId!==req.identity.userId || cmd.organizationId!==req.identity.organizationId)throw new ForbiddenException('Approval actor and tenant must match authenticated user');return this.approvals.approve(cmd)}
+ approve(@Body() b:unknown,@Req() req:MarketingHttpRequest){if(!req.identity)throw new ForbiddenException('Verified user identity required');const cmd=ApproveObjectCommandSchema.parse(b);if(cmd.approverUserId!==req.identity.userId || cmd.organizationId!==req.identity.organizationId)throw new ForbiddenException('Approval actor and tenant must match authenticated user');return this.approvals.approve(cmd,req.identity)}
 }

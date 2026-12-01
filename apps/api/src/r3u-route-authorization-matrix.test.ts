@@ -31,7 +31,43 @@ describe("R3-U exhaustive controller permission and danger-route matrix",()=>{
   // +2 WF54 recurring offline DAG series read and cancel routes.
   // +35 Build-24 K6 routes (apps/api/src/controllers/k6.controller.ts).
   // +1 Build-24 K7 brain wiring view.
-  expect(endpoints).toHaveLength(617); // +2 R4d manual invoice routes; +1 R4b creative approval picker; +4 R3f SaaS; +4 R3e operations; +1 campaign portfolio; +1 campaign phase; +10 Close-out Z7b; +31 Close-out Z6b; +3 Close-out Z5b; +5 Close-out Z4b; +1 Close-out round 2 E32; +4 Close-out round 2 E06; +3 Close-out round 2 E07/E08; +1 Close-out round 2 WF28; +1 Close-out round 2 WF83; +1 Close-out round 2 WF80; +6 Close-out round 2 E40; +1 Close-out Z7 runtime; +3 Close-out Z6 exchange rates; +2 Close-out Z3 conflicts; +1 Close-out Z3; +1 Close-out Z2 threads; +2 Close-out Z2; +1 Close-out Z1 captions; +8 Close-out M1 motion; +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +11 Close-out K10; Close-out Y4; +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +20 Close-out Y2; Close-out Y5 +23; +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +1 Close-out Y6; +7 Close-out Y6 render
+  expect(endpoints).toHaveLength(635); // +3 R5f quarterly objectives; +1 R5c agency acceptance; +14 R5b organization structure, approval cover, invitations, sessions, agent SLA, agency clients; +2 R4d manual invoice routes; +1 R4b creative approval picker; +4 R3f SaaS; +4 R3e operations; +1 campaign portfolio; +1 campaign phase; +10 Close-out Z7b; +31 Close-out Z6b; +3 Close-out Z5b; +5 Close-out Z4b; +1 Close-out round 2 E32; +4 Close-out round 2 E06; +3 Close-out round 2 E07/E08; +1 Close-out round 2 WF28; +1 Close-out round 2 WF83; +1 Close-out round 2 WF80; +6 Close-out round 2 E40; +1 Close-out Z7 runtime; +3 Close-out Z6 exchange rates; +2 Close-out Z3 conflicts; +1 Close-out Z3; +1 Close-out Z2 threads; +2 Close-out Z2; +1 Close-out Z1 captions; +8 Close-out M1 motion; +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +11 Close-out K10; Close-out Y4; +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +20 Close-out Y2; Close-out Y5 +23; +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +1 Close-out Y6; +7 Close-out Y6 render
+  expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/objectives/quarterly',route:'/marketing/objectives/quarterly'});
+  expect(permissionForMarketingRoute('GET','/marketing/objectives/quarterly')).toBe('READ_PORTFOLIO');
+  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/objectives/quarterly/rollover',route:'/marketing/objectives/quarterly/rollover'});
+  expect(permissionForMarketingRoute('POST','/marketing/objectives/quarterly/rollover')).toBe('MANAGE_OBJECTIVE');
+  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/objectives/:id/review',route:'/marketing/objectives/id-acceptance/review'});
+  expect(permissionForMarketingRoute('POST','/marketing/objectives/id-acceptance/review')).toBe('MANAGE_OBJECTIVE');
+  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/tenancy/agency-clients/:id/accept',route:'/marketing/tenancy/agency-clients/id-acceptance/accept'});
+  expect(permissionForMarketingRoute('POST','/marketing/tenancy/agency-clients/id-acceptance/accept')).toBe('MANAGE_TENANT');
+  expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/admin/org-structure',route:'/marketing/admin/org-structure'});
+  expect(permissionForMarketingRoute('GET','/marketing/admin/org-structure')).toBe('READ_TENANCY');
+  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/admin/org-units',route:'/marketing/admin/org-units'});
+  expect(permissionForMarketingRoute('POST','/marketing/admin/org-units')).toBe('MANAGE_TENANT');
+  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/admin/org-units/:id/archive',route:'/marketing/admin/org-units/id-acceptance/archive'});
+  expect(permissionForMarketingRoute('POST','/marketing/admin/org-units/id-acceptance/archive')).toBe('MANAGE_TENANT');
+  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/admin/users/:id/reporting',route:'/marketing/admin/users/id-acceptance/reporting'});
+  expect(permissionForMarketingRoute('POST','/marketing/admin/users/id-acceptance/reporting')).toBe('MANAGE_TENANT');
+  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/admin/users/:id/invitation/resend',route:'/marketing/admin/users/id-acceptance/invitation/resend'});
+  expect(permissionForMarketingRoute('POST','/marketing/admin/users/id-acceptance/invitation/resend')).toBe('MANAGE_TENANT');
+  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/admin/users/:id/invitation/revoke',route:'/marketing/admin/users/id-acceptance/invitation/revoke'});
+  expect(permissionForMarketingRoute('POST','/marketing/admin/users/id-acceptance/invitation/revoke')).toBe('MANAGE_TENANT');
+  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/admin/users/:id/sessions/revoke',route:'/marketing/admin/users/id-acceptance/sessions/revoke'});
+  expect(permissionForMarketingRoute('POST','/marketing/admin/users/id-acceptance/sessions/revoke')).toBe('MANAGE_TENANT');
+  expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/approvals/delegations',route:'/marketing/approvals/delegations'});
+  expect(permissionForMarketingRoute('GET','/marketing/approvals/delegations')).toBe('READ_APPROVALS');
+  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/approvals/delegations',route:'/marketing/approvals/delegations'});
+  expect(permissionForMarketingRoute('POST','/marketing/approvals/delegations')).toBe('DECIDE_APPROVAL');
+  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/approvals/delegations/:id/revoke',route:'/marketing/approvals/delegations/id-acceptance/revoke'});
+  expect(permissionForMarketingRoute('POST','/marketing/approvals/delegations/id-acceptance/revoke')).toBe('DECIDE_APPROVAL');
+  expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/me/sessions',route:'/marketing/me/sessions'});
+  expect(permissionForMarketingRoute('GET','/marketing/me/sessions')).toBeNull();
+  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/me/sessions/:id/revoke',route:'/marketing/me/sessions/id-acceptance/revoke'});
+  expect(permissionForMarketingRoute('POST','/marketing/me/sessions/id-acceptance/revoke')).toBeNull();
+  expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/agents/sla',route:'/marketing/agents/sla'});
+  expect(permissionForMarketingRoute('GET','/marketing/agents/sla')).toBe('READ_PORTFOLIO');
+  expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/tenancy/agency-clients',route:'/marketing/tenancy/agency-clients'});
+  expect(permissionForMarketingRoute('GET','/marketing/tenancy/agency-clients')).toBe('READ_PORTFOLIO');
   expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/admin/subscription/invoices',route:'/marketing/admin/subscription/invoices'});
   expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/admin/subscription/invoices',route:'/marketing/admin/subscription/invoices'});
   for(const method of ['GET','POST'])expect(permissionForMarketingRoute(method,'/marketing/admin/subscription/invoices')).toBe('MANAGE_TENANT');
@@ -871,7 +907,7 @@ describe("R3-U exhaustive controller permission and danger-route matrix",()=>{
   for(const e of endpoints){
    if(e.route==="/health"||e.route==="/readyz"||e.route==="/health/ready")continue;
    const permission=permissionForMarketingRoute(e.method,e.route);
-   if(["/marketing/me","/marketing/me/permissions","/marketing/sessions","/marketing/sessions/revoke","/marketing/workspace/preferences","/marketing/tenancy/onboarding"].includes(e.route)){
+   if(["/marketing/me","/marketing/me/permissions","/marketing/sessions","/marketing/sessions/revoke","/marketing/workspace/preferences","/marketing/tenancy/onboarding","/marketing/me/sessions","/marketing/me/sessions/id-acceptance/revoke"].includes(e.route)){
     expect(permission,e.pattern).toBeNull();
    }else expect(permission,e.method+" "+e.pattern).not.toBeNull();
   }

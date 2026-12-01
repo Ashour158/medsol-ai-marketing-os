@@ -1,3 +1,4 @@
+import {comparableBudget} from './configured-approval-gates.js';
 import {BadRequestException,ConflictException,ForbiddenException,NotFoundException} from '@nestjs/common';
 import {Prisma,type PlanAmendment,type PlanExchangeRate,type PlanScenario} from '@prisma/client';
 // Close-out Z6b
@@ -87,7 +88,7 @@ export class Y3FinanceOperations{
     beforeMinor:line.plannedMinor,afterMinor,reason:str(b.reason,2000,3),status:'IN_REVIEW',createdBy:a.userId}});
    const approval=await createGovernedApproval(tx,{organizationId:org,objectType:'PlanAmendment',objectId:row.id,
     scopeDigest:amendmentDigest(row),requestedBy:a.userId,requiredAuthority:'FINANCE_REVIEW',riskLevel:'R2',
-    scope:{version:row.version,planLineId:line.id,planVersion:line.version}});
+    scope:{version:row.version,planLineId:line.id,planVersion:line.version},approvalContext:{objectType:'BUDGET',risk:'R2',budgetMinor:row.afterMinor,budgetCurrency:line.currency,channel:line.channel}});
    const result=await tx.planAmendment.update({where:{id:row.id},data:{approvalId:approval.id}});
    await audit(tx,a,'Y3_PLAN_AMENDMENT_SUBMITTED','PlanAmendment',row.id,{beforeMinor:row.beforeMinor,afterMinor,approvalId:approval.id});
    return {...result,...offline};
@@ -109,9 +110,10 @@ export class Y3FinanceOperations{
    const decision=choice(b.decision,['APPROVED','REJECTED'] as const);
    if(decision==='APPROVED'&&row.afterMinor<await floorForLine(tx,org,line.id))
     throw new ConflictException('Commitment exceeds proposed allocation');
-   await decideGovernedApproval(tx,{organizationId:org,objectType:'PlanAmendment',objectId:id,
+   const approval=await decideGovernedApproval(tx,{organizationId:org,objectType:'PlanAmendment',objectId:id,
     approvalId:row.approvalId,scopeDigest:amendmentDigest(row),deciderUserId:a.userId,
     decision,rationale:str(b.rationale,2000,3)});
+   if(approval.decision==='PENDING')return {...row,...offline};
    if(decision==='APPROVED'){
     await tx.marketingPlanLine.update({where:{id:line.id},data:{plannedMinor:row.afterMinor,version:{increment:1}}});
     await audit(tx,a,'Y3_ALLOCATION_AMENDED','MarketingPlanLine',line.id,{amount:row.afterMinor,amendmentId:id},{amount:row.beforeMinor});
@@ -144,7 +146,8 @@ export class Y3FinanceOperations{
    const row=await tx.planScenario.create({data:{organizationId:org,title:str(b.title,160),
     allocations:json(allocations),status:'IN_REVIEW',createdBy:a.userId}});
    const approval=await createGovernedApproval(tx,{organizationId:org,objectType:'PlanScenario',objectId:row.id,
-    scopeDigest:scenarioDigest(row),requestedBy:a.userId,requiredAuthority:'FINANCE_REVIEW',riskLevel:'R2',scope:{version:row.version}});
+    scopeDigest:scenarioDigest(row),requestedBy:a.userId,requiredAuthority:'FINANCE_REVIEW',riskLevel:'R2',scope:{version:row.version},
+    approvalContext:{objectType:'BUDGET',risk:'R2',...comparableBudget(allocations.map(line=>({currency:line.currency,plannedMinor:line.afterMinor})))}});
    const result=await tx.planScenario.update({where:{id:row.id},data:{approvalId:approval.id}});
    await audit(tx,a,'Y3_SCENARIO_SUBMITTED','PlanScenario',row.id,{approvalId:approval.id,copyId:b.copyId??null});
    return {...result,...offline};
@@ -167,8 +170,9 @@ export class Y3FinanceOperations{
     if(line.version!==p.version||line.currency!==p.currency||line.plannedMinor!==p.beforeMinor||line.status!=='APPROVED'||
        p.afterMinor<await floorForLine(tx,org,p.id))throw new ConflictException('Scenario baseline changed; prepare fresh scenario');
    }
-   await decideGovernedApproval(tx,{organizationId:org,objectType:'PlanScenario',objectId:id,approvalId:row.approvalId,
+   const approval=await decideGovernedApproval(tx,{organizationId:org,objectType:'PlanScenario',objectId:id,approvalId:row.approvalId,
     scopeDigest:scenarioDigest(row),deciderUserId:a.userId,decision,rationale:str(b.rationale,2000,3)});
+   if(approval.decision==='PENDING')return {...row,...offline};
    if(decision==='APPROVED')for(const p of allocations){
     await tx.marketingPlanLine.update({where:{id:p.id},data:{plannedMinor:p.afterMinor,version:{increment:1}}});
     await audit(tx,a,'Y3_SCENARIO_ALLOCATION','MarketingPlanLine',p.id,{scenarioId:id,amount:p.afterMinor},{amount:p.beforeMinor});

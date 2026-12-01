@@ -28,6 +28,10 @@ export const SETTINGS_SCHEMA:readonly SettingDefinition[]=[
  s({key:'ai.monthlyBudgetUsd',label:'Monthly AI budget (USD)',scope:'ORGANIZATION',type:'integer',default:0,min:0,max:100000,editPermission:'settings:manage',section:'AI'}),
  s({key:'approvals.requireApprovedStrategy',label:'Require an approved strategy plan before a campaign goes to approval',scope:'ORGANIZATION',type:'boolean',default:false,editPermission:'rules:manage',section:'Approvals',help:'Recommended for regulated industries. When off, approvers still see a warning.'}),
  s({key:'approvals.expiryHours',label:'Approval validity (hours)',scope:'ORGANIZATION',type:'integer',default:72,min:1,max:720,editPermission:'rules:manage',section:'Approvals'}),
+ s({key:'security.requireMfa',label:'Require multi-factor sign-in',scope:'ORGANIZATION',type:'boolean',default:false,editPermission:'settings:manage',section:'Security',help:'Sessions start only when the identity provider reports a multi-factor sign-in (amr claim).'}),
+ s({key:'security.stepUpMinutes',label:'Re-confirm sign-in for administrative changes after (minutes)',scope:'ORGANIZATION',type:'integer',default:30,min:5,max:60,editPermission:'settings:manage',section:'Security',help:'User, role, rule, agency and security changes need a sign-in this recent; older sessions are asked to sign in again.'}),
+ s({key:'security.invitationExpiryDays',label:'Invitation validity (days)',scope:'ORGANIZATION',type:'integer',default:14,min:1,max:90,editPermission:'users:manage',section:'Security'}),
+ s({key:'agents.runTargetMinutes',label:'Agent run target (minutes)',scope:'ORGANIZATION',type:'integer',default:15,min:1,max:1440,editPermission:'settings:manage',section:'AI',help:'Agent runs slower than this count as missed on the agent usage view.'}),
  s({key:'notifications.digestHour',label:'Daily brief hour (local)',scope:'ORGANIZATION',type:'integer',default:8,min:0,max:23,editPermission:'notifications:manage',section:'Notifications'}),
  s({key:'notifications.emailEnabled',label:'Email notifications',scope:'ORGANIZATION',type:'boolean',default:false,editPermission:'notifications:manage',section:'Notifications'}),
  s({key:'notifications.webhookChannels',label:'Slack/Teams webhook channel names',scope:'ORGANIZATION',type:'string[]',default:[],editPermission:'notifications:manage',section:'Notifications',help:'Webhook URLs are stored in the credential vault, not here'}),
@@ -130,10 +134,23 @@ export function effectiveChannels(type:string,prefs:Readonly<Record<string,reado
 export const APPROVAL_OBJECT_TYPES=['CAMPAIGN','CREATIVE','PUBLICATION','EMAIL_SEND','BUDGET','PRICE_OFFER','CUSTOM_MOMENT'] as const;
 export type ApprovalObjectType=typeof APPROVAL_OBJECT_TYPES[number];
 export interface ApprovalRule{id:string;name:string;objectType:ApprovalObjectType;enabled:boolean;
- when:{minRisk?:'R0'|'R1'|'R2'|'R3'|'R4';budgetAboveMinor?:number;channels?:readonly string[];countries?:readonly string[];regulatedClaims?:boolean};
- require:{permission:PermissionId;approvals:number;roleKeys?:readonly string[]}}
-export interface ApprovalContext{objectType:ApprovalObjectType;risk:'R0'|'R1'|'R2'|'R3'|'R4';budgetMinor?:number;channel?:string;country?:string;regulatedClaims?:boolean}
-export interface ApprovalStep{ruleId:string;name:string;permission:PermissionId;approvals:number;roleKeys:readonly string[]}
+ // budgetCurrency (ISO 4217): the threshold's currency. Amounts are never converted: a request in another or unknown currency
+ // still matches the rule (fails toward more approval, never less).
+ when:{minRisk?:'R0'|'R1'|'R2'|'R3'|'R4';budgetAboveMinor?:number;budgetCurrency?:string;channels?:readonly string[];countries?:readonly string[];regulatedClaims?:boolean};
+ // R5b (E25): level orders steps (all of level 1 before level 2); LINE_MANAGER routes the step to the requester's manager
+ // (or their active delegate), who must still hold the permission. Neither can lower a hard floor.
+ require:{permission:PermissionId;approvals:number;roleKeys?:readonly string[];level?:number;approver?:ApprovalApprover}}
+export interface ApprovalContext{objectType:ApprovalObjectType;risk:'R0'|'R1'|'R2'|'R3'|'R4';budgetMinor?:number;budgetCurrency?:string;channel?:string;country?:string;regulatedClaims?:boolean}
+export const APPROVAL_APPROVERS=['PERMISSION','LINE_MANAGER'] as const;
+export type ApprovalApprover=typeof APPROVAL_APPROVERS[number];
+export interface ApprovalStep{ruleId:string;name:string;permission:PermissionId;approvals:number;roleKeys:readonly string[];level?:number;approver?:ApprovalApprover;managerUserId?:string|null}
+/** Steps that may receive votes now: the lowest level that still needs approvals (sequential approval levels). */
+export function openApprovalSteps<T extends ApprovalStep>(steps:readonly T[],votesFor:(ruleId:string)=>number):T[]{
+ const pending=steps.filter(s=>votesFor(s.ruleId)<s.approvals);
+ if(!pending.length)return[];
+ const level=Math.min(...pending.map(s=>s.level??1));
+ return pending.filter(s=>(s.level??1)===level);
+}
 const RISK=['R0','R1','R2','R3','R4'];
 /**
  * Deterministic: returns every required approval step for an object. Hard floors
@@ -147,11 +164,15 @@ export function requiredApprovalSteps(rules:readonly ApprovalRule[],ctx:Approval
   if(!r.enabled||r.objectType!==ctx.objectType)continue;
   const w=r.when;
   if(w.minRisk&&RISK.indexOf(ctx.risk)<RISK.indexOf(w.minRisk))continue;
-  if(w.budgetAboveMinor!==undefined&&!((ctx.budgetMinor??0)>w.budgetAboveMinor))continue;
+  if(w.budgetAboveMinor!==undefined){
+   const comparable=!w.budgetCurrency||ctx.budgetCurrency===w.budgetCurrency;
+   if(comparable&&ctx.budgetMinor!==undefined&&ctx.budgetMinor<=w.budgetAboveMinor)continue;
+  }
   if(w.channels?.length&&!(ctx.channel&&w.channels.includes(ctx.channel)))continue;
   if(w.countries?.length&&!(ctx.country&&w.countries.includes(ctx.country)))continue;
   if(w.regulatedClaims!==undefined&&w.regulatedClaims!==!!ctx.regulatedClaims)continue;
-  steps.push({ruleId:r.id,name:r.name,permission:r.require.permission,approvals:Math.max(1,Math.min(5,r.require.approvals)),roleKeys:r.require.roleKeys??[]});
+  steps.push({ruleId:r.id,name:r.name,permission:r.require.permission,approvals:Math.max(1,Math.min(5,r.require.approvals)),roleKeys:r.require.roleKeys??[],
+   level:Math.max(1,Math.min(5,r.require.level??1)),approver:r.require.approver??'PERMISSION'});
  }
  const floorPermission:Partial<Record<ApprovalObjectType,PermissionId>>={CAMPAIGN:'campaign:approve',CREATIVE:'creative:approve',
   PUBLICATION:'campaign:approve',EMAIL_SEND:'email:release',BUDGET:'budget:manage',PRICE_OFFER:'budget:manage',CUSTOM_MOMENT:'calendar:manage'};

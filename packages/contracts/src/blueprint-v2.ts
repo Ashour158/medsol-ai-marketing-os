@@ -1,5 +1,5 @@
 /**
- * Master Blueprint v2.5 target-state register; the prose specification is the single document docs/blueprint-v2/MASTER_BLUEPRINT.md.
+ * Master Blueprint v2.6 target-state register; the prose specification is the single document docs/blueprint-v2/MASTER_BLUEPRINT.md.
  * This register is the canonical reference: new capabilities are added here first.
  * Declarative classification only: NOTHING here registers executable agents,
  * exposes external network connectors, approves actions, or creates database owners.
@@ -145,7 +145,7 @@ export const TARGET_ENGINES = [
     "release": "R2",
     "owner": "Social & Community",
     "state": "PARTIAL",
-    "blocker": "Canonical publication intent, governed sandbox and 12 mock provider scenarios exist; no live delivery"
+    "blocker": "Canonical publication intent, governed sandbox and 12 mock provider scenarios exist; no live delivery Next step: owner names approved live channels (EXTERNAL_EFFECTS, deferred), then independent acceptance."
   },
   {
     "id": "E16",
@@ -154,7 +154,7 @@ export const TARGET_ENGINES = [
     "release": "R2",
     "owner": "Integration Hub",
     "state": "PARTIAL",
-    "blocker": "Integration registry, OAuth custody and observation evidence exist; no verified customer binding or live adapters"
+    "blocker": "Integration registry, OAuth custody and observation evidence exist; no verified customer binding or live adapters Next step: owner names approved integrations (EXTERNAL_EFFECTS, deferred), then independent acceptance."
   },
   {
     "id": "E17",
@@ -199,7 +199,7 @@ export const TARGET_ENGINES = [
     "release": "R4",
     "owner": "MarketingPerformanceService",
     "state": "PARTIAL",
-    "blocker": "Reported metrics, synthetic CRM and independent qualification; no causal or actual financial reconciliation."
+    "blocker": "Reported metrics, synthetic CRM and independent qualification; no causal or actual financial reconciliation. Next step: owner names sources of record for CRM and finance (EXTERNAL_EFFECTS, deferred), then independent acceptance."
   },
   {
     "id": "E22",
@@ -208,7 +208,7 @@ export const TARGET_ENGINES = [
     "release": "R4",
     "owner": "MarketingPerformanceService",
     "state": "PARTIAL",
-    "blocker": "PR 137 merged: fixed assignments, exact approved forms, contamination checks, recorded mock outcomes; live assignment/outcome authority absent."
+    "blocker": "PR 137 merged: fixed assignments, exact approved forms, contamination checks, recorded mock outcomes; live assignment/outcome authority absent. Next step: owner approves live experiment assignment (EXTERNAL_EFFECTS, deferred), then independent acceptance."
   },
   {
     "id": "E23",
@@ -235,7 +235,7 @@ export const TARGET_ENGINES = [
     "release": "R1",
     "owner": "ApprovalService",
     "state": "PARTIAL",
-    "blocker": "Exact creative/form/qualification/experiment approval evidence; external effects stay blocked."
+    "blocker": "Exact creative/form/qualification/experiment approval evidence; external effects stay blocked. R5b (1 Dec 2026): ordered approval levels (1–5), line-manager routing pinned at request time, and time-boxed approval cover inside the same engine; maker ≠ checker unchanged. Remaining: independent acceptance. R5c: currency-aware budget thresholds (never fewer approvals across currencies); steps pinned to a disabled manager count against the requester's current line manager (audited). R5d uses shared vote eligibility for the waiting-for-me inbox and reports independent decisions per selected record. Hosted acceptance remains. R5g snapshots configured publication, email, budget, pricing and custom moment draft rules from authoritative owners. Independent acceptance remains."
   },
   {
     "id": "E26",
@@ -253,7 +253,7 @@ export const TARGET_ENGINES = [
     "release": "R3",
     "owner": "GovernedModelService",
     "state": "PARTIAL",
-    "blocker": "Multiple transport contracts and policy routing/reconciliation; no live provider entitlement or settled billing."
+    "blocker": "Multiple transport contracts and policy routing/reconciliation; no live provider entitlement or settled billing. R5c: AI spend runs per calendar month (rollover audited); stale reservations are released."
   },
   {
     "id": "E28",
@@ -262,7 +262,7 @@ export const TARGET_ENGINES = [
     "release": "R3",
     "owner": "AI Operations",
     "state": "PARTIAL",
-    "blocker": "Signed MCP/A2A metadata lifecycle, scoped approval; no remote execution or peer interaction."
+    "blocker": "Signed MCP/A2A metadata lifecycle, scoped approval; no remote execution or peer interaction. Next step: owner approves remote agent peers (EXTERNAL_EFFECTS, deferred), then independent acceptance."
   },
   {
     "id": "E29",
@@ -271,7 +271,7 @@ export const TARGET_ENGINES = [
     "release": "R2",
     "owner": "Audience & Consent",
     "state": "PARTIAL",
-    "blocker": "Synthetic consent, hard-bounce/complaint terminal suppression, mock feedback and immutable audience snapshots exist; no real legal consent"
+    "blocker": "Synthetic consent, hard-bounce/complaint terminal suppression, mock feedback and immutable audience snapshots exist; no real legal consent Next step: legal consent review and an approved email channel (LEGAL and EXTERNAL_EFFECTS, deferred), then independent acceptance."
   },
   {
     "id": "E30",
@@ -352,7 +352,7 @@ export const TARGET_ENGINES = [
     "release": "R2",
     "owner": "CampaignService",
     "state": "PARTIAL",
-    "blocker": "Approved in v2.2 (28 Nov 2026). Build-24 X1 (29 Nov 2026): delivered versioned annual/quarterly program allocations with currency, independently approved commitments and invoice variance, and product/channel/quarter allocation projection. Close-out K8 (29 Nov 2026): delivered budget.threshold at 90 % of plan and over plan from committed or forecast spend. Close-out Y3: Governed allocation amendments, scenario promotion, manual rate preview and partial purchase reconciliation. Close-out Z6 (29 Nov 2026): delivered dated manual exchange-rate records with independent approval and an approved-rate conversion preview. Remaining: accounting integration and independent finance acceptance. Round 3a (30 Nov 2026): Allocation and procurement screens accept whole-currency amounts and use records’ currencies for commitments, payments and amendments."
+    "blocker": "Approved in v2.2 (28 Nov 2026). Build-24 X1 (29 Nov 2026): delivered versioned annual/quarterly program allocations with currency, independently approved commitments and invoice variance, and product/channel/quarter allocation projection. Close-out K8 (29 Nov 2026): delivered budget.threshold at 90 % of plan and over plan from committed or forecast spend. Close-out Y3: Governed allocation amendments, scenario promotion, manual rate preview and partial purchase reconciliation. Close-out Z6 (29 Nov 2026): delivered dated manual exchange-rate records with independent approval and an approved-rate conversion preview. Remaining: accounting integration and independent finance acceptance. Round 3a (30 Nov 2026): Allocation and procurement screens accept whole-currency amounts and use records’ currencies for commitments, payments and amendments. R5f adds quarterly objective plans and reviewed plan-versus-actual reporting by currency. Independent planning acceptance remains."
   },
   {
     "id": "E39",
@@ -433,7 +433,7 @@ export const TARGET_ENGINES = [
     "release": "R1",
     "owner": "Tenancy & Commercial",
     "state": "PARTIAL",
-    "blocker": "Proposed Round 3 SaaS amendment. Close-out R3F: delivered verified tenant creation, first administrator setup and a handoff to Company Setup. R4d adds bilingual pilot task guides and a signed-tenant K5 journey for staging. Remaining: K5 execution and independent pilot acceptance."
+    "blocker": "Approved Part XII (v2.6) SaaS amendment. Close-out R3F: delivered verified tenant creation, first administrator setup and a handoff to Company Setup. R4d adds bilingual pilot task guides and a signed-tenant K5 journey for staging. Remaining: K5 execution and independent pilot acceptance. R5b (1 Dec 2026): invitations bind with the Entra verified-domain claim and request the email scope; invitations expire, renew and can be withdrawn; email delivery stays simulated. Remaining: additional identity providers (owner decision 3) and independent acceptance."
   },
   {
     "id": "E48",
@@ -442,7 +442,7 @@ export const TARGET_ENGINES = [
     "release": "R1",
     "owner": "ReportingService",
     "state": "PARTIAL",
-    "blocker": "Proposed Round 3 SaaS amendment. Close-out R3F: delivered audited daily tenant counts of authorized workspace opens and an internal report. R4d adds opt-in activation milestones derived from tenant audit events. Remaining: independent validation of the pilot funnel."
+    "blocker": "Approved Part XII (v2.6) SaaS amendment. Close-out R3F: delivered audited daily tenant counts of authorized workspace opens and an internal report. R4d adds opt-in activation milestones derived from tenant audit events. Remaining: independent validation of the pilot funnel."
   },
   {
     "id": "E49",
@@ -451,7 +451,7 @@ export const TARGET_ENGINES = [
     "release": "R1",
     "owner": "Marketing Workspace",
     "state": "PARTIAL",
-    "blocker": "Proposed Round 3 design-system amendment (Part XII). Delivered: shared UI classes and native Campaigns, Approvals, Strategy, Calendar and Community tabs (55ebf3b); R3a ISO-correct money inputs, R3b structured forms and pickers, R3c shared field kit (merged 30 Nov 2026, PR #227); R4a ISO 4217 currency exponents for every money field. R4b adds native journey and activity links, named options, guided email inputs, shared decisions and currency-specific totals. Remaining: independent usability acceptance, K5 browser verification and owner ratification of Part XII."
+    "blocker": "Approved Part XII (v2.6) design-system amendment. Delivered: shared UI classes and native Campaigns, Approvals, Strategy, Calendar and Community tabs (55ebf3b); R3a ISO-correct money inputs, R3b structured forms and pickers, R3c shared field kit (merged 30 Nov 2026, PR #227); R4a ISO 4217 currency exponents for every money field. R4b adds native journey and activity links, named options, guided email inputs, shared decisions and currency-specific totals. Remaining: independent usability acceptance (Part XII was ratified on 30 Nov 2026; K5 browser verification runs in CI)."
   },
   {
     "id": "E50",
@@ -460,7 +460,7 @@ export const TARGET_ENGINES = [
     "release": "R1",
     "owner": "Platform Operations",
     "state": "PARTIAL",
-    "blocker": "Proposed Round 3 operations amendment (Part XII). Delivered (R3e, merged PR #227; R4a): JSON request logs with request and verified tenant id and redacted messages, error class and stack; per-process tenant/user rate limits applied before session and permission lookups plus a capped onboarding bucket; readiness covering database role and required workers (production refuses to start without MARKETING_REQUIRED_WORKERS); request metrics; separate worker process mode; HA/PITR and release runbook. R4c adds tenant-fenced shared PostgreSQL buckets, trusted-proxy address buckets, replica-labelled metrics and worker-age alerts. Restore evidence is collected in CI and locally. Remaining: owner deployment and tracing decisions and independent deployment acceptance."
+    "blocker": "Approved Part XII (v2.6) operations amendment. Delivered (R3e, merged PR #227; R4a): JSON request logs with request and verified tenant id and redacted messages, error class and stack; per-process tenant/user rate limits applied before session and permission lookups plus a capped onboarding bucket; readiness covering database role and required workers (production refuses to start without MARKETING_REQUIRED_WORKERS); request metrics; separate worker process mode; HA/PITR and release runbook. R4c adds tenant-fenced shared PostgreSQL buckets, trusted-proxy address buckets, replica-labelled metrics and worker-age alerts. Restore evidence is collected in CI and locally. Remaining: owner deployment and tracing decisions and independent deployment acceptance."
   }
 ] as const satisfies readonly TargetDomain[];
 export const TARGET_WORKFLOWS = [
@@ -470,7 +470,7 @@ export const TARGET_WORKFLOWS = [
     "release": "R1",
     "owner": "Tenancy & Commercial",
     "state": "PARTIAL",
-    "blocker": "Tenant/brand/agency grant foundation; full customer onboarding and commercial entitlement remain.",
+    "blocker": "Tenant/brand/agency grant foundation; full customer onboarding and commercial entitlement remain. R5b (1 Dec 2026): departments, teams, branches and regions with heads and reporting lines; agency renewal after revocation or expiry; an agency-side client list. Remaining: two-sided agency acceptance handshake and independent acceptance. R5c: two-sided agency relationship (the agency accepts a grant before it can be used). R5e enforces restricted brand membership on daily campaign, content, calendar and approval reads and writes. Independent two-brand acceptance remains.",
     "goal": "Tenant and agency onboarding; v2.5: organization teams/branches, delegated access, guided setup and recertification"
   },
   {
@@ -506,7 +506,7 @@ export const TARGET_WORKFLOWS = [
     "owner": "CampaignService",
     "state": "PARTIAL",
     "goal": "Approved campaign editorial coordination, timing constraints and version-bound publication schedule; v2.4: tactics, shared calendar and channel collision/frequency checks; launch dependencies; v2.5: advertising media plan and department kit coordination",
-    "blocker": "Canonical approved schedule calendar and conflict-aware advisory suggestions exist; changing exact schedule requires new approval"
+    "blocker": "Canonical approved schedule calendar and conflict-aware advisory suggestions exist; changing exact schedule requires new approval Next step: independent acceptance."
   },
   {
     "id": "WF06",
@@ -568,7 +568,7 @@ export const TARGET_WORKFLOWS = [
     "release": "R1",
     "owner": "Tenancy & Commercial",
     "state": "PARTIAL",
-    "blocker": "Adjacent revocable delegation; subscription and complete offboarding workflow not established. Build-24 X4 (29 Nov 2026): delivered read-only active-seat and canonical model-budget usage projection. Remaining: entitlement management, seat limits, offboarding export and deletion approval; independent acceptance. Close-out Y2 (30 Nov 2026): Delivered internal entitlement and seat gate on invite/enable, bounded export and independently scheduled deletion. Remaining: full portable export, actual deletion not authorized, billing and independent acceptance. Close-out Z6b (30 Nov 2026): delivered portable gzip archives with dataset and file checksums in the existing encrypted store. Remaining: commercial billing and independent acceptance. R4 (30 Nov 2026): delivered governed tenant erasure as the final offboarding step: a platform-operator command (no HTTP route) that refuses unless the request is READY_FOR_HANDOFF, independently approved, past its waiting period and exported (or the export was declined), then removes every tenant row in one RLS-scoped transaction and the tenant files, and issues a SHA-256 erasure certificate; runbook docs/operations/TENANT_OFFBOARDING.md. Remaining: commercial billing and independent acceptance.",
+    "blocker": "Adjacent revocable delegation; subscription and complete offboarding workflow not established. Build-24 X4 (29 Nov 2026): delivered read-only active-seat and canonical model-budget usage projection. Remaining: entitlement management, seat limits, offboarding export and deletion approval; independent acceptance. Close-out Y2 (30 Nov 2026): Delivered internal entitlement and seat gate on invite/enable, bounded export and independently scheduled deletion. Remaining: full portable export, actual deletion not authorized, billing and independent acceptance. Close-out Z6b (30 Nov 2026): delivered portable gzip archives with dataset and file checksums in the existing encrypted store. Remaining: commercial billing and independent acceptance. R4 (30 Nov 2026): delivered governed tenant erasure as the final offboarding step: a platform-operator command (no HTTP route) that refuses unless the request is READY_FOR_HANDOFF, independently approved, past its waiting period and exported (or the export was declined), then removes every tenant row in one RLS-scoped transaction and the tenant files, and issues a SHA-256 erasure certificate; runbook docs/operations/TENANT_OFFBOARDING.md. Remaining: commercial billing and independent acceptance. R5c: erasure removes agency grants both ways and purges the tenant's S3 media versions (object-locked versions reported for a re-run).",
     "goal": "Subscription and offboarding; v2.5: subscription entitlements, seat/usage limits, billing dispute and safe offboarding"
   },
   {
@@ -623,7 +623,7 @@ export const TARGET_WORKFLOWS = [
     "owner": "Email & Messaging",
     "state": "PARTIAL",
     "goal": "Provider-shaped feedback, hard-bounce/complaint suppression, replay and receipt verification; v2.4: provider-backed deliverability, sender health and exception work",
-    "blocker": "Dittofeed mappings and durable synthetic suppression merged; no verified live webhook"
+    "blocker": "Dittofeed mappings and durable synthetic suppression merged; no verified live webhook Next step: owner approves the email provider (EXTERNAL_EFFECTS, deferred), then independent acceptance."
   },
   {
     "id": "WF19",
@@ -658,7 +658,7 @@ export const TARGET_WORKFLOWS = [
     "release": "R1",
     "owner": "Identity & Governance",
     "state": "PARTIAL",
-    "blocker": "Tenant role create/assign/disable controls; full settings and privilege change acceptance remain.",
+    "blocker": "Tenant role create/assign/disable controls; full settings and privilege change acceptance remain. R5b (1 Dec 2026): company setting to require multi-factor sign-in (amr evidence), self-service session list and sign-out, administrator sign-out everywhere, invitation renew/withdraw with a validity window, and approval delegation. Remaining: SSO/SCIM (owner decision) and independent acceptance. R5c: step-up re-authentication for every administrative change (security.stepUpMinutes, default 30 minutes). R5d makes pending level, vote counts, active approval cover and expiry visible in the approval inbox. Independent acceptance remains. R5e limits daily routes and notifications to verified brand assignments and preserves the default deny for other routes. Independent acceptance remains. R5h shows the fresh sign-in requirement in the workspace and returns to the same tab after successful authentication. Hosted step-up journey verification remains.",
     "goal": "Settings and privilege change; v2.5: organization/access scopes and fields, delegation, recertification, reauth, user settings and owner-controlled rules"
   },
   {
@@ -793,7 +793,7 @@ export const TARGET_WORKFLOWS = [
     "owner": "MarketingLearningService",
     "state": "PARTIAL",
     "goal": "Reviewed search diagnostics and structured-data drafts, verified site ownership and search connector; v2.4: website maintenance WF58 and verified indexing/quality observations",
-    "blocker": "MIT MeshPilot SEO generators adopted; no verified external implementation"
+    "blocker": "MIT MeshPilot SEO generators adopted; no verified external implementation Next step: owner approves a site integration (EXTERNAL_EFFECTS, deferred), then independent acceptance."
   },
   {
     "id": "WF38",
@@ -918,7 +918,7 @@ export const TARGET_WORKFLOWS = [
     "owner": "CampaignService",
     "state": "PARTIAL",
     "goal": "Strategy to measurable goals and KPI targets with monthly plan-vs-actual review and corrective proposals under E38/E20; v2.4: program/campaign/tactic KPI tree, spend forecasting and corrective work",
-    "blocker": "Approved in v2.3 (28 Nov 2026). Build-24 X1 (29 Nov 2026): delivered goal-linked monthly KPI targets, manual evidence, on/off-track evaluation and accepted corrective tasks. Remaining: observation history beyond one period record, hierarchical rollups, KPI definitions and monthly review workflow. Close-out Y3: KPI history, bounded rollups and monthly reviews. Remaining: external measurement evidence and operational acceptance."
+    "blocker": "Approved in v2.3 (28 Nov 2026). Build-24 X1 (29 Nov 2026): delivered goal-linked monthly KPI targets, manual evidence, on/off-track evaluation and accepted corrective tasks. Remaining: observation history beyond one period record, hierarchical rollups, KPI definitions and monthly review workflow. Close-out Y3: KPI history, bounded rollups and monthly reviews. Remaining: external measurement evidence and operational acceptance. R5f copies unfinished objectives and approved allocations forward as drafts that require review. Independent quarterly acceptance remains."
   },
   {
     "id": "WF52",
@@ -1044,7 +1044,7 @@ export const TARGET_WORKFLOWS = [
     "owner": "CampaignService",
     "state": "PARTIAL",
     "goal": "E06/E20/E21/E23/E38/WF11: reconcile tasks, assets, receipts, budget, outcomes, retained obligations and reviewed learning; v2.5: accepted exact output and evidence, review of unresolved obligations",
-    "blocker": "Product-owner-requested v2.4 target. Build-24 X1 (29 Nov 2026): delivered snapshot-bound campaign closeout of linked tasks, commercial allocations, KPI observations, assets and publication references, tagged lessons, retained obligations and independent review. Remaining: full receipt and obligation reconciliation, archive/handover and governed learning ingestion. Close-out Y3: Bounded closeout obligations, archive preview and quarantined learning submission. Remaining: evidence-backed payment settlement and operational acceptance. Close-out Z6b (30 Nov 2026): delivered independently approved campaign settlement evidence linked to the matched invoice and closeout archive. Remaining: accounting settlement and independent acceptance. Lifecycle wiring (30 Nov 2026): a campaign cannot reach LEARNED until its close-out is review-accepted, nor ANALYZED without a reviewed result. Round 3a (30 Nov 2026): The settlement form uses the currency of the matched purchase allocation."
+    "blocker": "Product-owner-requested v2.4 target. Build-24 X1 (29 Nov 2026): delivered snapshot-bound campaign closeout of linked tasks, commercial allocations, KPI observations, assets and publication references, tagged lessons, retained obligations and independent review. Remaining: full receipt and obligation reconciliation, archive/handover and governed learning ingestion. Close-out Y3: Bounded closeout obligations, archive preview and quarantined learning submission. Remaining: evidence-backed payment settlement and operational acceptance. Close-out Z6b (30 Nov 2026): delivered independently approved campaign settlement evidence linked to the matched invoice and closeout archive. Remaining: accounting settlement and independent acceptance. Lifecycle wiring (30 Nov 2026): a campaign cannot reach LEARNED until its close-out is review-accepted, nor ANALYZED without a reviewed result. Round 3a (30 Nov 2026): The settlement form uses the currency of the matched purchase allocation. R5f offers accepted close-out lessons for independently reviewed knowledge intake with explicit drafting-agent access. Independent acceptance remains."
   },
   {
     "id": "WF66",
@@ -1224,7 +1224,7 @@ export const TARGET_WORKFLOWS = [
     "owner": "AgentRuntime",
     "state": "PARTIAL",
     "goal": "WF27/WF31/E37/E20: role coverage, capacity, SLA, accepted quality, cost, diagnostics and human development plans",
-    "blocker": "Product-owner-requested v2.5 target. No autonomous manifest/skill promotion; evidence and denominator, bounded role changes, retirement and independent acceptance remain. Build-24 X5 (29 Nov 2026): delivered simulation preview and acceptance counts. Remaining: runtime telemetry, evaluation and cost accounting; independent acceptance. Close-out Z7 (29 Nov 2026): delivered execution telemetry and permissioned estimated and verified costs from the existing ledgers. Remaining: runtime evaluation and independent acceptance. Close-out Z7b (30 Nov 2026): delivered recorded scores and held-out coverage tied to real execution IDs alongside existing internal model-budget telemetry. Remaining: Independent acceptance."
+    "blocker": "Product-owner-requested v2.5 target. No autonomous manifest/skill promotion; evidence and denominator, bounded role changes, retirement and independent acceptance remain. Build-24 X5 (29 Nov 2026): delivered simulation preview and acceptance counts. Remaining: runtime telemetry, evaluation and cost accounting; independent acceptance. Close-out Z7 (29 Nov 2026): delivered execution telemetry and permissioned estimated and verified costs from the existing ledgers. Remaining: runtime evaluation and independent acceptance. Close-out Z7b (30 Nov 2026): delivered recorded scores and held-out coverage tied to real execution IDs alongside existing internal model-budget telemetry. Remaining: Independent acceptance. R5b (1 Dec 2026): per-agent turnaround against a company target (on-time rate, median and slowest-5% duration, stuck and failed runs) with estimated spend, and automatic release of stale AI budget reservations."
   },
   {
     "id": "WF86",
@@ -1233,7 +1233,7 @@ export const TARGET_WORKFLOWS = [
     "release": "R1",
     "owner": "TenantBrandService",
     "state": "PARTIAL",
-    "blocker": "Proposed Round 3 SaaS amendment. Close-out R3F: delivered first-administrator provisioning gated by a trusted, signed organization-owner claim. R4d adds a disposable K5 browser journey from signed onboarding through a separately reviewed internal post. Remaining: K5 execution and independent pilot acceptance."
+    "blocker": "Approved Part XII (v2.6) SaaS amendment. Close-out R3F: delivered first-administrator provisioning gated by a trusted, signed organization-owner claim. R4d adds a disposable K5 browser journey from signed onboarding through a separately reviewed internal post. Remaining: K5 execution and independent pilot acceptance."
   },
   {
     "id": "WF87",
@@ -1242,7 +1242,7 @@ export const TARGET_WORKFLOWS = [
     "release": "R1",
     "owner": "SettingsService",
     "state": "PARTIAL",
-    "blocker": "Proposed Round 3 SaaS amendment. Close-out R3F: delivered English and Arabic shell navigation, per-tab help and settings-owned tenant flags. R4d adds a shared Arabic message catalog and bilingual guides for the eight pilot tabs. Remaining: pilot review of inherited content and independent Arabic acceptance."
+    "blocker": "Approved Part XII (v2.6) SaaS amendment. Close-out R3F: delivered English and Arabic shell navigation, per-tab help and settings-owned tenant flags. R4d adds a shared Arabic message catalog and bilingual guides for the eight pilot tabs. Remaining: pilot review of inherited content and independent Arabic acceptance. R5h localizes organization structure, approvals cover, sessions, invitations, service levels and agency clients. Independent Arabic acceptance remains."
   },
   {
     "id": "WF88",
@@ -1251,7 +1251,7 @@ export const TARGET_WORKFLOWS = [
     "release": "R1",
     "owner": "ReportingService",
     "state": "PARTIAL",
-    "blocker": "Proposed Round 3 SaaS amendment. Close-out R3F: delivered opt-in collection and tenant-scoped inspection of 30 days of daily workspace-open counts. R4d adds an opt-in tenant activation funnel for onboarding, first campaign, approval and scheduled post. Remaining: independent funnel review."
+    "blocker": "Approved Part XII (v2.6) SaaS amendment. Close-out R3F: delivered opt-in collection and tenant-scoped inspection of 30 days of daily workspace-open counts. R4d adds an opt-in tenant activation funnel for onboarding, first campaign, approval and scheduled post. Remaining: independent funnel review."
   },
   {
     "id": "WF89",
@@ -1260,7 +1260,7 @@ export const TARGET_WORKFLOWS = [
     "release": "R1",
     "owner": "Marketing Workspace",
     "state": "PARTIAL",
-    "blocker": "Proposed Round 3 design-system amendment (Part XII). Delivered the native campaign, review, strategy and scheduling surfaces (55ebf3b) and the merged R3a\u2013R3c money, structured-form and field-kit work (PR #227). R4b adds guided publication controls, scheduling links and disclosure choices. Remaining: K5 browser verification and independent usability acceptance."
+    "blocker": "Approved Part XII (v2.6) design-system amendment. Delivered the native campaign, review, strategy and scheduling surfaces (55ebf3b) and the merged R3a\u2013R3c money, structured-form and field-kit work (PR #227). R4b adds guided publication controls, scheduling links and disclosure choices. Remaining: K5 browser verification and independent usability acceptance."
   },
   {
     "id": "WF90",
@@ -1269,7 +1269,7 @@ export const TARGET_WORKFLOWS = [
     "release": "R1",
     "owner": "Platform Operations",
     "state": "PARTIAL",
-    "blocker": "Proposed Round 3 operations amendment (Part XII). Delivered readiness, request metrics, redacted structured logs, rate limits and worker process mode (R3e and R4a, PR #227). R4c adds supervision for separate workers, an advisory gate and a disposable database backup and restore drill with tenant smoke reads. Remaining: independent deployment acceptance."
+    "blocker": "Approved Part XII (v2.6) operations amendment. Delivered readiness, request metrics, redacted structured logs, rate limits and worker process mode (R3e and R4a, PR #227). R4c adds supervision for separate workers, an advisory gate and a disposable database backup and restore drill with tenant smoke reads. Remaining: independent deployment acceptance."
     },
   {
     "id": "WF91",
@@ -1278,7 +1278,7 @@ export const TARGET_WORKFLOWS = [
     "release": "R1",
     "owner": "Tenancy & Commercial",
     "state": "PARTIAL",
-    "blocker": "Proposed Part XII pilot amendment. Delivered optional campaign quota on the existing seat entitlement and audited manual invoice records. Remaining: owner plan and pricing decisions and independent pilot acceptance."
+    "blocker": "Approved Part XII (v2.6) pilot amendment. Delivered optional campaign quota on the existing seat entitlement and audited manual invoice records. Remaining: owner plan and pricing decisions and independent pilot acceptance. R5c: optional monthly allowance of AI agent calls on the plan, enforced at reservation."
   }
 ] as const satisfies readonly TargetDomain[];
 export const TARGET_STUDIOS = [
@@ -1288,7 +1288,8 @@ export const TARGET_STUDIOS = [
     "release": "R1",
     "owner": "MarketingCommandCenterService",
     "state": "PARTIAL",
-    "goal": "Executive Command Center; v2.5: director chat, department decisions, workforce/capacity and ad executive view"
+    "goal": "Executive Command Center; v2.5: director chat, department decisions, workforce/capacity and ad executive view",
+    "blocker": "Executive views deliver on the existing owners; next step: independent acceptance."
   },
   {
     "id": "S02",
@@ -1296,7 +1297,8 @@ export const TARGET_STUDIOS = [
     "release": "R4",
     "owner": "MarketingLearningService",
     "state": "PARTIAL",
-    "goal": "Market Intelligence Lab; v2.5: competitor center, research templates and source discrepancy queue"
+    "goal": "Market Intelligence Lab; v2.5: competitor center, research templates and source discrepancy queue",
+    "blocker": "Market intelligence studio delivers on existing owners with labelled synthetic sources; next step: owner names licensed data sources (EXTERNAL_EFFECTS, deferred), then independent acceptance."
   },
   {
     "id": "S03",
@@ -1304,7 +1306,8 @@ export const TARGET_STUDIOS = [
     "release": "R2",
     "owner": "CampaignService",
     "state": "PARTIAL",
-    "goal": "Campaign & Journey Studio; v2.5: advertising campaign planning, approval and governed execution"
+    "goal": "Campaign & Journey Studio; v2.5: advertising campaign planning, approval and governed execution",
+    "blocker": "Next step: independent acceptance."
   },
   {
     "id": "S04",
@@ -1537,7 +1540,7 @@ export const TARGET_PERSONAS = [
     "state": "PERSONA_ALIAS_TARGET"
   }
 ] as const satisfies readonly TargetAlias[];
-export const TARGET_BLUEPRINT_VERSION='2.5' as const;
+export const TARGET_BLUEPRINT_VERSION='2.6' as const;
 export const TARGET_COUNTS = {engines:50,workflows:91,studios:13,brains:10,personas:13} as const;
 export const RELEASE_GATES = {
  R0:['Migration dry-run on existing data','Multi-process staging fault injection','Provider billing discrepancy governance','High vulnerability review','Restore drill'],

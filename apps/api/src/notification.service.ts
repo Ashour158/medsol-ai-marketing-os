@@ -1,3 +1,5 @@
+import {brandWhere,brandedApprovalsWhere} from './brand-access.js';
+import {ModelBudgetService} from './model-budget.service.js';
 import {NEXT_ACTION,statusLabel} from './campaign-phase.js';
 import {BadRequestException,ConflictException,ForbiddenException,Injectable,Logger,type OnModuleDestroy,type OnModuleInit} from '@nestjs/common';
 // Close-out Z6b
@@ -47,9 +49,18 @@ export class NotificationService implements OnModuleInit,OnModuleDestroy{
  }
  onModuleDestroy(){if(this.timer)clearInterval(this.timer);}
 
+ /** Every tenant, in pages ordered by id, so no tenant beyond the first page is ever skipped. */
+ async *tenants(pageSize=500){
+  let cursor:string|null=null;
+  for(;;){
+   const page:{id:string}[]=await this.db.organization.findMany({where:cursor?{id:{gt:cursor}}:{},orderBy:{id:'asc'},take:pageSize,select:{id:true}});
+   yield* page;
+   if(page.length<pageSize)return;
+   cursor=page[page.length-1]!.id;
+  }
+ }
  async sweepAll(now=new Date()){
-  const orgs=await this.db.organization.findMany({select:{id:true},take:1000});
-  for(const o of orgs){
+  for await(const o of this.tenants()){
    // Close-out Z4: use the existing timer. Task writes precede the notification projection.
    await sweepRecurringWork(this.db,o.id,now,id=>this.log.warn('Could not process recurring rule '+id))
     .catch(()=>this.log.warn('Could not enumerate recurring rules for tenant '+o.id));
@@ -71,7 +82,11 @@ export class NotificationService implements OnModuleInit,OnModuleDestroy{
    const evergreen=await evergreenSweep(tx,organizationId,now);
    // Close-out Z6b
    await materializeContentSeries(tx,organizationId,now);
-   return {rights,evergreen};
+   // R5b (E27): crashed calls stop holding the AI budget.
+   const budgets=new ModelBudgetService(this.db);
+   await budgets.rollPeriodInTransaction(tx,organizationId,now);
+   const releasedReservations=await budgets.releaseStaleInTransaction(tx,organizationId,now);
+   return {rights,evergreen,releasedReservations};
   });
  }
  /** Idempotent: re-running never duplicates a notification for the same user and dedupe key. */
@@ -231,15 +246,30 @@ export class NotificationService implements OnModuleInit,OnModuleDestroy{
   return inserted.length+(standard.length?(await tx.notification.createMany({data:standard,skipDuplicates:true})).count:0);
  }
 
+ private async visibleScope(tx:Prisma.TransactionClient,identity:VerifiedIdentity):Promise<Prisma.NotificationWhereInput>{
+  const {organizationId,userId}=identity;
+  const scope=(await resolveEffectivePermissions(tx,identity)).brandScope;
+  if(scope==='ALL')return {organizationId,userId};
+  const approvals=await brandedApprovalsWhere(tx,organizationId,scope);
+  const [campaigns,requests,publications]=await Promise.all([
+   tx.campaign.findMany({where:{organizationId,...brandWhere(scope)},select:{id:true}}),
+   tx.approval.findMany({where:{organizationId,...approvals},select:{id:true}}),
+   tx.campaignPublication.findMany({where:{organizationId,campaign:{brandId:{in:scope}}},select:{id:true}}),
+  ]);
+  return {organizationId,userId,OR:[{sourceType:'Campaign',sourceId:{in:campaigns.map(c=>c.id)}},
+   {sourceType:'Approval',sourceId:{in:requests.map(a=>a.id)}},{sourceType:'CampaignPublication',sourceId:{in:publications.map(p=>p.id)}}]};
+ }
  async list(identity:VerifiedIdentity,query:Record<string,unknown>|undefined){
   await this.sweep(identity.organizationId).catch(e=>this.log.warn('lazy sweep failed: '+(e instanceof Error?e.message:e)));
   const q=query??{};
   const unread=q.unread==='true'||q.unread==='1';
   const cursor=typeof q.cursor==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(q.cursor)?q.cursor:undefined;
   return withMarketingTenant(this.db,identity.organizationId,async tx=>{
-   const where={organizationId:identity.organizationId,userId:identity.userId,...(unread?{readAt:null}:{})};
+   const scope=await this.visibleScope(tx,identity);
+   const where={...scope,...(unread?{readAt:null}:{})};
+   if(cursor&&!await tx.notification.findFirst({where:{...scope,id:cursor},select:{id:true}}))throw new BadRequestException('Invalid notification cursor');
    const items=await tx.notification.findMany({where,orderBy:[{createdAt:'desc'},{id:'desc'}],take:51,...(cursor?{cursor:{id:cursor},skip:1}:{})});
-   const unreadCount=await tx.notification.count({where:{organizationId:identity.organizationId,userId:identity.userId,readAt:null}});
+   const unreadCount=await tx.notification.count({where:{...scope,readAt:null}});
    return{organizationId:identity.organizationId,userId:identity.userId,unreadCount,
     items:items.slice(0,50).map(n=>({id:n.id,type:n.type,severity:n.severity,title:n.title,body:n.body,link:n.link,readAt:n.readAt?.toISOString()??null,createdAt:n.createdAt.toISOString()})),
     nextCursor:items.length>50?items[49]!.id:null,authorizesActions:false as const};
@@ -248,7 +278,7 @@ export class NotificationService implements OnModuleInit,OnModuleDestroy{
  async unreadCount(identity:VerifiedIdentity){
   await this.sweep(identity.organizationId).catch(()=>undefined);
   return withMarketingTenant(this.db,identity.organizationId,async tx=>({organizationId:identity.organizationId,userId:identity.userId,
-   unreadCount:await tx.notification.count({where:{organizationId:identity.organizationId,userId:identity.userId,readAt:null}})}));
+   unreadCount:await tx.notification.count({where:{...await this.visibleScope(tx,identity),readAt:null}})}));
  }
  async markRead(identity:VerifiedIdentity,body:unknown){
   const b=(body??{}) as {ids?:unknown;all?:unknown};
@@ -256,7 +286,7 @@ export class NotificationService implements OnModuleInit,OnModuleDestroy{
   const ids=Array.isArray(b.ids)?b.ids:[];
   if(!all&&(ids.length===0||ids.length>200||ids.some(i=>typeof i!=='string'||!/^[A-Za-z0-9_-]{1,128}$/.test(i))))throw new BadRequestException('ids (1–200) or all:true required');
   return withMarketingTenant(this.db,identity.organizationId,async tx=>{
-   const r=await tx.notification.updateMany({where:{organizationId:identity.organizationId,userId:identity.userId,readAt:null,...(all?{}:{id:{in:ids as string[]}})},data:{readAt:new Date()}});
+   const r=await tx.notification.updateMany({where:{...await this.visibleScope(tx,identity),readAt:null,...(all?{}:{id:{in:ids as string[]}})},data:{readAt:new Date()}});
    return{updated:r.count};
   });
  }

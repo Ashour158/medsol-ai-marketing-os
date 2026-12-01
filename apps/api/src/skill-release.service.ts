@@ -1,8 +1,9 @@
-import {BadRequestException,ConflictException,Injectable,NotFoundException} from '@nestjs/common';
+import {BadRequestException,ConflictException,ForbiddenException,Injectable,NotFoundException} from '@nestjs/common';
 import {randomUUID} from 'node:crypto';
 import {PrismaService,withMarketingTenant,withSerializableRetry} from './prisma.service.js';
 import {AGENT_ROSTER,engineDecision,AgentRegistry,AgentRuntime,MarketingDomainAgent} from '@medsol/agent-runtime';
 
+const proposerOf=(evaluation:unknown)=>{const v=(evaluation as {proposedBy?:unknown}|null)?.proposedBy;return typeof v==='string'&&v.length?v:null;};
 /** A fixed, code-reviewed safety/regression corpus: proposal authors cannot submit fabricated tests. */
 @Injectable()
 export class SkillReleaseService {
@@ -47,7 +48,9 @@ export class SkillReleaseService {
    }catch(error){outcomes.push({name:scenario.name,passed:false,reason:error instanceof Error?error.message:'Unknown regression failure'});}
   }
   const passed=outcomes.every(x=>x.passed);
-  const evaluation={evaluationStatus:passed?'PASSED':'FAILED',baseline:'DOMAIN_POLICY_SAFETY_V1',cases:outcomes,externalEffects:false,modelQualityEvaluated:false,independentEvidenceVerified:false,executedBy:actorId,executedAt:new Date().toISOString()};
+  // Keep who proposed the skill: the release decision must come from someone else (maker ≠ checker).
+  const proposedBy=proposerOf(proposal.evaluation);
+  const evaluation={...(proposedBy?{proposedBy}:{}),evaluationStatus:passed?'PASSED':'FAILED',baseline:'DOMAIN_POLICY_SAFETY_V1',cases:outcomes,externalEffects:false,modelQualityEvaluated:false,independentEvidenceVerified:false,executedBy:actorId,executedAt:new Date().toISOString()};
   return withMarketingTenant(this.db,organizationId,async tx=>{
    const changed=await tx.agentSkillProposal.updateMany({where:{id:proposalId,organizationId,status:'PROPOSED'},data:{status:passed?'EVALUATED':'REJECTED',evaluation}});
    if(changed.count!==1)throw new ConflictException('Skill proposal changed during evaluation');
@@ -63,6 +66,9 @@ export class SkillReleaseService {
    if(proposal.status!=='EVALUATED')throw new ConflictException('Proposal must pass the fixed regression corpus');
    const evaluation=proposal.evaluation as {evaluationStatus?:string}|null;
    if(evaluation?.evaluationStatus!=='PASSED')throw new ConflictException('Evaluation not passed');
+   const proposedBy=proposerOf(proposal.evaluation);
+   if(!proposedBy)throw new ConflictException('The proposer of this skill is not recorded; propose it again so an independent reviewer can decide');
+   if(proposedBy===actorId)throw new ForbiddenException('The person who proposed a skill cannot approve or reject its release');
    const source=await tx.learningSignal.findFirst({where:{
     id:proposal.evidenceSignalId,organizationId,status:'REVIEWED'
    }});

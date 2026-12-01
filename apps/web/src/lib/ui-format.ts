@@ -51,14 +51,14 @@ export function humanize(value:string|null|undefined){
  const s=value.replace(/[_-]+/g," ").trim().toLowerCase();
  return s.charAt(0).toUpperCase()+s.slice(1);
 }
-export function relativeTime(iso:string|Date,now=new Date()){
+export function relativeTime(iso:string|Date,now=new Date(),locale:"en"|"ar"="en"){
  const t=typeof iso==="string"?Date.parse(iso):iso.getTime();
  if(!Number.isFinite(t))return "";
  const s=Math.round((t-now.getTime())/1000),a=Math.abs(s);
- const rtf=new Intl.RelativeTimeFormat("en",{numeric:"auto"});
+ const rtf=new Intl.RelativeTimeFormat(locale,{numeric:"auto"});
  if(a<60)return rtf.format(s,"second");if(a<3600)return rtf.format(Math.round(s/60),"minute");
  if(a<86400)return rtf.format(Math.round(s/3600),"hour");if(a<86400*30)return rtf.format(Math.round(s/86400),"day");
- return new Date(t).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"});
+ return new Date(t).toLocaleDateString(locale==="en"?"en-GB":locale,{day:"numeric",month:"short",year:"numeric"});
 }
 export function initials(nameOrEmail:string){
  const base=nameOrEmail.split("@")[0]!.replace(/[._-]+/g," ").trim();
@@ -109,5 +109,12 @@ export function portfolioReturn(rows:readonly PortfolioResultRow[]){
  return{campaignsWithResults:reported.length,live:rows.filter(r=>r.status==="LIVE"||r.status==="OPTIMIZING").length,
   leads:reported.length?leads.toString():null,currency:single,mixedCurrency:currencies.size>1,
   spendMicros:single?spend.toString():null,revenueMicros:single?revenue.toString():null,
-  returnOnSpend:single&&spend>0n?Number(revenue*100n/spend)/100:null};
+  // Only campaigns that report both spend and revenue form the return: never revenue of one campaign over spend of another.
+  returnOnSpend:single?matchedReturn(reported.filter(r=>r.results.currency===single)):null};
+}
+function matchedReturn(rows:readonly PortfolioResultRow[]){
+ const matched=rows.filter(r=>r.results.spendMicros&&r.results.revenueMicros&&BigInt(r.results.spendMicros)>0n);
+ if(!matched.length)return null;
+ const spend=matched.reduce((a,r)=>a+BigInt(r.results.spendMicros!),0n),revenue=matched.reduce((a,r)=>a+BigInt(r.results.revenueMicros!),0n);
+ return Number(revenue*100n/spend)/100;
 }

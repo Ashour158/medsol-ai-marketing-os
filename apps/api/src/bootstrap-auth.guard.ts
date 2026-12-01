@@ -1,14 +1,17 @@
+import {isBrandAwareRoute} from './brand-access.js';
+import {assertRecentSignIn} from './c1-access-guards.js';
+import {effectiveSettingsInTransaction} from './settings.service.js';
 import {RequestRateLimiter,limitsFrom,onboardingLimitsFrom} from './request-rate-limit.js';
 import {SharedRequestRateLimiter} from './postgres-rate-limit.js';
 import {verifiedRequestTenant} from './request-telemetry.js';
 import { CanActivate, ExecutionContext, Injectable, ForbiddenException, HttpException, Optional, UnauthorizedException } from '@nestjs/common';
 import {marketingTenantResolutionMode} from '@medsol/contracts';
 import { verifyBootstrapRequest } from './bootstrap-auth.js';
-import { verifyOidcIdentity, type VerifiedIdentity } from './oidc-identity.js';
+import { verifyOidcIdentity, type VerifiedIdentity ,verifyTenantProvisioner} from './oidc-identity.js';
 import { assertMarketingPermission, permissionForMarketingRoute } from './marketing-permissions.js';
 import { PrismaService,withMarketingTenant } from './prisma.service.js';
 import {resolveEffectivePermissions,markVerifiedSession} from './effective-permissions.js';
-import {TenantRolePolicyService} from './tenant-role-policy.service.js';
+import {TenantRolePolicyService,invitationExpiryDaysIn} from './tenant-role-policy.service.js';
 
 export type AuthenticatedRequest = {
   headers: Record<string, unknown>;
@@ -37,7 +40,13 @@ export class BootstrapAuthGuard implements CanActivate {
     const req = context.switchToHttp().getRequest<AuthenticatedRequest>();
     if (req.method === 'GET' && ['/health','/readyz','/health/ready'].includes(req.url?.split('?')[0] ?? '')) return true;
     // Prospective users have no membership or session. The handler verifies signed provisioning authority itself.
-    if(req.method==='POST'&&req.url?.split('?')[0]==='/marketing/tenancy/onboarding'){await this.limit(req,this.onboardingLimiter,'onboarding','onboarding');return true;}
+    if(req.method==='POST'&&req.url?.split('?')[0]==='/marketing/tenancy/onboarding'){
+      // Verify the signed provisioning token first, so anonymous traffic is refused without draining the shared signup
+      // bucket; then limit per verified person, under a per-process cap. The handler re-verifies authority itself.
+      if(process.env.MARKETING_AUTH_MODE!=='oidc')throw new ForbiddenException('Self-service onboarding is unavailable');
+      const who=await verifyTenantProvisioner(req.headers.authorization,{issuer:process.env.MARKETING_OIDC_ISSUER??'',
+       audience:process.env.MARKETING_OIDC_AUDIENCE??'',jwksUrl:process.env.MARKETING_OIDC_JWKS_URL??''});
+      await this.limit(req,this.onboardingLimiter,'onboarding',who.subject);return true;}
     const authMode=process.env.MARKETING_AUTH_MODE??'bootstrap';
     const tenantMode=marketingTenantResolutionMode(process.env.MARKETING_TENANT_RESOLUTION_MODE);
     const fixedOrganizationId=process.env.MARKETING_BOOTSTRAP_ORGANIZATION_ID;
@@ -63,10 +72,12 @@ export class BootstrapAuthGuard implements CanActivate {
         const existing=await tx.user.findFirst({where:{oidcSubject:subject,organizationId:tenant},select});
         if(existing||!verifiedEmail||req.method!=='POST'||req.url?.split('?')[0]!=='/marketing/sessions')return existing;
         if((bodyTenant!==undefined&&bodyTenant!==tenant)||(headerTenant!==undefined&&headerTenant!==tenant))throw new ForbiddenException('Cross-tenant access denied');
-        const invited=await tx.user.findMany({where:{organizationId:tenant,email:{equals:verifiedEmail,mode:'insensitive'},oidcSubject:null,invitedAt:{not:null},disabledAt:null},take:2,select:{id:true}});
+        // Invitations lapse after security.invitationExpiryDays; an administrator can resend to renew them.
+        const since=new Date(Date.now()-(await invitationExpiryDaysIn(tx,tenant))*86_400_000);
+        const invited=await tx.user.findMany({where:{organizationId:tenant,email:{equals:verifiedEmail,mode:'insensitive'},oidcSubject:null,invitedAt:{gte:since},disabledAt:null},take:2,select:{id:true}});
         if(invited.length!==1)return null;
         const id=invited[0]!.id;
-        const bound=await tx.user.updateMany({where:{organizationId:tenant,id,oidcSubject:null,disabledAt:null,invitedAt:{not:null}},data:{oidcSubject:subject}});
+        const bound=await tx.user.updateMany({where:{organizationId:tenant,id,oidcSubject:null,disabledAt:null,invitedAt:{gte:since}},data:{oidcSubject:subject}});
         if(bound.count!==1)throw new ForbiddenException('Invitation changed; retry sign-in');
         await tx.auditEvent.create({data:{organizationId:tenant,actorType:'HUMAN',actorId:id,action:'INVITATION_OIDC_BOUND',objectType:'User',objectId:id,correlationId:id,after:{verifiedEmailBound:true}}});
         return tx.user.findFirst({where:{organizationId:tenant,id,oidcSubject:subject,disabledAt:null},select});
@@ -88,10 +99,16 @@ export class BootstrapAuthGuard implements CanActivate {
            userId:identity.userId,revokedAt:null,expiresAt:{gt:new Date()}}}));
         if (!session) throw new UnauthorizedException('Session expired or revoked');
         markVerifiedSession(identity,session.createdAt);
+        // WF22 step-up: administrative changes need a recent sign-in (security.stepUpMinutes, default 30).
+        // Includes settings changes (security keys live there) and arranging approval cover.
+        if(req.method==='POST'&&(permissionForMarketingRoute('POST',route??'')==='MANAGE_TENANT'||route==='/marketing/admin/settings/update'||(route??'').startsWith('/marketing/approvals/delegations'))){
+          // The older of the session and the actual sign-in: a new session from an old token is not a fresh sign-in.
+          assertRecentSignIn(identity.authTime&&identity.authTime<session.createdAt?identity.authTime:session.createdAt,(await withMarketingTenant(this.db,organizationId,tx=>effectiveSettingsInTransaction(tx,organizationId)))['security.stepUpMinutes']);
+        }
       }
       const effective=await withMarketingTenant(this.db,organizationId,tx=>resolveEffectivePermissions(tx,identity));
-      // Until legacy resource routes enforce brand scope individually, fail closed.
-      if(effective.brandScope!=='ALL'&&!['/marketing/me','/marketing/me/permissions','/marketing/sessions','/marketing/sessions/revoke'].includes(route??''))throw new ForbiddenException('Brand-scoped access requires a brand-aware route');
+      // Routes remain closed until their owners enforce a brand scope.
+      if(effective.brandScope!=='ALL'&&!['/marketing/me','/marketing/me/permissions','/marketing/sessions','/marketing/sessions/revoke','/marketing/me/sessions'].includes(route??'')&&!/^\/marketing\/me\/sessions\/[A-Za-z0-9_-]{1,128}\/revoke$/.test(route??'')&&!isBrandAwareRoute(req.method??'',route??''))throw new ForbiddenException('Brand-scoped access requires a brand-aware route');
     } else if (authMode === 'bootstrap') {
       // Shared bootstrap tokens remain restricted to one explicitly configured org.
       if ((bodyTenant!==undefined&&bodyTenant!==organizationId)||

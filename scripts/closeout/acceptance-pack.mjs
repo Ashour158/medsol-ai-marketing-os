@@ -2,7 +2,7 @@
 // Usage: pnpm --filter @medsol/contracts build && node scripts/closeout/acceptance-pack.mjs
 import {writeFileSync,mkdirSync} from 'node:fs';
 import {resolve} from 'node:path';
-import {TARGET_ENGINES,TARGET_WORKFLOWS,TARGET_STUDIOS,CLOSEOUT_REMAINING,EXTERNAL_DECISIONS} from '../../packages/contracts/dist/index.js';
+import {TARGET_ENGINES,TARGET_WORKFLOWS,TARGET_STUDIOS,CLOSEOUT_REMAINING,EXTERNAL_DECISIONS,EXTERNAL_DECISION_STATES} from '../../packages/contracts/dist/index.js';
 
 const out=resolve(process.cwd(),'docs/closeout/acceptance');
 mkdirSync(out,{recursive:true});
@@ -56,7 +56,7 @@ for(const [file,title,items] of groups){
  writeFileSync(resolve(out,file),body);
 }
 // Owner decisions: which items each decision unlocks.
-const dec=Object.entries(EXTERNAL_DECISIONS).map(([k,v])=>{const ids=CLOSEOUT_REMAINING.filter(r=>r.external.includes(k)).map(r=>r.id);return`| ${v} | ${ids.length} | ${ids.join(', ')} |`;});
+const dec=Object.entries(EXTERNAL_DECISIONS).map(([k,v])=>{const ids=CLOSEOUT_REMAINING.filter(r=>r.external.includes(k)).map(r=>r.id);const st=EXTERNAL_DECISION_STATES[k];return`| ${v} | ${st.state==='DEFERRED'?'Deferred ('+st.date+'): stays simulated':st.state} | ${ids.length} | ${ids.join(', ')} |`;});
 const internal=CLOSEOUT_REMAINING.filter(r=>r.internal);
 writeFileSync(resolve(out,'SUMMARY.md'),[
  '# Acceptance and remaining work — summary','',`Generated ${new Date().toISOString().slice(0,10)} from \`packages/contracts/src/closeout-remaining.ts\`.`,'',
@@ -64,6 +64,6 @@ writeFileSync(resolve(out,'SUMMARY.md'),[
  `| Acceptance only (built; needs independent sign-off) | ${CLOSEOUT_REMAINING.filter(r=>!r.internal&&!r.external.length).length} |`,
  `| Built in-house; also needs owner decisions | ${CLOSEOUT_REMAINING.filter(r=>!r.internal&&r.external.length).length} |`,
  `| In-house work still to build | ${internal.length} |`,`| Total PARTIAL items | ${CLOSEOUT_REMAINING.length} |`,'',
- '## Owner decisions and what each unlocks','','| Decision | Items | IDs |','|---|---|---|',...dec,'',
+ '## Owner decisions and what each unlocks','','| Decision | Owner status | Items | IDs |','|---|---|---|---|',...dec,'',
  '## In-house work still to build','','| ID | Work |','|---|---|',...internal.map(r=>`| ${r.id} | ${r.internal} |`),''].join('\n'));
 console.log('acceptance pack written');

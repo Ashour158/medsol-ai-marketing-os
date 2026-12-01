@@ -1,11 +1,11 @@
 # MedSol AI Marketing OS: release plan to the final blueprint
 
-Status 30 Nov 2026. Baseline: PR #227 (round 3 integrated).
-- **Blueprint:** v2.5 plus the proposed Part XII.
-- **Registry:** 150 items.
-  - 148 are PARTIAL and 2 are NOT_IMPLEMENTED (E50, WF90).
+Status 1 Dec 2026. Baseline: PR #228 (R5a–R5h integrated).
+- **Blueprint:** v2.6 (Part XII ratified on 30 Nov 2026).
+- **Registry:** 154 items.
+  - All 154 are PARTIAL: 51 need independent acceptance only; 103 also wait on a deferred owner decision.
   - None are VERIFIED_IMPLEMENTED.
-- **Inputs:** the third five-role review (CMO 7.4/10; CTO "pilot-ready, not GA"; engineering 8 findings; PM; marketing team).
+- **Inputs:** the fifth five-role review (deployment readiness), which found the system ready for a pilot after acceptance, not for production. The R6a fixes address its confirmed findings.
 
 ## What "final blueprint" means
 The release is reached when every registry item is in one of two end states:
@@ -23,9 +23,14 @@ No item stays PARTIAL without a named next step. `TARGET_BLUEPRINT_VERSION` move
 | **R4c Operations for multiple replicas** | Codex + Claude | Postgres-backed shared rate limit; per-IP limit before auth; metrics aggregated across replicas; worker supervision; tracing seam; HA/PITR and restore runbook with a drill; CI fails on high/critical audit | Restore drill evidence; E50/WF90 move to PARTIAL with evidence |
 | **R4d Pilot readiness** | Codex | Full Arabic for the pilot tabs; help centre; product-analytics funnels within the WF88 limits; plans/seats/quota entitlements (no payment provider) | Pilot tenant onboarded end to end in staging |
 | **R4e Independent acceptance** | Independent reviewer (not the builder) | Follow `docs/release/ACCEPTANCE_GUIDE.md`: signed records in `packages/contracts/src/acceptance-records.ts` (CI keeps registry and records in agreement), then flip items to VERIFIED_IMPLEMENTED | Release R0–R2 items verified for the pilot; R3–R5 verified or deferred |
+| **R5a–R5c Operations cycle, organization and security** | Claude (done, PR #228) | Fourth review fixes; hierarchy and approval levels, cover, invitations, MFA, sessions, step-up, agency handshake, agent SLA, AI periods and quotas, S3 erasure | All tests, Postgres suite, K5 and CI green |
+| **R5d–R5h Daily-use completion** | Codex (`docs/closeout/codex/CODEX_ROUND5_PROMPT.md`) | Approvals inbox "waiting for me", brand-restricted users, quarterly loop, rules for every approval type, Arabic and step-up UX | Same exit criteria |
 | **R5 Release** | Owner | Go/no-go on the pilot | Checklist below all true |
 
-## Owner decisions (gates; parked until the owner acts)
+## Owner decisions (gates)
+
+**30 Nov 2026:** decisions 2–6 and every external dependency are **deferred for the pilot**. Each feature they unlock stays simulated, the pilot uses non-personal data, and the legal drafts stay unpublished (notes in `LAUNCH_DECISIONS`). Decision 1, ratify Part XII, was approved on 30 Nov 2026, and the blueprint is now v2.6.
+
 1. **Ratify Part XII** (E47–E50, WF86–WF90) and bump the blueprint version.
 2. **Billing:** plans and pricing; whether a payment provider is used, and which.
 3. **SSO/SCIM provider and rollout.**
@@ -38,8 +43,8 @@ Run `node scripts/release/go-no-go.mjs` for the automated part. It checks the pi
 
 - [ ] CI green on main: typecheck, unit tests, Postgres suite on a fresh database, migrations plus drift, FORCE RLS census, K5 real-stack, container rehearsal.
 - [ ] No high-severity open findings from the latest five-role review.
-- [ ] Part XII ratified; registry reconciled with no stale blockers.
-- [ ] Pilot-critical path VERIFIED_IMPLEMENTED: onboarding (WF86), company setup (WF44), campaigns and phases (E06/WF65), approvals, calendar (E07/E08), reporting (WF59).
+- [x] Part XII ratified (v2.6, 30 Nov 2026); registry reconciled with no stale blockers.
+- [ ] Pilot-critical path VERIFIED_IMPLEMENTED: onboarding (WF86), company setup (WF44), campaigns and phases (E06/WF65), approvals (E25), calendar (E07/E08), reporting (WF59).
 - [ ] Restore drill done in staging; runbooks for incident, rollback and restore.
 - [ ] Simulated or synthetic features are labelled in the UI and API.
-- [ ] Owner decisions 2–6 recorded, as "deferred" or as a choice.
+- [x] Owner decisions 2–6 recorded, as "deferred" or as a choice (all deferred for the pilot, 30 Nov 2026).

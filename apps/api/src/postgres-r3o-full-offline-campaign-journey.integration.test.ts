@@ -340,6 +340,12 @@ describe.skipIf(!enabled)('R3-O full actual-PostgreSQL offline campaign journey 
    await decideConversion(unexecuted.approvalId);
    const tenant=new TenantBrandService(db as PrismaService,new TenantRolePolicyService(db as PrismaService));
    const partnerGrant=await tenant.grantAgency(org,reviewer,{agencyOrganizationId:other,brandId,actions:['CAMPAIGN_READ'],expiresAt:later(14)});
+   const partnerInput0={...channelInput,requestKey:'fixture-'+randomUUID(),kind:'PARTNER_ENABLEMENT',channel:'PARTNER_KIT',expiresAt:later(2),
+    partner:{productId:product.id,agencyGrantId:partnerGrant.id,creativeApprovalId:scope.approvalId,territory:'Egypt'}};
+   // R6c: a grant the agency has not accepted is not a usable delegation.
+   await expect(campaigns.proposeChannelPlan(org,conversionIdentity,campaignId,partnerInput0)).rejects.toThrow('Current same-brand read delegation');
+   await db.$transaction(async tx=>{await tx.$queryRaw`SELECT set_config('app.marketing_tenant_id', ${other}, true)`;
+    await tx.agencyGrantAcceptance.create({data:{organizationId:other,clientOrganizationId:org,grantId:partnerGrant.id,acceptedBy:'agency-admin'}});});
    const partnerInput={...channelInput,requestKey:'fixture-'+randomUUID(),kind:'PARTNER_ENABLEMENT',channel:'PARTNER_KIT',expiresAt:later(2),
     partner:{productId:product.id,agencyGrantId:partnerGrant.id,creativeApprovalId:scope.approvalId,territory:'Egypt'}};
    const partner=await campaigns.proposeChannelPlan(org,conversionIdentity,campaignId,partnerInput);
