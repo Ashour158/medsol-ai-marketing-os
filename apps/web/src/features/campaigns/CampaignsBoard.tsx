@@ -85,7 +85,7 @@ export default function CampaignsBoard({session}:{session:WorkspaceSession}){
    <label>{tr("Risk level")}<select value={form.riskLevel} onChange={e=>setForm({...form,riskLevel:e.target.value})}>
     {[["R0",tr("Very low")],["R1",tr("Low")],["R2",tr("Medium")],["R3",tr("High (regulated)")],["R4",tr("Very high")]].map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></label>
    <div className="ui-form-end"><button className="ui-btn ui-btn-primary" disabled={busy||!form.objectiveId||portfolio?.brandRestricted===true&&!form.brandId}>{tr("Create campaign")}</button>
-    {!objectives.length&&<span className="ui-hint">{tr("No objectives yet: add one in Goals & KPIs first.")}</span>}</div>
+    {!objectives.length&&<span className="ui-hint">{session.brandScoped?tr("Ask an organization administrator or marketing director to create and approve the first objective."): <a href="/app/goals#quarterly-objectives">{tr("Open quarterly planning")}</a>}</span>}</div>
   </form>}
   {campaigns===null?<div className="ui-skeleton-grid" aria-busy="true"><div/><div/><div/></div>:
   !campaigns.length?<div className="ui-empty"><h3>{tr("No campaigns yet")}</h3><p>{tr("Create your first campaign to start planning, approvals and the calendar.")}</p></div>:
