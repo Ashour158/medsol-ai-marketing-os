@@ -1,6 +1,11 @@
 import {randomUUID} from "node:crypto";
 import {expect,test,type APIRequestContext,type Page} from "@playwright/test";
 
+test.beforeEach(async({request})=>{
+ const response=await request.get('https://127.0.0.1:3443/api/health');
+ expect(response.headers()['content-security-policy']).toContain("default-src 'self'");
+});
+
 const issuer="http://127.0.0.1:3216";
 async function select(request:APIRequestContext,persona:"pilotOwner"|"pilotReviewer"){
  expect((await request.post(issuer+"/__select-persona?persona="+persona)).ok()).toBe(true);
