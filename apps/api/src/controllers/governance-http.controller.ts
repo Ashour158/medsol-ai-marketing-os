@@ -83,6 +83,9 @@ export class GovernanceHttpController {
  @Post('marketing/admin/users/invite')
  adminInvite(@Req() req:MarketingHttpRequest,@Body() b:MarketingHttpBody){return this.tenantRoles.inviteUser(req.identity,b)}
 
+ @Post('marketing/admin/users/:id/brands')
+ adminSetUserBrands(@Req() req:MarketingHttpRequest,@Param('id') id:string,@Body() b:MarketingHttpBody){return this.tenantRoles.setUserBrands(req.identity,id,b?.brandIds)}
+
  @Post('marketing/admin/users/:id/role')
  adminAssign(@Req() req:MarketingHttpRequest,@Param('id') id:string,@Body() b:MarketingHttpBody){return this.tenantRoles.adminAssign(req.identity,id,b)}
 

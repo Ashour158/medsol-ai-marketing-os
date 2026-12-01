@@ -185,10 +185,36 @@ export class TenantRolePolicyService{
  async adminUsers(actor:VerifiedIdentity){return this.transaction(actor.organizationId,async tx=>{
   await this.assertFine(tx,actor,'users:view');
   const users=await tx.user.findMany({where:{organizationId:actor.organizationId},include:{tenantRole:true,authSessions:{orderBy:{createdAt:'desc'},take:1}},orderBy:{email:'asc'}});
+  const brands=await tx.brand.findMany({where:{organizationId:actor.organizationId},select:{id:true,name:true}});
+  const names=new Map(brands.map(brand=>[brand.id,brand.name]));
   const days=await invitationExpiryDaysIn(tx,actor.organizationId),now=Date.now();
-  return users.map(u=>({id:u.id,email:u.email,role:u.role,roleKey:u.tenantRole?.key??u.templateKey??null,disabled:!!u.disabledAt,pending:!u.oidcSubject,lastSeen:u.authSessions[0]?.createdAt??null,brandScope:u.brandIds??'ALL',
+  return users.map(u=>({id:u.id,email:u.email,role:u.role,roleKey:u.tenantRole?.key??u.templateKey??null,disabled:!!u.disabledAt,pending:!u.oidcSubject,lastSeen:u.authSessions[0]?.createdAt??null,brandScope:u.brandIds??'ALL',brandNames:Array.isArray(u.brandIds)?u.brandIds.flatMap(id=>typeof id==='string'&&names.has(id)?[names.get(id)!]:[]):[],
    invitedAt:u.invitedAt,invitationExpired:!u.oidcSubject&&!!u.invitedAt&&u.invitedAt.getTime()+days*86_400_000<now,orgUnitId:u.orgUnitId,managerUserId:u.managerUserId}));
  });}
+ async setUserBrands(actor:VerifiedIdentity,userInput:unknown,brandIds:unknown){
+  const id=identifier(userInput,'user'),organizationId=actor.organizationId;
+  if(id===actor.userId)throw new ForbiddenException('You cannot change your own brand restrictions');
+  if(brandIds!==null&&(!Array.isArray(brandIds)||brandIds.length===0||brandIds.length>100||
+   brandIds.some(brand=>typeof brand!=='string'||!brand.length)||new Set(brandIds).size!==brandIds.length))
+   throw new BadRequestException('Select one or more distinct brands, or allow all brands');
+  return this.transaction(organizationId,async tx=>{
+   await this.assertAdmin(tx,actor);
+   await this.assertFine(tx,actor,'users:manage');
+   const user=await tx.user.findFirst({where:{organizationId,id,disabledAt:null},select:{brandIds:true}});
+   if(!user)throw new NotFoundException('Active user not found in this tenant');
+   const brands=Array.isArray(brandIds)?brandIds.slice().sort():null;
+   if(brands&&await tx.brand.count({where:{organizationId,id:{in:brands},status:'ACTIVE'}})!==brands.length)
+    throw new BadRequestException('Unknown tenant brand');
+   const previous=Array.isArray(user.brandIds)?user.brandIds.slice().sort():null;
+   if(JSON.stringify(previous)===JSON.stringify(brands))return {id,brandScope:brands??'ALL',sessionsRevoked:0};
+   await tx.user.update({where:{organizationId_id:{organizationId,id}},data:{brandIds:brands??Prisma.DbNull}});
+   await this.guardLockout(tx,actor);
+   const sessions=await revokeUserSessionsInTransaction(tx,organizationId,[id]);
+   await tx.auditEvent.create({data:{organizationId,actorType:'HUMAN',actorId:actor.userId,action:'USER_BRAND_SCOPE_CHANGED',
+    objectType:'User',objectId:id,correlationId:randomUUID(),before:{brandIds:previous},after:{brandIds:brands,sessionsRevoked:sessions.count}}});
+   return {id,brandScope:brands??'ALL',sessionsRevoked:sessions.count};
+  });
+ }
  async inviteUser(actor:VerifiedIdentity,input:{email?:unknown;roleKey?:unknown;brandIds?:unknown}){
   const email=typeof input?.email==='string'?input.email.trim().toLowerCase():'';
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>254)throw new BadRequestException('Valid email required');
