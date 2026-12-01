@@ -8,6 +8,11 @@ import {readFileSync,mkdtempSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {execFileSync} from 'node:child_process';
+// K5 consumes the pilot policy from its deployment source so the browser exercises the shipped directives.
+const pilotCsp=process.env.MARKETING_K5_PILOT_CSP==='1'
+ ?readFileSync(new URL('../../../../infra/pilot/Caddyfile',import.meta.url),'utf8').match(/^\s*Content-Security-Policy "([^"\r\n]+)"\s*$/m)?.[1]
+ :null;
+if(process.env.MARKETING_K5_PILOT_CSP==='1'&&!pilotCsp)throw Error('Pilot Caddyfile has no usable Content-Security-Policy');
 const directory=mkdtempSync(join(tmpdir(),'medsol-r3v-https-'));
 const key=join(directory,'key.pem'),cert=join(directory,'cert.pem');
 execFileSync('openssl',['req','-x509','-newkey','rsa:2048','-nodes',
@@ -18,7 +23,7 @@ const server=createHttpsServer({key:readFileSync(key),cert:readFileSync(cert)},(
   hostname:'127.0.0.1',port:3100,method:req.method,path:req.url,
   headers:{...req.headers,host:'127.0.0.1:3443','x-forwarded-proto':'https'}
  },upstream=>{
-  res.writeHead(upstream.statusCode??502,upstream.headers);
+  res.writeHead(upstream.statusCode??502,pilotCsp?{...upstream.headers,"content-security-policy":pilotCsp}:upstream.headers);
   upstream.pipe(res);
  });
  forwarded.on('error',()=>{
