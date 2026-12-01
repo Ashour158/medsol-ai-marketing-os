@@ -417,7 +417,7 @@ export const PORTABLE_TENANT_DATA:Readonly<Record<string,readonly string[]>>={
   'id','organizationId','kind','rows','status','approvalId','createdBy','version','createdAt','updatedAt',
  ],
  TenantEntitlement:[
-  'id','organizationId','plan','seatLimit','features','version','createdAt','updatedAt',
+  'id','organizationId','plan','seatLimit','campaignLimit','agentRunMonthlyLimit','features','version','createdAt','updatedAt',
  ],
  TenantDeletionRequest:[
   'id','organizationId','status','reason','requestedBy','approvalId','notBefore','version','createdAt','updatedAt',

@@ -22,6 +22,19 @@ export function lineManagerOf(userId:string,people:ReadonlyMap<string,OrgPerson>
  }
  return null;
 }
+/**
+ * R6a (E25): the nearest manager up the reporting chain who can actually approve (canApprove), so a line-manager step is
+ * never pinned to someone who could not vote (for example a team lead without approval authority). Null when nobody can.
+ */
+export function approvingManagerOf(userId:string,people:ReadonlyMap<string,OrgPerson>,units:ReadonlyMap<string,OrgUnitNode>,canApprove:(id:string)=>boolean):string|null{
+ const seen=new Set<string>([userId]);
+ for(let current=userId;;){
+  const next=lineManagerOf(current,people,units);
+  if(!next||seen.has(next))return null;
+  if(canApprove(next))return next;
+  seen.add(next);current=next;
+ }
+}
 /** Moving `unitId` under `parentId` must not make a unit its own ancestor. */
 export function wouldCreateUnitCycle(units:ReadonlyMap<string,OrgUnitNode>,unitId:string,parentId:string|null){
  const seen=new Set<string>();

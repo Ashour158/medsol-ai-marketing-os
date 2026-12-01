@@ -1,11 +1,11 @@
 # MedSol AI Marketing OS: release plan to the final blueprint
 
-Status 30 Nov 2026. Baseline: PR #227 (round 3 integrated).
-- **Blueprint:** v2.5 plus the proposed Part XII.
-- **Registry:** 150 items.
-  - 148 are PARTIAL and 2 are NOT_IMPLEMENTED (E50, WF90).
+Status 1 Dec 2026. Baseline: PR #228 (R5a–R5h integrated).
+- **Blueprint:** v2.6 (Part XII ratified on 30 Nov 2026).
+- **Registry:** 154 items.
+  - All 154 are PARTIAL: 51 need independent acceptance only; 103 also wait on a deferred owner decision.
   - None are VERIFIED_IMPLEMENTED.
-- **Inputs:** the third five-role review (CMO 7.4/10; CTO "pilot-ready, not GA"; engineering 8 findings; PM; marketing team).
+- **Inputs:** the fifth five-role review (deployment readiness), which found the system ready for a pilot after acceptance, not for production. The R6a fixes address its confirmed findings.
 
 ## What "final blueprint" means
 The release is reached when every registry item is in one of two end states:
@@ -44,7 +44,7 @@ Run `node scripts/release/go-no-go.mjs` for the automated part. It checks the pi
 - [ ] CI green on main: typecheck, unit tests, Postgres suite on a fresh database, migrations plus drift, FORCE RLS census, K5 real-stack, container rehearsal.
 - [ ] No high-severity open findings from the latest five-role review.
 - [x] Part XII ratified (v2.6, 30 Nov 2026); registry reconciled with no stale blockers.
-- [ ] Pilot-critical path VERIFIED_IMPLEMENTED: onboarding (WF86), company setup (WF44), campaigns and phases (E06/WF65), approvals, calendar (E07/E08), reporting (WF59).
+- [ ] Pilot-critical path VERIFIED_IMPLEMENTED: onboarding (WF86), company setup (WF44), campaigns and phases (E06/WF65), approvals (E25), calendar (E07/E08), reporting (WF59).
 - [ ] Restore drill done in staging; runbooks for incident, rollback and restore.
 - [ ] Simulated or synthetic features are labelled in the UI and API.
 - [x] Owner decisions 2–6 recorded, as "deferred" or as a choice (all deferred for the pilot, 30 Nov 2026).

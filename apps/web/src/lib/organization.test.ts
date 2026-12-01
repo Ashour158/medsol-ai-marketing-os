@@ -21,3 +21,16 @@ describe('R5b organization helpers',()=>{
   expect(onTimeLabel({onTimeRate:null,stuck:1})).toBe('Stuck');
  });
 });
+import {visibleTabs,ROLE_TEMPLATES,defaultTabLayout} from '@medsol/contracts';
+import {buildSession} from './workspace-shell';
+describe('R6a brand-restricted workspace',()=>{
+ it('shows brand-restricted users only brand-aware tabs, and marks the session from the server scope',()=>{
+  const perms=ROLE_TEMPLATES.find(t=>t.key==='org-admin')!.permissions;
+  const ids=visibleTabs(perms,defaultTabLayout(),undefined,true).map(t=>t.id).sort();
+  expect(ids).toEqual(['approvals','campaigns','content','inbox']);
+  expect(visibleTabs(perms,defaultTabLayout()).length).toBeGreaterThan(10);
+  const me={userId:'u',organizationId:'o',email:'u@example.invalid',role:'ADMIN'};
+  expect(buildSession(me,{userId:'u',organizationId:'o',permissions:perms,brandScope:['b1']}).brandScoped).toBe(true);
+  expect(buildSession(me,{userId:'u',organizationId:'o',permissions:perms,brandScope:'ALL'}).brandScoped).toBeUndefined();
+ });
+});

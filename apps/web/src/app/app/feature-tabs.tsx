@@ -12,6 +12,7 @@ import CommunityWorkspace from "../../features/campaigns/CommunityWorkspace";
 import ApprovalsInbox from "../../features/approvals/ApprovalsInbox";
 import ContentStudio from "../../features/content/ContentStudio";
 import {UsersAdmin,RolesAdmin,RulesAdmin} from "../../features/admin-access";
+import {can} from "../../lib/workspace-session";
 import {OrgStructure,ApprovalCover,MySessions,AgentSla,AgencyClients} from "../../features/organization";
 import {DashboardsHome} from "../../features/dashboards";
 import {SettingsCenter,AuditViewer} from "../../features/settings";
@@ -76,7 +77,7 @@ function ContentTab({session}:{session:WorkspaceSession}){
  return <><ContentStudio session={session}/><CopyVariants session={session}/></>;
 }
 function SettingsTab({session}:{session:WorkspaceSession}){
- return <><SettingsCenter session={session}/><BusinessCalendar session={session}/><SubscriptionSeats session={session}/><MySessions session={session}/></>;
+ return <><SettingsCenter session={session}/><BusinessCalendar session={session}/><SubscriptionSeats session={session}/></>;
 }
 function SupportTab({session}:{session:WorkspaceSession}){
  return <><SupportDesk session={session}/><SupportDepth session={session}/></>;
@@ -100,8 +101,16 @@ function CollateralTab({session}:{session:WorkspaceSession}){
 function CompanyTab({session}:{session:WorkspaceSession}){
  return <><CompanySetup session={session}/><AgencyClients session={session}/></>;
 }
+/** R6a: every approver can arrange cover where they decide; everyone manages their own sessions from the inbox. */
+function ApprovalsTab({session}:{session:WorkspaceSession}){
+ const approver=!session.brandScoped&&(can(session,'campaign:approve')||can(session,'creative:approve')||can(session,'approvals:decide'));
+ return <><ApprovalsInbox session={session}/>{approver&&<ApprovalCover session={session}/>}</>;
+}
+function InboxTab({session}:{session:WorkspaceSession}){
+ return <><NotificationsInbox session={session}/><MySessions session={session}/></>;
+}
 function ApprovalRules({session}:{session:WorkspaceSession}){
- return <div className="ws-form"><RulesAdmin session={session}/><ApprovalCover session={session}/></div>;
+ return <div className="ws-form"><RulesAdmin session={session}/></div>;
 }
 
 /**
@@ -111,7 +120,7 @@ function ApprovalRules({session}:{session:WorkspaceSession}){
  */
 export const FEATURE_TABS:Readonly<Record<string,ComponentType<{session:WorkspaceSession}>>>={
  social:SocialPublishing,
- inbox:NotificationsInbox,
+ inbox:InboxTab,
  reports:ReportsCenter,
  content:ContentTab,
  motion:MotionStudio, // Close-out M1
@@ -161,5 +170,5 @@ export const FEATURE_TABS:Readonly<Record<string,ComponentType<{session:Workspac
  journey:JourneyWorkspace,
  calendar:CalendarWorkspace,
  community:CommunityWorkspace,
- approvals:ApprovalsInbox
+ approvals:ApprovalsTab
 };

@@ -6,14 +6,54 @@ An item moves to `VERIFIED_IMPLEMENTED` only through this guide. The reviewer mu
 
 | ID | What to verify | Script |
 |---|---|---|
-| WF86 | A new company signs in, its first administrator is provisioned, and the flow continues into company setup | Onboarding: sign in with a provisioning-enabled identity, complete `/onboarding` |
+| WF86 | A new company signs in, its first administrator is provisioned, and the flow continues into company setup | Script A below |
 | WF44 | Company setup is completed by one administrator and approved by another | `PILOT-SCRIPTS.md` §1.1 |
 | E06 | A campaign moves through every phase. Each gate blocks until its checklist is met, and the board shows budget against spend | `PILOT-SCRIPTS.md` §2 (manager) plus the campaign board |
 | WF65 | The close-out is accepted by an independent reviewer, and its lessons appear when the next strategy is planned | `PILOT-SCRIPTS.md` §2 and §4 |
 | E07, E08 | Calendar scheduling and reschedule approval; holidays and moments | `PILOT-SCRIPTS.md` §3 (creator) |
-| WF59 | Reviewed results reach the campaign board and the CMO panel. NO_DATA is never shown as zero | Performance tab, then Dashboards → executive |
+| E25 | Approvals: levels in order, line-manager routing, cover, the "waiting for me" inbox, and maker ≠ checker | Script C below |
+| WF59 | Reviewed results reach the campaign board and the CMO panel. NO_DATA is never shown as zero | Script B below |
 
 Run everything on the staging stack (`infra/staging`), with two companies to confirm isolation, as described in `PILOT-SCRIPTS.md`.
+
+### Script A: onboarding (WF86)
+1. Sign in with an identity that carries a signed organization-owner claim for a company that does not exist yet.
+2. **Pass:** you land on `/onboarding`. Enter the company name and submit.
+3. **Pass:** you arrive in the workspace as the first administrator, and Company setup opens.
+4. Sign out. Sign in again with the same identity.
+5. **Pass:** you go straight to the workspace, and no second company is created.
+6. Sign in with an identity without the owner claim.
+7. **Pass:** onboarding is refused with a clear message.
+8. **Pass:** the audit export shows the company creation and the first-administrator assignment.
+
+### Script B: results and reporting (WF59)
+1. On a LIVE campaign, open Performance and import results: leads, spend and reported revenue, in the company currency. A second person reviews them.
+2. **Pass:** before the review, the campaign board and Dashboards → executive show "No data", not 0.
+3. **Pass:** after the review, the board shows leads, spend and return on spend for that campaign. The executive panel shows the same totals per currency.
+4. Import a spend figure in a second currency and review it.
+5. **Pass:** totals are listed per currency and are never converted or added across currencies.
+6. **Pass:** a different company's results never appear.
+
+### Script C: approvals (E25)
+**Setup (Users & roles):** a department with a head (director) and a team with a head who is a marketing manager. Place a writer in the team. **Rules:** level 1 "Line manager", level 2 "Director".
+1. The writer sends a campaign for approval.
+2. **Pass:** level 1 is routed to the department head, because the team head cannot approve. It appears under "Waiting for me" for that person only.
+3. **Pass:** the director's level-2 vote is refused until level 1 is done.
+4. **Pass:** the writer cannot approve their own campaign, alone or inside a bulk decision.
+5. The department head arranges cover (Approvals → Approval cover), naming a director-level colleague.
+6. **Pass:** the cover approves level 1 on the head's behalf. The head cannot vote again. Both votes are in the audit export.
+7. Disable the department head while a request is waiting.
+8. **Pass:** the waiting step moves to the next manager up, and an "approval re-routed" audit entry appears.
+
+## Round 5 journeys (run after the pilot path)
+
+| Item | Journey | Pass when |
+|---|---|---|
+| **R5d** (inbox) | Several pending approvals across types and brands: use "Waiting for me", the filters, paging and a bulk approve with one rationale | Only items you can vote on now are under "Waiting for me". Each bulk item is decided separately and reports its own result. Expired items show the rework hint. |
+| **R5e** (brand-restricted user) | Invite a user restricted to Brand A. Sign in as them | They see only Campaigns, Content, Approvals and Inbox, never another tab's refusal. Brand B campaigns, copy, approvals and notifications never appear, and direct links to them are refused. |
+| **R5f** (quarterly loop) | Create objectives for this quarter with owner and target. Link plan lines. Close a campaign with lessons. Start next quarter | Plan against actual is shown per objective and currency. Lessons appear in the strategy workspace, and in drafting only after review. Next-quarter objectives and lines arrive as drafts for approval. A second "start next quarter" does not duplicate them. |
+| **R5g** (approval rules for every type) | Add rules for publication, budget, email send, price offer and custom moment, then trigger each | Each flow waits for its configured approvals and uses the authoritative amount, not one typed by the requester. |
+| **R5h** (Arabic and step-up) | Switch to Arabic and open the round 5 screens. Wait past the re-confirmation window and change a rule | Screens are in Arabic and right to left. The change asks you to sign in again and returns you to the same tab afterwards. |
 
 ## Organization, security and agent journeys (after the pilot path)
 Run each journey with two companies and confirm the second company sees none of the first company's data.

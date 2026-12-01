@@ -27,7 +27,7 @@ export default function HomeTab({session,layout}:{session:ResolvedSession;layout
    .then(v=>setMoments(Array.isArray(v.occurrences)?v.occurrences.slice(0,8):[]))
    .catch(e=>setError(e instanceof Error?e.message:tr("Calendar unavailable")));
  },[canCalendar,session.organizationId]);
- const quick=visibleTabs(session.permissions,layout,session.roleKey).filter(t=>t.id!=="home").slice(0,8);
+ const quick=visibleTabs(session.permissions,layout,session.roleKey,session.brandScoped===true).filter(t=>t.id!=="home").slice(0,8);
  const hour=new Date().getHours();
  return <>
   <section className="alpha-card">

@@ -145,7 +145,7 @@ export const TARGET_ENGINES = [
     "release": "R2",
     "owner": "Social & Community",
     "state": "PARTIAL",
-    "blocker": "Canonical publication intent, governed sandbox and 12 mock provider scenarios exist; no live delivery"
+    "blocker": "Canonical publication intent, governed sandbox and 12 mock provider scenarios exist; no live delivery Next step: owner names approved live channels (EXTERNAL_EFFECTS, deferred), then independent acceptance."
   },
   {
     "id": "E16",
@@ -154,7 +154,7 @@ export const TARGET_ENGINES = [
     "release": "R2",
     "owner": "Integration Hub",
     "state": "PARTIAL",
-    "blocker": "Integration registry, OAuth custody and observation evidence exist; no verified customer binding or live adapters"
+    "blocker": "Integration registry, OAuth custody and observation evidence exist; no verified customer binding or live adapters Next step: owner names approved integrations (EXTERNAL_EFFECTS, deferred), then independent acceptance."
   },
   {
     "id": "E17",
@@ -199,7 +199,7 @@ export const TARGET_ENGINES = [
     "release": "R4",
     "owner": "MarketingPerformanceService",
     "state": "PARTIAL",
-    "blocker": "Reported metrics, synthetic CRM and independent qualification; no causal or actual financial reconciliation."
+    "blocker": "Reported metrics, synthetic CRM and independent qualification; no causal or actual financial reconciliation. Next step: owner names sources of record for CRM and finance (EXTERNAL_EFFECTS, deferred), then independent acceptance."
   },
   {
     "id": "E22",
@@ -208,7 +208,7 @@ export const TARGET_ENGINES = [
     "release": "R4",
     "owner": "MarketingPerformanceService",
     "state": "PARTIAL",
-    "blocker": "PR 137 merged: fixed assignments, exact approved forms, contamination checks, recorded mock outcomes; live assignment/outcome authority absent."
+    "blocker": "PR 137 merged: fixed assignments, exact approved forms, contamination checks, recorded mock outcomes; live assignment/outcome authority absent. Next step: owner approves live experiment assignment (EXTERNAL_EFFECTS, deferred), then independent acceptance."
   },
   {
     "id": "E23",
@@ -262,7 +262,7 @@ export const TARGET_ENGINES = [
     "release": "R3",
     "owner": "AI Operations",
     "state": "PARTIAL",
-    "blocker": "Signed MCP/A2A metadata lifecycle, scoped approval; no remote execution or peer interaction."
+    "blocker": "Signed MCP/A2A metadata lifecycle, scoped approval; no remote execution or peer interaction. Next step: owner approves remote agent peers (EXTERNAL_EFFECTS, deferred), then independent acceptance."
   },
   {
     "id": "E29",
@@ -271,7 +271,7 @@ export const TARGET_ENGINES = [
     "release": "R2",
     "owner": "Audience & Consent",
     "state": "PARTIAL",
-    "blocker": "Synthetic consent, hard-bounce/complaint terminal suppression, mock feedback and immutable audience snapshots exist; no real legal consent"
+    "blocker": "Synthetic consent, hard-bounce/complaint terminal suppression, mock feedback and immutable audience snapshots exist; no real legal consent Next step: legal consent review and an approved email channel (LEGAL and EXTERNAL_EFFECTS, deferred), then independent acceptance."
   },
   {
     "id": "E30",
@@ -451,7 +451,7 @@ export const TARGET_ENGINES = [
     "release": "R1",
     "owner": "Marketing Workspace",
     "state": "PARTIAL",
-    "blocker": "Approved Part XII (v2.6) design-system amendment. Delivered: shared UI classes and native Campaigns, Approvals, Strategy, Calendar and Community tabs (55ebf3b); R3a ISO-correct money inputs, R3b structured forms and pickers, R3c shared field kit (merged 30 Nov 2026, PR #227); R4a ISO 4217 currency exponents for every money field. R4b adds native journey and activity links, named options, guided email inputs, shared decisions and currency-specific totals. Remaining: independent usability acceptance, K5 browser verification and owner ratification of Part XII."
+    "blocker": "Approved Part XII (v2.6) design-system amendment. Delivered: shared UI classes and native Campaigns, Approvals, Strategy, Calendar and Community tabs (55ebf3b); R3a ISO-correct money inputs, R3b structured forms and pickers, R3c shared field kit (merged 30 Nov 2026, PR #227); R4a ISO 4217 currency exponents for every money field. R4b adds native journey and activity links, named options, guided email inputs, shared decisions and currency-specific totals. Remaining: independent usability acceptance (Part XII was ratified on 30 Nov 2026; K5 browser verification runs in CI)."
   },
   {
     "id": "E50",
@@ -506,7 +506,7 @@ export const TARGET_WORKFLOWS = [
     "owner": "CampaignService",
     "state": "PARTIAL",
     "goal": "Approved campaign editorial coordination, timing constraints and version-bound publication schedule; v2.4: tactics, shared calendar and channel collision/frequency checks; launch dependencies; v2.5: advertising media plan and department kit coordination",
-    "blocker": "Canonical approved schedule calendar and conflict-aware advisory suggestions exist; changing exact schedule requires new approval"
+    "blocker": "Canonical approved schedule calendar and conflict-aware advisory suggestions exist; changing exact schedule requires new approval Next step: independent acceptance."
   },
   {
     "id": "WF06",
@@ -623,7 +623,7 @@ export const TARGET_WORKFLOWS = [
     "owner": "Email & Messaging",
     "state": "PARTIAL",
     "goal": "Provider-shaped feedback, hard-bounce/complaint suppression, replay and receipt verification; v2.4: provider-backed deliverability, sender health and exception work",
-    "blocker": "Dittofeed mappings and durable synthetic suppression merged; no verified live webhook"
+    "blocker": "Dittofeed mappings and durable synthetic suppression merged; no verified live webhook Next step: owner approves the email provider (EXTERNAL_EFFECTS, deferred), then independent acceptance."
   },
   {
     "id": "WF19",
@@ -658,7 +658,7 @@ export const TARGET_WORKFLOWS = [
     "release": "R1",
     "owner": "Identity & Governance",
     "state": "PARTIAL",
-    "blocker": "Tenant role create/assign/disable controls; full settings and privilege change acceptance remain. R5b (1 Dec 2026): company setting to require multi-factor sign-in (amr evidence), self-service session list and sign-out, administrator sign-out everywhere, invitation renew/withdraw with a validity window, and approval delegation. Remaining: step-up re-authentication for critical actions, SSO/SCIM (owner decision) and independent acceptance. R5c: step-up re-authentication for every administrative change (security.stepUpMinutes, default 30 minutes). R5d makes pending level, vote counts, active approval cover and expiry visible in the approval inbox. Independent acceptance remains. R5e limits daily routes and notifications to verified brand assignments and preserves the default deny for other routes. Independent acceptance remains. R5h shows the fresh sign-in requirement in the workspace and returns to the same tab after successful authentication. Hosted step-up journey verification remains.",
+    "blocker": "Tenant role create/assign/disable controls; full settings and privilege change acceptance remain. R5b (1 Dec 2026): company setting to require multi-factor sign-in (amr evidence), self-service session list and sign-out, administrator sign-out everywhere, invitation renew/withdraw with a validity window, and approval delegation. Remaining: SSO/SCIM (owner decision) and independent acceptance. R5c: step-up re-authentication for every administrative change (security.stepUpMinutes, default 30 minutes). R5d makes pending level, vote counts, active approval cover and expiry visible in the approval inbox. Independent acceptance remains. R5e limits daily routes and notifications to verified brand assignments and preserves the default deny for other routes. Independent acceptance remains. R5h shows the fresh sign-in requirement in the workspace and returns to the same tab after successful authentication. Hosted step-up journey verification remains.",
     "goal": "Settings and privilege change; v2.5: organization/access scopes and fields, delegation, recertification, reauth, user settings and owner-controlled rules"
   },
   {
@@ -793,7 +793,7 @@ export const TARGET_WORKFLOWS = [
     "owner": "MarketingLearningService",
     "state": "PARTIAL",
     "goal": "Reviewed search diagnostics and structured-data drafts, verified site ownership and search connector; v2.4: website maintenance WF58 and verified indexing/quality observations",
-    "blocker": "MIT MeshPilot SEO generators adopted; no verified external implementation"
+    "blocker": "MIT MeshPilot SEO generators adopted; no verified external implementation Next step: owner approves a site integration (EXTERNAL_EFFECTS, deferred), then independent acceptance."
   },
   {
     "id": "WF38",
@@ -1288,7 +1288,8 @@ export const TARGET_STUDIOS = [
     "release": "R1",
     "owner": "MarketingCommandCenterService",
     "state": "PARTIAL",
-    "goal": "Executive Command Center; v2.5: director chat, department decisions, workforce/capacity and ad executive view"
+    "goal": "Executive Command Center; v2.5: director chat, department decisions, workforce/capacity and ad executive view",
+    "blocker": "Executive views deliver on the existing owners; next step: independent acceptance."
   },
   {
     "id": "S02",
@@ -1296,7 +1297,8 @@ export const TARGET_STUDIOS = [
     "release": "R4",
     "owner": "MarketingLearningService",
     "state": "PARTIAL",
-    "goal": "Market Intelligence Lab; v2.5: competitor center, research templates and source discrepancy queue"
+    "goal": "Market Intelligence Lab; v2.5: competitor center, research templates and source discrepancy queue",
+    "blocker": "Market intelligence studio delivers on existing owners with labelled synthetic sources; next step: owner names licensed data sources (EXTERNAL_EFFECTS, deferred), then independent acceptance."
   },
   {
     "id": "S03",
@@ -1304,7 +1306,8 @@ export const TARGET_STUDIOS = [
     "release": "R2",
     "owner": "CampaignService",
     "state": "PARTIAL",
-    "goal": "Campaign & Journey Studio; v2.5: advertising campaign planning, approval and governed execution"
+    "goal": "Campaign & Journey Studio; v2.5: advertising campaign planning, approval and governed execution",
+    "blocker": "Next step: independent acceptance."
   },
   {
     "id": "S04",

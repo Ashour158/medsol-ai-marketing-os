@@ -1,7 +1,8 @@
 import {ConflictException,ForbiddenException} from '@nestjs/common';
 import {Prisma} from '@prisma/client';
 import {openApprovalSteps,requiredApprovalSteps,isPermissionId,legacyRoleTemplate,type ApprovalContext,type ApprovalStep} from '@medsol/contracts';
-import {actingFor,lineManagerOf,type OrgPerson,type OrgUnitNode} from './org-structure.js';
+import {actingFor,approvingManagerOf,type OrgPerson,type OrgUnitNode} from './org-structure.js';
+import {assignedRole,projectFinePermissions} from './effective-permissions.js';
 import {resolveEffectivePermissions} from './effective-permissions.js';
 import type {VerifiedIdentity} from './oidc-identity.js';
 import {validateApprovalRuleInput} from './c1-rule-validation.js';
@@ -22,16 +23,20 @@ export async function snapshotApprovalSteps(tx:Prisma.TransactionClient,organiza
  if(!configuredOnly&&!steps.length)steps.push({ruleId:'legacy-floor',name:'Independent approval',permission:context.objectType==='CREATIVE'?'creative:approve':'campaign:approve',approvals:1,roleKeys:[]});
  // Line-manager steps are pinned to the requester's manager when the request is made (a later re-org does not reroute it).
  if(steps.some(s=>s.approver==='LINE_MANAGER')){
-  const manager=requesterId?await managerFor(tx,organizationId,requesterId):null;
-  for(const s of steps)if(s.approver==='LINE_MANAGER')s.managerUserId=manager;
+  for(const s of steps)if(s.approver==='LINE_MANAGER')s.managerUserId=requesterId?await managerFor(tx,organizationId,requesterId,s.permission):null;
  }
  return steps as unknown as Prisma.InputJsonValue;
 }
-export async function managerFor(tx:Prisma.TransactionClient,organizationId:string,userId:string){
+/** Same authority test as voting: an approver base role, the step's permission, company-wide scope and an active sign-in. */
+const APPROVER_ROLES=new Set(['ADMIN','SUPER_ADMIN','MARKETING_DIRECTOR','CMO']);
+export async function managerFor(tx:Prisma.TransactionClient,organizationId:string,userId:string,permission?:string){
  const [people,units]=await Promise.all([
-  tx.user.findMany({where:{organizationId},select:{id:true,managerUserId:true,orgUnitId:true,disabledAt:true},take:5000}),
+  tx.user.findMany({where:{organizationId},select:{id:true,managerUserId:true,orgUnitId:true,disabledAt:true,role:true,templateKey:true,tenantRoleDefinitionId:true,tenantRole:true,brandIds:true,oidcSubject:true},take:5000}),
   tx.orgUnit.findMany({where:{organizationId},select:{id:true,parentId:true,managerUserId:true,status:true},take:2000})]);
- return lineManagerOf(userId,new Map<string,OrgPerson>(people.map(p=>[p.id,p])),new Map<string,OrgUnitNode>(units.map(u=>[u.id,u])));
+ const byId=new Map(people.map(p=>[p.id,p]));
+ const canApprove=(id:string)=>{const u=byId.get(id);if(!u||u.disabledAt||!u.oidcSubject||u.brandIds!==null||!APPROVER_ROLES.has(u.role.toUpperCase()))return false;
+  return !permission||(projectFinePermissions(u,assignedRole(u)) as readonly string[]).includes(permission);};
+ return approvingManagerOf(userId,new Map<string,OrgPerson>(people.map(p=>[p.id,p])),new Map<string,OrgUnitNode>(units.map(u=>[u.id,u])),canApprove);
 }
 export type CountedVote={approverId:string;ruleId:string;onBehalfOf?:string};
 export type ApprovalReviewer={id:string;permissions:readonly string[];roleKey:string|null;actsFor?:readonly string[]};
@@ -86,8 +91,9 @@ export async function reroutedManagersFor(tx:Prisma.TransactionClient,organizati
  const active=new Set((await tx.user.findMany({where:{organizationId,id:{in:pinned.map(st=>st.managerUserId!)},disabledAt:null},select:{id:true}})).map(u=>u.id));
  const stale=pinned.filter(st=>!active.has(st.managerUserId!));
  if(!stale.length)return {};
- const next=requester?await managerFor(tx,organizationId,requester):null;
- return Object.fromEntries(stale.map(st=>[st.ruleId,next===st.managerUserId?null:next]));
+ const out:Record<string,string|null>={};
+ for(const st of stale){const next=requester?await managerFor(tx,organizationId,requester,st.permission):null;out[st.ruleId]=next===st.managerUserId?null:next;}
+ return out;
 }
 /**
  * R5c (E25/WF22): when a person is disabled, pending steps pinned to them as line manager are counted against the

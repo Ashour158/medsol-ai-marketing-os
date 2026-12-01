@@ -8,7 +8,7 @@ import {Prisma,type ContentDerivative,type CreativeTemplate,type CopyVariant} fr
 import {randomUUID} from 'node:crypto';
 import {PrismaService,withMarketingTenant} from './prisma.service.js';
 import type {VerifiedIdentity} from './oidc-identity.js';
-import {authorize,exact,str,choice,identifier,integer,date,assertVersion,json,hash,offline,record} from './x1-work-planning-domain.js';
+import {authorize,authorizeBranded,exact,str,choice,identifier,integer,date,assertVersion,json,hash,offline,record} from './x1-work-planning-domain.js';
 import {createGovernedApproval,decideGovernedApproval} from './approval.service.js';
 import {rightsUsable} from './x3-creative-operations.js';
 import {isExactCreativeScope,exactCreativeScopeHash} from './exact-creative-scope.js';
@@ -365,8 +365,7 @@ export class ContentLifecycleOperations{
  }
  async copies(a:Actor){
   return withMarketingTenant(this.db,a.organizationId,async tx=>{
-   await authorize(tx,a,'creative:view');
-   const scope=(await resolveEffectivePermissions(tx,a)).brandScope;
+   const scope=await authorizeBranded(tx,a,'creative:view');
    const campaigns=await tx.campaign.findMany({where:{organizationId:a.organizationId,...brandWhere(scope)},select:{id:true,name:true},take:200});
    return {campaigns,items:await tx.copyVariant.findMany({where:{organizationId:a.organizationId,...(scope==='ALL'?{}:{campaignId:{in:campaigns.map(c=>c.id)}})},
     take:200,orderBy:{updatedAt:'desc'}}),...offline};
@@ -376,9 +375,8 @@ export class ContentLifecycleOperations{
   const b=exact(raw,['campaignId','channel','content','expectedVersion'],['id','experimentRef']);
   const org=a.organizationId,campaignId=identifier(b.campaignId);
   return withMarketingTenant(this.db,org,async tx=>{
-   await authorize(tx,a,'creative:edit');
+   const scope=await authorizeBranded(tx,a,'creative:edit');
    await lock(tx,org);
-   const scope=(await resolveEffectivePermissions(tx,a)).brandScope;
    if(!await tx.campaign.findFirst({where:{organizationId:org,id:campaignId,...brandWhere(scope)}}))
     throw new NotFoundException('Tenant campaign not found');
    const prior=b.id?await tx.copyVariant.findFirst({where:{organizationId:org,id:identifier(b.id)}}):null;
@@ -400,11 +398,11 @@ export class ContentLifecycleOperations{
   const b=exact(raw,['expectedVersion','action','reason'],['decision']),org=a.organizationId;
   const action=choice(b.action,['SUBMIT','DECIDE','RETIRE'] as const);
   return withMarketingTenant(this.db,org,async tx=>{
-   await authorize(tx,a,action==='SUBMIT'?'creative:edit':'creative:approve');
+   const scope=await authorizeBranded(tx,a,action==='SUBMIT'?'creative:edit':'creative:approve');
    await lock(tx,org);
    const row=await tx.copyVariant.findFirst({where:{organizationId:org,id:identifier(id)}});
    if(!row)throw new NotFoundException('Copy variant not found');
-   await requireCampaignBrand(tx,org,row.campaignId,(await resolveEffectivePermissions(tx,a)).brandScope);
+   await requireCampaignBrand(tx,org,row.campaignId,scope);
    assertVersion(row,b.expectedVersion);
    assertReviewTransition(row.status,action);
    const reason=str(b.reason,2000,3);

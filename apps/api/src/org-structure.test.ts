@@ -88,3 +88,17 @@ describe('R5c step-up re-authentication (WF22)',()=>{
   expect(()=>assertRecentSignIn(ago(31),999,now)).toThrow();   // out-of-range settings fall back to 30
  });
 });
+import {approvingManagerOf} from './org-structure.js';
+describe('R6a line-manager steps go to someone who can approve',()=>{
+ it('skips managers without approval authority up the chain, and returns null when nobody can',()=>{
+  const p=new Map([['writer',{id:'writer',managerUserId:'lead',orgUnitId:null,disabledAt:null}],['lead',{id:'lead',managerUserId:'director',orgUnitId:null,disabledAt:null}],
+   ['director',{id:'director',managerUserId:null,orgUnitId:null,disabledAt:null}]]);
+  const u=new Map();
+  expect(approvingManagerOf('writer',p,u,id=>id==='lead'||id==='director')).toBe('lead');
+  expect(approvingManagerOf('writer',p,u,id=>id==='director')).toBe('director');
+  expect(approvingManagerOf('writer',p,u,()=>false)).toBeNull();
+  // A reporting loop never spins.
+  const loop=new Map([['a',{id:'a',managerUserId:'b',orgUnitId:null,disabledAt:null}],['b',{id:'b',managerUserId:'a',orgUnitId:null,disabledAt:null}]]);
+  expect(approvingManagerOf('a',loop,u,()=>false)).toBeNull();
+ });
+});

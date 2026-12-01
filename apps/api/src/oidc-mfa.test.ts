@@ -23,4 +23,16 @@ describe('R5b multi-factor sign-in evidence (WF22)',()=>{
   expect(await run(undefined)).toBe(false);
   expect(await run('mfa')).toBe(false);
  });
+ it('carries when the person actually signed in (auth_time, else iat) so a new session from an old token is not fresh',async()=>{
+  vi.stubEnv('MARKETING_IDENTITY_PROVIDER',undefined);
+  vi.stubEnv('MARKETING_ENTRA_TENANT_ID',tenant);
+  vi.stubEnv('MARKETING_ENTRA_API_SCOPE','api://offline-fixture/marketing');
+  vi.stubEnv('MARKETING_TENANT_RESOLUTION_MODE','SIGNED_OIDC_CLAIM');
+  const base={sub:'s',tid:tenant,oid:'22222222-2222-2222-2222-222222222222',marketing_org_id:'org-a',scp:'marketing'};
+  const lookup=async()=>({id:'u',email:'u@example.invalid',role:'ADMIN',oidcSubject:'entra:'+tenant+':22222222-2222-2222-2222-222222222222',disabledAt:null});
+  const at=async(claims:object)=>{vi.mocked(jwtVerify).mockResolvedValueOnce({payload:{...base,...claims},protectedHeader:{alg:'RS256'}} as never);return (await verifyOidcIdentity('Bearer x','',config,lookup)).authTime?.toISOString();};
+  expect(await at({auth_time:1_800_000_000,iat:1_800_000_500})).toBe(new Date(1_800_000_000_000).toISOString());
+  expect(await at({iat:1_800_000_500})).toBe(new Date(1_800_000_500_000).toISOString());
+  expect(await at({})).toBeUndefined();
+ });
 });

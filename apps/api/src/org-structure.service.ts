@@ -156,6 +156,8 @@ export class OrgStructureService{
     (await tx.user.findFirst({where:{organizationId:actor.organizationId,email:{equals:email,mode:'insensitive'},disabledAt:null,oidcSubject:{not:null}},select:{id:true}}))?.id;
    if(!delegateUserId)throw new NotFoundException('No active colleague with that email');
    if(delegatorUserId===delegateUserId)throw new BadRequestException('Choose someone else to cover your approvals');
+   // Separation of duties: an administrator arranging cover for someone else cannot appoint themselves.
+   if(delegatorUserId!==actor.userId&&delegateUserId===actor.userId)throw new ForbiddenException('Choose a cover other than yourself; ask another administrator to arrange it');
    await this.activeUser(tx,actor.organizationId,delegatorUserId,'The person being covered');
    await this.activeUser(tx,actor.organizationId,delegateUserId,'The cover');
    const overlap=await tx.approvalDelegation.findFirst({where:{organizationId:actor.organizationId,delegatorUserId,status:'ACTIVE',startsAt:{lt:endsAt},endsAt:{gt:startsAt}},select:{id:true}});

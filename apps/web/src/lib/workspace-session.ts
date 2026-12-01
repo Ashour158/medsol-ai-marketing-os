@@ -15,6 +15,8 @@ export interface WorkspaceSession{
  permissions:readonly PermissionId[];
  /** Tenant role template / custom role key when assigned. */
  roleKey?:string;
+ /** True when the user is restricted to some brands: only brand-aware workspaces are shown. */
+ brandScoped?:boolean;
 }
 export function can(session:WorkspaceSession|null|undefined,permission:PermissionId):boolean{
  return !!session&&session.permissions.includes(permission);

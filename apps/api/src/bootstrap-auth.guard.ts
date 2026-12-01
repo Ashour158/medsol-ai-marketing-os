@@ -100,8 +100,10 @@ export class BootstrapAuthGuard implements CanActivate {
         if (!session) throw new UnauthorizedException('Session expired or revoked');
         markVerifiedSession(identity,session.createdAt);
         // WF22 step-up: administrative changes need a recent sign-in (security.stepUpMinutes, default 30).
-        if(req.method==='POST'&&permissionForMarketingRoute('POST',route??'')==='MANAGE_TENANT'){
-          assertRecentSignIn(session.createdAt,(await withMarketingTenant(this.db,organizationId,tx=>effectiveSettingsInTransaction(tx,organizationId)))['security.stepUpMinutes']);
+        // Includes settings changes (security keys live there) and arranging approval cover.
+        if(req.method==='POST'&&(permissionForMarketingRoute('POST',route??'')==='MANAGE_TENANT'||route==='/marketing/admin/settings/update'||(route??'').startsWith('/marketing/approvals/delegations'))){
+          // The older of the session and the actual sign-in: a new session from an old token is not a fresh sign-in.
+          assertRecentSignIn(identity.authTime&&identity.authTime<session.createdAt?identity.authTime:session.createdAt,(await withMarketingTenant(this.db,organizationId,tx=>effectiveSettingsInTransaction(tx,organizationId)))['security.stepUpMinutes']);
         }
       }
       const effective=await withMarketingTenant(this.db,organizationId,tx=>resolveEffectivePermissions(tx,identity));

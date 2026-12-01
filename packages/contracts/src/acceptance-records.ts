@@ -15,7 +15,8 @@ export const ACCEPTANCE_RECORDS:readonly AcceptanceRecord[]=[
 /** Owner record for each external dependency in closeout-remaining.ts (bucket B). DEFERRED keeps the feature simulated. */
 export const EXTERNAL_DECISION_STATES:Readonly<Record<ExternalDecision,{state:OwnerDecisionState;date:string}>>=Object.freeze(
  Object.fromEntries(Object.keys(EXTERNAL_DECISIONS).map(k=>[k,{state:'DEFERRED' as const,date:'2026-11-30'}])) as Record<ExternalDecision,{state:OwnerDecisionState;date:string}>);
-export const PILOT_CRITICAL=['WF86','WF44','E06','WF65','E07','E08','WF59'] as const;
+// E25 (approvals: levels, cover, inbox) is on the release plan's pilot-critical path, so it is verified with the rest.
+export const PILOT_CRITICAL=['WF86','WF44','E06','WF65','E25','E07','E08','WF59'] as const;
 
 /** Owner decisions for the launch, with their recorded state. Update when the owner decides or defers. */
 export type OwnerDecisionState='PENDING'|'DECIDED'|'DEFERRED';
@@ -26,6 +27,7 @@ export const LAUNCH_DECISIONS:readonly {id:string;decision:string;state:OwnerDec
  {id:'SSO_SCIM',decision:'Choose the SSO/SCIM provider and rollout',state:'DEFERRED',note:'Customers sign in with their existing OIDC identity provider; no SCIM, administrators invite users in-app.'},
  {id:'INFRA',decision:'Production hosting, managed Postgres with HA/PITR, secrets manager, telemetry backend, code scanning',state:'DEFERRED',note:'Pilot runs on the self-hosted package (infra/pilot) with its backup and restore-verify scripts; production hosting is decided before general availability.'},
  {id:'EXTERNAL_EFFECTS',decision:'Name approved external channels, AI provider and sources of record (or defer all for the pilot)',state:'DEFERRED',note:'No real posting, sending, ad spend, model calls, CRM or licensed data: every such feature stays simulated and labelled (externalEffectsAuthorized:false).'},
+ {id:'CHROMIUM',decision:'Chromium in the server image for Motion Studio rendering (OWNER-DECISIONS.md decision 12)',state:'DEFERRED',note:'Storyboards, templates and approvals work without it; rendering video frames needs a Chromium binary (MARKETING_CHROMIUM_PATH). The pilot image ships without one, so rendering is off for the pilot.'},
  {id:'LEGAL',decision:'DPA, privacy notice, terms, medical-marketing review and data residency',state:'DEFERRED',note:'Pilot uses synthetic or non-personal data only and the docs/legal drafts stay unpublished; counsel review is required before any real personal data, real channel or public launch.'},
 ];
 

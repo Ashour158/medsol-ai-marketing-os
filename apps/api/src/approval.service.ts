@@ -109,6 +109,9 @@ import {EXACT_APPROVAL_EXECUTION_GRACE_MS,exactCreativeScopeHash,isExactCreative
    const receipt=await tx.commandReceipt.findUnique({where:{organizationId_commandId:{organizationId:cmd.organizationId,commandId:cmd.commandId}}});
    if(receipt&&scope!=='ALL'&&(receipt.response as {approvalId?:string}|null)?.approvalId!==cmd.approvalId)
     throw new NotFoundException('Approval not found in your brands');
+   // A command id replays only the same decision on the same approval; reuse elsewhere is a client error, never a shortcut.
+   if(receipt&&(receipt.commandType!=='ApproveObject'||(receipt.response as {approvalId?:string}|null)?.approvalId!==cmd.approvalId))
+    throw new ConflictException('This command id was already used for a different request; send a new one');
    return receipt;
   });if(prior){await this.reconcile(cmd.organizationId,prior.response as any);return prior.response;}
   const result=await this.db.$transaction(async tx=>{

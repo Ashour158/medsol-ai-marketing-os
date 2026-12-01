@@ -49,7 +49,7 @@ export class PlanningHttpController {
  overview(@Req() req:MarketingHttpRequest){return this.reads.overview(req.headers['x-organization-id'])}
 
  @Get('marketing/campaigns')
- listCampaigns(@Req() req:MarketingHttpRequest){return this.reads.campaigns(req.headers['x-organization-id'],requestBrandScope(req.identity))}
+ listCampaigns(@Req() req:MarketingHttpRequest){return this.reads.campaigns(req.identity.organizationId,requestBrandScope(req.identity))}
 
  @Get('marketing/campaigns/portfolio')
  campaignPortfolio(@Req() req:MarketingHttpRequest){return this.campaigns.portfolio(req.identity.organizationId,requestBrandScope(req.identity));}
@@ -60,7 +60,7 @@ export class PlanningHttpController {
  }
 
  @Get('marketing/campaigns/:id')
- campaignDetail(@Param('id') id:string,@Req() req:MarketingHttpRequest){return this.reads.campaign(req.headers['x-organization-id'],id,requestBrandScope(req.identity))}
+ campaignDetail(@Param('id') id:string,@Req() req:MarketingHttpRequest){return this.reads.campaign(req.identity.organizationId,id,requestBrandScope(req.identity))}
 
  @Post('marketing/objectives')
  createObjective(@Body() b:Parameters<MarketingCatalogService['createObjective']>[2],@Req() req:MarketingHttpRequest){return this.catalog.createObjective(req.headers['x-organization-id'],req.identity,b)}

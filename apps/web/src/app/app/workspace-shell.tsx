@@ -3,7 +3,7 @@ import {isBusy,withBusyRetry} from "../../lib/busy-retry";
 import {useCallback,useEffect,useMemo,useRef,useState} from "react";
 import {defaultTabLayout,pilotMessage,visibleTabs,type TabLayout} from "@medsol/contracts";
 import {STEP_UP_EVENT,workspaceReturnPath} from "../../lib/step-up";
-import {buildSession,groupTabs,isMe,parseLayoutResponse,tabAccess,type ResolvedSession} from "../../lib/workspace-shell";
+import {buildSession,groupTabs,isMe,parseLayoutResponse,tabAccess,type ResolvedSession,firstTab} from "../../lib/workspace-shell";
 import {PilotMessageProvider} from "../../lib/pilot-messages";
 import TabContent from "./tab-content";
 import {apiJson} from "../../lib/workspace-session";
@@ -73,8 +73,13 @@ export default function WorkspaceShell({tabId}:{tabId:string}){
   opened.current=key;
   void apiJson("workspace/usage",{method:"POST",body:{tabId}}).catch(()=>undefined);
  },[load,preferences.usageEnabled,tabId]);
- const tabs=useMemo(()=>load.state==="ready"?visibleTabs(load.session.permissions,load.layout,load.session.roleKey):[],[load]);
+ const tabs=useMemo(()=>load.state==="ready"?visibleTabs(load.session.permissions,load.layout,load.session.roleKey,load.session.brandScoped===true):[],[load]);
  useEffect(()=>{setNavOpen(false);},[tabId]);
+ // Brand-restricted users land on a workspace that works for them instead of a refused one (for example Home).
+ useEffect(()=>{
+  if(load.state!=="ready"||load.session.brandScoped!==true)return;
+  if(tabAccess(tabId,load.session,load.layout,load.session.roleKey).state!=="OK")window.location.replace("/app/"+firstTab(load.session,load.layout,load.session.roleKey));
+ },[load,tabId]);
  const [unread,setUnread]=useState<number|null>(null);
  useEffect(()=>{
   if(load.state!=="ready")return;
