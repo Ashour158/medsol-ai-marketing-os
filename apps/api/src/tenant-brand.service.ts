@@ -216,7 +216,14 @@ export class TenantBrandService{
    const grants=await tx.agencyGrant.findMany({where:{agencyOrganizationId:org,status:'ACTIVE',expiresAt:{gt:new Date()}},
     select:{id:true,clientOrganizationId:true,brandId:true,actions:true,expiresAt:true,acceptance:{select:{acceptedAt:true}}},orderBy:{expiresAt:'asc'},take:200});
    const names=new Map((await tx.organization.findMany({where:{id:{in:[...new Set(grants.map(g=>g.clientOrganizationId))]}},select:{id:true,name:true}})).map(o=>[o.id,o.name]));
-   return grants.map(g=>({grantId:g.id,clientOrganizationId:g.clientOrganizationId,clientName:names.get(g.clientOrganizationId)??null,brandId:g.brandId,actions:g.actions,expiresAt:g.expiresAt,
+   const brandNames=new Map<string,string>();
+   for(const client of names.keys()){
+    await tx.$queryRaw`SELECT set_config('app.marketing_tenant_id', ${client}, true)`;
+    const ids=grants.filter(grant=>grant.clientOrganizationId===client).map(grant=>grant.brandId);
+    const brands=await tx.brand.findMany({where:{organizationId:client,id:{in:ids}},select:{id:true,name:true}});
+    for(const brand of brands)brandNames.set(client+'/'+brand.id,brand.name);
+   }
+   return grants.map(g=>({grantId:g.id,clientOrganizationId:g.clientOrganizationId,clientName:names.get(g.clientOrganizationId)??null,brandId:g.brandId,brandName:brandNames.get(g.clientOrganizationId+'/'+g.brandId)??null,actions:g.actions,expiresAt:g.expiresAt,
     accepted:!!g.acceptance,acceptedAt:g.acceptance?.acceptedAt??null,
     expiresInDays:Math.max(0,Math.ceil((g.expiresAt.getTime()-Date.now())/86_400_000)),readOnly:true,externalEffectsAuthorized:false as const}));
   },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable});
