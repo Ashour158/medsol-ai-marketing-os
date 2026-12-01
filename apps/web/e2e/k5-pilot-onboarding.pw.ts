@@ -90,7 +90,11 @@ test("K5 pilot provisions its first administrator and independently schedules an
   await api(page,"assets/revisions/"+creative.revisionId+"/submit-approval",{channel:"SOCIAL",destinationRef:destination.destinationRef,
    audienceRef:"internal:audience-snapshot/offline-pilot",policyVersion:"v"+policy.version,scheduledAt:date(2),expiresAt:date(4)});
   const approvalId=await approve(reviewer,checker,creative.revisionId);
-  const publication=await api(page,"publications",{campaignId,approvalId,requestKey:randomUUID()});
+  const copy=await api<{id:string;version:number}>(page,"copy-variants",{campaignId,channel:"SOCIAL",expectedVersion:0,
+   content:{headline:"Pilot rehearsal",body:"A factual introduction to the pilot campaign.",cta:"Read about the pilot"}});
+  const submittedCopy=await api<{version:number}>(page,"copy-variants/"+copy.id+"/action",{expectedVersion:copy.version,action:"SUBMIT",reason:"Review copy before publication"});
+  await api(reviewer,"copy-variants/"+copy.id+"/action",{expectedVersion:submittedCopy.version,action:"DECIDE",decision:"APPROVED",reason:"Independent review of social copy"});
+  const publication=await api(page,"publications",{campaignId,approvalId,copyVariantId:copy.id,requestKey:randomUUID()});
   expect(publication).toMatchObject({status:"PREPARED",externalEffectsAuthorized:false});
 
   const usage=await api<{funnel:{id:string;reached:boolean}[]}>(page,"workspace/usage");

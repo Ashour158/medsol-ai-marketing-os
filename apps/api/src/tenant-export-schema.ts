@@ -100,7 +100,7 @@ export const PORTABLE_TENANT_DATA:Readonly<Record<string,readonly string[]>>={
   'createdBy','createdAt',
  ],
  CampaignPublication:[
-  'id','organizationId','campaignId','creativeAssetRevisionId','approvalId','scopeDigest','requestKey','status',
+  'id','organizationId','campaignId','creativeAssetRevisionId','approvalId','scopeDigest','requestKey','status','copyVariantId','copyVariantVersion',
   'version','createdBy','createdAt','updatedAt',
  ],
  PublicationAttempt:[

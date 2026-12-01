@@ -905,6 +905,8 @@ model CampaignPublication {
   organizationId String
   campaignId String
   creativeAssetRevisionId String
+  copyVariantId String?
+  copyVariantVersion Int?
   approvalId String
   scopeDigest String
   requestKey String
@@ -916,6 +918,7 @@ model CampaignPublication {
   organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
   campaign Campaign @relation(fields:[organizationId,campaignId],references:[organizationId,id],onDelete:Restrict)
   creativeAssetRevision CreativeAssetRevision @relation(fields:[organizationId,creativeAssetRevisionId],references:[organizationId,id],onDelete:Restrict)
+  copyVariant CopyVariant? @relation(fields:[organizationId,copyVariantId],references:[organizationId,id],onDelete:Restrict,map:"CampaignPublication_org_copy_fk")
   approval Approval @relation(fields:[organizationId,approvalId],references:[organizationId,id],onDelete:Restrict)
   attempts PublicationAttempt[]
   @@unique([organizationId,id])
@@ -2717,6 +2720,7 @@ model CopyVariant {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  publications CampaignPublication[]
   @@unique([organizationId,id])
   @@index([organizationId,updatedAt])
   @@index([organizationId,campaignId])

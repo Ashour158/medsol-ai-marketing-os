@@ -130,10 +130,13 @@ describe('R2 governed sandbox publication from real approved campaign and creati
    expect((await db.approval.findUniqueOrThrow({where:{id:legacyApproval.id}}))
     .decision).toBe('PENDING');
    const requestKey=randomUUID();
+   await expect(publications.prepare(org,creator,{campaignId:campaign.campaignId,approvalId:preparedCreative.approvalId,requestKey})).rejects.toThrow('Approved copy for this campaign is required');
+   const approvedCopy=await db.copyVariant.create({data:{organizationId:org,campaignId:campaign.campaignId,channel:'SOCIAL',createdBy:creator,status:'APPROVED',content:{body:'Reviewed campaign copy'}}});
    const intent=await publications.prepare(org,creator,{
     campaignId:campaign.campaignId,approvalId:preparedCreative.approvalId,requestKey});
    if(!intent.publicationId)throw new Error('Expected a completed fixture record with no configured approval rules');
    expect(intent).toMatchObject({status:'PREPARED',replayed:false,externalEffectsAuthorized:false});
+   expect(await db.campaignPublication.findUniqueOrThrow({where:{id:intent.publicationId}})).toMatchObject({copyVariantId:approvedCopy.id,copyVariantVersion:approvedCopy.version});
    expect(await publications.prepare(org,creator,{
     campaignId:campaign.campaignId,approvalId:preparedCreative.approvalId,requestKey}))
     .toMatchObject({publicationId:intent.publicationId,replayed:true});
@@ -143,6 +146,9 @@ describe('R2 governed sandbox publication from real approved campaign and creati
    await expect(publications.prepare(foreign,creator,{
     campaignId:campaign.campaignId,approvalId:preparedCreative.approvalId,requestKey:randomUUID()
    })).rejects.toThrow('not found in tenant');
+   await db.copyVariant.update({where:{id:approvedCopy.id},data:{status:'RETIRED'}});
+   expect(await publications.preflight(org,intent.publicationId)).toMatchObject({internalReady:false,reasons:expect.arrayContaining(['current_approved_campaign_copy_required'])});
+   await db.copyVariant.update({where:{id:approvedCopy.id},data:{status:'APPROVED'}});
    // Independent verified OIDC user is required for release readiness; the
    // bootstrap path and anonymous identity never authorize provider egress.
    const subject='oidc-r2f-'+randomUUID();
@@ -274,7 +280,7 @@ describe('R2 governed sandbox publication from real approved campaign and creati
       scopeExpiresAt:originalApproval.scopeExpiresAt
      }});
      await tx.campaignPublication.create({data:{
-      id:simPubId,organizationId:org,campaignId:campaign.campaignId,
+      id:simPubId,organizationId:org,campaignId:campaign.campaignId,copyVariantId:approvedCopy.id,copyVariantVersion:approvedCopy.version,
       creativeAssetRevisionId:version.revisionId,approvalId:scopeApprovalId,
       scopeDigest:originalApproval.scopeDigest!,requestKey:randomUUID(),
       createdBy:creator,status:'PREPARED',version:1
@@ -329,7 +335,7 @@ describe('R2 governed sandbox publication from real approved campaign and creati
      scopeExpiresAt:originalApproval.scopeExpiresAt
     }});
     await tx.campaignPublication.create({data:{
-     id:heldPublicationId,organizationId:org,campaignId:campaign.campaignId,
+     id:heldPublicationId,organizationId:org,campaignId:campaign.campaignId,copyVariantId:approvedCopy.id,copyVariantVersion:approvedCopy.version,
      creativeAssetRevisionId:version.revisionId,approvalId:holdApprovalId,
      scopeDigest:originalApproval.scopeDigest!,requestKey:randomUUID(),
      createdBy:creator,status:'PREPARED',version:1
@@ -434,7 +440,7 @@ describe('R2 governed sandbox publication from real approved campaign and creati
      scopeExpiresAt:originalApproval.scopeExpiresAt
     }});
     await tx.campaignPublication.create({data:{
-     id:escrowPublicationId,organizationId:org,campaignId:campaign.campaignId,
+     id:escrowPublicationId,organizationId:org,campaignId:campaign.campaignId,copyVariantId:approvedCopy.id,copyVariantVersion:approvedCopy.version,
      creativeAssetRevisionId:version.revisionId,approvalId:escrowApprovalId,
      scopeDigest:originalApproval.scopeDigest!,requestKey:randomUUID(),
      createdBy:creator,status:'PREPARED',version:1
@@ -536,7 +542,7 @@ describe('R2 governed sandbox publication from real approved campaign and creati
      scopeExpiresAt:originalApproval.scopeExpiresAt
     }});
     await tx.campaignPublication.create({data:{
-     id:fakePublicationId,organizationId:org,campaignId:campaign.campaignId,
+     id:fakePublicationId,organizationId:org,campaignId:campaign.campaignId,copyVariantId:approvedCopy.id,copyVariantVersion:approvedCopy.version,
      creativeAssetRevisionId:version.revisionId,approvalId:fakeApprovalId,
      scopeDigest:originalApproval.scopeDigest!,requestKey:randomUUID(),
      createdBy:creator,status:'PREPARED',version:1
@@ -571,7 +577,7 @@ describe('R2 governed sandbox publication from real approved campaign and creati
      scopeExpiresAt:originalApproval.scopeExpiresAt
     }});
     await tx.campaignPublication.create({data:{
-     id:expPublicationId,organizationId:org,campaignId:campaign.campaignId,
+     id:expPublicationId,organizationId:org,campaignId:campaign.campaignId,copyVariantId:approvedCopy.id,copyVariantVersion:approvedCopy.version,
      creativeAssetRevisionId:version.revisionId,approvalId:expApprovalId,
      scopeDigest:originalApproval.scopeDigest!,requestKey:randomUUID(),
      createdBy:creator,status:'PREPARED',version:1

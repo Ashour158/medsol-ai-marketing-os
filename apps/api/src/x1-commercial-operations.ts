@@ -72,7 +72,9 @@ async function closeoutSnapshot(tx:Prisma.TransactionClient,org:string,campaignI
  const kpis=await tx.marketingKpiTarget.findMany({where:{organizationId:org,campaignId},orderBy:{id:'asc'}});
  const assets=await tx.creativeAsset.findMany({where:{organizationId:org,revisions:{some:{publications:{some:{organizationId:org,campaignId}}}}},select:{id:true,status:true,version:true},orderBy:{id:'asc'}});
  const publications=await tx.campaignPublication.findMany({where:{organizationId:org,campaignId},select:{id:true,status:true},orderBy:{id:'asc'}});
- return{campaignStatus:campaign.status,campaignVersion:campaign.version,work,allocations:lines.map(l=>{const p=sum(purchases.filter(r=>r.planLineId===l.id));return{id:l.id,version:l.version,currency:l.currency,...budgetMath(l.plannedMinor,p.committed,p.actual)};}),purchases:purchases.map(p=>({id:p.id,status:p.status,version:p.version})),outcomes:kpis.map(k=>({id:k.id,version:k.version,name:k.name,target:k.target,actual:k.actual,state:kpiStatus(k.direction,k.target,k.actual),source:k.actual===null?'unknown':'manual entry'})),assets,publications};
+ const results=await tx.marketingMetricObservation.findMany({where:{organizationId:org,campaignId,status:'REVIEWED'},
+  select:{id:true,metricKey:true,currency:true,value:true,reviewedAt:true},orderBy:{id:'asc'}});
+ return{work,reviewedResults:results.map(row=>({...row,value:row.value.toString(),reviewedAt:row.reviewedAt?.toISOString()??null})),allocations:lines.map(l=>{const p=sum(purchases.filter(r=>r.planLineId===l.id));return{id:l.id,version:l.version,currency:l.currency,...budgetMath(l.plannedMinor,p.committed,p.actual)};}),purchases:purchases.map(p=>({id:p.id,status:p.status,version:p.version})),outcomes:kpis.map(k=>({id:k.id,version:k.version,name:k.name,target:k.target,actual:k.actual,state:kpiStatus(k.direction,k.target,k.actual),source:k.actual===null?'unknown':'manual entry'})),assets,publications};
 }
 export class X1CommercialOperations{
  constructor(private readonly db:PrismaService){}
@@ -256,7 +258,11 @@ export class X1CommercialOperations{
   const b=exact(raw,decide?['expectedVersion','decision','rationale']:['expectedVersion']),org=actor.organizationId;
   return withMarketingTenant(this.db,org,async tx=>{await authorize(tx,actor,'budget:manage');await lock(tx,org,'planning');const c=await getCloseout(tx,org,id);assertVersion(c,b.expectedVersion);
    const snapshot=await closeoutSnapshot(tx,org,c.campaignId);
-   if(hash(snapshot)!==hash(c.snapshot))throw new ConflictException('Campaign evidence changed; refresh closeout');
+   const saved=c.snapshot as Record<string,unknown>;
+   const pinnedEvidence=Object.fromEntries(Object.entries(saved).filter(([key])=>key!=='campaignStatus'&&key!=='campaignVersion'));
+   const {reviewedResults,...legacyEvidence}=snapshot;
+   const comparable=Object.hasOwn(saved,'reviewedResults')?{...legacyEvidence,reviewedResults}:legacyEvidence;
+   if(hash(comparable)!==hash(pinnedEvidence))throw new ConflictException('Campaign evidence changed; refresh closeout');
    if(decide){if(c.status!=='IN_REVIEW'||c.createdBy===actor.userId)throw new ForbiddenException('Independent closeout reviewer required');
     const a=await decideReview(tx,actor,'MarketingCampaignCloseout',c.id,c.approvalId,closeoutDigest(c),b),status=a.decision==='APPROVED'?'REVIEW_ACCEPTED':'DRAFT';
     const row=await tx.marketingCampaignCloseout.update({where:{id:c.id},data:{status,version:{increment:1}}});await audit(tx,actor,'CLOSEOUT_DECIDED','MarketingCampaignCloseout',row.id,{status,approvalId:a.id});return{...row,...offline};
