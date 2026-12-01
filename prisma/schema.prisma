@@ -282,6 +282,12 @@ model MarketingObjective {
   name String
   description String
   metric Json?
+  period String?
+  ownerUserId String?
+  target String?
+  createdBy String?
+  approvalId String?
+  rolledFromObjectiveId String?
   status String @default("ACTIVE")
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -289,6 +295,8 @@ model MarketingObjective {
   campaigns Campaign[]
   @@unique([organizationId,id])
   @@index([organizationId,status])
+  @@index([organizationId,period])
+  @@unique([organizationId,period,rolledFromObjectiveId],map:"MarketingObjective_org_period_rollover_key")
 }
 model MarketingProduct {
   id String @id @default(cuid())
@@ -1740,6 +1748,8 @@ model MarketingPlanLine {
  program String
  tactic String
  campaignId String?
+ objectiveId String?
+ rolledFromPlanLineId String?
  brandId String?
  productId String?
  market String
@@ -1755,6 +1765,8 @@ model MarketingPlanLine {
  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
  @@unique([organizationId,id])
  @@index([organizationId,updatedAt])
+ @@index([organizationId,objectiveId])
+ @@unique([organizationId,year,quarter,rolledFromPlanLineId],map:"MarketingPlanLine_org_quarter_rollover_key")
 }
 model MarketingPurchase {
  id String @id @default(cuid())

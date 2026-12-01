@@ -14,7 +14,7 @@ export const PORTABLE_TENANT_DATA:Readonly<Record<string,readonly string[]>>={
   'id','organizationId','agentId','correlationId','causationId','input','decision','status','startedAt','completedAt',
  ],
  MarketingObjective:[
-  'id','organizationId','name','description','metric','status','createdAt','updatedAt',
+  'id','organizationId','name','description','metric','status','period','ownerUserId','target','createdBy','approvalId','rolledFromObjectiveId','createdAt','updatedAt',
  ],
  MarketingProduct:[
   'id','organizationId','code','name','vendor','lifecycle','marketingProfile','createdAt','updatedAt',
@@ -222,7 +222,7 @@ export const PORTABLE_TENANT_DATA:Readonly<Record<string,readonly string[]>>={
   'id','organizationId','userId','weeklyMinutes','version','createdAt','updatedAt',
  ],
  MarketingPlanLine:[
-  'id','organizationId','year','quarter','program','tactic','campaignId','brandId','productId','market','channel',
+  'id','organizationId','year','quarter','program','tactic','campaignId','objectiveId','rolledFromPlanLineId','brandId','productId','market','channel',
   'currency','plannedMinor','status','approvalId','createdBy','version','createdAt','updatedAt',
  ],
  MarketingPurchase:[

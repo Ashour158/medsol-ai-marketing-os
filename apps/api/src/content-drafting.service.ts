@@ -1,4 +1,5 @@
 import {brandWhere,requireBrand} from './brand-access.js';
+import {MarketingLearningService} from './marketing-learning.service.js';
 import {BadRequestException,ConflictException,ForbiddenException,Injectable,Logger,NotFoundException} from '@nestjs/common';
 import {Prisma} from '@prisma/client';
 import {randomUUID} from 'node:crypto';
@@ -135,8 +136,11 @@ export class ContentDraftingService{
     voice:v?[v.personality,v.preferredWords.length?'Prefer: '+v.preferredWords.join(', '):'',v.bannedWords.length?'Never use: '+v.bannedWords.join(', '):''].filter(Boolean).join('. '):null};
   });
   try{
+   const topic=input.brief.trim().slice(0,400);
+   const context=topic.length>=3?await new MarketingLearningService(this.db).contextForAgent(identity.organizationId,CONTENT_AGENT,topic).catch(()=>null):null;
+   const lessons=(context?.results??[]).filter(source=>source.sourceKey.startsWith('closeout-lesson-')).map(source=>({citation:source.citationRef,text:source.snippet}));
    const result=await this.models.complete(requestId,{organizationId:identity.organizationId,correlationId,agentId:CONTENT_AGENT,
-    purpose:'INTERNAL_MARKETING_DRAFT',input:buildDraftPrompt(input,moment,company),maxOutputTokens:1200,timeoutMs:25000,estimatedCostMicros:reserveMicros()});
+    purpose:'INTERNAL_MARKETING_DRAFT',input:buildDraftPrompt(input,moment,company,lessons),maxOutputTokens:1200,timeoutMs:25000,estimatedCostMicros:reserveMicros()});
    if(result.text.startsWith('[SYNTHETIC'))return{content:null,source:'SIMULATED_MODEL',requestId};
    const parsed=parseModelDraft(input.kind,result.text);
    if(!parsed)return{content:null,source:'TEMPLATE',requestId,flag:{code:'MODEL_OUTPUT_UNPARSEABLE',severity:'WARNING',message:'The AI reply did not match the expected format; a template draft is shown instead.'}};

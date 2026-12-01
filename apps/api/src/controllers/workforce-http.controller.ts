@@ -111,7 +111,7 @@ export class WorkforceHttpController {
  listKnowledge(@Req() req:MarketingHttpRequest){return this.learning.knowledgeDocuments(req.identity.organizationId,req.identity)}
 
  @Post('marketing/learning/knowledge')
- ingestKnowledge(@Req() req:MarketingHttpRequest,@Body() b:MarketingHttpBody){return this.learning.ingestKnowledge(req.identity.organizationId,req.identity,b)}
+ ingestKnowledge(@Req() req:MarketingHttpRequest,@Body() b:MarketingHttpBody){const lesson=b?.closeoutLesson;return lesson!==undefined?this.learning.ingestCloseoutLesson(req.identity.organizationId,req.identity,lesson):this.learning.ingestKnowledge(req.identity.organizationId,req.identity,b)}
 
  @Post('marketing/learning/knowledge/search')
  searchKnowledge(@Req() req:MarketingHttpRequest,@Body() b:MarketingHttpBody){return this.learning.searchKnowledge(req.identity.organizationId,req.identity,b?.query,b?.limit)}

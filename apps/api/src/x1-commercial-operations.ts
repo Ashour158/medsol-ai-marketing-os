@@ -10,7 +10,7 @@ import {audit,authorize,lock,exact,str,identifier,optionalId,integer,ids,list,ch
 const channels=['social','search','email','events','print','OOH','broadcast','sponsorship','trade','field','PR','website','other'] as const;
 const decision=(b:Record<string,unknown>)=>choice(b.decision,['APPROVED','REJECTED'] as const);
 const period=(v:unknown)=>{const s=str(v,7);if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(s))throw new BadRequestException('Period must be YYYY-MM');return s;};
-const planDigest=(p:MarketingPlanLine)=>hash([p.id,p.version,p.year,p.quarter,p.program,p.tactic,p.campaignId,p.brandId,p.productId,p.market,p.channel,p.currency,p.plannedMinor]);
+const planDigest=(p:MarketingPlanLine)=>hash([p.id,p.version,p.year,p.quarter,p.program,p.tactic,p.campaignId,p.brandId,p.productId,p.market,p.channel,p.currency,p.plannedMinor,...(p.objectiveId?[p.objectiveId]:[])]);
 const purchaseDigest=(p:MarketingPurchase)=>hash([p.id,p.version,p.planLineId,p.title,p.quotes,p.selectedQuote,p.selectionReason]);
 const launchDigest=(p:MarketingLaunchReadiness)=>hash([p.id,p.version,p.productId,p.markets,p.launchDate.toISOString(),
  p.checklist,p.decisionReason,...(p.territoryEvidenceDigest?[p.territoryEvidenceDigest]:[])]);
@@ -83,10 +83,16 @@ export class X1CommercialOperations{
   return{...p,currency:settings['org.currency'],allocations:[...allocations.values()],campaigns:refs[0],brands:refs[1],products:refs[2],users:refs[3],launches:await tx.marketingLaunchReadiness.findMany({where:{organizationId:org},take:200}),closeouts:await tx.marketingCampaignCloseout.findMany({where:{organizationId:org},take:200}),...offline};
  });}
  async savePlan(actor:VerifiedIdentity,raw:unknown){
-  const b=exact(raw,['year','quarter','program','tactic','market','channel','plannedMinor','expectedVersion'],['id','campaignId','brandId','productId']),org=actor.organizationId;
-  const data={year:integer(b.year,2020,2100),quarter:integer(b.quarter,1,4),program:str(b.program,120),tactic:str(b.tactic,160),market:str(b.market,100),channel:choice(b.channel,channels),plannedMinor:integer(b.plannedMinor,1),campaignId:optionalId(b.campaignId),brandId:optionalId(b.brandId),productId:optionalId(b.productId)};
+  const b=exact(raw,['year','quarter','program','tactic','market','channel','plannedMinor','expectedVersion'],['id','campaignId','brandId','productId','objectiveId']),org=actor.organizationId;
+  const data={year:integer(b.year,2020,2100),quarter:integer(b.quarter,1,4),program:str(b.program,120),tactic:str(b.tactic,160),market:str(b.market,100),channel:choice(b.channel,channels),plannedMinor:integer(b.plannedMinor,1),campaignId:optionalId(b.campaignId),brandId:optionalId(b.brandId),productId:optionalId(b.productId),objectiveId:optionalId(b.objectiveId)};
   return withMarketingTenant(this.db,org,async tx=>{await authorize(tx,actor,'budget:manage');await lock(tx,org,'planning');
    await links(tx,org,data.campaignId,data.brandId,data.productId);const id=optionalId(b.id),prior=id?await getPlan(tx,org,id):null;
+   if(b.objectiveId===undefined&&prior)data.objectiveId=prior.objectiveId;
+   if(data.objectiveId){
+    const target=await tx.marketingObjective.findFirst({where:{organizationId:org,id:data.objectiveId,period:`${data.year}-Q${data.quarter}`},select:{id:true}});
+    const campaign=data.campaignId?await tx.campaign.findFirst({where:{organizationId:org,id:data.campaignId},select:{objectiveId:true}}):null;
+    if(!target||(campaign&&campaign.objectiveId!==target.id))throw new BadRequestException('Objective must match the campaign and planning quarter');
+   }
    if((prior?.version??0)!==integer(b.expectedVersion,0))throw new ConflictException('Plan version changed');
    if(prior&&prior.status!=='DRAFT')throw new ConflictException('Only draft allocations can be edited; approved amendments need a new plan line');
    const settings=await effectiveSettingsInTransaction(tx,org),currency=str(settings['org.currency'],3);

@@ -599,6 +599,8 @@ export function permissionForMarketingRoute(method: string, path: string): Marke
   if (method === 'GET' && path === '/marketing/approvals/pending') return 'READ_APPROVALS';
   if (method === 'POST' && path === '/marketing/approvals/decide') return 'DECIDE_APPROVAL';
   if (method === 'POST' && /^\/marketing\/approvals\/[A-Za-z0-9_-]+\/uncertain$/.test(path)) return 'DECIDE_APPROVAL'; // Close-out round 2 WF80
+  if (method === 'GET' && path === '/marketing/objectives/quarterly') return 'READ_PORTFOLIO';
+  if(method==='POST'&&(path==='/marketing/objectives/quarterly/rollover'||/^\/marketing\/objectives\/[A-Za-z0-9_-]{1,128}\/review$/.test(path)))return 'MANAGE_OBJECTIVE';
   if (method === 'POST' && path === '/marketing/objectives') return 'MANAGE_OBJECTIVE';
   if (method === 'POST' && path === '/marketing/campaigns') return 'MANAGE_CAMPAIGN';
   if (method === 'POST' && path === '/marketing/campaigns/transition') return 'MANAGE_CAMPAIGN';

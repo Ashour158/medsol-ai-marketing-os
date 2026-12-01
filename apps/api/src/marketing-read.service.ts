@@ -83,7 +83,7 @@ export class MarketingReadService {
   }
   objectives(organizationId: string) {
     return withMarketingTenant(this.db,organizationId,tx=>tx.marketingObjective.findMany({ where: { organizationId }, orderBy: { updatedAt: 'desc' }, take: 100,
-      select: { id: true, name: true, description: true, status: true, updatedAt: true } }));
+      select: { id: true, name: true, description: true, status: true, period:true, ownerUserId:true, target:true, updatedAt: true } }));
   }
   products(organizationId: string) {
     return withMarketingTenant(this.db,organizationId,tx=>tx.marketingProduct.findMany({ where: { organizationId }, orderBy: { updatedAt: 'desc' }, take: 100,

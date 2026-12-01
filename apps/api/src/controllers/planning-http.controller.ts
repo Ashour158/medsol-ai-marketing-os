@@ -7,7 +7,7 @@ import {BrandMasterService} from '../brand-master.service.js';
 import {MarketingLearningService} from '../marketing-learning.service.js';
 import {MarketingCatalogService} from '../marketing-catalog.service.js';
 import {MarketingReadService} from '../marketing-read.service.js';
-import {Body,Controller,Get,Post,Param,Req} from '@nestjs/common';
+import {Body,Controller,Get,Post,Param,Query,Req} from '@nestjs/common';
 import {CreateCampaignCommandSchema,TransitionCampaignCommandSchema} from '@medsol/contracts';
 import {CampaignService} from '../campaign.service.js';
 import type {MarketingHttpRequest,MarketingHttpBody} from '../marketing-http.js';
@@ -64,6 +64,15 @@ export class PlanningHttpController {
 
  @Post('marketing/objectives')
  createObjective(@Body() b:Parameters<MarketingCatalogService['createObjective']>[2],@Req() req:MarketingHttpRequest){return this.catalog.createObjective(req.headers['x-organization-id'],req.identity,b)}
+
+ @Get('marketing/objectives/quarterly')
+ quarter(@Req() req:MarketingHttpRequest,@Query('period') period:unknown){return this.catalog.quarter(req.identity,period)}
+
+ @Post('marketing/objectives/quarterly/rollover')
+ rollQuarter(@Req() req:MarketingHttpRequest,@Body() b:unknown){return this.catalog.rollQuarter(req.identity,b)}
+
+ @Post('marketing/objectives/:id/review')
+ reviewQuarter(@Req() req:MarketingHttpRequest,@Param('id') id:string,@Body() b:unknown){return this.catalog.reviewQuarter(req.identity,id,b)}
 
  @Get('marketing/objectives')
  listObjectives(@Req() req:MarketingHttpRequest){return this.reads.objectives(req.headers['x-organization-id'])}

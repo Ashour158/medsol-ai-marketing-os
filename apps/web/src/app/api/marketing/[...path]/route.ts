@@ -560,7 +560,9 @@ async function forward(request: NextRequest, context: { params: Promise<{ path: 
         (request.method === "POST" && path.length === 5 && id === "incidents" && ["BRAIN_NEEDS_INTERVENTION","BRAIN_STALE","OUTBOX_DEAD_LETTER"].includes(action??"") && !!operation && path[4] === "acknowledge")
       )) ||
       (resource === "overview" && (path.length !== 1 || request.method !== "GET")) ||
-      (resource === "objectives" && (path.length !== 1 || !["GET", "POST"].includes(request.method))) ||
+      (resource === "objectives" && !((path.length===1&&["GET","POST"].includes(request.method))||
+       (path.length===2&&id==="quarterly"&&request.method==="GET")||
+       (path.length===3&&request.method==="POST"&&((id==="quarterly"&&path[2]==="rollover")||path[2]==="review")))) ||
       (resource === "products" && !((path.length===1&&request.method==="GET")||(path.length===2&&id==="synthetic-price-proposals"&&["GET","POST"].includes(request.method)))) ||
       (resource === "campaigns" && !(
         // Close-out round 2 (E06): campaign strategy plans

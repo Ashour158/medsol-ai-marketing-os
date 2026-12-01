@@ -1,3 +1,4 @@
+import {nextQuarterDraft,quarterBounds,quarterlyView,reviewQuarterObjective} from './quarterly-planning.js';
 import {X2CoopOperations} from './x2-engagement-agreements.js';
 import { Injectable, BadRequestException, ForbiddenException, ConflictException, NotFoundException } from '@nestjs/common';
 import {Prisma} from '@prisma/client';
@@ -6,7 +7,7 @@ import {assertActorPermissionInTenantTransaction} from './tenant-role-policy.ser
 import {SYNTHETIC_PRICING,normalizePriceProposal,priceProposalId,readPriceProposal,buildPriceProposal} from './synthetic-price-proposal.js';
 import { PrismaService,withMarketingTenant } from './prisma.service.js';
 // Close-out Z5b
-import {authorize,identifier,str} from './x1-work-planning-domain.js';
+import {authorize,identifier,str,user} from './x1-work-planning-domain.js';
 
 @Injectable()
 export class MarketingCatalogService {
@@ -45,15 +46,21 @@ export class MarketingCatalogService {
       ...readPriceProposal(row),expired:!!row.scopeExpiresAt&&row.scopeExpiresAt<=new Date(),historicalOnly:true})),externalEffectsAuthorized:false};
     });
   }
-  async createObjective(organizationId: string, actor: { userId: string; role: string } | undefined, input: { name: string; description: string }) {
+  quarter(actor:VerifiedIdentity,period:unknown){return withMarketingTenant(this.db,actor.organizationId,tx=>quarterlyView(tx,actor,period));}
+  rollQuarter(actor:VerifiedIdentity,body:unknown){return withMarketingTenant(this.db,actor.organizationId,tx=>nextQuarterDraft(tx,actor,body));}
+  reviewQuarter(actor:VerifiedIdentity,id:string,body:unknown){return withMarketingTenant(this.db,actor.organizationId,tx=>reviewQuarterObjective(tx,actor,id,body));}
+  async createObjective(organizationId: string, actor: { userId: string; role: string } | undefined, input: { name: string; description: string; period?:unknown;ownerUserId?:unknown;target?:unknown }) {
     if (!actor || !['ADMIN', 'SUPER_ADMIN', 'MARKETING_DIRECTOR', 'CMO'].includes(actor.role.toUpperCase()))
       throw new ForbiddenException('Verified marketing manager role required to create objectives');
     const name = input.name?.trim(), description = input.description?.trim();
     if (!name || name.length < 3 || name.length > 160 || !description || description.length > 4000)
       throw new BadRequestException('Objective name (3–160) and description (1–4000) required');
     return withMarketingTenant(this.db,organizationId,async tx => {
-      const objective = await tx.marketingObjective.create({ data: { organizationId, name, description } });
-      await tx.auditEvent.create({ data: { organizationId, actorType: 'HUMAN', actorId: actor.userId, action: 'MARKETING_OBJECTIVE_CREATED', objectType: 'MarketingObjective', objectId: objective.id, after: { name, description }, correlationId: objective.id } });
+      const quarterly=input.period!==undefined||input.ownerUserId!==undefined||input.target!==undefined;
+      const assignment=quarterly?{period:quarterBounds(input.period).period,ownerUserId:identifier(input.ownerUserId),target:str(input.target,400,1),status:'DRAFT',createdBy:actor.userId}:{};
+      if(assignment.ownerUserId)await user(tx,organizationId,assignment.ownerUserId);
+      const objective = await tx.marketingObjective.create({ data: { organizationId, name, description,...assignment } });
+      await tx.auditEvent.create({ data: { organizationId, actorType: 'HUMAN', actorId: actor.userId, action: 'MARKETING_OBJECTIVE_CREATED', objectType: 'MarketingObjective', objectId: objective.id, after: { name, description,...assignment }, correlationId: objective.id } });
       return { id: objective.id, name: objective.name, status: objective.status };
     });
   }

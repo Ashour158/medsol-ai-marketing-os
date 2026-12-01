@@ -44,13 +44,13 @@ export function resultsFor(rows:PortfolioInput['metrics']):Results{
 function currencies<T extends {currency:string|null}>(rows:readonly T[]){
  return [...new Set(rows.map(row=>row.currency).filter((currency):currency is string=>!!currency))].sort();
 }
-function budgetBreakdown(lines:PortfolioInput['planLines'],purchases:PortfolioInput['purchases']){
+export function budgetBreakdown(lines:PortfolioInput['planLines'],purchases:PortfolioInput['purchases']){
  return currencies(lines).flatMap(currency=>{
   const budget=moneyFor(lines.filter(line=>line.currency===currency),purchases);
   return budget&&'plannedMinor' in budget?[budget]:[];
  });
 }
-function resultsBreakdown(rows:PortfolioInput['metrics']){
+export function resultsBreakdown(rows:PortfolioInput['metrics']){
  const moneyRows=rows.filter(metric=>metric.metricKey==='spend_micros'||metric.metricKey==='reported_revenue_micros');
  return currencies(moneyRows).map(currency=>{
   const results=resultsFor(moneyRows.filter(metric=>metric.currency===currency));
@@ -88,7 +88,7 @@ export async function loadPortfolio(tx:Prisma.TransactionClient,org:string,scope
   tx.copyVariant.groupBy({by:['campaignId'],where:{...w,status:'APPROVED'},_count:{_all:true}}),
   tx.campaignPublication.groupBy({by:['campaignId'],where:{...w,status:{notIn:['CANCELLED','BLOCKED','FAILED','OUTCOME_UNKNOWN']}},_count:{_all:true}}),
   tx.marketingMetricObservation.groupBy({by:['campaignId'],where:{...w,status:'REVIEWED'},_count:{_all:true}}),
-  tx.marketingCampaignCloseout.findMany({where:{...w,status:'REVIEW_ACCEPTED'},select:{campaignId:true,lessons:true,updatedAt:true},orderBy:{updatedAt:'desc'}}),
+  tx.marketingCampaignCloseout.findMany({where:{...w,status:'REVIEW_ACCEPTED'},select:{id:true,campaignId:true,lessons:true,updatedAt:true},orderBy:{updatedAt:'desc'}}),
   tx.marketingPlanLine.findMany({where:{...w,status:'APPROVED'},select:{id:true,campaignId:true,currency:true,plannedMinor:true},take:5000}),
   tx.marketingMetricObservation.groupBy({by:['campaignId','metricKey','currency'],where:{...w,status:'REVIEWED',metricKey:{in:['leads','spend_micros','reported_revenue_micros']}},_sum:{value:true}}),
   // Latest campaign approval per campaign (newest first): a rejection opens the rework move.
@@ -104,7 +104,7 @@ export async function loadPortfolio(tx:Prisma.TransactionClient,org:string,scope
   purchases:purchases.map(p=>({planLineId:p.planLineId,committedMinor:p._sum.committedMinor??0,actualMinor:p._sum.actualMinor??0})),
   metrics:metrics.map(m=>({campaignId:m.campaignId,metricKey:m.metricKey,currency:m.currency,value:m._sum.value??0n}))});
  // Lessons from accepted close-outs, newest first, offered when planning the next campaign.
- const lessons=closeouts.flatMap(c=>(Array.isArray(c.lessons)?c.lessons:[]).map(l=>({campaignId:c.campaignId,text:String((l as {text?:unknown}).text??''),
+ const lessons=closeouts.flatMap(c=>(Array.isArray(c.lessons)?c.lessons:[]).map((l,lessonIndex)=>({closeoutId:c.id,lessonIndex,campaignId:c.campaignId,text:String((l as {text?:unknown}).text??''),
   tags:Array.isArray((l as {tags?:unknown}).tags)?((l as {tags:unknown[]}).tags).map(String):[]}))).filter(l=>l.text).slice(0,12);
  return{...portfolio,lessons,resultsAreAttributed:false as const,externalEffectsAuthorized:false as const};
 }
