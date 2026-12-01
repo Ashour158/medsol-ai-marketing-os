@@ -1,3 +1,6 @@
+import {resolveEffectivePermissions} from './effective-permissions.js';
+import {brandedApprovalsWhere,requireApprovalBrand} from './brand-access.js';
+import type {VerifiedIdentity} from './oidc-identity.js';
 import {BadRequestException,ConflictException,ForbiddenException,Injectable,NotFoundException,Optional} from '@nestjs/common';
 import {PrismaService,withMarketingTenant} from './prisma.service.js';
 import {ApproveObjectCommand,type ApprovalStep} from '@medsol/contracts';
@@ -11,7 +14,6 @@ import {settleRescheduleIn} from './calendar-reschedule.js';
 import {assertCampaignTransition} from '@medsol/domain';
 import {randomUUID} from 'node:crypto';
 import {approvalInboxPage} from './approval-inbox.js';
-import type {VerifiedIdentity} from './oidc-identity.js';
 import {SYNTHETIC_LEAD_REVIEW,currentSyntheticLeadTarget,matchSyntheticQualification} from './synthetic-lead-qualification.js';
 import {SYNTHETIC_EXPERIMENT,readSyntheticExperiment,validateSyntheticExperimentApproval} from './synthetic-experiment.js';
 import {SYNTHETIC_PRICING,readPriceProposal,validatePriceProposalApproval} from './synthetic-price-proposal.js';
@@ -37,8 +39,10 @@ import {EXACT_APPROVAL_EXECUTION_GRACE_MS,exactCreativeScopeHash,isExactCreative
 @Injectable() export class ApprovalService{
  constructor(private readonly db:PrismaService,private readonly workflows:MarketingWorkflowService,@Optional() private readonly learning?:MarketingLearningService){}
  inbox(actor:VerifiedIdentity,query:Record<string,unknown>){return withMarketingTenant(this.db,actor.organizationId,tx=>approvalInboxPage(tx,actor,query));}
- async listPending(organizationId:string){return withMarketingTenant(this.db,organizationId,async tx=>{
-  const pending=await tx.approval.findMany({where:{organizationId,decision:'PENDING'},orderBy:{createdAt:'asc'}});
+ async listPending(organizationId:string,actor?:VerifiedIdentity){return withMarketingTenant(this.db,organizationId,async tx=>{
+  const access=actor?await resolveEffectivePermissions(tx,actor):null;
+  const brandFilter=await brandedApprovalsWhere(tx,organizationId,access?.brandScope??'ALL');
+  const pending=await tx.approval.findMany({where:{organizationId,decision:'PENDING',...brandFilter},orderBy:{createdAt:'asc'}});
   const ids=[...new Set(pending.filter(a=>a.objectType===COMMUNITY_REVIEW_OBJECT).map(a=>a.objectId))];
   const cases=ids.length?await tx.socialCommunityCase.findMany({where:{organizationId,id:{in:ids},status:'PENDING_REVIEW'}}):[];
   return pending.filter(a=>a.objectType!==COMMUNITY_REVIEW_OBJECT||cases.some(row=>communityReviewMatches(row,a)))
@@ -96,13 +100,21 @@ import {EXACT_APPROVAL_EXECUTION_GRACE_MS,exactCreativeScopeHash,isExactCreative
   if(result.decision==='APPROVED' || result.decision==='APPROVED_WITH_CONDITIONS') await this.workflows.completeAfterApproval(result.workflowExecutionId,organizationId,result);
   if(result.decision==='REJECTED') await this.workflows.blockAfterApprovalRejection(result.approvalId,organizationId,'Rejected by authorized reviewer');
  }
- async approve(cmd:ApproveObjectCommand){
-  const prior=await withMarketingTenant(this.db,cmd.organizationId,tx=>tx.commandReceipt.findUnique({where:{organizationId_commandId:{organizationId:cmd.organizationId,commandId:cmd.commandId}}}));if(prior){await this.reconcile(cmd.organizationId,prior.response as any);return prior.response;}
+ async approve(cmd:ApproveObjectCommand,actor?:VerifiedIdentity){
+  const prior=await withMarketingTenant(this.db,cmd.organizationId,async tx=>{
+   const scope=actor?(await resolveEffectivePermissions(tx,actor)).brandScope:'ALL';
+   await requireApprovalBrand(tx,cmd.organizationId,cmd.approvalId,scope);
+   const receipt=await tx.commandReceipt.findUnique({where:{organizationId_commandId:{organizationId:cmd.organizationId,commandId:cmd.commandId}}});
+   if(receipt&&scope!=='ALL'&&(receipt.response as {approvalId?:string}|null)?.approvalId!==cmd.approvalId)
+    throw new NotFoundException('Approval not found in your brands');
+   return receipt;
+  });if(prior){await this.reconcile(cmd.organizationId,prior.response as any);return prior.response;}
   const result=await this.db.$transaction(async tx=>{
    // Creative DAM tables are FORCE-RLS; trusted tenant context must be
    // transaction-local and cannot survive pool reuse between requests.
    await tx.$queryRaw`SELECT set_config('app.marketing_tenant_id', ${cmd.organizationId}, true)`;
    await tx.$queryRaw`SELECT "id" FROM "Approval" WHERE "organizationId"=${cmd.organizationId} AND "id"=${cmd.approvalId} FOR UPDATE`;
+   if(actor)await requireApprovalBrand(tx,cmd.organizationId,cmd.approvalId,(await resolveEffectivePermissions(tx,actor)).brandScope);
    const a=await tx.approval.findFirst({where:{id:cmd.approvalId,organizationId:cmd.organizationId}});if(!a)throw new NotFoundException('Approval not found in tenant');
    if(a.decision!=='PENDING')throw new BadRequestException('Approval is already decided');
    if(a.objectType.startsWith(GOVERNED_PREFIX))throw new ConflictException('Decide this approval in its own workspace so its object state changes with the decision');
@@ -347,7 +359,7 @@ import {EXACT_APPROVAL_EXECUTION_GRACE_MS,exactCreativeScopeHash,isExactCreative
     if(!isLegacyApprovalFloor(steps)){
     if(!reviewer.oidcSubject)throw new ForbiddenException('Verified independent approval reviewer required');
     const voter=await approvalReviewerIn(tx,{organizationId:cmd.organizationId,userId:reviewer.id,email:reviewer.email,role:reviewer.role,subject:reviewer.oidcSubject});
-    if(voter.brandScope!=='ALL')throw new ForbiddenException('Brand-scoped approval not supported on this route');
+    await requireApprovalBrand(tx,cmd.organizationId,a.id,voter.brandScope);
     const vote=countApprovalVote(steps,(a.stepVotes??[]) as unknown as CountedVote[],a.requestedBy,voter,await reroutedManagersFor(tx,cmd.organizationId,steps,a.requestedBy));
     if(cmd.decision==='APPROVED'){
      await tx.approval.update({where:{id:a.id},data:{stepVotes:vote.votes as unknown as Prisma.InputJsonValue}});

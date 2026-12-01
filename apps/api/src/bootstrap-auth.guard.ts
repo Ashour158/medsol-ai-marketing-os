@@ -1,3 +1,4 @@
+import {isBrandAwareRoute} from './brand-access.js';
 import {assertRecentSignIn} from './c1-access-guards.js';
 import {effectiveSettingsInTransaction} from './settings.service.js';
 import {RequestRateLimiter,limitsFrom,onboardingLimitsFrom} from './request-rate-limit.js';
@@ -104,8 +105,8 @@ export class BootstrapAuthGuard implements CanActivate {
         }
       }
       const effective=await withMarketingTenant(this.db,organizationId,tx=>resolveEffectivePermissions(tx,identity));
-      // Until legacy resource routes enforce brand scope individually, fail closed.
-      if(effective.brandScope!=='ALL'&&!['/marketing/me','/marketing/me/permissions','/marketing/sessions','/marketing/sessions/revoke','/marketing/me/sessions'].includes(route??'')&&!/^\/marketing\/me\/sessions\/[A-Za-z0-9_-]{1,128}\/revoke$/.test(route??''))throw new ForbiddenException('Brand-scoped access requires a brand-aware route');
+      // Routes remain closed until their owners enforce a brand scope.
+      if(effective.brandScope!=='ALL'&&!['/marketing/me','/marketing/me/permissions','/marketing/sessions','/marketing/sessions/revoke','/marketing/me/sessions'].includes(route??'')&&!/^\/marketing\/me\/sessions\/[A-Za-z0-9_-]{1,128}\/revoke$/.test(route??'')&&!isBrandAwareRoute(req.method??'',route??''))throw new ForbiddenException('Brand-scoped access requires a brand-aware route');
     } else if (authMode === 'bootstrap') {
       // Shared bootstrap tokens remain restricted to one explicitly configured org.
       if ((bodyTenant!==undefined&&bodyTenant!==organizationId)||

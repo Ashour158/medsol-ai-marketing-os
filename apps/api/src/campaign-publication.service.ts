@@ -1,3 +1,5 @@
+import {requireBrand,requireApprovalBrand,brandedApprovalsWhere} from './brand-access.js';
+import {resolveEffectivePermissions} from './effective-permissions.js';
 import {rightsClearance} from './rights-clearance.js';
 import {CAMPAIGN_EXECUTABLE_STATUSES,isCampaignExecutable} from '@medsol/domain';
 import {effectiveSettingsInTransaction,externalEffectsDenied} from './settings.service.js';
@@ -267,9 +269,10 @@ export class CampaignPublicationService{
   const organizationId=identity.organizationId;
   return this.scoped(organizationId,async tx=>{
    await assertActorPermissionInTenantTransaction(tx,identity,'READ_AUDIT');
+   const scope=(await resolveEffectivePermissions(tx,identity)).brandScope;
    return {
     brands:await tx.brand.findMany({
-     where:{organizationId,status:'ACTIVE'},select:{id:true,name:true},orderBy:[{name:'asc'},{id:'asc'}],take:200,
+     where:{organizationId,status:'ACTIVE',...(scope==='ALL'?{}:{id:{in:scope}})},select:{id:true,name:true},orderBy:[{name:'asc'},{id:'asc'}],take:200,
     }),
     externalEffectsAuthorized:false,
    };
@@ -294,6 +297,7 @@ export class CampaignPublicationService{
    throw new BadRequestException('Calendar window maximum 31 days; 15–1440 minute spacing required');
   return this.scoped(organizationId,async tx=>{
    await assertActorPermissionInTenantTransaction(tx,identity,'READ_AUDIT');
+   requireBrand((await resolveEffectivePermissions(tx,identity)).brandScope,brandId);
    const brand=await tx.brand.findFirst({where:{organizationId,id:brandId,status:'ACTIVE'}});
    if(!brand)throw new NotFoundException('Active tenant brand not found');
    const master=await tx.brandMasterRevision.findFirst({where:{organizationId,status:'APPROVED'},orderBy:{version:'desc'},select:{version:true}});
@@ -336,6 +340,7 @@ export class CampaignPublicationService{
   const scheduledAt=parseRescheduleTime(r.scheduledAt,new Date());
   return this.scoped(organizationId,async tx=>{
    await assertActorPermissionInTenantTransaction(tx,identity,'MANAGE_CAMPAIGN');
+   await requireApprovalBrand(tx,organizationId,approvalId,(await resolveEffectivePermissions(tx,identity)).brandScope);
    return requestRescheduleIn(tx,organizationId,identity.userId,{approvalId,scheduledAt,reason,source:'MANUAL'});
   });
  }
@@ -360,6 +365,7 @@ export class CampaignPublicationService{
    try{
     const moved=await this.scoped(organizationId,async tx=>{
      await assertActorPermissionInTenantTransaction(tx,identity,'MANAGE_CAMPAIGN');
+     await requireApprovalBrand(tx,organizationId,sgn.approvalId,(await resolveEffectivePermissions(tx,identity)).brandScope);
      return requestRescheduleIn(tx,organizationId,identity.userId,{approvalId:sgn.approvalId,scheduledAt:new Date(sgn.proposedScheduledAt!),source:'CONFLICT_SUGGESTION',
       reason:'Keep '+view.spacingMinutes+' minutes from slot '+(other?(other.approvalId===sgn.approvalId?other.conflictingApprovalId:other.approvalId):'nearby')});
     });
@@ -377,7 +383,9 @@ export class CampaignPublicationService{
   if(!identity||identity.organizationId!==organizationId)throw new ForbiddenException('Verified editorial operator required');
   return this.scoped(organizationId,async tx=>{
    await assertActorPermissionInTenantTransaction(tx,identity,'READ_PORTFOLIO');
-   const rows=await tx.calendarReschedule.findMany({where:{organizationId},orderBy:{createdAt:'desc'},take:200});
+   const scope=(await resolveEffectivePermissions(tx,identity)).brandScope;
+   const source=scope==='ALL'?{}:{fromApprovalId:{in:(await tx.approval.findMany({where:{organizationId,...await brandedApprovalsWhere(tx,organizationId,scope)},select:{id:true}})).map(a=>a.id)}};
+   const rows=await tx.calendarReschedule.findMany({where:{organizationId,...source},orderBy:{createdAt:'desc'},take:200});
    return{organizationId,reschedules:rows.map(r=>({...r,fromScheduledAt:r.fromScheduledAt.toISOString(),toScheduledAt:r.toScheduledAt.toISOString(),
     decidedAt:r.decidedAt?.toISOString()??null,createdAt:r.createdAt.toISOString(),updatedAt:r.updatedAt.toISOString()})),externalEffectsAuthorized:false as const};
   });

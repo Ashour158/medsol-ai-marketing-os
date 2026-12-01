@@ -4,7 +4,7 @@ import {apiJson,can,type WorkspaceSession} from "../../lib/workspace-session";
 import {SOURCE_LABEL,draftToText,hashtagsFromText,planFromSearch,sortFlags,type Draft,type Flag,type Plan,type Social} from "../../lib/content-studio";
 
 /** K3 Content studio: governed AI (or labelled template) drafts, quality gate, versioned edits. Internal drafts only. */
-type Status={mode:string;realModel:boolean;label:string;brands?:{id:string;name:string}[];budget:{limitUsd:number;estimatedSpentUsd:number}|null};
+type Status={brandRestricted?:boolean;mode:string;realModel:boolean;label:string;brands?:{id:string;name:string}[];budget:{limitUsd:number;estimatedSpentUsd:number}|null};
 const KINDS=[["SOCIAL_POST","Social post"],["EMAIL","Email"],["AD_COPY","Search ad"],["BLOG_OUTLINE","Blog outline"]] as const;
 const CHANNELS=["LINKEDIN","INSTAGRAM","FACEBOOK","X","TIKTOK","WHATSAPP"] as const;
 const field={padding:8,border:"1px solid var(--line)",borderRadius:7,width:"100%",boxSizing:"border-box" as const};
@@ -94,7 +94,7 @@ export default function ContentStudio({session}:{session:WorkspaceSession}){
     <label style={{marginLeft:12,fontSize:".85rem"}}>Language <select value={language} onChange={e=>setLanguage(e.target.value)}><option value="en">English</option><option value="ar">العربية</option></select></label></fieldset>}
    {!!status?.brands?.length&&<label>Brand
     <select style={field} value={brandId} onChange={event=>setBrandId(event.target.value)}>
-     <option value="">Organization default</option>
+     <option value="">{status.brandRestricted?"Choose an approved brand":"Organization default"}</option>
      {status.brands.map(brand=><option key={brand.id} value={brand.id}>{brand.name}</option>)}
     </select>
    </label>}
@@ -104,7 +104,7 @@ export default function ContentStudio({session}:{session:WorkspaceSession}){
     <label>Audience (optional)<input style={field} value={audience} maxLength={300} onChange={e=>setAudience(e.target.value)}/></label>
     <label>Tone (optional)<input style={field} value={tone} maxLength={120} placeholder="e.g. warm, expert, concise" onChange={e=>setTone(e.target.value)}/></label>
    </div>
-   <button type="button" style={{...primary,marginTop:10}} disabled={busy||(!plan&&brief.trim().length<10)||(!!plan&&planChannels.length===0)} onClick={()=>void generate()}>{busy?"Drafting…":plan?"Draft content plan":"Draft"}</button>
+   <button type="button" style={{...primary,marginTop:10}} disabled={busy||status?.brandRestricted===true&&!brandId||(!plan&&brief.trim().length<10)||(!!plan&&planChannels.length===0)} onClick={()=>void generate()}>{busy?"Drafting…":plan?"Draft content plan":"Draft"}</button>
   </div>}
   {!canDraft&&<p className="alpha-notice">You can read drafts. Drafting needs the agents:run permission.</p>}
   <div aria-live="polite">{error&&<p role="alert" style={{color:"#b91c1c"}}>{error}</p>}{message&&<p>{message}</p>}</div>

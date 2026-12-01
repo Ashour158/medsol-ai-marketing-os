@@ -1,3 +1,4 @@
+import {brandWhere,type BrandScope} from './brand-access.js';
 import type {Prisma} from '@prisma/client';
 import {isCampaignExecutable} from '@medsol/domain';
 import type {OfflineCampaignStage} from '@medsol/contracts';
@@ -66,12 +67,12 @@ export class MarketingReadService {
     ]));
     return { campaigns, activeObjectives: objectives, activeProducts: products, runningWorkflows: workflows, pendingApprovals, failedAgentExecutions: recentAgents };
   }
-  campaigns(organizationId: string) {
-    return withMarketingTenant(this.db,organizationId,tx=>tx.campaign.findMany({ where: { organizationId }, orderBy: { updatedAt: 'desc' }, take: 100,
+  campaigns(organizationId: string,scope:BrandScope='ALL') {
+    return withMarketingTenant(this.db,organizationId,tx=>tx.campaign.findMany({ where: { organizationId,...brandWhere(scope) }, orderBy: { updatedAt: 'desc' }, take: 100,
       select: { id: true, code: true, name: true, status: true, riskLevel: true, version: true, objectiveId: true, productId: true, brandId: true, updatedAt: true } }));
   }
-  async campaign(organizationId: string, id: string) {
-    const item = await withMarketingTenant(this.db,organizationId,tx=>tx.campaign.findFirst({ where: { organizationId, id },
+  async campaign(organizationId: string, id: string,scope:BrandScope='ALL') {
+    const item = await withMarketingTenant(this.db,organizationId,tx=>tx.campaign.findFirst({ where: { organizationId, id,...brandWhere(scope) },
       include: { objective: { select: { id: true, name: true } }, product: { select: { id: true, name: true, code: true } } } }));
     if (!item) throw new NotFoundException('Campaign not found in tenant');
     const [approvals, history] = await withMarketingTenant(this.db,organizationId,async tx=>Promise.all([

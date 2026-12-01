@@ -1,3 +1,4 @@
+import {brandWhere,requireBrand} from './brand-access.js';
 import {BadRequestException,ConflictException,ForbiddenException,Injectable,Logger,NotFoundException} from '@nestjs/common';
 import {Prisma} from '@prisma/client';
 import {randomUUID} from 'node:crypto';
@@ -99,18 +100,19 @@ export class ContentDraftingService{
  async status(identity:VerifiedIdentity){
   const mode=aiMode();
   const org=identity.organizationId;
-  const budget=await this.budgets.summary(org);
-  const brands=await withMarketingTenant(this.db,org,async tx=>{
+  const {brands,restricted}=await withMarketingTenant(this.db,org,async tx=>{
    const scope=await brandScope(tx,identity,'agents:view');
    const approvedVoices=await tx.governedProfile.findMany({where:{
     organizationId:org,kind:'BRAND_VOICE',status:'APPROVED',scopeKey:scope==='ALL'?{not:'org'}:{in:scope},
    },select:{scopeKey:true},distinct:['scopeKey'],take:200,orderBy:{scopeKey:'asc'}});
-   return tx.brand.findMany({where:{organizationId:org,status:'ACTIVE',id:{in:approvedVoices.map(voice=>voice.scopeKey)}},
+   const brands=await tx.brand.findMany({where:{organizationId:org,status:'ACTIVE',id:{in:approvedVoices.map(voice=>voice.scopeKey)}},
     select:{id:true,name:true},orderBy:[{name:'asc'},{id:'asc'}],take:200});
+   return {brands,restricted:scope!=='ALL'};
   });
-  return{organizationId:org,mode,brands,externalEffectsAuthorized:false as const,realModel:mode==='openai'||mode==='anthropic'||mode==='gemini',
-   budget:budget.enabled?{limitUsd:Number(budget.limitMicros)/1e6,estimatedSpentUsd:Number(budget.estimatedSpentMicros)/1e6,reservedUsd:Number(budget.reservedMicros)/1e6}:null,
-   label:mode==='disabled'?'AI not connected — drafts use templates':mode==='simulation'?'Simulated AI — drafts use templates':budget.enabled?'AI drafting on':'AI connected but no budget set — drafts use templates',
+  const budget=restricted?null:await this.budgets.summary(org);
+  return{organizationId:org,mode:restricted?'disabled':mode,brands,brandRestricted:restricted,externalEffectsAuthorized:false as const,realModel:!restricted&&(mode==='openai'||mode==='anthropic'||mode==='gemini'),
+   budget:budget?.enabled?{limitUsd:Number(budget.limitMicros)/1e6,estimatedSpentUsd:Number(budget.estimatedSpentMicros)/1e6,reservedUsd:Number(budget.reservedMicros)/1e6}:null,
+   label:restricted?'Brand drafts use approved templates':mode==='disabled'?'AI not connected — drafts use templates':mode==='simulation'?'Simulated AI — drafts use templates':budget?.enabled?'AI drafting on':'AI connected but no budget set — drafts use templates',
    draftsRequireHumanReview:true as const};
  }
  private moment(input:DraftInput):ObservanceOccurrence|null{
@@ -148,6 +150,7 @@ export class ContentDraftingService{
  async generate(identity:VerifiedIdentity,raw:unknown,options?:{templateOnly?:boolean;trendReviewEnd?:string}){
   if(!holdsFine(identity,'agents:run'))throw new ForbiddenException('Marketing permission denied: agents:run');
   const brandId=draftBrandId(raw);
+  if(!brandId)await withMarketingTenant(this.db,identity.organizationId,async tx=>requireBrand(await brandScope(tx,identity,'agents:run'),null));
   const brand=brandId?await withMarketingTenant(this.db,identity.organizationId,tx=>currentBrandPolicy(tx,identity,brandId)):null;
   const input=validateDraftInput(raw);
   if(brand)input.brandName=brand.pin.brandName;
@@ -228,7 +231,7 @@ export class ContentDraftingService{
   return withMarketingTenant(this.db,org,async tx=>{
    const scope=await brandScope(tx,identity,'agents:view');
    const drafts=await tx.contentDraft.findMany({
-    where:{organizationId:org,status,...(scope==='ALL'?{}:{OR:[{brandId:null},{brandId:{in:scope}}]})},
+    where:{organizationId:org,status,...brandWhere(scope)},
     orderBy:{updatedAt:'desc'},take:100,
    });
    return {organizationId:org,drafts:drafts.map(d=>this.view(d)),externalEffectsAuthorized:false as const};
@@ -238,7 +241,7 @@ export class ContentDraftingService{
   if(!holdsFine(identity,'agents:view'))throw new ForbiddenException('Marketing permission denied: agents:view');
   if(!/^[A-Za-z0-9_-]{1,128}$/.test(id))throw new BadRequestException('Invalid draft');
   return withMarketingTenant(this.db,identity.organizationId,async tx=>{
-   const d=await tx.contentDraft.findFirst({where:{organizationId:identity.organizationId,id}});
+   const d=await tx.contentDraft.findFirst({where:{organizationId:identity.organizationId,id,...brandWhere(await brandScope(tx,identity,'agents:view'))}});
    if(!d)throw new NotFoundException('Draft not found');
    if(d.brandId)await requireDraftBrand(tx,identity,d.brandId,'agents:view');
    return this.view(d);
@@ -254,7 +257,7 @@ export class ContentDraftingService{
   if(!Number.isInteger(b.expectedVersion))throw new BadRequestException('expectedVersion required');
   if(!/^[A-Za-z0-9_-]{1,128}$/.test(id))throw new BadRequestException('Invalid draft');
   return withMarketingTenant(this.db,identity.organizationId,async tx=>{
-   const d=await tx.contentDraft.findFirst({where:{organizationId:identity.organizationId,id}});
+   const d=await tx.contentDraft.findFirst({where:{organizationId:identity.organizationId,id,...brandWhere(await brandScope(tx,identity,'agents:run'))}});
    if(!d)throw new NotFoundException('Draft not found');
    const brand=d.brandId?await currentBrandPolicy(tx,identity,d.brandId):null;
    if(d.status!=='DRAFT')throw new BadRequestException('Archived drafts cannot be edited');
@@ -314,7 +317,7 @@ export class ContentDraftingService{
   if(!holdsFine(identity,'agents:run'))throw new ForbiddenException('Marketing permission denied: agents:run');
   if(!/^[A-Za-z0-9_-]{1,128}$/.test(id))throw new BadRequestException('Invalid draft');
   return withMarketingTenant(this.db,identity.organizationId,async tx=>{
-   const d=await tx.contentDraft.findFirst({where:{organizationId:identity.organizationId,id}});
+   const d=await tx.contentDraft.findFirst({where:{organizationId:identity.organizationId,id,...brandWhere(await brandScope(tx,identity,'agents:run'))}});
    if(!d)throw new NotFoundException('Draft not found');
    if(d.brandId)await requireDraftBrand(tx,identity,d.brandId,'agents:run');
    if(d.status==='ARCHIVED')return{id,status:'ARCHIVED',replay:true};

@@ -13,7 +13,7 @@ type Results={leads:string|null;spendMicros:string|null;revenueMicros:string|nul
 type CurrencyResult={currency:string;spendMicros:string|null;revenueMicros:string|null;returnOnSpend:number|null};
 type Row=Phase&{campaignId:string;money:Money;results:Results;budgetsByCurrency?:BudgetTotal[];resultsByCurrency?:CurrencyResult[]};
 type BudgetTotal={currency:string;plannedMinor:number;committedMinor:number;actualMinor:number};
-type Portfolio={campaigns:Row[];budgetsByCurrency?:BudgetTotal[];totals:{currency:string;plannedMinor:number;committedMinor:number;actualMinor:number}|null;mixedBudgetCurrencies:boolean};
+type Portfolio={brandRestricted?:boolean;brandOptions?:{id:string;name:string}[];objectiveOptions?:Objective[];campaigns:Row[];budgetsByCurrency?:BudgetTotal[];totals:{currency:string;plannedMinor:number;committedMinor:number;actualMinor:number}|null;mixedBudgetCurrencies:boolean};
 
 function Budget({m}:{m:Money}){
  const tr=usePilotMessages();
@@ -43,10 +43,10 @@ export default function CampaignsBoard({session}:{session:WorkspaceSession}){
  const tr=usePilotMessages();
  const [campaigns,setCampaigns]=useState<Campaign[]|null>(null),[objectives,setObjectives]=useState<Objective[]>([]);
  const [portfolio,setPortfolio]=useState<Portfolio|null>(null),[query,setQuery]=useState(""),[busy,setBusy]=useState(false),[msg,setMsg]=useState<{ok:boolean;text:string}|null>(null);
- const [form,setForm]=useState({name:"",objectiveId:"",riskLevel:"R1"}),[creating,setCreating]=useState(false);
+ const [form,setForm]=useState({name:"",objectiveId:"",brandId:"",riskLevel:"R1"}),[creating,setCreating]=useState(false);
  const edit=can(session,"campaign:edit");
  const load=useCallback(async()=>{
-  try{const [c,o,p]=await Promise.all([apiJson<Campaign[]>("campaigns"),apiJson<Objective[]>("objectives").catch(()=>[]),apiJson<Portfolio>("campaigns/portfolio").catch(()=>null)]);setCampaigns(c);setObjectives(o);setPortfolio(p);}
+  try{const [c,o,p]=await Promise.all([apiJson<Campaign[]>("campaigns"),apiJson<Objective[]>("objectives").catch(()=>[]),apiJson<Portfolio>("campaigns/portfolio").catch(()=>null)]);setCampaigns(c);setObjectives(p?.objectiveOptions??o);setPortfolio(p);}
   catch(e){setMsg({ok:false,text:(e as Error).message});setCampaigns([]);}
  },[]);
  useEffect(()=>{void load();},[load]);
@@ -75,13 +75,16 @@ export default function CampaignsBoard({session}:{session:WorkspaceSession}){
     <small>{tr("Spent")} {formatMoney(total.actualMinor,total.currency)} · {percentOf(total.actualMinor,total.plannedMinor)??0}{tr("% of budget")}</small>
    </div>)}
   </div>}
-  {creating&&edit&&<form className="ui-card ui-form-grid" onSubmit={e=>{e.preventDefault();void run(()=>apiJson("campaigns",{method:"POST",body:{...ids(),name:form.name.trim(),code:code(form.name),objectiveId:form.objectiveId,riskLevel:form.riskLevel}}),tr("Campaign created.")).then(()=>{setCreating(false);setForm({name:"",objectiveId:"",riskLevel:"R1"});});}}>
+  {creating&&edit&&<form className="ui-card ui-form-grid" onSubmit={e=>{e.preventDefault();void run(()=>apiJson("campaigns",{method:"POST",body:{...ids(),name:form.name.trim(),code:code(form.name),objectiveId:form.objectiveId,riskLevel:form.riskLevel,...(form.brandId?{brandId:form.brandId}:{})}}),tr("Campaign created.")).then(()=>{setCreating(false);setForm({name:"",objectiveId:"",brandId:"",riskLevel:"R1"});});}}>
    <label>{tr("Campaign name")}<input required minLength={2} value={form.name} onChange={e=>setForm({...form,name:e.target.value})} placeholder={tr("e.g. Spring physio push")}/></label>
    <label>{tr("Business objective")}<select required value={form.objectiveId} onChange={e=>setForm({...form,objectiveId:e.target.value})}>
     <option value="">{tr("Choose an objective…")}</option>{objectives.map(o=><option key={o.id} value={o.id}>{o.name}</option>)}</select></label>
+   {portfolio?.brandRestricted&&<label>{tr("Brand")}<select required value={form.brandId} onChange={e=>setForm({...form,brandId:e.target.value})}>
+    <option value="">{tr("Choose a brand")}</option>{portfolio.brandOptions?.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}
+   </select></label>}
    <label>{tr("Risk level")}<select value={form.riskLevel} onChange={e=>setForm({...form,riskLevel:e.target.value})}>
     {[["R0",tr("Very low")],["R1",tr("Low")],["R2",tr("Medium")],["R3",tr("High (regulated)")],["R4",tr("Very high")]].map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></label>
-   <div className="ui-form-end"><button className="ui-btn ui-btn-primary" disabled={busy||!form.objectiveId}>{tr("Create campaign")}</button>
+   <div className="ui-form-end"><button className="ui-btn ui-btn-primary" disabled={busy||!form.objectiveId||portfolio?.brandRestricted===true&&!form.brandId}>{tr("Create campaign")}</button>
     {!objectives.length&&<span className="ui-hint">{tr("No objectives yet: add one in Goals & KPIs first.")}</span>}</div>
   </form>}
   {campaigns===null?<div className="ui-skeleton-grid" aria-busy="true"><div/><div/><div/></div>:

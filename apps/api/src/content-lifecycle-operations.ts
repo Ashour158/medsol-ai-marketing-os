@@ -1,3 +1,5 @@
+import {brandWhere,requireCampaignBrand} from './brand-access.js';
+import {resolveEffectivePermissions} from './effective-permissions.js';
 // Close-out Z6b
 import {enforceBrandClaimPolicy} from './brand-claim-policy.js';
 import {assertRegionalEntitlement} from './product-portfolio.js';
@@ -364,8 +366,9 @@ export class ContentLifecycleOperations{
  async copies(a:Actor){
   return withMarketingTenant(this.db,a.organizationId,async tx=>{
    await authorize(tx,a,'creative:view');
-   const campaigns=await tx.campaign.findMany({where:{organizationId:a.organizationId},select:{id:true,name:true},take:200});
-   return {campaigns,items:await tx.copyVariant.findMany({where:{organizationId:a.organizationId},
+   const scope=(await resolveEffectivePermissions(tx,a)).brandScope;
+   const campaigns=await tx.campaign.findMany({where:{organizationId:a.organizationId,...brandWhere(scope)},select:{id:true,name:true},take:200});
+   return {campaigns,items:await tx.copyVariant.findMany({where:{organizationId:a.organizationId,...(scope==='ALL'?{}:{campaignId:{in:campaigns.map(c=>c.id)}})},
     take:200,orderBy:{updatedAt:'desc'}}),...offline};
   });
  }
@@ -375,10 +378,12 @@ export class ContentLifecycleOperations{
   return withMarketingTenant(this.db,org,async tx=>{
    await authorize(tx,a,'creative:edit');
    await lock(tx,org);
-   if(!await tx.campaign.findFirst({where:{organizationId:org,id:campaignId}}))
+   const scope=(await resolveEffectivePermissions(tx,a)).brandScope;
+   if(!await tx.campaign.findFirst({where:{organizationId:org,id:campaignId,...brandWhere(scope)}}))
     throw new NotFoundException('Tenant campaign not found');
    const prior=b.id?await tx.copyVariant.findFirst({where:{organizationId:org,id:identifier(b.id)}}):null;
    if(b.id&&!prior)throw new NotFoundException('Copy variant not found');
+   if(prior)await requireCampaignBrand(tx,org,prior.campaignId,scope);
    if((prior?.version??0)!==integer(b.expectedVersion))throw new ConflictException('Version changed');
    if(prior&&(prior.createdBy!==a.userId||prior.status==='RETIRED'))throw new ForbiddenException('Draft owner required');
    // No new experiment owner; optional opaque reference is not verified as an experiment.
@@ -399,6 +404,7 @@ export class ContentLifecycleOperations{
    await lock(tx,org);
    const row=await tx.copyVariant.findFirst({where:{organizationId:org,id:identifier(id)}});
    if(!row)throw new NotFoundException('Copy variant not found');
+   await requireCampaignBrand(tx,org,row.campaignId,(await resolveEffectivePermissions(tx,a)).brandScope);
    assertVersion(row,b.expectedVersion);
    assertReviewTransition(row.status,action);
    const reason=str(b.reason,2000,3);

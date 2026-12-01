@@ -37,6 +37,10 @@ export async function resolveEffectivePermissions(tx:Prisma.TransactionClient,id
  resolved.set(identity,result);
  return result;
 }
+/** Scope of the identity hydrated by the request guard. */
+export function requestBrandScope(identity:VerifiedIdentity|undefined):EffectivePermissions['brandScope']{
+ return identity?resolved.get(identity)?.brandScope??[]:'ALL';
+}
 /** Synchronous compatibility for K1/K2: authenticated identities are hydrated
  * by the guard. DB member projections must include the existing role relation.
  * Bare role-only values are supported for legacy template previews/tests only. */

@@ -164,12 +164,12 @@ export class GovernanceHttpController {
 
  @Get('marketing/approvals/pending')
  pendingApprovals(@Req() req:MarketingHttpRequest,@Query() query:Record<string,unknown>){
-  return Object.keys(query).length?this.approvals.inbox(req.identity,query):this.approvals.listPending(req.identity.organizationId);
+  return Object.keys(query).length?this.approvals.inbox(req.identity,query):this.approvals.listPending(req.identity.organizationId,req.identity);
  }
 
  @Post('marketing/approvals/:id/uncertain')
  approvalUncertain(@Req() req:MarketingHttpRequest,@Param('id') id:string,@Body() b:unknown){if(!req.identity)throw new ForbiddenException('Verified user identity required');return this.approvals.recordUncertainty(req.identity,id,b)}
 
  @Post('marketing/approvals/decide')
- approve(@Body() b:unknown,@Req() req:MarketingHttpRequest){if(!req.identity)throw new ForbiddenException('Verified user identity required');const cmd=ApproveObjectCommandSchema.parse(b);if(cmd.approverUserId!==req.identity.userId || cmd.organizationId!==req.identity.organizationId)throw new ForbiddenException('Approval actor and tenant must match authenticated user');return this.approvals.approve(cmd)}
+ approve(@Body() b:unknown,@Req() req:MarketingHttpRequest){if(!req.identity)throw new ForbiddenException('Verified user identity required');const cmd=ApproveObjectCommandSchema.parse(b);if(cmd.approverUserId!==req.identity.userId || cmd.organizationId!==req.identity.organizationId)throw new ForbiddenException('Approval actor and tenant must match authenticated user');return this.approvals.approve(cmd,req.identity)}
 }

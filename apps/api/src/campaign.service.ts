@@ -1,3 +1,4 @@
+import {brandWhere,requireBrand,requireCampaignBrand,type BrandScope} from './brand-access.js';
 import {assertCampaignQuotaIn} from './y2-seat-entitlement.js';
 import {loadPortfolio} from './campaign-portfolio.js';
 import {approvalExpiryIn,lockGateRows,blockingFailures,campaignFacts,gatesFor,hasBlockingGates,NEXT_ACTION} from './campaign-phase.js';
@@ -103,11 +104,21 @@ export class CampaignService{
    }),windowCapped:rows.length>100,externalEffectsAuthorized:false};
   });
  }
- async create(cmd:CreateCampaignCommand,actorId?:string){
-  const prior=await withMarketingTenant(this.db,cmd.organizationId,tx=>tx.commandReceipt.findUnique({where:{organizationId_commandId:{organizationId:cmd.organizationId,commandId:cmd.commandId}}}));if(prior)return prior.response;
+ async create(cmd:CreateCampaignCommand,actorId?:string,scope:BrandScope='ALL'){
+  const prior=await withMarketingTenant(this.db,cmd.organizationId,async tx=>{
+   requireBrand(scope,cmd.brandId);
+   const receipt=await tx.commandReceipt.findUnique({where:{organizationId_commandId:{organizationId:cmd.organizationId,commandId:cmd.commandId}}});
+   if(receipt&&scope!=='ALL'){
+    const response=receipt.response as {campaignId?:string}|null;
+    if(!response?.campaignId)throw new NotFoundException('Campaign not found in your brands');
+    await requireCampaignBrand(tx,cmd.organizationId,response.campaignId,scope);
+   }
+   return receipt;
+  });if(prior)return prior.response;
   return this.db.$transaction(async tx=>{
    await tx.$queryRaw`SELECT set_config('app.marketing_tenant_id', ${cmd.organizationId}, true)`;
-   const objective=await tx.marketingObjective.findFirst({where:{id:cmd.objectiveId,organizationId:cmd.organizationId}});if(!objective)throw new NotFoundException('Objective not found in tenant');
+   const objective=await tx.marketingObjective.findFirst({where:{id:cmd.objectiveId,organizationId:cmd.organizationId,
+    ...(scope==='ALL'?{}:{campaigns:{some:{organizationId:cmd.organizationId,...brandWhere(scope)}}})}});if(!objective)throw new NotFoundException('Objective not found in tenant');
    if(cmd.productId){const p=await tx.marketingProduct.findFirst({where:{id:cmd.productId,organizationId:cmd.organizationId}});if(!p)throw new NotFoundException('Product not found in tenant')}
    if(cmd.brandId){const b=await tx.brand.findFirst({where:{organizationId:cmd.organizationId,id:cmd.brandId,status:'ACTIVE'}});if(!b)throw new NotFoundException('Active campaign brand not found in tenant')}
    const dup=await tx.campaign.findUnique({where:{organizationId_code:{organizationId:cmd.organizationId,code:cmd.code}}});if(dup)throw new ConflictException('Campaign code already exists');
@@ -120,11 +131,21 @@ export class CampaignService{
    return response;
   });
  }
- async transition(cmd:TransitionCampaignCommand,actorId?:string){
-  const prior=await withMarketingTenant(this.db,cmd.organizationId,tx=>tx.commandReceipt.findUnique({where:{organizationId_commandId:{organizationId:cmd.organizationId,commandId:cmd.commandId}}}));if(prior)return prior.response;
+ async transition(cmd:TransitionCampaignCommand,actorId?:string,scope:BrandScope='ALL'){
+  if(scope!=='ALL'&&cmd.workflowExecutionId)throw new ForbiddenException('Scoped campaign transitions do not accept a workflow reference');
+  const prior=await withMarketingTenant(this.db,cmd.organizationId,async tx=>{
+   await requireCampaignBrand(tx,cmd.organizationId,cmd.campaignId,scope);
+   const receipt=await tx.commandReceipt.findUnique({where:{organizationId_commandId:{organizationId:cmd.organizationId,commandId:cmd.commandId}}});
+   if(receipt&&scope!=='ALL'){
+    const response=receipt.response as {campaignId?:string}|null;
+    if(!response?.campaignId)throw new NotFoundException('Campaign not found in your brands');
+    await requireCampaignBrand(tx,cmd.organizationId,response.campaignId,scope);
+   }
+   return receipt;
+  });if(prior)return prior.response;
   return this.db.$transaction(async tx=>{
    await tx.$queryRaw`SELECT set_config('app.marketing_tenant_id', ${cmd.organizationId}, true)`;
-   const c=await tx.campaign.findFirst({where:{id:cmd.campaignId,organizationId:cmd.organizationId}});if(!c)throw new NotFoundException('Campaign not found in tenant');
+   const c=await tx.campaign.findFirst({where:{id:cmd.campaignId,organizationId:cmd.organizationId,...brandWhere(scope)}});if(!c)throw new NotFoundException('Campaign not found in tenant');
    if(cmd.expectedVersion!==undefined && c.version!==cmd.expectedVersion)throw new ConflictException('Campaign version is stale; refresh the authoritative campaign state before retrying');
    try{assertCampaignTransition(c.status,cmd.to)}catch(e){throw new BadRequestException((e as Error).message)}
    if(cmd.to==='APPROVAL_PENDING'){
@@ -149,10 +170,10 @@ export class CampaignService{
   });
  }
  /** Where a campaign stands: the next action, and each possible move with the gates it must pass. */
- async phase(org:string,campaignId:string){
+ async phase(org:string,campaignId:string,scope:BrandScope='ALL'){
   if(typeof campaignId!=='string'||!/^[A-Za-z0-9_-]{1,128}$/.test(campaignId))throw new BadRequestException('Invalid campaign');
   return withMarketingTenant(this.db,org,async tx=>{
-   const c=await tx.campaign.findFirst({where:{id:campaignId,organizationId:org},select:{id:true,status:true,version:true}});
+   const c=await tx.campaign.findFirst({where:{id:campaignId,organizationId:org,...brandWhere(scope)},select:{id:true,status:true,version:true}});
    if(!c)throw new NotFoundException('Campaign not found in tenant');
    const facts=await campaignFacts(tx,org,c.id);
    const moves=(CAMPAIGN_TRANSITIONS[c.status]??[]).filter(to=>to!=='APPROVED').map(to=>{const gates=gatesFor(to,facts,c.status);return{to,gates,ready:gates.every(x=>x.ok||!x.blocking)};});
@@ -160,5 +181,13 @@ export class CampaignService{
   });
  }
  /** E06/WF65: the whole board in one read (phase, budget against spend, reviewed results, lessons). */
- portfolio(org:string){return withMarketingTenant(this.db,org,tx=>loadPortfolio(tx,org));}
+ portfolio(org:string,scope:BrandScope='ALL'){return withMarketingTenant(this.db,org,async tx=>{
+  const portfolio=await loadPortfolio(tx,org,scope);
+  if(scope==='ALL')return portfolio;
+  const [brandOptions,objectiveOptions]=await Promise.all([
+   tx.brand.findMany({where:{organizationId:org,id:{in:scope},status:'ACTIVE'},select:{id:true,name:true},orderBy:{name:'asc'}}),
+   tx.marketingObjective.findMany({where:{organizationId:org,status:'ACTIVE',campaigns:{some:{organizationId:org,...brandWhere(scope)}}},select:{id:true,name:true,status:true},orderBy:{name:'asc'}}),
+  ]);
+  return {...portfolio,brandRestricted:true,brandOptions,objectiveOptions};
+ });}
 }

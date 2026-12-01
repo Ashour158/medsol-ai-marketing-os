@@ -1,3 +1,4 @@
+import {brandWhere,type BrandScope} from './brand-access.js';
 import type {Prisma} from '@prisma/client';
 import {CAMPAIGN_TRANSITIONS} from '@medsol/domain';
 import {approvalReturned,gatesFor,NEXT_ACTION,strategyRequiredIn,type CampaignFacts} from './campaign-phase.js';
@@ -76,8 +77,8 @@ export function assemblePortfolio(input:PortfolioInput){
 }
 
 const count=(rows:{campaignId:string|null;_count:{_all:number}}[])=>new Map(rows.filter(r=>r.campaignId).map(r=>[r.campaignId!,r._count._all]));
-export async function loadPortfolio(tx:Prisma.TransactionClient,org:string){
- const campaigns=await tx.campaign.findMany({where:{organizationId:org},select:{id:true,status:true,version:true},orderBy:{updatedAt:'desc'},take:500});
+export async function loadPortfolio(tx:Prisma.TransactionClient,org:string,scope:BrandScope='ALL'){
+ const campaigns=await tx.campaign.findMany({where:{organizationId:org,...brandWhere(scope)},select:{id:true,status:true,version:true},orderBy:{updatedAt:'desc'},take:500});
  const ids=campaigns.map(c=>c.id),w={organizationId:org,campaignId:{in:ids}};
  const [strategies,planCounts,kpis,copy,approvedCopy,pubs,reviewed,closeouts,planLines,metrics,approvals]=await Promise.all([
   tx.governedProfile.findMany({where:{organizationId:org,kind:'CAMPAIGN_STRATEGY',status:'APPROVED',scopeKey:{in:ids}},select:{scopeKey:true}}),

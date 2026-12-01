@@ -1,3 +1,4 @@
+import {brandedApprovalsWhere} from './brand-access.js';
 import {campaignReviewerIssue} from './campaign-segregation.js';
 import {BadRequestException} from '@nestjs/common';
 import type {Prisma,RiskLevel} from '@prisma/client';
@@ -46,11 +47,7 @@ export async function approvalInboxPage(tx:Prisma.TransactionClient,actor:Verifi
  const filter:Prisma.ApprovalWhereInput={organizationId,decision:'PENDING',...(q.objectType?{objectType:q.objectType}:{}),
   ...(q.risk?{riskLevel:q.risk}:{}),...(q.ageDays?{createdAt:{lte:new Date(now.getTime()-q.ageDays*86400000)}}:{})};
  const brandIds=q.brandId?(reviewer.brandScope==='ALL'||reviewer.brandScope.includes(q.brandId)?[q.brandId]:[]):reviewer.brandScope;
- if(brandIds!=='ALL'){
-  const campaigns=await tx.campaign.findMany({where:{organizationId,brandId:{in:brandIds}},select:{id:true}});
-  filter.OR=[{objectType:{in:campaignObjects},objectId:{in:campaigns.map(c=>c.id)}},
-   {objectType:'CreativeAssetRevision',creativeAssetRevision:{is:{asset:{is:{brandId:{in:brandIds}}}}}}];
- }
+ Object.assign(filter,await brandedApprovalsWhere(tx,organizationId,brandIds));
  const choiceScope=reviewer.brandScope==='ALL'?{}:{OR:filter.OR??[]};
  const kinds=await tx.approval.groupBy({by:['objectType'],where:{organizationId,decision:'PENDING',...choiceScope},orderBy:{objectType:'asc'}});
  const items=[];
