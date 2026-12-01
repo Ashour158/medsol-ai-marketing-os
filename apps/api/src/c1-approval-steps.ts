@@ -13,13 +13,13 @@ export function approvalMetadataContext(raw:unknown):Pick<ApprovalContext,'budge
  const v=raw as Record<string,unknown>;
  return{...(typeof v.currency==='string'&&/^[A-Z]{3}$/.test(v.currency)?{budgetCurrency:v.currency}:{}),...(typeof v.budgetMinor==='number'&&Number.isSafeInteger(v.budgetMinor)&&v.budgetMinor>=0?{budgetMinor:v.budgetMinor}:{}),...(typeof v.channel==='string'&&/^[A-Za-z0-9_-]{1,60}$/.test(v.channel)?{channel:v.channel}:{}),...(typeof v.country==='string'&&/^[A-Z]{2}$/.test(v.country)?{country:v.country}:{}),...(typeof v.regulatedClaims==='boolean'?{regulatedClaims:v.regulatedClaims}:{})};
 }
-export async function snapshotApprovalSteps(tx:Prisma.TransactionClient,organizationId:string,context:ApprovalContext,requesterId?:string){
+export async function snapshotApprovalSteps(tx:Prisma.TransactionClient,organizationId:string,context:ApprovalContext,requesterId?:string,configuredOnly=false){
  const rows=await tx.approvalRuleDefinition.findMany({where:{organizationId,objectType:context.objectType,enabled:true},orderBy:{ruleId:'asc'}});
  const rules=rows.map(r=>validateApprovalRuleInput(r.ruleId,{name:r.name,objectType:r.objectType,enabled:r.enabled,when:r.when,require:r.require}));
  // Existing campaign and creative approvals always require a human even if
  // their risk is below the configured platform floor.
- const steps=requiredApprovalSteps(rules,context);
- if(!steps.length)steps.push({ruleId:'legacy-floor',name:'Independent approval',permission:context.objectType==='CREATIVE'?'creative:approve':'campaign:approve',approvals:1,roleKeys:[]});
+ const steps=requiredApprovalSteps(rules,context).filter(step=>!configuredOnly||step.ruleId!=='platform-floor');
+ if(!configuredOnly&&!steps.length)steps.push({ruleId:'legacy-floor',name:'Independent approval',permission:context.objectType==='CREATIVE'?'creative:approve':'campaign:approve',approvals:1,roleKeys:[]});
  // Line-manager steps are pinned to the requester's manager when the request is made (a later re-org does not reroute it).
  if(steps.some(s=>s.approver==='LINE_MANAGER')){
   const manager=requesterId?await managerFor(tx,organizationId,requesterId):null;

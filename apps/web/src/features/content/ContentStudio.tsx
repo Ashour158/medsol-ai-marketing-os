@@ -51,9 +51,9 @@ export default function ContentStudio({session}:{session:WorkspaceSession}){
    const request=plan?{observanceId:plan.observanceId,observanceDate:plan.observanceDate,channels:planChannels,language,brief,audience,tone}:
     {kind,channel:kind==="SOCIAL_POST"?channel:undefined,language,brief,audience,tone};
    const body=brandId?{...request,brandId}:request;
-   const d=await apiJson<Draft>(plan?"calendar/plan-proposals":"drafts/generate",{method:"POST",body});
+   const d=await apiJson<Draft&{approvalStatus?:"PENDING"}>(plan?"calendar/plan-proposals":"drafts/generate",{method:"POST",body});
    open(d);await reload();
-   setMessage(d.source==="AI_MODEL"?"AI draft ready. Review it before use.":"Template draft ready to edit.");
+   setMessage(d.approvalStatus==="PENDING"?"Moment plan sent for independent approval.":d.source==="AI_MODEL"?"AI draft ready. Review it before use.":"Template draft ready to edit.");
   }catch(e){setError(e instanceof Error?e.message:"Could not draft");}finally{setBusy(false);}
  }
  async function save(revalidateBrand=false){
@@ -61,10 +61,10 @@ export default function ContentStudio({session}:{session:WorkspaceSession}){
   setBusy(true);setError("");
   try{
    const body={content:edit,expectedVersion:active.version,...(revalidateBrand?{revalidateBrand}:{} )};
-   const d=await apiJson<Draft>("drafts/"+active.id+"/revise",{method:"POST",body});
+   const d=await apiJson<Draft&{approvalStatus?:"PENDING"}>("drafts/"+active.id+"/revise",{method:"POST",body});
    open(d);
    await reload();
-   setMessage("Saved version "+d.version+".");
+   setMessage(d.approvalStatus==="PENDING"?"This version needs an independent approval.":"Saved version "+d.version+".");
   }
   catch(e){setError(e instanceof Error?e.message:"Could not save");}finally{setBusy(false);}
  }

@@ -1,5 +1,6 @@
 import {requireBrand,requireApprovalBrand,brandedApprovalsWhere} from './brand-access.js';
 import {resolveEffectivePermissions} from './effective-permissions.js';
+import {campaignApprovalBudget,requestConfiguredGate} from './configured-approval-gates.js';
 import {rightsClearance} from './rights-clearance.js';
 import {CAMPAIGN_EXECUTABLE_STATUSES,isCampaignExecutable} from '@medsol/domain';
 import {effectiveSettingsInTransaction,externalEffectsDenied} from './settings.service.js';
@@ -200,6 +201,10 @@ export class CampaignPublicationService{
    const preflight=await this.check(tx,organizationId,publication);
    if(!preflight.internalReady)
     throw new ConflictException('Creative publication preflight denied: '+preflight.reasons.join(', '));
+   const pendingApprovalId=await requestConfiguredGate(tx,{organizationId,requestedBy:actorId,objectType:'PublicationPlan',objectId:campaignId,
+    key:requestKey,context:{objectType:'PUBLICATION',risk:'R2',channel:'SOCIAL',...await campaignApprovalBudget(tx,organizationId,campaignId)},
+    evidence:[approvalId,approval.scopeDigest]});
+   if(pendingApprovalId)return{publicationId:null,status:'APPROVAL_PENDING' as const,approvalId:pendingApprovalId,replayed:false,externalEffectsAuthorized:false};
    try{
     const created=await tx.campaignPublication.create({data:{
      ...publication,organizationId,requestKey,createdBy:actorId,status:'PREPARED'

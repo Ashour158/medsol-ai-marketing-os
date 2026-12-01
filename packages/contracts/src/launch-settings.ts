@@ -166,7 +166,7 @@ export function requiredApprovalSteps(rules:readonly ApprovalRule[],ctx:Approval
   if(w.minRisk&&RISK.indexOf(ctx.risk)<RISK.indexOf(w.minRisk))continue;
   if(w.budgetAboveMinor!==undefined){
    const comparable=!w.budgetCurrency||ctx.budgetCurrency===w.budgetCurrency;
-   if(comparable&&!((ctx.budgetMinor??0)>w.budgetAboveMinor))continue;
+   if(comparable&&ctx.budgetMinor!==undefined&&ctx.budgetMinor<=w.budgetAboveMinor)continue;
   }
   if(w.channels?.length&&!(ctx.channel&&w.channels.includes(ctx.channel)))continue;
   if(w.countries?.length&&!(ctx.country&&w.countries.includes(ctx.country)))continue;

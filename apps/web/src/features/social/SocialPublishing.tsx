@@ -117,7 +117,12 @@ export function CampaignPublicationStudio({identity,session}:{identity:Identity|
    <section className="ui-card">
     <h3>Link approved campaign and creative</h3>
     <Submit button="Prepare internal publication intent" busy={!canPlan||busy||!campaignId||!approvalId} onSubmit={()=>void run(async()=>{
-     const output=await call<{publicationId:string}>("publications",{campaignId,approvalId,requestKey:crypto.randomUUID()});
+     const scope="publication-request:"+identity.organizationId+":"+identity.userId+":"+campaignId+":"+approvalId;
+     const key=sessionStorage.getItem(scope)??crypto.randomUUID();
+     sessionStorage.setItem(scope,key);
+     const output=await call<{publicationId:string|null;status:string}>("publications",{campaignId,approvalId,requestKey:key});
+     if(output.status==="APPROVAL_PENDING"){setNotice("Publication approval requested. Return here and prepare again after independent review.");return;}
+     if(!output.publicationId)throw new Error("Publication preparation did not return a record");
      await inventory();await detailFor(output.publicationId);
      setNotice("Immutable publication intent prepared. External delivery remains disabled.");
     })}>

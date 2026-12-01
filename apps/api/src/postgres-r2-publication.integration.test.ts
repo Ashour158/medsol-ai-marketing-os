@@ -132,6 +132,7 @@ describe('R2 governed sandbox publication from real approved campaign and creati
    const requestKey=randomUUID();
    const intent=await publications.prepare(org,creator,{
     campaignId:campaign.campaignId,approvalId:preparedCreative.approvalId,requestKey});
+   if(!intent.publicationId)throw new Error('Expected a completed fixture record with no configured approval rules');
    expect(intent).toMatchObject({status:'PREPARED',replayed:false,externalEffectsAuthorized:false});
    expect(await publications.prepare(org,creator,{
     campaignId:campaign.campaignId,approvalId:preparedCreative.approvalId,requestKey}))

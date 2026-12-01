@@ -1,4 +1,6 @@
 import {nextQuarterDraft,quarterBounds,quarterlyView,reviewQuarterObjective} from './quarterly-planning.js';
+import {comparableBudget} from './configured-approval-gates.js';
+import {snapshotApprovalSteps} from './c1-approval-steps.js';
 import {X2CoopOperations} from './x2-engagement-agreements.js';
 import { Injectable, BadRequestException, ForbiddenException, ConflictException, NotFoundException } from '@nestjs/common';
 import {Prisma} from '@prisma/client';
@@ -27,8 +29,13 @@ export class MarketingCatalogService {
        return {approvalId,decision:prior.decision,...scope,replayed:true};
       }
       const now=new Date(),{scope,scopeDigest}=await buildPriceProposal(tx,org,identity.userId,input,now);
+      const prices=await tx.marketProductEntitlement.findMany({where:{organizationId:org,productId:input.productId,status:'APPROVED',
+       observedAt:{lte:now},validUntil:{gt:now}},select:{priceMinor:true,currency:true}});
+      const authoritative=prices.length&&prices.every(p=>p.currency===prices[0]!.currency)?
+       comparableBudget([{currency:prices[0]!.currency,plannedMinor:Math.max(...prices.map(p=>p.priceMinor))}]):{};
+      const steps=await snapshotApprovalSteps(tx,org,{objectType:'PRICE_OFFER',risk:'R2',...authoritative},identity.userId,true);
       await tx.approval.create({data:{id:approvalId,organizationId:org,objectType:SYNTHETIC_PRICING,objectId:input.productId,
-       requiredAuthority:'HUMAN_MARKETING_AUTHORITY',riskLevel:'R2',requestedBy:identity.userId,scope,scopeDigest,scopeExpiresAt:new Date(input.expiresAt)}});
+       requiredAuthority:'HUMAN_MARKETING_AUTHORITY',riskLevel:'R2',requestedBy:identity.userId,scope,scopeDigest,scopeExpiresAt:new Date(input.expiresAt),...(Array.isArray(steps)&&steps.length?{requiredSteps:steps}:{})}});
       await tx.auditEvent.create({data:{organizationId:org,actorType:'HUMAN',actorId:identity.userId,action:'SYNTHETIC_PRICING_PROPOSED',
        objectType:SYNTHETIC_PRICING,objectId:input.productId,correlationId:approvalId,after:{scopeDigest,scenarioOnly:true,catalogMutationAuthorized:false,externalEffectsAuthorized:false}}});
       return {approvalId,decision:'PENDING',...scope,replayed:false};

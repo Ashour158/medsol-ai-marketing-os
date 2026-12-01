@@ -1,3 +1,4 @@
+import {campaignApprovalBudget,requestConfiguredGate} from './configured-approval-gates.js';
 import {X6ChannelOperations} from './x6-channel-operations.js';
 import {CAMPAIGN_EXECUTABLE_STATUSES} from '@medsol/domain';
 import {BadRequestException,ConflictException,ForbiddenException,Injectable,NotFoundException} from '@nestjs/common';
@@ -264,6 +265,10 @@ export class SyntheticAudienceEmailService{
      audienceDigest,results:existing.result,replayed:true,
      externalEffectsAuthorized:false};
    }
+   const pendingApprovalId=await requestConfiguredGate(tx,{organizationId,requestedBy:identity.userId,objectType:'EmailSend',objectId:campaignId,
+    key:requestKey,context:{objectType:'EMAIL_SEND',risk:'R2',channel:'EMAIL',...await campaignApprovalBudget(tx,organizationId,campaignId)},
+    evidence:[brandId,audienceDigest,contentDigest,scenario,journeyDigest,domainPreflight?.scenario??null]});
+   if(pendingApprovalId)return{simulationId:null,status:'APPROVAL_PENDING' as const,approvalId:pendingApprovalId,audienceDigest,results:null,replayed:false,externalEffectsAuthorized:false};
    const syntheticTransport=simulateSyntheticEmailTransport({
     organizationId,brandId,campaignId,contentDigest,audienceDigest,
     eligibleCount:domainBlocked?0:syntheticEligible,scenario

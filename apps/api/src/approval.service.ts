@@ -1,11 +1,13 @@
 import {resolveEffectivePermissions} from './effective-permissions.js';
 import {brandedApprovalsWhere,requireApprovalBrand} from './brand-access.js';
 import type {VerifiedIdentity} from './oidc-identity.js';
+import {CONFIGURED_GATE_TYPES,recordConfiguredVote} from './configured-approval-gates.js';
+import type {ApprovalContext} from '@medsol/contracts';
 import {BadRequestException,ConflictException,ForbiddenException,Injectable,NotFoundException,Optional} from '@nestjs/common';
 import {PrismaService,withMarketingTenant} from './prisma.service.js';
 import {ApproveObjectCommand,type ApprovalStep} from '@medsol/contracts';
 import {Prisma} from '@prisma/client';
-import {approvalReviewerIn,countApprovalVote,isLegacyApprovalFloor,reroutedManagersFor,type CountedVote} from './c1-approval-steps.js';
+import {approvalReviewerIn,countApprovalVote,isLegacyApprovalFloor,reroutedManagersFor,snapshotApprovalSteps,type CountedVote} from './c1-approval-steps.js';
 import {dagOutputPinMatches} from './wf80-dag-output-pin.js';
 import {assertAssignedReviewer} from './wf54-assignment.js';
 import {matchesCurrentAssignment} from './y3-gate-reassignment.js'; // Close-out Y3
@@ -352,7 +354,21 @@ import {EXACT_APPROVAL_EXECUTION_GRACE_MS,exactCreativeScopeHash,isExactCreative
     if(created?.actorId===cmd.approverUserId)throw new ForbiddenException('The person who created a campaign cannot approve it');
    }
    if(cmd.decision==='APPROVED_WITH_CONDITIONS')throw new BadRequestException('Conditional approval requires a conditions enforcement workflow and is not yet supported');
-   if(a.requiredSteps!=null){
+   if(a.objectType==='CustomMomentPlan'){
+    const pin=(a.scope as {subjectVersion?:number}|null)?.subjectVersion;
+    const current=pin!==undefined&&await tx.contentDraft.findFirst({where:{organizationId:cmd.organizationId,id:a.objectId,kind:'MOMENT_PLAN',status:'DRAFT',version:pin},select:{id:true}});
+    if(!current)throw new ConflictException('Moment plan changed; review the current draft');
+   }
+   const supplemental=[...CONFIGURED_GATE_TYPES,SYNTHETIC_PRICING].includes(a.objectType);
+   if(supplemental&&a.requiredSteps!==null){
+    const complete=await recordConfiguredVote(tx,a,reviewer,cmd.decision,cmd.correlationId);
+    if(!complete){
+     const response={approvalId:a.id,decision:'PENDING',workflowExecutionId:a.workflowExecutionId};
+     await tx.commandReceipt.create({data:{organizationId:cmd.organizationId,commandId:cmd.commandId,commandType:'ApproveObject',correlationId:cmd.correlationId,status:'COMPLETED',response}});
+     return response;
+    }
+   }
+   if(!supplemental&&a.requiredSteps!=null){
     if(!['Campaign','CreativeAssetRevision'].includes(a.objectType)||!Array.isArray(a.requiredSteps)||!a.requiredSteps.length||a.stepVotes!=null&&!Array.isArray(a.stepVotes))throw new ConflictException('Invalid persisted approval steps');
     const steps=a.requiredSteps as unknown as ApprovalStep[];
     // The platform-only floor preserves the original exact-scope decision contract.
@@ -412,15 +428,16 @@ import {EXACT_APPROVAL_EXECUTION_GRACE_MS,exactCreativeScopeHash,isExactCreative
 // decision always moves the owning object in the same transaction.
 export const GOVERNED_PREFIX='Governed:';
 export interface GovernedApprovalRequest{organizationId:string;objectType:string;objectId:string;scopeDigest:string;
- requestedBy:string;requiredAuthority:string;riskLevel:'R1'|'R2'|'R3';scope:Record<string,unknown>}
+ requestedBy:string;requiredAuthority:string;riskLevel:'R1'|'R2'|'R3';scope:Record<string,unknown>;approvalContext?:ApprovalContext}
 export async function createGovernedApproval(tx:Prisma.TransactionClient,r:GovernedApprovalRequest){
  if(!/^[A-Za-z][A-Za-z0-9]{2,40}$/.test(r.objectType))throw new BadRequestException('Invalid governed object type');
  // One open review per object: a resubmission supersedes the older pending request.
  await tx.approval.updateMany({where:{organizationId:r.organizationId,objectType:GOVERNED_PREFIX+r.objectType,objectId:r.objectId,decision:'PENDING'},
   data:{decision:'REJECTED',rationale:'Superseded by a newer submission',decidedAt:new Date()}});
+ const steps=r.approvalContext?await snapshotApprovalSteps(tx,r.organizationId,r.approvalContext,r.requestedBy,true):null;
  return tx.approval.create({data:{organizationId:r.organizationId,objectType:GOVERNED_PREFIX+r.objectType,objectId:r.objectId,
   requiredAuthority:r.requiredAuthority,riskLevel:r.riskLevel,requestedBy:r.requestedBy,scopeDigest:r.scopeDigest,
-  scope:{...r.scope,externalEffectsAuthorized:false} as Prisma.InputJsonValue}});
+  scope:{...r.scope,externalEffectsAuthorized:false} as Prisma.InputJsonValue,...(Array.isArray(steps)&&steps.length?{requiredSteps:steps}:{})}});
 }
 /**
  * Decides a governed approval inside the caller's tenant transaction. The caller has
@@ -436,10 +453,11 @@ export async function decideGovernedApproval(tx:Prisma.TransactionClient,d:{orga
  if(a.decision!=='PENDING')throw new ConflictException('Approval is already decided');
  if(a.scopeDigest!==d.scopeDigest)throw new ConflictException('The item changed after review was requested; resubmit it');
  if(!a.requestedBy||a.requestedBy===d.deciderUserId)throw new ForbiddenException('Independent reviewer required: you cannot approve your own submission');
- const decider=await tx.user.findFirst({where:{id:d.deciderUserId,organizationId:d.organizationId,disabledAt:null},select:{id:true}});
+ const decider=await tx.user.findFirst({where:{id:d.deciderUserId,organizationId:d.organizationId,disabledAt:null},select:{id:true,email:true,role:true,oidcSubject:true}});
  if(!decider)throw new ForbiddenException('Active reviewer in this organization required');
  const rationale=d.rationale.trim();
  if(d.decision==='REJECTED'&&rationale.length<3)throw new BadRequestException('A reason is required to reject');
+ if(a.requiredSteps!==null&&!await recordConfiguredVote(tx,a,decider,d.decision))return a;
  const updated=await tx.approval.update({where:{id:a.id},data:{decision:d.decision,decidedBy:d.deciderUserId,rationale:rationale||null,decidedAt:new Date()}});
  await tx.auditEvent.create({data:{organizationId:d.organizationId,actorType:'HUMAN',actorId:d.deciderUserId,action:'APPROVAL_'+d.decision,
   objectType:'Approval',objectId:a.id,correlationId:randomUUID(),before:{decision:'PENDING'},after:{decision:d.decision,objectType:a.objectType,objectId:a.objectId}}});

@@ -1,5 +1,6 @@
 import {brandWhere,requireBrand} from './brand-access.js';
 import {MarketingLearningService} from './marketing-learning.service.js';
+import {requestConfiguredGate} from './configured-approval-gates.js';
 import {BadRequestException,ConflictException,ForbiddenException,Injectable,Logger,NotFoundException} from '@nestjs/common';
 import {Prisma} from '@prisma/client';
 import {randomUUID} from 'node:crypto';
@@ -215,7 +216,10 @@ export class ContentDraftingService{
     after:{kind:input.kind,source,flags:flags.map(f=>f.code),modelRequestId:requestId,brandId,brandPolicyPin:brand?.pin??null,
      ...(options?.trendReviewEnd?{trendReviewEnd:options.trendReviewEnd}:{})},
    }});
-   return this.view(d);
+   const approvalId=input.kind==='MOMENT_PLAN'?await requestConfiguredGate(tx,{organizationId:identity.organizationId,requestedBy:identity.userId,
+    objectType:'CustomMomentPlan',objectId:d.id,key:d.id+':'+d.version,context:{objectType:'CUSTOM_MOMENT',risk:'R2',...(d.channel?{channel:d.channel}:{})},
+    evidence:[d.version,d.observanceId,d.observanceDate,d.content],subjectVersion:d.version}):null;
+   return {...this.view(d),...(approvalId?{approvalId,approvalStatus:'PENDING' as const}:{})};
   });
  }
  private view(d:{id:string;kind:string;channel:string|null;language:string;title:string;status:string;source:string;content:unknown;qualityFlags:unknown;brief:string;
@@ -314,7 +318,10 @@ export class ContentDraftingService{
      after:{draftId:id,draftVersion:saved.version,status:evidence.status,approvalId:approval.id}
     }});
    }
-   return this.view(saved);
+   const approvalId=saved.kind==='MOMENT_PLAN'?await requestConfiguredGate(tx,{organizationId:identity.organizationId,requestedBy:identity.userId,
+    objectType:'CustomMomentPlan',objectId:saved.id,key:saved.id+':'+saved.version,context:{objectType:'CUSTOM_MOMENT',risk:'R2',...(saved.channel?{channel:saved.channel}:{})},
+    evidence:[saved.version,saved.observanceId,saved.observanceDate,saved.content],subjectVersion:saved.version}):null;
+   return {...this.view(saved),...(approvalId?{approvalId,approvalStatus:'PENDING' as const}:{})};
   });
  }
  async archive(identity:VerifiedIdentity,id:string){

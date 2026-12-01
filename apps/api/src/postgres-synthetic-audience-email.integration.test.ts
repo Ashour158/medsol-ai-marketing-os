@@ -104,6 +104,7 @@ describe('R2H synthetic-only consent, suppression, audience and email pipeline',
    expect(listed.some(x=>x.contactId===withdrawn&&
     x.latestSimulatedConsent==='SIMULATED_WITHDRAWAL')).toBe(true);
    const simulated=await synthetic.simulateEmailJourney(org,identity,audience);
+   if(!simulated.simulationId)throw new Error('Expected a completed fixture record with no configured approval rules');
    expect(simulated).toMatchObject({status:'SIMULATED',replayed:false,
     externalEffectsAuthorized:false,
     results:{syntheticRecipients:4,syntheticEligible:1,withdrawn:1,
@@ -160,6 +161,7 @@ describe('R2H synthetic-only consent, suppression, audience and email pipeline',
     ...audience,requestKey:'esp-ambiguous-'+randomUUID(),
     scenario:'TIMEOUT_AFTER_ACCEPT'
    });
+   if(!ambiguous.simulationId)throw new Error('Expected a completed fixture record with no configured approval rules');
    expect(ambiguous).toMatchObject({status:'SIMULATED',
     results:{syntheticTransportScenario:'TIMEOUT_AFTER_ACCEPT',
      syntheticTransport:{virtualOutcomeUnknown:1,
