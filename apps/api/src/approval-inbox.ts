@@ -56,11 +56,14 @@ export async function approvalInboxPage(tx:Prisma.TransactionClient,actor:Verifi
   const rows=await pageRows(tx,filter,after);
   const campaignIds=rows.filter(a=>campaignObjects.includes(a.objectType)).map(a=>a.objectId);
   const caseIds=rows.filter(a=>a.objectType===COMMUNITY_REVIEW_OBJECT).map(a=>a.objectId);
-  const [campaigns,makers,cases]=await Promise.all([
+  const [campaigns,makers,cases,requesters,planAmounts]=await Promise.all([
    tx.campaign.findMany({where:{organizationId,id:{in:campaignIds}},select:{id:true,name:true,brandId:true,status:true}}),
    tx.auditEvent.findMany({where:{organizationId,action:{in:['CAMPAIGN_CREATED','CAMPAIGN_STATUS_CHANGED']},objectType:'Campaign',objectId:{in:campaignIds}},select:{objectId:true,actorType:true,actorId:true,action:true},orderBy:{occurredAt:'asc'}}),
    tx.socialCommunityCase.findMany({where:{organizationId,id:{in:caseIds},status:'PENDING_REVIEW'}}),
+   tx.user.findMany({where:{organizationId,id:{in:rows.flatMap(row=>row.requestedBy?[row.requestedBy]:[])}},select:{id:true,name:true}}),
+   tx.marketingPlanLine.groupBy({where:{organizationId,campaignId:{in:campaignIds},status:'APPROVED'},by:['campaignId','currency'],_sum:{plannedMinor:true}}),
   ]);
+  const referencedBrands=await tx.brand.findMany({where:{organizationId,id:{in:[...campaigns.map(c=>c.brandId),...rows.map(row=>row.creativeAssetRevision?.asset.brandId)].filter((id):id is string=>!!id)}},select:{id:true,name:true}});
   for(const row of rows){
    after=row;
    if(row.objectType===COMMUNITY_REVIEW_OBJECT&&!cases.some(c=>communityReviewMatches(c,row)))continue;
@@ -80,10 +83,15 @@ export async function approvalInboxPage(tx:Prisma.TransactionClient,actor:Verifi
    if(q.view==='mine'&&!canVote)continue;
    const votesFor=(ruleId:string)=>votes.filter(v=>v.ruleId===ruleId).length;
    const open=openApprovalSteps(steps,votesFor);
-   const scope=row.scope as {contract?:{label?:string}}|null;
+   const scope=row.scope as {contract?:{label?:string};budgetMinor?:unknown;budgetCurrency?:unknown}|null;
+   const brandId=campaign?.brandId??creative?.asset.brandId??null;
+   const amounts=typeof scope?.budgetMinor==='number'&&Number.isSafeInteger(scope.budgetMinor)&&typeof scope.budgetCurrency==='string'&&/^[A-Z]{3}$/.test(scope.budgetCurrency)
+    ?[{amountMinor:scope.budgetMinor,currency:scope.budgetCurrency}]
+    :row.objectType==='Campaign'?planAmounts.filter(a=>a.campaignId===campaign?.id&&a._sum.plannedMinor!==null).map(a=>({amountMinor:a._sum.plannedMinor!,currency:a.currency})):[];
    items.push({id:row.id,objectType:row.objectType,objectId:row.objectId,riskLevel:row.riskLevel,
     title:campaign?.name??creative?.asset.title??scope?.contract?.label??null,requestedBy:row.requestedBy,
-    brandId:campaign?.brandId??creative?.asset.brandId??null,createdAt:row.createdAt,scopeExpiresAt:row.scopeExpiresAt,
+    requesterName:requesters.find(u=>u.id===row.requestedBy)?.name??null,campaignName:campaign?.name??null,
+    brandId,brandName:referencedBrands.find(b=>b.id===brandId)?.name??null,amounts,createdAt:row.createdAt,scopeExpiresAt:row.scopeExpiresAt,
     expired,canVote,actingFor:vote?.ok?vote.onBehalfOf??null:null,openLevel:open[0]?(open[0].level??1):null,
     steps:steps.map(s=>({name:s.name,level:s.level??1,votes:votesFor(s.ruleId),required:s.approvals}))});
    if(items.length===pageSize)return{items,brands,objectTypes:kinds.map(k=>k.objectType),nextCursor:cursorFor(row)};

@@ -27,7 +27,7 @@ describe("shared display helpers",()=>{
  it("makes initials",()=>{expect(initials("sara.ali@x.com")).toBe("SA");expect(initials("admin@x.com")).toBe("A");});
  it("groups campaign statuses into stages",()=>{expect(stageOf("LIVE")).toBe("live");expect(stageOf("PLANNING")).toBe("plan");});
  it("names approvals and where to decide them",()=>{expect(approvalKind("Governed:RegulatedMaterial")).toEqual({label:"Regulated material",tab:"compliance"});
-  expect(approvalKind("Campaign").tab).toBeNull();expect(approvalKind("Governed:SomethingNew")).toEqual({label:"Something new",tab:"tasks"});});
+  expect(approvalKind("Campaign").tab).toBe("campaigns");expect(approvalKind("CreativeAssetRevision").tab).toBe("creative");expect(approvalKind("Governed:SomethingNew")).toEqual({label:"Something new",tab:"tasks"});});
 });
 describe("portfolio formatting",()=>{
  it("shows millionths as money and never invents a value",()=>{

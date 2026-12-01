@@ -440,7 +440,7 @@ export async function createGovernedApproval(tx:Prisma.TransactionClient,r:Gover
  const steps=r.approvalContext?await snapshotApprovalSteps(tx,r.organizationId,r.approvalContext,r.requestedBy,true):null;
  return tx.approval.create({data:{organizationId:r.organizationId,objectType:GOVERNED_PREFIX+r.objectType,objectId:r.objectId,
   requiredAuthority:r.requiredAuthority,riskLevel:r.riskLevel,requestedBy:r.requestedBy,scopeDigest:r.scopeDigest,
-  scope:{...r.scope,externalEffectsAuthorized:false} as Prisma.InputJsonValue,...(Array.isArray(steps)&&steps.length?{requiredSteps:steps}:{})}});
+  scope:{...r.scope,...(r.approvalContext?.budgetMinor!==undefined&&r.approvalContext.budgetCurrency?{budgetMinor:r.approvalContext.budgetMinor,budgetCurrency:r.approvalContext.budgetCurrency}:{}),externalEffectsAuthorized:false} as Prisma.InputJsonValue,...(Array.isArray(steps)&&steps.length?{requiredSteps:steps}:{})}});
 }
 /**
  * Decides a governed approval inside the caller's tenant transaction. The caller has

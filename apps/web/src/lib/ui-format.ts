@@ -81,13 +81,29 @@ export const stageOf=(status:string)=>CAMPAIGN_STAGES.find(s=>s.statuses.include
 export function approvalKind(objectType:string):{label:string;tab:string|null}{
  const t=objectType.replace(/^Governed:/,"");
  const map:Record<string,{label:string;tab:string|null}>={
-  Campaign:{label:"Campaign",tab:null},CreativeAssetRevision:{label:"Creative asset",tab:null},BlueprintWorkflowStep:{label:"Workflow step",tab:"workflows"},
+  Campaign:{label:"Campaign",tab:"campaigns"},CreativeAssetRevision:{label:"Creative asset",tab:"creative"},BlueprintWorkflowStep:{label:"Workflow step",tab:"workflows"},
   RegulatedMaterial:{label:"Regulated material",tab:"compliance"},ProfileCampaignStrategy:{label:"Campaign strategy",tab:"strategy"},
   ProfileMarketingContext:{label:"Company context",tab:"company"},ProfileBrandVoice:{label:"Brand voice",tab:"brand"},ProfileRulebook:{label:"Review rulebook",tab:"compliance"},
   CustomKpi:{label:"Custom KPI",tab:"goals"},MarketingConfigPackage:{label:"Configuration package",tab:"configuration"},PlanExchangeRate:{label:"Exchange rate",tab:"budget"},
+  PublicationPlan:{label:"Publication plan",tab:"social"},EmailSend:{label:"Email rehearsal",tab:"email"},
+  CustomMomentPlan:{label:"Custom moment",tab:"calendar"},SyntheticPricePromotionProposal:{label:"Price proposal",tab:"performance"},
+  QuarterObjective:{label:"Quarterly objective",tab:"goals"},PlanLine:{label:"Plan line",tab:"budget"},
+  PlanAmendment:{label:"Plan amendment",tab:"budget"},PlanScenario:{label:"Plan scenario",tab:"budget"},
+  PurchaseOrderAmendment:{label:"Purchase order amendment",tab:"budget"},SocialCommunityCase:{label:"Community case",tab:"community"},
+  MarketingPlanLine:{label:"Plan line",tab:"budget"},MarketingPurchase:{label:"Purchase request",tab:"budget"},
+  MarketingCampaignCloseout:{label:"Campaign close-out",tab:"budget"},MarketingLaunchReadiness:{label:"Launch readiness",tab:"readiness"},
+  MarketingWorkTask:{label:"Work task",tab:"tasks"},MarketingAdProposal:{label:"Advertising proposal",tab:"ads"},
+  MotionProject:{label:"Motion project",tab:"motion"},CopyVariant:{label:"Campaign copy",tab:"content"},
+  CreativeTemplate:{label:"Creative template",tab:"templates"},LocalizedCreative:{label:"Localized creative",tab:"localization"},
+  ContentSeriesPlan:{label:"Content series",tab:"content"},ContentDraft:{label:"Content draft",tab:"content"},
+  AgentTeachingExample:{label:"Agent teaching example",tab:"workforce"},TenantAgentProfile:{label:"Agent profile",tab:"workforce"},
+  KnowledgeConflictResolution:{label:"Knowledge conflict",tab:"knowledge"},SafetyProcedure:{label:"Safety procedure",tab:"quality"},
+  SimulationConnection:{label:"Simulated connection",tab:"integrations"},VoiceEditEvidence:{label:"Brand voice revision",tab:"brand"},
+  TenantDeletionRequest:{label:"Tenant deletion request",tab:"settings"},MasterDataImport:{label:"Master data import",tab:"configuration"},
+  ManagementKitInstallation:{label:"Management kit",tab:"configuration"},
   WorkflowStepSkip:{label:"Workflow step skip",tab:"workflows"},BrainRunStepSkip:{label:"Agent run step skip",tab:"workforce"},
  };
- return map[t]??{label:humanize(t.replace(/([a-z])([A-Z])/g,"$1 $2")),tab:objectType.startsWith("Governed:")?"tasks":null};
+ return map[t]??{label:humanize(t.replace(/([a-z])([A-Z])/g,"$1 $2")),tab:objectType.startsWith("Governed:")?"tasks":"approvals"};
 }
 /** Reported figures in millionths of a currency unit (as the performance API stores them), shown as money. */
 export function formatMicros(micros:string|null|undefined,currency:string|null|undefined){

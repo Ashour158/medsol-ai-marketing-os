@@ -1,6 +1,10 @@
 /** Operator copy shared by the pilot workspace UI. Data and unknown messages retain their original text. */
 export type PilotLanguage="en"|"ar";
 const AR:Readonly<Record<string,string>>={
+ "Requested by":"مقدّم الطلب",
+ "Confirm selected approvals":"تأكيد الموافقات المحددة",
+ "Confirm selected rejections":"تأكيد الرفض للطلبات المحددة",
+ "Amount":"المبلغ",
  "Brief unavailable":"الموجز غير متاح",
  "Calendar unavailable":"التقويم غير متاح",
  "Good morning":"صباح الخير",
