@@ -1,7 +1,7 @@
 "use client";
 import {usePilotLanguage,usePilotMessages} from '../../lib/pilot-messages';
 import {useEffect,useState,useCallback} from 'react';
-import {ROLE_TEMPLATES} from '@medsol/contracts';
+import {ROLE_TEMPLATES,legacyRoleTemplate} from '@medsol/contracts';
 import {apiJson,can,type WorkspaceSession} from '../../lib/workspace-session';
 import {useWorkspaceOptions} from '../../lib/workspace-options';
 import {invitePayload,type UserRecord,type RoleRecord} from '../../lib/admin-access';
@@ -10,13 +10,13 @@ export default function UsersAdmin({session}:{session:WorkspaceSession}){
  const [users,setUsers]=useState<UserRecord[]>([]),[roles,setRoles]=useState<RoleRecord[]>([]),[email,setEmail]=useState(''),[roleKey,setRoleKey]=useState('viewer'),[brands,setBrands]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false),[notice,setNotice]=useState('');
  const view=can(session,'users:view'),manage=can(session,'users:manage');
  const brandOptions=useWorkspaceOptions('tenancy/brands',manage);
- const refresh=useCallback(async()=>{if(!view)return;try{const [u,r]=await Promise.all([apiJson<UserRecord[]>('admin/users'),apiJson<{customRoles:RoleRecord[]}>('admin/roles')]);setUsers(u);setRoles(r.customRoles);}catch(e){setError(e instanceof Error?e.message:String(e));}},[view]);
+ const refresh=useCallback(async()=>{if(!view)return;try{const [u,r]=await Promise.all([apiJson<UserRecord[]>('admin/users'),apiJson<{customRoles:RoleRecord[]}>('admin/roles')]);setUsers(u);setRoles(r.customRoles);}catch(e){setError(e instanceof Error?e.message:tr("The user change could not be saved."));}},[view,tr]);
  useEffect(()=>{void refresh();},[refresh]);
  const choices=[...ROLE_TEMPLATES.map(t=>({key:t.key,name:t.name})),...roles.filter(r=>r.status==='ACTIVE').map(r=>({key:r.key,name:r.name}))];
- async function mutate(path:string,body?:unknown){setBusy(true);setError('');try{await apiJson(path,{method:'POST',...(body!==undefined?{body}:{})});await refresh();return true;}catch(e){setError(e instanceof Error?e.message:String(e));return false;}finally{setBusy(false);}}
+ async function mutate(path:string,body?:unknown){setBusy(true);setError('');try{await apiJson(path,{method:'POST',...(body!==undefined?{body}:{})});await refresh();return true;}catch(e){setError(e instanceof Error?e.message:tr("The user change could not be saved."));return false;}finally{setBusy(false);}}
  if(!view)return <p>{tr("User viewing permission required.")}</p>;
  return <section><h2>{tr("Users & roles")}</h2>{error&&<p role="alert">{error}</p>}{notice&&<p role="status">{notice}</p>}
- {manage&&<form onSubmit={e=>{e.preventDefault();try{const payload=invitePayload(email,roleKey,brands);void mutate('admin/users/invite',payload).then(ok=>{if(ok){setEmail('');setBrands('');}});}catch(e){setError(String(e));}}}>
+ {manage&&<form onSubmit={e=>{e.preventDefault();try{const payload=invitePayload(email,roleKey,brands);void mutate('admin/users/invite',payload).then(ok=>{if(ok){setEmail('');setBrands('');}});}catch(e){setError(tr("The user change could not be saved."));}}}>
  <h3>{tr("Invite a user")}</h3><label>{tr("Email")}<input required type="email" value={email} onChange={e=>setEmail(e.target.value)}/></label>
  <label>{tr("Role")}<select value={roleKey} onChange={e=>setRoleKey(e.target.value)}>{choices.map(r=><option key={r.key} value={r.key}>{r.name}</option>)}</select></label>
  <label>{tr("Restrict to brands (optional)")}<select multiple value={brands.split(',').filter(Boolean)}
@@ -25,7 +25,7 @@ export default function UsersAdmin({session}:{session:WorkspaceSession}){
  </select></label>
  {brandOptions.error&&<p role="alert">{brandOptions.error}</p>}
  <p>{tr("Invitations create pending membership only and expire after the period set in Settings → Security. No email is sent: tell the person to sign in with this address. Brand-restricted members cannot use routes without brand enforcement.")}</p><button disabled={busy}>{tr("Create invitation")}</button></form>}
- <table><thead><tr><th>{tr("Email")}</th><th>{tr("Role")}</th><th>{tr("Status")}</th><th>{tr("Last session")}</th><th>{tr("Actions")}</th></tr></thead><tbody>{users.map(u=><tr key={u.id}><td>{u.email}</td><td>{u.roleKey??u.role}</td><td>{tr(u.disabled?(u.pending?'Invitation withdrawn':'Disabled'):u.pending?(u.invitationExpired?'Invitation expired':'Pending invitation'):'Active')}</td><td>{u.lastSeen?new Date(u.lastSeen).toLocaleString(locale):tr("Never")}</td><td>{manage&&<><select aria-label={'Assign role to '+u.email} value={u.roleKey??''} disabled={busy} onChange={e=>void mutate('admin/users/'+encodeURIComponent(u.id)+'/role',{roleKey:e.target.value})}><option value="" disabled>{tr("Assign role")}</option>{choices.map(r=><option key={r.key} value={r.key}>{r.name}</option>)}</select>{u.pending&&!u.disabled?<><button disabled={busy} onClick={()=>void mutate('admin/users/'+encodeURIComponent(u.id)+'/invitation/resend').then(ok=>{if(ok)setNotice(tr("Invitation renewed. Email is not sent: ask {email} to sign in to the workspace.").replace("{email}",u.email));})}>{tr("Renew invitation")}</button>
+ <table><thead><tr><th>{tr("Email")}</th><th>{tr("Role")}</th><th>{tr("Status")}</th><th>{tr("Last session")}</th><th>{tr("Actions")}</th></tr></thead><tbody>{users.map(u=><tr key={u.id}><td>{u.email}</td><td>{tr(choices.find(role=>role.key===u.roleKey)?.name??legacyRoleTemplate(u.role).name)}</td><td>{tr(u.disabled?(u.pending?'Invitation withdrawn':'Disabled'):u.pending?(u.invitationExpired?'Invitation expired':'Pending invitation'):'Active')}</td><td>{u.lastSeen?new Date(u.lastSeen).toLocaleString(locale):tr("Never")}</td><td>{manage&&<><select aria-label={'Assign role to '+u.email} value={u.roleKey??''} disabled={busy} onChange={e=>void mutate('admin/users/'+encodeURIComponent(u.id)+'/role',{roleKey:e.target.value})}><option value="" disabled>{tr("Assign role")}</option>{choices.map(r=><option key={r.key} value={r.key}>{r.name}</option>)}</select>{u.pending&&!u.disabled?<><button disabled={busy} onClick={()=>void mutate('admin/users/'+encodeURIComponent(u.id)+'/invitation/resend').then(ok=>{if(ok)setNotice(tr("Invitation renewed. Email is not sent: ask {email} to sign in to the workspace.").replace("{email}",u.email));})}>{tr("Renew invitation")}</button>
  <button disabled={busy} onClick={()=>void mutate('admin/users/'+encodeURIComponent(u.id)+'/invitation/revoke')}>{tr("Withdraw")}</button></>:
  <><button disabled={busy||u.id===session.userId} onClick={()=>void mutate('admin/users/'+encodeURIComponent(u.id)+'/'+(u.disabled?'enable':'disable'))}>{tr(u.disabled?"Enable":"Disable")}</button>
  {!u.disabled&&!u.pending&&<button disabled={busy} onClick={()=>void mutate('admin/users/'+encodeURIComponent(u.id)+'/sessions/revoke')}>{tr("End all sessions")}</button>}</>}</>}</td></tr>)}</tbody></table>{!users.length&&<p>{tr("No users loaded.")}</p>}</section>;

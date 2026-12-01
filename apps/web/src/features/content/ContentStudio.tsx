@@ -1,4 +1,5 @@
 "use client";
+import {usePilotMessages} from "../../lib/pilot-messages";
 import {useCallback,useEffect,useState} from "react";
 import {apiJson,can,type WorkspaceSession} from "../../lib/workspace-session";
 import {SOURCE_LABEL,draftToText,hashtagsFromText,planFromSearch,sortFlags,type Draft,type Flag,type Plan,type Social} from "../../lib/content-studio";
@@ -25,6 +26,7 @@ function SocialEditor({value,onChange,label}:{value:Social;onChange:(v:Social)=>
  </div>;
 }
 export default function ContentStudio({session}:{session:WorkspaceSession}){
+ const tr=usePilotMessages();
  const [status,setStatus]=useState<Status|null>(null);
  const [drafts,setDrafts]=useState<Draft[]>([]);
  const [kind,setKind]=useState<string>("SOCIAL_POST"),[channel,setChannel]=useState<string>("LINKEDIN"),[language,setLanguage]=useState("en");
@@ -77,8 +79,8 @@ export default function ContentStudio({session}:{session:WorkspaceSession}){
   if(!active||!edit)return;
   try{await navigator.clipboard.writeText(draftToText({kind:active.kind,content:edit}));setMessage("Copied to clipboard.");}catch{setError("Clipboard unavailable");}
  }
- return <section className="alpha-card" aria-label="Content studio">
-  <div className="alpha-status-row"><h2 style={{margin:0}}>Content studio</h2>
+ return <section className="alpha-card" aria-label={tr("Content studio")}>
+  <div className="alpha-status-row"><h2 style={{margin:0}}>{tr("Content studio")}</h2>
    {status&&<span className="alpha-pill" style={status.realModel&&status.budget?{background:"#dcfce7",color:"#166534"}:{}}>{status.label}{status.budget?" · $"+status.budget.estimatedSpentUsd.toFixed(2)+" of $"+status.budget.limitUsd.toFixed(0)+" used (estimate)":""}</span>}
   </div>
   <p className="alpha-subtle">Draft social posts, emails, search ads, blog outlines and full plans for marketing moments. Every draft is internal: it is checked for length, tone and risky claims, and must be reviewed and approved by people before any use.</p>

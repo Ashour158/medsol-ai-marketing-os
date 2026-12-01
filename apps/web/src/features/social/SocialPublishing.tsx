@@ -1,4 +1,5 @@
 "use client";
+import {usePilotMessages} from "../../lib/pilot-messages";
 import {useConfirmDialog} from "../shared/ConfirmDialog";
 import {useWorkspaceOptions} from "../../lib/workspace-options";
 import {apiJson,can,type WorkspaceSession} from "../../lib/workspace-session";
@@ -53,6 +54,7 @@ export default function SocialPublishing({session}:{session:WorkspaceSession}){
 }
 
 export function CampaignPublicationStudio({identity,session}:{identity:Identity|null;session?:WorkspaceSession}){
+ const tr=usePilotMessages();
  const {askReason}=useConfirmDialog();
  const [campaigns,setCampaigns]=useState<Campaign[]>([]);
  const [publications,setPublications]=useState<Publication[]>([]);
@@ -151,11 +153,11 @@ export function CampaignPublicationStudio({identity,session}:{identity:Identity|
      })}>
       <option value="">Select existing publication intent</option>
       {publications.map(p=><option key={p.id} value={p.id}>
-       {campaigns.find(c=>c.id===p.campaignId)?.name??"Campaign"} · {humanize(p.status)} · v{p.version}</option>)}
+       {campaigns.find(c=>c.id===p.campaignId)?.name??tr("Campaign")} · {humanize(p.status)} · v{p.version}</option>)}
      </select>
     </label>
     {detail&&<>
-     <p><strong>{detail.status}</strong> · Version {detail.version} · {campaigns.find(c=>c.id===detail.campaignId)?.name??"Campaign"}</p>
+     <p><strong>{detail.status}</strong> · Version {detail.version} · {campaigns.find(c=>c.id===detail.campaignId)?.name??tr("Campaign")}</p>
      <p style={{color:"#64748b",fontSize:12}}>Immutable SHA-256 scope: {detail.scopeDigest}</p>
      <p style={{fontSize:13}}>Internal simulation gate:
       <strong>{detail.preflight.internalReady?" PASS":" BLOCKED"}</strong> ·
@@ -163,7 +165,7 @@ export function CampaignPublicationStudio({identity,session}:{identity:Identity|
      </p>
      {detail.preflight.reasons.length>0&&<p style={{color:"#a11919",fontSize:13}}>
       {detail.preflight.reasons.join(" · ")}</p>}
-     <p style={{color:"#475569",fontSize:13}}>Registered destination: <strong>{detail.preflight.integrationEvidence?.destinationRegistered?"Yes (unverified)":"No"}</strong> · Verified stored media bytes: <strong>{detail.preflight.integrationEvidence?.mediaBytesReadbackVerified?"Readback digest matched":"Not yet"}</strong> · Provider credentials: <strong>Not connected</strong></p>
+     <p style={{color:"#475569",fontSize:13}}>Registered destination: <strong>{detail.preflight.integrationEvidence?.destinationRegistered?"Yes (unverified)":tr("No")}</strong> · Verified stored media bytes: <strong>{detail.preflight.integrationEvidence?.mediaBytesReadbackVerified?"Readback digest matched":"Not yet"}</strong> · Provider credentials: <strong>Not connected</strong></p>
      <details><summary>Unmet conditions for live platforms</summary>
       <ul>{detail.preflight.limitations.map(r=><li key={r}>{r.replaceAll("_"," ")}</li>)}</ul>
      </details>
@@ -244,7 +246,7 @@ export function CampaignPublicationStudio({identity,session}:{identity:Identity|
       <h4 style={{marginTop:0}}>R2E-C · Remote delivery correlation</h4>
       <p style={{fontSize:13}}>Delivery state: <strong>{reconciliation?.correlationState??"Unavailable"}</strong>.
        Verified remote receipts: <strong>{reconciliation?.verifiedRemoteReceipts??0}</strong>.
-       External publishing: <strong>Disabled</strong>.</p>
+       External publishing: <strong>{tr("Disabled")}</strong>.</p>
       <p style={{fontSize:12,color:"#475569"}}>
        Signed provider notifications: {reconciliation?.signedWebhookObservations??0} ·
        Unlinked post-add claims: {reconciliation?.signedPostAddCandidates??0} ·
