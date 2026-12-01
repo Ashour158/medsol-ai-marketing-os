@@ -1,5 +1,6 @@
 "use client";
 import {usePilotMessages} from "../../lib/pilot-messages";
+import WorkflowApprovalRecovery from "../approvals/WorkflowApprovalRecovery";
 import {useConfirmDialog} from "../shared/ConfirmDialog";
 import {useWorkspaceOptions} from "../../lib/workspace-options";
 import {apiJson,can,type WorkspaceSession} from "../../lib/workspace-session";
@@ -118,12 +119,14 @@ export function CampaignPublicationStudio({identity,session}:{identity:Identity|
    <button className="ui-btn" disabled={busy} onClick={()=>void run(inventory)}>Refresh workflow</button>
    <section className="ui-card">
     <h3>Link approved campaign and creative</h3>
+    {canPlan&&<WorkflowApprovalRecovery type="PublicationPlan" onComplete={output=>{
+     const result=output as {publicationId?:string};
+     if(result.publicationId)void run(async()=>{await inventory();await detailFor(result.publicationId!);});
+    }}/>}
     <Submit button="Prepare internal publication intent" busy={!canPlan||busy||!campaignId||!approvalId} onSubmit={()=>void run(async()=>{
-     const scope="publication-request:"+identity.organizationId+":"+identity.userId+":"+campaignId+":"+approvalId;
-     const key=sessionStorage.getItem(scope)??crypto.randomUUID();
-     sessionStorage.setItem(scope,key);
+     const key=crypto.randomUUID();
      const output=await call<{publicationId:string|null;status:string}>("publications",{campaignId,approvalId,requestKey:key});
-     if(output.status==="APPROVAL_PENDING"){setNotice("Publication approval requested. Return here and prepare again after independent review.");return;}
+     if(output.status==="APPROVAL_PENDING"){setNotice("Publication approval requested. After independent review, resume it under Previous approval requests.");return;}
      if(!output.publicationId)throw new Error("Publication preparation did not return a record");
      await inventory();await detailFor(output.publicationId);
      setNotice("Immutable publication intent prepared. External delivery remains disabled.");

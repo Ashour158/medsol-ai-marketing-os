@@ -21,7 +21,9 @@ function Placement({placement,onChange,currency}:{
   <label>{tr("Placement name")}<input value={placement.label} onChange={event=>update({label:event.target.value})}/></label>
   <Budget label={tr("Placement budget")} currency={currency} value={placement.budgetMinor} onChange={budgetMinor=>update({budgetMinor})}/>
   <NumberInput label={tr("KPI target")} value={placement.kpiTarget} onChange={kpiTarget=>update({kpiTarget})}/>
-  <Budget label={tr("Simulated cost")} currency={currency} value={placement.simulatedCostMinor} onChange={simulatedCostMinor=>update({simulatedCostMinor})}/>
+  <label>{tr("Simulated cost")} ({currency})<input type="number" min={0} step="any"
+    value={placement.simulatedCostMinor==null?"":placement.simulatedCostMinor/10**currencyPrecision(currency)}
+    onChange={event=>update({simulatedCostMinor:event.target.value===""?null:Math.round(Number(event.target.value)*10**currencyPrecision(currency))})}/></label>
   <NumberInput label={tr("Simulated KPI result")} value={placement.simulatedKpi} onChange={simulatedKpi=>update({simulatedKpi})}/>
  </div>;
 }
@@ -53,7 +55,7 @@ export function MediaFlightEditor({currency,flights,startDate,endDate,onChange}:
      </button>
     </fieldset>)}
     <button type="button" className="ui-btn" disabled={flight.placements.length>=20} onClick={()=>update({
-     placements:[...flight.placements,{label:"",budgetMinor:0,kpiTarget:0,simulatedCostMinor:0,simulatedKpi:0}],
+     placements:[...flight.placements,{label:"",budgetMinor:0,kpiTarget:0,simulatedCostMinor:null,simulatedKpi:0}],
     })}>{tr("Add placement")}</button>
     <button type="button" className="ui-btn" onClick={()=>onChange(flights.filter((_,i)=>i!==index))}>{tr("Remove flight")}</button>
    </fieldset>;
@@ -85,7 +87,7 @@ export function MediaFlightSummary({breakdown,currency}:{breakdown:MediaBreakdow
  </section>;
 }
 type Metrics={
- budgetMinor:number;expectedToDateMinor:number;simulatedCostMinor:number;pacingVarianceMinor:number|null;
+ budgetMinor:number;expectedToDateMinor:number;simulatedCostMinor:number|null;pacingVarianceMinor:number|null;
  plannedCostPerKpiMinor:number|null;simulatedCostPerKpiMinor:number|null;
 };
 function BreakdownRow({label,entry,money}:{label:string;entry:Metrics;money:(value:number|null)=>string}){

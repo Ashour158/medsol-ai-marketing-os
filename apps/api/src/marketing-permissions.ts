@@ -1,3 +1,4 @@
+import type {PermissionId} from '@medsol/contracts';
 import { ForbiddenException } from '@nestjs/common';
 import type { VerifiedIdentity } from './oidc-identity.js';
 
@@ -599,6 +600,7 @@ export function permissionForMarketingRoute(method: string, path: string): Marke
   if (method === 'GET' && path === '/marketing/brain/plan') return 'READ_AUDIT';
   if (method === 'GET' && path === '/marketing/brain/wiring') return 'READ_PORTFOLIO'; // Build-24 K7, fine agents:view
   if (method === 'POST' && path === '/marketing/brain/assess') return 'EXECUTE_WORKFLOW';
+  if (method === 'GET' && path === '/marketing/approvals/my-workflow-requests') return 'READ_PORTFOLIO';
   if (method === 'GET' && path === '/marketing/approvals/pending') return 'READ_APPROVALS';
   if (method === 'POST' && path === '/marketing/approvals/decide') return 'DECIDE_APPROVAL';
   if (method === 'POST' && /^\/marketing\/approvals\/[A-Za-z0-9_-]+\/uncertain$/.test(path)) return 'DECIDE_APPROVAL'; // Close-out round 2 WF80
@@ -638,4 +640,16 @@ export function permissionForMarketingRoute(method: string, path: string): Marke
     /^\/marketing\/workflows\/[^/]+$/.test(path)
   )) return 'READ_PORTFOLIO';
   throw new ForbiddenException('Marketing route is not in the permission registry');
+}
+
+/** Narrow OIDC write permissions for creator-owned routes. Their owners still enforce record scope and review authority. */
+export function creatorRoutePermission(method:string,path:string):PermissionId|null{
+ if(method!=='POST')return null;
+ if(/^\/marketing\/motion\/(projects|tracks|projects\/[A-Za-z0-9_-]+\/(compile|submit))$/.test(path)||
+    /^\/marketing\/copy-variants(?:\/[A-Za-z0-9_-]+\/action)?$/.test(path)||
+    /^\/marketing\/assets(?:\/offline-raster|\/[A-Za-z0-9_-]+\/(revisions|offline-revisions|offline-layered-revisions)|\/revisions\/[A-Za-z0-9_-]+\/submit-approval)?$/.test(path))return 'creative:edit';
+ if(/^\/marketing\/collateral(?:\/[A-Za-z0-9_-]+\/submit)?$/.test(path))return 'collateral:edit';
+ if(path==='/marketing/media/edit-proposals')return 'media:edit';
+ if(/^\/marketing\/drafts\/(generate|[A-Za-z0-9_-]{1,128}\/(revise|archive))$/.test(path))return 'agents:run';
+ return null;
 }

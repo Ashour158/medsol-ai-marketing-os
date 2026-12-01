@@ -1,4 +1,5 @@
 "use client";
+import WorkflowApprovalRecovery from "../features/approvals/WorkflowApprovalRecovery";
 import {useWorkspaceOptions} from "../lib/workspace-options";
 import type {FormSchema} from "../lib/structured-form";
 import StructuredJson from "../features/shared/StructuredJson";
@@ -103,6 +104,7 @@ export default function SyntheticEmailStudio({identity}:{identity:Identity|null}
   </p>
   {!enabled?<p>Verified tenant ADMIN access is required for the synthetic lab.</p>:<>
   {error&&<p role="alert" style={{fontSize:13,color:"#b91c1c"}}>{error}</p>}
+  <WorkflowApprovalRecovery type="EmailSend" onComplete={output=>{setResult(output as EmailResult);setPendingEmailKey(null);}}/>
   <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(220px,1fr))",
    gap:12}}>
    <label>Brand<select value={brandId} onChange={event=>{
@@ -263,7 +265,7 @@ export default function SyntheticEmailStudio({identity}:{identity:Identity|null}
     }
     setPendingEmailKey(null);setResult(r as EmailResult);
    })}>Simulate consent-gated email journey · No send</button>
-  {pendingEmailKey&&pendingEmailKey===mailKey&&<p role="status">Email approval requested. After independent review, repeat the simulation with these same inputs.</p>}
+  {pendingEmailKey&&pendingEmailKey===mailKey&&<p role="status">Email approval requested. After independent review, resume it under Previous approval requests.</p>}
   {result&&<section style={{marginTop:14,padding:12,background:"#f8fafc",
    borderRadius:9,fontSize:13}}>
    <p><strong>{result.status}</strong> · Audience: {result.results.syntheticRecipients} ·

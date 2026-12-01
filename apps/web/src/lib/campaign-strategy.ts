@@ -1,8 +1,8 @@
 import {currencyPrecision} from "./ui-format";
-export type MediaPlacement={label:string;budgetMinor:number;kpiTarget:number;simulatedCostMinor:number;simulatedKpi:number};
+export type MediaPlacement={label:string;budgetMinor:number;kpiTarget:number;simulatedCostMinor:number|null;simulatedKpi:number};
 export type MediaFlight={label:string;startDate:string;endDate:string;budgetMinor:number;placements:MediaPlacement[]};
 type Pacing={
- budgetMinor:number;expectedToDateMinor:number;simulatedCostMinor:number;pacingVarianceMinor:number|null;
+ budgetMinor:number;expectedToDateMinor:number;simulatedCostMinor:number|null;pacingVarianceMinor:number|null;
  plannedCostPerKpiMinor:number|null;simulatedCostPerKpiMinor:number|null;
 };
 export type MediaBreakdown={asOf:string;plannedOnly:true;simulated:true;externalEffectsAuthorized:false;plans:(Pacing&{

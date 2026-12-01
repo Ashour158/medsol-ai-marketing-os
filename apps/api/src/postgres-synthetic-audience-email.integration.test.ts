@@ -391,6 +391,39 @@ describe('R2H synthetic-only consent, suppression, audience and email pipeline',
    const serialized=JSON.stringify(audit);
    expect(serialized).toContain('MAILCHIMP_TRANSACTIONAL');
    expect(serialized).not.toContain(fixture.fixtureEventId);
+   const recoveryReviewer=await db.user.create({data:{organizationId:org,name:'Independent email reviewer',email:randomUUID()+'@example.invalid',role:'ADMIN',oidcSubject:randomUUID()}});
+   const otherActor={organizationId:org,userId:recoveryReviewer.id,role:'ADMIN',subject:recoveryReviewer.oidcSubject!,email:recoveryReviewer.email};
+   const recoveryRule=await db.approvalRuleDefinition.create({data:{organizationId:org,ruleId:'resume-email',name:'Review email rehearsal',objectType:'EMAIL_SEND',when:{},require:{permission:'email:release',approvals:1},createdBy:identity.userId}});
+   const recoveryContact=await synthetic.createSyntheticContact(org,identity,{brandId});
+   await action(recoveryContact.contactId,'SIMULATED_OPT_IN','consent-'+randomUUID());
+   const candidate={...audience,contactIds:[recoveryContact.contactId],requestKey:'recover-'+randomUUID()};
+   const pending=await synthetic.simulateEmailJourney(org,identity,candidate);
+   expect(pending).toMatchObject({status:'APPROVAL_PENDING'});
+   expect(await approvals.workflowRequests(otherActor)).toEqual([]);
+   const recovered=(await approvals.workflowRequests(identity))[0]!;
+   expect(recovered).toMatchObject({objectType:'EmailSend',decision:'PENDING',body:{requestKey:candidate.requestKey}});
+   const decisionCommand={organizationId:org,commandId:randomUUID(),correlationId:randomUUID(),approvalId:recovered.id,
+    approverUserId:otherActor.userId,rationale:'Independent review of synthetic rehearsal'};
+   await approvals.approve({...decisionCommand,decision:'APPROVED'},otherActor);
+   expect((await approvals.workflowRequests(identity))[0]).toMatchObject({decision:'APPROVED'});
+   const firstResume=await synthetic.simulateEmailJourney(org,identity,recovered.body);
+   const replayResume=await synthetic.simulateEmailJourney(org,identity,recovered.body);
+   expect(firstResume).toMatchObject({status:'SIMULATED',replayed:false});
+   expect(replayResume).toMatchObject({simulationId:firstResume.simulationId,replayed:true});
+   expect(await approvals.workflowRequests(identity)).toEqual([]);
+   const next=await synthetic.simulateEmailJourney(org,identity,{...candidate,requestKey:'decline-'+randomUUID()});
+   const nextRequest=(await approvals.workflowRequests(identity))[0]!;
+   expect(next).toMatchObject({status:'APPROVAL_PENDING',approvalId:nextRequest.id});
+   await approvals.approve({...decisionCommand,commandId:randomUUID(),approvalId:nextRequest.id,decision:'REJECTED'},otherActor);
+   expect((await approvals.workflowRequests(identity))[0]).toMatchObject({decision:'REJECTED'});
+   await expect(synthetic.simulateEmailJourney(org,identity,nextRequest.body)).rejects.toThrow('declined');
+   const restarted=await synthetic.simulateEmailJourney(org,identity,{...nextRequest.body,requestKey:'restart-'+randomUUID()});
+   const restartedRequest=(await approvals.workflowRequests(identity))[0]!;
+   expect(restarted).toMatchObject({status:'APPROVAL_PENDING',approvalId:restartedRequest.id});
+   await db.approval.update({where:{id:restartedRequest.id},data:{scopeExpiresAt:new Date(Date.now()-1000)}});
+   expect((await approvals.workflowRequests(identity)).find(request=>request.id===restartedRequest.id)).toMatchObject({decision:'EXPIRED'});
+   await expect(synthetic.simulateEmailJourney(org,identity,restartedRequest.body)).rejects.toThrow('expired');
+   await db.approvalRuleDefinition.update({where:{id:recoveryRule.id},data:{enabled:false}});
   }finally{await db.$disconnect();}
  },90000);
  it('keeps real email delivery and recipient export routes unregistered',()=>{

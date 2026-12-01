@@ -24,6 +24,8 @@ export default function WorkspaceShell({tabId}:{tabId:string}){
  const [load,setLoad]=useState<Load>({state:"loading"});
  const [preferences,setPreferences]=useState(shellPreferences(null));
  const [stepUp,setStepUp]=useState(false);
+ const signInAgain=useRef<HTMLAnchorElement>(null);
+ useEffect(()=>{if(stepUp)signInAgain.current?.focus();},[stepUp]);
  useEffect(()=>{
   const request=()=>setStepUp(true);
   window.addEventListener(STEP_UP_EVENT,request);
@@ -141,7 +143,7 @@ export default function WorkspaceShell({tabId}:{tabId:string}){
    <p className="alpha-subtle" style={{margin:"16px 8px 4px",fontSize:".74rem"}}>Menus follow your role. The server checks every action.</p>
   </nav>
   <div className="alpha-content">
-   {stepUp&&<div className="ui-feedback" role="alert"><a className="ui-btn ui-btn-primary"
+   {stepUp&&<div className="ui-feedback" role="alert"><a ref={signInAgain} className="ui-btn ui-btn-primary"
     href={"/api/auth/login?returnTo="+encodeURIComponent(workspaceReturnPath("/app/"+tabId)??"/app")}>
     {pilotMessage(preferences.language,"Sign in again to continue")}</a></div>}
    {current&&preferences.helpEnabled&&session.permissions.includes("support:view")&&

@@ -165,6 +165,9 @@ export class GovernanceHttpController {
  @Post('marketing/tenancy/agency-grants/:id/revoke')
  revokeAgencyGrant(@Param('id') id:string,@Req() req:MarketingHttpRequest,@Body() b:MarketingHttpBody){return this.tenantBrands.revokeAgency(req.identity.organizationId,req.identity.userId,id,b?.reason)}
 
+ @Get('marketing/approvals/my-workflow-requests')
+ myWorkflowRequests(@Req() req:MarketingHttpRequest){if(!req.identity)throw new ForbiddenException("Verified user identity required");return this.approvals.workflowRequests(req.identity);}
+
  @Get('marketing/approvals/pending')
  pendingApprovals(@Req() req:MarketingHttpRequest,@Query() query:Record<string,unknown>){
   return Object.keys(query).length?this.approvals.inbox(req.identity,query):this.approvals.listPending(req.identity.organizationId,req.identity);

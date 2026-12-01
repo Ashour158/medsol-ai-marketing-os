@@ -8,9 +8,9 @@ import { CanActivate, ExecutionContext, Injectable, ForbiddenException, HttpExce
 import {marketingTenantResolutionMode} from '@medsol/contracts';
 import { verifyBootstrapRequest } from './bootstrap-auth.js';
 import { verifyOidcIdentity, type VerifiedIdentity ,verifyTenantProvisioner} from './oidc-identity.js';
-import { assertMarketingPermission, permissionForMarketingRoute } from './marketing-permissions.js';
+import { assertMarketingPermission, creatorRoutePermission, permissionForMarketingRoute } from './marketing-permissions.js';
 import { PrismaService,withMarketingTenant } from './prisma.service.js';
-import {resolveEffectivePermissions,markVerifiedSession} from './effective-permissions.js';
+import {holdsFine,resolveEffectivePermissions,markVerifiedSession} from './effective-permissions.js';
 import {TenantRolePolicyService,invitationExpiryDaysIn} from './tenant-role-policy.service.js';
 
 export type AuthenticatedRequest = {
@@ -131,8 +131,13 @@ export class BootstrapAuthGuard implements CanActivate {
     if (permission && authMode === 'bootstrap') {
       if (permission !== 'READ_PORTFOLIO' && permission !== 'ASSESS') throw new ForbiddenException('Bootstrap pilot access is limited to portfolio reads and assessment');
     } else if (permission) {
+      const fine=creatorRoutePermission(req.method??'',req.url?.split('?')[0]??'');
+      if(fine){
+        if(!req.identity||!holdsFine(req.identity,fine))throw new ForbiddenException('Marketing permission denied: '+fine);
+      }else{
       assertMarketingPermission(req.identity, permission);
       await this.roles.assertActorPermission(req.identity!,permission);
+      }
     }
     if (req.body && 'organizationId' in req.body) req.body.organizationId = organizationId;
     req.headers['x-organization-id'] = organizationId;
