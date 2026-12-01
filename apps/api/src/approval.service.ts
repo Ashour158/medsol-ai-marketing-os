@@ -4,6 +4,7 @@ import {ApproveObjectCommand,legacyRoleTemplate,type ApprovalStep} from '@medsol
 import {Prisma} from '@prisma/client';
 import {resolveEffectivePermissions} from './effective-permissions.js';
 import {countApprovalVote,type CountedVote} from './c1-approval-steps.js';
+import {actingFor} from './org-structure.js';
 import {dagOutputPinMatches} from './wf80-dag-output-pin.js';
 import {assertAssignedReviewer} from './wf54-assignment.js';
 import {matchesCurrentAssignment} from './y3-gate-reassignment.js'; // Close-out Y3
@@ -354,7 +355,10 @@ import {EXACT_APPROVAL_EXECUTION_GRACE_MS,exactCreativeScopeHash,isExactCreative
      const step=steps[0]!;
      if(!effective.permissions.includes(step.permission)||(step.roleKeys.length&&!step.roleKeys.includes(roleKey)))throw new ForbiddenException('No outstanding approval step for this reviewer');
     }else{
-    const vote=countApprovalVote(steps,(a.stepVotes??[]) as unknown as CountedVote[],a.requestedBy,{id:reviewer.id,permissions:effective.permissions,roleKey});
+    // Active out-of-office delegations to this reviewer (WF22): they may fill a line-manager step for the delegator.
+    const delegations=await tx.approvalDelegation.findMany({where:{organizationId:cmd.organizationId,delegateUserId:reviewer.id,status:'ACTIVE'},select:{delegatorUserId:true,delegateUserId:true,startsAt:true,endsAt:true,status:true},take:50});
+    const actsFor=actingFor(delegations,reviewer.id).filter(id=>id!==a.requestedBy);
+    const vote=countApprovalVote(steps,(a.stepVotes??[]) as unknown as CountedVote[],a.requestedBy,{id:reviewer.id,permissions:effective.permissions,roleKey,actsFor});
     if(cmd.decision==='APPROVED'){
      await tx.approval.update({where:{id:a.id},data:{stepVotes:vote.votes as unknown as Prisma.InputJsonValue}});
      await tx.auditEvent.create({data:{organizationId:cmd.organizationId,actorType:'HUMAN',actorId:reviewer.id,action:'APPROVAL_STEP_VOTED',objectType:a.objectType,objectId:a.objectId,correlationId:cmd.correlationId,after:{approvalId:a.id,ruleId:vote.stepId,complete:vote.complete}}});

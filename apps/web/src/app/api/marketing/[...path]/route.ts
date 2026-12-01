@@ -232,6 +232,19 @@ function y2RouteAllowed(method:string,path:readonly string[]){return (
  (method==='POST'&&path.length===5&&path[0]==='knowledge'&&path[1]==='documents'&&path[2]==='vault'&&/^[A-Za-z0-9_-]{1,128}$/.test(path[3]??'')&&path[4]==='ingest')
 );}
 const X4_RESOURCES=new Set(['support']);
+/** R5b (WF01, WF22, E25, E47, WF85): organization structure, approval cover, invitations, sessions, agent SLA, agency clients. */
+function r5bRouteAllowed(method:string,path:readonly string[]){
+ const ok=(x:string|undefined)=>/^[A-Za-z0-9_-]{1,128}$/.test(x??'');
+ const [a,b,c,d,e]=path;
+ if(method==='GET')return (path.length===2&&a==='admin'&&b==='org-structure')||(path.length===2&&a==='approvals'&&b==='delegations')||
+  (path.length===2&&a==='me'&&b==='sessions')||(path.length===2&&a==='agents'&&b==='sla')||(path.length===2&&a==='tenancy'&&b==='agency-clients');
+ if(method!=='POST')return false;
+ return (path.length===2&&a==='admin'&&b==='org-units')||(path.length===4&&a==='admin'&&b==='org-units'&&ok(c)&&d==='archive')||
+  (path.length===4&&a==='admin'&&b==='users'&&ok(c)&&d==='reporting')||
+  (path.length===5&&a==='admin'&&b==='users'&&ok(c)&&((d==='invitation'&&(e==='resend'||e==='revoke'))||(d==='sessions'&&e==='revoke')))||
+  (path.length===2&&a==='approvals'&&b==='delegations')||(path.length===4&&a==='approvals'&&b==='delegations'&&ok(c)&&d==='revoke')||
+  (path.length===4&&a==='me'&&b==='sessions'&&ok(c)&&d==='revoke');
+}
 function x4RouteAllowed(method:string,path:readonly string[]){return (
  (method==="GET"&&path.length===2&&path[0]==="admin"&&path[1]==="kits")||
  (method==="POST"&&path.length===3&&path[0]==="admin"&&path[1]==="kits"&&path[2]==="preview")||
@@ -392,7 +405,7 @@ async function forward(request: NextRequest, context: { params: Promise<{ path: 
     return NextResponse.json({ error: "Invalid route segment" }, { status: 404 });
   if (request.nextUrl.search.length > 2048)
     return NextResponse.json({ error: "Query too long" }, { status: 414 });
-  if (!resource || !routes.has(resource) || (path.length > 5 && !(resource==="tenancy" && request.method==="GET" &&
+  if (!resource || !routes.has(resource) || (!r5bRouteAllowed(request.method,path) && ((path.length > 5 && !(resource==="tenancy" && request.method==="GET" &&
        [6,7].includes(path.length))) ||
       (resource === "me" && !(request.method==="GET"&&(path.length===1||(path.length===2&&path[1]==="permissions")))) ||
 (resource==="studio"&&!k9RouteAllowed(request.method,path)&&!z7bRouteAllowed(request.method,path)) ||
@@ -613,7 +626,7 @@ async function forward(request: NextRequest, context: { params: Promise<{ path: 
         (path.length === 1 && (request.method === "POST" || request.method === "GET")) ||
         (path.length === 2 && request.method === "GET" && !!id) ||
         (path.length === 3 && request.method === "POST" && action === "resume" && !!id)
-      ))) return NextResponse.json({ error: "Route not supported" }, { status: 404 });
+      ))))) return NextResponse.json({ error: "Route not supported" }, { status: 404 });
   const session = await unseal<Session>(request.cookies.get(SESSION_COOKIE)?.value);
   if (!session || !session.accessToken || !session.organizationId || !session.sessionId || session.expiresAt <= Date.now()) {
     return NextResponse.json({ error: "Authentication required" }, { status: 401 });

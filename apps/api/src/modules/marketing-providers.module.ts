@@ -27,6 +27,8 @@ import {SyntheticAudienceEmailService} from '../synthetic-audience-email.service
 import {CreativeAssetService} from '../creative-asset.service.js';
 import {TenantBrandService} from '../tenant-brand.service.js';
 import {TenantRolePolicyService} from '../tenant-role-policy.service.js';
+import {OrgStructureService} from '../org-structure.service.js';
+import {AgentSlaService} from '../agent-sla.service.js';
 import {MarketingWorkerHealthService} from '../marketing-worker-health.service.js';
 import {MarketingIncidentResponseService} from '../marketing-incident-response.service.js';
 import {MarketingPerformanceService} from '../marketing-performance.service.js';
@@ -83,6 +85,8 @@ const services=[OperationsReadiness,WorkspaceUsageService,
  BrandMasterService,
  TenantBrandService,
  TenantRolePolicyService,
+ OrgStructureService,
+ AgentSlaService,
  CreativeAssetService,
  CampaignPublicationService,
  PlatformIntegrationHubService,

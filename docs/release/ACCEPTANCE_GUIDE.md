@@ -15,6 +15,19 @@ An item moves to `VERIFIED_IMPLEMENTED` only through this guide. The reviewer mu
 
 Run everything on the staging stack (`infra/staging`), with two companies to confirm isolation, as described in `PILOT-SCRIPTS.md`.
 
+## Organization, security and agent journeys (after the pilot path)
+Run each journey with two companies and confirm the second company sees none of the first company's data.
+
+| Item | Journey | Pass when |
+|---|---|---|
+| **WF01, E25** (hierarchy and levels) | Settings → Users & roles: add a Marketing department and a Social team under it, each with a head; place a writer in Social. Approval rules: level 1 "Line manager" (who approves: the requester's line manager), level 2 "Director". The writer sends a campaign for approval. | The director cannot approve before level 1. The Social head's approval opens level 2. The writer can never approve. Unit and reporting cycles are refused. |
+| **WF22** (approval cover) | The Social head arranges cover for two days (Approval rules → Approval cover), naming a colleague by email. | The cover approves level 1 on the head's behalf. The head cannot vote again. Ending cover early takes effect immediately. Both actions are in the audit export. |
+| **E47, WF86** (invitations) | Invite a user, wait or shorten the validity in Settings → Security, then renew and withdraw. | An expired invitation does not bind at first sign-in. Renewing restores it. Withdrawing frees the seat. The screen says no email was sent. |
+| **WF22** (sign-in security) | Turn on "Require multi-factor sign-in". Sign in with and without a second factor. In Settings, sign out another session. As administrator, sign a user out everywhere. | Without multi-factor sign-in no session starts. Signed-out sessions stop working on the next request. |
+| **WF01** (agency) | The client grants a brand to an agency, revokes it, then grants it again. The agency opens Company setup. | The agency sees the client under "Clients you work for" only while a grant is active. Renewal creates a new audited grant. |
+| **WF85** (agent service levels) | Run a few agent tasks and open AI agents → Agent service levels. | On-time rate, typical and slowest-5% durations and stuck runs match the run history. Spend is labelled an estimate. |
+| **E06/WF65** (rework) | Reject a campaign, move it back to Proposed, change it and resubmit. Let a request lapse (Approval validity). | Rework is possible only after a rejection or lapse. A lapsed request cannot be decided and is closed by the system. |
+
 ## Recording a result
 1. **Gather evidence:** screenshots, the audit-trail export, and the run or build identifier.
 2. **Add a record.** Append it to `ACCEPTANCE_RECORDS` in `packages/contracts/src/acceptance-records.ts`:

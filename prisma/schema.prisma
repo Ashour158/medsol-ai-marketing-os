@@ -46,6 +46,9 @@ enum AuditActorType {
   SYSTEM
 }
 model Organization {
+  // R5b
+  orgUnits OrgUnit[]
+  approvalDelegations ApprovalDelegation[]
   workspaceUsage TenantWorkspaceUsage[]
   // Close-out Z4b
   reconciliationSchedules MetricReconciliationSchedule[]
@@ -223,6 +226,9 @@ model User {
   templateKey String?
   brandIds Json?
   invitedAt DateTime?
+  // R5b (WF01/WF22): place in the organization structure and direct reporting line (validated in OrgStructureService).
+  orgUnitId String?
+  managerUserId String?
   tenantRole TenantRoleDefinition? @relation(fields:[organizationId,tenantRoleDefinitionId],references:[organizationId,id],onDelete:Restrict)
   authSessions AuthSession[]
   disabledAt DateTime?
@@ -3438,4 +3444,41 @@ model TenantManualInvoice {
  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
  @@unique([organizationId,id])
  @@unique([organizationId,reference])
+}
+
+// ── R5b: organization structure, reporting lines and approval delegation (WF01, WF22, E25) ──
+model OrgUnit {
+  id String @id @default(cuid())
+  organizationId String
+  name String
+  kind String
+  parentId String?
+  managerUserId String?
+  status String @default("ACTIVE")
+  version Int @default(1)
+  createdBy String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@unique([organizationId,name])
+  @@index([organizationId,parentId])
+}
+model ApprovalDelegation {
+  id String @id @default(cuid())
+  organizationId String
+  delegatorUserId String
+  delegateUserId String
+  startsAt DateTime
+  endsAt DateTime
+  reason String
+  status String @default("ACTIVE")
+  createdBy String
+  revokedBy String?
+  revokedAt DateTime?
+  createdAt DateTime @default(now())
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@index([organizationId,delegateUserId,status])
+  @@index([organizationId,delegatorUserId,status])
 }

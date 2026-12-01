@@ -1,3 +1,4 @@
+import {resolveEffectivePermissions} from './effective-permissions.js';
 import type {TenantProvisioner} from './oidc-identity.js';
 import {BadRequestException,ConflictException,ForbiddenException,Injectable,NotFoundException} from '@nestjs/common';
 import {Prisma} from '@prisma/client';
@@ -204,6 +205,20 @@ export class TenantBrandService{
     throw new ConflictException('Concurrent grant change; refresh and retry');
    throw error;
   }
+ }
+ /** WF01, agency side: the clients that currently grant this agency access, so staff never need a client's internal id. */
+ async agencyClients(actor:VerifiedIdentity){
+  const org=actor.organizationId;id(org,'agency tenant');
+  return this.db.$transaction(async tx=>{
+   await tx.$queryRaw`SELECT set_config('app.marketing_tenant_id', ${org}, true)`;
+   const e=await resolveEffectivePermissions(tx,actor);
+   if(e.brandScope!=='ALL'||!e.permissions.includes('campaign:view'))throw new ForbiddenException('Marketing permission denied: campaign:view');
+   const grants=await tx.agencyGrant.findMany({where:{agencyOrganizationId:org,status:'ACTIVE',expiresAt:{gt:new Date()}},
+    select:{id:true,clientOrganizationId:true,brandId:true,actions:true,expiresAt:true},orderBy:{expiresAt:'asc'},take:200});
+   const names=new Map((await tx.organization.findMany({where:{id:{in:[...new Set(grants.map(g=>g.clientOrganizationId))]}},select:{id:true,name:true}})).map(o=>[o.id,o.name]));
+   return grants.map(g=>({grantId:g.id,clientOrganizationId:g.clientOrganizationId,clientName:names.get(g.clientOrganizationId)??null,brandId:g.brandId,actions:g.actions,expiresAt:g.expiresAt,
+    expiresInDays:Math.max(0,Math.ceil((g.expiresAt.getTime()-Date.now())/86_400_000)),readOnly:true,externalEffectsAuthorized:false as const}));
+  },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable});
  }
  listClientGrants(organizationId:string){
   id(organizationId,'client tenant');

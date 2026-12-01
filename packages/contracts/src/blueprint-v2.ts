@@ -235,7 +235,7 @@ export const TARGET_ENGINES = [
     "release": "R1",
     "owner": "ApprovalService",
     "state": "PARTIAL",
-    "blocker": "Exact creative/form/qualification/experiment approval evidence; external effects stay blocked."
+    "blocker": "Exact creative/form/qualification/experiment approval evidence; external effects stay blocked. R5b (1 Dec 2026): ordered approval levels (1–5), line-manager routing pinned at request time, and time-boxed approval cover inside the same engine; maker ≠ checker unchanged. Remaining: independent acceptance."
   },
   {
     "id": "E26",
@@ -433,7 +433,7 @@ export const TARGET_ENGINES = [
     "release": "R1",
     "owner": "Tenancy & Commercial",
     "state": "PARTIAL",
-    "blocker": "Approved Part XII (v2.6) SaaS amendment. Close-out R3F: delivered verified tenant creation, first administrator setup and a handoff to Company Setup. R4d adds bilingual pilot task guides and a signed-tenant K5 journey for staging. Remaining: K5 execution and independent pilot acceptance."
+    "blocker": "Approved Part XII (v2.6) SaaS amendment. Close-out R3F: delivered verified tenant creation, first administrator setup and a handoff to Company Setup. R4d adds bilingual pilot task guides and a signed-tenant K5 journey for staging. Remaining: K5 execution and independent pilot acceptance. R5b (1 Dec 2026): invitations bind with the Entra verified-domain claim and request the email scope; invitations expire, renew and can be withdrawn; email delivery stays simulated. Remaining: additional identity providers (owner decision 3) and independent acceptance."
   },
   {
     "id": "E48",
@@ -470,7 +470,7 @@ export const TARGET_WORKFLOWS = [
     "release": "R1",
     "owner": "Tenancy & Commercial",
     "state": "PARTIAL",
-    "blocker": "Tenant/brand/agency grant foundation; full customer onboarding and commercial entitlement remain.",
+    "blocker": "Tenant/brand/agency grant foundation; full customer onboarding and commercial entitlement remain. R5b (1 Dec 2026): departments, teams, branches and regions with heads and reporting lines; agency renewal after revocation or expiry; an agency-side client list. Remaining: two-sided agency acceptance handshake and independent acceptance.",
     "goal": "Tenant and agency onboarding; v2.5: organization teams/branches, delegated access, guided setup and recertification"
   },
   {
@@ -658,7 +658,7 @@ export const TARGET_WORKFLOWS = [
     "release": "R1",
     "owner": "Identity & Governance",
     "state": "PARTIAL",
-    "blocker": "Tenant role create/assign/disable controls; full settings and privilege change acceptance remain.",
+    "blocker": "Tenant role create/assign/disable controls; full settings and privilege change acceptance remain. R5b (1 Dec 2026): company setting to require multi-factor sign-in (amr evidence), self-service session list and sign-out, administrator sign-out everywhere, invitation renew/withdraw with a validity window, and approval delegation. Remaining: step-up re-authentication for critical actions, SSO/SCIM (owner decision) and independent acceptance.",
     "goal": "Settings and privilege change; v2.5: organization/access scopes and fields, delegation, recertification, reauth, user settings and owner-controlled rules"
   },
   {
@@ -1224,7 +1224,7 @@ export const TARGET_WORKFLOWS = [
     "owner": "AgentRuntime",
     "state": "PARTIAL",
     "goal": "WF27/WF31/E37/E20: role coverage, capacity, SLA, accepted quality, cost, diagnostics and human development plans",
-    "blocker": "Product-owner-requested v2.5 target. No autonomous manifest/skill promotion; evidence and denominator, bounded role changes, retirement and independent acceptance remain. Build-24 X5 (29 Nov 2026): delivered simulation preview and acceptance counts. Remaining: runtime telemetry, evaluation and cost accounting; independent acceptance. Close-out Z7 (29 Nov 2026): delivered execution telemetry and permissioned estimated and verified costs from the existing ledgers. Remaining: runtime evaluation and independent acceptance. Close-out Z7b (30 Nov 2026): delivered recorded scores and held-out coverage tied to real execution IDs alongside existing internal model-budget telemetry. Remaining: Independent acceptance."
+    "blocker": "Product-owner-requested v2.5 target. No autonomous manifest/skill promotion; evidence and denominator, bounded role changes, retirement and independent acceptance remain. Build-24 X5 (29 Nov 2026): delivered simulation preview and acceptance counts. Remaining: runtime telemetry, evaluation and cost accounting; independent acceptance. Close-out Z7 (29 Nov 2026): delivered execution telemetry and permissioned estimated and verified costs from the existing ledgers. Remaining: runtime evaluation and independent acceptance. Close-out Z7b (30 Nov 2026): delivered recorded scores and held-out coverage tied to real execution IDs alongside existing internal model-budget telemetry. Remaining: Independent acceptance. R5b (1 Dec 2026): per-agent turnaround against a company target (on-time rate, median and slowest-5% duration, stuck and failed runs) with estimated spend, and automatic release of stale AI budget reservations."
   },
   {
     "id": "WF86",

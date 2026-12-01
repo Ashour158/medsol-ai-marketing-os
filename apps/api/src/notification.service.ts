@@ -1,3 +1,4 @@
+import {ModelBudgetService} from './model-budget.service.js';
 import {NEXT_ACTION,statusLabel} from './campaign-phase.js';
 import {BadRequestException,ConflictException,ForbiddenException,Injectable,Logger,type OnModuleDestroy,type OnModuleInit} from '@nestjs/common';
 // Close-out Z6b
@@ -80,7 +81,9 @@ export class NotificationService implements OnModuleInit,OnModuleDestroy{
    const evergreen=await evergreenSweep(tx,organizationId,now);
    // Close-out Z6b
    await materializeContentSeries(tx,organizationId,now);
-   return {rights,evergreen};
+   // R5b (E27): crashed calls stop holding the AI budget.
+   const releasedReservations=await new ModelBudgetService(this.db).releaseStaleInTransaction(tx,organizationId,now);
+   return {rights,evergreen,releasedReservations};
   });
  }
  /** Idempotent: re-running never duplicates a notification for the same user and dedupe key. */

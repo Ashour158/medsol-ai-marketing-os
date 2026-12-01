@@ -24,7 +24,7 @@ export class GovernanceHttpController {
  ){}
 
  @Post('marketing/sessions')
- createSession(@Body() b:{expiresAt:number},@Req() req:MarketingHttpRequest){if(!req.identity)throw new ForbiddenException('OIDC required');return this.sessions.register(req.identity.organizationId,req.identity.userId,b?.expiresAt)}
+ createSession(@Body() b:{expiresAt:number},@Req() req:MarketingHttpRequest){if(!req.identity)throw new ForbiddenException('OIDC required');return this.sessions.register(req.identity.organizationId,req.identity.userId,b?.expiresAt,req.identity.mfa)}
 
  @Post('marketing/sessions/revoke')
  revokeSession(@Req() req:MarketingHttpRequest){if(!req.identity)throw new ForbiddenException('OIDC required');return this.sessions.revoke(req.identity.organizationId,req.identity.userId,req.headers['x-marketing-session-id']!)}

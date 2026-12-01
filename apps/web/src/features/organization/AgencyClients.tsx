@@ -1,0 +1,15 @@
+"use client";
+import {useEffect,useState} from 'react';
+import {apiJson,can,type WorkspaceSession} from '../../lib/workspace-session';
+type Client={grantId:string;clientOrganizationId:string;clientName:string|null;brandId:string;actions:string[];expiresAt:string;expiresInDays:number};
+/** R5b (WF01): for agencies, the clients that currently share brands with you (read-only access, granted and revoked by the client). */
+export default function AgencyClients({session}:{session:WorkspaceSession}){
+ const [rows,setRows]=useState<Client[]|null>(null),[error,setError]=useState('');
+ const allowed=can(session,'campaign:view');
+ useEffect(()=>{if(allowed)void apiJson<Client[]>('tenancy/agency-clients').then(setRows,e=>setError(e instanceof Error?e.message:String(e)));},[allowed]);
+ if(!allowed||(rows&&!rows.length&&!error))return null;
+ return <section style={{marginTop:16}}><h2>Clients you work for</h2>{error&&<p role="alert">{error}</p>}
+  <p>Clients grant your agency read access to specific brands. They can revoke it at any time; renewals appear here automatically.</p>
+  <ul>{rows?.map(c=><li key={c.grantId}>{c.clientName??c.clientOrganizationId} — brand {c.brandId}: {c.actions.join(', ').toLowerCase().replace(/_/g,' ')}; expires in {c.expiresInDays} day{c.expiresInDays===1?'':'s'}</li>)}</ul>
+ </section>;
+}

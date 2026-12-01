@@ -13,5 +13,8 @@ describe('C1 admin form builders',()=>{
   const p=rulePayload({...blankRule,name:'Claim gate',claims:'true',approvals:'2'});
   expect(requiredApprovalSteps([{...p,id:'r'}],{objectType:'CAMPAIGN',risk:'R2',regulatedClaims:true})).toHaveLength(2);
   expect(()=>rulePayload({...blankRule,name:'Bad rule',approvals:'6'})).toThrow();
+  expect(rulePayload({...blankRule,name:'Manager first'}).require).toEqual({permission:'campaign:approve',approvals:1});
+  expect(rulePayload({...blankRule,name:'Director second',level:'2',approver:'LINE_MANAGER'}).require).toMatchObject({level:2,approver:'LINE_MANAGER'});
+  expect(()=>rulePayload({...blankRule,name:'Bad level',level:'7'})).toThrow(/level/);
  });
 });

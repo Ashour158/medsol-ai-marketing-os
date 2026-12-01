@@ -1,3 +1,4 @@
+import {randomUUID} from 'node:crypto';
 import { ConflictException, ForbiddenException, Injectable } from '@nestjs/common';
 import { Prisma, type ModelUsage } from '@prisma/client';
 import { PrismaService, withMarketingTenant } from './prisma.service.js';
@@ -47,6 +48,13 @@ export class ModelBudgetService {
         ...(result ? { spentMicros: { increment: BigInt(result.actualCostMicros) } } : {})
       } });
       return { id, status: result ? 'SETTLED' : 'RELEASED', replay: false };
+  }
+  /** Reservations left open (a worker crashed mid-call) stop holding budget after an hour: released, never charged. */
+  async releaseStaleInTransaction(tx:Prisma.TransactionClient,organizationId:string,now=new Date(),olderThanMs=3_600_000){
+    const stale=await tx.modelUsage.findMany({where:{organizationId,status:'RESERVED',createdAt:{lt:new Date(now.getTime()-olderThanMs)}},select:{id:true},take:500});
+    for(const u of stale)await this.settleInTransaction(tx,organizationId,u.id,null);
+    if(stale.length)await tx.auditEvent.create({data:{organizationId,actorType:'SYSTEM',actorId:'model-budget-sweep',action:'MODEL_RESERVATIONS_RELEASED',objectType:'ModelBudget',objectId:organizationId,correlationId:randomUUID(),after:{released:stale.length}}});
+    return stale.length;
   }
   async summary(organizationId: string) {
     return withMarketingTenant(this.db, organizationId, async tx => {

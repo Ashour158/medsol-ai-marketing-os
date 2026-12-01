@@ -8,7 +8,7 @@ import { verifyOidcIdentity, type VerifiedIdentity ,verifyTenantProvisioner} fro
 import { assertMarketingPermission, permissionForMarketingRoute } from './marketing-permissions.js';
 import { PrismaService,withMarketingTenant } from './prisma.service.js';
 import {resolveEffectivePermissions,markVerifiedSession} from './effective-permissions.js';
-import {TenantRolePolicyService} from './tenant-role-policy.service.js';
+import {TenantRolePolicyService,invitationExpiryDaysIn} from './tenant-role-policy.service.js';
 
 export type AuthenticatedRequest = {
   headers: Record<string, unknown>;
@@ -69,10 +69,12 @@ export class BootstrapAuthGuard implements CanActivate {
         const existing=await tx.user.findFirst({where:{oidcSubject:subject,organizationId:tenant},select});
         if(existing||!verifiedEmail||req.method!=='POST'||req.url?.split('?')[0]!=='/marketing/sessions')return existing;
         if((bodyTenant!==undefined&&bodyTenant!==tenant)||(headerTenant!==undefined&&headerTenant!==tenant))throw new ForbiddenException('Cross-tenant access denied');
-        const invited=await tx.user.findMany({where:{organizationId:tenant,email:{equals:verifiedEmail,mode:'insensitive'},oidcSubject:null,invitedAt:{not:null},disabledAt:null},take:2,select:{id:true}});
+        // Invitations lapse after security.invitationExpiryDays; an administrator can resend to renew them.
+        const since=new Date(Date.now()-(await invitationExpiryDaysIn(tx,tenant))*86_400_000);
+        const invited=await tx.user.findMany({where:{organizationId:tenant,email:{equals:verifiedEmail,mode:'insensitive'},oidcSubject:null,invitedAt:{gte:since},disabledAt:null},take:2,select:{id:true}});
         if(invited.length!==1)return null;
         const id=invited[0]!.id;
-        const bound=await tx.user.updateMany({where:{organizationId:tenant,id,oidcSubject:null,disabledAt:null,invitedAt:{not:null}},data:{oidcSubject:subject}});
+        const bound=await tx.user.updateMany({where:{organizationId:tenant,id,oidcSubject:null,disabledAt:null,invitedAt:{gte:since}},data:{oidcSubject:subject}});
         if(bound.count!==1)throw new ForbiddenException('Invitation changed; retry sign-in');
         await tx.auditEvent.create({data:{organizationId:tenant,actorType:'HUMAN',actorId:id,action:'INVITATION_OIDC_BOUND',objectType:'User',objectId:id,correlationId:id,after:{verifiedEmailBound:true}}});
         return tx.user.findFirst({where:{organizationId:tenant,id,oidcSubject:subject,disabledAt:null},select});
@@ -97,7 +99,7 @@ export class BootstrapAuthGuard implements CanActivate {
       }
       const effective=await withMarketingTenant(this.db,organizationId,tx=>resolveEffectivePermissions(tx,identity));
       // Until legacy resource routes enforce brand scope individually, fail closed.
-      if(effective.brandScope!=='ALL'&&!['/marketing/me','/marketing/me/permissions','/marketing/sessions','/marketing/sessions/revoke'].includes(route??''))throw new ForbiddenException('Brand-scoped access requires a brand-aware route');
+      if(effective.brandScope!=='ALL'&&!['/marketing/me','/marketing/me/permissions','/marketing/sessions','/marketing/sessions/revoke','/marketing/me/sessions'].includes(route??'')&&!/^\/marketing\/me\/sessions\/[A-Za-z0-9_-]{1,128}\/revoke$/.test(route??''))throw new ForbiddenException('Brand-scoped access requires a brand-aware route');
     } else if (authMode === 'bootstrap') {
       // Shared bootstrap tokens remain restricted to one explicitly configured org.
       if ((bodyTenant!==undefined&&bodyTenant!==organizationId)||

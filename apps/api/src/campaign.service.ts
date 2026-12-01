@@ -17,6 +17,11 @@ import {assertCampaignTransition,CAMPAIGN_TRANSITIONS} from '@medsol/domain';
 import {CreateCampaignCommand,TransitionCampaignCommand} from '@medsol/contracts';
 import {randomUUID} from 'node:crypto';
 
+/** The person who created a campaign (from its audit trail): the maker whose line manager approves when an agent submits it. */
+async function campaignCreator(tx:Prisma.TransactionClient,org:string,campaignId:string){
+ const row=await tx.auditEvent.findFirst({where:{organizationId:org,objectType:'Campaign',objectId:campaignId,action:'CAMPAIGN_CREATED',actorType:'HUMAN'},select:{actorId:true}});
+ return row?.actorId??undefined;
+}
 /** Pending campaign approval requests past their validity window become REJECTED by the system (audited), never approved. */
 async function expireLapsedCampaignApprovals(tx:Prisma.TransactionClient,org:string,campaignId:string,correlationId:string,now=new Date()){
  const lapsed=await tx.approval.findMany({where:{organizationId:org,objectType:'Campaign',objectId:campaignId,decision:'PENDING',scopeExpiresAt:{lte:now}},select:{id:true}});
@@ -125,7 +130,7 @@ export class CampaignService{
    if(cmd.to==='APPROVAL_PENDING'){
     await expireLapsedCampaignApprovals(tx,c.organizationId,c.id,cmd.correlationId);
     const existing=await tx.approval.findFirst({where:{organizationId:c.organizationId,objectType:'Campaign',objectId:c.id,decision:'PENDING'}});
-    if(!existing)await tx.approval.create({data:{organizationId:c.organizationId,objectType:'Campaign',objectId:c.id,requiredAuthority:'HUMAN_MARKETING_AUTHORITY',riskLevel:c.riskLevel,requestedBy:actorId??'MKT-OPS-001',scopeExpiresAt:await approvalExpiryIn(tx,c.organizationId),requiredSteps:await snapshotApprovalSteps(tx,c.organizationId,{objectType:'CAMPAIGN',risk:c.riskLevel,...approvalMetadataContext(c.metadata)}),...(cmd.workflowExecutionId ? {workflowExecutionId:cmd.workflowExecutionId} : {})}});
+    if(!existing)await tx.approval.create({data:{organizationId:c.organizationId,objectType:'Campaign',objectId:c.id,requiredAuthority:'HUMAN_MARKETING_AUTHORITY',riskLevel:c.riskLevel,requestedBy:actorId??'MKT-OPS-001',scopeExpiresAt:await approvalExpiryIn(tx,c.organizationId),requiredSteps:await snapshotApprovalSteps(tx,c.organizationId,{objectType:'CAMPAIGN',risk:c.riskLevel,...approvalMetadataContext(c.metadata)},actorId??await campaignCreator(tx,c.organizationId,c.id)),...(cmd.workflowExecutionId ? {workflowExecutionId:cmd.workflowExecutionId} : {})}});
     else if(cmd.workflowExecutionId && !existing.workflowExecutionId)await tx.approval.update({where:{id:existing.id},data:{workflowExecutionId:cmd.workflowExecutionId}});
    }
    if(hasBlockingGates(cmd.to,c.status)||cmd.to==='APPROVAL_PENDING'){await lockGateRows(tx,cmd.organizationId,c.id,cmd.to);const failed=blockingFailures(cmd.to,await campaignFacts(tx,cmd.organizationId,c.id),c.status);

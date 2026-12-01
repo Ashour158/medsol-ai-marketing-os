@@ -1,0 +1,23 @@
+import {describe,expect,it} from 'vitest';
+import {coverPayload,formatDuration,onTimeLabel,unitTree,type OrgUnitView} from './organization';
+const u=(id:string,parentId:string|null,name=id,status='ACTIVE'):OrgUnitView=>({id,name,kind:'TEAM',parentId,managerUserId:null,status,version:1,members:0});
+describe('R5b organization helpers',()=>{
+ it('orders units as a tree with depth and hides archived ones',()=>{
+  expect(unitTree([u('social','mkt','Social'),u('mkt',null,'Marketing'),u('old',null,'Old','ARCHIVED'),u('stray','missing','Stray')]).map(r=>[r.unit.id,r.depth]))
+   .toEqual([['mkt',0],['social',1],['stray',0]]);
+ });
+ it('validates approval cover input',()=>{
+  const now=new Date('2026-12-01T09:00:00');
+  expect(coverPayload(' Deputy@Example.com ','2026-12-02','2026-12-05','Annual leave',now)).toMatchObject({delegateEmail:'deputy@example.com',reason:'Annual leave'});
+  expect(()=>coverPayload('nobody','2026-12-02','2026-12-05','Annual leave',now)).toThrow(/work email/);
+  expect(()=>coverPayload('a@b.co','2026-12-05','2026-12-02','Annual leave',now)).toThrow(/after the first day/);
+  expect(()=>coverPayload('a@b.co','2026-12-02','2027-06-01','Long leave',now)).toThrow(/90 days/);
+  expect(()=>coverPayload('a@b.co','2026-12-02','2026-12-05','',now)).toThrow(/reason/);
+ });
+ it('formats durations and on-time labels',()=>{
+  expect([formatDuration(null),formatDuration(20_000),formatDuration(300_000),formatDuration(3_900_000),formatDuration(7_200_000)]).toEqual(['—','under a minute','5 min','1 h 5 min','2 h']);
+  expect(onTimeLabel({onTimeRate:0.875,stuck:0})).toBe('88% on time');
+  expect(onTimeLabel({onTimeRate:0.5,stuck:2})).toBe('50% on time · 2 stuck');
+  expect(onTimeLabel({onTimeRate:null,stuck:1})).toBe('Stuck');
+ });
+});
