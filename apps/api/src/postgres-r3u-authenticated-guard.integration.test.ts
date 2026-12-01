@@ -86,6 +86,29 @@ describe.skipIf(!enabled)("R3-U real PostgreSQL session/revocation/role guard ac
   await expect(guard.canActivate(context(inbound(viewer,session.sessionId,
    "POST","/marketing/campaigns")))).rejects.toThrow("MANAGE_CAMPAIGN");
  });
+ it("allows a content creator only on explicitly granted draft routes",async()=>{
+  const creator={organizationId:a,userId:userId(),email:email("creator"),role:"MARKETING_SPECIALIST",subject:"creator-"+randomUUID()};
+  await db.user.create({data:{id:creator.userId,organizationId:a,email:creator.email,name:"Creator",role:creator.role,oidcSubject:creator.subject,templateKey:"content-creator"}});
+  const active=await signIn(creator);oidc(creator);
+  for(const path of ["/marketing/motion/projects","/marketing/motion/tracks","/marketing/motion/projects/demo/compile","/marketing/motion/projects/demo/submit","/marketing/collateral","/marketing/collateral/demo/submit","/marketing/media/edit-proposals","/marketing/copy-variants","/marketing/drafts/generate","/marketing/assets"]){
+   await expect(guard.canActivate(context(inbound(creator,active.sessionId,"POST",path)))).resolves.toBe(true);
+  }
+  for(const path of ["/marketing/publications","/marketing/campaigns","/marketing/motion/projects/demo/decide"]){
+   await expect(guard.canActivate(context(inbound(creator,active.sessionId,"POST",path)))).rejects.toThrow("Marketing permission denied");
+  }
+  for(const [templateKey,role,canCreate] of [
+   ["org-admin","ADMIN",true],["marketing-director","MARKETING_DIRECTOR",true],
+   ["marketing-manager","MARKETING_MANAGER",true],["agency-collaborator","MARKETING_SPECIALIST",true],
+   ["claims-reviewer","MARKETING_DIRECTOR",false],["analyst","ANALYST",false],["viewer","VIEWER",false],
+  ] as const){
+   const user={organizationId:a,userId:userId(),email:email(templateKey),role,subject:"template-"+randomUUID()};
+   await db.user.create({data:{id:user.userId,organizationId:a,email:user.email,name:templateKey,role,oidcSubject:user.subject,templateKey}});
+   const session=await signIn(user);oidc(user);
+   const result=guard.canActivate(context(inbound(user,session.sessionId,"POST","/marketing/motion/projects")));
+   if(canCreate)await expect(result).resolves.toBe(true);
+   else await expect(result).rejects.toThrow("creative:edit");
+  }
+ });
  it("T03-030 rejects forged permission routes and disallowed verbs regardless of session validity",async()=>{
   const session=await signIn(admin);oidc(admin);
   for(const [method,path] of [["POST","/marketing/email/send"],

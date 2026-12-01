@@ -267,6 +267,7 @@ export class SyntheticAudienceEmailService{
    }
    const pendingApprovalId=await requestConfiguredGate(tx,{organizationId,requestedBy:identity.userId,objectType:'EmailSend',objectId:campaignId,
     key:requestKey,context:{objectType:'EMAIL_SEND',risk:'R2',channel:'EMAIL',...await campaignApprovalBudget(tx,organizationId,campaignId)},
+    resume:{campaignId,brandId,contactIds:sorted,contentDigest,requestKey,scenario,...(journey?{journey:JSON.parse(JSON.stringify(journey))}:{}),...(domainPreflight?{senderDomainScenario:domainPreflight.scenario}:{})},
     evidence:[brandId,audienceDigest,contentDigest,scenario,journeyDigest,domainPreflight?.scenario??null]});
    if(pendingApprovalId)return{simulationId:null,status:'APPROVAL_PENDING' as const,approvalId:pendingApprovalId,audienceDigest,results:null,replayed:false,externalEffectsAuthorized:false};
    const syntheticTransport=simulateSyntheticEmailTransport({

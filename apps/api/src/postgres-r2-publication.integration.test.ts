@@ -130,8 +130,21 @@ describe('R2 governed sandbox publication from real approved campaign and creati
    expect((await db.approval.findUniqueOrThrow({where:{id:legacyApproval.id}}))
     .decision).toBe('PENDING');
    const requestKey=randomUUID();
-   const intent=await publications.prepare(org,creator,{
-    campaignId:campaign.campaignId,approvalId:preparedCreative.approvalId,requestKey});
+   const publicationRule=await db.approvalRuleDefinition.create({data:{organizationId:org,ruleId:'resume-social',
+    name:'Review publication plan',objectType:'PUBLICATION',when:{},require:{permission:'campaign:approve',approvals:1},createdBy:reviewer}});
+   const requestBody={campaignId:campaign.campaignId,approvalId:preparedCreative.approvalId,requestKey};
+   expect(await publications.prepare(org,creator,requestBody)).toMatchObject({status:'APPROVAL_PENDING'});
+   const requestActor={organizationId:org,userId:creator,role:'MARKETING_MANAGER',subject:'publication-requester',email:creator+'@example.invalid'};
+   const voteActor={organizationId:org,userId:reviewer,role:'ADMIN',subject:'publication-reviewer',email:reviewer+'@example.invalid'};
+   await db.user.update({where:{id:reviewer},data:{oidcSubject:voteActor.subject}});
+   expect(await approvals.workflowRequests(voteActor)).toEqual([]);
+   const saved=(await approvals.workflowRequests(requestActor))[0]!;
+   expect(saved).toMatchObject({objectType:'PublicationPlan',decision:'PENDING',body:requestBody});
+   await approvals.approve({organizationId:org,commandId:randomUUID(),correlationId:randomUUID(),approvalId:saved.id,
+    approverUserId:reviewer,decision:'APPROVED',rationale:'Independent publication rehearsal review'},voteActor);
+   const intent=await publications.prepare(org,creator,saved.body);
+   await db.approvalRuleDefinition.update({where:{id:publicationRule.id},data:{enabled:false}});
+   expect(await approvals.workflowRequests(requestActor)).toEqual([]);
    if(!intent.publicationId)throw new Error('Expected a completed fixture record with no configured approval rules');
    expect(intent).toMatchObject({status:'PREPARED',replayed:false,externalEffectsAuthorized:false});
    expect(await publications.prepare(org,creator,{

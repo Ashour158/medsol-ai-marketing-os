@@ -3,7 +3,7 @@ import {useConfirmDialog} from "../features/shared/ConfirmDialog";
 import {usePilotMessages} from "../lib/pilot-messages";
 import {useWorkspaceOptions} from "../lib/workspace-options";
 import {useState} from "react";
-type Entry={approvalId:string;assetId:string;revisionId:string;channel:string;destinationRef:string;
+type Entry={approvalId:string;assetId:string;assetName?:string;campaignName?:string|null;revisionId:string;channel:string;destinationRef:string;
  scheduledAt:string;expiresAt:string;approvalDecision:string;publicationStatus:string|null;current:boolean};
 type Report={organizationId:string;brandId:string;start:string;end:string;asOf:string;spacingMinutes:number;
  entries:Entry[];conflicts:{approvalId:string;conflictingApprovalId:string;distanceMinutes:number}[];
@@ -64,13 +64,13 @@ export default function EditorialCalendarStudio({organizationId,enabled}:{organi
    <p>{report.entries.length} {tr("schedule entries ·")} {report.conflicts.length} {tr("conflicts ·")} {zone} {tr("display · as of")} {fmt(report.asOf)}</p>
    {report.entries.map(e=><article key={e.approvalId} style={{borderTop:"1px solid #e2e8f0",padding:"8px 0"}}>
     <strong>{fmt(e.scheduledAt)} · {e.channel} · {e.approvalDecision}</strong>
-    <p>{tr("Asset")} {e.assetId} · {e.publicationStatus??"No publication intent"} · {e.current?tr("Current scope"):tr("Stale scope")}</p>
+    <p>{e.assetName??tr("Approved creative")}{e.campaignName&&" · "+e.campaignName} · {e.publicationStatus??"No publication intent"} · {e.current?tr("Current scope"):tr("Stale scope")}</p>
     <p>{tr("Destination")} {e.destinationRef}</p>
     {report.suggestions.filter(s=>s.approvalId===e.approvalId).map(s=><p key={s.approvalId}>{tr("Suggested later slot:")} {s.proposedScheduledAt?fmt(s.proposedScheduledAt):tr("No free slot in window")} {tr("· new exact approval required")}
      {s.proposedScheduledAt&&e.approvalDecision==="APPROVED"&&!report.pendingMoves?.some(m=>m.fromApprovalId===e.approvalId)&&<button type="button" style={{...button,marginLeft:8,padding:"4px 8px"}} disabled={busy} onClick={()=>move(e.approvalId,s.proposedScheduledAt!)}>{tr("Move to this slot")}</button>}</p>)}
     {report.pendingMoves?.filter(m=>m.fromApprovalId===e.approvalId).map(m=><p key={m.id}><strong>{tr("Move waiting for approval")}</strong> {tr("to")} {fmt(m.toScheduledAt)}{m.source==="CONFLICT_SUGGESTION"?" (proposed to fix a conflict)":""}</p>)}
    </article>)}
-   {report.conflicts.map(c=><p key={c.approvalId+":"+c.conflictingApprovalId}>{tr("Conflict ·")} {c.approvalId} / {c.conflictingApprovalId} · {c.distanceMinutes} {tr("minutes apart")}</p>)}
+   {report.conflicts.map(c=><p key={c.approvalId+":"+c.conflictingApprovalId}>{tr("Conflict ·")} {[c.approvalId,c.conflictingApprovalId].map(id=>{const entry=report.entries.find(row=>row.approvalId===id);return [entry?.campaignName,entry?.assetName].filter(Boolean).join(" · ")||tr("Approved creative");}).join(" / ")} · {c.distanceMinutes} {tr("minutes apart")}</p>)}
    {report.conflicts.length>0&&<button type="button" style={button} disabled={busy} onClick={()=>void post("reschedules/propose",window_(),v=>{const n=(v.results as {outcome:string}[]|undefined)?.filter(r=>r.outcome==="MOVE_REQUESTED").length??0;
     return n+" move request(s) created. Each needs an independent approval before the calendar changes.";})}>{tr("Propose moves for all conflicts")}</button>}
    <small>{tr("A slot changes only after an independent reviewer approves its new time. No provider delivery, platform timing rule or audience optimization is verified.")}</small>

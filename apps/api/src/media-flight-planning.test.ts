@@ -21,6 +21,11 @@ describe('R3g planned media pacing',()=>{
    }]}],
   }]});
  });
+ it('keeps missing cost distinct from explicitly simulated zero',()=>{
+  const run=(simulatedCostMinor:number|null)=>mediaBreakdown([{...plan,mediaFlights:[{...flight,placements:[{...placement,simulatedCostMinor}]}]}],new Date('2025-01-05T12:00:00Z')).plans[0];
+  expect(run(null)).toMatchObject({simulatedCostMinor:null,pacingVarianceMinor:null,flights:[{placements:[{pacingVarianceMinor:null}]}]});
+  expect(run(0)).toMatchObject({simulatedCostMinor:0,pacingVarianceMinor:-5000});
+ });
  it('keeps older plans readable and reports absent results separately from zero',()=>{
   expect(mediaBreakdown([plan],new Date('2024-12-30T12:00:00Z')).plans[0]).toMatchObject({
    expectedToDateMinor:0,simulatedCostPerKpiMinor:null,pacingVarianceMinor:null,flights:[],

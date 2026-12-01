@@ -624,7 +624,7 @@ async function forward(request: NextRequest, context: { params: Promise<{ path: 
            ["approve","activate","revoke","rollback"].includes(operation??""))
         ))
       )) ||
-      (resource === "approvals" && !((path.length === 2 && id === "pending" && request.method === "GET") || (path.length === 2 && id === "decide" && request.method === "POST") || (path.length === 3 && !!id && path[2] === "uncertain" && request.method === "POST"))) ||
+      (resource === "approvals" && !((path.length === 2 && (id === "pending" || id === "my-workflow-requests") && request.method === "GET") || (path.length === 2 && id === "decide" && request.method === "POST") || (path.length === 3 && !!id && path[2] === "uncertain" && request.method === "POST"))) ||
       (resource === "requests" && (path.length !== 1 || request.method !== "POST")) ||
       (resource === "workflows" && !(
         (path.length === 1 && (request.method === "POST" || request.method === "GET")) ||

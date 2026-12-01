@@ -22,7 +22,7 @@ export async function campaignApprovalBudget(tx:Prisma.TransactionClient,organiz
 
 /** Create an exact proposal only when tenant rules match. Replay cannot substitute evidence or the requesting actor. */
 export async function requestConfiguredGate(tx:Prisma.TransactionClient,p:{organizationId:string;requestedBy:string;
- objectType:typeof CONFIGURED_GATE_TYPES[number];objectId:string;key:string;context:ApprovalContext;evidence:unknown;subjectVersion?:number}){
+ objectType:typeof CONFIGURED_GATE_TYPES[number];objectId:string;key:string;context:ApprovalContext;evidence:unknown;subjectVersion?:number;resume?:Prisma.InputJsonObject}){
  const digest=hash([p.objectId,p.requestedBy,p.context,p.evidence]);
  const id='policy-'+hash([p.organizationId,p.objectType,p.key]);
  const existing=await tx.approval.findFirst({where:{organizationId:p.organizationId,id,objectType:p.objectType}});
@@ -36,7 +36,7 @@ export async function requestConfiguredGate(tx:Prisma.TransactionClient,p:{organ
  if(!Array.isArray(steps)||!steps.length)return null;
  await tx.approval.create({data:{id,organizationId:p.organizationId,objectType:p.objectType,objectId:p.objectId,
   requestedBy:p.requestedBy,requiredAuthority:'HUMAN_MARKETING_AUTHORITY',riskLevel:p.context.risk,requiredSteps:steps,
-  scopeDigest:digest,scopeExpiresAt:await approvalExpiryIn(tx,p.organizationId),scope:{...p.context,...(p.subjectVersion===undefined?{}:{subjectVersion:p.subjectVersion}),externalEffectsAuthorized:false}}});
+  scopeDigest:digest,scopeExpiresAt:await approvalExpiryIn(tx,p.organizationId),scope:{...p.context,...(p.resume?{resume:p.resume}:{}),...(p.subjectVersion===undefined?{}:{subjectVersion:p.subjectVersion}),externalEffectsAuthorized:false}}});
  await tx.auditEvent.create({data:{organizationId:p.organizationId,actorType:'HUMAN',actorId:p.requestedBy,
   action:'CONFIGURED_APPROVAL_REQUESTED',objectType:p.objectType,objectId:p.objectId,correlationId:id,after:{approvalId:id,scopeDigest:digest}}});
  return id;

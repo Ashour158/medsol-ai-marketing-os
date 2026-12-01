@@ -203,6 +203,7 @@ export class CampaignPublicationService{
     throw new ConflictException('Creative publication preflight denied: '+preflight.reasons.join(', '));
    const pendingApprovalId=await requestConfiguredGate(tx,{organizationId,requestedBy:actorId,objectType:'PublicationPlan',objectId:campaignId,
     key:requestKey,context:{objectType:'PUBLICATION',risk:'R2',channel:'SOCIAL',...await campaignApprovalBudget(tx,organizationId,campaignId)},
+    resume:{campaignId,approvalId,requestKey},
     evidence:[approvalId,approval.scopeDigest]});
    if(pendingApprovalId)return{publicationId:null,status:'APPROVAL_PENDING' as const,approvalId:pendingApprovalId,replayed:false,externalEffectsAuthorized:false};
    try{
@@ -309,12 +310,12 @@ export class CampaignPublicationService{
    const approvals=await tx.approval.findMany({where:{organizationId,objectType:'CreativeAssetRevision',
     decision:{in:['PENDING','APPROVED']},scopeExpiresAt:{gt:now},creativeAssetRevision:{asset:{brandId}}},
     orderBy:{id:'asc'},take:201,include:{creativeAssetRevision:{include:{asset:true}},
-    publications:{select:{status:true,scopeDigest:true},take:2}}});
+    publications:{select:{status:true,scopeDigest:true,campaign:{select:{name:true}}},take:2}}});
    if(approvals.length>200)throw new ConflictException('Editorial approval window exceeds 200 active candidates; no incomplete schedule proposed');
    const superseded=await supersededApprovalIds(tx,organizationId,approvals.map(a=>a.id));
    const moves=await tx.calendarReschedule.findMany({where:{organizationId,status:'PENDING',fromApprovalId:{in:approvals.map(a=>a.id)}},
     select:{id:true,fromApprovalId:true,toApprovalId:true,toScheduledAt:true,source:true}});
-   const entries:EditorialEntry[]=approvals.filter(a=>!superseded.has(a.id)).flatMap(approval=>{
+   const entries:(EditorialEntry&{assetName:string;campaignName:string|null})[]=approvals.filter(a=>!superseded.has(a.id)).flatMap(approval=>{
     const scope=approval.scope,revision=approval.creativeAssetRevision,asset=revision?.asset;
     if(!isExactCreativeScope(scope)||!revision||!asset||scope.brandId!==brandId||
      scope.assetId!==asset.id||scope.revisionId!==revision.id||scope.revisionVersion!==revision.version||
@@ -324,7 +325,7 @@ export class CampaignPublicationService{
     const current=!!master&&asset.status==='ACTIVE'&&asset.version===revision.version&&revision.rightsReviewedAt!==null&&
      revision.rightsExpiresAt.getTime()>Date.parse(scope.scheduledAt)&&scope.policyVersion==='v'+master.version&&
      Date.parse(scope.scheduledAt)>now.getTime()&&linked.length<=1&&(!linked[0]||linked[0].scopeDigest===approval.scopeDigest);
-    return[{approvalId:approval.id,assetId:asset.id,revisionId:revision.id,channel:scope.channel,destinationRef:scope.destinationRef,
+    return[{approvalId:approval.id,assetId:asset.id,assetName:asset.title,campaignName:linked[0]?.campaign.name??null,revisionId:revision.id,channel:scope.channel,destinationRef:scope.destinationRef,
      scheduledAt:scope.scheduledAt,expiresAt:scope.expiresAt,approvalDecision:approval.decision,publicationStatus:linked[0]?.status??null,current}];
    });
    return{organizationId,brandId,start,end,asOf:now.toISOString(),...editorialCalendar(entries,start,end,spacing),
