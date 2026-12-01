@@ -222,6 +222,12 @@ test('T09-012 complete real maker-checker, rights review and virtual social exec
  await page.getByRole('button',{name:'Approve exact scope as independent reviewer'}).click();
  await expect(page.getByRole('status').filter({hasText:'exact-scope creative approval recorded'})).toBeVisible();
  await authenticate(page,request);await studio(page);await load(page,id);
+ const copy=await assertSuccess(page,'copy-variants',{campaignId:id,channel:'SOCIAL',expectedVersion:0,
+  content:{headline:'Synthetic social rehearsal',body:'Independently reviewed campaign copy.',cta:'Read the draft'}});
+ const submittedCopy=await assertSuccess(page,'copy-variants/'+copy.id+'/action',{expectedVersion:copy.version,action:'SUBMIT',reason:'Review copy before publication'});
+ await authenticate(page,request,'reviewer');
+ await assertSuccess(page,'copy-variants/'+copy.id+'/action',{expectedVersion:submittedCopy.version,action:'DECIDE',decision:'APPROVED',reason:'Independent review of social copy'});
+ await authenticate(page,request);await studio(page);await load(page,id);
  await page.getByRole('button',{name:'Prepare governed publication intent'}).click();
  await expect(page.getByRole('status').filter({hasText:'provider egress permanently blocked'})).toBeVisible();
  await page.getByRole('button',{name:'Execute internal social transport simulation'}).click();

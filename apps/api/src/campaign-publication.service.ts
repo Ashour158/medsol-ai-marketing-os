@@ -76,18 +76,20 @@ export class CampaignPublicationService{
   })();
  }
  private async check(tx:Tx,organizationId:string,pub:{
-  id:string;campaignId:string;creativeAssetRevisionId:string;approvalId:string;scopeDigest:string
+  id:string;campaignId:string;creativeAssetRevisionId:string;approvalId:string;scopeDigest:string;copyVariantId:string|null;copyVariantVersion:number|null
  }):Promise<PublicationPreflight>{
   const reasons:string[]=[];
-  const [campaign,revision,approval,master,campaignApproval]=await Promise.all([
+  const [campaign,revision,approval,master,campaignApproval,copy]=await Promise.all([
    tx.campaign.findFirst({where:{organizationId,id:pub.campaignId}}),
    tx.creativeAssetRevision.findFirst({where:{organizationId,id:pub.creativeAssetRevisionId}}),
    tx.approval.findFirst({where:{organizationId,id:pub.approvalId}}),
    tx.brandMasterRevision.findFirst({where:{organizationId,status:'APPROVED'},
     orderBy:{version:'desc'},select:{version:true}}),
    tx.approval.findFirst({where:{organizationId,objectType:'Campaign',objectId:pub.campaignId,
-    decision:'APPROVED'},select:{id:true,decidedBy:true}})
+    decision:'APPROVED'},select:{id:true,decidedBy:true}}),
+   pub.copyVariantId?tx.copyVariant.findFirst({where:{organizationId,id:pub.copyVariantId,campaignId:pub.campaignId,channel:'SOCIAL',status:'APPROVED'},select:{version:true}}):null
   ]);
+  if(!copy||copy.version!==pub.copyVariantVersion)reasons.push('current_approved_campaign_copy_required');
   if(!campaign||!isCampaignExecutable(campaign.status))reasons.push('human_approved_campaign_required');
   if(!campaignApproval?.decidedBy)reasons.push('recorded_campaign_human_approval_required');
   if(!campaign?.brandId)reasons.push('campaign_must_bind_tenant_brand');
@@ -179,16 +181,17 @@ export class CampaignPublicationService{
    }};
  }
  async prepare(organizationId:string,actorId:string,raw:{
-  campaignId?:unknown;approvalId?:unknown;requestKey?:unknown
+  campaignId?:unknown;approvalId?:unknown;requestKey?:unknown;copyVariantId?:unknown
  }){
   id(actorId,'authenticated actor');
   const campaignId=id(raw?.campaignId,'campaign'),approvalId=id(raw?.approvalId,'approval');
   const requestKey=id(raw?.requestKey,'idempotency key',160);
+  const copyVariantId=raw.copyVariantId===undefined?undefined:id(raw.copyVariantId,'copy variant');
   const oneAttempt=()=>this.scoped(organizationId,async tx=>{
    const existing=await tx.campaignPublication.findUnique({where:{
     organizationId_requestKey:{organizationId,requestKey}}});
    if(existing){
-    if(existing.campaignId!==campaignId||existing.approvalId!==approvalId)
+    if(existing.campaignId!==campaignId||existing.approvalId!==approvalId||copyVariantId!==undefined&&existing.copyVariantId!==copyVariantId)
      throw new ConflictException('Idempotency key reused with different publication scope');
     return{publicationId:existing.id,status:existing.status,replayed:true,
      externalEffectsAuthorized:false};
@@ -196,14 +199,16 @@ export class CampaignPublicationService{
    const approval=await tx.approval.findFirst({where:{organizationId,id:approvalId}});
    if(!approval||!approval.creativeAssetRevisionId||!approval.scopeDigest)
     throw new NotFoundException('Exact creative approval not found in tenant');
-   const publication={id:randomUUID(),campaignId,creativeAssetRevisionId:approval.creativeAssetRevisionId,
+   const copy=await tx.copyVariant.findFirst({where:{organizationId,campaignId,channel:'SOCIAL',status:'APPROVED',...(copyVariantId?{id:copyVariantId}:{})},orderBy:[{updatedAt:'desc'},{id:'desc'}],select:{id:true,version:true}});
+   if(!copy)throw new ConflictException('Approved copy for this campaign is required');
+   const publication={id:randomUUID(),campaignId,copyVariantId:copy.id,copyVariantVersion:copy.version,creativeAssetRevisionId:approval.creativeAssetRevisionId,
     approvalId,scopeDigest:approval.scopeDigest};
    const preflight=await this.check(tx,organizationId,publication);
    if(!preflight.internalReady)
     throw new ConflictException('Creative publication preflight denied: '+preflight.reasons.join(', '));
    const pendingApprovalId=await requestConfiguredGate(tx,{organizationId,requestedBy:actorId,objectType:'PublicationPlan',objectId:campaignId,
     key:requestKey,context:{objectType:'PUBLICATION',risk:'R2',channel:'SOCIAL',...await campaignApprovalBudget(tx,organizationId,campaignId)},
-    evidence:[approvalId,approval.scopeDigest]});
+    evidence:[approvalId,approval.scopeDigest,copy.id,copy.version]});
    if(pendingApprovalId)return{publicationId:null,status:'APPROVAL_PENDING' as const,approvalId:pendingApprovalId,replayed:false,externalEffectsAuthorized:false};
    try{
     const created=await tx.campaignPublication.create({data:{
@@ -211,7 +216,7 @@ export class CampaignPublicationService{
     }});
     await tx.auditEvent.create({data:{organizationId,actorType:'HUMAN',actorId,
      action:'CAMPAIGN_PUBLICATION_PREPARED',objectType:'CampaignPublication',objectId:created.id,
-     correlationId:created.id,after:{campaignId,approvalId,scopeDigest:approval.scopeDigest,
+     correlationId:created.id,after:{campaignId,approvalId,copyVariantId:copy.id,copyVariantVersion:copy.version,scopeDigest:approval.scopeDigest,
       status:'PREPARED',externalEffectsAuthorized:false}}});
     await tx.outboxEvent.create({data:{organizationId,eventId:randomUUID(),
      eventType:'CampaignPublicationPreparedInternal',aggregateType:'CampaignPublication',
@@ -404,7 +409,7 @@ export class CampaignPublicationService{
    const preflight=await this.check(tx,organizationId,row);
    return{id:row.id,campaignId:row.campaignId,approvalId:row.approvalId,
     creativeAssetRevisionId:row.creativeAssetRevisionId,status:row.status,
-    version:row.version,scopeDigest:row.scopeDigest,
+    version:row.version,scopeDigest:row.scopeDigest,copyVariantId:row.copyVariantId,copyVariantVersion:row.copyVariantVersion,
     createdAt:row.createdAt,updatedAt:row.updatedAt,
     preflight,attempts:row.attempts.map(a=>({
      id:a.id,sequence:a.sequence,mode:a.mode,outcome:a.outcome,

@@ -182,6 +182,7 @@ describe.skipIf(!enabled)('R3-O full actual-PostgreSQL offline campaign journey 
    await approval.approve({organizationId:org,commandId:randomUUID(),
     correlationId:randomUUID(),approvalId:scope.approvalId,approverUserId:reviewer,
     decision:'APPROVED',rationale:'Independent immutable creative scope approval'});
+   await db.copyVariant.create({data:{organizationId:org,campaignId:campaignId,channel:'SOCIAL',createdBy:creator,status:'APPROVED',content:{body:'Reviewed campaign copy'}}});
    const pub=await publications.prepare(org,creator,{
     campaignId,approvalId:scope.approvalId,requestKey:'publication-'+randomUUID()
    });
