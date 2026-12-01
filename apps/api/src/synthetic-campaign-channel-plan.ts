@@ -80,7 +80,8 @@ export async function buildChannelPlan(tx:Prisma.TransactionClient,org:string,ac
   }
   const product=await tx.marketingProduct.findFirst({where:{organizationId:org,id:p.productId,lifecycle:'ACTIVE'},select:{id:true,code:true,name:true,vendor:true,marketingProfile:true,updatedAt:true}});
   if(!product||campaign.productId&&campaign.productId!==product.id)throw new ConflictException('Current tenant product required for partner rehearsal');
-  const grant=await tx.agencyGrant.findFirst({where:{id:p.agencyGrantId,clientOrganizationId:org,brandId:brand.id,status:'ACTIVE',expiresAt:{gt:expiry}},select:{id:true,version:true,agencyOrganizationId:true,actions:true,expiresAt:true}});
+  // R6c (WF01): only a grant the agency has accepted is a usable delegation.
+  const grant=await tx.agencyGrant.findFirst({where:{id:p.agencyGrantId,clientOrganizationId:org,brandId:brand.id,status:'ACTIVE',expiresAt:{gt:expiry},acceptance:{is:{clientOrganizationId:org}}},select:{id:true,version:true,agencyOrganizationId:true,actions:true,expiresAt:true}});
   if(!grant||!Array.isArray(grant.actions)||!grant.actions.includes('CAMPAIGN_READ'))throw new ConflictException('Current same-brand read delegation required for partner rehearsal');
   const a=await tx.approval.findFirst({where:{id:p.creativeApprovalId,organizationId:org,objectType:'CreativeAssetRevision',decision:'APPROVED'}});
   const q=a?.scope;
