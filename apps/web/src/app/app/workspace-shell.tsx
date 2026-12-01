@@ -45,12 +45,14 @@ export default function WorkspaceShell({tabId}:{tabId:string}){
    const me=await meRes.json() as unknown;
    if(!meRes.ok||!isMe(me)){setLoad({state:"signed-out",message:"Your session could not be verified."});return;}
    const get=(path:string)=>withBusyRetry(()=>fetch("/api/marketing/"+path,{cache:"no-store",credentials:"same-origin"})).catch(()=>null);
-   const [permRes,layoutRes,prefRes]=await Promise.all([get("me/permissions"),get("workspace/layout"),get("workspace/preferences")]);
+   const [permRes,prefRes]=await Promise.all([get("me/permissions"),get("workspace/preferences")]);
    // A busy answer must not silently fall back to defaults (layout version 0, English): show the busy state instead.
-   if([permRes,layoutRes,prefRes].some(r=>r&&isBusy(r.status))){setLoad({state:"busy"});return;}
+   if([permRes,prefRes].some(r=>r&&isBusy(r.status))){setLoad({state:"busy"});return;}
    const workspacePreferences=prefRes?.ok?await prefRes.json().catch(()=>null) as WorkspacePreferences|null:null;
    const perms=permRes?.ok?await permRes.json().catch(()=>null):null;
    const session=buildSession(me,perms);
+   const layoutRes=session.brandScoped?null:await get("workspace/layout");
+   if(layoutRes&&isBusy(layoutRes.status)){setLoad({state:"busy"});return;}
    const parsed=layoutRes?.ok?parseLayoutResponse(await layoutRes.json().catch(()=>null),me.organizationId):{layout:defaultTabLayout(),version:0};
    const prefs=shellPreferences(workspacePreferences);
    setLocale(prefs.language);

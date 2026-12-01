@@ -94,6 +94,17 @@ describe.skipIf(!enabled)("R3-U real PostgreSQL session/revocation/role guard ac
     .rejects.toThrow("permission registry");
   }
  });
+ it("audits a tenant administrator's brand edit and revokes the affected sessions",async()=>{
+  const candidate={organizationId:a,userId:userId(),email:email("brand-edit"),role:"VIEWER",subject:"brand-edit-"+randomUUID()};
+  await db.user.create({data:{id:candidate.userId,organizationId:a,email:candidate.email,name:"Brand viewer",role:candidate.role,oidcSubject:candidate.subject}});
+  const brand=await db.brand.create({data:{organizationId:a,slug:"r6e-brand",name:"R6e brand",createdBy:admin.userId}});
+  const active=await signIn(candidate);oidc(candidate);
+  const roles=new TenantRolePolicyService(db as any);
+  await expect(roles.setUserBrands(admin,candidate.userId,[brand.id])).resolves.toMatchObject({brandScope:[brand.id],sessionsRevoked:1});
+  await expect(guard.canActivate(context(inbound(candidate,active.sessionId)))).rejects.toThrow("Session expired or revoked");
+  expect((await roles.adminUsers(admin)).find(row=>row.id===candidate.userId)?.brandNames).toEqual(["R6e brand"]);
+  expect(await db.auditEvent.count({where:{organizationId:a,objectId:candidate.userId,action:"USER_BRAND_SCOPE_CHANGED"}})).toBe(1);
+ });
  it("T15-029 revoked tenant session cannot be replayed by a holder of the former encrypted cookie",async()=>{
   const session=await signIn(admin);oidc(admin);
   expect(await guard.canActivate(context(inbound(admin,session.sessionId)))).toBe(true);

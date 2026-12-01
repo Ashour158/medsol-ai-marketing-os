@@ -1,6 +1,6 @@
 import {PERMISSION_CATALOG,isPermissionId,validateRolePermissions,APPROVAL_OBJECT_TYPES,type ApprovalObjectType,type ApprovalRule,type ApprovalContext} from '@medsol/contracts';
 export type RoleRecord={id:string;key:string;name:string;permissions:string[];status:string;version:number};
-export type UserRecord={id:string;email:string;role:string;roleKey:string|null;disabled:boolean;pending:boolean;lastSeen:string|null;brandScope:'ALL'|string[];invitedAt?:string|null;invitationExpired?:boolean};
+export type UserRecord={id:string;email:string;role:string;roleKey:string|null;disabled:boolean;pending:boolean;lastSeen:string|null;brandScope:'ALL'|string[];brandNames?:string[];invitedAt?:string|null;invitationExpired?:boolean};
 export type RuleRecord=Omit<ApprovalRule,'id'>&{id:string;ruleId:string;version:number};
 export const permissionGroups=()=>Object.entries(PERMISSION_CATALOG.reduce<Record<string,typeof PERMISSION_CATALOG[number][]>>((groups,p)=>{(groups[p.module]??=[]).push(p);return groups;},{}));
 export function invitePayload(email:string,roleKey:string,brandText:string){
