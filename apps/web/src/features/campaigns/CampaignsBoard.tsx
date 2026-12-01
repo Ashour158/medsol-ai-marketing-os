@@ -1,5 +1,5 @@
 "use client";
-import {usePilotMessages} from "../../lib/pilot-messages";
+import {usePilotLanguage,usePilotMessages} from "../../lib/pilot-messages";
 import {useCallback,useEffect,useMemo,useState} from "react";
 import {apiJson,can,type WorkspaceSession} from "../../lib/workspace-session";
 import CampaignPhase from "./CampaignPhase";
@@ -40,7 +40,7 @@ function ResultsLine({r,currencies=[]}:{r:Results;currencies?:CurrencyResult[]})
 
 /** Campaign portfolio as a stage board: see every campaign at a glance, create one, and move it forward. */
 export default function CampaignsBoard({session}:{session:WorkspaceSession}){
- const tr=usePilotMessages();
+ const tr=usePilotMessages(),locale=usePilotLanguage();
  const [campaigns,setCampaigns]=useState<Campaign[]|null>(null),[objectives,setObjectives]=useState<Objective[]>([]);
  const [portfolio,setPortfolio]=useState<Portfolio|null>(null),[query,setQuery]=useState(""),[busy,setBusy]=useState(false),[msg,setMsg]=useState<{ok:boolean;text:string}|null>(null);
  const [form,setForm]=useState({name:"",objectiveId:"",brandId:"",riskLevel:"R1"}),[creating,setCreating]=useState(false);
@@ -94,9 +94,9 @@ export default function CampaignsBoard({session}:{session:WorkspaceSession}){
     return <div key={stage.id} className="ui-column" role="listitem" aria-label={tr(stage.label)}>
      <div className="ui-column-head"><span>{tr(stage.label)}</span><span className="ui-count">{items.length}</span></div>
      {items.map(c=>{const item=row(c.id);return <article key={c.id} className="ui-tile">
-      <div className="ui-tile-top"><span className={"ui-badge ui-badge-"+c.status.toLowerCase()}>{humanize(c.status)}</span><span className="ui-muted">{c.riskLevel}</span></div>
+      <div className="ui-tile-top"><span className={"ui-badge ui-badge-"+c.status.toLowerCase()}>{tr(humanize(c.status))}</span><span className="ui-muted">{c.riskLevel}</span></div>
       <h4>{c.name}</h4>
-      <p className="ui-muted">{objectiveName(c.objectiveId)} {tr("· updated")} {relativeTime(c.updatedAt)}</p>
+      <p className="ui-muted">{objectiveName(c.objectiveId)} {tr("· updated")} {relativeTime(c.updatedAt,new Date(),locale)}</p>
       {item&&<>
        {item.budgetsByCurrency?.length?item.budgetsByCurrency.map(budget=><Budget key={budget.currency} m={budget}/>):<Budget m={item.money}/>}
        <ResultsLine r={item.results} currencies={item.resultsByCurrency??[]}/>

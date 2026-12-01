@@ -1,7 +1,8 @@
 "use client";
 import {isBusy,withBusyRetry} from "../../lib/busy-retry";
 import {useCallback,useEffect,useMemo,useRef,useState} from "react";
-import {defaultTabLayout,visibleTabs,type TabLayout} from "@medsol/contracts";
+import {defaultTabLayout,pilotMessage,visibleTabs,type TabLayout} from "@medsol/contracts";
+import {STEP_UP_EVENT,workspaceReturnPath} from "../../lib/step-up";
 import {buildSession,groupTabs,isMe,parseLayoutResponse,tabAccess,type ResolvedSession} from "../../lib/workspace-shell";
 import {PilotMessageProvider} from "../../lib/pilot-messages";
 import TabContent from "./tab-content";
@@ -22,6 +23,12 @@ type Load={state:"loading"}|{state:"busy"}|{state:"signed-out";message?:string}|
 export default function WorkspaceShell({tabId}:{tabId:string}){
  const [load,setLoad]=useState<Load>({state:"loading"});
  const [preferences,setPreferences]=useState(shellPreferences(null));
+ const [stepUp,setStepUp]=useState(false);
+ useEffect(()=>{
+  const request=()=>setStepUp(true);
+  window.addEventListener(STEP_UP_EVENT,request);
+  return()=>window.removeEventListener(STEP_UP_EVENT,request);
+ },[]);
  const opened=useRef("");
  const words=SHELL_MESSAGES[preferences.language];
  const setLocale=(language:"en"|"ar")=>{
@@ -127,6 +134,9 @@ export default function WorkspaceShell({tabId}:{tabId:string}){
    <p className="alpha-subtle" style={{margin:"16px 8px 4px",fontSize:".74rem"}}>Menus follow your role. The server checks every action.</p>
   </nav>
   <div className="alpha-content">
+   {stepUp&&<div className="ui-feedback" role="alert"><a className="ui-btn ui-btn-primary"
+    href={"/api/auth/login?returnTo="+encodeURIComponent(workspaceReturnPath("/app/"+tabId)??"/app")}>
+    {pilotMessage(preferences.language,"Sign in again to continue")}</a></div>}
    {current&&preferences.helpEnabled&&session.permissions.includes("support:view")&&
     <a className="ui-btn ui-btn-ghost" href={current.helpHref}>{words.help}</a>}
    {access.state==="OK"&&<PilotMessageProvider language={preferences.language}><TabContent tab={access.tab} session={session} layout={layout} layoutVersion={version} onLayoutSaved={()=>void refresh()}/></PilotMessageProvider>}

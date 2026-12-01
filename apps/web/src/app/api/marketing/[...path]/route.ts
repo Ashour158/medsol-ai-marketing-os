@@ -1,4 +1,5 @@
 import {takeBffRate} from "../../../../lib/bff-rate-limit";
+import {isStepUpDenial,STEP_UP_HEADER} from "../../../../lib/step-up";
 import { NextRequest, NextResponse } from "next/server";
 import { SESSION_COOKIE, sameOrigin, unseal, type Session } from "../../../../lib/marketing-auth";
 
@@ -655,6 +656,7 @@ async function forward(request: NextRequest, context: { params: Promise<{ path: 
     });
     const body = await response.text();
     return new NextResponse(body, { status: response.status, headers: { "content-type": response.headers.get("content-type") ?? "application/json", "cache-control": "no-store",
+      ...(isStepUpDenial(response.status,body)?{[STEP_UP_HEADER]:"1"}:{}),
       // Busy answers keep the API's Retry-After so the shell waits the right time.
       ...(response.headers.get("retry-after") ? { "retry-after": response.headers.get("retry-after")! } : {}) } });
   } catch {
