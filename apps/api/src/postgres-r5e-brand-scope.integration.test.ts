@@ -38,7 +38,9 @@ describe.skipIf(process.env.MARKETING_DB_INTEGRATION!=='1')('PostgreSQL R5e bran
      const approval=await tx.approval.create({data:{organizationId,objectType:'Campaign',objectId:row.id,requestedBy:creator.id,riskLevel:'R1',requiredAuthority:'HUMAN_MARKETING_AUTHORITY'}});
      return {id:row.id,approvalId:approval.id};
     }
-    return {a:await campaign(a.id,'A'),b:await campaign(b.id,'B'),member};
+    const unlinked=await tx.marketingObjective.create({data:{organizationId,name:"Unlinked company objective",description:"First brand campaign"}});
+    const newBrand=await tx.brand.create({data:{organizationId,name:"New brand",slug:"new",createdBy:creator.id}});
+    return {unlinked,newBrand,a:await campaign(a.id,'A'),b:await campaign(b.id,'B'),member};
    });
    const identity:VerifiedIdentity={organizationId,userId:fixture.member.id,email:fixture.member.email,role:fixture.member.role,subject:'reviewer'};
    await withMarketingTenant(db,organizationId,tx=>resolveEffectivePermissions(tx,identity));
@@ -48,6 +50,10 @@ describe.skipIf(process.env.MARKETING_DB_INTEGRATION!=='1')('PostgreSQL R5e bran
    await expect(reads.campaign(organizationId,fixture.b.id,scope)).rejects.toThrow('Campaign not found');
    await expect(campaigns.phase(organizationId,fixture.b.id,scope)).rejects.toThrow('Campaign not found');
    await expect(campaigns.transition({organizationId,campaignId:fixture.b.id,to:'PROPOSED',commandId:randomUUID(),correlationId:randomUUID()},identity.userId,scope)).rejects.toThrow('Campaign not found');
+   const newBrandScope=[fixture.newBrand.id];
+   const newPortfolio=await campaigns.portfolio(organizationId,newBrandScope);
+   expect(newPortfolio).toMatchObject({campaigns:[],objectiveOptions:expect.arrayContaining([expect.objectContaining({id:fixture.unlinked.id})])});
+   await expect(campaigns.create({organizationId,code:'FIRST',name:'First scoped campaign',brandId:fixture.newBrand.id,objectiveId:fixture.unlinked.id,riskLevel:'R1',commandId:randomUUID(),correlationId:randomUUID()},identity.userId,newBrandScope)).resolves.toMatchObject({status:'IDEA'});
    const workflows={completeAfterApproval:vi.fn(),blockAfterApprovalRejection:vi.fn()} as unknown as MarketingWorkflowService;
    const approvals=new ApprovalService(prisma,workflows);
    expect((await approvals.listPending(organizationId,identity)).map(a=>a.id)).toEqual([fixture.a.approvalId]);

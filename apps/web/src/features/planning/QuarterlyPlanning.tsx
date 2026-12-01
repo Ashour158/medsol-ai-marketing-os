@@ -1,4 +1,5 @@
 "use client";
+import {permissionDefinition} from "@medsol/contracts";
 import {useCallback,useEffect,useState} from "react";
 import {apiJson,can,type WorkspaceSession} from "../../lib/workspace-session";
 import {formatMicros,formatMoney,humanize} from "../../lib/ui-format";
@@ -12,6 +13,7 @@ const currentPeriod=()=>{const now=new Date();return `${now.getUTCFullYear()}-Q$
 
 export default function QuarterlyPlanning({session}:{session:WorkspaceSession}){
  const view=can(session,"budget:view"),edit=can(session,"campaign:edit"),approve=can(session,"campaign:approve"),budget=can(session,"budget:manage");
+ const create=["ADMIN","SUPER_ADMIN","MARKETING_DIRECTOR","CMO"].includes(session.role.toUpperCase())&&session.permissions.some(permission=>permissionDefinition(permission).legacy==="MANAGE_OBJECTIVE");
  const [period,setPeriod]=useState(currentPeriod),[data,setData]=useState<PeriodData|null>(null),[busy,setBusy]=useState(false);
  const [creating,setCreating]=useState(false),[reason,setReason]=useState<Record<string,string>>({}),[error,setError]=useState(""),[message,setMessage]=useState("");
  const refresh=useCallback(async()=>{
@@ -28,15 +30,16 @@ export default function QuarterlyPlanning({session}:{session:WorkspaceSession}){
  const owner=(id:string|null)=>data?.users.find(u=>u.id===id)?.name??"Unassigned";
  const activeReason=(id:string)=>reason[id]?.trim()??"";
  const reasonField=(id:string)=><label>Decision reason<input minLength={3} maxLength={2000} value={reason[id]??""} onChange={e=>setReason(previous=>({...previous,[id]:e.target.value}))}/></label>;
- return <section className="ui-page">
+ return <section className="ui-page" id="quarterly-objectives">
   <header className="ui-page-head"><h2>Quarterly planning</h2><div className="ui-actions">
-   {edit&&<button type="button" className="ui-btn" onClick={()=>setCreating(!creating)}>{creating?"Close form":"New quarterly objective"}</button>}
+   {create&&<button type="button" className="ui-btn" onClick={()=>setCreating(!creating)}>{creating?"Close form":"New quarterly objective"}</button>}
    {edit&&budget&&<button type="button" disabled={busy||!data?.objectives.some(o=>o.status==="ACTIVE")} className="ui-btn ui-btn-primary" onClick={()=>void save<{period:string;objectivesCreated:number;linesCreated:number}>("objectives/quarterly/rollover",{period}).then(result=>{
     if(result){setPeriod(result.period);setMessage(`${result.objectivesCreated} objective drafts and ${result.linesCreated} plan drafts created for review.`);}
    })}>Start next quarter</button>}</div></header>
+  {!create&&<p className="ui-hint">A marketing director or organization administrator can create a quarterly objective.</p>}
   <label>Planning quarter<input value={period} pattern="[0-9]{4}-Q[1-4]" maxLength={7} placeholder="YYYY-Qn" onChange={e=>setPeriod(e.target.value.toUpperCase())}/></label>
   {error&&<p role="alert" className="ui-feedback ui-feedback-error">{error}</p>}{message&&<p role="status">{message}</p>}
-  {creating&&<form className="ui-card ui-form-grid" onSubmit={e=>{e.preventDefault();const body=Object.fromEntries(new FormData(e.currentTarget));
+  {create&&creating&&<form className="ui-card ui-form-grid" onSubmit={e=>{e.preventDefault();const body=Object.fromEntries(new FormData(e.currentTarget));
    void save("objectives",{...body,period}).then(result=>{if(result){setCreating(false);setMessage("Objective draft created.");}});}}>
    <label>Objective name<input name="name" required minLength={3} maxLength={160}/></label>
    <label>Owner<select name="ownerUserId" required><option value="">Choose an owner</option>{data?.users.map(u=><option key={u.id} value={u.id}>{u.name}</option>)}</select></label>
