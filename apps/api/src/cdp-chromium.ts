@@ -2,7 +2,7 @@ import {ConflictException} from '@nestjs/common';
 import {spawn,type ChildProcess} from 'node:child_process';
 import {existsSync,readdirSync} from 'node:fs';
 import {mkdtemp,rm} from 'node:fs/promises';
-import {tmpdir} from 'node:os';
+import {homedir,tmpdir} from 'node:os';
 import {join} from 'node:path';
 
 /**
@@ -14,7 +14,9 @@ export function chromiumPath():string{
  const env=process.env.MARKETING_CHROMIUM_PATH;
  if(env){if(!existsSync(env))throw new ConflictException('MARKETING_CHROMIUM_PATH does not exist');return env;}
  const candidates:string[]=[];
- try{for(const d of readdirSync('/opt/pw-browsers'))if(/^chromium-\d+$/.test(d))candidates.push(join('/opt/pw-browsers',d,'chrome-linux64','chrome'),join('/opt/pw-browsers',d,'chrome-linux','chrome'));}catch{/* none */}
+ // Playwright-managed browsers (preinstalled sandbox location and the per-user cache CI installs into) before system Chrome.
+ const roots=['/opt/pw-browsers',process.env.PLAYWRIGHT_BROWSERS_PATH,join(homedir(),'.cache','ms-playwright')].filter((r):r is string=>!!r&&r!=='0');
+ for(const root of roots)try{for(const d of readdirSync(root))if(/^chromium-\d+$/.test(d))candidates.push(join(root,d,'chrome-linux64','chrome'),join(root,d,'chrome-linux','chrome'))}catch{/* absent */}
  candidates.push('/usr/bin/chromium','/usr/bin/chromium-browser','/usr/bin/google-chrome');
  const found=candidates.find(p=>existsSync(p));
  if(!found)throw new ConflictException('No Chromium found on the server; set MARKETING_CHROMIUM_PATH');
@@ -28,14 +30,17 @@ export class CdpPage{
 
  static async launch(opts:{width:number;height:number;timeoutMs?:number}):Promise<CdpPage>{
   const dir=await mkdtemp(join(tmpdir(),'medsol-cdp-'));
-  const proc=spawn(chromiumPath(),['--headless=new','--no-sandbox','--disable-gpu','--remote-debugging-port=0','--user-data-dir='+dir,'--no-first-run',
+  const binary=chromiumPath();
+  const proc=spawn(binary,['--headless=new','--no-sandbox','--disable-gpu','--remote-debugging-port=0','--user-data-dir='+dir,'--no-first-run',
    '--no-default-browser-check','--mute-audio','--hide-scrollbars','--disable-extensions','--disable-background-networking','--disable-sync',
    '--disable-component-update','--disable-default-apps','--force-color-profile=srgb','--font-render-hinting=none',
    '--host-resolver-rules=MAP * ~NOTFOUND','about:blank'],{stdio:['ignore','ignore','pipe']});
   const url=await new Promise<string>((resolve,reject)=>{
-   let buf='';const t=setTimeout(()=>reject(new ConflictException('Chromium did not start')),opts.timeoutMs??20000);
+   // On failure, name the binary and the tail of its stderr so a broken browser install is diagnosable.
+   let buf='';const why=()=>' ('+binary+'): '+buf.trim().split('\n').slice(-3).join(' | ').slice(0,400);
+   const t=setTimeout(()=>{proc.kill('SIGKILL');reject(new ConflictException('Chromium did not start'+why()));},opts.timeoutMs??20000);
    proc.stderr!.on('data',(d:Buffer)=>{buf+=d.toString();const m=/DevTools listening on (ws:\/\/\S+)/.exec(buf);if(m){clearTimeout(t);resolve(m[1]!);}});
-   proc.on('exit',code=>{clearTimeout(t);reject(new ConflictException('Chromium exited early ('+code+')'));});
+   proc.on('exit',code=>{clearTimeout(t);reject(new ConflictException('Chromium exited early ('+code+')'+why()));});
   });
   const ws=new WebSocket(url);
   await new Promise<void>((res,rej)=>{ws.onopen=()=>res();ws.onerror=()=>rej(new ConflictException('Could not connect to Chromium'));});
