@@ -1,7 +1,9 @@
 import {ConflictException,ForbiddenException} from '@nestjs/common';
 import {Prisma} from '@prisma/client';
-import {openApprovalSteps,requiredApprovalSteps,isPermissionId,type ApprovalContext,type ApprovalStep} from '@medsol/contracts';
-import {lineManagerOf,type OrgPerson,type OrgUnitNode} from './org-structure.js';
+import {openApprovalSteps,requiredApprovalSteps,isPermissionId,legacyRoleTemplate,type ApprovalContext,type ApprovalStep} from '@medsol/contracts';
+import {actingFor,lineManagerOf,type OrgPerson,type OrgUnitNode} from './org-structure.js';
+import {resolveEffectivePermissions} from './effective-permissions.js';
+import type {VerifiedIdentity} from './oidc-identity.js';
 import {validateApprovalRuleInput} from './c1-rule-validation.js';
 
 /** Context comes from authoritative persisted metadata, not arbitrary route
@@ -32,29 +34,49 @@ export async function managerFor(tx:Prisma.TransactionClient,organizationId:stri
  return lineManagerOf(userId,new Map<string,OrgPerson>(people.map(p=>[p.id,p])),new Map<string,OrgUnitNode>(units.map(u=>[u.id,u])));
 }
 export type CountedVote={approverId:string;ruleId:string;onBehalfOf?:string};
-export function countApprovalVote(steps:readonly ApprovalStep[],votes:readonly CountedVote[],requester:string|null,reviewer:{id:string;permissions:readonly string[];roleKey:string|null;actsFor?:readonly string[]},reroutedManagers:Readonly<Record<string,string|null>>={}){
- if(!requester||requester===reviewer.id)throw new ForbiddenException('Independent approval reviewer required');
- if(!steps.length||new Set(steps.map(s=>s.ruleId)).size!==steps.length||steps.some(s=>!s.ruleId||!isPermissionId(s.permission)||!Number.isInteger(s.approvals)||s.approvals<1||s.approvals>5||!Array.isArray(s.roleKeys))||new Set(votes.map(v=>v.approverId)).size!==votes.length||votes.some(v=>v.approverId===requester||!steps.some(s=>s.ruleId===v.ruleId)))throw new ConflictException('Invalid approval step evidence');
- if(votes.some(v=>v.approverId===reviewer.id))throw new ForbiddenException('Reviewer already approved this approval');
+export type ApprovalReviewer={id:string;permissions:readonly string[];roleKey:string|null;actsFor?:readonly string[]};
+const denied=(reason:string,invalid=false)=>({ok:false as const,reason,invalid});
+export const isLegacyApprovalFloor=(steps:readonly ApprovalStep[])=>steps.length===1&&
+ ['platform-floor','legacy-floor'].includes(steps[0]!.ruleId)&&steps[0]!.approvals===1;
+export function approvalVoteEligibility(steps:readonly ApprovalStep[],votes:readonly CountedVote[],requester:string|null,reviewer:ApprovalReviewer,reroutedManagers:Readonly<Record<string,string|null>>={}){
+ if(!requester||requester===reviewer.id)return denied('Independent approval reviewer required');
+ if(!steps.length||new Set(steps.map(s=>s.ruleId)).size!==steps.length||steps.some(s=>!s.ruleId||!isPermissionId(s.permission)||!Number.isInteger(s.approvals)||s.approvals<1||s.approvals>5||!Array.isArray(s.roleKeys))||new Set(votes.map(v=>v.approverId)).size!==votes.length||votes.some(v=>v.approverId===requester||!steps.some(s=>s.ruleId===v.ruleId)))return denied('Invalid approval step evidence',true);
+ if(votes.some(v=>v.approverId===reviewer.id))return denied('Reviewer already approved this approval');
  const count=(ruleId:string)=>votes.filter(v=>v.ruleId===ruleId).length;
  // A delegate acts only for the named manager and never gains permissions; the requester can never vote (checked above).
  // A step pinned to a manager who has since been disabled goes to the requester's current line manager (steps stay immutable).
  const managerOf=(s:ApprovalStep)=>Object.hasOwn(reroutedManagers,s.ruleId)?reroutedManagers[s.ruleId]??null:s.managerUserId??null;
  const qualifies=(s:ApprovalStep)=>{const m=managerOf(s);return reviewer.permissions.includes(s.permission)&&(!s.roleKeys.length||(reviewer.roleKey!==null&&s.roleKeys.includes(reviewer.roleKey)))&&
-  (s.approver!=='LINE_MANAGER'||!m||m===reviewer.id||(reviewer.actsFor??[]).includes(m));};
- if(votes.some(v=>v.onBehalfOf&&v.onBehalfOf===reviewer.id))throw new ForbiddenException('Your delegate already approved this on your behalf');
+  (s.approver!=='LINE_MANAGER'||!m||m===reviewer.id||m!==requester&&(reviewer.actsFor??[]).includes(m));};
+ if(votes.some(v=>v.onBehalfOf&&v.onBehalfOf===reviewer.id))return denied('Your delegate already approved this on your behalf');
  const open=openApprovalSteps(steps,count);
  const step=open.find(qualifies);
  if(!step){
   const later=steps.find(s=>count(s.ruleId)<s.approvals&&qualifies(s));
-  if(later)throw new ForbiddenException('An earlier approval level must be completed first (level '+(open[0]?.level??1)+')');
-  throw new ForbiddenException('No outstanding approval step for this reviewer');
+  if(later)return denied('An earlier approval level must be completed first (level '+(open[0]?.level??1)+')');
+  return denied('No outstanding approval step for this reviewer');
  }
  const manager=managerOf(step);
  const onBehalfOf=step.approver==='LINE_MANAGER'&&manager&&manager!==reviewer.id?manager:undefined;
- if(onBehalfOf&&votes.some(v=>v.approverId===onBehalfOf))throw new ForbiddenException('The manager already approved this');
+ if(onBehalfOf&&votes.some(v=>v.approverId===onBehalfOf||v.onBehalfOf===onBehalfOf))return denied('The manager already approved this');
  const next=[...votes,{approverId:reviewer.id,ruleId:step.ruleId,...(onBehalfOf?{onBehalfOf}:{})}];
- return{votes:next,stepId:step.ruleId,complete:steps.every(s=>next.filter(v=>v.ruleId===s.ruleId).length>=s.approvals)};
+ return{ok:true as const,votes:next,stepId:step.ruleId,level:step.level??1,onBehalfOf,complete:steps.every(s=>next.filter(v=>v.ruleId===s.ruleId).length>=s.approvals)};
+}
+
+export function countApprovalVote(...input:Parameters<typeof approvalVoteEligibility>){
+ const result=approvalVoteEligibility(...input);
+ if(!result.ok){
+  if(result.invalid)throw new ConflictException(result.reason);
+  throw new ForbiddenException(result.reason);
+ }
+ return {votes:result.votes,stepId:result.stepId,complete:result.complete};
+}
+export async function approvalReviewerIn(tx:Prisma.TransactionClient,actor:VerifiedIdentity,now=new Date()){
+ const effective=await resolveEffectivePermissions(tx,actor);
+ const delegations=await tx.approvalDelegation.findMany({where:{organizationId:actor.organizationId,delegateUserId:actor.userId,
+  status:'ACTIVE',startsAt:{lte:now},endsAt:{gt:now}},select:{delegatorUserId:true,delegateUserId:true,startsAt:true,endsAt:true,status:true}});
+ return {id:actor.userId,permissions:effective.permissions,roleKey:effective.roleKey??legacyRoleTemplate(effective.role).key,
+  actsFor:actingFor(delegations,actor.userId,now),brandScope:effective.brandScope};
 }
 
 /** Current replacements for line-manager steps whose pinned manager is now disabled (requester's current line manager). */

@@ -1,68 +1,116 @@
 "use client";
 import {usePilotMessages} from "../../lib/pilot-messages";
-import {useCallback,useEffect,useMemo,useState} from "react";
-import {apiJson,can,type WorkspaceSession} from "../../lib/workspace-session";
-import {approvalKind,humanize,relativeTime} from "../../lib/ui-format";
+import {useCallback,useEffect,useRef,useState} from "react";
+import {apiJson,type WorkspaceSession} from "../../lib/workspace-session";
+import {approvalKind,relativeTime} from "../../lib/ui-format";
 
-type Approval={id:string;objectType:string;objectId:string;riskLevel:string;requiredAuthority:string;createdAt:string;scopeExpiresAt:string|null;workflowExecutionId:string|null;
- requestedBy?:string|null;contract?:{label?:string;acceptance?:string[]}};
+type Approval={id:string;objectType:string;objectId:string;riskLevel:string;title:string|null;brandId:string|null;
+ createdAt:string;scopeExpiresAt:string|null;requestedBy:string|null;expired:boolean;canVote:boolean;
+ actingFor:string|null;openLevel:number|null;steps:{name:string;level:number;votes:number;required:number}[]};
+type Page={items:Approval[];brands:{id:string;name:string}[];objectTypes:string[];nextCursor:string|null};
+type Filters={view:"mine"|"all";objectType:string;brandId:string;risk:string;age:string};
+type Outcome={id:string;title:string;result:"APPROVED"|"REJECTED"|"PENDING"|"ERROR";error?:string};
 
-/**
- * One approval inbox. Campaign and creative decisions are made here; items owned by another workspace (regulated
- * materials, strategy plans, workflow gates…) link to where their full evidence is shown. The server enforces that
- * no one approves their own submission.
- */
 export default function ApprovalsInbox({session}:{session:WorkspaceSession}){
  const tr=usePilotMessages();
- const [items,setItems]=useState<Approval[]|null>(null),[filter,setFilter]=useState("ALL"),[busy,setBusy]=useState<string|null>(null);
- const [reason,setReason]=useState<Record<string,string>>({}),[msg,setMsg]=useState<{ok:boolean;text:string}|null>(null);
- const decideAllowed=can(session,"campaign:approve")||can(session,"creative:approve");
+ const [filters,setFilters]=useState<Filters>({view:"mine",objectType:"",brandId:"",risk:"",age:""});
+ const [page,setPage]=useState<Page|null>(null),[loading,setLoading]=useState(true),[error,setError]=useState("");
+ const [selected,setSelected]=useState<string[]>([]),[reason,setReason]=useState("");
+ const [busy,setBusy]=useState(false),[outcomes,setOutcomes]=useState<Outcome[]>([]),[now,setNow]=useState(Date.now);
  const [noStrategy,setNoStrategy]=useState<Set<string>>(new Set());
- const load=useCallback(async()=>{
-  // Approvers see when a campaign arrives without an approved strategy plan (E06).
-  void apiJson<{campaigns:{campaignId:string;strategyApproved:boolean}[]}>("campaigns/portfolio").then(p=>setNoStrategy(new Set(p.campaigns.filter(c=>!c.strategyApproved).map(c=>c.campaignId)))).catch(()=>{});
-  try{setItems(await apiJson<Approval[]>("approvals/pending"));}catch(e){setMsg({ok:false,text:(e as Error).message});setItems([]);}},[]);
- useEffect(()=>{void load();},[load]);
- const kinds=useMemo(()=>[...new Set((items??[]).map(a=>approvalKind(a.objectType).label))].sort(),[items]);
- const shown=(items??[]).filter(a=>filter==="ALL"||approvalKind(a.objectType).label===filter);
- async function decide(a:Approval,decision:"APPROVED"|"REJECTED"){
-  const rationale=(reason[a.id]??"").trim();
-  if(rationale.length<3){setMsg({ok:false,text:tr("Write a short reason for your decision first.")});return;}
-  setBusy(a.id);setMsg(null);
-  try{await apiJson("approvals/decide",{method:"POST",body:{commandId:crypto.randomUUID(),correlationId:crypto.randomUUID(),organizationId:session.organizationId,
-   approvalId:a.id,approverUserId:session.userId,decision,rationale}});
-   setMsg({ok:true,text:decision==="APPROVED"?tr("Approved."):tr("Rejected and returned to the requester.")});await load();}
-  catch(e){setMsg({ok:false,text:(e as Error).message});}finally{setBusy(null);}
+ const request=useRef(0);
+ const load=useCallback(async(cursor?:string)=>{
+  const sequence=++request.current;
+  setLoading(true);setError("");
+  try{
+   const query=new URLSearchParams(Object.entries(filters).filter(([,value])=>value));
+   if(cursor)query.set("cursor",cursor);
+   const next=await apiJson<Page>("approvals/pending?"+query);
+   if(sequence===request.current)setPage(previous=>({...next,items:cursor?[...(previous?.items??[]),...next.items]:next.items}));
+  }catch(e){if(sequence===request.current)setError((e as Error).message);}
+  finally{if(sequence===request.current)setLoading(false);}
+ },[filters,session.organizationId,session.userId]);
+ useEffect(()=>{setSelected([]);setPage(null);void load();return()=>{request.current++;};},[load]);
+ useEffect(()=>{
+  let current=true;
+  void apiJson<{campaigns:{campaignId:string;strategyApproved:boolean}[]}>("campaigns/portfolio")
+   .then(p=>{if(current)setNoStrategy(new Set(p.campaigns.filter(c=>!c.strategyApproved).map(c=>c.campaignId)));}).catch(()=>undefined);
+  return()=>{current=false;};
+ },[session.organizationId,session.userId]);
+ useEffect(()=>{const timer=window.setInterval(()=>setNow(Date.now()),30000);return()=>window.clearInterval(timer);},[]);
+ const elapsed=(row:Approval)=>row.expired||!!row.scopeExpiresAt&&Date.parse(row.scopeExpiresAt)<=now;
+ const chosen=(page?.items??[]).filter(row=>selected.includes(row.id)&&row.canVote&&!elapsed(row));
+ const title=(row:Approval)=>row.title??tr(approvalKind(row.objectType).label);
+ async function decide(rows:Approval[],decision:"APPROVED"|"REJECTED"){
+  const rationale=reason.trim();
+  if(!rows.length||rationale.length<3)return;
+  setBusy(true);setOutcomes([]);setError("");
+  try{
+   for(const row of rows){
+    let outcome:Outcome;
+    try{
+     const result=await apiJson<{decision:"APPROVED"|"REJECTED"|"PENDING"}>("approvals/decide",{method:"POST",body:{
+      commandId:crypto.randomUUID(),correlationId:crypto.randomUUID(),organizationId:session.organizationId,
+      approvalId:row.id,approverUserId:session.userId,decision,rationale}});
+     outcome={id:row.id,title:title(row),result:result.decision};
+    }catch(e){outcome={id:row.id,title:title(row),result:"ERROR",error:(e as Error).message};}
+    setOutcomes(previous=>[...previous,outcome]);
+   }
+   setSelected([]);await load();
+  }finally{setBusy(false);}
  }
+ const resultLabel={APPROVED:tr("Approved."),REJECTED:tr("Rejected and returned to the requester."),PENDING:tr("Vote recorded. Other reviewers must still vote."),ERROR:tr("Decision failed")};
  return <section className="ui-page">
   <header className="ui-page-head">
    <div><h2>{tr("Approvals")}</h2><p className="ui-lead">{tr("Decisions waiting for you. You can never approve something you submitted yourself.")}</p></div>
-   <div className="ui-actions"><button type="button" className="ui-btn" onClick={()=>void load()}>{tr("Refresh")}</button></div>
+   <button type="button" className="ui-btn" disabled={loading||busy} onClick={()=>void load()}>{tr("Refresh")}</button>
   </header>
-  {kinds.length>1&&<div className="ui-chips" role="tablist" aria-label={tr("Filter approvals")}>
-   {["ALL",...kinds].map(k=><button key={k} type="button" role="tab" aria-selected={filter===k} className={"ui-chip"+(filter===k?" ui-chip-on":"")} onClick={()=>setFilter(k)}>
-    {k==="ALL"?tr("All"):k}<span className="ui-count">{k==="ALL"?(items??[]).length:(items??[]).filter(a=>approvalKind(a.objectType).label===k).length}</span></button>)}
-  </div>}
-  {msg&&<p role={msg.ok?"status":"alert"} className={msg.ok?"ui-toast ui-toast-ok":"ui-toast ui-toast-error"}>{msg.text}</p>}
-  {items===null?<div className="ui-skeleton-list" aria-busy="true"><div/><div/><div/></div>:
-  !shown.length?<div className="ui-empty"><h3>{tr("You're all caught up")}</h3><p>{tr("Nothing is waiting for a decision.")}</p></div>:
-  <ul className="ui-list">{shown.map(a=>{const k=approvalKind(a.objectType),own=a.requestedBy===session.userId,decideHere=!a.objectType.startsWith("Governed:")&&a.objectType!=="BlueprintWorkflowStep";
-   return <li key={a.id} className="ui-list-item">
+  <fieldset className="ui-fieldset ui-form-grid" disabled={busy}><legend>{tr("Filter approvals")}</legend>
+   <label>{tr("Show")}<select value={filters.view} onChange={e=>setFilters({...filters,view:e.target.value==="mine"?"mine":"all"})}>
+    <option value="mine">{tr("Waiting for me")}</option><option value="all">{tr("All pending")}</option>
+   </select></label>
+   <label>{tr("Object type")}<select value={filters.objectType} onChange={e=>setFilters({...filters,objectType:e.target.value})}>
+    <option value="">{tr("All")}</option>{page?.objectTypes.map(type=><option key={type} value={type}>{tr(approvalKind(type).label)}</option>)}
+   </select></label>
+   <label>{tr("Brand")}<select value={filters.brandId} onChange={e=>setFilters({...filters,brandId:e.target.value})}>
+    <option value="">{tr("All")}</option>{page?.brands.map(brand=><option key={brand.id} value={brand.id}>{brand.name}</option>)}
+   </select></label>
+   <label>{tr("Risk")}<select value={filters.risk} onChange={e=>setFilters({...filters,risk:e.target.value})}>
+    <option value="">{tr("All")}</option>{["R0","R1","R2","R3","R4"].map(risk=><option key={risk}>{risk}</option>)}
+   </select></label>
+   <label>{tr("Age")}<select value={filters.age} onChange={e=>setFilters({...filters,age:e.target.value})}>
+    <option value="">{tr("Any age")}</option>{[["1","At least one day"],["7","At least seven days"],["30","At least 30 days"]].map(([days,label])=><option key={days} value={days}>{tr(label!)}</option>)}
+   </select></label>
+  </fieldset>
+  {error&&<p role="alert" className="ui-feedback ui-feedback-error">{error}</p>}
+  {outcomes.length>0&&<ul aria-live="polite" className="ui-list">{outcomes.map(outcome=><li key={outcome.id}>
+   {outcome.title} · {resultLabel[outcome.result]}{outcome.error&&" · "+outcome.error}</li>)}</ul>}
+  {!!page?.items.some(row=>row.canVote)&&<fieldset className="ui-fieldset ui-form-grid" disabled={busy}>
+   <legend>{tr("Decide selected approvals")} ({chosen.length})</legend>
+   <label>{tr("Reason for your decision")}<input maxLength={2000} value={reason} onChange={e=>setReason(e.target.value)}/></label>
+   <div className="ui-actions"><button type="button" className="ui-btn ui-btn-primary" disabled={!chosen.length||reason.trim().length<3} onClick={()=>void decide(chosen,"APPROVED")}>{tr("Approve selected")}</button>
+    <button type="button" className="ui-btn ui-btn-danger" disabled={!chosen.length||reason.trim().length<3} onClick={()=>void decide(chosen,"REJECTED")}>{tr("Reject selected")}</button></div>
+  </fieldset>}
+  {!page&&loading?<div className="ui-skeleton-list" aria-busy="true"><div/><div/><div/></div>:
+  !page?.items.length&&!error?<div className="ui-empty"><h3>{tr("You're all caught up")}</h3><p>{tr("Nothing is waiting for a decision.")}</p></div>:
+  <ul className="ui-list">{page?.items.map(row=>{const kind=approvalKind(row.objectType),expired=elapsed(row);
+   return <li key={row.id} className="ui-list-item">
     <div className="ui-list-main">
-     <div className="ui-tile-top"><span className="ui-badge">{k.label}</span><span className={"ui-badge ui-badge-risk-"+a.riskLevel.toLowerCase()}>{tr("Risk")} {a.riskLevel}</span></div>
-     <h4>{a.contract?.label??k.label+" waiting for review"}</h4>
-     {a.objectType==="Campaign"&&noStrategy.has(a.objectId)&&<p className="ui-hint ui-warn" role="note">{tr("No approved strategy plan for this campaign.")} <a href="/app/strategy">{tr("Check the plan")}</a> {tr("before approving.")}</p>}
-     <p className="ui-muted">{tr("Requested")} {relativeTime(a.createdAt)}{a.scopeExpiresAt?" · expires "+relativeTime(a.scopeExpiresAt):""} {tr("· needs")} {humanize(a.requiredAuthority).toLowerCase()}</p>
+     <div className="ui-tile-top"><span className="ui-badge">{tr(kind.label)}</span><span className="ui-badge">{tr("Risk")} {row.riskLevel}</span></div>
+     <h4>{title(row)}</h4>
+     {row.objectType==="Campaign"&&noStrategy.has(row.objectId)&&<p className="ui-hint ui-warn">{tr("No approved strategy plan for this campaign.")} <a href="/app/strategy">{tr("Check the plan")}</a></p>}
+     <p className="ui-muted">{tr("Requested")} {relativeTime(row.createdAt,new Date(now))}{row.scopeExpiresAt&&<> · {expired?tr("Expired"):tr("Expires")} {relativeTime(row.scopeExpiresAt,new Date(now))}</>}</p>
+     {expired&&row.objectType==="Campaign"&&<p className="ui-hint"><a href="/app/campaigns">{tr("Move the campaign back to Proposed and submit it again.")}</a></p>}
+     {row.openLevel!==null&&<p>{tr("Open level")} {row.openLevel}</p>}
+     {row.steps.length>0&&<ul>{row.steps.map((step,index)=><li key={index}>{step.name} · {tr("Level")} {step.level} · {step.votes}/{step.required} {tr("votes")}</li>)}</ul>}
+     {row.actingFor&&<p className="ui-hint">{tr("Voting as approval cover")}</p>}
     </div>
     <div className="ui-list-side">
-     {own?<span className="ui-hint">{tr("You submitted this; another approver decides.")}</span>
-     :!decideHere?<a className="ui-btn" href={k.tab?"/app/"+k.tab:"/app/tasks"}>{tr("Review in")} {k.tab?humanize(k.tab):tr("its workspace")}</a>
-     :decideAllowed?<>
-      <input aria-label={tr("Reason for your decision")} placeholder={tr("Reason for your decision")} value={reason[a.id]??""} onChange={e=>setReason({...reason,[a.id]:e.target.value})}/>
-      <div className="ui-tile-actions"><button type="button" className="ui-btn ui-btn-primary" disabled={busy===a.id} onClick={()=>void decide(a,"APPROVED")}>{tr("Approve")}</button>
-       <button type="button" className="ui-btn ui-btn-danger" disabled={busy===a.id} onClick={()=>void decide(a,"REJECTED")}>{tr("Reject")}</button></div></>
-     :<span className="ui-hint">{tr("You can view this, but deciding needs approval rights.")}</span>}
+     {row.requestedBy===session.userId?<span className="ui-hint">{tr("You submitted this; another approver decides.")}</span>:
+      row.canVote&&!expired?<label><input type="checkbox" checked={selected.includes(row.id)} disabled={busy} onChange={e=>setSelected(e.target.checked?[...selected,row.id]:selected.filter(id=>id!==row.id))}/>{tr("Select for decision")}</label>:
+      kind.tab?<a className="ui-btn" href={"/app/"+kind.tab}>{tr("Review in its workspace")}</a>:null}
     </div>
    </li>;})}</ul>}
+  {page?.nextCursor&&<button type="button" className="ui-btn" disabled={loading||busy} onClick={()=>void load(page.nextCursor!)}>{tr("Load more")}</button>}
  </section>;
 }

@@ -235,7 +235,7 @@ export const TARGET_ENGINES = [
     "release": "R1",
     "owner": "ApprovalService",
     "state": "PARTIAL",
-    "blocker": "Exact creative/form/qualification/experiment approval evidence; external effects stay blocked. R5b (1 Dec 2026): ordered approval levels (1–5), line-manager routing pinned at request time, and time-boxed approval cover inside the same engine; maker ≠ checker unchanged. Remaining: independent acceptance. R5c: currency-aware budget thresholds (never fewer approvals across currencies); steps pinned to a disabled manager count against the requester's current line manager (audited)."
+    "blocker": "Exact creative/form/qualification/experiment approval evidence; external effects stay blocked. R5b (1 Dec 2026): ordered approval levels (1–5), line-manager routing pinned at request time, and time-boxed approval cover inside the same engine; maker ≠ checker unchanged. Remaining: independent acceptance. R5c: currency-aware budget thresholds (never fewer approvals across currencies); steps pinned to a disabled manager count against the requester's current line manager (audited). R5d uses shared vote eligibility for the waiting-for-me inbox and reports independent decisions per selected record. Hosted acceptance remains."
   },
   {
     "id": "E26",
@@ -658,7 +658,7 @@ export const TARGET_WORKFLOWS = [
     "release": "R1",
     "owner": "Identity & Governance",
     "state": "PARTIAL",
-    "blocker": "Tenant role create/assign/disable controls; full settings and privilege change acceptance remain. R5b (1 Dec 2026): company setting to require multi-factor sign-in (amr evidence), self-service session list and sign-out, administrator sign-out everywhere, invitation renew/withdraw with a validity window, and approval delegation. Remaining: step-up re-authentication for critical actions, SSO/SCIM (owner decision) and independent acceptance. R5c: step-up re-authentication for every administrative change (security.stepUpMinutes, default 30 minutes).",
+    "blocker": "Tenant role create/assign/disable controls; full settings and privilege change acceptance remain. R5b (1 Dec 2026): company setting to require multi-factor sign-in (amr evidence), self-service session list and sign-out, administrator sign-out everywhere, invitation renew/withdraw with a validity window, and approval delegation. Remaining: step-up re-authentication for critical actions, SSO/SCIM (owner decision) and independent acceptance. R5c: step-up re-authentication for every administrative change (security.stepUpMinutes, default 30 minutes). R5d makes pending level, vote counts, active approval cover and expiry visible in the approval inbox. Independent acceptance remains.",
     "goal": "Settings and privilege change; v2.5: organization/access scopes and fields, delegation, recertification, reauth, user settings and owner-controlled rules"
   },
   {

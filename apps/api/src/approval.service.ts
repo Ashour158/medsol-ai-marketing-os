@@ -1,10 +1,8 @@
 import {BadRequestException,ConflictException,ForbiddenException,Injectable,NotFoundException,Optional} from '@nestjs/common';
 import {PrismaService,withMarketingTenant} from './prisma.service.js';
-import {ApproveObjectCommand,legacyRoleTemplate,type ApprovalStep} from '@medsol/contracts';
+import {ApproveObjectCommand,type ApprovalStep} from '@medsol/contracts';
 import {Prisma} from '@prisma/client';
-import {resolveEffectivePermissions} from './effective-permissions.js';
-import {countApprovalVote,reroutedManagersFor,type CountedVote} from './c1-approval-steps.js';
-import {actingFor} from './org-structure.js';
+import {approvalReviewerIn,countApprovalVote,isLegacyApprovalFloor,reroutedManagersFor,type CountedVote} from './c1-approval-steps.js';
 import {dagOutputPinMatches} from './wf80-dag-output-pin.js';
 import {assertAssignedReviewer} from './wf54-assignment.js';
 import {matchesCurrentAssignment} from './y3-gate-reassignment.js'; // Close-out Y3
@@ -12,6 +10,8 @@ import {assertUncertaintyResolved,parseUncertainty,uncertaintiesOf} from './wf80
 import {settleRescheduleIn} from './calendar-reschedule.js';
 import {assertCampaignTransition} from '@medsol/domain';
 import {randomUUID} from 'node:crypto';
+import {approvalInboxPage} from './approval-inbox.js';
+import type {VerifiedIdentity} from './oidc-identity.js';
 import {SYNTHETIC_LEAD_REVIEW,currentSyntheticLeadTarget,matchSyntheticQualification} from './synthetic-lead-qualification.js';
 import {SYNTHETIC_EXPERIMENT,readSyntheticExperiment,validateSyntheticExperimentApproval} from './synthetic-experiment.js';
 import {SYNTHETIC_PRICING,readPriceProposal,validatePriceProposalApproval} from './synthetic-price-proposal.js';
@@ -36,6 +36,7 @@ import {EXACT_APPROVAL_EXECUTION_GRACE_MS,exactCreativeScopeHash,isExactCreative
 
 @Injectable() export class ApprovalService{
  constructor(private readonly db:PrismaService,private readonly workflows:MarketingWorkflowService,@Optional() private readonly learning?:MarketingLearningService){}
+ inbox(actor:VerifiedIdentity,query:Record<string,unknown>){return withMarketingTenant(this.db,actor.organizationId,tx=>approvalInboxPage(tx,actor,query));}
  async listPending(organizationId:string){return withMarketingTenant(this.db,organizationId,async tx=>{
   const pending=await tx.approval.findMany({where:{organizationId,decision:'PENDING'},orderBy:{createdAt:'asc'}});
   const ids=[...new Set(pending.filter(a=>a.objectType===COMMUNITY_REVIEW_OBJECT).map(a=>a.objectId))];
@@ -342,23 +343,12 @@ import {EXACT_APPROVAL_EXECUTION_GRACE_MS,exactCreativeScopeHash,isExactCreative
    if(a.requiredSteps!=null){
     if(!['Campaign','CreativeAssetRevision'].includes(a.objectType)||!Array.isArray(a.requiredSteps)||!a.requiredSteps.length||a.stepVotes!=null&&!Array.isArray(a.stepVotes))throw new ConflictException('Invalid persisted approval steps');
     const steps=a.requiredSteps as unknown as ApprovalStep[];
-    const defaultSingle=steps.length===1&&['platform-floor','legacy-floor'].includes(steps[0]!.ruleId)&&steps[0]!.approvals===1;
-    // No configured rule: preserve the existing exact-scope single-decision
-    // contract, including legacy service callers and error messages.
-    if(!defaultSingle){
+    // The platform-only floor preserves the original exact-scope decision contract.
+    if(!isLegacyApprovalFloor(steps)){
     if(!reviewer.oidcSubject)throw new ForbiddenException('Verified independent approval reviewer required');
-    const effective=await resolveEffectivePermissions(tx,{organizationId:cmd.organizationId,userId:reviewer.id,email:reviewer.email,role:reviewer.role,subject:reviewer.oidcSubject});
-    if(effective.brandScope!=='ALL')throw new ForbiddenException('Brand-scoped approval not supported on this route');
-    const roleKey=effective.roleKey??legacyRoleTemplate(effective.role).key;
-    const multiStep=steps.length>1||steps[0]!.approvals>1;
-    if(!multiStep){
-     const step=steps[0]!;
-     if(!effective.permissions.includes(step.permission)||(step.roleKeys.length&&!step.roleKeys.includes(roleKey)))throw new ForbiddenException('No outstanding approval step for this reviewer');
-    }else{
-    // Active out-of-office delegations to this reviewer (WF22): they may fill a line-manager step for the delegator.
-    const delegations=await tx.approvalDelegation.findMany({where:{organizationId:cmd.organizationId,delegateUserId:reviewer.id,status:'ACTIVE'},select:{delegatorUserId:true,delegateUserId:true,startsAt:true,endsAt:true,status:true},take:50});
-    const actsFor=actingFor(delegations,reviewer.id).filter(id=>id!==a.requestedBy);
-    const vote=countApprovalVote(steps,(a.stepVotes??[]) as unknown as CountedVote[],a.requestedBy,{id:reviewer.id,permissions:effective.permissions,roleKey,actsFor},await reroutedManagersFor(tx,cmd.organizationId,steps,a.requestedBy));
+    const voter=await approvalReviewerIn(tx,{organizationId:cmd.organizationId,userId:reviewer.id,email:reviewer.email,role:reviewer.role,subject:reviewer.oidcSubject});
+    if(voter.brandScope!=='ALL')throw new ForbiddenException('Brand-scoped approval not supported on this route');
+    const vote=countApprovalVote(steps,(a.stepVotes??[]) as unknown as CountedVote[],a.requestedBy,voter,await reroutedManagersFor(tx,cmd.organizationId,steps,a.requestedBy));
     if(cmd.decision==='APPROVED'){
      await tx.approval.update({where:{id:a.id},data:{stepVotes:vote.votes as unknown as Prisma.InputJsonValue}});
      await tx.auditEvent.create({data:{organizationId:cmd.organizationId,actorType:'HUMAN',actorId:reviewer.id,action:'APPROVAL_STEP_VOTED',objectType:a.objectType,objectId:a.objectId,correlationId:cmd.correlationId,after:{approvalId:a.id,ruleId:vote.stepId,complete:vote.complete}}});
@@ -367,7 +357,6 @@ import {EXACT_APPROVAL_EXECUTION_GRACE_MS,exactCreativeScopeHash,isExactCreative
       await tx.commandReceipt.create({data:{organizationId:cmd.organizationId,commandId:cmd.commandId,commandType:'ApproveObject',correlationId:cmd.correlationId,status:'COMPLETED',response}});
       return response;
      }
-    }
     }
     }
    }
