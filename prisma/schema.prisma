@@ -48,6 +48,7 @@ enum AuditActorType {
 model Organization {
   // R5b
   orgUnits OrgUnit[]
+  agencyAcceptances AgencyGrantAcceptance[]
   approvalDelegations ApprovalDelegation[]
   workspaceUsage TenantWorkspaceUsage[]
   // Close-out Z4b
@@ -507,6 +508,8 @@ model ModelBudget {
   limitMicros BigInt
   reservedMicros BigInt @default(0)
   spentMicros BigInt @default(0)
+  // R5c: spend is per calendar month (UTC); the period rolls over automatically and is audited.
+  periodStart DateTime @default(now())
   updatedAt DateTime @updatedAt
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
 }
@@ -737,6 +740,7 @@ model AgencyGrant {
   clientOrganization Organization @relation("AgencyClientGrants",fields:[clientOrganizationId],references:[id],onDelete:Restrict)
   agencyOrganization Organization @relation("AgencyDelegateGrants",fields:[agencyOrganizationId],references:[id],onDelete:Restrict)
   brand Brand @relation(fields:[clientOrganizationId,brandId],references:[organizationId,id],onDelete:Restrict)
+  acceptance AgencyGrantAcceptance?
   // R5a: at most one ACTIVE grant per scope (partial unique index "AgencyGrant_active_scope_key" in migration r5a_agency_grant_renewal).
   @@index([clientOrganizationId,agencyOrganizationId,brandId],map:"AgencyGrant_scope_idx")
   @@index([clientOrganizationId,status,expiresAt])
@@ -2747,6 +2751,8 @@ model TenantEntitlement {
   plan String
   seatLimit Int
   campaignLimit Int?
+  // R5c (WF91/E27): optional monthly allowance of AI agent model calls for the plan.
+  agentRunMonthlyLimit Int?
   features Json
   version Int @default(1)
   createdAt DateTime @default(now())
@@ -3481,4 +3487,17 @@ model ApprovalDelegation {
   @@unique([organizationId,id])
   @@index([organizationId,delegateUserId,status])
   @@index([organizationId,delegatorUserId,status])
+}
+// ── R5c: two-sided agency relationship (WF01) ──
+model AgencyGrantAcceptance {
+  id String @id @default(cuid())
+  organizationId String
+  clientOrganizationId String
+  grantId String @unique
+  acceptedBy String
+  acceptedAt DateTime @default(now())
+  grant AgencyGrant @relation(fields:[grantId],references:[id],onDelete:Cascade)
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@index([clientOrganizationId])
 }

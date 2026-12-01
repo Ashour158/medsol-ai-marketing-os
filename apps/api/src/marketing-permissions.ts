@@ -547,6 +547,7 @@ export function permissionForMarketingRoute(method: string, path: string): Marke
   // R5b (WF85, WF01): agent turnaround and spend; the agency's own client list.
   if(method==='GET'&&path==='/marketing/agents/sla')return 'READ_PORTFOLIO';
   if(method==='GET'&&path==='/marketing/tenancy/agency-clients')return 'READ_PORTFOLIO';
+  if(method==='POST'&&/^\/marketing\/tenancy\/agency-clients\/[A-Za-z0-9_-]{1,128}\/accept$/.test(path))return 'MANAGE_TENANT';
   if(method==='POST'&&(path==='/marketing/approvals/delegations'||/^\/marketing\/approvals\/delegations\/[A-Za-z0-9_-]+\/revoke$/.test(path)))return 'DECIDE_APPROVAL';
   if(method==='GET'&&['/marketing/admin/users','/marketing/admin/roles'].includes(path))return 'READ_TENANCY';
   if(method==='GET'&&path==='/marketing/admin/rules')return 'READ_APPROVALS';

@@ -7,10 +7,11 @@ const list=(v:unknown,pattern:RegExp):v is string[]=>Array.isArray(v)&&v.length<
 export function validateApprovalRuleInput(id:string,raw:unknown):ApprovalRule{
  if(!object(raw)||!exact(raw,['name','objectType','enabled','when','require'])||typeof raw.name!=='string'||raw.name.trim().length<3||raw.name.length>120||!APPROVAL_OBJECT_TYPES.includes(raw.objectType as ApprovalObjectType)||typeof raw.enabled!=='boolean')return invalid('name, objectType and enabled required');
  const w=raw.when,r=raw.require;
- if(!object(w)||!exact(w,['minRisk','budgetAboveMinor','channels','countries','regulatedClaims'])||!object(r)||!exact(r,['permission','approvals','roleKeys','level','approver']))return invalid('conditions or required step');
+ if(!object(w)||!exact(w,['minRisk','budgetAboveMinor','budgetCurrency','channels','countries','regulatedClaims'])||!object(r)||!exact(r,['permission','approvals','roleKeys','level','approver']))return invalid('conditions or required step');
  const when:ApprovalRule['when']={};
  if(Object.hasOwn(w,'minRisk')){if(w.minRisk!=='R0'&&w.minRisk!=='R1'&&w.minRisk!=='R2'&&w.minRisk!=='R3'&&w.minRisk!=='R4')return invalid('minRisk');when.minRisk=w.minRisk;}
  if(Object.hasOwn(w,'budgetAboveMinor')){if(typeof w.budgetAboveMinor!=='number'||!Number.isSafeInteger(w.budgetAboveMinor)||w.budgetAboveMinor<0)return invalid('budgetAboveMinor');when.budgetAboveMinor=w.budgetAboveMinor;}
+ if(Object.hasOwn(w,'budgetCurrency')){if(typeof w.budgetCurrency!=='string'||!/^[A-Z]{3}$/.test(w.budgetCurrency)||!Object.hasOwn(w,'budgetAboveMinor'))return invalid('budgetCurrency (ISO code with a budget threshold)');when.budgetCurrency=w.budgetCurrency;}
  if(Object.hasOwn(w,'channels')){if(!list(w.channels,/^[A-Za-z0-9_-]{1,60}$/))return invalid('channels');when.channels=w.channels;}
  if(Object.hasOwn(w,'countries')){if(!list(w.countries,/^[A-Z]{2}$/))return invalid('countries');when.countries=w.countries;}
  if(Object.hasOwn(w,'regulatedClaims')){if(typeof w.regulatedClaims!=='boolean')return invalid('regulatedClaims');when.regulatedClaims=w.regulatedClaims;}

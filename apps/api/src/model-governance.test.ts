@@ -30,6 +30,7 @@ describe('model budget authority', () => {
       $queryRaw:vi.fn().mockResolvedValue([]),
       modelUsage: { findUnique: vi.fn().mockResolvedValue(null), create: vi.fn().mockResolvedValue({ id: 'usage', status: 'RESERVED' }), findFirst: vi.fn().mockResolvedValue({ id: 'usage', organizationId: 'tenant', status: 'RESERVED', reservedMicros: 1000n }), updateMany: vi.fn().mockResolvedValue({ count: 1 }) },
       modelBudget: { findUnique: vi.fn().mockResolvedValue({ limitMicros: 10000n, spentMicros: 100n, reservedMicros: 200n }), update: vi.fn().mockResolvedValue({}) },
+      tenantEntitlement: { findUnique: vi.fn().mockResolvedValue(null) },
       $transaction: vi.fn(async (callback: (tx: any) => Promise<any>) => callback(db))
     };
     return { db, service: new ModelBudgetService(db) };
@@ -40,6 +41,13 @@ describe('model budget authority', () => {
     expect(db.modelBudget.update).toHaveBeenCalledWith({ where: { organizationId: 'tenant' }, data: { reservedMicros: { increment: 1000n } } });
     db.modelBudget.findUnique.mockResolvedValue({ limitMicros: 1000n, spentMicros: 900n, reservedMicros: 200n });
     await expect(service.reserve({ organizationId: 'tenant', requestId: 'other', agentId: 'MKT-CMO-001', costMicros: 100 })).rejects.toThrow('budget exceeded');
+  });
+  it('enforces the plan\'s monthly allowance of agent calls (R5c, WF91)', async () => {
+    const { db, service } = fixture();
+    db.tenantEntitlement.findUnique.mockResolvedValue({ agentRunMonthlyLimit: 2 });
+    db.modelUsage.count = vi.fn().mockResolvedValueOnce(1).mockResolvedValueOnce(2);
+    await expect(service.reserve({ organizationId: 'tenant', requestId: 'q1', agentId: 'MKT-CMO-001', costMicros: 10 })).resolves.toMatchObject({ replay: false });
+    await expect(service.reserve({ organizationId: 'tenant', requestId: 'q2', agentId: 'MKT-CMO-001', costMicros: 10 })).rejects.toThrow('allowance');
   });
   it('does not double-reserve an idempotent request', async () => {
     const { db, service } = fixture();

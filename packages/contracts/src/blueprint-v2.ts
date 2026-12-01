@@ -235,7 +235,7 @@ export const TARGET_ENGINES = [
     "release": "R1",
     "owner": "ApprovalService",
     "state": "PARTIAL",
-    "blocker": "Exact creative/form/qualification/experiment approval evidence; external effects stay blocked. R5b (1 Dec 2026): ordered approval levels (1–5), line-manager routing pinned at request time, and time-boxed approval cover inside the same engine; maker ≠ checker unchanged. Remaining: independent acceptance."
+    "blocker": "Exact creative/form/qualification/experiment approval evidence; external effects stay blocked. R5b (1 Dec 2026): ordered approval levels (1–5), line-manager routing pinned at request time, and time-boxed approval cover inside the same engine; maker ≠ checker unchanged. Remaining: independent acceptance. R5c: currency-aware budget thresholds (never fewer approvals across currencies); steps pinned to a disabled manager count against the requester's current line manager (audited)."
   },
   {
     "id": "E26",
@@ -253,7 +253,7 @@ export const TARGET_ENGINES = [
     "release": "R3",
     "owner": "GovernedModelService",
     "state": "PARTIAL",
-    "blocker": "Multiple transport contracts and policy routing/reconciliation; no live provider entitlement or settled billing."
+    "blocker": "Multiple transport contracts and policy routing/reconciliation; no live provider entitlement or settled billing. R5c: AI spend runs per calendar month (rollover audited); stale reservations are released."
   },
   {
     "id": "E28",
@@ -470,7 +470,7 @@ export const TARGET_WORKFLOWS = [
     "release": "R1",
     "owner": "Tenancy & Commercial",
     "state": "PARTIAL",
-    "blocker": "Tenant/brand/agency grant foundation; full customer onboarding and commercial entitlement remain. R5b (1 Dec 2026): departments, teams, branches and regions with heads and reporting lines; agency renewal after revocation or expiry; an agency-side client list. Remaining: two-sided agency acceptance handshake and independent acceptance.",
+    "blocker": "Tenant/brand/agency grant foundation; full customer onboarding and commercial entitlement remain. R5b (1 Dec 2026): departments, teams, branches and regions with heads and reporting lines; agency renewal after revocation or expiry; an agency-side client list. Remaining: two-sided agency acceptance handshake and independent acceptance. R5c: two-sided agency relationship (the agency accepts a grant before it can be used).",
     "goal": "Tenant and agency onboarding; v2.5: organization teams/branches, delegated access, guided setup and recertification"
   },
   {
@@ -568,7 +568,7 @@ export const TARGET_WORKFLOWS = [
     "release": "R1",
     "owner": "Tenancy & Commercial",
     "state": "PARTIAL",
-    "blocker": "Adjacent revocable delegation; subscription and complete offboarding workflow not established. Build-24 X4 (29 Nov 2026): delivered read-only active-seat and canonical model-budget usage projection. Remaining: entitlement management, seat limits, offboarding export and deletion approval; independent acceptance. Close-out Y2 (30 Nov 2026): Delivered internal entitlement and seat gate on invite/enable, bounded export and independently scheduled deletion. Remaining: full portable export, actual deletion not authorized, billing and independent acceptance. Close-out Z6b (30 Nov 2026): delivered portable gzip archives with dataset and file checksums in the existing encrypted store. Remaining: commercial billing and independent acceptance. R4 (30 Nov 2026): delivered governed tenant erasure as the final offboarding step: a platform-operator command (no HTTP route) that refuses unless the request is READY_FOR_HANDOFF, independently approved, past its waiting period and exported (or the export was declined), then removes every tenant row in one RLS-scoped transaction and the tenant files, and issues a SHA-256 erasure certificate; runbook docs/operations/TENANT_OFFBOARDING.md. Remaining: commercial billing and independent acceptance.",
+    "blocker": "Adjacent revocable delegation; subscription and complete offboarding workflow not established. Build-24 X4 (29 Nov 2026): delivered read-only active-seat and canonical model-budget usage projection. Remaining: entitlement management, seat limits, offboarding export and deletion approval; independent acceptance. Close-out Y2 (30 Nov 2026): Delivered internal entitlement and seat gate on invite/enable, bounded export and independently scheduled deletion. Remaining: full portable export, actual deletion not authorized, billing and independent acceptance. Close-out Z6b (30 Nov 2026): delivered portable gzip archives with dataset and file checksums in the existing encrypted store. Remaining: commercial billing and independent acceptance. R4 (30 Nov 2026): delivered governed tenant erasure as the final offboarding step: a platform-operator command (no HTTP route) that refuses unless the request is READY_FOR_HANDOFF, independently approved, past its waiting period and exported (or the export was declined), then removes every tenant row in one RLS-scoped transaction and the tenant files, and issues a SHA-256 erasure certificate; runbook docs/operations/TENANT_OFFBOARDING.md. Remaining: commercial billing and independent acceptance. R5c: erasure removes agency grants both ways and purges the tenant's S3 media versions (object-locked versions reported for a re-run).",
     "goal": "Subscription and offboarding; v2.5: subscription entitlements, seat/usage limits, billing dispute and safe offboarding"
   },
   {
@@ -658,7 +658,7 @@ export const TARGET_WORKFLOWS = [
     "release": "R1",
     "owner": "Identity & Governance",
     "state": "PARTIAL",
-    "blocker": "Tenant role create/assign/disable controls; full settings and privilege change acceptance remain. R5b (1 Dec 2026): company setting to require multi-factor sign-in (amr evidence), self-service session list and sign-out, administrator sign-out everywhere, invitation renew/withdraw with a validity window, and approval delegation. Remaining: step-up re-authentication for critical actions, SSO/SCIM (owner decision) and independent acceptance.",
+    "blocker": "Tenant role create/assign/disable controls; full settings and privilege change acceptance remain. R5b (1 Dec 2026): company setting to require multi-factor sign-in (amr evidence), self-service session list and sign-out, administrator sign-out everywhere, invitation renew/withdraw with a validity window, and approval delegation. Remaining: step-up re-authentication for critical actions, SSO/SCIM (owner decision) and independent acceptance. R5c: step-up re-authentication for every administrative change (security.stepUpMinutes, default 30 minutes).",
     "goal": "Settings and privilege change; v2.5: organization/access scopes and fields, delegation, recertification, reauth, user settings and owner-controlled rules"
   },
   {
@@ -1278,7 +1278,7 @@ export const TARGET_WORKFLOWS = [
     "release": "R1",
     "owner": "Tenancy & Commercial",
     "state": "PARTIAL",
-    "blocker": "Approved Part XII (v2.6) pilot amendment. Delivered optional campaign quota on the existing seat entitlement and audited manual invoice records. Remaining: owner plan and pricing decisions and independent pilot acceptance."
+    "blocker": "Approved Part XII (v2.6) pilot amendment. Delivered optional campaign quota on the existing seat entitlement and audited manual invoice records. Remaining: owner plan and pricing decisions and independent pilot acceptance. R5c: optional monthly allowance of AI agent calls on the plan, enforced at reservation."
   }
 ] as const satisfies readonly TargetDomain[];
 export const TARGET_STUDIOS = [

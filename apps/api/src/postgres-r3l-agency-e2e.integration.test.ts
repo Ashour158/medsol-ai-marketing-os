@@ -40,6 +40,13 @@ describe.skipIf(!enabled)('R3-L verified agency delegation, FORCE RLS and irreve
     agencyOrganizationId:agency,brandId:brand.id,
     actions:['CAMPAIGN_READ','ASSET_DRAFT','REVIEW_COMMENT','REPORT_READ'],
     expiresAt:grantDate()});
+   // Two-sided relationship (R5c): nothing is readable until the agency accepts the client's grant.
+   expect(await svc.resolveAgencyReadScope(identity,client,brand.id,'CAMPAIGN_READ')).toEqual({authorized:false});
+   expect((await svc.agencyClients(identity)).find(c=>c.grantId===grant.id)).toMatchObject({accepted:false});
+   await expect(svc.acceptAgencyGrant(identity,grant.id)).resolves.toMatchObject({accepted:true,replay:false});
+   await expect(svc.acceptAgencyGrant(identity,grant.id)).resolves.toMatchObject({replay:true});
+   expect((await svc.agencyClients(identity)).find(c=>c.grantId===grant.id)).toMatchObject({accepted:true});
+   expect(await db.auditEvent.count({where:{organizationId:agency,action:'AGENCY_GRANT_ACCEPTED',objectId:grant.id}})).toBe(1);
    const actions=['CAMPAIGN_READ','ASSET_DRAFT','REVIEW_COMMENT','REPORT_READ'];
    for(const action of actions){
     const scoped=await svc.resolveAgencyReadScope(identity,client,brand.id,action);

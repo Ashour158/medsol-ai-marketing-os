@@ -1,7 +1,7 @@
 import {BadRequestException,ConflictException} from '@nestjs/common';
 import {createHash,randomUUID} from 'node:crypto';
 import {
- GetObjectCommand,PutObjectCommand,S3Client,type GetObjectCommandOutput
+ DeleteObjectCommand,GetObjectCommand,ListObjectVersionsCommand,PutObjectCommand,S3Client,type GetObjectCommandOutput
 } from '@aws-sdk/client-s3';
 import {identify,type VersionedMediaReader} from './verified-media-evidence.service.js';
 import type {VerifiedMediaEvidenceService} from './verified-media-evidence.service.js';
@@ -204,4 +204,28 @@ export async function registerScannedMediaInDam(
   renditionDigest:source.renditionDigest,sourceRef:source.sourceRef,
   objectVersion:source.objectVersion,malwareScanStatus:'CLEAN' as const,
   rightsVerified:false,externalEffectsAuthorized:false};
+}
+
+/**
+ * R5c (WF12): offboarding purge of every stored version under the tenant's prefix. Versions still under COMPLIANCE
+ * object lock cannot be deleted early by anyone; they are reported (key, version) so the operator re-runs the purge
+ * after the retention date, and a bucket lifecycle rule should expire them as a backstop.
+ */
+export async function purgeTenantMedia(s3:Pick<S3Client,'send'>,bucket:string,organizationId:string){
+ if(!/^[A-Za-z0-9_-]{1,128}$/.test(organizationId)||!bucket)throw new BadRequestException('Tenant and bucket required');
+ const Prefix='tenants/'+organizationId+'/';
+ let deleted=0;const retained:{key:string;versionId:string}[]=[];
+ let KeyMarker:string|undefined,VersionIdMarker:string|undefined;
+ for(let page=0;page<10_000;page++){
+  const res=await s3.send(new ListObjectVersionsCommand({Bucket:bucket,Prefix,...(KeyMarker?{KeyMarker}:{}),...(VersionIdMarker?{VersionIdMarker}:{})})) as {
+   Versions?:{Key?:string;VersionId?:string}[];DeleteMarkers?:{Key?:string;VersionId?:string}[];IsTruncated?:boolean;NextKeyMarker?:string;NextVersionIdMarker?:string};
+  for(const v of [...(res.Versions??[]),...(res.DeleteMarkers??[])]){
+   if(!v.Key?.startsWith(Prefix)||!v.VersionId)continue;
+   try{await s3.send(new DeleteObjectCommand({Bucket:bucket,Key:v.Key,VersionId:v.VersionId}));deleted++;}
+   catch{retained.push({key:v.Key,versionId:v.VersionId});}
+  }
+  if(!res.IsTruncated)break;
+  KeyMarker=res.NextKeyMarker;VersionIdMarker=res.NextVersionIdMarker;
+ }
+ return{prefix:Prefix,deleted,retained,complete:retained.length===0};
 }

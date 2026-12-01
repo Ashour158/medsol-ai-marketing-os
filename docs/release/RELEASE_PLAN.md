@@ -23,6 +23,8 @@ No item stays PARTIAL without a named next step. `TARGET_BLUEPRINT_VERSION` move
 | **R4c Operations for multiple replicas** | Codex + Claude | Postgres-backed shared rate limit; per-IP limit before auth; metrics aggregated across replicas; worker supervision; tracing seam; HA/PITR and restore runbook with a drill; CI fails on high/critical audit | Restore drill evidence; E50/WF90 move to PARTIAL with evidence |
 | **R4d Pilot readiness** | Codex | Full Arabic for the pilot tabs; help centre; product-analytics funnels within the WF88 limits; plans/seats/quota entitlements (no payment provider) | Pilot tenant onboarded end to end in staging |
 | **R4e Independent acceptance** | Independent reviewer (not the builder) | Follow `docs/release/ACCEPTANCE_GUIDE.md`: signed records in `packages/contracts/src/acceptance-records.ts` (CI keeps registry and records in agreement), then flip items to VERIFIED_IMPLEMENTED | Release R0–R2 items verified for the pilot; R3–R5 verified or deferred |
+| **R5a–R5c Operations cycle, organization and security** | Claude (done, PR #228) | Fourth review fixes; hierarchy and approval levels, cover, invitations, MFA, sessions, step-up, agency handshake, agent SLA, AI periods and quotas, S3 erasure | All tests, Postgres suite, K5 and CI green |
+| **R5d–R5h Daily-use completion** | Codex (`docs/closeout/codex/CODEX_ROUND5_PROMPT.md`) | Approvals inbox "waiting for me", brand-restricted users, quarterly loop, rules for every approval type, Arabic and step-up UX | Same exit criteria |
 | **R5 Release** | Owner | Go/no-go on the pilot | Checklist below all true |
 
 ## Owner decisions (gates)

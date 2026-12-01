@@ -16,5 +16,6 @@ describe('C1 admin form builders',()=>{
   expect(rulePayload({...blankRule,name:'Manager first'}).require).toEqual({permission:'campaign:approve',approvals:1});
   expect(rulePayload({...blankRule,name:'Director second',level:'2',approver:'LINE_MANAGER'}).require).toMatchObject({level:2,approver:'LINE_MANAGER'});
   expect(()=>rulePayload({...blankRule,name:'Bad level',level:'7'})).toThrow(/level/);
+  expect(rulePayload({...blankRule,name:'Big budget',budget:'500000'},'EGP').when).toMatchObject({budgetAboveMinor:500000,budgetCurrency:'EGP'});
  });
 });

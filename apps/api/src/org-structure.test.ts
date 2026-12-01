@@ -77,3 +77,14 @@ describe('R5b agent turnaround (WF85)',()=>{
   expect(rows[1]).toMatchObject({agentId:'B',stuck:0,onTimeRate:null,p50Ms:null});
  });
 });
+import {assertRecentSignIn} from './c1-access-guards.js';
+describe('R5c step-up re-authentication (WF22)',()=>{
+ it('allows administrative changes only within the window, defaulting to 30 minutes',()=>{
+  const now=new Date('2026-12-01T12:00:00Z'),ago=(m:number)=>new Date(now.getTime()-m*60_000);
+  expect(()=>assertRecentSignIn(ago(29),undefined,now)).not.toThrow();
+  expect(()=>assertRecentSignIn(ago(31),undefined,now)).toThrow(/Re-authentication required/);
+  expect(()=>assertRecentSignIn(ago(9),10,now)).not.toThrow();
+  expect(()=>assertRecentSignIn(ago(11),10,now)).toThrow();
+  expect(()=>assertRecentSignIn(ago(31),999,now)).toThrow();   // out-of-range settings fall back to 30
+ });
+});

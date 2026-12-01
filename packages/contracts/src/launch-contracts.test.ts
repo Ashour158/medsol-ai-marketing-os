@@ -82,6 +82,14 @@ describe('L3 settings, notifications and approval rules',()=>{
   expect(requiredApprovalSteps([],{objectType:'CREATIVE',risk:'R1',regulatedClaims:true}).map(s=>s.permission)).toEqual(['claims:review']);
   expect(requiredApprovalSteps([],{objectType:'CREATIVE',risk:'R1'})).toEqual([]);
  });
+ it('compares budget thresholds only in the same currency, and applies the rule when currencies differ or are unknown',()=>{
+  const rules:ApprovalRule[]=[{id:'big-usd',name:'Large USD budget',objectType:'CAMPAIGN',enabled:true,when:{budgetAboveMinor:1_000_000,budgetCurrency:'USD'},require:{permission:'campaign:approve',approvals:2}}];
+  const ids=(ctx:object)=>requiredApprovalSteps(rules,{objectType:'CAMPAIGN',risk:'R2',...ctx}).map(s=>s.ruleId);
+  expect(ids({budgetMinor:500_000,budgetCurrency:'USD'})).toEqual(['platform-floor']);
+  expect(ids({budgetMinor:2_000_000,budgetCurrency:'USD'})).toEqual(['big-usd']);
+  expect(ids({budgetMinor:500_000,budgetCurrency:'EGP'})).toEqual(['big-usd']);
+  expect(ids({budgetMinor:500_000})).toEqual(['big-usd']);
+ });
  it('orders approval levels: level 2 opens only after every level-1 step has its approvals',()=>{
   const rules:ApprovalRule[]=[
    {id:'manager',name:'Line manager',objectType:'CAMPAIGN',enabled:true,when:{},require:{permission:'campaign:approve',approvals:1,level:1,approver:'LINE_MANAGER'}},

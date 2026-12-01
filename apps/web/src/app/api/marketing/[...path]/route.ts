@@ -243,7 +243,8 @@ function r5bRouteAllowed(method:string,path:readonly string[]){
   (path.length===4&&a==='admin'&&b==='users'&&ok(c)&&d==='reporting')||
   (path.length===5&&a==='admin'&&b==='users'&&ok(c)&&((d==='invitation'&&(e==='resend'||e==='revoke'))||(d==='sessions'&&e==='revoke')))||
   (path.length===2&&a==='approvals'&&b==='delegations')||(path.length===4&&a==='approvals'&&b==='delegations'&&ok(c)&&d==='revoke')||
-  (path.length===4&&a==='me'&&b==='sessions'&&ok(c)&&d==='revoke');
+  (path.length===4&&a==='me'&&b==='sessions'&&ok(c)&&d==='revoke')||
+  (path.length===4&&a==='tenancy'&&b==='agency-clients'&&ok(c)&&d==='accept');
 }
 function x4RouteAllowed(method:string,path:readonly string[]){return (
  (method==="GET"&&path.length===2&&path[0]==="admin"&&path[1]==="kits")||

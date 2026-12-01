@@ -34,6 +34,7 @@ describe.skipIf(!enabled)('PostgreSQL R1 tenant, brand and agency grant authorit
    const grant=await svc.grantAgency(clientId,clientAdmin,{agencyOrganizationId:agencyId,
     brandId:clientBrand.id,actions:['CAMPAIGN_READ','REVIEW_COMMENT'],
     expiresAt:new Date(Date.now()+7*86400_000).toISOString()});
+   await db.$transaction(async tx=>{await tx.$queryRaw`SELECT set_config('app.marketing_tenant_id', ${agencyId}, true)`;await tx.agencyGrantAcceptance.create({data:{organizationId:agencyId,clientOrganizationId:clientId,grantId:grant.id,acceptedBy:'agency-admin'}});});
    expect(grant.status).toBe('ACTIVE');
    expect((await svc.listClientGrants(clientId))).toHaveLength(1);
    expect(await svc.listClientGrants(agencyId)).toEqual([]);

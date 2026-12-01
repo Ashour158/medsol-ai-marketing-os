@@ -1,3 +1,4 @@
+import {reroutePinnedSteps} from './c1-approval-steps.js';
 import {effectiveSettingsInTransaction} from './settings.service.js';
 import {assertSeatAvailableIn} from './y2-seat-entitlement.js'; // Close-out Y2
 import {BadRequestException,ConflictException,ForbiddenException,Injectable,NotFoundException} from '@nestjs/common';
@@ -257,7 +258,9 @@ export class TenantRolePolicyService{
    if(!disabled&&u.disabledAt)await assertSeatAvailableIn(tx,actor.organizationId);
    await tx.user.update({where:{organizationId_id:{organizationId:actor.organizationId,id}},data:{disabledAt:disabled?new Date():null}});
    await this.guardLockout(tx,actor);await this.revokeUsers(tx,actor.organizationId,[id]);await this.roleChanged(tx,actor,id,disabled?'DISABLED':'ENABLED');
-   return{id,disabled};
+   // Approvals waiting on this person as line manager move on instead of getting stuck.
+   const reroutedApprovals=disabled?await reroutePinnedSteps(tx,actor.organizationId,id,actor.userId):0;
+   return{id,disabled,reroutedApprovals};
   });
  }
  async adminRoles(actor:VerifiedIdentity){return this.transaction(actor.organizationId,async tx=>{

@@ -82,7 +82,9 @@ export class NotificationService implements OnModuleInit,OnModuleDestroy{
    // Close-out Z6b
    await materializeContentSeries(tx,organizationId,now);
    // R5b (E27): crashed calls stop holding the AI budget.
-   const releasedReservations=await new ModelBudgetService(this.db).releaseStaleInTransaction(tx,organizationId,now);
+   const budgets=new ModelBudgetService(this.db);
+   await budgets.rollPeriodInTransaction(tx,organizationId,now);
+   const releasedReservations=await budgets.releaseStaleInTransaction(tx,organizationId,now);
    return {rights,evergreen,releasedReservations};
   });
  }

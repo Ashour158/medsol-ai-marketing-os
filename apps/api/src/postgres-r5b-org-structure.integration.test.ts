@@ -76,6 +76,19 @@ describe.skipIf(!enabled)('PostgreSQL R5b organization structure, approval level
    await structure.revokeDelegation(mgr,cover.id,{reason:'Back from leave'});
    expect(await db.auditEvent.count({where:{organizationId:org,action:{in:['APPROVAL_DELEGATION_CREATED','APPROVAL_DELEGATION_REVOKED']}}})).toBe(2);
 
+   // R5c: a second request waits on the manager; disabling the manager re-routes it to the next line manager (director).
+   const second=await campaigns.create({commandId:randomUUID(),correlationId:randomUUID(),organizationId:org,objectiveId:objective.id,
+    code:'R5C_'+randomUUID().replace(/-/g,'').slice(0,10).toUpperCase(),name:'Reroute campaign',riskLevel:'R2'},maker.userId) as {campaignId:string};
+   await withMarketingTenant(db,org,tx=>tx.campaign.update({where:{id:second.campaignId},data:{status:'PROPOSED'}}));
+   const c2=await withMarketingTenant(db,org,tx=>tx.campaign.findUniqueOrThrow({where:{id:second.campaignId}}));
+   await campaigns.transition({commandId:randomUUID(),correlationId:randomUUID(),organizationId:org,campaignId:c2.id,to:'APPROVAL_PENDING',expectedVersion:c2.version},maker.userId);
+   await structure.setReporting(admin,maker.userId,{orgUnitId:social.id,managerUserId:null});
+   await new TenantRolePolicyService(db as never).adminUserStatus(admin,mgr.userId,true);
+   const rerouted=await withMarketingTenant(db,org,tx=>tx.approval.findFirstOrThrow({where:{organizationId:org,objectId:c2.id,decision:'PENDING'}}));
+   const reroute=await db.auditEvent.findFirstOrThrow({where:{organizationId:org,action:'APPROVAL_REROUTED',objectId:rerouted.id}});
+   expect(reroute.after).toMatchObject({from:mgr.userId,to:director.userId,steps:['line-manager']});
+   // The director now fills the line-manager step (level 1); the pinned steps themselves stay immutable.
+   await expect(approvals.approve({commandId:randomUUID(),organizationId:org,correlationId:randomUUID(),approvalId:rerouted.id,approverUserId:director.userId,decision:'APPROVED',rationale:'Covering the disabled manager'})).resolves.toMatchObject({decision:'PENDING'});
    // Archive refuses while members remain.
    await expect(structure.archiveUnit(admin,social.id,{reason:'Team merged'})).rejects.toThrow(/member/);
   }finally{await db.$disconnect();}
@@ -116,6 +129,14 @@ describe.skipIf(!enabled)('PostgreSQL R5b organization structure, approval level
    await withMarketingTenant(db,org,tx=>tx.modelUsage.updateMany({where:{organizationId:org},data:{createdAt:new Date(Date.now()-2*3_600_000)}}));
    await expect(withMarketingTenant(db,org,tx=>budget.releaseStaleInTransaction(tx,org))).resolves.toBe(1);
    expect(await withMarketingTenant(db,org,tx=>tx.modelBudget.findUniqueOrThrow({where:{organizationId:org}}))).toMatchObject({reservedMicros:0n,spentMicros:0n});
+   // R5c: the monthly period rolls over (audited) and the plan's agent-call allowance is enforced.
+   await withMarketingTenant(db,org,tx=>tx.modelBudget.update({where:{organizationId:org},data:{spentMicros:300_000n,periodStart:new Date(Date.UTC(2026,9,1))}}));
+   await expect(withMarketingTenant(db,org,tx=>budget.rollPeriodInTransaction(tx,org))).resolves.toBe(true);
+   expect(await withMarketingTenant(db,org,tx=>tx.modelBudget.findUniqueOrThrow({where:{organizationId:org}}))).toMatchObject({spentMicros:0n});
+   expect(await db.auditEvent.count({where:{organizationId:org,action:'MODEL_BUDGET_PERIOD_CLOSED'}})).toBe(1);
+   await withMarketingTenant(db,org,tx=>tx.tenantEntitlement.create({data:{organizationId:org,plan:'Pilot',seatLimit:10,features:{},agentRunMonthlyLimit:1}}));
+   await budget.reserve({organizationId:org,requestId:'quota-1-'+randomUUID(),agentId:'MKT-CMO-001',costMicros:1000});
+   await expect(budget.reserve({organizationId:org,requestId:'quota-2-'+randomUUID(),agentId:'MKT-CMO-001',costMicros:1000})).rejects.toThrow(/allowance/);
    const sla=await new AgentSlaService(db as never).view(admin,{days:'7'});
    expect(sla).toMatchObject({days:7,targetMinutes:15,costIsEstimate:true,externalEffectsAuthorized:false});
   }finally{await db.$disconnect();}

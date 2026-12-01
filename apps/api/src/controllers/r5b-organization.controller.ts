@@ -27,5 +27,6 @@ export class R5bOrganizationController{
  @Get('marketing/me/sessions') mySessions(@Req() r:MarketingHttpRequest,@Query() q:unknown){exact(q,[]);const s=r.headers['x-marketing-session-id'];return this.sessions.mine(this.who(r),typeof s==='string'?s:undefined);}
  @Get('marketing/agents/sla') agents(@Req() r:MarketingHttpRequest,@Query() q:unknown){return this.agentSla.view(this.who(r),q);}
  @Get('marketing/tenancy/agency-clients') agencyClients(@Req() r:MarketingHttpRequest,@Query() q:unknown){exact(q,[]);return this.tenants.agencyClients(this.who(r));}
+ @Post('marketing/tenancy/agency-clients/:id/accept') acceptGrant(@Req() r:MarketingHttpRequest,@Param('id') id:string){return this.tenants.acceptAgencyGrant(this.who(r),id);}
  @Post('marketing/me/sessions/:id/revoke') revokeMine(@Req() r:MarketingHttpRequest,@Param('id') id:string){return this.sessions.revokeMine(this.who(r),id);}
 }

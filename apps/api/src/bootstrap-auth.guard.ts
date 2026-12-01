@@ -1,3 +1,5 @@
+import {assertRecentSignIn} from './c1-access-guards.js';
+import {effectiveSettingsInTransaction} from './settings.service.js';
 import {RequestRateLimiter,limitsFrom,onboardingLimitsFrom} from './request-rate-limit.js';
 import {SharedRequestRateLimiter} from './postgres-rate-limit.js';
 import {verifiedRequestTenant} from './request-telemetry.js';
@@ -96,6 +98,10 @@ export class BootstrapAuthGuard implements CanActivate {
            userId:identity.userId,revokedAt:null,expiresAt:{gt:new Date()}}}));
         if (!session) throw new UnauthorizedException('Session expired or revoked');
         markVerifiedSession(identity,session.createdAt);
+        // WF22 step-up: administrative changes need a recent sign-in (security.stepUpMinutes, default 30).
+        if(req.method==='POST'&&permissionForMarketingRoute('POST',route??'')==='MANAGE_TENANT'){
+          assertRecentSignIn(session.createdAt,(await withMarketingTenant(this.db,organizationId,tx=>effectiveSettingsInTransaction(tx,organizationId)))['security.stepUpMinutes']);
+        }
       }
       const effective=await withMarketingTenant(this.db,organizationId,tx=>resolveEffectivePermissions(tx,identity));
       // Until legacy resource routes enforce brand scope individually, fail closed.
