@@ -1,6 +1,7 @@
 "use client";
 import {useEffect,useMemo,useRef,useState} from "react";
 import {apiJson,can,type WorkspaceSession} from "../../lib/workspace-session";
+import {MOTION_STEPS,actionError,motionStep} from "../../lib/publish-journey";
 import {dataUrl,fileSize} from "../../lib/y6-rendering";
 import {LOCALE_CODE,audioMime,audioUploadProblem,cleanStoryboard,issueSummary,jobActive,jobStatusLabel,linesToList,moveShot,newShot,newStoryboard,projectStatusLabel,
  retemplate,setTranslation,totalSeconds,translatedValue,translationTargets,type Issue,type Shot,type Storyboard,type TemplateDef} from "../../lib/motion-studio";
@@ -21,15 +22,15 @@ export default function MotionStudio({session}:{session:WorkspaceSession}){
  const [lang,setLang]=useState(""),[newLang,setNewLang]=useState("");
  const timer=useRef<ReturnType<typeof setTimeout>|null>(null);
  const load=async()=>{try{const o=await apiJson<Overview>("motion");setOv(o);if(!brandId&&o.brands[0])setBrandId(o.brands[0].id);return o;}
-  catch(e){setMsg({ok:false,text:(e as Error).message});return null;}};
+  catch(e){setMsg({ok:false,text:actionError("load videos",e)});return null;}};
  useEffect(()=>{if(view)void load();return()=>{if(timer.current)clearTimeout(timer.current);};},[view]);
  // Poll while any render is running.
  useEffect(()=>{if(timer.current)clearTimeout(timer.current);if(ov?.jobs.some(jobActive))timer.current=setTimeout(()=>void load(),4000);},[ov]);
  const tpl=useMemo(()=>new Map((ov?.templates??[]).map(t=>[t.id,t])),[ov]);
  if(!view)return <section className="alpha-card"><h2>Motion studio</h2><p role="alert">You need creative:view to see videos.</p></section>;
- if(!ov)return <section className="alpha-card"><h2>Motion studio</h2><p>{msg?.text??"Loading…"}</p></section>;
+ if(!ov)return <section className="ui-card"><h2>Motion studio</h2><p role={msg?"alert":"status"} className={msg?"ui-feedback ui-feedback-error":"ui-hint"}>{msg?.text??"Loading…"}</p></section>;
 
- const act=async(label:string,fn:()=>Promise<void>)=>{setBusy(label);setMsg(null);try{await fn();}catch(e){setMsg({ok:false,text:(e as Error).message});}finally{setBusy("");}};
+ const act=async(label:string,fn:()=>Promise<void>)=>{setBusy(label);setMsg(null);try{await fn();}catch(e){setMsg({ok:false,text:actionError(label==="save"?"save the storyboard":label==="track"?"add the music":label==="compile"?"check the storyboard":label.startsWith("dl")?"load the preview":label==="render"?"queue the render":label==="submit"?"send for review":label==="decide"?"record the decision":"complete this step",e)});}finally{setBusy("");}};
  const open=(p:Project|null)=>{setSel(p);setSb(p?p.storyboard:newStoryboard());if(p)setBrandId(p.brandId);setCheck(null);setPreview(null);setMsg(null);};
  const refresh=async(id:string)=>{const o=await load();const p=o?.projects.find(x=>x.id===id)??null;setSel(p);if(p)setSb(p.storyboard);return p;};
  const save=()=>act("save",async()=>{const p=await apiJson<Project>("motion/projects",{method:"POST",body:{...(sel?{id:sel.id}:{}),expectedVersion:sel?.version??0,brandId,
@@ -52,28 +53,31 @@ export default function MotionStudio({session}:{session:WorkspaceSession}){
  const mine=sel?.createdBy===session.userId,locked=sel?.status==="IN_REVIEW";
  const jobs=sel?ov.jobs.filter(j=>j.projectId===sel.id):[];
 
- return <section className="alpha-card">
+ return <section className="ui-card">
   <h2>Motion studio</h2>
   <p className="alpha-subtle">Build short product and launch videos from a storyboard. Videos are made on our own servers from a reviewed scene library — nothing is posted,
    and music must have a licence on file. Proofs carry a watermark; a final video needs review by someone other than its author and becomes a new asset version that
    needs its own approval before use.</p>
-  {msg&&<p role={msg.ok?"status":"alert"}>{msg.text}</p>}
-  <div className="ws-form" style={{display:"flex",gap:8,flexWrap:"wrap",alignItems:"center"}}>
+  <ol className="ui-actions" aria-label="Video steps">{MOTION_STEPS.map((step,i)=>{const cur=motionStep(sel?.status,!!check?.ok);
+   return <li key={step} aria-current={i===cur?"step":undefined} className={i===cur?"ui-badge":"ui-hint"}>{i+1}. {step}{i<cur?" ✓":""}</li>;})}</ol>
+  {msg&&<p role={msg.ok?"status":"alert"} className={msg.ok?"ui-feedback":"ui-feedback ui-feedback-error"}>{msg.text}</p>}
+  {jobs.some(jobActive)&&<p role="status" className="ui-hint">A render is in progress. This page updates every few seconds.</p>}
+  <div className="ws-form ui-actions">
    <label>Video <select value={sel?.id??""} onChange={e=>open(ov.projects.find(p=>p.id===e.target.value)??null)}>
     <option value="">New video</option>{ov.projects.map(p=><option key={p.id} value={p.id}>{p.title} — {projectStatusLabel(p.status)}</option>)}</select></label>
    {sel&&<span>{projectStatusLabel(sel.status)} · version {sel.version}</span>}
   </div>
 
-  <fieldset disabled={!edit||locked} style={{marginTop:12}}>
-   <legend>Storyboard · {totalSeconds(sb)}s</legend>
-   <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
+  <fieldset className="ui-fieldset" disabled={!edit||locked}>
+   <legend>1. Storyboard · {totalSeconds(sb)}s</legend>
+   <div className="ui-actions">
     <label>Title <input value={sb.title} maxLength={120} onChange={e=>setSb({...sb,title:e.target.value})}/></label>
     <label>Brand <select value={brandId} onChange={e=>setBrandId(e.target.value)}>{ov.brands.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</select></label>
     <label>Language <input value={sb.locale} size={6} onChange={e=>setSb({...sb,locale:e.target.value})}/></label>
     {ov.formats.map(f=><label key={f.id}><input type="checkbox" checked={sb.formats.includes(f.id)}
      onChange={e=>setSb({...sb,formats:e.target.checked?[...sb.formats,f.id]:sb.formats.filter(x=>x!==f.id)})}/> {f.label}</label>)}
    </div>
-   <div style={{display:"flex",gap:8,flexWrap:"wrap",marginTop:8}}>
+   <div className="ui-actions">
     {(["background","surface","text","accent"] as const).map(k=><label key={k}>{k} <input type="color" value={sb.style[k]}
      onChange={e=>setSb({...sb,style:{...sb.style,[k]:e.target.value}})}/></label>)}
     <label>Music <select value={sb.music?.trackId??""} onChange={e=>setSb({...sb,music:e.target.value?{trackId:e.target.value,bpm:sb.music?.bpm??null,offsetSeconds:sb.music?.offsetSeconds??0}:null})}>
@@ -81,16 +85,16 @@ export default function MotionStudio({session}:{session:WorkspaceSession}){
     {sb.music&&<label>Start music at (s) <input type="number" min={0} max={600} step={0.5} value={sb.music.offsetSeconds}
      onChange={e=>setSb({...sb,music:{...sb.music!,offsetSeconds:Number(e.target.value)}})}/></label>}
    </div>
-   <ol style={{marginTop:12}}>{sb.shots.map((s,i)=>{const t=tpl.get(s.template);return <li key={s.id} style={{marginBottom:12}}>
-    <div style={{display:"flex",gap:8,flexWrap:"wrap",alignItems:"center"}}>
+   <ol>{sb.shots.map((s,i)=>{const t=tpl.get(s.template);return <li key={s.id}>
+    <div className="ui-actions">
      <select aria-label="Scene" value={s.template} onChange={e=>{const nt=tpl.get(e.target.value);if(nt)setShot(i,retemplate(s,nt,sb.shots));}}>
       {ov.templates.map(x=><option key={x.id} value={x.id}>{x.label}</option>)}</select>
      <label>Seconds <input type="number" min={0.5} max={20} step={0.5} value={s.seconds} onChange={e=>setShot(i,{...s,seconds:Number(e.target.value)})}/></label>
      {i>0&&<select aria-label="Transition" value={s.transition} onChange={e=>setShot(i,{...s,transition:e.target.value as Shot["transition"]})}>
       <option value="CUT">Cut</option><option value="FADE">Fade</option><option value="SLIDE">Slide</option></select>}
-     <button type="button" onClick={()=>setSb({...sb,shots:moveShot(sb.shots,i,-1)})} aria-label="Move up">↑</button>
-     <button type="button" onClick={()=>setSb({...sb,shots:moveShot(sb.shots,i,1)})} aria-label="Move down">↓</button>
-     <button type="button" disabled={sb.shots.length<2} onClick={()=>setSb({...sb,shots:sb.shots.filter((_,j)=>j!==i)})}>Remove</button>
+     <button type="button" className="ui-btn" onClick={()=>setSb({...sb,shots:moveShot(sb.shots,i,-1)})} aria-label="Move up">↑</button>
+     <button type="button" className="ui-btn" onClick={()=>setSb({...sb,shots:moveShot(sb.shots,i,1)})} aria-label="Move down">↓</button>
+     <button type="button" className="ui-btn" disabled={sb.shots.length<2} onClick={()=>setSb({...sb,shots:sb.shots.filter((_,j)=>j!==i)})}>Remove</button>
     </div>
     {t&&<p className="alpha-subtle">{t.description}</p>}
     {t&&Object.entries(t.fields).map(([k,d])=><div key={k}><label>{k}{d.optional?" (optional)":""}{" "}
@@ -110,17 +114,17 @@ export default function MotionStudio({session}:{session:WorkspaceSession}){
     <option value="">+ Add scene…</option>{ov.templates.map(t=><option key={t.id} value={t.id}>{t.label}</option>)}</select>
   </fieldset>
 
-  <fieldset disabled={!edit||locked} style={{marginTop:12}}>
+  <fieldset className="ui-fieldset" disabled={!edit||locked}>
    <legend>Language versions</legend>
    <p className="alpha-subtle">Each language uses the same scenes, timing and images; only the words change. All languages are reviewed together.</p>
-   <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
+   <div className="ui-actions">
     {Object.keys(sb.translations??{}).map(l=><button key={l} type="button" aria-pressed={lang===l} onClick={()=>setLang(l)}>{l}</button>)}
     <input aria-label="New language code" placeholder="e.g. ar-EG" size={7} value={newLang} onChange={e=>setNewLang(e.target.value)}/>
-    <button type="button" disabled={!LOCALE_CODE.test(newLang)||locales.includes(newLang)}
+    <button type="button" className="ui-btn" disabled={!LOCALE_CODE.test(newLang)||locales.includes(newLang)}
      onClick={()=>{setSb({...sb,translations:{...(sb.translations??{}),[newLang]:{}}});setLang(newLang);setNewLang("");}}>Add language</button>
-    {lang&&<button type="button" onClick={()=>{const {[lang]:_x,...rest}=sb.translations??{};setSb({...sb,translations:rest});setLang("");}}>Remove {lang}</button>}
+    {lang&&<button type="button" className="ui-btn" onClick={()=>{const {[lang]:_x,...rest}=sb.translations??{};setSb({...sb,translations:rest});setLang("");}}>Remove {lang}</button>}
    </div>
-   {lang&&sb.translations?.[lang]&&<table style={{marginTop:8}}><tbody>{translationTargets(sb,ov.templates).map(t=><tr key={t.shotId+t.key}>
+   {lang&&sb.translations?.[lang]&&<table><tbody>{translationTargets(sb,ov.templates).map(t=><tr key={t.shotId+t.key}>
     <td className="alpha-subtle">{t.shotId} · {t.key}</td><td>{Array.isArray(t.original)?t.original.join(" / "):t.original}</td>
     <td dir="auto">{t.kind==="list"?<textarea rows={3} value={((translatedValue(sb,lang,t.shotId,t.key) as string[]|undefined)??[]).join("\n")}
       onChange={e=>setSb(setTranslation(sb,lang,t.shotId,t.key,linesToList(e.target.value)))}/>:
@@ -128,29 +132,31 @@ export default function MotionStudio({session}:{session:WorkspaceSession}){
    </tr>)}</tbody></table>}
   </fieldset>
 
-  <div style={{display:"flex",gap:8,flexWrap:"wrap",marginTop:12}}>
-   {edit&&!locked&&<button type="button" disabled={!!busy||!brandId} onClick={()=>void save()}>{busy==="save"?"Saving…":"Save and check"}</button>}
-   {sel&&<button type="button" disabled={!!busy} onClick={()=>void act("compile",async()=>setCheck(await apiJson<Compiled>("motion/projects/"+sel.id+"/compile",{method:"POST"})))}>Check</button>}
-   {sel&&edit&&mine&&sel.status==="DRAFT"&&<button type="button" disabled={!!busy} onClick={()=>void post("submit",{expectedVersion:sel.version},"Sent for review.")}>Send for review</button>}
+  <h3>2. Check, review and render</h3>
+  <p className="ui-hint">Save and check first. Send for review; a different person approves. Proofs are watermarked; final videos need approval first.</p>
+  <div className="ui-actions">
+   {edit&&!locked&&<button type="button" className="ui-btn" disabled={!!busy||!brandId} onClick={()=>void save()}>{busy==="save"?"Saving…":"Save and check"}</button>}
+   {sel&&<button type="button" className="ui-btn" disabled={!!busy} onClick={()=>void act("compile",async()=>setCheck(await apiJson<Compiled>("motion/projects/"+sel.id+"/compile",{method:"POST"})))}>Check</button>}
+   {sel&&edit&&mine&&sel.status==="DRAFT"&&<button type="button" className="ui-btn" disabled={!!busy} onClick={()=>void post("submit",{expectedVersion:sel.version},"Sent for review.")}>Send for review</button>}
    {sel&&approve&&!mine&&sel.status==="IN_REVIEW"&&<>
-    <button type="button" disabled={!!busy} onClick={()=>void post("decide",{expectedVersion:sel.version,decision:"APPROVED"},"Approved. You can now make the final video.")}>Approve</button>
-    <button type="button" disabled={!!busy} onClick={()=>void post("decide",{expectedVersion:sel.version,decision:"REJECTED"},"Returned to the author.")}>Return for changes</button></>}
+    <button type="button" className="ui-btn" disabled={!!busy} onClick={()=>void post("decide",{expectedVersion:sel.version,decision:"APPROVED"},"Approved. You can now make the final video.")}>Approve</button>
+    <button type="button" className="ui-btn" disabled={!!busy} onClick={()=>void post("decide",{expectedVersion:sel.version,decision:"REJECTED"},"Returned to the author.")}>Return for changes</button></>}
    {sel&&edit&&sel.storyboard.formats.flatMap(f=>[sel.storyboard.locale,...Object.keys(sel.storyboard.translations??{})].map(l=><span key={f+l}>
-    <button type="button" disabled={!!busy} onClick={()=>void post("render",{expectedVersion:sel.version,format:f,proof:true,locale:l},"Proof queued.")}>Proof {f.toLowerCase()} · {l}</button>
-    {sel.status==="APPROVED"&&<button type="button" disabled={!!busy} onClick={()=>void post("render",{expectedVersion:sel.version,format:f,proof:false,locale:l},"Final video queued.")}>Final {f.toLowerCase()} · {l}</button>}
+    <button type="button" className="ui-btn" disabled={!!busy} onClick={()=>void post("render",{expectedVersion:sel.version,format:f,proof:true,locale:l},"Proof queued.")}>Proof {f.toLowerCase()} · {l}</button>
+    {sel.status==="APPROVED"&&<button type="button" className="ui-btn" disabled={!!busy} onClick={()=>void post("render",{expectedVersion:sel.version,format:f,proof:false,locale:l},"Final video queued.")}>Final {f.toLowerCase()} · {l}</button>}
    </span>))}
    {sel&&sel.storyboard.shots.some(x=>x.caption)&&[sel.storyboard.locale,...Object.keys(sel.storyboard.translations??{})].map(l=><span key={"c"+l}>
-    <button type="button" disabled={!!busy} onClick={()=>void captionFile(l,"srt")}>Subtitles {l} (.srt)</button>
-    <button type="button" disabled={!!busy} onClick={()=>void captionFile(l,"vtt")}>(.vtt)</button></span>)}
+    <button type="button" className="ui-btn" disabled={!!busy} onClick={()=>void captionFile(l,"srt")}>Subtitles {l} (.srt)</button>
+    <button type="button" className="ui-btn" disabled={!!busy} onClick={()=>void captionFile(l,"vtt")}>(.vtt)</button></span>)}
   </div>
   {sel&&sel.status==="IN_REVIEW"&&mine&&<p className="alpha-subtle">Waiting for another reviewer — authors can't approve their own videos.</p>}
-  {check&&<p role={check.ok?"status":"alert"}>{issueSummary(check.issues)} · {check.seconds}s</p>}
+  {check&&<p role={check.ok?"status":"alert"} className={check.ok?"ui-feedback":"ui-feedback ui-feedback-error"}>{issueSummary(check.issues)} · {check.seconds}s</p>}
   {check?.issues.filter(x=>!x.shotId).map((x,n)=><p key={n}>{x.severity==="ERROR"?"Fix: ":"Tip: "}{x.detail}</p>)}
 
-  {sel&&<><h3>Renders</h3>{!jobs.length?<p>No renders yet.</p>:<ul>{jobs.map(j=><li key={j.id}>{j.format.toLowerCase()}{j.locale?" · "+j.locale:""} · {jobStatusLabel(j)}{" "}
-   {j.status==="DONE"&&j.artifactId&&<button type="button" disabled={!!busy} onClick={()=>void download(j)}>Preview</button>}
+  {sel&&<><h3>Renders</h3>{!jobs.length?<p className="ui-empty">No renders yet. Make a proof above to preview the video.</p>:<ul>{jobs.map(j=><li key={j.id}>{j.format.toLowerCase()}{j.locale?" · "+j.locale:""} · {jobStatusLabel(j)}{" "}
+   {j.status==="DONE"&&j.artifactId&&<button type="button" className="ui-btn" disabled={!!busy} onClick={()=>void download(j)}>Preview</button>}
    {j.revisionId&&<span className="alpha-subtle"> · saved as a new asset version (needs approval)</span>}</li>)}</ul>}</>}
-  {preview&&<div><video controls src={preview.url} style={{maxWidth:"100%",maxHeight:420}}/><p><a href={preview.url} download={preview.name}>Download {preview.name}</a></p></div>}
+  {preview&&<div><video controls src={preview.url} className="ui-wide" aria-label={preview.name}/><p><a href={preview.url} download={preview.name}>Download {preview.name}</a></p></div>}
 
   {edit&&<TrackUpload rights={ov.rights} busy={busy==="track"} onUpload={(f,r)=>void upload(f,r)} tracks={ov.tracks}/>}
  </section>;
@@ -158,14 +164,14 @@ export default function MotionStudio({session}:{session:WorkspaceSession}){
 
 function TrackUpload({rights,tracks,busy,onUpload}:{rights:Overview["rights"];tracks:Track[];busy:boolean;onUpload:(f:File,r:string)=>void}){
  const [file,setFile]=useState<File|null>(null),[rid,setRid]=useState("");
- return <div style={{marginTop:16}}><h3>Licensed music</h3>
+ return <div className="ui-card"><h3>Licensed music</h3>
   <p className="alpha-subtle">Upload a track you have a licence for and link it to its rights record. MP3, WAV, M4A or AAC, up to 10 MB and 10 minutes.
    Music is mixed to a steady loudness and faded at the end.</p>
   {tracks.length>0&&<ul>{tracks.map(t=><li key={t.id}>{t.name} · {Math.round(t.durationSeconds)}s · {fileSize(t.size)}</li>)}</ul>}
-  <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
+  <div className="ui-actions">
    <input type="file" accept=".mp3,.wav,.m4a,.aac,audio/*" onChange={e=>setFile(e.target.files?.[0]??null)}/>
    <select value={rid} onChange={e=>setRid(e.target.value)}><option value="">Licence (rights record)…</option>
     {rights.map(r=><option key={r.id} value={r.id}>{r.title} ({r.kind})</option>)}</select>
-   <button type="button" disabled={busy||!file||!rid} onClick={()=>file&&onUpload(file,rid)}>{busy?"Uploading…":"Add music"}</button>
+   <button type="button" className="ui-btn" disabled={busy||!file||!rid} onClick={()=>file&&onUpload(file,rid)}>{busy?"Uploading…":"Add music"}</button>
   </div></div>;
 }

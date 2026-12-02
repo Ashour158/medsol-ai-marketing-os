@@ -1,4 +1,5 @@
 "use client";
+import {usePilotMessages} from "../../lib/pilot-messages";
 import WorkspaceUsageReport from "./WorkspaceUsageReport";
 import {useCallback,useEffect,useState} from "react";
 import {apiJson,can,type WorkspaceSession} from "../../lib/workspace-session";
@@ -12,6 +13,7 @@ type Schedule={id:string;reportId:string;cadence:string;enabled:boolean;nextRunA
 const iso=(d:Date)=>d.toISOString().slice(0,10);
 const field={padding:7,border:"1px solid var(--line)",borderRadius:7,width:"100%",boxSizing:"border-box" as const};
 export default function ReportsCenter({session}:{session:WorkspaceSession}){
+ const tr=usePilotMessages();
  const defaults={from:iso(new Date(Date.now()-29*86400000)),to:iso(new Date())};
  const [catalog,setCatalog]=useState<Def[]>([]);
  const [q,setQ]=useState<ReportQuery>({report:"",from:defaults.from,to:defaults.to,countries:"",industries:"",status:""});
@@ -69,7 +71,7 @@ export default function ReportsCenter({session}:{session:WorkspaceSession}){
    {def?.params.includes("countries")&&<label>Countries<input style={field} placeholder="EG,SA,AE" value={q.countries} onChange={e=>setQ({...q,countries:e.target.value.toUpperCase().replace(/\s/g,"")})}/></label>}
    {def?.params.includes("status")&&<label>Status<input style={field} placeholder="e.g. LIVE" value={q.status} onChange={e=>setQ({...q,status:e.target.value.toUpperCase()})}/></label>}
   </div>}
-  {def&&<p className="alpha-subtle">{def.description}{def.simulated?" (simulation data)":""}</p>}
+  {def&&<p className="alpha-subtle">{def.description}{def.simulated?" ("+tr("simulation data")+")":""}</p>}
   <div className="ws-no-print" style={{display:"flex",gap:8,flexWrap:"wrap",margin:"8px 0"}}>
    <button type="button" disabled={busy||!q.report} onClick={()=>void run(q)} style={{padding:"9px 14px",background:"#124d83",color:"#fff",border:0,borderRadius:8,fontWeight:700}}>{busy?"Running…":"Run report"}</button>
    <button type="button" disabled={!result} onClick={()=>void downloadCsv()}>Download CSV</button>
@@ -79,7 +81,7 @@ export default function ReportsCenter({session}:{session:WorkspaceSession}){
   </div>
   <div aria-live="polite">{error&&<p role="alert" style={{color:"#b91c1c"}}>{error}</p>}{message&&<p>{message}</p>}</div>
   {result&&<div className="ws-print-area">
-   <h3 style={{marginBottom:4}}>{result.title}{result.simulated&&<span className="alpha-pill" style={{marginLeft:8}}>Simulation</span>}</h3>
+   <h3 style={{marginBottom:4}}>{result.title}{result.simulated&&<span className="alpha-pill" style={{marginInlineStart:8}}>{tr("Simulation")}</span>}</h3>
    <p className="alpha-subtle">{result.from} to {result.to} · generated {new Date(result.generatedAt).toLocaleString()}{result.truncated?" · truncated":""}</p>
    <div className="alpha-grid" style={{margin:"10px 0"}}>{Object.entries(result.summary).map(([k,v])=><div key={k} className="alpha-stat"><strong>{v}</strong><span>{k.replace(/([A-Z])/g," $1").toLowerCase()}</span></div>)}</div>
    {result.notes.map(n=><p key={n} className="alpha-notice">{n}</p>)}

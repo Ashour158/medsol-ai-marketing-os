@@ -5,6 +5,7 @@ import {useConfirmDialog} from "../shared/ConfirmDialog";
 import {useWorkspaceOptions} from "../../lib/workspace-options";
 import {apiJson,can,type WorkspaceSession} from "../../lib/workspace-session";
 import {humanize} from "../../lib/ui-format";
+import {JOURNEY_STEPS,formatWithZone,journeyStep,localTimeZone,preflightSummary} from "../../lib/publish-journey";
 import {LoadingList,Select,Submit} from "../shared/WorkspaceFields";
 import RecordSummary from "../shared/RecordSummary";
 import {useEffect,useState} from "react";
@@ -96,7 +97,7 @@ export function CampaignPublicationStudio({identity,session}:{identity:Identity|
  }
  async function run(fn:()=>Promise<void>){
   setBusy(true);setError("");setNotice("");
-  try{await fn();}catch(e){setError(e instanceof Error?e.message:"Request failed");}
+  try{await fn();}catch(e){setError(e instanceof Error?e.message:tr("The request could not be completed. Try again."));}
   finally{setBusy(false);}
  }
  useEffect(()=>{
@@ -116,9 +117,15 @@ export function CampaignPublicationStudio({identity,session}:{identity:Identity|
   {!identity?<p>Sign in to inspect publication evidence.</p>:<>
    {error&&<p role="alert" className="ui-feedback ui-feedback-error">{error}</p>}
    {notice&&<p role="status" className="ui-feedback">{notice}</p>}
-   <button className="ui-btn" disabled={busy} onClick={()=>void run(inventory)}>Refresh workflow</button>
+   <ol className="ui-actions" aria-label={tr("Publishing steps")}>{JOURNEY_STEPS.map((step,i)=>{
+    const current=journeyStep(detail?.status,detail?.attempts.length??0);
+    return <li key={step} aria-current={i===current?"step":undefined} className={i===current?"ui-badge":"ui-hint"}>
+     {i+1}. {tr(step)}{i<current?" ✓":""}</li>;})}</ol>
+   <p className="ui-hint">{tr("Copy is drafted and approved in Content studio and Copy variants. Times are shown in your time zone:")} {localTimeZone()}</p>
+   <button type="button" className="ui-btn" disabled={busy} onClick={()=>void run(inventory)}>Refresh workflow</button>
    <section className="ui-card">
-    <h3>Link approved campaign and creative</h3>
+    <h3>1. Link approved campaign and creative</h3>
+    <p className="ui-hint">{tr("Only approved campaigns and independently approved creative can be bound. The bound copy cannot change after preparation.")}</p>
     {canPlan&&<WorkflowApprovalRecovery type="PublicationPlan" onComplete={output=>{
      const result=output as {publicationId?:string};
      if(result.publicationId)void run(async()=>{await inventory();await detailFor(result.publicationId!);});
@@ -137,6 +144,7 @@ export function CampaignPublicationStudio({identity,session}:{identity:Identity|
        {campaigns.filter(c=>c.status==="APPROVED"&&c.brandId).map(c=><option value={c.id} key={c.id}>{c.name}</option>)}
       </select>
      </label>
+     {campaigns.length>0&&!campaigns.some(c=>c.status==="APPROVED"&&c.brandId)&&<p className="ui-empty">{tr("No approved campaign with a brand yet. Submit a campaign for approval in Campaigns, then return here.")}</p>}
      {campaignId&&<label>Approved creative
       <select className="ui-select" value={approvalId} required onChange={e=>setApprovalId(e.target.value)}>
        <option value="">Choose an approved creative</option>
@@ -144,11 +152,12 @@ export function CampaignPublicationStudio({identity,session}:{identity:Identity|
       </select>
      </label>}
      {campaignId&&!creatives.data&&!creatives.error&&<LoadingList label="Loading approved creative"/>}
-     {creatives.error&&<p role="alert">{creatives.error}</p>}
+     {creatives.error&&<p role="alert" className="ui-feedback ui-feedback-error">{tr("Approved creative could not be loaded. Try Refresh workflow.")}</p>}
+     {creatives.data?.length===0&&<p className="ui-empty">{tr("No approved creative for this campaign. Submit copy or creative for review first.")}</p>}
     </Submit>
    </section>
-   <section style={{marginTop:16,padding:14,border:"1px solid #e2e8f0",borderRadius:10}}>
-    <h3 style={{marginTop:0}}>2. Inspect controls and dry-run</h3>
+   <section className="ui-card">
+    <h3>2. Inspect controls and dry-run</h3>
     <label>Publication plan
      <select className="ui-select" value={selectedId} onChange={e=>void run(async()=>{
       if(!e.target.value){setSelectedId("");setDetail(null);setReconciliation(null);setRelease(null);return;}
@@ -161,21 +170,23 @@ export function CampaignPublicationStudio({identity,session}:{identity:Identity|
     </label>
     {detail&&<>
      <p><strong>{detail.status}</strong> · Version {detail.version} · {campaigns.find(c=>c.id===detail.campaignId)?.name??tr("Campaign")}</p>
-     <p style={{color:"#64748b",fontSize:12}}>Immutable SHA-256 scope: {detail.scopeDigest}</p>
-     <p style={{fontSize:13}}>Internal simulation gate:
+     <p className="ui-hint">Immutable SHA-256 scope: {detail.scopeDigest}</p>
+     <div role="status" className={detail.preflight.internalReady?"ui-feedback":"ui-feedback ui-feedback-error"}>
+      <strong>{tr("Preflight result")}</strong>
+      <ul>{preflightSummary(detail.preflight).map(line=><li key={line}>{tr(line)}</li>)}</ul>
+     </div>
+     <p>Internal simulation gate:
       <strong>{detail.preflight.internalReady?" PASS":" BLOCKED"}</strong> ·
       External publication gate: <strong>BLOCKED</strong>
      </p>
-     {detail.preflight.reasons.length>0&&<p style={{color:"#a11919",fontSize:13}}>
-      {detail.preflight.reasons.join(" · ")}</p>}
-     <p style={{color:"#475569",fontSize:13}}>Registered destination: <strong>{detail.preflight.integrationEvidence?.destinationRegistered?"Yes (unverified)":tr("No")}</strong> · Verified stored media bytes: <strong>{detail.preflight.integrationEvidence?.mediaBytesReadbackVerified?"Readback digest matched":"Not yet"}</strong> · Provider credentials: <strong>Not connected</strong></p>
+     <p className="ui-hint">Registered destination: <strong>{detail.preflight.integrationEvidence?.destinationRegistered?"Yes (unverified)":tr("No")}</strong> · Verified stored media bytes: <strong>{detail.preflight.integrationEvidence?.mediaBytesReadbackVerified?"Readback digest matched":"Not yet"}</strong> · Provider credentials: <strong>Not connected</strong></p>
      <details><summary>Unmet conditions for live platforms</summary>
       <ul>{detail.preflight.limitations.map(r=><li key={r}>{r.replaceAll("_"," ")}</li>)}</ul>
      </details>
-     <div style={{display:"flex",gap:10,flexWrap:"wrap",marginTop:12}}>
-      <button className="ui-btn" disabled={busy} onClick={()=>void run(()=>detailFor(detail.id))}>
+     <div className="ui-actions">
+      <button type="button" className="ui-btn" disabled={busy} onClick={()=>void run(()=>detailFor(detail.id))}>
        Revalidate exact scope</button>
-      <button className="ui-btn" disabled={busy||!canSimulate||detail.status!=="PREPARED"||
+      <button type="button" className="ui-btn" disabled={busy||!canSimulate||detail.status!=="PREPARED"||
        !detail.preflight.internalReady}
        onClick={()=>void run(async()=>{
         const r=await call("publications/"+encodeURIComponent(detail.id)+"/simulate",{
@@ -183,7 +194,7 @@ export function CampaignPublicationStudio({identity,session}:{identity:Identity|
         await detailFor(detail.id);await inventory();
         setNotice(r.status==="SIMULATED"?"Local sandbox receipt recorded; no platform action occurred.":"No simulation completed.");
        })}>Execute local sandbox (no publish)</button>
-      <button className="ui-btn" disabled={busy||!canPlan||detail.status!=="PREPARED"}
+      <button type="button" className="ui-btn" disabled={busy||!canPlan||detail.status!=="PREPARED"}
        onClick={()=>void run(async()=>{
         const reason=await askReason("Reason to cancel this internal publication plan (12+ characters)",12);
         if(!reason||reason.trim().length<12)return;
@@ -192,11 +203,9 @@ export function CampaignPublicationStudio({identity,session}:{identity:Identity|
         await detailFor(detail.id);await inventory();setNotice("Publication plan cancelled.");
        })}>Cancel pending intent</button>
      </div>
-     <section aria-label="R2 simulated provider scenario engine"
-      style={{marginTop:16,padding:14,border:"1px solid #cbd5e1",borderRadius:8,
-       background:"#f8fafc"}}>
-      <h4 style={{marginTop:0}}>Provider Simulation Lab · No real account</h4>
-      <p style={{fontSize:12,color:"#475569"}}>
+     <section aria-label="R2 simulated provider scenario engine" className="ui-card">
+      <h4>Provider Simulation Lab · No real account</h4>
+      <p className="ui-hint">
        Executes the existing publication and approval workflow with deterministic,
        source-bound mock provider responses. A local acceptance, virtual webhook
        or readback is never a live post, real delivery receipt or platform metric.
@@ -211,7 +220,7 @@ export function CampaignPublicationStudio({identity,session}:{identity:Identity|
          {s.replaceAll("_"," ")}</option>)}
        </select>
       </label>
-      <button className="ui-btn"
+      <button type="button" className="ui-btn"
        disabled={busy||!canSimulate||detail.status!=="PREPARED"||
         !detail.preflight.internalReady||
         !detail.preflight.integrationEvidence?.destinationRegistered}
@@ -226,7 +235,7 @@ export function CampaignPublicationStudio({identity,session}:{identity:Identity|
         setNotice("Mock scenario recorded as "+r.status+
          ". Real provider requests: 0; real receipts: 0.");
        })}>Execute selected provider scenario · No send</button>
-      {simulationReport&&<div style={{marginTop:10,fontSize:12}}>
+      {simulationReport&&<div>
        <strong>Simulation: {simulationReport.simulation.providerKey} ·
         {simulationReport.simulation.scenario}</strong>
        <p>Transport: {simulationReport.simulation.transport} ·
@@ -244,36 +253,34 @@ export function CampaignPublicationStudio({identity,session}:{identity:Identity|
         }}>Export simulated social evidence (unsigned CSV)</button>
       </div>}
      </section>
-     <section aria-label="Source-reconciled provider delivery evidence" style={{marginTop:16,padding:14,
-      border:"1px solid #cbd5e1",borderRadius:8,background:"#f8fafc"}}>
-      <h4 style={{marginTop:0}}>R2E-C · Remote delivery correlation</h4>
-      <p style={{fontSize:13}}>Delivery state: <strong>{reconciliation?.correlationState??"Unavailable"}</strong>.
+     <section aria-label="Source-reconciled provider delivery evidence" className="ui-card">
+      <h4>R2E-C · Remote delivery correlation</h4>
+      <p>Delivery state: <strong>{reconciliation?.correlationState??"Unavailable"}</strong>.
        Verified remote receipts: <strong>{reconciliation?.verifiedRemoteReceipts??0}</strong>.
        External publishing: <strong>{tr("Disabled")}</strong>.</p>
-      <p style={{fontSize:12,color:"#475569"}}>
+      <p className="ui-hint">
        Signed provider notifications: {reconciliation?.signedWebhookObservations??0} ·
        Unlinked post-add claims: {reconciliation?.signedPostAddCandidates??0} ·
        Claims consistent with a recently observed provider account:
        {" "}{reconciliation?.postClaimsMatchingObservedAccount??0}
       </p>
-      <p style={{fontSize:12,color:"#475569"}}>
+      <p className="ui-hint">
        These are provider-claimed event references, not proof of an authorized outbound post.
        A sandbox receipt never confirms delivery.
       </p>
       {reconciliation?.reasons.length?
-       <p style={{color:"#92400e",fontSize:12}}>
+       <p className="ui-hint">
         {reconciliation.reasons.join(" · ").replaceAll("_"," ")}</p>:null}
-      <button className="ui-btn" disabled={busy}
+      <button type="button" className="ui-btn" disabled={busy}
        onClick={()=>void run(()=>detailFor(detail.id))}>
        Recheck source correlation</button>
      </section>
-     <section aria-label="R2F official social release decision" style={{marginTop:16,padding:14,
-      border:"1px solid #cbd5e1",borderRadius:8,background:"#f8fafc"}}>
-      <h4 style={{marginTop:0}}>R2F · Governed live-release assessment</h4>
-      <p style={{fontSize:13}}>Publishing state: <strong>DISABLED</strong> ·
+     <section aria-label="R2F official social release decision" className="ui-card">
+      <h4>R2F · Governed live-release assessment</h4>
+      <p>Publishing state: <strong>DISABLED</strong> ·
        External API calls made: <strong>{release?.outgoingProviderCallsMade??0}</strong> ·
        Operator egress: <strong>LOCKED</strong>.</p>
-      <p style={{color:"#475569",fontSize:12}}>
+      <p className="ui-hint">
        This report compares the active campaign and independent creative approval,
        tenant and provider authority, media integrity and operational safety controls.
        No result here permits publishing.</p>
@@ -281,13 +288,12 @@ export function CampaignPublicationStudio({identity,session}:{identity:Identity|
        <ul>{(release?.blockers??[]).map(reason=>
         <li key={reason}>{reason.replaceAll("_"," ")}</li>)}</ul>
       </details>
-      <button className="ui-btn" disabled={busy}
+      <button type="button" className="ui-btn" disabled={busy}
        onClick={()=>void run(()=>detailFor(detail.id))}>Refresh governed-release evidence</button>
      </section>
-     <section aria-label="Operator permanent dispatch hold" style={{marginTop:16,padding:14,
-      border:"1px solid #cbd5e1",borderRadius:8}}>
-      <h4 style={{marginTop:0}}>R2F-C · One-use dispatch hold</h4>
-      <p style={{fontSize:12,color:"#475569"}}>
+     <section aria-label="Operator permanent dispatch hold" className="ui-card">
+      <h4>R2F-C · One-use dispatch hold</h4>
+      <p className="ui-hint">
        An authorized tenant administrator may permanently block a prepared publication,
        creating a single immutable release-fence record. This does not schedule
        or authorize any external provider call. A new creative approval and
@@ -297,7 +303,7 @@ export function CampaignPublicationStudio({identity,session}:{identity:Identity|
        className="ui-select" disabled={busy||!canHold||detail.status!=="PREPARED"}
        value={holdReason} onChange={e=>setHoldReason(e.target.value)}
        placeholder="Specific security or release hold rationale (12–500 characters)" />
-      <button className="ui-btn"
+      <button type="button" className="ui-btn"
        disabled={busy||!canHold||detail.status!=="PREPARED"||
         holdReason.trim().length<12||holdReason.trim().length>500}
        onClick={()=>void run(async()=>{
@@ -310,19 +316,18 @@ export function CampaignPublicationStudio({identity,session}:{identity:Identity|
         await Promise.all([inventory(),detailFor(detail.id)]);
        })}>Permanently hold publication · No send</button>
      </section>
-     <section aria-label="Provider preauthorization escrow" style={{marginTop:16,padding:14,
-      border:"1px solid #cbd5e1",borderRadius:8,background:"#f8fafc"}}>
-      <h4 style={{marginTop:0}}>R2F-D · Durable preauthorization · No send</h4>
-      <p style={{fontSize:12,color:"#475569"}}>
+     <section aria-label="Provider preauthorization escrow" className="ui-card">
+      <h4>R2F-D · Durable preauthorization · No send</h4>
+      <p className="ui-hint">
        Stage one tenant-bound, immutable provider authorization escrow for a
        prepared publication. This is NOT a remote dispatch, does not contact a
        provider and cannot be converted to an approved send without independent
        account ownership, commercial entitlement and provider verification.
       </p>
-      <p style={{fontSize:13}}>
+      <p>
        Escrow state: <strong>{preauth?.authorizationEscrowState??"Unavailable"}</strong>
        {" "}· Expiry: <strong>{preauth?.reservationExpiresAt?
-        new Date(preauth.reservationExpiresAt).toLocaleString():"—"}</strong>
+        formatWithZone(preauth.reservationExpiresAt):"—"}</strong>
        {" "}· Real provider requests: <strong>0</strong>
       </p>
       <textarea aria-label="Preauthorization escrow rationale"
@@ -330,7 +335,7 @@ export function CampaignPublicationStudio({identity,session}:{identity:Identity|
        disabled={busy||!canHold||detail.status!=="PREPARED"}
        value={preauthReason} onChange={e=>setPreauthReason(e.target.value)}
        placeholder="Reason for staging a no-send authorization escrow (12–500 characters)" />
-      <button className="ui-btn"
+      <button type="button" className="ui-btn"
        disabled={busy||!canHold||detail.status!=="PREPARED"||
         preauthReason.trim().length<12||preauthReason.trim().length>500}
        onClick={()=>void run(async()=>{
@@ -343,7 +348,7 @@ export function CampaignPublicationStudio({identity,session}:{identity:Identity|
         await Promise.all([inventory(),detailFor(detail.id)]);
        })}>Stage authorization escrow · No send</button>
       {preauth?.authorizationEscrowState==="EXPIRED_NOT_SENT"&&
-       <button className="ui-btn"
+       <button type="button" className="ui-btn"
         disabled={busy||!canHold||detail.status!=="AWAITING_AUTHORIZATION"}
         onClick={()=>void run(async()=>{
          await call("publications/"+encodeURIComponent(detail.id)+
@@ -352,19 +357,19 @@ export function CampaignPublicationStudio({identity,session}:{identity:Identity|
          await Promise.all([inventory(),detailFor(detail.id)]);
         })}>Close expired escrow · No send</button>}
      </section>
-     <h4>Internal attempt evidence</h4>
-     {detail.attempts.length===0?<p>No simulation attempt recorded.</p>:
+     <h4>Internal attempt evidence <span className="ui-badge ui-badge-sim">Simulation</span></h4>
+     {detail.attempts.length===0?<p className="ui-empty">No simulation attempt recorded. {tr("Run Execute local sandbox (no publish) above to record a simulated receipt.")}</p>:
       <ul>{detail.attempts.map(a=><li key={a.id}>
-       {a.outcome} · {a.evidenceRef} · {new Date(a.recordedAt).toLocaleString()}
+       {a.outcome} · {a.evidenceRef} · {formatWithZone(a.recordedAt)}
       </li>)}</ul>}
     </>}
    </section>
-   <section style={{marginTop:16,padding:14,border:"1px solid #e2e8f0",borderRadius:10}}>
-    <h3 style={{marginTop:0}}>3. Verify campaign performance evidence</h3>
-    <button className="ui-btn" disabled={busy||!detail} onClick={()=>void run(async()=>{
+   <section className="ui-card">
+    <h3>3. Verify campaign performance evidence</h3>
+    <button type="button" className="ui-btn" disabled={busy||!detail} onClick={()=>void run(async()=>{
      setReport(await call("publications/"+encodeURIComponent(detail!.id)+"/performance"));
     })}>Load independently reviewed metric observations</button>
-    <p style={{color:"#64748b",fontSize:12}}>Sandbox simulations generate zero impressions, clicks,
+    <p className="ui-hint">Sandbox simulations generate zero impressions, clicks,
      leads or revenue. Only separately ingested and independently reviewed source observations
      can appear in this report.</p>
     {report!==null&&<RecordSummary value={report}/>}

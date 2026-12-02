@@ -12,11 +12,12 @@ export default function CampaignPhase({phase:p,busy,canMove,onMove}:{phase:Phase
  if(!p)return <div className="ui-skeleton-line" aria-busy="true"/>;
  return <div className="ui-phase">
   {p.next&&<p className="ui-phase-next"><span className="ui-phase-label">{tr("Next")}</span> {tr(p.next.text)} <Link href={"/app/"+p.next.tab} aria-label={tr("Open:")+" "+tr(p.next.text)}>{tr("Open")}</Link></p>}
-  {p.moves.map(m=><div key={m.to} className="ui-phase-move">
+  {p.moves.map(m=>{const left=m.gates.filter(g=>!g.ok&&g.blocking).length;return <div key={m.to} className="ui-phase-move">
+   {!m.ready&&left>0&&<p className="ui-hint">{tr("Before this step:")} {left} {left===1?tr("required check left. Use the fix link next to it."):tr("required checks left. Use the fix links next to them.")}</p>}
    {m.gates.length>0&&<ul className="ui-checklist">{m.gates.map(g=><li key={g.id} className={g.ok?"ui-check-ok":g.blocking?"ui-check-missing":"ui-check-advice"}>
-    <span aria-hidden="true">{g.ok?"✓":g.blocking?"○":"!"}</span> {tr(g.label)}{!g.ok&&<> · <Link href={"/app/"+g.tab} aria-label={tr("Fix:")+" "+tr(g.label)}>{tr("fix")}</Link></>}{!g.ok&&!g.blocking&&<span className="ui-muted"> {tr("(recommended)")}</span>}</li>)}</ul>}
+    <span aria-hidden="true">{g.ok?"✓":g.blocking?"○":"!"}</span> {tr(g.label)}{!g.ok&&<> · <Link href={"/app/"+g.tab} aria-label={tr("Fix:")+" "+tr(g.label)}>{tr("Fix this")}</Link></>}{!g.ok&&!g.blocking&&<span className="ui-muted"> {tr("(recommended)")}</span>}</li>)}</ul>}
    {canMove&&<button type="button" className={"ui-btn "+(m.ready?"ui-btn-primary":"ui-btn-ghost")} disabled={busy||!m.ready} title={m.ready?undefined:tr("Complete the checks above first")}
     onClick={()=>onMove(m.to,p.version)}>{m.to==="APPROVAL_PENDING"?tr("Send for approval"):tr("Move to")+" "+tr(humanize(m.to))}</button>}
-  </div>)}
+  </div>;})}
  </div>;
 }

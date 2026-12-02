@@ -1,4 +1,5 @@
 "use client";
+import {friendlyError} from "../../lib/k6";
 import {campaignCode} from "../../lib/organization";
 import {usePilotLanguage,usePilotMessages} from "../../lib/pilot-messages";
 import {useCallback,useEffect,useMemo,useState} from "react";
@@ -34,9 +35,9 @@ function ResultsLine({r,currencies=[]}:{r:Results;currencies?:CurrencyResult[]})
   {r.leads!==null&&<p>{r.leads} {tr("leads")}</p>}
   {currencies.map(total=><p key={total.currency}>{total.currency} · {tr("Spent")} {formatMicros(total.spendMicros,total.currency)} · {tr("Revenue")} {formatMicros(total.revenueMicros,total.currency)}</p>)}
  </div>;
- const parts=[r.leads!==null?r.leads+" leads":null,r.spendMicrosPerLead!==null?formatMicros(r.spendMicrosPerLead,r.currency)+" per lead":null,
-  r.returnOnSpend!==null?r.returnOnSpend.toFixed(2)+"× reported revenue per spend":null].filter(Boolean);
- return <p className="ui-muted" title={tr("Reported figures from reviewed results; not attribution")}>{parts.join(" · ")||"Reviewed results recorded"}</p>;
+ const parts=[r.leads!==null?r.leads+" "+tr("leads"):null,r.spendMicrosPerLead!==null?formatMicros(r.spendMicrosPerLead,r.currency)+" "+tr("per lead"):null,
+  r.returnOnSpend!==null?r.returnOnSpend.toFixed(2)+"× "+tr("reported revenue per spend")+(r.currency?" ("+r.currency+")":""):null].filter(Boolean);
+ return <p className="ui-muted" title={tr("Reported figures from reviewed results; not attribution")}>{parts.join(" · ")||tr("Reviewed results recorded")}</p>;
 }
 
 /** Campaign portfolio as a stage board: see every campaign at a glance, create one, and move it forward. */
@@ -48,10 +49,10 @@ export default function CampaignsBoard({session}:{session:WorkspaceSession}){
  const edit=can(session,"campaign:edit");
  const load=useCallback(async()=>{
   try{const [c,o,p]=await Promise.all([apiJson<Campaign[]>("campaigns"),apiJson<Objective[]>("objectives").catch(()=>[]),apiJson<Portfolio>("campaigns/portfolio").catch(()=>null)]);setCampaigns(c);setObjectives(p?.objectiveOptions??o);setPortfolio(p);}
-  catch(e){setMsg({ok:false,text:(e as Error).message});setCampaigns([]);}
+  catch(e){setMsg({ok:false,text:friendlyError(e)});setCampaigns([]);}
  },[]);
  useEffect(()=>{void load();},[load]);
- const run=async(fn:()=>Promise<unknown>,ok:string)=>{setBusy(true);setMsg(null);try{await fn();await load();setMsg({ok:true,text:ok});return true;}catch(e){setMsg({ok:false,text:(e as Error).message});return false;}finally{setBusy(false);}};
+ const run=async(fn:()=>Promise<unknown>,ok:string)=>{setBusy(true);setMsg(null);try{await fn();await load();setMsg({ok:true,text:ok});return true;}catch(e){setMsg({ok:false,text:friendlyError(e)});return false;}finally{setBusy(false);}};
  const ids=()=>({commandId:crypto.randomUUID(),correlationId:crypto.randomUUID(),organizationId:session.organizationId});
  const filtered=useMemo(()=>(campaigns??[]).filter(c=>(c.name+" "+c.code).toLowerCase().includes(query.toLowerCase())),[campaigns,query]);
  const row=(id:string)=>portfolio?.campaigns.find(r=>r.campaignId===id);
@@ -75,20 +76,21 @@ export default function CampaignsBoard({session}:{session:WorkspaceSession}){
     <small>{tr("Spent")} {formatMoney(total.actualMinor,total.currency)} · {percentOf(total.actualMinor,total.plannedMinor)??0}{tr("% of budget")}</small>
    </div>)}
   </div>}
-  {creating&&edit&&<form className="ui-card ui-form-grid" onSubmit={e=>{e.preventDefault();void run(()=>apiJson("campaigns",{method:"POST",body:{...ids(),name:form.name.trim(),code:campaignCode(form.name),objectiveId:form.objectiveId,riskLevel:form.riskLevel,...(form.brandId?{brandId:form.brandId}:{})}}),tr("Campaign created.")).then(saved=>{if(saved){setCreating(false);setForm({name:"",objectiveId:"",brandId:"",riskLevel:"R1"});}});}}>
-   <label>{tr("Campaign name")}<input required minLength={2} value={form.name} onChange={e=>setForm({...form,name:e.target.value})} placeholder={tr("e.g. Spring physio push")}/></label>
-   <label>{tr("Business objective")}<select required value={form.objectiveId} onChange={e=>setForm({...form,objectiveId:e.target.value})}>
+  {creating&&edit&&<form className="ui-card ui-form-grid" aria-describedby="campaign-form-hint" onSubmit={e=>{e.preventDefault();void run(()=>apiJson("campaigns",{method:"POST",body:{...ids(),name:form.name.trim(),code:campaignCode(form.name),objectiveId:form.objectiveId,riskLevel:form.riskLevel,...(form.brandId?{brandId:form.brandId}:{})}}),tr("Campaign created.")).then(saved=>{if(saved){setCreating(false);setForm({name:"",objectiveId:"",brandId:"",riskLevel:"R1"});}});}}>
+   <p id="campaign-form-hint" className="ui-hint">{tr("Fields marked * are required. Budget and currency are set later in Plans & budget.")}</p>
+   <label>{tr("Campaign name")}<span aria-hidden="true"> *</span><input required minLength={2} value={form.name} onChange={e=>setForm({...form,name:e.target.value})} placeholder={tr("e.g. Spring physio push")}/></label>
+   <label>{tr("Business objective")}<span aria-hidden="true"> *</span><select required value={form.objectiveId} onChange={e=>setForm({...form,objectiveId:e.target.value})}>
     <option value="">{tr("Choose an objective…")}</option>{objectives.map(o=><option key={o.id} value={o.id}>{o.name}</option>)}</select></label>
-   {portfolio?.brandRestricted&&<label>{tr("Brand")}<select required value={form.brandId} onChange={e=>setForm({...form,brandId:e.target.value})}>
+   {portfolio?.brandRestricted&&<label>{tr("Brand")}<span aria-hidden="true"> *</span><select required value={form.brandId} onChange={e=>setForm({...form,brandId:e.target.value})}>
     <option value="">{tr("Choose a brand")}</option>{portfolio.brandOptions?.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}
    </select></label>}
    <label>{tr("Risk level")}<select value={form.riskLevel} onChange={e=>setForm({...form,riskLevel:e.target.value})}>
     {[["R0",tr("Very low")],["R1",tr("Low")],["R2",tr("Medium")],["R3",tr("High (regulated)")],["R4",tr("Very high")]].map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></label>
-   <div className="ui-form-end"><button className="ui-btn ui-btn-primary" disabled={busy||!form.objectiveId||portfolio?.brandRestricted===true&&!form.brandId}>{tr("Create campaign")}</button>
+   <div className="ui-form-end"><button type="submit" className="ui-btn ui-btn-primary" disabled={busy||!form.objectiveId||portfolio?.brandRestricted===true&&!form.brandId}>{tr("Create campaign")}</button>
     {!objectives.length&&<span className="ui-hint">{session.brandScoped?tr("Ask an organization administrator or marketing director to create and approve the first objective."): <a href="/app/goals#quarterly-objectives">{tr("Open quarterly planning")}</a>}</span>}</div>
   </form>}
   {campaigns===null?<div className="ui-skeleton-grid" aria-busy="true"><div/><div/><div/></div>:
-  !campaigns.length?<div className="ui-empty"><h3>{tr("No campaigns yet")}</h3><p>{tr("Create your first campaign to start planning, approvals and the calendar.")}</p></div>:
+  !campaigns.length?<div className="ui-empty"><h3>{tr("No campaigns yet")}</h3><p>{tr("Create your first campaign to start planning, approvals and the calendar.")}</p>{edit&&!creating&&<button type="button" className="ui-btn ui-btn-primary" onClick={()=>setCreating(true)}>{tr("New campaign")}</button>}</div>:
   <div className="ui-board" role="list">
    {CAMPAIGN_STAGES.map(stage=>{const items=filtered.filter(c=>stageOf(c.status)===stage.id);
     return <div key={stage.id} className="ui-column" role="listitem" aria-label={tr(stage.label)}>
@@ -102,7 +104,7 @@ export default function CampaignsBoard({session}:{session:WorkspaceSession}){
        <ResultsLine r={item.results} currencies={item.resultsByCurrency??[]}/>
       </>}
       <CampaignPhase phase={row(c.id)} busy={busy} canMove={edit}
-       onMove={(to,version)=>void run(()=>apiJson("campaigns/transition",{method:"POST",body:{...ids(),campaignId:c.id,to,expectedVersion:version}}),c.name+" moved to "+humanize(to).toLowerCase()+".")}/>
+       onMove={(to,version)=>void run(()=>apiJson("campaigns/transition",{method:"POST",body:{...ids(),campaignId:c.id,to,expectedVersion:version}}),c.name+" · "+tr("moved to")+" "+tr(humanize(to))+".")}/>
       {c.status==="APPROVAL_PENDING"&&<p className="ui-hint">{tr("Waiting for an independent approver in Approvals.")}</p>}
      </article>;})}
      {!items.length&&<p className="ui-column-empty">{tr("Nothing here")}</p>}

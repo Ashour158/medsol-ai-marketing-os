@@ -1,4 +1,5 @@
 "use client";
+import {humanError} from "../../lib/approvals-ui";
 import {usePilotMessages} from '../../lib/pilot-messages';
 import {useEffect,useState} from 'react';
 import {apiJson,can,type WorkspaceSession} from '../../lib/workspace-session';
@@ -10,7 +11,7 @@ export default function AgentSla({session}:{session:WorkspaceSession}){
  const tr=usePilotMessages();
  const [days,setDays]=useState(7),[data,setData]=useState<Sla|null>(null),[error,setError]=useState('');
  const allowed=can(session,'workforce:view');
- useEffect(()=>{if(allowed)void apiJson<Sla>('agents/sla?days='+days).then(setData,e=>setError(e instanceof Error?e.message:String(e)));},[days,allowed]);
+ useEffect(()=>{if(allowed)void apiJson<Sla>('agents/sla?days='+days).then(setData,e=>setError(tr(humanError(e))));},[days,allowed]);
  if(!allowed)return null;
  return <section style={{marginTop:16}}><h2>{tr("Agent service levels")}</h2>
   <p>{tr("Target: each agent run finishes within {minutes} minutes (change it in Settings → AI). Spend figures are estimates, not invoices.").replace("{minutes}",String(data?.targetMinutes??"…"))}</p>

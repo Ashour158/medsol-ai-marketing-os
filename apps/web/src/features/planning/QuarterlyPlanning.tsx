@@ -1,4 +1,5 @@
 "use client";
+import {friendlyError} from "../../lib/k6";
 import {permissionDefinition} from "@medsol/contracts";
 import {usePilotMessages} from "../../lib/pilot-messages";
 import {useCallback,useEffect,useState} from "react";
@@ -20,13 +21,13 @@ export default function QuarterlyPlanning({session}:{session:WorkspaceSession}){
  const [creating,setCreating]=useState(false),[reason,setReason]=useState<Record<string,string>>({}),[error,setError]=useState(""),[message,setMessage]=useState("");
  const refresh=useCallback(async()=>{
   if(!view||!/^\d{4}-Q[1-4]$/.test(period))return;
-  try{setData(await apiJson<PeriodData>("objectives/quarterly?period="+period));}catch(e){setError((e as Error).message);}
+  try{setData(await apiJson<PeriodData>("objectives/quarterly?period="+period));}catch(e){setError(friendlyError(e));}
  },[period,view]);
  useEffect(()=>{setData(null);setError("");void refresh();},[refresh]);
  async function save<T>(path:string,body:unknown){
   setBusy(true);setMessage("");setError("");
   try{const value=await apiJson<T>(path,{method:"POST",body});await refresh();return value;}
-  catch(e){setError((e as Error).message);return null;}finally{setBusy(false);}
+  catch(e){setError(friendlyError(e));return null;}finally{setBusy(false);}
  }
  if(!view)return null;
  const owner=(id:string|null)=>data?.users.find(u=>u.id===id)?.name??tr("Unassigned");

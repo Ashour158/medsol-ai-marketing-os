@@ -11,10 +11,6 @@ type Identity={organizationId:string;userId:string;role:string};
 type Contact={contactId:string;syntheticRecipientRef:string;
  latestSimulatedConsent:string;effectiveSyntheticEligibility?:string;syntheticOnly:true};
 type EmailResult=EmailTrialExport&{simulationId:string;audienceDigest:string};
-const btn={background:"#124d83",color:"white",border:0,borderRadius:8,
- padding:"10px 14px",fontWeight:650,cursor:"pointer"} as const;
-const field={padding:"8px",border:"1px solid #cbd5e1",borderRadius:7,
- width:"100%",boxSizing:"border-box" as const,marginTop:5};
 const safeRole=(identity:Identity|null)=>!!identity&&
  ["ADMIN","SUPER_ADMIN"].includes(identity.role.toUpperCase());
 const journeySchema:FormSchema={fields:{
@@ -83,30 +79,28 @@ export default function SyntheticEmailStudio({identity}:{identity:Identity|null}
  }
  async function run(fn:()=>Promise<void>){
   setBusy(true);setError("");
-  try{await fn();}catch(e){setError(e instanceof Error?e.message:"Request failed");}
+  try{await fn();}catch(e){setError(e instanceof Error?e.message:"The request could not be completed. Try again.");}
   finally{setBusy(false);}
  }
  async function refresh(){
   const value=await call("audience/synthetic-contacts?brandId="+encodeURIComponent(brandId)+"&channel="+encodeURIComponent(channel));
   setContacts(value as Contact[]);
  }
- return <details aria-label="R2 synthetic audience consent and email simulation"
-  style={{marginTop:20,padding:22,border:"1px solid #dbe4ed",
-   borderRadius:14,background:"white"}}>
-  <summary style={{cursor:"pointer",fontWeight:750,color:"#124d83",fontSize:21}}>
-   R2 · Audience, Consent & Email Simulation
+ return <details className="ui-card" aria-label="R2 synthetic audience consent and email simulation">
+  <summary>
+   <span className="ui-badge ui-badge-sim">Simulation</span> R2 · Audience, Consent & Email Simulation
   </summary>
-  <p style={{fontSize:13,color:"#475569"}}>
+  <p className="ui-lead">
    Test permissioned audience snapshots, withdrawals, complaints and email
    eligibility without live contacts, mailboxes or ESP credentials.
    All recipients are synthetic references; <strong>zero messages are sent.</strong>
    These simulated opt-ins are not legal proof of consent.
   </p>
   {!enabled?<p>Verified tenant ADMIN access is required for the synthetic lab.</p>:<>
-  {error&&<p role="alert" style={{fontSize:13,color:"#b91c1c"}}>{error}</p>}
+  {error&&<p role="alert" className="ui-feedback ui-feedback-error">{error}</p>}
+  <p className="ui-hint">To continue a request that already went for approval, open Previous approval requests below. To start a new rehearsal, fill in the form after it.</p>
   <WorkflowApprovalRecovery type="EmailSend" onComplete={output=>{setResult(output as EmailResult);setPendingEmailKey(null);}}/>
-  <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(220px,1fr))",
-   gap:12}}>
+  <div className="ui-form-grid">
    <label>Brand<select value={brandId} onChange={event=>{
     setBrandId(event.target.value);setContacts([]);setSelected([]);setSelectedContact("");
     setConsentKey("");setFixtureEventId("");setFeedbackNotice("");setResult(null);setMailKey("");
@@ -122,22 +116,22 @@ export default function SyntheticEmailStudio({identity}:{identity:Identity|null}
    </select></label>
    {(brands.error||campaigns.error)&&<p role="alert">{brands.error||campaigns.error}</p>}
   </div>
-  <label style={{fontSize:13}}>Consent and rehearsal channel<select style={field} disabled={busy} value={channel} onChange={e=>{setChannel(e.target.value);setSelected([]);setContacts([]);setSelectedContact("");setConsentKey("");setMailKey("");setResult(null);setMessageResult(null);}}>{["EMAIL","WHATSAPP","SMS"].map(x=><option key={x}>{x}</option>)}</select></label>
-  <p style={{fontSize:12}}>Channel-specific synthetic consent only; refresh the audience after changing channel. No phone numbers or provider accounts.</p>
-  <div style={{display:"flex",gap:10,marginTop:12,flexWrap:"wrap"}}>
-   <button style={btn} disabled={busy||!brandId.trim()} onClick={()=>void run(async()=>{
+  <label className="ui-hint">Consent and rehearsal channel<select className="ui-select" disabled={busy} value={channel} onChange={e=>{setChannel(e.target.value);setSelected([]);setContacts([]);setSelectedContact("");setConsentKey("");setMailKey("");setResult(null);setMessageResult(null);}}>{["EMAIL","WHATSAPP","SMS"].map(x=><option key={x}>{x}</option>)}</select></label>
+  <p className="ui-hint">Channel-specific synthetic consent only; refresh the audience after changing channel. No phone numbers or provider accounts.</p>
+  <div className="ui-actions">
+   <button type="button" className="ui-btn ui-btn-primary" disabled={busy||!brandId.trim()} onClick={()=>void run(async()=>{
     await call("audience/synthetic-contacts",{brandId});
     await refresh();
    })}>Create synthetic recipient</button>
-   <button style={{...btn,background:"#475569"}} disabled={busy||!brandId.trim()}
+   <button type="button" className="ui-btn" disabled={busy||!brandId.trim()}
     onClick={()=>void run(refresh)}>Refresh synthetic audience</button>
   </div>
-  <p style={{fontSize:12,color:"#64748b"}}>
+  <p className="ui-hint">
    Synthetic contacts available: {contacts.length}. No recipient email addresses are stored.
   </p>
   {contacts.length>0&&<>
-   <label style={{fontSize:13}}>Recipient for mock consent
-    <select style={field} value={selectedContact} onChange={e=>{
+   <label className="ui-hint">Recipient for mock consent
+    <select className="ui-select" value={selectedContact} onChange={e=>{
      setSelectedContact(e.target.value);setConsentKey("");setFixtureEventId("");setFeedbackNotice("");
     }}>
      <option value="">Select synthetic contact</option>
@@ -145,8 +139,8 @@ export default function SyntheticEmailStudio({identity}:{identity:Identity|null}
       {c.contactId.slice(0,12)} — {c.effectiveSyntheticEligibility??c.latestSimulatedConsent}</option>)}
     </select>
    </label>
-   <label style={{fontSize:13}}>Mock consent event
-    <select style={field} value={action} onChange={e=>{
+   <label className="ui-hint">Mock consent event
+    <select className="ui-select" value={action} onChange={e=>{
      setAction(e.target.value);setConsentKey("");
     }}>
      <option value="SIMULATED_OPT_IN">Simulated opt-in</option>
@@ -155,7 +149,7 @@ export default function SyntheticEmailStudio({identity}:{identity:Identity|null}
      <option value="SIMULATED_HARD_BOUNCE">Simulated hard bounce (irreversible)</option>
     </select>
    </label>
-   <button style={{...btn,marginTop:10}}
+   <button type="button" className="ui-btn ui-btn-primary"
     disabled={busy||!selectedContact}
     onClick={()=>void run(async()=>{
      const requestKey=consentKey||crypto.randomUUID();
@@ -165,11 +159,11 @@ export default function SyntheticEmailStudio({identity}:{identity:Identity|null}
      setMailKey("");setResult(null);setMessageResult(null);
      await refresh();
     })}>Record mock consent event · No real opt-in</button>
-   {channel==="EMAIL"&&<fieldset style={{marginTop:14,border:"1px solid #e2e8f0",borderRadius:8}}>
-    <legend style={{fontSize:13,fontWeight:650}}>Synthetic provider feedback · no webhook connection</legend>
-    <p style={{fontSize:12}}>Select a fixture event for the chosen synthetic contact. No real provider data or delivery receipt is accepted.</p>
-    <label style={{fontSize:13}}>Provider suppression fixture
-     <select style={field} value={feedbackChoice} onChange={e=>{
+   {channel==="EMAIL"&&<fieldset className="ui-fieldset">
+    <legend>Synthetic provider feedback · no webhook connection</legend>
+    <p className="ui-hint">Select a fixture event for the chosen synthetic contact. No real provider data or delivery receipt is accepted.</p>
+    <label className="ui-hint">Provider suppression fixture
+     <select className="ui-select" value={feedbackChoice} onChange={e=>{
       setFeedbackChoice(e.target.value);setFixtureEventId("");setFeedbackNotice("");
      }}>
       <option value="SENDGRID:bounce">SendGrid · explicit hard bounce</option>
@@ -179,7 +173,7 @@ export default function SyntheticEmailStudio({identity}:{identity:Identity|null}
       <option value="MAILCHIMP_TRANSACTIONAL:spam">Mailchimp · complaint</option>
      </select>
     </label>
-    <button type="button" style={{...btn,marginTop:8}} disabled={busy||!selectedContact}
+    <button type="button" className="ui-btn ui-btn-primary" disabled={busy||!selectedContact}
      onClick={()=>void run(async()=>{
       const [provider,event]=feedbackChoice.split(":");
       const fixtureId=fixtureEventId||"fixture-"+crypto.randomUUID();
@@ -195,14 +189,13 @@ export default function SyntheticEmailStudio({identity}:{identity:Identity|null}
        " · no real provider receipt");
       await refresh();
      })}>{fixtureEventId?"Replay same synthetic feedback":"Record synthetic provider feedback"}</button>
-    <button type="button" style={{...btn,background:"#475569",marginLeft:8}} disabled={busy||!fixtureEventId}
+    <button type="button" className="ui-btn" disabled={busy||!fixtureEventId}
      onClick={()=>{setFixtureEventId("");setFeedbackNotice("");}}>Prepare new fixture</button>
-    {feedbackNotice&&<p role="status" style={{fontSize:12}}>{feedbackNotice}</p>}
+    {feedbackNotice&&<p role="status" className="ui-hint">{feedbackNotice}</p>}
    </fieldset>}
-   <fieldset style={{marginTop:14,border:"1px solid #e2e8f0",borderRadius:8}}>
-    <legend style={{fontSize:13,fontWeight:650}}>Synthetic campaign audience</legend>
-    {contacts.map(c=><label key={c.contactId} style={{display:"block",
-     fontSize:12,margin:"6px 0"}}>
+   <fieldset className="ui-fieldset">
+    <legend>Synthetic campaign audience</legend>
+    {contacts.map(c=><label key={c.contactId}>
      <input type="checkbox" checked={selected.includes(c.contactId)}
       onChange={e=>{
        const next=e.target.checked?[...selected,c.contactId]:
@@ -213,22 +206,22 @@ export default function SyntheticEmailStudio({identity}:{identity:Identity|null}
     </label>)}
    </fieldset>
   </>}
-  <label style={{display:"block",marginTop:12,fontSize:13}}>
+  <label>
    Draft message text (simulation only)
    <textarea value={content} onChange={e=>{
     setContent(e.target.value);setMailKey("");setResult(null);
-   }} style={{...field,minHeight:86}}/>
+   }} className="ui-select" rows={4}/>
   </label>
   {channel==="EMAIL"?<>
-  <div style={{marginTop:12,display:"grid",gap:10}}>
-   <label style={{fontSize:13}}>Synthetic sender-domain authentication
-    <select style={field} value={domainScenario} onChange={e=>{setDomainScenario(e.target.value);setMailKey("");setResult(null);}}>
+  <div className="ui-form-stack">
+   <label className="ui-hint">Synthetic sender-domain authentication
+    <select className="ui-select" value={domainScenario} onChange={e=>{setDomainScenario(e.target.value);setMailKey("");setResult(null);}}>
      {["ALIGNED","SPF_MISSING","SPF_PERMERROR","DKIM_MISSING","DKIM_MISALIGNED","DMARC_MISSING","DMARC_MONITOR_ONLY","AUTH_TEMPERROR"].map(x=><option key={x}>{x}</option>)}
     </select>
     <small>Strict internal SPF/DKIM alignment and enforced DMARC fixture only. No DNS query or real domain verification.</small>
    </label>
-   <label style={{fontSize:13}}>Synthetic ESP outcome
-    <select style={field} value={scenario} onChange={e=>{
+   <label className="ui-hint">Synthetic ESP outcome
+    <select className="ui-select" value={scenario} onChange={e=>{
      setScenario(e.target.value);setMailKey("");setResult(null);
     }}>
      {["ACCEPTED","BOUNCED","COMPLAINT","RATE_LIMITED","ESP_5XX",
@@ -237,7 +230,7 @@ export default function SyntheticEmailStudio({identity}:{identity:Identity|null}
        "READBACK_MISMATCH"].map(x=><option key={x} value={x}>{x}</option>)}
     </select>
    </label>
-   <label style={{fontSize:13}}>
+   <label className="ui-hint">
     <input type="checkbox" checked={journeyEnabled} onChange={e=>{
      setJourneyEnabled(e.target.checked);setMailKey("");setResult(null);
     }}/> Simulate multi-step quiet hours, DST and frequency caps
@@ -245,7 +238,7 @@ export default function SyntheticEmailStudio({identity}:{identity:Identity|null}
    {journeyEnabled&&<StructuredJson label="Virtual journey" schema={journeySchema} value={journeyJson}
     onChange={value=>{setJourneyJson(value);setMailKey("");setResult(null);}}/>}
   </div>
-  <button style={{...btn,marginTop:12}}
+  <button type="button" className="ui-btn ui-btn-primary"
    disabled={busy||!campaignId.trim()||!brandId.trim()||
     selected.length===0||!content.trim()}
    onClick={()=>void run(async()=>{
@@ -265,9 +258,9 @@ export default function SyntheticEmailStudio({identity}:{identity:Identity|null}
     }
     setPendingEmailKey(null);setResult(r as EmailResult);
    })}>Simulate consent-gated email journey · No send</button>
-  {pendingEmailKey&&pendingEmailKey===mailKey&&<p role="status">Email approval requested. After independent review, resume it under Previous approval requests.</p>}
-  {result&&<section style={{marginTop:14,padding:12,background:"#f8fafc",
-   borderRadius:9,fontSize:13}}>
+  {pendingEmailKey&&pendingEmailKey===mailKey&&<p role="status" className="ui-feedback">Email approval requested. After independent review, resume it under Previous approval requests.</p>}
+  {result&&<section className="ui-card" aria-label="Simulation result">
+   <p><span className="ui-badge ui-badge-sim">Simulation</span> No email was sent.</p>
    <p><strong>{result.status}</strong> · Audience: {result.results.syntheticRecipients} ·
     Synthetic eligible: {result.results.syntheticEligible}</p>
    <p>Withdrawn: {result.results.withdrawn} ·
@@ -276,7 +269,7 @@ export default function SyntheticEmailStudio({identity}:{identity:Identity|null}
     Missing opt-in: {result.results.missingConsent}</p>
    {result.results.senderDomainPreflight&&<p>Domain fixture: {result.results.senderDomainPreflight.scenario} · {result.results.senderDomainPreflight.fixtureEligible?"Mock gate passed":"Mock gate blocked"} · blocked eligible {result.results.domainBlockedEligible??0} · real domain not verified.</p>}
    <p>Actual emails sent: <strong>0</strong> · Verified external receipts: <strong>0</strong></p>
-   <button type="button" style={{...btn,background:"#475569",marginTop:8}}
+   <button type="button" className="ui-btn"
     disabled={busy||!enabled}
     onClick={()=>{
      try{saveOfflineCsv(emailSimulationCsv(result),
@@ -285,7 +278,7 @@ export default function SyntheticEmailStudio({identity}:{identity:Identity|null}
     }}>Export synthetic email evidence (unsigned CSV)</button>
    {result.results.syntheticJourneyPlan&&<details open>
     <summary>Virtual journey schedule · Fresh consent required at execution</summary>
-    <table style={{width:"100%",fontSize:12,marginTop:8}}>
+    <table>
      <thead><tr><th align="left">Step</th><th align="left">Scheduled UTC</th>
       <th align="left">Virtual scenario</th><th align="left">Unknown outcomes</th></tr></thead>
      <tbody>{result.results.syntheticJourneyPlan.steps.map(step=>
@@ -293,15 +286,15 @@ export default function SyntheticEmailStudio({identity}:{identity:Identity|null}
        <td>{step.scenario}</td><td>{step.virtualOutcomeUnknown}</td></tr>)}</tbody>
     </table>
    </details>}
-   <p style={{fontSize:11,color:"#475569"}}>Immutable synthetic snapshot:
+   <p className="ui-hint">Immutable synthetic snapshot:
     {" "}{result.audienceDigest}</p>
   </section>}
-  </>:<section style={{marginTop:14,border:"1px solid #dbe4ed",padding:12,borderRadius:8}}>
+  </>:<section className="ui-card">
    <h4>WhatsApp / SMS and retention rehearsal</h4>
-   <label>Purpose<select style={field} disabled={busy} value={purpose} onChange={e=>{setPurpose(e.target.value);setMailKey("");setMessageResult(null);}}>{["CAMPAIGN","RETENTION_CHECK_IN","RENEWAL_REMINDER","WIN_BACK"].map(x=><option key={x}>{x}</option>)}</select></label>
-   <label>Mock outcome<select style={field} disabled={busy} value={messageScenario} onChange={e=>{setMessageScenario(e.target.value);setMailKey("");setMessageResult(null);}}>{["MOCK_ACCEPTED","MOCK_REJECTED","OUTCOME_UNKNOWN","TEMPLATE_REJECTED"].map(x=><option key={x}>{x}</option>)}</select></label>
+   <label>Purpose<select className="ui-select" disabled={busy} value={purpose} onChange={e=>{setPurpose(e.target.value);setMailKey("");setMessageResult(null);}}>{["CAMPAIGN","RETENTION_CHECK_IN","RENEWAL_REMINDER","WIN_BACK"].map(x=><option key={x}>{x}</option>)}</select></label>
+   <label>Mock outcome<select className="ui-select" disabled={busy} value={messageScenario} onChange={e=>{setMessageScenario(e.target.value);setMailKey("");setMessageResult(null);}}>{["MOCK_ACCEPTED","MOCK_REJECTED","OUTCOME_UNKNOWN","TEMPLATE_REJECTED"].map(x=><option key={x}>{x}</option>)}</select></label>
    <p>No actual messages, points, rewards or financial liability. Consent and suppression remain channel-specific.</p>
-   <button style={btn} disabled={busy||!campaignId||!brandId||!selected.length||!content.trim()} onClick={()=>void run(async()=>{
+   <button type="button" className="ui-btn ui-btn-primary" disabled={busy||!campaignId||!brandId||!selected.length||!content.trim()} onClick={()=>void run(async()=>{
     const bytes=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(content)),contentDigest="sha256:"+Array.from(new Uint8Array(bytes)).map(v=>v.toString(16).padStart(2,"0")).join("");
     const requestKey=mailKey||crypto.randomUUID();setMailKey(requestKey);
     const data=await call("audience/message-rehearsals",{campaignId,brandId,contactIds:selected,contentDigest,requestKey,channel,purpose,scenario:messageScenario,fixtureOnly:true});
@@ -310,18 +303,18 @@ export default function SyntheticEmailStudio({identity}:{identity:Identity|null}
    {messageResult&&<p role="status">{messageResult.status} · eligible {messageResult.syntheticEligible} · virtual accepted {messageResult.virtualAccepted} · unknown {messageResult.virtualOutcomeUnknown} · actual sent {messageResult.actualMessagesSent}</p>}
   </section>}
   </>}
-  <section style={{marginTop:16,border:"1px solid #dbe4ed",padding:12,borderRadius:8}}>
+  <section className="ui-card">
    <h4>Fictional loyalty account — independently approved points</h4>
    <p>Choose an anonymous synthetic contact in the audience above. No cash value, real points, discounts or customer rewards.</p>
-   <label>Entry type<select style={field} value={rewardKind} disabled={busy} onChange={e=>setRewardKind(e.target.value)}><option>EARN</option><option>REDEEM</option></select></label>
-   <label>Fictional points<input type="number" min={1} max={100000} style={field} value={rewardPoints} onChange={e=>setRewardPoints(e.target.value)}/></label>
-   <label>Unique fictional source event key<input style={field} value={rewardEvent} placeholder="fixture-event-unique-key" onChange={e=>setRewardEvent(e.target.value)}/></label>
-   <label>Request expiry<input type="date" style={field} value={rewardExpiry} onChange={e=>setRewardExpiry(e.target.value)}/></label>
+   <label>Entry type<select className="ui-select" value={rewardKind} disabled={busy} onChange={e=>setRewardKind(e.target.value)}><option>EARN</option><option>REDEEM</option></select></label>
+   <label>Fictional points<input type="number" min={1} max={100000} className="ui-select" value={rewardPoints} onChange={e=>setRewardPoints(e.target.value)}/></label>
+   <label>Unique fictional source event key<input className="ui-select" value={rewardEvent} placeholder="fixture-event-unique-key" onChange={e=>setRewardEvent(e.target.value)}/></label>
+   <label>Request expiry<input type="date" className="ui-select" value={rewardExpiry} onChange={e=>setRewardExpiry(e.target.value)}/></label>
    <label><input type="checkbox" checked={rewardConfirmed} onChange={e=>setRewardConfirmed(e.target.checked)}/> Fictional only; no monetary entitlement.</label>
-   <p><button style={btn} disabled={busy||!selectedContact||!rewardConfirmed||!rewardEvent||!rewardExpiry||!campaignId||!brandId} onClick={()=>void run(async()=>{
+   <p><button type="button" className="ui-btn ui-btn-primary" disabled={busy||!selectedContact||!rewardConfirmed||!rewardEvent||!rewardExpiry||!campaignId||!brandId} onClick={()=>void run(async()=>{
     await call("audience/loyalty",{contactId:selectedContact,brandId,campaignId,sourceEventKey:rewardEvent,kind:rewardKind,points:Number(rewardPoints),expiresAt:new Date(rewardExpiry+"T23:59:59Z").toISOString(),fixtureOnly:true});
     setRewardResult(await call("audience/loyalty/"+encodeURIComponent(selectedContact)) as NonNullable<typeof rewardResult>);
-   })}>Request independent reward review</button>{" "}<button style={btn} disabled={busy||!selectedContact} onClick={()=>void run(async()=>setRewardResult(await call("audience/loyalty/"+encodeURIComponent(selectedContact)) as NonNullable<typeof rewardResult>))}>Read fictional balance</button></p>
+   })}>Request independent reward review</button>{" "}<button type="button" className="ui-btn ui-btn-primary" disabled={busy||!selectedContact} onClick={()=>void run(async()=>setRewardResult(await call("audience/loyalty/"+encodeURIComponent(selectedContact)) as NonNullable<typeof rewardResult>))}>Read fictional balance</button></p>
    {rewardResult?.contactId===selectedContact&&<><p role="status">Approved fictional balance: {rewardResult.balance} points.</p><ul>{rewardResult.entries.map(e=><li key={e.approvalId}>{e.kind} {e.points} · {e.sourceEventKey}</li>)}</ul><p>Pending reviews</p><ul>{rewardResult.pending.map(e=><li key={e.approvalId}>{e.input.kind} {e.input.points} · {e.expired?"expired":"pending"} · {e.approvalId}</li>)}</ul></>}
   </section>
  </details>;
