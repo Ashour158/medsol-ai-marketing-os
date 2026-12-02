@@ -23,7 +23,9 @@ export function assertHostAllowed(c:LiveConnectorManifest,url:URL){
  if(url.protocol!=='https:'||!c.allowedHosts.includes(url.hostname)||url.port!==''||url.username||url.password)
   throw new ForbiddenException(`Connector ${c.id} may only call ${c.allowedHosts.join(', ')} over HTTPS`);
 }
-export interface ConnectorResponse{status:number;ok:boolean;json:unknown;requestId:string|null}
+export interface ConnectorResponse{status:number;ok:boolean;json:unknown;requestId:string|null;
+ /** Provider-created resource id from headers (LinkedIn x-restli-id, or Location). */
+ resourceId:string|null}
 export async function connectorRequest(ctx:ConnectorCallContext,url:string|URL,init:{method:'GET'|'POST';headers?:Record<string,string>;body?:string;idempotencyKey?:string}):Promise<ConnectorResponse>{
  const env=ctx.env??process.env;
  const c=liveConnector(ctx.connectorId);
@@ -39,5 +41,6 @@ export async function connectorRequest(ctx:ConnectorCallContext,url:string|URL,i
  let json:unknown=null;
  const text=await res.text();
  if(text){try{json=JSON.parse(text);}catch{json=null;}}
- return{status:res.status,ok:res.ok,json,requestId:res.headers.get('x-request-id')??res.headers.get('x-fb-trace-id')};
+ return{status:res.status,ok:res.ok,json,requestId:res.headers.get('x-request-id')??res.headers.get('x-fb-trace-id'),
+  resourceId:res.headers.get('x-restli-id')??res.headers.get('x-linkedin-id')??res.headers.get('x-message-id')??res.headers.get('location')};
 }

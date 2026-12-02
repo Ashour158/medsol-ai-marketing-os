@@ -64,7 +64,7 @@ export const TARGET_ENGINES = [
     "release": "R2",
     "owner": "CampaignService",
     "state": "PARTIAL",
-    "blocker": "Basic campaign status and objective exist, not full strategy plan Close-out round 2 (30 Nov 2026, in-house): delivered the full campaign strategy plan, one per campaign, stored and approved by the governed-profile owner (kind CAMPAIGN_STRATEGY). Versioned drafts with optimistic locking; a newer draft supersedes an unapproved one, and the approved plan stays in force until a newer version is approved. Edit needs campaign:edit; approval needs campaign:approve and someone other than the author. The plan holds a program, positioning, audiences with insights, key messages with proof points, a tactic hierarchy (channel, objective, dates, planned budget, KPI target), BASE/UPSIDE/DOWNSIDE scenarios with assumptions and probabilities, a decision register (options, choice, rationale) and risks. The media plan per channel, the planning window and the KPI list are derived, never stored, so they cannot drift. Readiness checks (budget within cap, proof points, downside scenario, recorded decisions) must pass before review. Planned amounts only; no spend. Shown in Plans and budget. Remaining: independent acceptance. Lifecycle wiring (30 Nov 2026): every campaign phase has entry gates enforced by CampaignService.transition (an approved budget line and a KPI target before production, copy before review, a scheduled post that is not cancelled, blocked, failed or unresolved before live, a reviewed result before analysis, an accepted close-out before learned; approved strategy plan advisory before approval), a next action per status, GET campaigns/:id/phase, a stage board showing the checklist with fix links, and campaign.status_changed inbox notifications naming the next step. Gates check that records exist, not their approval, except close-out. Portfolio (30 Nov 2026): GET campaigns/portfolio returns the whole board in one read: each campaign phase and gated moves, approved budget against committed and invoiced spend (single currency, never converted), reported leads, spend per lead and reported revenue per spend from reviewed observations only (NO_DATA never shown as zero; not attribution), board totals, and lessons from accepted close-outs shown on the Strategy page. Approvers see a warning when a campaign has no approved strategy plan. Gate source rows are held FOR SHARE until the transition commits; AuditEvent(organizationId, action, occurredAt) index serves phase-change notifications. Round 3g: Campaign strategy includes planned flights and placements, a dated spending schedule, and simulated cost per KPI. R6g validates close-out evidence independently of the campaign phase."
+    "blocker": "Basic campaign status and objective exist, not full strategy plan Close-out round 2 (30 Nov 2026, in-house): delivered the full campaign strategy plan, one per campaign, stored and approved by the governed-profile owner (kind CAMPAIGN_STRATEGY). Versioned drafts with optimistic locking; a newer draft supersedes an unapproved one, and the approved plan stays in force until a newer version is approved. Edit needs campaign:edit; approval needs campaign:approve and someone other than the author. The plan holds a program, positioning, audiences with insights, key messages with proof points, a tactic hierarchy (channel, objective, dates, planned budget, KPI target), BASE/UPSIDE/DOWNSIDE scenarios with assumptions and probabilities, a decision register (options, choice, rationale) and risks. The media plan per channel, the planning window and the KPI list are derived, never stored, so they cannot drift. Readiness checks (budget within cap, proof points, downside scenario, recorded decisions) must pass before review. Planned amounts only; no spend. Shown in Plans and budget. Remaining: independent acceptance. Lifecycle wiring (30 Nov 2026): every campaign phase has entry gates enforced by CampaignService.transition (an approved budget line and a KPI target before production, copy before review, a scheduled post that is not cancelled, blocked, failed or unresolved before live, a reviewed result before analysis, an accepted close-out before learned; approved strategy plan advisory before approval), a next action per status, GET campaigns/:id/phase, a stage board showing the checklist with fix links, and campaign.status_changed inbox notifications naming the next step. Gates check that records exist, not their approval, except close-out. Portfolio (30 Nov 2026): GET campaigns/portfolio returns the whole board in one read: each campaign phase and gated moves, approved budget against committed and invoiced spend (single currency, never converted), reported leads, spend per lead and reported revenue per spend from reviewed observations only (NO_DATA never shown as zero; not attribution), board totals, and lessons from accepted close-outs shown on the Strategy page. Approvers see a warning when a campaign has no approved strategy plan. Gate source rows are held FOR SHARE until the transition commits; AuditEvent(organizationId, action, occurredAt) index serves phase-change notifications. Round 3g: Campaign strategy includes planned flights and placements, a dated spending schedule, and simulated cost per KPI. R6g validates close-out evidence independently of the campaign phase. E16 live connectors (2 Dec 2026): Meta and LinkedIn publishing adapters with intent-before-dispatch, single-use OUTCOME_UNKNOWN dispatch and readback verification, behind approval, maker ≠ checker, approved copy and the five-condition live connector gate; off by default. Remaining: provider app review, real-account verification and independent acceptance."
   },
   {
     "id": "E07",
@@ -91,7 +91,7 @@ export const TARGET_ENGINES = [
     "release": "R4",
     "owner": "MarketingLearningService",
     "state": "PARTIAL",
-    "blocker": "Immutable synthetic BANT/ICP review and mock CRM protocol; actual lead/CRM authority remains."
+    "blocker": "Immutable synthetic BANT/ICP review and mock CRM protocol; actual lead/CRM authority remains. E16 live connectors (2 Dec 2026): read-only GA4, HubSpot, Google Ads and Meta Ads measurement sync matched by campaign code, recorded quarantined for independent review, no currency conversion; ad spend writes stay off. Remaining: developer token/app review, OAuth refresh and real-account verification."
   },
   {
     "id": "E10",
@@ -145,7 +145,7 @@ export const TARGET_ENGINES = [
     "release": "R2",
     "owner": "Social & Community",
     "state": "PARTIAL",
-    "blocker": "Canonical publication intent, governed sandbox and 12 mock provider scenarios exist; no live delivery Next step: owner names approved live channels (EXTERNAL_EFFECTS, deferred), then independent acceptance. R6g binds sandbox publications to the approved campaign copy and checks its version during preflight."
+    "blocker": "Canonical publication intent, governed sandbox and 12 mock provider scenarios exist; no live delivery Next step: owner names approved live channels (EXTERNAL_EFFECTS, deferred), then independent acceptance. R6g binds sandbox publications to the approved campaign copy and checks its version during preflight. E16 live connectors (2 Dec 2026): Meta and LinkedIn publishing adapters with intent-before-dispatch, single-use OUTCOME_UNKNOWN dispatch and readback verification, behind approval, maker ≠ checker, approved copy and the five-condition live connector gate; off by default. Remaining: provider app review, real-account verification and independent acceptance."
   },
   {
     "id": "E16",
@@ -154,7 +154,7 @@ export const TARGET_ENGINES = [
     "release": "R2",
     "owner": "Integration Hub",
     "state": "PARTIAL",
-    "blocker": "Integration registry, OAuth custody and observation evidence exist; no verified customer binding or live adapters Next step: owner names approved integrations (EXTERNAL_EFFECTS, deferred), then independent acceptance."
+    "blocker": "Integration registry, OAuth custody and observation evidence exist; no verified customer binding or live adapters Next step: owner names approved integrations (EXTERNAL_EFFECTS, deferred), then independent acceptance. E16 live connectors (2 Dec 2026): Meta and LinkedIn publishing adapters with intent-before-dispatch, single-use OUTCOME_UNKNOWN dispatch and readback verification, behind approval, maker ≠ checker, approved copy and the five-condition live connector gate; off by default. Remaining: provider app review, real-account verification and independent acceptance."
   },
   {
     "id": "E17",
@@ -163,7 +163,7 @@ export const TARGET_ENGINES = [
     "release": "R2",
     "owner": "Social & Community",
     "state": "PARTIAL",
-    "blocker": "Synthetic discussion triage and durable case intake exist; authorized provider inbox/listening acquisition and verified receipts remain"
+    "blocker": "Synthetic discussion triage and durable case intake exist; authorized provider inbox/listening acquisition and verified receipts remain E16 live connectors (2 Dec 2026): read-only Meta page comments and mentions reader feeding discussion triage; off by default. Remaining: case retention decision, provider app review and real-account verification."
   },
   {
     "id": "E18",
@@ -190,7 +190,7 @@ export const TARGET_ENGINES = [
     "release": "R2",
     "owner": "MarketingPerformanceService",
     "state": "PARTIAL",
-    "blocker": "Same-source funnel and currency evidence/export; verified provider and finance source authority remain."
+    "blocker": "Same-source funnel and currency evidence/export; verified provider and finance source authority remain. E16 live connectors (2 Dec 2026): read-only GA4, HubSpot, Google Ads and Meta Ads measurement sync matched by campaign code, recorded quarantined for independent review, no currency conversion; ad spend writes stay off. Remaining: developer token/app review, OAuth refresh and real-account verification."
   },
   {
     "id": "E21",
@@ -280,7 +280,7 @@ export const TARGET_ENGINES = [
     "release": "R2",
     "owner": "Email & Messaging",
     "state": "PARTIAL",
-    "blocker": "Synthetic no-send journeys and strict mock sender-authentication preflight exist; verified ESP delivery, real DNS and legal consent remain"
+    "blocker": "Synthetic no-send journeys and strict mock sender-authentication preflight exist; verified ESP delivery, real DNS and legal consent remain E16 live connectors (2 Dec 2026): SendGrid and Mailgun sending behind approval, consent, suppression and sender preflight, with signed delivery webhooks (ECDSA/HMAC, replay window) feeding suppression; off by default. Remaining: a real recipient and approved-content source, domain authentication, provider webhook setup and real-account verification."
   },
   {
     "id": "E31",
@@ -289,7 +289,7 @@ export const TARGET_ENGINES = [
     "release": "R2",
     "owner": "Email & Messaging",
     "state": "PARTIAL",
-    "blocker": "Durable synthetic feedback/suppression and mock sender SPF/DKIM/DMARC preflight exist; verified ESP callbacks and deliverability remain"
+    "blocker": "Durable synthetic feedback/suppression and mock sender SPF/DKIM/DMARC preflight exist; verified ESP callbacks and deliverability remain E16 live connectors (2 Dec 2026): SendGrid and Mailgun sending behind approval, consent, suppression and sender preflight, with signed delivery webhooks (ECDSA/HMAC, replay window) feeding suppression; off by default. Remaining: a real recipient and approved-content source, domain authentication, provider webhook setup and real-account verification."
   },
   {
     "id": "E32",
@@ -325,7 +325,7 @@ export const TARGET_ENGINES = [
     "release": "R4",
     "owner": "MarketingLearningService",
     "state": "PARTIAL",
-    "blocker": "Persistent reviewed synthetic feedback cohorts and community cases; verified survey/support/CRM sources and production permissions remain."
+    "blocker": "Persistent reviewed synthetic feedback cohorts and community cases; verified survey/support/CRM sources and production permissions remain. E16 live connectors (2 Dec 2026): read-only GA4, HubSpot, Google Ads and Meta Ads measurement sync matched by campaign code, recorded quarantined for independent review, no currency conversion; ad spend writes stay off. Remaining: developer token/app review, OAuth refresh and real-account verification."
   },
   {
     "id": "E36",
@@ -533,7 +533,7 @@ export const TARGET_WORKFLOWS = [
     "owner": "Social & Community",
     "state": "PARTIAL",
     "goal": "Approved exact social publication intent, mock transport and reconciliation; v2.4: release preflight and evidence of actual publication, not export",
-    "blocker": "Governed sandbox exists; verified provider entitlement and real receipts remain"
+    "blocker": "Governed sandbox exists; verified provider entitlement and real receipts remain E16 live connectors (2 Dec 2026): Meta and LinkedIn publishing adapters with intent-before-dispatch, single-use OUTCOME_UNKNOWN dispatch and readback verification, behind approval, maker ≠ checker, approved copy and the five-condition live connector gate; off by default. Remaining: provider app review, real-account verification and independent acceptance."
   },
   {
     "id": "WF09",
@@ -614,7 +614,7 @@ export const TARGET_WORKFLOWS = [
     "owner": "Email & Messaging",
     "state": "PARTIAL",
     "goal": "Consent-bound email journey and mock transport; v2.4: cross-channel pressure and preview/QA, suppression at send",
-    "blocker": "No-send journey and strict mock sender-auth preflight exist; verified live ESP and domain authentication remain"
+    "blocker": "No-send journey and strict mock sender-auth preflight exist; verified live ESP and domain authentication remain E16 live connectors (2 Dec 2026): SendGrid and Mailgun sending behind approval, consent, suppression and sender preflight, with signed delivery webhooks (ECDSA/HMAC, replay window) feeding suppression; off by default. Remaining: a real recipient and approved-content source, domain authentication, provider webhook setup and real-account verification."
   },
   {
     "id": "WF18",
@@ -757,7 +757,7 @@ export const TARGET_WORKFLOWS = [
     "owner": "Conversion & Growth",
     "state": "PARTIAL",
     "goal": "BANT/ICP review, consent-gated synthetic CRM handoff and immutable ambiguous outcome; v2.4: lead ownership, SLA, acceptance/recycle and feedback WF57",
-    "blocker": "Independent synthetic qualification and mock request/readback; actual CRM and lead lifecycle remain."
+    "blocker": "Independent synthetic qualification and mock request/readback; actual CRM and lead lifecycle remain. E16 live connectors (2 Dec 2026): read-only GA4, HubSpot, Google Ads and Meta Ads measurement sync matched by campaign code, recorded quarantined for independent review, no currency conversion; ad spend writes stay off. Remaining: developer token/app review, OAuth refresh and real-account verification."
   },
   {
     "id": "WF34",
@@ -765,7 +765,7 @@ export const TARGET_WORKFLOWS = [
     "release": "R5",
     "owner": "Strategy & Campaign",
     "state": "PARTIAL",
-    "blocker": "Persistent paid media plans, hypothetical budgets, exact scope review, durable mock execution and ambiguous-outcome fencing; real media accounts, spend approval and delivery remain. Round 3g: The approved strategy document owns planned flight and placement budgets.",
+    "blocker": "Persistent paid media plans, hypothetical budgets, exact scope review, durable mock execution and ambiguous-outcome fencing; real media accounts, spend approval and delivery remain. Round 3g: The approved strategy document owns planned flight and placement budgets. E16 live connectors (2 Dec 2026): read-only GA4, HubSpot, Google Ads and Meta Ads measurement sync matched by campaign code, recorded quarantined for independent review, no currency conversion; ad spend writes stay off. Remaining: developer token/app review, OAuth refresh and real-account verification.",
     "goal": "Paid advertising; v2.4: WF59 read-only analysis before R5; no spend or targeting changes before existing gates; v2.5: dedicated advertising department AG-ADS: account hierarchy, audience/keyword, media budget, creative, tracking, approved live release/reconciliation R5"
   },
   {
@@ -784,7 +784,7 @@ export const TARGET_WORKFLOWS = [
     "owner": "MarketingLearningService",
     "state": "PARTIAL",
     "goal": "Persistent exact-topic watch, due evaluation, scheduling, evidence-change notification and lawful acquisition; v2.4: governed watch health, freshness and escalation; v2.5: competitor profile watch, provenance and deduplicated alert",
-    "blocker": "Persistent watches, pause/resume and opt-in due evaluation through existing worker exist; lawful automatic acquisition and external notifications remain"
+    "blocker": "Persistent watches, pause/resume and opt-in due evaluation through existing worker exist; lawful automatic acquisition and external notifications remain E16 live connectors (2 Dec 2026): read-only Meta page comments and mentions reader feeding discussion triage; off by default. Remaining: case retention decision, provider app review and real-account verification."
   },
   {
     "id": "WF37",
@@ -1044,7 +1044,7 @@ export const TARGET_WORKFLOWS = [
     "owner": "CampaignService",
     "state": "PARTIAL",
     "goal": "E06/E20/E21/E23/E38/WF11: reconcile tasks, assets, receipts, budget, outcomes, retained obligations and reviewed learning; v2.5: accepted exact output and evidence, review of unresolved obligations",
-    "blocker": "Product-owner-requested v2.4 target. Build-24 X1 (29 Nov 2026): delivered snapshot-bound campaign closeout of linked tasks, commercial allocations, KPI observations, assets and publication references, tagged lessons, retained obligations and independent review. Remaining: full receipt and obligation reconciliation, archive/handover and governed learning ingestion. Close-out Y3: Bounded closeout obligations, archive preview and quarantined learning submission. Remaining: evidence-backed payment settlement and operational acceptance. Close-out Z6b (30 Nov 2026): delivered independently approved campaign settlement evidence linked to the matched invoice and closeout archive. Remaining: accounting settlement and independent acceptance. Lifecycle wiring (30 Nov 2026): a campaign cannot reach LEARNED until its close-out is review-accepted, nor ANALYZED without a reviewed result. Round 3a (30 Nov 2026): The settlement form uses the currency of the matched purchase allocation. R5f offers accepted close-out lessons for independently reviewed knowledge intake with explicit drafting-agent access. Independent acceptance remains."
+    "blocker": "Product-owner-requested v2.4 target. Build-24 X1 (29 Nov 2026): delivered snapshot-bound campaign closeout of linked tasks, commercial allocations, KPI observations, assets and publication references, tagged lessons, retained obligations and independent review. Remaining: full receipt and obligation reconciliation, archive/handover and governed learning ingestion. Close-out Y3: Bounded closeout obligations, archive preview and quarantined learning submission. Remaining: evidence-backed payment settlement and operational acceptance. Close-out Z6b (30 Nov 2026): delivered independently approved campaign settlement evidence linked to the matched invoice and closeout archive. Remaining: accounting settlement and independent acceptance. Lifecycle wiring (30 Nov 2026): a campaign cannot reach LEARNED until its close-out is review-accepted, nor ANALYZED without a reviewed result. Round 3a (30 Nov 2026): The settlement form uses the currency of the matched purchase allocation. R5f offers accepted close-out lessons for independently reviewed knowledge intake with explicit drafting-agent access. Independent acceptance remains. E16 live connectors (2 Dec 2026): read-only GA4, HubSpot, Google Ads and Meta Ads measurement sync matched by campaign code, recorded quarantined for independent review, no currency conversion; ad spend writes stay off. Remaining: developer token/app review, OAuth refresh and real-account verification."
   },
   {
     "id": "WF66",

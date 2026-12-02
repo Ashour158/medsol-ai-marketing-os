@@ -41,6 +41,8 @@ export function permissionForMarketingRoute(method: string, path: string): Marke
   if(method==='GET'&&path==='/health/ready')return null;
   if(method==='GET'&&(path==='/health/metrics'||path==='/marketing/operations/metrics'))return 'READ_AUDIT';
   if(method==='POST'&&path==='/marketing/tenancy/onboarding')return null;
+  // E31: session-less signed provider webhooks; BootstrapAuthGuard exempts them and the handler verifies the signature.
+  if(method==='POST'&&/^\/webhooks\/email\/(sendgrid|mailgun)\/[^/]+$/.test(path))return null;
   if(method==='GET'&&path==='/marketing/workspace/preferences')return null;
   if(path==='/marketing/workspace/usage'&&(method==='GET'||method==='POST'))return 'READ_PORTFOLIO';
  // Close-out M1 Motion Studio (fine creative:view/edit/approve and claims:review checked in MotionStudioService)
@@ -448,6 +450,7 @@ export function permissionForMarketingRoute(method: string, path: string): Marke
     !!path.split('/')[4])))
    return 'MANAGE_TENANT';
   if(method==='GET'&&['/marketing/integrations/trials/catalog','/marketing/integrations/trials/history'].includes(path))return 'READ_TENANCY';
+  if(method==='GET'&&path==='/marketing/integrations/live-connectors')return 'READ_TENANCY';
   if(method==='POST'&&path==='/marketing/integrations/trials/run')return 'MANAGE_TENANT';
   if(method==='GET'&&(
     path==='/marketing/integrations/catalog'||
@@ -495,6 +498,9 @@ export function permissionForMarketingRoute(method: string, path: string): Marke
   if(method==='POST'&&path==='/marketing/publications')return 'MANAGE_CAMPAIGN';
   if(method==='POST'&&/^\/marketing\/publications\/[^/]+\/simulate$/.test(path))
    return 'EXECUTE_WORKFLOW';
+  // E16 live connectors (off by default; the service re-checks the five-condition gate)
+  if(method==='POST'&&/^\/marketing\/publications\/[^/]+\/live-(dispatch|readback)$/.test(path))
+   return 'MANAGE_CAMPAIGN';
   if(method==='POST'&&/^\/marketing\/publications\/[^/]+\/cancel$/.test(path))
    return 'MANAGE_CAMPAIGN';
   if(method==='POST'&&/^\/marketing\/publications\/[^/]+\/dispatch-hold$/.test(path))
@@ -534,6 +540,7 @@ export function permissionForMarketingRoute(method: string, path: string): Marke
    return 'MANAGE_TENANT';
   if(method==='GET'&&(path==='/marketing/performance/observations'||/^\/marketing\/performance\/campaigns\/[^/]+$/.test(path)))return 'READ_AUDIT';
   if(method==='POST'&&path==='/marketing/performance/ingest')return 'SUBMIT_EVIDENCE';
+  if(method==='POST'&&path==='/marketing/performance/connector-sync')return 'MANAGE_CAMPAIGN';
   if(method==='POST'&&path==='/marketing/performance/review')return 'DECIDE_APPROVAL';
   if(method==='GET'&&(path==='/marketing/command-center'||/^\/marketing\/command-center\/incidents\/(BRAIN_NEEDS_INTERVENTION|BRAIN_STALE|OUTBOX_DEAD_LETTER)$/.test(path)))return 'READ_AUDIT';
   if(method==='POST'&&/^\/marketing\/command-center\/incidents\/(BRAIN_STALE|BRAIN_NEEDS_INTERVENTION|OUTBOX_DEAD_LETTER)\/[^/]+\/acknowledge$/.test(path))return 'DECIDE_APPROVAL';

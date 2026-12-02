@@ -20,7 +20,7 @@ export default function CollateralExports({session}:{session:WorkspaceSession}){
    setMsg({ok:true,text:proof?"Proof created.":"Final file created."});await load();}catch(e){setMsg({ok:false,text:(e as Error).message});}finally{setBusy(false);}};
  const download=async(r:Render)=>{try{const f=await apiJson<{base64:string;mime:string;name:string}>("renders/"+encodeURIComponent(r.id));
   const link=document.createElement("a");link.href=dataUrl(f.mime,f.base64);link.download=f.name;link.click();}catch(e){setMsg({ok:false,text:(e as Error).message});}};
- return <section className="alpha-card" style={{marginTop:16}}>
+ return <section className="ui-card">
   <h2>Exports</h2>
   <p className="alpha-subtle">PDF and PowerPoint files for internal use. Drafts carry a proof watermark and trim marks; only approved collateral exports clean, and
    regulated collateral re-runs its rulebook check first. Nothing is sent to a printer or platform.</p>
@@ -32,8 +32,8 @@ export default function CollateralExports({session}:{session:WorkspaceSession}){
    {edit&&doc&&<><button type="button" disabled={busy} onClick={()=>void render(true)}>Create proof</button>{" "}
     <button type="button" disabled={busy||!approved} title={approved?"":"Approve the collateral first"} onClick={()=>void render(false)}>Create final file</button></>}
   </div>}
-  {renders.length>0&&<table className="alpha-table" style={{marginTop:12}}><thead><tr><th>File</th><th>Type</th><th>Size</th><th></th></tr></thead><tbody>
-   {renders.map(r=><tr key={r.id}><td>{r.name}{r.proof?<span className="alpha-pill" style={{marginLeft:6}}>Proof</span>:null}</td><td>{renderKindLabel(r.kind)}</td>
-    <td>{fileSize(r.size)}</td><td><button type="button" onClick={()=>void download(r)}>Download</button></td></tr>)}</tbody></table>}
+  {renders.length>0&&<div className="ui-table-wrap"><table className="alpha-table"><thead><tr><th>File</th><th>Type</th><th>Size</th><th><span className="ui-muted">Action</span></th></tr></thead><tbody>
+   {renders.map(r=><tr key={r.id}><td>{r.name}{r.proof?<> <span className="ui-badge">Proof</span></>:null}</td><td>{renderKindLabel(r.kind)}</td>
+    <td>{fileSize(r.size)}</td><td><button type="button" onClick={()=>void download(r)}>Download</button></td></tr>)}</tbody></table></div>}
  </section>;
 }

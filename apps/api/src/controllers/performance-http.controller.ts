@@ -3,6 +3,7 @@ import {SyntheticConversionService} from '../synthetic-conversion.service.js';
 import {ReportingService} from '../reporting.service.js';
 import {reportCsv} from '../report-catalog.js';
 import {MarketingPerformanceService} from '../marketing-performance.service.js';
+import {MeasurementSyncService} from '../connectors/measurement-sync.service.js';
 import {Body,Controller,Get,Post,Param,Req} from '@nestjs/common';
 import type {MarketingHttpRequest,MarketingHttpBody} from '../marketing-http.js';
 
@@ -13,6 +14,7 @@ export class PerformanceHttpController {
   private readonly conversion:SyntheticConversionService,
   private readonly reporting:ReportingService,
   private readonly dashboards:DashboardService,
+  private readonly measurementSync:MeasurementSyncService,
  ){}
 
  @Post('marketing/performance/experiments')
@@ -101,4 +103,7 @@ export class PerformanceHttpController {
 
  @Post('marketing/performance/review')
  reviewPerformance(@Body() b:{observationId:string;rationale:string},@Req() req:MarketingHttpRequest){return this.performance.review(req.identity.organizationId,req.identity.userId,b?.observationId,b?.rationale)}
+
+ @Post('marketing/performance/connector-sync')
+ measurementConnectorSync(@Body() b:unknown,@Req() req:MarketingHttpRequest){return this.measurementSync.sync(req.identity,b)}
 }

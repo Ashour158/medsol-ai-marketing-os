@@ -3,6 +3,7 @@ import {useEffect,useState} from 'react';
 import {apiJson,can,type WorkspaceSession} from '../../lib/workspace-session';
 import {usePilotMessages} from '../../lib/pilot-messages';
 import {humanize} from '../../lib/ui-format';
+import LiveConnectorsCard from '../integrations/LiveConnectorsCard';
 type Item={id:string;provider:string;status:string;lastHealth:string|null;simulated:boolean};
 export default function IntegrationsOverview({session}:{session:WorkspaceSession}){
  const tr=usePilotMessages();
@@ -14,5 +15,5 @@ export default function IntegrationsOverview({session}:{session:WorkspaceSession
  <div className="ui-actions"><button type="button" className="ui-btn" disabled={loading} onClick={()=>setRevision(x=>x+1)}>{tr("Refresh")}</button></div>
  {error&&<p role="alert" className="ui-feedback ui-feedback-error">{error}</p>}{loading&&<p role="status" className="ui-hint">{tr("Loading…")}</p>}
  {items.length>0&&<div className="ui-table-wrap"><table><thead><tr><th scope="col">{tr("Provider")}</th><th scope="col">{tr("Status")}</th><th scope="col">{tr("Last health evidence")}</th><th scope="col">{tr("Mode")}</th></tr></thead><tbody>{items.map(i=><tr key={i.id}><td>{i.provider}</td><td>{tr(humanize(i.status))}</td><td>{i.lastHealth??tr('Not available')}</td><td><span className={'ui-badge'+(i.simulated?' ui-badge-sim':'')}>{i.simulated?tr('Simulated / unverified'):tr('Observed')}</span></td></tr>)}</tbody></table></div>}
- {!items.length&&!loading&&!error&&<p className="ui-empty">{tr("No integration registrations. Nothing is connected yet, which is expected during the pilot.")}</p>}</section>;
+ {!items.length&&!loading&&!error&&<p className="ui-empty">{tr("No integration registrations. Nothing is connected yet, which is expected during the pilot.")}</p>}<LiveConnectorsCard session={session}/></section>;
 }

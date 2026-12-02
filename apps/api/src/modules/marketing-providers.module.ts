@@ -23,6 +23,7 @@ import {GovernedToolRegistryService} from '../governed-tool-registry.service.js'
 import {PlatformIntegrationHubService} from '../platform-integration-hub.service.js';
 import {VerifiedMediaEvidenceService} from '../verified-media-evidence.service.js';
 import {CampaignPublicationService} from '../campaign-publication.service.js';
+import {EmailDeliveryFeedbackService} from '../connectors/email-delivery-feedback.service.js';
 import {SyntheticAudienceEmailService} from '../synthetic-audience-email.service.js';
 import {CreativeAssetService} from '../creative-asset.service.js';
 import {TenantBrandService} from '../tenant-brand.service.js';
@@ -32,6 +33,7 @@ import {AgentSlaService} from '../agent-sla.service.js';
 import {MarketingWorkerHealthService} from '../marketing-worker-health.service.js';
 import {MarketingIncidentResponseService} from '../marketing-incident-response.service.js';
 import {MarketingPerformanceService} from '../marketing-performance.service.js';
+import {MeasurementSyncService} from '../connectors/measurement-sync.service.js';
 import {MarketingCommandCenterService} from '../marketing-command-center.service.js';
 import {BrandMasterService} from '../brand-master.service.js';
 import {BrainHandoffConsumer} from '../brain-handoff-consumer.service.js';
@@ -91,7 +93,7 @@ const services=[OperationsReadiness,WorkspaceUsageService,
  CampaignPublicationService,
  PlatformIntegrationHubService,
  VerifiedMediaEvidenceService,
- SyntheticAudienceEmailService,
+ SyntheticAudienceEmailService,EmailDeliveryFeedbackService,
  GovernedToolRegistryService,
  ProviderContractTrialService,
  AgentManifestReleaseService,
@@ -101,6 +103,7 @@ const services=[OperationsReadiness,WorkspaceUsageService,
  MarketingIncidentResponseService,
  MarketingCommandCenterService,
  MarketingPerformanceService,
+ MeasurementSyncService,
  SkillReleaseService,
  BrainRunLedgerService,
  BrainRunExecutorService,

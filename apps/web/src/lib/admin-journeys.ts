@@ -41,6 +41,36 @@ export function ruleSentence(rule:Omit<ApprovalRule,'id'>,opts:{tr:Tr;currency:s
   {object:tr(objectNoun(rule.objectType)),conditions:conditions.length?' '+conditions.join(', '):'',n:r.approvals,approvers,level});
 }
 
+type ChainRule=Omit<ApprovalRule,'id'>&{id?:string;ruleId?:string};
+function stepApprovers(rule:ChainRule,tr:Tr,roleName?:(key:string)=>string){
+ const r=rule.require;
+ if(r.approver==='LINE_MANAGER')return tr('the line manager');
+ const base=r.roleKeys?.length?r.roleKeys.map(k=>tr(roleName?.(k)??k)).join(tr(' or ')):fill(tr('anyone who can {permission}'),{permission:tr(permissionDefinition(r.permission).label).toLowerCase()});
+ if(r.approvals>1)return fill(tr('{n} approvers ({who})'),{n:r.approvals,who:base});
+ return r.roleKeys?.length?fill(tr(/^[aeiou]/i.test(base)?'an {role}':'a {role}'),{role:base}):base;
+}
+function conditionText(w:ApprovalRule['when'],tr:Tr,currency:string,locale:string){
+ const c:string[]=[];
+ if(w.budgetAboveMinor!==undefined)c.push(fill(tr('over {amount}'),{amount:formatMoney(w.budgetAboveMinor,w.budgetCurrency??currency,locale)}));
+ if(w.minRisk&&w.minRisk!=='R0')c.push(fill(tr('at {risk}'),{risk:tr(RISK[w.minRisk]??w.minRisk)}));
+ if(w.channels?.length)c.push(fill(tr('on {channels}'),{channels:w.channels.join(', ')}));
+ if(w.countries?.length)c.push(fill(tr('in {countries}'),{countries:w.countries.join(', ')}));
+ if(w.regulatedClaims!==undefined)c.push(tr(w.regulatedClaims?'with regulated claims':'without regulated claims'));
+ return c.length?' '+c.join(', '):'';
+}
+export type RuleChain<R>={key:string;sentence:string;rules:R[]};
+/** Groups enabled rules for the same object type and conditions into one step-ordered sentence,
+ * e.g. "Campaigns over SAR 10,000.00 need approval from a Marketing director, then the line manager." */
+export function ruleChains<R extends ChainRule>(rules:readonly R[],opts:{tr:Tr;currency:string;locale?:string;roleName?:(key:string)=>string}):RuleChain<R>[]{
+ const {tr}=opts,locale=opts.locale??'en-GB',groups=new Map<string,R[]>();
+ for(const rule of rules){if(!rule.enabled)continue;const w=rule.when,key=rule.objectType+'|'+JSON.stringify([w.budgetAboveMinor??null,w.budgetCurrency??null,w.minRisk??null,[...(w.channels??[])].sort(),[...(w.countries??[])].sort(),w.regulatedClaims??null]);groups.set(key,[...(groups.get(key)??[]),rule]);}
+ return [...groups.entries()].map(([key,list])=>{
+  const ordered=[...list].sort((a,b)=>(a.require.level??1)-(b.require.level??1)),first=ordered[0]!;
+  const steps=ordered.map(r=>stepApprovers(r,tr,opts.roleName)).join(tr(', then '));
+  return{key,rules:ordered,sentence:fill(tr('{object}{conditions} need approval from {steps}.'),{object:tr(objectNoun(first.objectType)),conditions:conditionText(first.when,tr,opts.currency,locale),steps})};
+ });
+}
+
 /** Plain-language explanation and safe default for security settings. */
 export const SECURITY_EXPLANATIONS:Record<string,{plain:string;safe:string}>={
  'security.requireMfa':{plain:'When on, people must confirm sign-in with a second step (for example an authenticator app) before they can work.',safe:'Recommended: on.'},

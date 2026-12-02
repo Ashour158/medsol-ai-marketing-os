@@ -29,7 +29,7 @@ export default function RegulatedCollateralCheck({session}:{session:WorkspaceSes
  const decide=(decision:"APPROVED"|"REJECTED")=>run(async()=>{if(!doc||!sel)return;
   await apiJson("collateral/"+encodeURIComponent(doc.id)+"/decide",{method:"POST",body:{expectedVersion:doc.version,decision,rationale,regulatory:sel}});
   setMsg({ok:true,text:decision==="APPROVED"?"Approved for internal release. Nothing is exported or published.":"Rejected and returned to draft."});setGate(null);await load();});
- return <section className="alpha-card" style={{marginTop:16}}>
+ return <section className="ui-card">
   <h2>Regulated release check</h2>
   <p className="alpha-subtle">Runs your approved rulebook (Regulated review) against a collateral draft. It assists the reviewer and never certifies compliance.</p>
   {msg&&<p role={msg.ok?"status":"alert"}>{msg.text}</p>}
@@ -47,12 +47,12 @@ export default function RegulatedCollateralCheck({session}:{session:WorkspaceSes
     <button type="button" disabled={busy} onClick={()=>void check()}>Run regulated check</button>
    </>}
   </div>}
-  {gate&&<div style={{marginTop:12}}>
+  {gate&&<div className="ui-form-stack">
    <p><strong>{verdictLabel(gate.verdict)}</strong>{!gate.regulatedTenant&&" · Your industry settings do not require regulated review; this check is informational."}</p>
    <table className="alpha-table"><thead><tr><th>Check</th><th>Result</th><th>Detail</th></tr></thead><tbody>
     {gate.results.map(r=><tr key={r.id}><td>{r.label}</td><td>{outcomeLabel(r)}</td><td>{r.detail}{r.guidance?<span className="alpha-subtle"> — {r.guidance}</span>:null}</td></tr>)}
    </tbody></table>
-   {review&&doc?.status==="IN_REVIEW"&&<div className="ws-form" style={{marginTop:8}}>
+   {review&&doc?.status==="IN_REVIEW"&&<div className="ws-form ui-form-stack">
     <label>Rationale<textarea rows={2} value={rationale} onChange={e=>setRationale(e.target.value)}/></label>
     <button type="button" disabled={busy||!gate.releasable} title={gate.releasable?"":"Approval is blocked until the checks pass"} onClick={()=>void decide("APPROVED")}>Approve with this rulebook</button>{" "}
     <button type="button" disabled={busy} onClick={()=>void decide("REJECTED")}>Reject</button>

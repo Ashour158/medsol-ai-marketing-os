@@ -238,14 +238,18 @@ function r5bRouteAllowed(method:string,path:readonly string[]){
  const ok=(x:string|undefined)=>/^[A-Za-z0-9_-]{1,128}$/.test(x??'');
  const [a,b,c,d,e]=path;
  if(method==='GET')return (path.length===2&&a==='admin'&&b==='org-structure')||(path.length===2&&a==='approvals'&&b==='delegations')||
-  (path.length===2&&a==='me'&&b==='sessions')||(path.length===2&&a==='agents'&&b==='sla')||(path.length===2&&a==='tenancy'&&b==='agency-clients');
+  (path.length===2&&a==='me'&&b==='sessions')||(path.length===2&&a==='agents'&&b==='sla')||(path.length===2&&a==='tenancy'&&b==='agency-clients')||
+  (path.length===2&&a==='integrations'&&b==='live-connectors');
  if(method!=='POST')return false;
  return (path.length===2&&a==='admin'&&b==='org-units')||(path.length===4&&a==='admin'&&b==='org-units'&&ok(c)&&d==='archive')||
   (path.length===4&&a==='admin'&&b==='users'&&ok(c)&&d==='reporting')||
   (path.length===5&&a==='admin'&&b==='users'&&ok(c)&&((d==='invitation'&&(e==='resend'||e==='revoke'))||(d==='sessions'&&e==='revoke')))||
   (path.length===2&&a==='approvals'&&b==='delegations')||(path.length===4&&a==='approvals'&&b==='delegations'&&ok(c)&&d==='revoke')||
   (path.length===4&&a==='me'&&b==='sessions'&&ok(c)&&d==='revoke')||
-  (path.length===4&&a==='tenancy'&&b==='agency-clients'&&ok(c)&&d==='accept');
+  (path.length===4&&a==='tenancy'&&b==='agency-clients'&&ok(c)&&d==='accept')||
+  // E16 live connectors (off by default)
+  (path.length===2&&a==='performance'&&b==='connector-sync')||
+  (path.length===3&&a==='publications'&&ok(b)&&(c==='live-dispatch'||c==='live-readback'));
 }
 function x4RouteAllowed(method:string,path:readonly string[]){return (
  (method==="GET"&&path.length===2&&path[0]==="admin"&&path[1]==="kits")||

@@ -15,7 +15,7 @@ export default function TranslationMemory({session,sources}:{session:WorkspaceSe
  return <section className="alpha-card">
   <h3>Approved translation memory</h3><Feedback {...w}/>
   <form onSubmit={event=>{event.preventDefault();setSearch(String(new FormData(event.currentTarget).get('phrase')??'').trim());}}>
-   <Field name="phrase" label="Search source phrases" required={false}/><button>Search</button>
+   <Field name="phrase" label="Search source phrases" required={false}/><button type="submit" className="ui-btn">Search</button>
   </form>
   {w.data?.entries.length===0&&<p className="ui-empty">No current translation pairs.</p>}
   {w.data?.entries.map(row=><article key={row.id}>

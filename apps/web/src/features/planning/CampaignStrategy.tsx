@@ -18,7 +18,7 @@ function Summary({s}:{s:StrategySummary}){
   <table className="alpha-table"><thead><tr><th>{tr("Channel")}</th><th>{tr("Planned")}</th></tr></thead><tbody>
    {Object.entries(s.mediaPlan).map(([c,v])=><tr key={c}><td>{c}</td><td>{formatMoney(v,s.currency)}</td></tr>)}</tbody></table>
   <ul>{s.kpis.map(k=><li key={k.tactic}>{k.tactic}: {k.name} {tr("target")} {k.target} {k.unit}</li>)}</ul>
-  <ul style={{listStyle:tr("none"),padding:0}}>{s.checks.map(c=><li key={c.id}>{c.ok?"✓":"✗"} {CHECK_LABELS[c.id]??c.id} <span className="alpha-subtle">— {c.detail}</span></li>)}</ul>
+  <ul className="ui-checklist">{s.checks.map(c=><li key={c.id}>{c.ok?"✓":"✗"} {CHECK_LABELS[c.id]??c.id} <span className="alpha-subtle">— {c.detail}</span></li>)}</ul>
   {s.mediaBreakdown&&<MediaFlightSummary breakdown={s.mediaBreakdown} currency={s.currency}/>}
   <p className="alpha-subtle">{tr("Planned amounts only; no spend, booking or media buy happens here.")}</p>
  </div>;
@@ -43,7 +43,7 @@ export default function CampaignStrategy({session,campaigns}:{session:WorkspaceS
    <option value="">{tr("Choose…")}</option>{campaigns.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
 
  {campaignId&&<OwnerRecordFields key={campaignId} session={session} objectType="CAMPAIGN" objectId={campaignId}/>}
- {msg&&<p role={msg.ok?"status":"alert"} style={msg.ok?{}:{color:"#9b1c1c"}}>{msg.text}</p>}
+ {msg&&<p role={msg.ok?"status":"alert"} className={msg.ok?"ui-feedback":"ui-feedback ui-feedback-error"}>{msg.text}</p>}
   {state&&<>
    {state.approved&&state.approvedSummary&&<details open><summary>{tr("Approved plan · version")} {state.approved.version}</summary><Summary s={state.approvedSummary}/></details>}
    {w&&state.workingSummary&&<details open><summary>{w.status==="IN_REVIEW"?tr("Waiting for approval"):tr("Draft")} {tr("· version")} {w.version}</summary><Summary s={state.workingSummary}/>
@@ -54,7 +54,7 @@ export default function CampaignStrategy({session,campaigns}:{session:WorkspaceS
    </details>}
    {state.canEdit&&<div className="ws-form">
     {!advanced?<StrategyForm value={plan} onChange={setPlan}/>
-     :<label>{tr("Plan as JSON (amounts in the currency's smallest unit, e.g. cents)")}<textarea rows={18} value={text} onChange={e=>setText(e.target.value)} style={{fontFamily:"monospace"}}/></label>}
+     :<label>{tr("Plan as JSON (amounts in the currency's smallest unit, e.g. cents)")}<textarea rows={18} value={text} onChange={e=>setText(e.target.value)} dir="ltr" spellCheck={false}/></label>}
     <div className="ui-tile-actions">
      <button type="button" className="ui-btn ui-btn-primary" disabled={busy} onClick={()=>{let value:unknown=plan;
       if(advanced){const p=parseStrategyText(text);if(!p.ok){setMsg({ok:false,text:p.error});return;}value=p.value;}

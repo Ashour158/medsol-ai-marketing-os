@@ -33,7 +33,7 @@ export default function TemplateLibrary({session}:{session:WorkspaceSession}){
  {d&&!d.items.length&&<p className="ui-empty">No qualified templates. Start from a real layered source.</p>}
  {d?.items.map(t=><article className="alpha-card" key={t.id}><h3>{t.title}</h3><p>{contentLabel(t.status)} · {t.formats.join(", ")} · {t.locales.join(", ")}</p>
  {edit&&t.createdBy===session.userId&&["DRAFT","REVIEW_REQUIRED","REJECTED"].includes(t.status)&&
-  <button onClick={()=>void x.post("templates/"+t.id+"/action",{expectedVersion:t.version,action:"SUBMIT",reason:"Request template qualification"})}>Submit</button>}
+  <button type="button" className="ui-btn" onClick={()=>void x.post("templates/"+t.id+"/action",{expectedVersion:t.version,action:"SUBMIT",reason:"Request template qualification"})}>Submit</button>}
  {approve&&t.status==="IN_REVIEW"&&t.createdBy!==session.userId&&<Form busy={x.busy} button="Decide qualification" onSubmit={f=>void x.post("templates/"+t.id+"/action",{
   expectedVersion:t.version,action:"DECIDE",decision:val(f,"decision"),reason:val(f,"reason")})}>
   <Select name="decision" title="Decision" options={["APPROVED","REJECTED"]}/><Area name="reason" title="Evidence"/></Form>}
