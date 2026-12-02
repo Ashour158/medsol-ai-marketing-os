@@ -1,3 +1,4 @@
+import type {PermissionId} from '@medsol/contracts';
 import { ForbiddenException } from '@nestjs/common';
 import type { VerifiedIdentity } from './oidc-identity.js';
 
@@ -40,6 +41,8 @@ export function permissionForMarketingRoute(method: string, path: string): Marke
   if(method==='GET'&&path==='/health/ready')return null;
   if(method==='GET'&&(path==='/health/metrics'||path==='/marketing/operations/metrics'))return 'READ_AUDIT';
   if(method==='POST'&&path==='/marketing/tenancy/onboarding')return null;
+  // E31: session-less signed provider webhooks; BootstrapAuthGuard exempts them and the handler verifies the signature.
+  if(method==='POST'&&/^\/webhooks\/email\/(sendgrid|mailgun)\/[^/]+$/.test(path))return null;
   if(method==='GET'&&path==='/marketing/workspace/preferences')return null;
   if(path==='/marketing/workspace/usage'&&(method==='GET'||method==='POST'))return 'READ_PORTFOLIO';
  // Close-out M1 Motion Studio (fine creative:view/edit/approve and claims:review checked in MotionStudioService)
@@ -447,6 +450,7 @@ export function permissionForMarketingRoute(method: string, path: string): Marke
     !!path.split('/')[4])))
    return 'MANAGE_TENANT';
   if(method==='GET'&&['/marketing/integrations/trials/catalog','/marketing/integrations/trials/history'].includes(path))return 'READ_TENANCY';
+  if(method==='GET'&&path==='/marketing/integrations/live-connectors')return 'READ_TENANCY';
   if(method==='POST'&&path==='/marketing/integrations/trials/run')return 'MANAGE_TENANT';
   if(method==='GET'&&(
     path==='/marketing/integrations/catalog'||
@@ -494,6 +498,9 @@ export function permissionForMarketingRoute(method: string, path: string): Marke
   if(method==='POST'&&path==='/marketing/publications')return 'MANAGE_CAMPAIGN';
   if(method==='POST'&&/^\/marketing\/publications\/[^/]+\/simulate$/.test(path))
    return 'EXECUTE_WORKFLOW';
+  // E16 live connectors (off by default; the service re-checks the five-condition gate)
+  if(method==='POST'&&/^\/marketing\/publications\/[^/]+\/live-(dispatch|readback)$/.test(path))
+   return 'MANAGE_CAMPAIGN';
   if(method==='POST'&&/^\/marketing\/publications\/[^/]+\/cancel$/.test(path))
    return 'MANAGE_CAMPAIGN';
   if(method==='POST'&&/^\/marketing\/publications\/[^/]+\/dispatch-hold$/.test(path))
@@ -533,6 +540,7 @@ export function permissionForMarketingRoute(method: string, path: string): Marke
    return 'MANAGE_TENANT';
   if(method==='GET'&&(path==='/marketing/performance/observations'||/^\/marketing\/performance\/campaigns\/[^/]+$/.test(path)))return 'READ_AUDIT';
   if(method==='POST'&&path==='/marketing/performance/ingest')return 'SUBMIT_EVIDENCE';
+  if(method==='POST'&&path==='/marketing/performance/connector-sync')return 'MANAGE_CAMPAIGN';
   if(method==='POST'&&path==='/marketing/performance/review')return 'DECIDE_APPROVAL';
   if(method==='GET'&&(path==='/marketing/command-center'||/^\/marketing\/command-center\/incidents\/(BRAIN_NEEDS_INTERVENTION|BRAIN_STALE|OUTBOX_DEAD_LETTER)$/.test(path)))return 'READ_AUDIT';
   if(method==='POST'&&/^\/marketing\/command-center\/incidents\/(BRAIN_STALE|BRAIN_NEEDS_INTERVENTION|OUTBOX_DEAD_LETTER)\/[^/]+\/acknowledge$/.test(path))return 'DECIDE_APPROVAL';
@@ -554,7 +562,7 @@ export function permissionForMarketingRoute(method: string, path: string): Marke
   if(method==='POST'&&(path==='/marketing/approvals/delegations'||/^\/marketing\/approvals\/delegations\/[A-Za-z0-9_-]+\/revoke$/.test(path)))return 'DECIDE_APPROVAL';
   if(method==='GET'&&['/marketing/admin/users','/marketing/admin/roles'].includes(path))return 'READ_TENANCY';
   if(method==='GET'&&path==='/marketing/admin/rules')return 'READ_APPROVALS';
-  if(method==='POST'&&(['/marketing/admin/users/invite','/marketing/admin/roles','/marketing/admin/rules'].includes(path)||/^\/marketing\/admin\/users\/[A-Za-z0-9_-]+\/(role|disable|enable)$/.test(path)||/^\/marketing\/admin\/roles\/[A-Za-z0-9_-]+\/(update|disable)$/.test(path)||/^\/marketing\/admin\/rules\/[A-Za-z0-9_-]+\/update$/.test(path)))return 'MANAGE_TENANT';
+  if(method==='POST'&&(['/marketing/admin/users/invite','/marketing/admin/roles','/marketing/admin/rules'].includes(path)||/^\/marketing\/admin\/users\/[A-Za-z0-9_-]+\/(role|disable|enable|brands)$/.test(path)||/^\/marketing\/admin\/roles\/[A-Za-z0-9_-]+\/(update|disable)$/.test(path)||/^\/marketing\/admin\/rules\/[A-Za-z0-9_-]+\/update$/.test(path)))return 'MANAGE_TENANT';
   if (method === 'POST' && (path === '/marketing/sessions' || path === '/marketing/sessions/revoke')) return null;
   if(method==='GET'&&(
    path==='/marketing/learning/memories'||
@@ -599,6 +607,7 @@ export function permissionForMarketingRoute(method: string, path: string): Marke
   if (method === 'GET' && path === '/marketing/brain/plan') return 'READ_AUDIT';
   if (method === 'GET' && path === '/marketing/brain/wiring') return 'READ_PORTFOLIO'; // Build-24 K7, fine agents:view
   if (method === 'POST' && path === '/marketing/brain/assess') return 'EXECUTE_WORKFLOW';
+  if (method === 'GET' && path === '/marketing/approvals/my-workflow-requests') return 'READ_PORTFOLIO';
   if (method === 'GET' && path === '/marketing/approvals/pending') return 'READ_APPROVALS';
   if (method === 'POST' && path === '/marketing/approvals/decide') return 'DECIDE_APPROVAL';
   if (method === 'POST' && /^\/marketing\/approvals\/[A-Za-z0-9_-]+\/uncertain$/.test(path)) return 'DECIDE_APPROVAL'; // Close-out round 2 WF80
@@ -638,4 +647,16 @@ export function permissionForMarketingRoute(method: string, path: string): Marke
     /^\/marketing\/workflows\/[^/]+$/.test(path)
   )) return 'READ_PORTFOLIO';
   throw new ForbiddenException('Marketing route is not in the permission registry');
+}
+
+/** Narrow OIDC write permissions for creator-owned routes. Their owners still enforce record scope and review authority. */
+export function creatorRoutePermission(method:string,path:string):PermissionId|null{
+ if(method!=='POST')return null;
+ if(/^\/marketing\/motion\/(projects|tracks|projects\/[A-Za-z0-9_-]+\/(compile|submit))$/.test(path)||
+    /^\/marketing\/copy-variants(?:\/[A-Za-z0-9_-]+\/action)?$/.test(path)||
+    /^\/marketing\/assets(?:\/offline-raster|\/[A-Za-z0-9_-]+\/(revisions|offline-revisions|offline-layered-revisions)|\/revisions\/[A-Za-z0-9_-]+\/submit-approval)?$/.test(path))return 'creative:edit';
+ if(/^\/marketing\/collateral(?:\/[A-Za-z0-9_-]+\/submit)?$/.test(path))return 'collateral:edit';
+ if(path==='/marketing/media/edit-proposals')return 'media:edit';
+ if(/^\/marketing\/drafts\/(generate|[A-Za-z0-9_-]{1,128}\/(revise|archive))$/.test(path))return 'agents:run';
+ return null;
 }

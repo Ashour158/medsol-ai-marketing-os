@@ -1,4 +1,5 @@
 "use client";
+import {friendlyError} from "../../lib/k6";
 import {usePilotMessages} from "../../lib/pilot-messages";
 import {useEffect,useState} from "react";
 import {apiJson,can,type WorkspaceSession} from "../../lib/workspace-session";
@@ -17,7 +18,7 @@ export default function StrategyWorkspace({session}:{session:WorkspaceSession}){
  async function proposeLesson(lesson:Lesson,shareWithDrafting:boolean){
   setBusy(true);setNotice("");setError("");
   try{await apiJson("learning/knowledge",{method:"POST",body:{closeoutLesson:{closeoutId:lesson.closeoutId,lessonIndex:lesson.lessonIndex,shareWithDrafting}}});setNotice("Lesson sent to Knowledge for independent review.");}
-  catch(e){setError((e as Error).message);}finally{setBusy(false);}
+  catch(e){setError(friendlyError(e));}finally{setBusy(false);}
  }
  const nameOf=(id:string)=>campaigns.find(c=>c.id===id)?.name??"A past campaign";
  return <section className="ui-page">

@@ -45,11 +45,12 @@ export default function CompanySetup({session}:{session:WorkspaceSession}){
    <p className="alpha-subtle">{tr("Everything here becomes the marketing context the AI agents read before they plan. Leave anything you don't know empty: agents treat it as unknown and never guess.")}</p>
    {state?.setupRequired&&<p className="alpha-notice">{tr("No approved setup yet. Fill in what you can, save, and ask another administrator to approve it.")}</p>}
    {state?.approved&&<p>{tr("Approved version")} {state.approved.version}{working?" · a newer draft (v"+working.version+", "+statusLabel(working.status).toLowerCase()+") is in progress":""}.</p>}
-   {state?.completeness&&<div aria-label={tr("Completeness")}><div className="alpha-meter" style={{maxWidth:360}}><span style={{width:state.completeness.percent+"%"}}/></div>
-    <p className="alpha-subtle">{state.completeness.percent}{tr("% complete")}{state.completeness.sections.some(s=>!s.complete)?" · Unknown: "+state.completeness.sections.filter(s=>!s.complete).map(s=>s.label).join(", "):""}</p>
+   <p className="ui-hint">{tr("Start with company name, what you do, countries and languages, then save a draft. Everything else is optional and can be added later.")}</p>
+   {state?.completeness&&<div role="group" aria-label={tr("Completeness")}><div className="alpha-meter" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={state.completeness.percent} aria-label={tr("Completeness")} style={{maxWidth:360}}><span style={{width:state.completeness.percent+"%"}}/></div>
+    <p className="alpha-subtle">{state.completeness.percent}{tr("% complete")}{state.completeness.sections.some(s=>!s.complete)?" · "+tr("Still empty:")+" "+state.completeness.sections.filter(s=>!s.complete).map(s=>tr(s.label)).join(", "):""}</p>
     {state.completeness.warnings.map(w=><p key={w} role="alert" className="alpha-notice">{w}</p>)}</div>}
-   {error&&<p role="alert" aria-live="assertive" style={{color:"#9b1c1c"}}>{error}</p>}
-   {message&&<p role="status" aria-live="polite">{message}</p>}
+   {error&&<p role="alert" className="ui-feedback ui-feedback-error">{error}</p>}
+   {message&&<p role="status" className="ui-feedback">{message}</p>}
   </section>
   <fieldset disabled={!canEdit||busy} style={{border:0,padding:0,margin:0}}>
    <section><h3>{tr("Company")}</h3>
@@ -61,7 +62,7 @@ export default function CompanySetup({session}:{session:WorkspaceSession}){
     <label>{tr("Countries (ISO codes, comma separated)")}<input value={ctx.countries.join(", ")} onChange={e=>set("countries",splitList(e.target.value.toUpperCase(),60))} placeholder="EG, SA, AE"/></label>
     <label>{tr("Languages")}<input value={ctx.languages.join(", ")} onChange={e=>set("languages",splitList(e.target.value.toLowerCase(),12))} placeholder="en, ar"/></label>
    </section>
-   <section><h3>{tr("Products and services")}</h3>
+   <section><h3>{tr("Products and services")} <span className="ui-muted">({tr("optional")})</span></h3>
     {ctx.products.map((p,i)=><div key={i}>
      <label>{tr("Name")}<input value={p.name} onChange={e=>set("products",ctx.products.map((x,j)=>j===i?{...x,name:e.target.value}:x))}/></label>
      <label>{tr("Category")}<input value={p.category} onChange={e=>set("products",ctx.products.map((x,j)=>j===i?{...x,category:e.target.value}:x))}/></label>
@@ -71,7 +72,7 @@ export default function CompanySetup({session}:{session:WorkspaceSession}){
      <button type="button" onClick={()=>set("products",ctx.products.filter((_,j)=>j!==i))}>{tr("Remove")}</button></div>)}
     <button type="button" onClick={()=>set("products",[...ctx.products,{name:"",category:"",lifecycle:"GROWTH",markets:[]}])}>{tr("Add product")}</button>
    </section>
-   <section><h3>{tr("Audiences")}</h3>
+   <section><h3>{tr("Audiences")} <span className="ui-muted">({tr("optional")})</span></h3>
     {ctx.audiences.map((a,i)=><div key={i}>
      <label>{tr("Name")}<input value={a.name} onChange={e=>set("audiences",ctx.audiences.map((x,j)=>j===i?{...x,name:e.target.value}:x))}/></label>
      <label>{tr("Type")}<select value={a.type} onChange={e=>set("audiences",ctx.audiences.map((x,j)=>j===i?{...x,type:e.target.value}:x))}>
@@ -80,7 +81,7 @@ export default function CompanySetup({session}:{session:WorkspaceSession}){
      <button type="button" onClick={()=>set("audiences",ctx.audiences.filter((_,j)=>j!==i))}>{tr("Remove")}</button></div>)}
     <button type="button" onClick={()=>set("audiences",[...ctx.audiences,{name:"",type:"GENERAL",needs:""}])}>{tr("Add audience")}</button>
    </section>
-   <section><h3>{tr("Competitors and goals")}</h3>
+   <section><h3>{tr("Competitors and goals")} <span className="ui-muted">({tr("optional")})</span></h3>
     <label style={{minWidth:"min(100%,520px)"}}>{tr("Competitors (one per line)")}<textarea rows={3} value={ctx.competitors.map(c=>c.name).join("\n")}
      onChange={e=>set("competitors",splitList(e.target.value,40).map(name=>({name,notes:ctx.competitors.find(c=>c.name===name)?.notes??""})))}/></label>
     {ctx.goals.map((g,i)=><div key={i}>
@@ -91,10 +92,10 @@ export default function CompanySetup({session}:{session:WorkspaceSession}){
      <button type="button" onClick={()=>set("goals",ctx.goals.filter((_,j)=>j!==i))}>{tr("Remove")}</button></div>)}
     <button type="button" onClick={()=>set("goals",[...ctx.goals,{text:"",metric:"",target:"",by:""}])}>{tr("Add goal")}</button>
    </section>
-   <section><h3>{tr("Budget, channels, regulation and team")}</h3>
+   <section><h3>{tr("Budget, channels, regulation and team")} <span className="ui-muted">({tr("optional")})</span></h3>
     <label>{tr("Annual marketing budget")}<input type="number" min={0} step="any" value={ctx.annualBudget?ctx.annualBudget.amountMinor/10**currencyPrecision(ctx.annualBudget.currency||"USD"):""}
      onChange={e=>set("annualBudget",e.target.value===""?null:{amountMinor:Math.round(Number(e.target.value)*10**currencyPrecision(ctx.annualBudget?.currency||"USD")),currency:ctx.annualBudget?.currency??"USD"})}/></label>
-    <label>{tr("Currency")}<input value={ctx.annualBudget?.currency??""} maxLength={3} placeholder="USD"
+    <label>{tr("Currency (ISO code, e.g. EGP, SAR, USD)")}<input value={ctx.annualBudget?.currency??""} maxLength={3} placeholder="USD"
      onChange={e=>set("annualBudget",{amountMinor:ctx.annualBudget?.amountMinor??0,currency:e.target.value.toUpperCase()})}/></label>
     <label>{tr("Channels in use")}<select multiple size={6} value={ctx.channels} onChange={e=>set("channels",[...e.target.selectedOptions].map(o=>o.value))}>
      {Object.entries(CHANNEL_LABELS).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
@@ -107,7 +108,7 @@ export default function CompanySetup({session}:{session:WorkspaceSession}){
   </fieldset>
   <section>
    {!canEdit&&<p className="alpha-subtle">{tr("You can view the setup. Changing it needs the company:manage permission.")}</p>}
-   {canEdit&&<button type="button" disabled={busy} onClick={()=>void save()}>{tr("Save draft")}</button>}
+   {canEdit&&<button type="button" className="ui-btn ui-btn-primary" disabled={busy} onClick={()=>void save()}>{tr("Save draft")}</button>}
    {canEdit&&working?.status==="DRAFT"&&<button type="button" disabled={busy} onClick={()=>void act(()=>apiJson("company/context/"+working.id+"/submit",{method:"POST"}),tr("Sent for approval."))}>{tr("Submit for approval")}</button>}
    {state?.canDecide&&working?.status==="IN_REVIEW"&&<>
     {working.submittedBy===session.userId?<p className="alpha-subtle">{tr("You submitted this version; another administrator must approve it.")}</p>:<>

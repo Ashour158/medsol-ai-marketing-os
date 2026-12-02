@@ -42,7 +42,8 @@ describe.skipIf(!enabled)('R3-L verified agency delegation, FORCE RLS and irreve
     expiresAt:grantDate()});
    // Two-sided relationship (R5c): nothing is readable until the agency accepts the client's grant.
    expect(await svc.resolveAgencyReadScope(identity,client,brand.id,'CAMPAIGN_READ')).toEqual({authorized:false});
-   expect((await svc.agencyClients(identity)).find(c=>c.grantId===grant.id)).toMatchObject({accepted:false});
+   expect((await svc.agencyClients(identity)).find(c=>c.grantId===grant.id)).toMatchObject({accepted:false,brandName:brand.name});
+   await expect(svc.delegatedCampaigns(identity,client,brand.id)).rejects.toThrow("No active campaign-read delegation");
    await expect(svc.acceptAgencyGrant(identity,grant.id)).resolves.toMatchObject({accepted:true,replay:false});
    await expect(svc.acceptAgencyGrant(identity,grant.id)).resolves.toMatchObject({replay:true});
    expect((await svc.agencyClients(identity)).find(c=>c.grantId===grant.id)).toMatchObject({accepted:true});
@@ -110,6 +111,8 @@ describe.skipIf(!enabled)('R3-L verified agency delegation, FORCE RLS and irreve
    const revoked=await svc.revokeAgency(client,clientAdmin,grant.id,
     'Terminate externally delegated read authority after end of program');
    expect(revoked.authorityChanged).toBe(true);
+   await expect(svc.delegatedCampaigns(identity,client,brand.id)).rejects.toThrow("No active campaign-read delegation");
+   expect((await svc.agencyClients(identity)).some(c=>c.grantId===grant.id)).toBe(false);
    for(const action of actions)
     expect(await svc.resolveAgencyReadScope(identity,client,brand.id,action))
      .toEqual({authorized:false});

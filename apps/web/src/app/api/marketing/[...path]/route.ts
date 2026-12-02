@@ -238,14 +238,18 @@ function r5bRouteAllowed(method:string,path:readonly string[]){
  const ok=(x:string|undefined)=>/^[A-Za-z0-9_-]{1,128}$/.test(x??'');
  const [a,b,c,d,e]=path;
  if(method==='GET')return (path.length===2&&a==='admin'&&b==='org-structure')||(path.length===2&&a==='approvals'&&b==='delegations')||
-  (path.length===2&&a==='me'&&b==='sessions')||(path.length===2&&a==='agents'&&b==='sla')||(path.length===2&&a==='tenancy'&&b==='agency-clients');
+  (path.length===2&&a==='me'&&b==='sessions')||(path.length===2&&a==='agents'&&b==='sla')||(path.length===2&&a==='tenancy'&&b==='agency-clients')||
+  (path.length===2&&a==='integrations'&&b==='live-connectors');
  if(method!=='POST')return false;
  return (path.length===2&&a==='admin'&&b==='org-units')||(path.length===4&&a==='admin'&&b==='org-units'&&ok(c)&&d==='archive')||
   (path.length===4&&a==='admin'&&b==='users'&&ok(c)&&d==='reporting')||
   (path.length===5&&a==='admin'&&b==='users'&&ok(c)&&((d==='invitation'&&(e==='resend'||e==='revoke'))||(d==='sessions'&&e==='revoke')))||
   (path.length===2&&a==='approvals'&&b==='delegations')||(path.length===4&&a==='approvals'&&b==='delegations'&&ok(c)&&d==='revoke')||
   (path.length===4&&a==='me'&&b==='sessions'&&ok(c)&&d==='revoke')||
-  (path.length===4&&a==='tenancy'&&b==='agency-clients'&&ok(c)&&d==='accept');
+  (path.length===4&&a==='tenancy'&&b==='agency-clients'&&ok(c)&&d==='accept')||
+  // E16 live connectors (off by default)
+  (path.length===2&&a==='performance'&&b==='connector-sync')||
+  (path.length===3&&a==='publications'&&ok(b)&&(c==='live-dispatch'||c==='live-readback'));
 }
 function x4RouteAllowed(method:string,path:readonly string[]){return (
  (method==="GET"&&path.length===2&&path[0]==="admin"&&path[1]==="kits")||
@@ -423,7 +427,7 @@ async function forward(request: NextRequest, context: { params: Promise<{ path: 
 (X2_RESOURCES.has(resource)&&!x2RouteAllowed(request.method,path)&&!z6bRouteAllowed(request.method,path)) ||
 (K6_RESOURCES.has(resource) && !k6RouteAllowed(request.method,path) && !y5RouteAllowed(request.method,path)&&!z6bRouteAllowed(request.method,path)) ||
 (resource === "dashboards" && !((request.method==="GET"&&path.length===2&&["executive","campaigns","approvals","workload","ai-usage","layouts","custom-kpis"].includes(path[1]??""))||(request.method==="POST"&&path[1]==="layouts"&&(path.length===2||path.length===3&&path[2]==="shared")))) ||
-(resource === "admin" && !x4RouteAllowed(request.method,path) && !y2RouteAllowed(request.method,path) && !k10RouteAllowed(request.method,path) && !((request.method==="GET"&&((path.length===2&&["settings","audit","integrations-overview"].includes(path[1]??""))||(path.length===3&&path[1]==="settings"&&["schema","claims-review"].includes(path[2]??""))||(path.length===3&&path[1]==="audit"&&path[2]==="export")))||(request.method==="POST"&&path.length===3&&path[1]==="settings"&&path[2]==="update")||(request.method==="GET"&&path.length===2&&["users","roles","rules"].includes(path[1]??""))||(request.method==="POST"&&((path.length===2&&["roles","rules"].includes(path[1]??""))||(path.length===3&&path[1]==="users"&&path[2]==="invite")||(path.length===4&&/^[A-Za-z0-9_-]{1,128}$/.test(path[2]??"")&&((path[1]==="users"&&["role","disable","enable"].includes(path[3]??""))||(path[1]==="roles"&&["update","disable"].includes(path[3]??""))||(path[1]==="rules"&&path[3]==="update"))))))) ||
+(resource === "admin" && !x4RouteAllowed(request.method,path) && !y2RouteAllowed(request.method,path) && !k10RouteAllowed(request.method,path) && !((request.method==="GET"&&((path.length===2&&["settings","audit","integrations-overview"].includes(path[1]??""))||(path.length===3&&path[1]==="settings"&&["schema","claims-review"].includes(path[2]??""))||(path.length===3&&path[1]==="audit"&&path[2]==="export")))||(request.method==="POST"&&path.length===3&&path[1]==="settings"&&path[2]==="update")||(request.method==="GET"&&path.length===2&&["users","roles","rules"].includes(path[1]??""))||(request.method==="POST"&&((path.length===2&&["roles","rules"].includes(path[1]??""))||(path.length===3&&path[1]==="users"&&path[2]==="invite")||(path.length===4&&/^[A-Za-z0-9_-]{1,128}$/.test(path[2]??"")&&((path[1]==="users"&&["role","disable","enable","brands"].includes(path[3]??""))||(path[1]==="roles"&&["update","disable"].includes(path[3]??""))||(path[1]==="rules"&&path[3]==="update"))))))) ||
 (resource==='loyalty'&&!y5RouteAllowed(request.method,path)) ||
       (resource === "journeys" && !((path.length === 2 || (path.length === 3 && action === "dossier")) &&
         !!id && /^[A-Za-z0-9_-]{1,128}$/.test(id) && request.method === "GET")) ||
@@ -624,7 +628,7 @@ async function forward(request: NextRequest, context: { params: Promise<{ path: 
            ["approve","activate","revoke","rollback"].includes(operation??""))
         ))
       )) ||
-      (resource === "approvals" && !((path.length === 2 && id === "pending" && request.method === "GET") || (path.length === 2 && id === "decide" && request.method === "POST") || (path.length === 3 && !!id && path[2] === "uncertain" && request.method === "POST"))) ||
+      (resource === "approvals" && !((path.length === 2 && (id === "pending" || id === "my-workflow-requests") && request.method === "GET") || (path.length === 2 && id === "decide" && request.method === "POST") || (path.length === 3 && !!id && path[2] === "uncertain" && request.method === "POST"))) ||
       (resource === "requests" && (path.length !== 1 || request.method !== "POST")) ||
       (resource === "workflows" && !(
         (path.length === 1 && (request.method === "POST" || request.method === "GET")) ||

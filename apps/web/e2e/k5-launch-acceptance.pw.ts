@@ -9,6 +9,11 @@ import {seal,SESSION_COOKIE} from '../src/lib/marketing-auth';
  */
 const frontend='https://127.0.0.1:3443';
 const api='http://127.0.0.1:3210';
+test.beforeEach(async({request})=>{
+ const response=await request.get('https://127.0.0.1:3443/api/health');
+ expect(response.headers()['content-security-policy']).toContain("default-src 'self'");
+});
+
 const issuer='http://127.0.0.1:3216';
 const org='r3y-tenant-a';
 type Persona='admin'|'reviewer'|'viewer'|'foreign';

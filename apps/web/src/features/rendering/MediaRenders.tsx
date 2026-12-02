@@ -17,7 +17,7 @@ export default function MediaRenders({session}:{session:WorkspaceSession}){
    setMsg({ok:true,text:"Rendered as version "+r.version+". Send it for creative approval before use."});await load();}
   catch(e){setMsg({ok:false,text:(e as Error).message});}finally{setBusy(null);}};
  const pending=(items??[]).filter(p=>p.status==="RENDER_PENDING_NO_ENGINE");
- return <section className="alpha-card" style={{marginTop:16}}>
+ return <section className="ui-card">
   <h2>Render edits</h2>
   <p className="alpha-subtle">Applies a proposal's crop, rotation and caption to the source image and saves the result as a new version. Video trims apply to finished
    Motion Studio videos and keep their music.</p>

@@ -204,6 +204,13 @@ export class ChannelsHttpController {
  @Post('marketing/publications/:id/simulate')
  simulatePublication(@Req() req:MarketingHttpRequest,@Param('id') id:string,@Body() b:MarketingHttpBody){return this.publications.simulate(req.identity.organizationId,req.identity.userId,id,b?.expectedVersion,b?.scenario,b?.requestKey)}
 
+ /** E16 live dispatch: blocked unless the five-condition live connector gate allows (off by default). */
+ @Post('marketing/publications/:id/live-dispatch')
+ dispatchPublicationLive(@Req() req:MarketingHttpRequest,@Param('id') id:string,@Body() b:MarketingHttpBody){return this.publications.dispatchLive(req.identity.organizationId,req.identity,id,b?.expectedVersion,b?.requestKey)}
+
+ @Post('marketing/publications/:id/live-readback')
+ verifyPublicationLive(@Req() req:MarketingHttpRequest,@Param('id') id:string){return this.publications.verifyLiveDispatch(req.identity.organizationId,req.identity,id)}
+
  @Post('marketing/publications/:id/cancel')
  cancelPublication(@Req() req:MarketingHttpRequest,@Param('id') id:string,@Body() b:MarketingHttpBody){return this.publications.cancel(req.identity.organizationId,req.identity.userId,id,b?.expectedVersion,b?.reason)}
 

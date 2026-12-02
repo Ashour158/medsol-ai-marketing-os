@@ -9,7 +9,7 @@ x-hardening: &hardening
   security_opt: ["no-new-privileges:true"]
 services:
   postgres:
-    image: postgres:16
+    image: postgres:16@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a
     environment:
       POSTGRES_USER: marketing_owner
       POSTGRES_PASSWORD: ${PILOT_DB_OWNER_PASSWORD:?set in pilot.env}
@@ -33,7 +33,7 @@ services:
     networks: [private]
     restart: "no"
   db-roles:
-    image: postgres:16
+    image: postgres:16@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a
     environment:
       PGPASSWORD: ${PILOT_DB_OWNER_PASSWORD}
       RUNTIME_PASSWORD: ${PILOT_DB_RUNTIME_PASSWORD:?set in pilot.env}
@@ -60,6 +60,8 @@ services:
       MARKETING_SESSION_SECRET: ""
       # Encrypted document vault and rendered media (persistent volume; the root filesystem is read-only).
       MARKETING_DOC_STORAGE_DIR: /data/documents
+      # E16 live connectors (MARKETING_EXTERNAL_EFFECTS_ENABLED, MARKETING_LIVE_CONNECTORS, MARKETING_CONNECTOR_*) reach
+      # only this service, from pilot.env. Default off; see docs/launch/LIVE_CONNECTORS.md.
     volumes: ["pilot_documents:/data/documents"]
     depends_on: {db-roles: {condition: service_completed_successfully}}
     networks: [private, egress]
@@ -86,6 +88,17 @@ services:
       MARKETING_ANTHROPIC_API_KEY: ""
       MARKETING_OPENAI_API_KEY: ""
       MARKETING_GEMINI_API_KEY: ""
+      # Live connector switches and credentials belong to the api service only.
+      MARKETING_EXTERNAL_EFFECTS_ENABLED: "false"
+      MARKETING_LIVE_CONNECTORS: ""
+      MARKETING_CONNECTOR_META_TOKEN: ""
+      MARKETING_CONNECTOR_META_ADS_TOKEN: ""
+      MARKETING_CONNECTOR_LINKEDIN_TOKEN: ""
+      MARKETING_CONNECTOR_SENDGRID_KEY: ""
+      MARKETING_CONNECTOR_MAILGUN_KEY: ""
+      MARKETING_CONNECTOR_GA4_TOKEN: ""
+      MARKETING_CONNECTOR_HUBSPOT_TOKEN: ""
+      MARKETING_CONNECTOR_GOOGLE_ADS_TOKEN: ""
     depends_on: {api: {condition: service_healthy}}
     networks: [private, egress]
     restart: unless-stopped
@@ -95,7 +108,7 @@ services:
       timeout: 5s
       retries: 10
   proxy:
-    image: caddy:2
+    image: caddy:2@sha256:4851e54a46b206517c574821bb5cc67f170d2156041e9fbc4c9193b45e84a75b
     environment:
       PILOT_DOMAIN: ${PILOT_DOMAIN:?set in pilot.env}
     volumes: ["./Caddyfile:/etc/caddy/Caddyfile:ro","pilot_caddy:/data"]

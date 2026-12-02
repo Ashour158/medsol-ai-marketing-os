@@ -152,6 +152,12 @@ test('T17-001 two interactive OIDC humans finish real 13-agent, creative, social
  await expect(page.getByRole('status').filter({hasText:'exact-scope creative approval recorded'}))
   .toBeVisible();
  await switchIdentity(page,'admin');await studio(page);await load(page,campaignId);
+ const copy=await success(page,'copy-variants',{campaignId:campaignId,channel:'SOCIAL',expectedVersion:0,
+  content:{headline:'Synthetic social rehearsal',body:'Independently reviewed campaign copy.',cta:'Read the draft'}});
+ const submittedCopy=await success(page,'copy-variants/'+copy.id+'/action',{expectedVersion:copy.version,action:'SUBMIT',reason:'Review copy before publication'});
+ await switchIdentity(page,'reviewer');
+ await success(page,'copy-variants/'+copy.id+'/action',{expectedVersion:submittedCopy.version,action:'DECIDE',decision:'APPROVED',reason:'Independent review of social copy'});
+ await switchIdentity(page,'admin');await studio(page);await load(page,campaignId);
  await page.getByRole('button',{name:'Prepare governed publication intent'}).click();
  await expect(page.getByRole('status').filter({hasText:'provider egress permanently blocked'}))
   .toBeVisible();

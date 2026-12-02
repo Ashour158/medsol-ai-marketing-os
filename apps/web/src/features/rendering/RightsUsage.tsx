@@ -19,7 +19,7 @@ export default function RightsUsage({session}:{session:WorkspaceSession}){
  if(!view)return <section className="alpha-card"><h2>Where rights are used</h2><p role="alert">You need ugc:view to see rights usage.</p></section>;
  const run=async(fn:()=>Promise<unknown>,ok:string)=>{try{await fn();setMsg({ok:true,text:ok});await load();if(sel)await loadUses(sel);}catch(e){setMsg({ok:false,text:(e as Error).message});}};
  const rec=recs?.find(r=>r.id===sel);
- return <section className="alpha-card" style={{marginTop:16}}>
+ return <section className="ui-card">
   <h2>Where rights are used</h2>
   <p className="alpha-subtle">Attach a granted right to a collateral, creative revision or campaign. Uses outside the granted channels, territories or dates are refused.</p>
   {msg&&<p role={msg.ok?"status":"alert"}>{msg.text}</p>}

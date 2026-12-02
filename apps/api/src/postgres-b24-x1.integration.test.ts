@@ -56,6 +56,16 @@ describe.skipIf(!enabled)('X1 work and commercial operating ledger',()=>{
    expect(kpi.state).toBe('NO_DATA');const observed=await c.observeKpi(maker,kpi.id,{expectedVersion:kpi.version,actual:10,evidence:'Manual reviewed count'});expect(observed.state).toBe('OFF_TRACK');
    const corrective=await c.acceptCorrective(maker,kpi.id,{expectedVersion:observed.version,assignee:maker.userId,estimateMinutes:60});expect(corrective.task.title).toContain('Qualified leads');
    await expect(c.observeKpi(foreign,kpi.id,{expectedVersion:observed.version,actual:100,evidence:'Other tenant'})).rejects.toThrow('not found');
+   const campaign=await withMarketingTenant(db,org,tx=>tx.campaign.create({data:{organizationId:org,code:'CLOSEOUT-PHASE',name:'Closeout phase regression',objectiveId:goal.id,status:'COMPLETED',riskLevel:'R1'}}));
+   const closeout=await c.saveCloseout(maker,{campaignId:campaign.id,expectedVersion:0,lessons:[{text:'Keep the reviewed spend evidence',tags:['finance']}],obligations:''});
+   const submittedCloseout=await c.closeoutReview(maker,closeout.id,{expectedVersion:closeout.version});
+   const lateResult=await withMarketingTenant(db,org,tx=>tx.marketingMetricObservation.create({data:{organizationId:org,campaignId:campaign.id,
+    sourceSystem:'MANUAL',sourceRecordId:'closeout-'+randomUUID(),metricKey:'leads',value:12n,observedAt:new Date(),
+    sourceReference:'synthetic:closeout-result',status:'REVIEWED',submittedBy:maker.userId,reviewedBy:reviewer.userId,reviewedAt:new Date()}}));
+   await expect(c.closeoutReview(reviewer,closeout.id,{expectedVersion:submittedCloseout.version,decision:'APPROVED',rationale:'Review a stale snapshot'},true)).rejects.toThrow('Campaign evidence changed');
+   await withMarketingTenant(db,org,tx=>tx.marketingMetricObservation.delete({where:{id:lateResult.id}}));
+   await withMarketingTenant(db,org,tx=>tx.campaign.update({where:{id:campaign.id},data:{status:'ANALYZED',version:{increment:1}}}));
+   await expect(c.closeoutReview(reviewer,closeout.id,{expectedVersion:submittedCloseout.version,decision:'APPROVED',rationale:'Review unchanged results and spend'},true)).resolves.toMatchObject({status:'REVIEW_ACCEPTED'});
    expect((await w.weekly(maker)).proposals.length).toBeGreaterThan(0);
    expect(await withMarketingTenant(db,org,tx=>tx.auditEvent.count({where:{organizationId:org,action:{startsWith:'X1_'}}}))).toBeGreaterThan(12);
    expect(await withMarketingTenant(db,org,tx=>tx.modelUsage.count({where:{organizationId:org}}))).toBe(0);

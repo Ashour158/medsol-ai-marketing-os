@@ -2,7 +2,7 @@ import {BadRequestException} from '@nestjs/common';
 import {exact,integer,list,str} from './x1-work-planning-domain.js';
 
 export type MediaPlacement={
- label:string;budgetMinor:number;kpiTarget:number;simulatedCostMinor:number;simulatedKpi:number;
+ label:string;budgetMinor:number;kpiTarget:number;simulatedCostMinor:number|null;simulatedKpi:number;
 };
 export type MediaFlight={
  label:string;startDate:string;endDate:string;budgetMinor:number;placements:MediaPlacement[];
@@ -35,7 +35,7 @@ export function validateMediaFlights(raw:unknown,tactic:Pick<TacticMedia,'startD
    const placement=exact(entry,['label','budgetMinor','kpiTarget','simulatedCostMinor','simulatedKpi']);
    return {
     label:str(placement.label,120,2),budgetMinor:integer(placement.budgetMinor,1),kpiTarget:count(placement.kpiTarget),
-    simulatedCostMinor:integer(placement.simulatedCostMinor),simulatedKpi:count(placement.simulatedKpi),
+    simulatedCostMinor:placement.simulatedCostMinor==null?null:integer(placement.simulatedCostMinor),simulatedKpi:count(placement.simulatedKpi),
    };
   },20);
   if(sum(placements,item=>item.budgetMinor)>budgetMinor)throw new BadRequestException('Placements exceed the flight budget');
@@ -57,6 +57,10 @@ const costPer=(minor:number,count:number)=>{
 };
 
 export function mediaBreakdown(tactics:readonly TacticMedia[],asOf=new Date()){
+ const modeledTotal=<T>(rows:readonly T[],cost:(row:T)=>number|null)=>{
+  const values=rows.map(cost);
+  return values.length&&values.every(value=>value!==null)?values.reduce<number>((total,value)=>total+(value??0),0):null;
+ };
  const now=Date.parse(asOf.toISOString().slice(0,10));
  return {
   asOf:asOf.toISOString().slice(0,10),basis:'LINEAR_DAILY_PLAN' as const,plannedOnly:true as const,simulated:true as const,
@@ -65,27 +69,27 @@ export function mediaBreakdown(tactics:readonly TacticMedia[],asOf=new Date()){
    const flights=(tactic.mediaFlights??[]).map(flight=>{
     const placements=flight.placements.map(placement=>{
      const paced=expected(placement.budgetMinor,flight.startDate,flight.endDate,now);
-     return {...placement,expectedToDateMinor:paced,pacingVarianceMinor:placement.simulatedCostMinor-paced,
+     return {...placement,simulatedCostMinor:placement.simulatedCostMinor??null,expectedToDateMinor:paced,pacingVarianceMinor:placement.simulatedCostMinor==null?null:placement.simulatedCostMinor-paced,
       plannedCostPerKpiMinor:costPer(placement.budgetMinor,placement.kpiTarget),
-      simulatedCostPerKpiMinor:costPer(placement.simulatedCostMinor,placement.simulatedKpi)};
+      simulatedCostPerKpiMinor:placement.simulatedCostMinor==null?null:costPer(placement.simulatedCostMinor,placement.simulatedKpi)};
     });
     const expectedToDateMinor=expected(flight.budgetMinor,flight.startDate,flight.endDate,now);
-    const simulatedCostMinor=sum(placements,item=>item.simulatedCostMinor);
+    const simulatedCostMinor=modeledTotal(placements,item=>item.simulatedCostMinor??null);
     const simulatedKpi=sum(placements,item=>item.simulatedKpi);
     return {...flight,placements,expectedToDateMinor,simulatedCostMinor,simulatedKpi,
-     pacingVarianceMinor:placements.length?simulatedCostMinor-expectedToDateMinor:null,
+     pacingVarianceMinor:simulatedCostMinor===null?null:simulatedCostMinor-expectedToDateMinor,
      unassignedMinor:flight.budgetMinor-sum(placements,item=>item.budgetMinor),
      plannedCostPerKpiMinor:costPer(sum(placements,item=>item.budgetMinor),sum(placements,item=>item.kpiTarget)),
-     simulatedCostPerKpiMinor:costPer(simulatedCostMinor,simulatedKpi)};
+     simulatedCostPerKpiMinor:simulatedCostMinor===null?null:costPer(simulatedCostMinor,simulatedKpi)};
    });
-   const simulatedCostMinor=sum(flights,item=>item.simulatedCostMinor),simulatedKpi=sum(flights,item=>item.simulatedKpi);
+   const simulatedCostMinor=modeledTotal(flights,item=>item.simulatedCostMinor),simulatedKpi=sum(flights,item=>item.simulatedKpi);
    const expectedToDateMinor=expected(tactic.budgetMinor,tactic.startDate,tactic.endDate,now);
    return {tacticId:tactic.id,name:tactic.name,channel:tactic.channel,kpi:tactic.kpi,budgetMinor:tactic.budgetMinor,
     flights,expectedToDateMinor,simulatedCostMinor,simulatedKpi,
-    pacingVarianceMinor:flights.some(flight=>flight.placements.length)?simulatedCostMinor-expectedToDateMinor:null,
+    pacingVarianceMinor:simulatedCostMinor===null?null:simulatedCostMinor-expectedToDateMinor,
     unassignedMinor:tactic.budgetMinor-sum(flights,item=>item.budgetMinor),
     plannedCostPerKpiMinor:costPer(tactic.budgetMinor,tactic.kpi.target),
-    simulatedCostPerKpiMinor:costPer(simulatedCostMinor,simulatedKpi)};
+    simulatedCostPerKpiMinor:simulatedCostMinor===null?null:costPer(simulatedCostMinor,simulatedKpi)};
   }),
  };
 }

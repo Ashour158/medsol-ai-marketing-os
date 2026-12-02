@@ -1,0 +1,31 @@
+/** Pure helpers for the approvals, inbox, organization and support screens. */
+export type DecisionResult="APPROVED"|"REJECTED"|"PENDING"|"ERROR";
+/** Plain sentence for an API failure: never shows permission keys, ids or stack text. */
+export function humanError(e:unknown):string{
+ const m=(e instanceof Error?e.message:typeof e==="string"?e:"").trim();
+ if(!m)return "Something went wrong. Try again.";
+ if(/permission denied|forbidden|not allowed|403/i.test(m))return "You don't have access to do this. Ask your administrator.";
+ if(/maker|own submission|self[- ]approv/i.test(m))return "You can't decide on something you submitted yourself.";
+ if(/expired/i.test(m))return "This request has expired. Ask the requester to submit it again.";
+ if(/version|changed|conflict|409/i.test(m))return "Someone else changed this in the meantime. Refresh and try again.";
+ if(/network|fetch|timeout|50\d/i.test(m))return "We couldn't reach the server. Check your connection and try again.";
+ if(/^[A-Z0-9_:.-]+$/.test(m)||/[0-9a-f]{8}-[0-9a-f]{4}-/i.test(m))return "Something went wrong. Try again.";
+ return m;
+}
+/** Locale-aware absolute date and time (Arabic uses ar-EG digits and month names). */
+export function formatDateTime(iso:string|Date|null|undefined,locale:"en"|"ar"="en"):string{
+ if(!iso)return "";
+ const d=iso instanceof Date?iso:new Date(iso);
+ if(Number.isNaN(d.getTime()))return "";
+ return d.toLocaleString(locale==="ar"?"ar-EG":"en-GB",{dateStyle:"medium",timeStyle:"short"});
+}
+/** Counts per result so the screen can say "2 approved, 1 failed". */
+export function summarizeOutcomes(results:readonly {result:DecisionResult}[]){
+ const c={APPROVED:0,REJECTED:0,PENDING:0,ERROR:0};
+ for(const r of results)c[r.result]++;
+ return {...c,total:results.length,allOk:c.ERROR===0};
+}
+/** Plain-language meaning of a risk level, never colour-only. */
+export function riskLabel(level:string):string{
+ return ({R0:"Minimal risk",R1:"Low risk",R2:"Medium risk",R3:"High risk",R4:"Critical risk"} as Record<string,string>)[level]??"Risk "+level;
+}

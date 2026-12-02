@@ -27,7 +27,16 @@ export default function HomeTab({session,layout}:{session:ResolvedSession;layout
    .then(v=>setMoments(Array.isArray(v.occurrences)?v.occurrences.slice(0,8):[]))
    .catch(e=>setError(e instanceof Error?e.message:tr("Calendar unavailable")));
  },[canCalendar,session.organizationId]);
- const quick=visibleTabs(session.permissions,layout,session.roleKey,session.brandScoped===true).filter(t=>t.id!=="home").slice(0,8);
+ const visible=visibleTabs(session.permissions,layout,session.roleKey,session.brandScoped===true);
+ const quick=visible.filter(t=>t.id!=="home").slice(0,8);
+ const can=(id:string)=>visible.some(t=>t.id===id);
+ // First-run journey: company setup, then the team, then the first campaign. Only steps this user can open are shown.
+ const steps=[
+  {id:"company",title:tr("Set up your company"),detail:tr("Describe what you do, who you serve and what you must never say. Agents use the approved version."),action:tr("Open Company setup")},
+  {id:"users",title:tr("Invite your team"),detail:tr("Add the people who write, review and approve. Nobody can approve their own work."),action:tr("Open Users & roles")},
+  {id:"campaigns",title:tr("Start your first campaign"),detail:tr("Pick an objective and audience; drafts go to review before anything is published."),action:tr("Open Campaigns")},
+ ].filter(x=>can(x.id));
+ const briefEmpty=brief!==null&&brief.sections.every(x=>x.count===0);
  const hour=new Date().getHours();
  return <>
   <section className="alpha-card">
@@ -42,15 +51,23 @@ export default function HomeTab({session,layout}:{session:ResolvedSession;layout
       {href?<a href={href}>{i.label}</a>:<span>{i.label}</span>} <span className="alpha-subtle">{i.detail}</span></li>;})}</ul>
     </div>)}
    </div>}
-   <div className="alpha-grid" style={{marginTop:12}}>
+   {briefEmpty&&<p className="alpha-subtle">{tr("Nothing needs your attention today. New approvals, tasks and alerts will appear here.")}</p>}
+   <h3 style={{marginTop:16}}>{tr("Your workspaces")}</h3>
+   <div className="alpha-grid">
     {quick.map(t=><a key={t.id} href={t.path} className="alpha-stat" style={{textDecoration:tr("none"),color:"inherit"}}><strong style={{fontSize:"1rem"}}>{t.label}</strong><span>{t.group}</span></a>)}
    </div>
   </section>
+  {steps.length>0&&<section className="alpha-card" aria-labelledby="home-getting-started">
+   <h3 id="home-getting-started">{tr("Getting started")}</h3>
+   <p className="alpha-subtle">{tr("New to MedSol? Follow these steps in order. You can come back to any of them later.")}</p>
+   <ol className="ui-steps">{steps.map(x=><li key={x.id}><div><strong>{x.title}</strong><p>{x.detail}</p>
+    <a className="ui-btn" href={"/app/"+x.id}>{x.action}</a></div></li>)}</ol>
+  </section>}
   {canCalendar&&<section className="alpha-card" style={{marginTop:16}}>
    <h3>{tr("Upcoming marketing moments · next 3 weeks")}</h3>
    {error&&<p role="alert">{error}</p>}
    {!moments&&!error&&<p role="status" className="alpha-subtle">{tr("Loading moments…")}</p>}
-   {moments&&moments.length===0&&<p className="alpha-subtle">{tr("No moments in the next three weeks.")}</p>}
+   {moments&&moments.length===0&&<p className="alpha-subtle">{tr("No moments in the next three weeks.")} {tr("Add your own dates in the marketing calendar.")}</p>}
    {moments&&moments.length>0&&<ul className="alpha-status-list">{moments.map(m=><li key={m.observanceId+m.startDate}>
     <span><strong>{m.name}</strong> · {m.countries==="GLOBAL"?tr("Global"):m.countries.slice(0,4).join(", ")+(m.countries.length>4?"…":"")}</span>
     <span className="alpha-subtle">{m.startDate<iso(new Date())?"ongoing until "+m.endDate:m.startDate}{m.dateCertainty==="ESTIMATED"?" (est.)":""}</span></li>)}</ul>}

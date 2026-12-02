@@ -36,13 +36,17 @@ export function approvedCurrencyRows(raw:unknown){
 
 export type ApprovedExchangeRate={id:string;fromCurrency:string;effectiveOn:Date;rateNumerator:bigint;sourceReference:string};
 
+export function convertAtApprovedRate(amount:bigint,rateNumerator:bigint){
+ return (amount*rateNumerator+SCALE/2n)/SCALE;
+}
+
 export function approvedConversion(rows:ReturnType<typeof approvedCurrencyRows>,target:string,rates:readonly ApprovedExchangeRate[]){
  const byCurrency=new Map(rates.map(rate=>[rate.fromCurrency,rate]));
  const converted=rows.map(row=>{
   if(row.currency===target)return {...row,convertedMinor:row.minor,rateSource:'Same currency'};
   const rate=byCurrency.get(row.currency);
   if(!rate)return {...row,convertedMinor:null,rateSource:null};
-  const rounded=(BigInt(row.minor)*rate.rateNumerator+SCALE/2n)/SCALE;
+  const rounded=convertAtApprovedRate(BigInt(row.minor),rate.rateNumerator);
   return {...row,convertedMinor:Number(rounded),rateSource:rate.sourceReference,rateId:rate.id,rate:exchangeRateText(rate.rateNumerator),
    rateDate:rate.effectiveOn.toISOString().slice(0,10)};
  });

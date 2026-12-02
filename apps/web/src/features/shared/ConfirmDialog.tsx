@@ -1,5 +1,6 @@
 "use client";
 
+import {usePilotMessages} from "../../lib/pilot-messages";
 import {createContext,useCallback,useContext,useEffect,useId,useRef,useState,type FormEvent,type ReactNode} from "react";
 
 type Fields={reason:string;date:string};
@@ -43,6 +44,7 @@ function ConfirmDialog({options,finish}:{options:Options;finish:(value:Fields|nu
  const element=useRef<HTMLDialogElement>(null);
  const titleId=useId();
  const [error,setError]=useState("");
+ const tr=usePilotMessages();
  useEffect(()=>{
   const dialog=element.current!;
   const opener=document.activeElement;
@@ -58,7 +60,7 @@ function ConfirmDialog({options,finish}:{options:Options;finish:(value:Fields|nu
   const reason=String(fields.get("reason")??"").trim();
   const date=String(fields.get("date")??"");
   if(options.reason&&reason.length<(options.minLength??1)){
-   setError("Enter a reason before confirming.");
+   setError(tr("Enter a reason before confirming."));
    return;
   }
   finish({reason,date});
@@ -66,14 +68,14 @@ function ConfirmDialog({options,finish}:{options:Options;finish:(value:Fields|nu
  return <dialog ref={element} className="ui-confirm-dialog" aria-labelledby={titleId}
   onCancel={event=>{event.preventDefault();finish(null);}}>
   <form onSubmit={submit} className="ui-form-stack">
-   <h2 id={titleId}>{options.title}</h2>
+   <h2 id={titleId}>{tr(options.title)}</h2>
    {options.reason&&<label>{options.reason}<textarea name="reason" autoFocus required maxLength={2000}/></label>}
-   {options.date&&<label>Response deadline {options.date==="optional"?"(optional)":""}
+   {options.date&&<label>{tr("Response deadline")} {options.date==="optional"?tr("(optional)"):""}
     <input name="date" type="date" required={options.date==="required"}/></label>}
    {error&&<p className="ui-feedback-error" role="alert">{error}</p>}
    <div className="ui-form-end">
-    <button type="button" className="ui-btn ui-btn-ghost" autoFocus={!options.reason} onClick={()=>finish(null)}>Cancel</button>
-    <button type="submit" className="ui-btn ui-btn-primary">{options.confirmLabel??"Confirm"}</button>
+    <button type="button" className="ui-btn ui-btn-ghost" autoFocus={!options.reason} onClick={()=>finish(null)}>{tr("Cancel")}</button>
+    <button type="submit" className="ui-btn ui-btn-primary">{tr(options.confirmLabel??"Confirm")}</button>
    </div>
   </form>
  </dialog>;

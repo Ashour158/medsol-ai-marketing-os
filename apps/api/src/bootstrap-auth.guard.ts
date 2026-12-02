@@ -8,9 +8,9 @@ import { CanActivate, ExecutionContext, Injectable, ForbiddenException, HttpExce
 import {marketingTenantResolutionMode} from '@medsol/contracts';
 import { verifyBootstrapRequest } from './bootstrap-auth.js';
 import { verifyOidcIdentity, type VerifiedIdentity ,verifyTenantProvisioner} from './oidc-identity.js';
-import { assertMarketingPermission, permissionForMarketingRoute } from './marketing-permissions.js';
+import { assertMarketingPermission, creatorRoutePermission, permissionForMarketingRoute } from './marketing-permissions.js';
 import { PrismaService,withMarketingTenant } from './prisma.service.js';
-import {resolveEffectivePermissions,markVerifiedSession} from './effective-permissions.js';
+import {holdsFine,resolveEffectivePermissions,markVerifiedSession} from './effective-permissions.js';
 import {TenantRolePolicyService,invitationExpiryDaysIn} from './tenant-role-policy.service.js';
 
 export type AuthenticatedRequest = {
@@ -39,6 +39,8 @@ export class BootstrapAuthGuard implements CanActivate {
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const req = context.switchToHttp().getRequest<AuthenticatedRequest>();
     if (req.method === 'GET' && ['/health','/readyz','/health/ready'].includes(req.url?.split('?')[0] ?? '')) return true;
+    // E31: provider delivery webhooks carry no session; the handler verifies the provider signature and maps the tenant server-side.
+    if(req.method==='POST'&&/^\/webhooks\/email\/(sendgrid|mailgun)\/[A-Za-z0-9_-]{24,128}$/.test(req.url?.split('?')[0]??''))return true;
     // Prospective users have no membership or session. The handler verifies signed provisioning authority itself.
     if(req.method==='POST'&&req.url?.split('?')[0]==='/marketing/tenancy/onboarding'){
       // Verify the signed provisioning token first, so anonymous traffic is refused without draining the shared signup
@@ -131,8 +133,13 @@ export class BootstrapAuthGuard implements CanActivate {
     if (permission && authMode === 'bootstrap') {
       if (permission !== 'READ_PORTFOLIO' && permission !== 'ASSESS') throw new ForbiddenException('Bootstrap pilot access is limited to portfolio reads and assessment');
     } else if (permission) {
+      const fine=creatorRoutePermission(req.method??'',req.url?.split('?')[0]??'');
+      if(fine){
+        if(!req.identity||!holdsFine(req.identity,fine))throw new ForbiddenException('Marketing permission denied: '+fine);
+      }else{
       assertMarketingPermission(req.identity, permission);
       await this.roles.assertActorPermission(req.identity!,permission);
+      }
     }
     if (req.body && 'organizationId' in req.body) req.body.organizationId = organizationId;
     req.headers['x-organization-id'] = organizationId;

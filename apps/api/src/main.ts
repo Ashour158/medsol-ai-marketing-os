@@ -39,6 +39,8 @@ async function bootstrap(){
    const path=(req.url??'').split('?')[0];
    const limit=path==='/marketing/knowledge/documents/vault'||path==='/marketing/motion/tracks'||path==='/marketing/work/requests/intake'?14_000_000:path==='/marketing/admin/imports'?6_000_000:1_500_000;
    if(buf.length>limit)throw new Error('Marketing request too large');
+   // E31: signed email webhooks verify the exact raw bytes; keep them only for these routes.
+   if(/^\/webhooks\/email\/(sendgrid|mailgun)\//.test(path??''))(req as IncomingMessage&{rawBody?:Buffer}).rawBody=buf;
   }
  };
  app.useBodyParser('json',bodyParserOptions);

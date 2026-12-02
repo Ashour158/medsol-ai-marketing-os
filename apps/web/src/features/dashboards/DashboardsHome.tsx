@@ -1,5 +1,6 @@
 "use client";
 import {usePilotMessages} from "../../lib/pilot-messages";
+import {friendlyError} from "../../lib/k6";
 import {useEffect,useState} from 'react';
 import {apiJson,can,type WorkspaceSession} from '../../lib/workspace-session';
 import RecordSummary from "../shared/RecordSummary";
@@ -21,9 +22,9 @@ export default function DashboardsHome({session}:{session:WorkspaceSession}){
  const [title,setTitle]=useState(''),[brands,setBrands]=useState<{id:string;name:string}[]>([]);
  const allowed=can(session,'dashboard:view'),budget=can(session,'budget:view'),manage=can(session,'dashboard:manage');
  useEffect(()=>{setBrands([]);setBrand('');},[session.organizationId,session.userId]);
- useEffect(()=>{let live=true;setData({});setLayouts([]);setCatalog([]);setError('');if(allowed)apiJson<{catalog:Omit<Widget,'id'>[];layouts:Layout[];brands?:{id:string;name:string}[]}>('dashboards/layouts').then(r=>{if(live){setCatalog(r.catalog);setLayouts(r.layouts);setBrands(r.brands??[]);}}).catch(e=>{if(live)setError(String(e));});return()=>{live=false;};},[session.organizationId,session.userId,allowed,revision]);
+ useEffect(()=>{let live=true;setData({});setLayouts([]);setCatalog([]);setError('');if(allowed)apiJson<{catalog:Omit<Widget,'id'>[];layouts:Layout[];brands?:{id:string;name:string}[]}>('dashboards/layouts').then(r=>{if(live){setCatalog(r.catalog);setLayouts(r.layouts);setBrands(r.brands??[]);}}).catch(e=>{if(live)setError(friendlyError(e));});return()=>{live=false;};},[session.organizationId,session.userId,allowed,revision]);
  useEffect(()=>{const own=layouts.find(l=>l.dashboardId===tab&&!l.shared),shared=layouts.find(l=>l.dashboardId===tab&&l.shared);setTitle(own?.title??shared?.title??'');setWidgets((own?.widgets??shared?.widgets??catalog.filter(w=>w.source===tab).map((w,i)=>({...w,id:'default-'+i}))).filter(w=>budget||w.source!=='ai-usage'&&w.field!=='cost'));},[tab,catalog,layouts,budget]);
- useEffect(()=>{let live=true;if(!allowed)return;const params=new URLSearchParams();if(from)params.set('from',from);if(to)params.set('to',to);if(brand)params.set('brandId',brand);const sources=[...new Set([...(tabs.includes(tab)?[tab]:[]),...widgets.map(w=>w.source)])].filter(s=>s!=='ai-usage'||budget);setBusy(true);setError('');setData({});Promise.all(sources.map(async s=>[s,await apiJson<Payload>('dashboards/'+s+(params.size?'?'+params.toString():''))] as const)).then(entries=>{if(live)setData(Object.fromEntries(entries));}).catch(e=>{if(live)setError(String(e));}).finally(()=>{if(live)setBusy(false);});return()=>{live=false;};},[session.organizationId,session.userId,allowed,budget,tab,from,to,brand,widgets,revision]);
+ useEffect(()=>{let live=true;if(!allowed)return;const params=new URLSearchParams();if(from)params.set('from',from);if(to)params.set('to',to);if(brand)params.set('brandId',brand);const sources=[...new Set([...(tabs.includes(tab)?[tab]:[]),...widgets.map(w=>w.source)])].filter(s=>s!=='ai-usage'||budget);setBusy(true);setError('');setData({});Promise.all(sources.map(async s=>[s,await apiJson<Payload>('dashboards/'+s+(params.size?'?'+params.toString():''))] as const)).then(entries=>{if(live)setData(Object.fromEntries(entries));}).catch(e=>{if(live)setError(friendlyError(e));}).finally(()=>{if(live)setBusy(false);});return()=>{live=false;};},[session.organizationId,session.userId,allowed,budget,tab,from,to,brand,widgets,revision]);
  // Close-out Z5b
  async function save(shared:boolean){
   setError('');
@@ -35,7 +36,7 @@ export default function DashboardsHome({session}:{session:WorkspaceSession}){
    }});
    setCustom(false);
    setRevision(value=>value+1);
-  }catch(e){setError(String(e));}
+  }catch(e){setError(friendlyError(e));}
  }
  const visibleWidgets=tab==='executive'&&!custom&&!layouts.some(layout=>layout.dashboardId===tab)
   ?widgets.filter(widget=>!summaryFields.has(widget.field)):widgets;
@@ -67,7 +68,7 @@ type Portfolio={campaigns:PortfolioResultRow[];budgetsByCurrency?:CurrencyBudget
 function PortfolioMoney(){
  const tr=usePilotMessages();
  const [p,setP]=useState<Portfolio|null>(null),[error,setError]=useState("");
- useEffect(()=>{apiJson<Portfolio>("campaigns/portfolio").then(setP).catch(e=>setError((e as Error).message));},[]);
+ useEffect(()=>{apiJson<Portfolio>("campaigns/portfolio").then(setP).catch(e=>setError(friendlyError(e)));},[]);
  if(error)return <p role="alert">{error}</p>;
  if(!p)return <div className="ui-skeleton-line" aria-busy="true"/>;
  const r=portfolioReturn(p.campaigns);
@@ -90,6 +91,7 @@ function PortfolioMoney(){
   </div>
   {!budgets.length&&<p className="ui-muted">{tr("No approved budget")}</p>}
   <p className="ui-muted">{tr("Results are reviewed, reported figures. Amounts stay in their original currency.")}</p>
+  {reported.some(t=>t.returnOnSpend!==null)&&<p className="ui-hint">{tr("Revenue per spend uses matched campaigns only: a campaign counts when it reports both spend and revenue in the same currency, so one campaign’s revenue is never divided by another’s spend.")}</p>}
  </section>;
 }
 function CmoSummary({widgets}:{widgets:Record<string,DashboardValue>}){

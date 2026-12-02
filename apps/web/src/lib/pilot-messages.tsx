@@ -1,7 +1,7 @@
 "use client";
 
 import {pilotMessage,type PilotLanguage} from "@medsol/contracts";
-import {createContext,useContext,type ReactNode} from "react";
+import {createContext,useCallback,useContext,type ReactNode} from "react";
 
 const PilotLocale=createContext<PilotLanguage>("en");
 
@@ -13,5 +13,5 @@ export function usePilotLanguage(){return useContext(PilotLocale);}
 
 export function usePilotMessages(){
  const language=usePilotLanguage();
- return (english:string)=>pilotMessage(language,english);
+ return useCallback((english:string)=>pilotMessage(language,english),[language]);
 }

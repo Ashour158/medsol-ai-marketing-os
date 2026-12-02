@@ -1,4 +1,5 @@
 "use client";
+import {humanError} from "../../lib/approvals-ui";
 import {usePilotLanguage,usePilotMessages} from '../../lib/pilot-messages';
 import {useCallback,useEffect,useState} from 'react';
 import {apiJson,can,type WorkspaceSession} from '../../lib/workspace-session';
@@ -12,9 +13,9 @@ export default function OrgStructure({session}:{session:WorkspaceSession}){
  const [data,setData]=useState<Structure|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false);
  const [form,setForm]=useState({id:'',name:'',kind:'TEAM',parentId:'',managerUserId:'',expectedVersion:0});
  const [archiving,setArchiving]=useState<{id:string;reason:string}|null>(null);
- const refresh=useCallback(async()=>{if(!view)return;try{setData(await apiJson<Structure>('admin/org-structure'));}catch(e){setError(e instanceof Error?e.message:String(e));}},[view]);
+ const refresh=useCallback(async()=>{if(!view)return;try{setData(await apiJson<Structure>('admin/org-structure'));}catch(e){setError(tr(humanError(e)));}},[view]);
  useEffect(()=>{void refresh();},[refresh]);
- async function post(path:string,body:unknown){setBusy(true);setError('');try{await apiJson(path,{method:'POST',body});await refresh();return true;}catch(e){setError(e instanceof Error?e.message:String(e));return false;}finally{setBusy(false);}}
+ async function post(path:string,body:unknown){setBusy(true);setError('');try{await apiJson(path,{method:'POST',body});await refresh();return true;}catch(e){setError(tr(humanError(e)));return false;}finally{setBusy(false);}}
  if(!view)return null;
  const people=data?.people.filter(p=>!p.disabled)??[],name=(id:string|null)=>id?data?.people.find(p=>p.id===id)?.email??tr("Unknown"):'—';
  const units=data?unitTree(data.units):[];
@@ -28,14 +29,14 @@ export default function OrgStructure({session}:{session:WorkspaceSession}){
    <label>{tr("Kind")}<select value={form.kind} onChange={e=>setForm({...form,kind:e.target.value})}>{(data?.unitKinds??['DEPARTMENT','TEAM','BRANCH','REGION']).map(k=><option key={k} value={k}>{tr(label(k))}</option>)}</select></label>
    <label>{tr("Part of")}<select value={form.parentId} onChange={e=>setForm({...form,parentId:e.target.value})}><option value="">{tr("Top level")}</option>{units.filter(r=>r.unit.id!==form.id).map(r=><option key={r.unit.id} value={r.unit.id}>{'— '.repeat(r.depth)+r.unit.name}</option>)}</select></label>
    <label>{tr("Head")}<select value={form.managerUserId} onChange={e=>setForm({...form,managerUserId:e.target.value})}><option value="">{tr("No head")}</option>{people.map(p=><option key={p.id} value={p.id}>{p.email}</option>)}</select></label>
-   <button disabled={busy}>{tr(form.id?"Save unit":"Add unit")}</button>{form.id&&<button type="button" onClick={()=>setForm({id:'',name:'',kind:'TEAM',parentId:'',managerUserId:'',expectedVersion:0})}>{tr("Cancel")}</button>}
+   <button type="submit" disabled={busy}>{tr(form.id?"Save unit":"Add unit")}</button>{form.id&&<button type="button" onClick={()=>setForm({id:'',name:'',kind:'TEAM',parentId:'',managerUserId:'',expectedVersion:0})}>{tr("Cancel")}</button>}
   </form>}
   <div className="ui-table-wrap"><table><thead><tr><th>{tr("Unit")}</th><th>{tr("Kind")}</th><th>{tr("Head")}</th><th>{tr("Members")}</th>{manage&&<th>{tr("Actions")}</th>}</tr></thead><tbody>
    {units.map(({unit,depth})=><tr key={unit.id}><td style={{paddingInlineStart:8+depth*16}}>{unit.name}</td><td>{tr(label(unit.kind))}</td><td>{name(unit.managerUserId)}</td><td>{unit.members}</td>
-    {manage&&<td><button disabled={busy} onClick={()=>setForm({id:unit.id,name:unit.name,kind:unit.kind,parentId:unit.parentId??'',managerUserId:unit.managerUserId??'',expectedVersion:unit.version})}>{tr("Edit")}</button>
+    {manage&&<td><button type="button" disabled={busy} onClick={()=>setForm({id:unit.id,name:unit.name,kind:unit.kind,parentId:unit.parentId??'',managerUserId:unit.managerUserId??'',expectedVersion:unit.version})}>{tr("Edit")}</button>
      {archiving?.id===unit.id?<><input aria-label={'Reason for archiving '+unit.name} placeholder={tr("Reason")} value={archiving.reason} onChange={e=>setArchiving({...archiving,reason:e.target.value})}/>
-      <button disabled={busy||archiving.reason.trim().length<5} onClick={()=>void post('admin/org-units/'+encodeURIComponent(unit.id)+'/archive',{reason:archiving.reason}).then(ok=>{if(ok)setArchiving(null);})}>{tr("Confirm archive")}</button>
-      <button onClick={()=>setArchiving(null)}>{tr("Cancel")}</button></>:<button disabled={busy} onClick={()=>setArchiving({id:unit.id,reason:''})}>{tr("Archive")}</button>}</td>}</tr>)}
+      <button type="button" disabled={busy||archiving.reason.trim().length<5} onClick={()=>void post('admin/org-units/'+encodeURIComponent(unit.id)+'/archive',{reason:archiving.reason}).then(ok=>{if(ok)setArchiving(null);})}>{tr("Confirm archive")}</button>
+      <button type="button" onClick={()=>setArchiving(null)}>{tr("Cancel")}</button></>:<button type="button" disabled={busy} onClick={()=>setArchiving({id:unit.id,reason:''})}>{tr("Archive")}</button>}</td>}</tr>)}
   </tbody></table></div>{data&&!units.length&&<p>{tr("No units yet.")}</p>}
   <h3>{tr("Reporting lines")}</h3>
   <div className="ui-table-wrap"><table><thead><tr><th>{tr("Person")}</th><th>{tr("Unit")}</th><th>{tr("Manager")}</th><th>{tr("Approvals go to")}</th></tr></thead><tbody>

@@ -41,6 +41,27 @@ import {EXACT_APPROVAL_EXECUTION_GRACE_MS,exactCreativeScopeHash,isExactCreative
 @Injectable() export class ApprovalService{
  constructor(private readonly db:PrismaService,private readonly workflows:MarketingWorkflowService,@Optional() private readonly learning?:MarketingLearningService){}
  inbox(actor:VerifiedIdentity,query:Record<string,unknown>){return withMarketingTenant(this.db,actor.organizationId,tx=>approvalInboxPage(tx,actor,query));}
+ async workflowRequests(actor:VerifiedIdentity){return withMarketingTenant(this.db,actor.organizationId,async tx=>{
+  const organizationId=actor.organizationId;
+  const rows=await tx.approval.findMany({where:{organizationId,requestedBy:actor.userId,objectType:{in:['EmailSend','PublicationPlan']}},
+   select:{id:true,objectId:true,objectType:true,decision:true,scopeExpiresAt:true,scope:true},orderBy:[{createdAt:'desc'},{id:'desc'}],take:60});
+  const candidates=rows.flatMap(row=>{
+   const resume=row.scope&&typeof row.scope==='object'&&!Array.isArray(row.scope)?row.scope.resume:null;
+   if(!resume||typeof resume!=='object'||Array.isArray(resume)||typeof resume.requestKey!=='string')return [];
+   return [{row,resume,requestKey:resume.requestKey}];
+  });
+  const keys=candidates.map(item=>item.requestKey);
+  const [campaigns,emails,publications]=await Promise.all([
+   tx.campaign.findMany({where:{organizationId,id:{in:rows.map(row=>row.objectId)}},select:{id:true,name:true}}),
+   tx.marketingEmailSimulation.findMany({where:{organizationId,requestKey:{in:keys}},select:{requestKey:true}}),
+   tx.campaignPublication.findMany({where:{organizationId,requestKey:{in:keys}},select:{requestKey:true}}),
+  ]);
+  const finished=new Set([...emails,...publications].map(row=>row.requestKey));
+  return candidates.filter(item=>!finished.has(item.requestKey)).map(({row,resume})=>({
+   id:row.id,objectType:row.objectType,campaignName:campaigns.find(c=>c.id===row.objectId)?.name??null,
+   decision:row.scopeExpiresAt&&row.scopeExpiresAt<=new Date()?'EXPIRED':row.decision,body:resume,
+  }));
+ });}
  async listPending(organizationId:string,actor?:VerifiedIdentity){return withMarketingTenant(this.db,organizationId,async tx=>{
   const access=actor?await resolveEffectivePermissions(tx,actor):null;
   const brandFilter=await brandedApprovalsWhere(tx,organizationId,access?.brandScope??'ALL');
@@ -440,7 +461,7 @@ export async function createGovernedApproval(tx:Prisma.TransactionClient,r:Gover
  const steps=r.approvalContext?await snapshotApprovalSteps(tx,r.organizationId,r.approvalContext,r.requestedBy,true):null;
  return tx.approval.create({data:{organizationId:r.organizationId,objectType:GOVERNED_PREFIX+r.objectType,objectId:r.objectId,
   requiredAuthority:r.requiredAuthority,riskLevel:r.riskLevel,requestedBy:r.requestedBy,scopeDigest:r.scopeDigest,
-  scope:{...r.scope,externalEffectsAuthorized:false} as Prisma.InputJsonValue,...(Array.isArray(steps)&&steps.length?{requiredSteps:steps}:{})}});
+  scope:{...r.scope,...(r.approvalContext?.budgetMinor!==undefined&&r.approvalContext.budgetCurrency?{budgetMinor:r.approvalContext.budgetMinor,budgetCurrency:r.approvalContext.budgetCurrency}:{}),externalEffectsAuthorized:false} as Prisma.InputJsonValue,...(Array.isArray(steps)&&steps.length?{requiredSteps:steps}:{})}});
 }
 /**
  * Decides a governed approval inside the caller's tenant transaction. The caller has

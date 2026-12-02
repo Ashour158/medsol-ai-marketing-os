@@ -83,6 +83,9 @@ export class GovernanceHttpController {
  @Post('marketing/admin/users/invite')
  adminInvite(@Req() req:MarketingHttpRequest,@Body() b:MarketingHttpBody){return this.tenantRoles.inviteUser(req.identity,b)}
 
+ @Post('marketing/admin/users/:id/brands')
+ adminSetUserBrands(@Req() req:MarketingHttpRequest,@Param('id') id:string,@Body() b:MarketingHttpBody){return this.tenantRoles.setUserBrands(req.identity,id,b?.brandIds)}
+
  @Post('marketing/admin/users/:id/role')
  adminAssign(@Req() req:MarketingHttpRequest,@Param('id') id:string,@Body() b:MarketingHttpBody){return this.tenantRoles.adminAssign(req.identity,id,b)}
 
@@ -161,6 +164,9 @@ export class GovernanceHttpController {
 
  @Post('marketing/tenancy/agency-grants/:id/revoke')
  revokeAgencyGrant(@Param('id') id:string,@Req() req:MarketingHttpRequest,@Body() b:MarketingHttpBody){return this.tenantBrands.revokeAgency(req.identity.organizationId,req.identity.userId,id,b?.reason)}
+
+ @Get('marketing/approvals/my-workflow-requests')
+ myWorkflowRequests(@Req() req:MarketingHttpRequest){if(!req.identity)throw new ForbiddenException("Verified user identity required");return this.approvals.workflowRequests(req.identity);}
 
  @Get('marketing/approvals/pending')
  pendingApprovals(@Req() req:MarketingHttpRequest,@Query() query:Record<string,unknown>){

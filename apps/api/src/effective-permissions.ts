@@ -14,7 +14,8 @@ export function projectFinePermissions(identity:Pick<VerifiedIdentity,'role'>,as
   desired=stored.every(isMarketingPermission)?fallback.filter(id=>stored.includes(permissionDefinition(id).legacy)):
    stored.every(isPermissionId)&&validateRolePermissions(stored).ok?stored:[];
  }
- return desired.filter(p=>hasMarketingPermission(identity as VerifiedIdentity,permissionDefinition(p).legacy));
+ return desired.filter(p=>hasMarketingPermission(identity as VerifiedIdentity,permissionDefinition(p).legacy)||
+  identity.role.toUpperCase()==='MARKETING_SPECIALIST'&&['creative:edit','collateral:edit','media:edit'].includes(p));
 }
 export function assignedRole(user:{role:string;tenantRoleDefinitionId?:string|null;tenantRole?:AssignedRole|null;templateKey?:string|null}):AssignedRole|null{
  if(user.tenantRoleDefinitionId)return user.tenantRole??{status:'DISABLED',permissions:[]};

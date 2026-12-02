@@ -70,7 +70,7 @@ export default function ContentLifecyclePanel({session,kind}:{session:WorkspaceS
  <Select name="productType" title="Product type" options={["GENERAL","RX_DRUG","OTC_DRUG","MEDICAL_DEVICE","SUPPLEMENT","COSMETIC"]} value="GENERAL"/>
  <Select name="audience" title="Audience" options={["GENERAL","PROFESSIONAL","PATIENT_CONSUMER","DISTRIBUTOR","TENDER","INTERNAL"]} value="INTERNAL"/>
  <Field name="due" title="Next review due" type="datetime-local"/>
- </Form>{prior&&<button onClick={()=>{setEditing(null);setClaimRows([]);}}>New draft</button>}</div>}
+ </Form>{prior&&<button type="button" className="ui-btn" onClick={()=>{setEditing(null);setClaimRows([]);}}>New draft</button>}</div>}
  {d&&!d.items.length&&<p className="ui-empty">No derivatives yet. Choose a current approved source and its rights grant.</p>}
  {d?.items.map(i=>{
  const actions=lifecycleActions({localization:kind==="localization",status:i.status,sourceCurrent:i.sourceCurrent,
@@ -81,7 +81,7 @@ export default function ContentLifecyclePanel({session,kind}:{session:WorkspaceS
  <p>{contentLabel(i.status)} · {i.locale} · {i.market} · {i.channel} · Review {new Date(i.reviewDueAt).toLocaleDateString()}</p>
  <p>Evergreen recommendation: {contentLabel(i.proposedAction)}. {i.sourceCurrent?"Source current":"Source requires review"}</p>
  <details><summary>Advisory quality evidence</summary><RecordSummary value={i.checks}/></details>
- {edit&&i.createdBy===session.userId&&i.status!=="RETIRED"&&<button onClick={()=>{setEditing(i.id);setSource(i.sourceRevisionId);setLocale(i.locale);setClaimRows(i.content.copy.claims??[]);}}>Revise</button>}
+ {edit&&i.createdBy===session.userId&&i.status!=="RETIRED"&&<button type="button" className="ui-btn" onClick={()=>{setEditing(i.id);setSource(i.sourceRevisionId);setLocale(i.locale);setClaimRows(i.content.copy.claims??[]);}}>Revise</button>}
  {actions.length>0&&
  <Form busy={x.busy} button="Record lifecycle action" onSubmit={f=>void x.post(kind+"/"+i.id+"/action",{
   expectedVersion:i.version,action:val(f,"action"),reason:val(f,"reason"),...(val(f,"decision")?{decision:val(f,"decision")} :{}),
