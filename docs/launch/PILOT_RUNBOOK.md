@@ -2,6 +2,15 @@
 
 **Scope:** one company per deployment (FIXED tenant mode) on any Linux server with Docker, behind automatic HTTPS. External effects (posting, sending, ad spend) stay disabled in the images. Rehearsal evidence is at the end of this document.
 
+## Quick start (one command)
+On a fresh Ubuntu server, after the Entra app registration (section 2):
+```bash
+git clone https://github.com/Ashour158/medsol-ai-marketing-os.git /opt/marketing-os
+sudo bash /opt/marketing-os/infra/pilot/setup.sh          # asks six questions, builds, starts, provisions the first admin
+sudo bash /opt/marketing-os/infra/pilot/setup-backups.sh  # daily backup + weekly restore check
+```
+The sections below explain each step for manual setups.
+
 ## 0. Constraints to know before you start
 - **One Microsoft Entra directory per deployment.** Sign-in accepts users of the configured Entra tenant only (subject `entra:<tenant>:<object-id>`). People from another company can sign in only if you add them as **guests** in this directory, or if that company gets its own deployment.
 - **Several companies in one deployment** needs `MARKETING_TENANT_RESOLUTION_MODE=SIGNED_OIDC_CLAIM` plus an Entra claims-mapping policy that puts a `marketing_org_id` claim in the access token. That is an Entra-admin task and is not part of the 5-day pilot.
