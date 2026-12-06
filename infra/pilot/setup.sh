@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # One-command pilot setup for a fresh Ubuntu server.
 #   sudo bash infra/pilot/setup.sh
-# Asks six questions, generates every secret, builds, starts and provisions the first admin.
+# Asks five questions (the tenant ID is found automatically), generates every secret, builds, starts and provisions the first admin.
 # Safe to re-run: an existing pilot.env / pilot-tenants.json is kept unless you choose to replace it.
 # External effects stay OFF (MARKETING_EXTERNAL_EFFECTS_ENABLED=false).
 set -euo pipefail
@@ -33,7 +33,7 @@ if ! command -v docker >/dev/null || ! docker compose version >/dev/null 2>&1 ||
 fi
 docker compose version >/dev/null && echo "  Docker ready."
 
-say "2/5  Six questions (find the answers in entra.microsoft.com)"
+say "2/5  A few questions (answers are in entra.microsoft.com)"
 ip="$(curl -4 -fsS --max-time 5 https://ifconfig.me 2>/dev/null || hostname -I | awk '{print $1}')"
 default_domain="$(printf '%s' "$ip" | tr . -).sslip.io"
 if [ -f pilot.env ] && [ -f pilot-tenants.json ]; then
@@ -42,15 +42,19 @@ if [ -f pilot.env ] && [ -f pilot-tenants.json ]; then
 fi
 if [ ! -f pilot.env ] || [ ! -f pilot-tenants.json ]; then
  ask DOMAIN    "Web address (keep the default if you have no domain yet)" "$default_domain" '^[A-Za-z0-9.-]+\.[A-Za-z]{2,}$'
- ask TENANT    "1) Directory (tenant) ID  [Entra > App registrations > your app > Overview]" "" "$guid"
- ask CLIENT    "2) Application (client) ID  [same page]" "" "$guid"
+ ask EMAIL     "1) Your Microsoft sign-in email" "" '^[^@]+@[^@]+\.[^@]+$'
+ # The tenant ID is public: read it from Microsoft's sign-in discovery document for the email's domain.
+ TENANT="$(curl -fsS --max-time 10 "https://login.microsoftonline.com/${EMAIL#*@}/v2.0/.well-known/openid-configuration" 2>/dev/null \
+   | grep -oE '"issuer" *: *"https://login.microsoftonline.com/[0-9a-fA-F-]{36}/v2.0"' | grep -oE '[0-9a-fA-F-]{36}' || true)"
+ if [[ "$TENANT" =~ $guid ]]; then echo "  Found your directory (tenant) ID automatically: $TENANT"
+ else ask TENANT "   Directory (tenant) ID  [Entra > Overview]" "" "$guid"; fi
+ ask CLIENT    "2) Application (client) ID  [Entra > App registrations > your app > Overview]" "${PILOT_CLIENT_ID:-}" "$guid"
  while :; do
   read -r -s -p "3) Client secret VALUE  [Certificates & secrets] (hidden while typing): " SECRET; echo
   [ "${#SECRET}" -ge 10 ] && break; echo "  Too short, paste the secret Value (not the Secret ID)."
  done
- ask SCOPE     "4) Scope name  [Expose an API]" "marketing.access" '^[A-Za-z0-9._-]+$'
- ask EMAIL     "5) Your sign-in email" "" '^[^@]+@[^@]+\.[^@]+$'
- ask OBJECT    "6) Your Object ID  [Entra > Users > you > Overview]" "" "$guid"
+ ask SCOPE     "4) Scope name  [Expose an API]" "${PILOT_SCOPE:-marketing.access}" '^[A-Za-z0-9._-]+$'
+ ask OBJECT    "5) Your Object ID  [Entra > Users > click your name > Overview > Object ID]" "" "$guid"
 
  cp pilot.env.example pilot.env && chmod 600 pilot.env
  set_env PILOT_DOMAIN "$DOMAIN"
