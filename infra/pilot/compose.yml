@@ -45,6 +45,8 @@ services:
   api:
     image: ${PILOT_API_IMAGE:-marketing-os-pilot-api:local}
     <<: *hardening
+    # Video trims (ffmpeg, up to 200 MB input plus output) stage in /tmp, so the api gets a larger tmpfs.
+    tmpfs: ["/tmp:noexec,nosuid,size=512m"]
     env_file: [pilot.env]
     environment:
       NODE_ENV: production
@@ -53,6 +55,11 @@ services:
       MARKETING_AUTH_MODE: oidc
       MARKETING_BRAIN_WORKER_ENABLED: "true"
       MARKETING_NOTIFICATION_SWEEP_MS: "300000"
+      # Incident monitor: opens internal incidents and in-app notifications only. External alert delivery
+      # (webhook) stays OFF; the motion render worker stays OFF (no Chromium in the pilot image).
+      MARKETING_INCIDENT_MONITOR_ENABLED: "true"
+      MARKETING_INCIDENT_ALERT_DELIVERY_ENABLED: "false"
+      MARKETING_MOTION_WORKER_ENABLED: "false"
       # Least privilege: pilot.env also feeds compose interpolation, so blank the secrets this service never uses.
       PILOT_DB_OWNER_PASSWORD: ""
       PILOT_DB_RUNTIME_PASSWORD: ""
@@ -88,7 +95,12 @@ services:
       MARKETING_ANTHROPIC_API_KEY: ""
       MARKETING_OPENAI_API_KEY: ""
       MARKETING_GEMINI_API_KEY: ""
-      # Live connector switches and credentials belong to the api service only.
+      MARKETING_PROVIDER_VAULT_KEY_V1_BASE64: ""
+      MARKETING_BOOTSTRAP_TOKEN: ""
+      MARKETING_INCIDENT_WEBHOOK_URL: ""
+      MARKETING_INCIDENT_WEBHOOK_HMAC_SECRET: ""
+      MARKETING_INCIDENT_WEBHOOK_ALLOWED_HOST: ""
+      # Live connector switches, credentials and email/webhook settings belong to the api service only.
       MARKETING_EXTERNAL_EFFECTS_ENABLED: "false"
       MARKETING_LIVE_CONNECTORS: ""
       MARKETING_CONNECTOR_META_TOKEN: ""
@@ -99,6 +111,15 @@ services:
       MARKETING_CONNECTOR_GA4_TOKEN: ""
       MARKETING_CONNECTOR_HUBSPOT_TOKEN: ""
       MARKETING_CONNECTOR_GOOGLE_ADS_TOKEN: ""
+      MARKETING_CONNECTOR_GOOGLE_ADS_DEVELOPER_TOKEN: ""
+      MARKETING_CONNECTOR_GOOGLE_ADS_LOGIN_CUSTOMER_ID: ""
+      MARKETING_EMAIL_CONNECTOR: ""
+      MARKETING_EMAIL_FROM: ""
+      MARKETING_EMAIL_VERIFIED_SENDER_DOMAINS: ""
+      MARKETING_MAILGUN_REGION: ""
+      MARKETING_MAILGUN_WEBHOOK_SIGNING_KEY: ""
+      MARKETING_SENDGRID_WEBHOOK_PUBLIC_KEY: ""
+      MARKETING_EMAIL_WEBHOOK_ROUTES: ""
     depends_on: {api: {condition: service_healthy}}
     networks: [private, egress]
     restart: unless-stopped

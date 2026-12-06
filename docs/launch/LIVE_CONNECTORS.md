@@ -45,6 +45,32 @@ Plus `MARKETING_EXTERNAL_EFFECTS_ENABLED` (`true`/`false`) and `MARKETING_LIVE_C
 (comma-separated ids). Credentials live only in server env: never in settings, the database, logs or git.
 `social.meta` and `listening.meta` share one page token. Egress must reach only the hosts listed.
 
+Further api-only settings (also blanked for the web service by `compose.yml`, listed commented-out in
+`pilot.env.example`):
+
+| Variable | Used by | Meaning |
+|---|---|---|
+| `MARKETING_CONNECTOR_GOOGLE_ADS_DEVELOPER_TOKEN` | `ads.google` | Approved Google Ads developer token (secret) |
+| `MARKETING_CONNECTOR_GOOGLE_ADS_LOGIN_CUSTOMER_ID` | `ads.google` | Manager (MCC) account id, digits only; optional |
+| `MARKETING_EMAIL_CONNECTOR` | live email | `email.sendgrid` or `email.mailgun`: preferred provider when both are enabled |
+| `MARKETING_EMAIL_FROM` | live email | Sender address |
+| `MARKETING_EMAIL_VERIFIED_SENDER_DOMAINS` | live email | Comma list; the sender's domain must be listed or sending is blocked |
+| `MARKETING_MAILGUN_REGION` | `email.mailgun` | `EU` uses api.eu.mailgun.net; empty uses the US host |
+| `MARKETING_SENDGRID_WEBHOOK_PUBLIC_KEY` | delivery feedback | SendGrid signed event webhook verification key (secret) |
+| `MARKETING_MAILGUN_WEBHOOK_SIGNING_KEY` | delivery feedback | Mailgun HTTP webhook signing key (secret) |
+| `MARKETING_EMAIL_WEBHOOK_ROUTES` | delivery feedback | JSON route map `{"<routeKey>":{"organizationId":"…","provider":"sendgrid"\|"mailgun"}}`, single-quoted in `pilot.env`; the tenant comes only from this map |
+
+### Email delivery feedback webhooks
+
+The pilot proxy (`infra/pilot/Caddyfile`) forwards `/webhooks/email/*` straight to the api
+(`api:3001`) with the same security headers as the web app; every other api route stays private.
+The provider callback URLs are `https://<PILOT_DOMAIN>/webhooks/email/sendgrid/<routeKey>` and
+`https://<PILOT_DOMAIN>/webhooks/email/mailgun/<routeKey>`, where `<routeKey>` is a random 24–128
+character string (`openssl rand -hex 24`). The route is **inert** until the operator sets
+`MARKETING_EMAIL_WEBHOOK_ROUTES` and the provider's signing/public key: before that every call is
+answered `404 Unknown webhook route`, and an unsigned or wrongly signed call is rejected before anything
+is written.
+
 ## Provider steps before enabling
 
 Do these with the company's own provider accounts; this repository does not do them.
@@ -74,7 +100,7 @@ Enable one connector at a time; watch the audit log and the "Live connectors" ca
    or unpublished test account before any real company page.
 
 Per step: operator sets the credential, adds the id to `MARKETING_LIVE_CONNECTORS`, sets
-`MARKETING_EXTERNAL_EFFECTS_ENABLED=true`, restarts the api (`docker compose up -d api`); then the
+`MARKETING_EXTERNAL_EFFECTS_ENABLED=true`, restarts the api (`./pilot.sh up -d api`, from `infra/pilot`); then the
 company administrator turns the global stop off and adds the id to `integrations.liveConnectors`.
 
 ## Switching off instantly
@@ -82,5 +108,5 @@ company administrator turns the global stop off and adds the id to `integrations
 - **Company (no restart):** turn the company global stop (`features.killSwitchExternalEffects`) back on,
   or remove the id from `integrations.liveConnectors`. Takes effect on the next call.
 - **Operator:** remove the id from `MARKETING_LIVE_CONNECTORS` (or set
-  `MARKETING_EXTERNAL_EFFECTS_ENABLED=false`) and restart the api. Revoke the credential at the
+  `MARKETING_EXTERNAL_EFFECTS_ENABLED=false`) in `pilot.env` and restart the api (`./pilot.sh up -d api`). Revoke the credential at the
   provider if it may be exposed.

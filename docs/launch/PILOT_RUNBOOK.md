@@ -49,6 +49,18 @@ cp pilot-tenants.example.json pilot-tenants.json          # companies, first use
 ./pilot.sh ps                                             # api and web must be "healthy"
 curl -s https://<PILOT_DOMAIN>/api/health                 # {"status":"ready",...}
 ```
+Persistent data: `pilot_pg` (database), `pilot_documents` (encrypted document vault and rendered media
+at `/data/documents`, owned by the api user 65532; `setup.sh` re-applies that ownership on every run) and
+`pilot_caddy` (certificates). `backup.sh` (section 6) saves both the database and a `documents-*.tar.gz` archive of `pilot_documents`; restoring documents also needs `MARKETING_DOC_STORAGE_KEY`.
+
+What runs in the pilot:
+- **Incident monitor: on** (`MARKETING_INCIDENT_MONITOR_ENABLED=true`). It opens internal incidents and in-app
+  notifications only; external alert delivery (incident webhook) stays **off**.
+- **Video rendering (Motion Studio): off.** The image ships no Chromium and the motion render worker is not
+  enabled, so motion/video renders are unavailable in the pilot and fail with "No Chromium found on the
+  server". Image renders and video trims (ffmpeg) work. Enabling it needs an operator-provided Chromium
+  (`MARKETING_CHROMIUM_PATH`) and `MARKETING_MOTION_WORKER_ENABLED=true`; that decision is deferred.
+
 Startup order is enforced by health checks:
 - Migrations run as the database **owner**.
 - Then `db/runtime-role.sql` (re)creates `marketing_runtime`: `NOSUPERUSER`, `NOBYPASSRLS`, table DML only.
