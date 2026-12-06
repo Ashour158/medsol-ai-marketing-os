@@ -49,6 +49,8 @@ cp pilot-tenants.example.json pilot-tenants.json          # companies, first use
 ./pilot.sh ps                                             # api and web must be "healthy"
 curl -s https://<PILOT_DOMAIN>/api/health                 # {"status":"ready",...}
 ```
+For manual setup, generate the session key with `openssl rand -base64 32 | tr '+/' '-_' | tr -d '='` and store it in `MARKETING_SESSION_SECRET` in `pilot.env`.
+
 Persistent data: `pilot_pg` (database), `pilot_documents` (encrypted document vault and rendered media
 at `/data/documents`, owned by the api user 65532; `setup.sh` re-applies that ownership on every run) and
 `pilot_caddy` (certificates). `backup.sh` (section 6) saves both the database and a `documents-*.tar.gz` archive of `pilot_documents`; restoring documents also needs `MARKETING_DOC_STORAGE_KEY`.
@@ -65,6 +67,18 @@ Startup order is enforced by health checks:
 - Migrations run as the database **owner**.
 - Then `db/runtime-role.sql` (re)creates `marketing_runtime`: `NOSUPERUSER`, `NOBYPASSRLS`, table DML only.
 - The API refuses to report ready if it connects with a privileged role.
+
+### Repair the session key on an existing pilot
+
+Earlier setup versions wrote a hex session key. The web app expects 32 bytes encoded as unpadded base64url. If sign-in returns HTTP 503 before reaching Microsoft, run these commands from `infra/pilot` as the deployment operator.
+
+```bash
+sudo bash ./repair-session-key.sh pilot.env
+sudo ./pilot.sh up -d --no-deps web
+curl -s -o /dev/null -w '%{http_code}\n' https://<PILOT_DOMAIN>/api/auth/login
+```
+
+The repair preserves the key bytes and saves a private backup of `pilot.env`. The login check should return a redirect. Complete a sign-in with a provisioned user to verify the callback and workspace access.
 
 ## 4. Provision companies, first users and AI budget
 ```bash

@@ -106,7 +106,6 @@ if [ ! -f pilot.env ] || [ ! -f pilot-tenants.json ]; then
  gen(){ [ -n "$(env_get "$1")" ] || set_env "$1" "$2"; }
  gen PILOT_DB_OWNER_PASSWORD "$(openssl rand -hex 32)"
  gen PILOT_DB_RUNTIME_PASSWORD "$(openssl rand -hex 32)"
- gen MARKETING_SESSION_SECRET "$(openssl rand -hex 32)"
  gen MARKETING_DOC_STORAGE_KEY "$(openssl rand -base64 32)"
  set_env MARKETING_ENTRA_TENANT_ID "$TENANT"
  set_env MARKETING_OIDC_CLIENT_ID "$CLIENT"
@@ -129,6 +128,7 @@ JSON
  chmod 600 pilot-tenants.json && chown 65532:65532 pilot-tenants.json   # readable only by the provisioning container user
  unset SECRET
 fi
+bash ./repair-session-key.sh pilot.env --initialize
 DOMAIN="$(grep -E '^PILOT_DOMAIN=' pilot.env | cut -d= -f2 | awk '{print $1}')"
 echo "  Settings saved (secrets generated automatically)."
 

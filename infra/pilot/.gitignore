@@ -1,3 +1,6 @@
 pilot.env
+pilot.env.bak-*
+pilot.env.tmp-*
 pilot-tenants.json
+pilot-tenants.json.bak-*
 backups/
