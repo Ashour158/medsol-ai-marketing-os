@@ -12,7 +12,7 @@
  *  5. the company allowed this connector (integrations.liveConnectors lists its id).
  * Default for every company and deployment: blocked.
  */
-export type ConnectorFamily='SOCIAL_PUBLISH'|'EMAIL_SEND'|'ANALYTICS_READ'|'CRM_READ'|'ADS_READ'|'LISTENING_READ';
+export type ConnectorFamily='SOCIAL_PUBLISH'|'EMAIL_SEND'|'ANALYTICS_READ'|'CRM_READ'|'ADS_READ'|'LISTENING_READ'|'ADS_MANAGE'|'INBOX_READ'|'INBOX_REPLY';
 export interface LiveConnectorManifest{
  id:string;name:string;family:ConnectorFamily;effect:'READ'|'WRITE';
  /** Exact HTTPS hosts the connector may call; nothing else. */
@@ -33,7 +33,13 @@ export const LIVE_CONNECTORS:readonly LiveConnectorManifest[]=[
  m({id:'crm.hubspot',name:'HubSpot CRM read',family:'CRM_READ',effect:'READ',allowedHosts:['api.hubapi.com'],credentialEnv:'MARKETING_CONNECTOR_HUBSPOT_TOKEN',serves:['E09','E35','WF33'],version:'2026.12'}),
  m({id:'ads.google',name:'Google Ads reporting',family:'ADS_READ',effect:'READ',allowedHosts:['googleads.googleapis.com'],credentialEnv:'MARKETING_CONNECTOR_GOOGLE_ADS_TOKEN',serves:['E20','WF34'],version:'2026.12'}),
  m({id:'ads.meta',name:'Meta Ads reporting',family:'ADS_READ',effect:'READ',allowedHosts:['graph.facebook.com'],credentialEnv:'MARKETING_CONNECTOR_META_ADS_TOKEN',serves:['E20','WF34'],version:'2026.12'}),
- m({id:'listening.meta',name:'Meta page comments and mentions',family:'LISTENING_READ',effect:'READ',allowedHosts:['graph.facebook.com'],credentialEnv:'MARKETING_CONNECTOR_META_TOKEN',serves:['E17','WF36'],version:'2026.12'})
+ m({id:'listening.meta',name:'Meta page comments and mentions',family:'LISTENING_READ',effect:'READ',allowedHosts:['graph.facebook.com'],credentialEnv:'MARKETING_CONNECTOR_META_TOKEN',serves:['E17','WF36'],version:'2026.12'}),
+ // Part XIII growth loop (v2.7)
+ m({id:'ads.meta.manage',name:'Meta Ads launch and budget changes',family:'ADS_MANAGE',effect:'WRITE',allowedHosts:['graph.facebook.com'],credentialEnv:'MARKETING_CONNECTOR_META_ADS_MANAGE_TOKEN',serves:['WF92','WF34','E15'],version:'2026.12'}),
+ m({id:'ads.google.manage',name:'Google Ads launch and budget changes',family:'ADS_MANAGE',effect:'WRITE',allowedHosts:['googleads.googleapis.com'],credentialEnv:'MARKETING_CONNECTOR_GOOGLE_ADS_MANAGE_TOKEN',serves:['WF92','WF34','E15'],version:'2026.12'}),
+ m({id:'inbox.meta',name:'Instagram and Facebook comments and messages',family:'INBOX_READ',effect:'READ',allowedHosts:['graph.facebook.com'],credentialEnv:'MARKETING_CONNECTOR_META_TOKEN',serves:['WF93','E17','E18'],version:'2026.12'}),
+ m({id:'inbox.tiktok',name:'TikTok comments',family:'INBOX_READ',effect:'READ',allowedHosts:['business-api.tiktok.com'],credentialEnv:'MARKETING_CONNECTOR_TIKTOK_TOKEN',serves:['WF93','E17'],version:'2026.12'}),
+ m({id:'reply.meta',name:'Instagram and Facebook replies',family:'INBOX_REPLY',effect:'WRITE',allowedHosts:['graph.facebook.com'],credentialEnv:'MARKETING_CONNECTOR_META_TOKEN',serves:['WF93','E18'],version:'2026.12'})
 ];
 export const liveConnector=(id:string)=>LIVE_CONNECTORS.find(c=>c.id===id);
 

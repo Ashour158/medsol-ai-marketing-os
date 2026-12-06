@@ -2403,3 +2403,27 @@ English and Arabic shell labels use the signed-in user's language preference. Th
 Usage reports contain only tenant totals by UTC day and allowed workspace event. They do not contain person-level identifiers, URLs, campaign contents, IP addresses or provider data. Feature flags control optional collection. An operator can verify ingestion and inspection using a fixture tenant. Billing and SSO/SCIM implementation require owner decisions.
 
 WF91 extends tenant entitlement with an optional campaign quota and idempotent manual invoice records, in currency minor units. Invoice recording has no payment, sending or accounting-provider authority. Pilot plans and prices are configured by the tenant operator.
+
+# Part XIII — v2.7 governed growth loop amendment (approved 6 December 2026)
+
+**Status:** approved by the owner on 6 December 2026. This adds WF92–WF95, and the blueprint is now v2.7. Later Parts govern earlier ones.
+
+**Purpose.** This Part closes the loop from approved content to revenue: ads, then inbox, then lead, then customer. It does so without weakening any governance rule. AI voice call-back to leads was explicitly **excluded** by the owner.
+
+| ID | Workflow | Owners extended (no new parallel owners) | Rule |
+|---|---|---|---|
+| WF92 | Paid ads launch and budget rules | E15 channel execution, E16 connectors, E20 analytics, WF34 paid advertising | An ad goes live only after independent approval of its exact copy, creative, audience and budget. Budget moves happen only through an owner-approved **budget rule**: metric, evaluation window, maximum share moved and a hard spend cap per period. Every move is audited and can be reversed. Spend writes pass the five-condition live connector gate. |
+| WF93 | Unified social inbox and buyer tagging | E17 listening, E18 community, E09 commercial opportunity | Comments and DMs from Instagram, Facebook and TikTok are read into one inbox. AI **suggests** replies; a person sends them. The only exception is replies from an independently approved **reply template** that the company has switched on for auto-send. Buyer-intent tagging is advisory and can be overridden. Lead links are sent only from approved templates. |
+| WF94 | Lead capture page and tracking links | WF32 forms, E20 analytics, E04 audience/consent | Every publication and ad gets a first-party tracking link (campaign, channel, publication or ad, variant). A hosted lead page records purpose-bound consent and the source. Leads are tenant-scoped, deduplicated and erasable. |
+| WF95 | Daily revenue brief | WF42 daily brief, E20 analytics, E21 attribution | A morning page shows ad or post → lead → booked call → customer, with spend and next-spend suggestions. It uses reviewed figures only, never converts currencies, and labels simulated or unreviewed data. |
+
+**Invariants that still apply:**
+- tenant isolation (FORCE RLS);
+- maker ≠ checker;
+- audit in the same transaction;
+- **no external effect** unless the deployment, operator, credential, company stop and company allow-list conditions all hold (Part E16 connectors);
+- secrets never stored in settings or the database;
+- simulated features labelled;
+- consent required before any outreach.
+
+**Out of scope:** automated phone or voice outreach, and buying third-party contact data.
