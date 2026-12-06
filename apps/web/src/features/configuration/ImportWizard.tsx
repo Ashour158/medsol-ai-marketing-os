@@ -7,6 +7,7 @@ import {useX1} from '../../lib/x1-work-planning';
 import {Feedback,Submit,Area,Select,Field} from '../work/X1Fields';
 import {previewLabel} from "../../lib/structured-form";
 import {batchCount,importPreviewPath,parseObject} from '../../lib/y2-admin';
+import {loadErrorMessage} from "../../lib/access-denied";
 type Import={id:string;kind:string;status:string;version:number;rowCount:number};
 export default function ImportWizard({session}:{session:WorkspaceSession}){
  const view=can(session,'config:view'),manage=can(session,'config:manage');
@@ -19,14 +20,14 @@ export default function ImportWizard({session}:{session:WorkspaceSession}){
    setError('');
    if(body!==undefined)await x.refresh();
   }
-  catch(e){setError(String(e));}
+  catch(e){setError(loadErrorMessage(e));}
  }
  return <section className="alpha-card"><h3>Master-data import</h3><Feedback {...x}/>{error&&<p role="alert">{error}</p>}
  <p>Stage up to 10,000 rows and review them in batches of 100. Contact consent records are simulated.</p>
  <p>For explicit updates, map both targetId and expectedVersion. Use the latest consent sequence for a synthetic contact.</p>
  {manage&&<Submit busy={x.busy} button="Stage import" onSubmit={f=>{
   try{void run('admin/imports',{kind,csv:String(f.get('csv')),mapping:parseObject(String(f.get('mapping')))});}
-  catch(e){setError(String(e));}
+  catch(e){setError(loadErrorMessage(e));}
  }}><label>Dataset<select value={kind} onChange={e=>setKind(e.target.value)}>
  {['PRODUCT','CONTACT','EVENT'].map(k=><option key={k}>{k}</option>)}</select></label>
  <p>Required mapped fields: {x.data?.fields[kind]?.join(', ')}</p>

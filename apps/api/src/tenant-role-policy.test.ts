@@ -88,3 +88,11 @@ describe('R1B restrictive tenant roles and request-time policy',()=>{
   await expect(svc.assertActorPermission(operator,'READ_PORTFOLIO')).rejects.toThrow('Explicit tenant role');
  });
 });
+describe('invite email text safety',()=>{
+ it('rejects control and bidi-override characters before any database access',async()=>{
+  const svc=new TenantRolePolicyService(new Proxy({},{get:()=>{throw new Error('no db');}}) as never);
+  for(const email of ['a\u202E@example.org','a@exa\u2066mple.org','a\u0007@example.org'])
+   await expect(svc.inviteUser(actor as never,{email,roleKey:'VIEWER'})).rejects.toThrow('Valid email required');
+ });
+});
+

@@ -3,7 +3,7 @@ import {effectiveSettingsInTransaction} from './settings.service.js';
 import {assertSeatAvailableIn} from './y2-seat-entitlement.js'; // Close-out Y2
 import {BadRequestException,ConflictException,ForbiddenException,Injectable,NotFoundException} from '@nestjs/common';
 import {Prisma} from '@prisma/client';
-import {ROLE_TEMPLATES,validateRolePermissions,permissionDefinition,isPermissionId} from '@medsol/contracts';
+import {ROLE_TEMPLATES,validateRolePermissions,permissionDefinition,isPermissionId,hasUnsafeTextCharacters} from '@medsol/contracts';
 import {resolveEffectivePermissions,projectFinePermissions,assignedRole,verifiedSessionCreatedAt} from './effective-permissions.js';
 import {revokeUserSessionsInTransaction} from './auth-session.service.js';
 import {assertNoLockout,assertSelfProtection,assertFreshGrant} from './c1-access-guards.js';
@@ -217,7 +217,7 @@ export class TenantRolePolicyService{
  }
  async inviteUser(actor:VerifiedIdentity,input:{email?:unknown;roleKey?:unknown;brandIds?:unknown}){
   const email=typeof input?.email==='string'?input.email.trim().toLowerCase():'';
-  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>254)throw new BadRequestException('Valid email required');
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>254||hasUnsafeTextCharacters(email))throw new BadRequestException('Valid email required (no control or text-direction characters)');
   return this.transaction(actor.organizationId,async tx=>{
    await this.assertFine(tx,actor,'users:manage');
    const role=await this.roleChoice(tx,actor,input.roleKey);
@@ -295,7 +295,7 @@ export class TenantRolePolicyService{
  });}
  async adminCreateRole(actor:VerifiedIdentity,input:RoleInput){
   const key=identifier(input?.key,'role key',72).toLowerCase(),name=typeof input?.name==='string'?input.name.trim():'';
-  if(!/^[a-z][a-z0-9_-]{2,71}$/.test(key)||ROLE_TEMPLATES.some(t=>t.key===key)||name.length<3||name.length>120||!Array.isArray(input.permissions))throw new BadRequestException('Valid custom role required');
+  if(!/^[a-z][a-z0-9_-]{2,71}$/.test(key)||ROLE_TEMPLATES.some(t=>t.key===key)||name.length<3||name.length>120||hasUnsafeTextCharacters(name)||!Array.isArray(input.permissions))throw new BadRequestException('Valid custom role required');
   const permissions=input.permissions;this.fresh(actor,permissions);
   return this.transaction(actor.organizationId,async tx=>{
    await this.assertFine(tx,actor,'roles:manage');
@@ -307,7 +307,7 @@ export class TenantRolePolicyService{
  }
  async adminUpdateRole(actor:VerifiedIdentity,id:string,input:{name?:unknown;permissions?:unknown;expectedVersion?:unknown}){
   const name=typeof input?.name==='string'?input.name.trim():'';
-  if(name.length<3||name.length>120||!Array.isArray(input.permissions)||typeof input.expectedVersion!=='number'||!Number.isInteger(input.expectedVersion))throw new BadRequestException('Name, permissions and expectedVersion required');
+  if(name.length<3||name.length>120||hasUnsafeTextCharacters(name)||!Array.isArray(input.permissions)||typeof input.expectedVersion!=='number'||!Number.isInteger(input.expectedVersion))throw new BadRequestException('Name, permissions and expectedVersion required');
   const permissions=input.permissions,expectedVersion=input.expectedVersion;this.fresh(actor,permissions);
   return this.transaction(actor.organizationId,async tx=>{
    const before=await this.assertFine(tx,actor,'roles:manage');

@@ -55,7 +55,7 @@ describe('campaign authority and concurrency', () => {
 
   it('replays a command receipt without mutating campaign state', async () => {
     const { service, db, tx } = fixture('ASSESSMENT');
-    tx.commandReceipt.findUnique.mockResolvedValue({ response: { campaignId: 'campaign-1', status: 'PROPOSED', version: 5 } });
+    tx.commandReceipt.findUnique.mockResolvedValue({ commandType: 'TransitionCampaign', response: { campaignId: 'campaign-1', status: 'PROPOSED', version: 5 } });
     await expect(service.transition({ ...command, to: 'PROPOSED' })).resolves.toEqual({ campaignId: 'campaign-1', status: 'PROPOSED', version: 5 });
     expect(tx.campaign.findFirst).not.toHaveBeenCalled();
   });
@@ -67,3 +67,15 @@ describe('campaign authority and concurrency', () => {
     expect(tx.campaign.findFirst).toHaveBeenCalledWith({ where: { id: 'campaign-1', organizationId: 'tenant-a' } });
   });
 });
+describe('campaign command idempotency is bound to the command type',()=>{
+  it('a create receipt id reused for a transition (and vice versa) is a 409, never a replayed response',async()=>{
+    const {service,tx}=fixture('PROPOSED');
+    tx.commandReceipt.findUnique.mockResolvedValue({commandId:'cmd-1',commandType:'CreateCampaign',response:{campaignId:'other'}});
+    await expect(service.transition({...command,to:'APPROVAL_PENDING' as never})).rejects.toBeInstanceOf(ConflictException);
+    tx.commandReceipt.findUnique.mockResolvedValue({commandId:'cmd-1',commandType:'TransitionCampaign',response:{campaignId:'campaign-1'}});
+    await expect(service.create({commandId:'cmd-1',organizationId:'tenant-a',correlationId:'c',code:'X',name:'Name',objectiveId:'o',riskLevel:'R1'} as never)).rejects.toThrow(/different action/);
+    tx.commandReceipt.findUnique.mockResolvedValue({commandId:'cmd-1',commandType:'CreateCampaign',response:{campaignId:'c1'}});
+    await expect(service.create({commandId:'cmd-1',organizationId:'tenant-a',correlationId:'c',code:'X',name:'Name',objectiveId:'o',riskLevel:'R1'} as never)).resolves.toEqual({campaignId:'c1'});
+  });
+});
+

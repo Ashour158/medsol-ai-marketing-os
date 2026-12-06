@@ -72,7 +72,8 @@ export function parseMailgunWebhook(rawBody:Buffer|string){
   event==='complained'?'SIMULATED_COMPLAINT':event==='unsubscribed'?'SIMULATED_WITHDRAWAL':
   event==='delivered'?'DELIVERED':'IGNORED';
  const token=sig.token;
- const eventId=str(d.id,200)??hash(['mailgun',token]);
+ // event-data.id is NOT covered by the signature; the signed token is the only trustworthy id.
+ const eventId=hash(['mailgun',token]);
  return{signature:{timestamp:typeof sig.timestamp==='number'?String(sig.timestamp):sig.timestamp,token,signature:sig.signature},
   event:{provider:'MAILGUN' as const,eventId,ref:refOf(vars.medsol_ref),action} satisfies NormalizedEmailEvent};
 }

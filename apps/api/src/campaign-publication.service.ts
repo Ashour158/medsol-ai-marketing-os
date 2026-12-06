@@ -42,6 +42,25 @@ const SANDBOX_LIMITATIONS=[
  'customer_tenant_identity_and_global_row_level_security_incomplete',
  'external_delivery_feature_flag_permanently_disabled_in_this_tranche'
 ] as const;
+/** Live dispatch may only run inside the approved execution window: at/after the approved
+ * scheduledAt and strictly before both the approved scope expiry and any approval scopeExpiresAt. */
+export function liveDispatchWindowBlock(scope:{scheduledAt:string;expiresAt:string},approvalExpiresAt:Date|null,now:number):string|null{
+ const scheduled=Date.parse(scope.scheduledAt),expires=Date.parse(scope.expiresAt);
+ if(!Number.isFinite(scheduled)||!Number.isFinite(expires))return 'Approved schedule window is invalid';
+ if(now<scheduled)return 'Live dispatch refused: the approved schedule time ('+scope.scheduledAt+') has not been reached';
+ const limit=Math.min(expires,approvalExpiresAt?approvalExpiresAt.getTime():Infinity);
+ if(now>=limit)return 'Live dispatch refused: the approval or publication window has expired';
+ return null;
+}
+/** The live adapters send text only (no media hosting/upload exists yet). A publication whose
+ * approved creative revision carries media (raster image, layered design or video render) would be
+ * posted WITHOUT the approved creative, so it is refused. Only reference-only (no stored media)
+ * revisions, whose approved content is the copy text, can go live. */
+export function liveDispatchMediaBlock(revision:{sourceKind:string;offlineRasterBase64:string|null;offlineLayeredSpec:unknown}):string|null{
+ const hasMedia=revision.sourceKind==='VIDEO_RENDER'||revision.offlineRasterBase64!==null||
+  (revision.offlineLayeredSpec!==null&&revision.offlineLayeredSpec!==undefined);
+ return hasMedia?'Live dispatch refused: the approved creative includes an image or video, and media upload to providers is not available yet. Only text-only publications can be sent live.':null;
+}
 export type PublicationPreflight={
  publicationId:string;internalReady:boolean;externalReady:false;
  independentlyVerified:false;externalEffectsAuthorized:false;
@@ -1210,6 +1229,13 @@ export class CampaignPublicationService{
     throw new ConflictException('Exact immutable creative approval required for dispatch');
    if(!approval.decidedBy||!approval.requestedBy||approval.decidedBy===approval.requestedBy)
     throw new ForbiddenException('Maker and checker must be different people');
+   const windowBlock=liveDispatchWindowBlock(approval.scope,approval.scopeExpiresAt??null,Date.now());
+   if(windowBlock)throw new ConflictException(windowBlock);
+   const revision=await tx.creativeAssetRevision.findFirst({where:{organizationId,id:row.creativeAssetRevisionId},
+    select:{sourceKind:true,offlineRasterBase64:true,offlineLayeredSpec:true}});
+   if(!revision)throw new ConflictException('Approved creative revision not found in tenant');
+   const mediaBlock=liveDispatchMediaBlock(revision);
+   if(mediaBlock)throw new ConflictException(mediaBlock);
    const attempts=await tx.publicationAttempt.count({where:{organizationId,publicationId}});
    if(attempts>0)throw new ConflictException('Publication already owns attempt, hold or reservation evidence');
    const settings=await effectiveSettingsInTransaction(tx,organizationId) as Record<string,unknown>;
@@ -1298,7 +1324,8 @@ export class CampaignPublicationService{
   });
   if(ctx.done)return{publicationId,replayed:true,remoteDeliveryVerified:ctx.done.remoteDeliveryVerified===true,...ctx.done};
   const read=await this.liveAdapter(ctx.provider!,ctx.settings!,ctx.connectionId!,ctx.accountRef!)
-   .inspectRemotePost({connectionId:ctx.connectionId!,remotePostRef:ctx.remotePostRef!});
+   .inspectRemotePost({connectionId:ctx.connectionId!,remotePostRef:ctx.remotePostRef!,
+    target:ctx.provider==='META_GRAPH'?'FACEBOOK_PAGE':'LINKEDIN_ORGANIZATION'});
   const matches=read.verifiedCustomerAccountRef===ctx.accountRef&&
    (read.remotePostRef===ctx.remotePostRef||read.remotePostRef.endsWith('_'+ctx.remotePostRef)||ctx.remotePostRef.endsWith('_'+read.remotePostRef));
   const result={providerRequestId:ctx.providerRequestId,remotePostRef:read.remotePostRef,

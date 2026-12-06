@@ -7,6 +7,8 @@ import {selectedCreativeIsCurrent} from "../lib/journey-creative-current";
 import {CAMPAIGN_STAGE_ORDER} from "../lib/campaign-readiness";
 import {validateOfflineCreativeDownload,deriveOfflineEditableSvgDraft} from "../lib/offline-creative-export";
 import {useWorkspaceOptions} from "../lib/workspace-options";
+import {friendlyApiMessage,isAccessDenied} from "../lib/access-denied";
+import {AccessDeniedNote} from "../features/shared/AccessDenied";
 
 type Identity={organizationId:string;userId:string;email:string;role:string};
 type Brand={id:string;name:string;status?:string};
@@ -58,7 +60,7 @@ async function api(path:string,body?:unknown):Promise<any>{
  if(!response.ok){
   const error=out&&typeof out==="object"?(out as Record<string,unknown>):null;
   const detail=error?.message??error?.error;
-  throw new Error(typeof detail==="string"?detail:"Request was rejected ("+response.status+")");
+  throw new Error(typeof detail==="string"?friendlyApiMessage(response.status,detail):"Request was rejected ("+response.status+")");
  }
  return out;
 }
@@ -122,7 +124,7 @@ export default function OfflineCampaignJourneyStudio({identity,campaigns=[],prod
  const [color,setColor]=useState("#124d83");
  const [rightsReason,setRightsReason]=useState("Independently checked authorship and mock rights for this offline-only raster.");
  const [destinationRef,setDestinationRef]=useState("");
- const [brandPolicyVersion,setBrandPolicyVersion]=useState("");
+ const [brandPolicyVersion,setBrandPolicyVersion]=useState(""),[brandPolicyDenied,setBrandPolicyDenied]=useState(false);
  const [creativeApprovalId,setCreativeApprovalId]=useState("");
  const [publicationId,setPublicationId]=useState("");
  const [syntheticContacts,setSyntheticContacts]=useState<Contact[]>([]);
@@ -173,7 +175,8 @@ export default function OfflineCampaignJourneyStudio({identity,campaigns=[],prod
   try{
    const master=await api("brand/active") as {version:number}|null;
    if(master?.version)setBrandPolicyVersion("v"+master.version);
-  }catch{}
+   setBrandPolicyDenied(false);
+  }catch(e){setBrandPolicyDenied(isAccessDenied(e));}
  }
  useEffect(()=>{
   setBrands([]);setJourney(null);setCampaignId("");setLookupCampaignId("");setWorkflowId("");
@@ -604,6 +607,7 @@ export default function OfflineCampaignJourneyStudio({identity,campaigns=[],prod
      <input style={input} value={brandPolicyVersion} onChange={e=>setBrandPolicyVersion(e.target.value)}
       placeholder="v1 (must be currently approved)"/>
     </label>
+    {brandPolicyDenied&&<AccessDeniedNote what="The current brand policy version could not be filled in automatically."/>}
     <button style={button} disabled={blocked||!manager||!creative||!creativeIsCurrent||!destinationRef||!brandPolicyVersion}
      onClick={()=>void run(async()=>{
       const approval=await api("assets/revisions/"+

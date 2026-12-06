@@ -8,12 +8,13 @@ import {parseGoogleAdsStream,googleAdsQuery} from './ads-google.js';
 import {parseMetaInsights} from './ads-meta.js';
 import {parseHubspotPage} from './crm-hubspot.js';
 import {decimalToMicros} from './ads-measurement-rows.js';
-import {MeasurementSyncService,normalizeMeasurementSyncInput,normalizeForPersistence} from './measurement-sync.service.js';
+import {MeasurementSyncService,normalizeMeasurementSyncInput,normalizeForPersistence,measurementAccountAllowed} from './measurement-sync.service.js';
 import {assertActorPermissionInTenantTransaction} from '../tenant-role-policy.service.js';
 
 const period={periodStart:'2026-10-01',periodEnd:'2026-10-31'};
 const identity={organizationId:'org1',userId:'u1'} as never;
-const allowedSettings=(id:string)=>({'features.killSwitchExternalEffects':false,'integrations.liveConnectors':[id]});
+const allowedSettings=(id:string)=>({'features.killSwitchExternalEffects':false,'integrations.liveConnectors':[id],
+ 'integrations.measurementAccounts':['ads.google:1234567890','ads.meta:123456','analytics.ga4:987654','crm.hubspot:utm_campaign']});
 const envFor=(id:string,cred:string,extra:Record<string,string>={})=>({MARKETING_EXTERNAL_EFFECTS_ENABLED:'true',MARKETING_LIVE_CONNECTORS:id,[cred]:'t'.repeat(24),...extra});
 function fakeDb(existing:Record<string,{value:bigint;campaignId:string;currency:string|null}>={}){
  const created:Record<string,unknown>[]=[],audits:Record<string,unknown>[]=[];
@@ -61,6 +62,20 @@ describe('measurement adapters (pure parsing)',()=>{
   expect(()=>normalizeMeasurementSyncInput({connectorId:'social.meta',...period,account:'1'})).toThrow('connectorId');
   expect(()=>normalizeMeasurementSyncInput({connectorId:'ads.meta',periodStart:'2026-01-01',periodEnd:'2026-12-01',account:'1'})).toThrow('93 days');
   expect(()=>normalizeMeasurementSyncInput({connectorId:'ads.meta',...period,account:'../x'})).toThrow('account');
+ });
+ it('requires periodEnd strictly before today (UTC)',()=>{
+  const now=Date.parse('2026-11-15T23:30:00Z');
+  expect(()=>normalizeMeasurementSyncInput({connectorId:'ads.meta',periodStart:'2026-11-01',periodEnd:'2026-11-15',account:'1'},now)).toThrow('before today');
+  expect(()=>normalizeMeasurementSyncInput({connectorId:'ads.meta',periodStart:'2026-11-01',periodEnd:'2026-11-16',account:'1'},now)).toThrow('before today');
+  expect(normalizeMeasurementSyncInput({connectorId:'ads.meta',periodStart:'2026-11-01',periodEnd:'2026-11-14',account:'1'},now).period.endDate).toBe('2026-11-14');
+ });
+ it('binds the account to the company registered list',()=>{
+  const st={'integrations.measurementAccounts':['ads.google:123-456-7890','ads.meta:act_555555','analytics.ga4:42']};
+  expect(measurementAccountAllowed(st,'ads.google','1234567890')).toBe(true);
+  expect(measurementAccountAllowed(st,'ads.meta','555555')).toBe(true);
+  expect(measurementAccountAllowed(st,'analytics.ga4','43')).toBe(false);
+  expect(measurementAccountAllowed(st,'ads.meta','42')).toBe(false);
+  expect(measurementAccountAllowed({},'analytics.ga4','42')).toBe(false);
  });
 });
 
@@ -123,5 +138,37 @@ describe('MeasurementSyncService',()=>{
   expect(JSON.parse(String(calls[1]!.init.body)).after).toBe('1');
   expect(r.unmatched).toEqual(['NOPE']);
   expect(created.map(c=>[c.metricKey,c.value,c.currency])).toEqual([['leads',2n,null],['qualified_leads',1n,null],['reported_revenue_micros',50_250_000n,'EGP']]);
+ });
+ it('refuses an account another customer could own (not registered by this company) before any provider call',async()=>{
+  settings=allowedSettings('analytics.ga4');
+  const {db,created,audits}=fakeDb(),calls:{url:URL;init:RequestInit}[]=[];
+  const s=new MeasurementSyncService(db);s.env=envFor('analytics.ga4','MARKETING_CONNECTOR_GA4_TOKEN');s.transport=respond({rows:[]},200,calls);
+  await expect(s.sync(identity,{connectorId:'analytics.ga4',...period,account:'111111'})).rejects.toThrow(/not registered for your company/);
+  expect(calls).toEqual([]);expect(created).toEqual([]);expect(audits).toEqual([]);
+ });
+ it('HubSpot: more pages after the cap -> TRUNCATED, nothing persisted',async()=>{
+  settings=allowedSettings('crm.hubspot');
+  const {db,created,audits}=fakeDb();let n=0;
+  const s=new MeasurementSyncService(db);s.env=envFor('crm.hubspot','MARKETING_CONNECTOR_HUBSPOT_TOKEN');
+  s.transport=async()=>{n++;return new Response(JSON.stringify({results:[{properties:{utm_campaign:'SPRING-26'}}],paging:{next:{after:String(n)}}}),{status:200});};
+  const r=await s.sync(identity,{connectorId:'crm.hubspot',...period,account:'utm_campaign'});
+  expect(r).toMatchObject({status:'TRUNCATED',recorded:0});expect((r as {message:string}).message).toMatch(/nothing was recorded/);
+  expect(n).toBe(20);expect(created).toEqual([]);expect(audits).toEqual([]);
+ });
+ it('Meta Ads: a next link after 10 pages -> TRUNCATED, nothing persisted',async()=>{
+  settings=allowedSettings('ads.meta');
+  const {db,created}=fakeDb();let n=0;
+  const s=new MeasurementSyncService(db);s.env=envFor('ads.meta','MARKETING_CONNECTOR_META_ADS_TOKEN');
+  s.transport=async()=>{n++;return new Response(JSON.stringify({data:[{campaign_name:'FALL-26',account_currency:'USD',spend:'1',impressions:'1',clicks:'0',actions:[]}],
+   paging:{next:'https://graph.facebook.com/v25.0/act_123456/insights?after='+n}}),{status:200});};
+  const r=await s.sync(identity,{connectorId:'ads.meta',...period,account:'act_123456'});
+  expect(r).toMatchObject({status:'TRUNCATED',recorded:0});expect(n).toBe(10);expect(created).toEqual([]);
+ });
+ it('GA4: rowCount above the returned rows -> TRUNCATED',async()=>{
+  settings=allowedSettings('analytics.ga4');
+  const {db,created}=fakeDb(),s=new MeasurementSyncService(db);s.env=envFor('analytics.ga4','MARKETING_CONNECTOR_GA4_TOKEN');
+  s.transport=respond({rowCount:20000,rows:[{dimensionValues:[{value:'SPRING-26'}],metricValues:[{value:'1'},{value:'1'},{value:'0'}]}]});
+  expect(await s.sync(identity,{connectorId:'analytics.ga4',...period,account:'987654'})).toMatchObject({status:'TRUNCATED'});
+  expect(created).toEqual([]);
  });
 });

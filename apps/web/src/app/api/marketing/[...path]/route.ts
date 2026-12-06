@@ -145,6 +145,10 @@ function x2RouteAllowed(method:string,path:readonly string[]){return (
  (method==="POST"&&path.length===4&&path[0]==="field"&&path[1]==="cofund"&&!!path[2]&&path[3]==="settlement")||
  (method==="POST"&&path.length===4&&path[0]==="field"&&path[1]==="cofund"&&!!path[2]&&path[3]==="dispute")
 );}
+/** Close-out Z1: the only route whose last segment may contain a dot:
+ * GET motion/projects/:id/captions/<locale>.<srt|vtt>. Anchored and exact. */
+const CAPTION_FILE=/^[A-Za-z-]{2,16}\.(srt|vtt)$/;
+function isCaptionDownload(method:string,path:readonly string[]){return method==="GET"&&path.length===5&&path[0]==="motion"&&path[1]==="projects"&&/^[A-Za-z0-9_-]{1,128}$/.test(path[2]??"")&&path[3]==="captions"&&CAPTION_FILE.test(path[4]??"");}
 /** Close-out M1: in-house Motion Studio. */
 function m1RouteAllowed(method:string,path:readonly string[]){const ok=(v:string|undefined)=>/^[A-Za-z0-9_-]{1,128}$/.test(v??'');return (
  (method==="GET"&&path.length===1&&path[0]==="motion")||
@@ -152,7 +156,7 @@ function m1RouteAllowed(method:string,path:readonly string[]){const ok=(v:string
  (method==="POST"&&path.length===4&&path[0]==="motion"&&path[1]==="projects"&&ok(path[2])&&["compile","submit","decide","render"].includes(path[3]??""))||
  (method==="GET"&&path.length===3&&path[0]==="motion"&&path[1]==="jobs"&&ok(path[2]))||
  // Close-out Z1: captions as <locale>.<srt|vtt>
- (method==="GET"&&path.length===5&&path[0]==="motion"&&path[1]==="projects"&&ok(path[2])&&path[3]==="captions"&&/^[A-Za-z0-9_.-]{1,20}$/.test(path[4]??""))
+ isCaptionDownload(method,path)
 );}
 /** Close-out Y6: collateral export, media render, rights attachments and rendered files. */
 function y6RouteAllowed(method:string,path:readonly string[]){return (
@@ -406,8 +410,9 @@ async function forward(request: NextRequest, context: { params: Promise<{ path: 
   const [resource, id, action, operation] = path;
   // URL normalization can turn untrusted "..", separators or encoded
   // slashes into another endpoint after allowlisting. Reject them first.
-  if (!Array.isArray(path) || path.some(segment =>
-       typeof segment !== "string" || !/^[A-Za-z0-9_-]{1,128}$/.test(segment)))
+  if (!Array.isArray(path) || path.some((segment,index) =>
+       typeof segment !== "string" || (!/^[A-Za-z0-9_-]{1,128}$/.test(segment) &&
+        !(index===4&&isCaptionDownload(request.method,path)))))
     return NextResponse.json({ error: "Invalid route segment" }, { status: 404 });
   if (request.nextUrl.search.length > 2048)
     return NextResponse.json({ error: "Query too long" }, { status: 414 });
