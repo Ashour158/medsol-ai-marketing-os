@@ -17,8 +17,8 @@ const GROUP_ICON:Record<string,string>={Home:"M3 10.5 10 4l7 6.5V17a1 1 0 0 1-1 
 /** Plain-language explanation of each maturity badge (shown as a tooltip and in the legend under the menu). */
 const MATURITY_HELP={en:{BETA:"Beta: works with real data; still being refined.",SIMULATION:"Simulation: nothing is sent, posted or spent outside MedSol.",INTERNAL:"Internal data: figures come from MedSol records, not live platforms."},
  ar:{BETA:"تجريبي: يعمل ببيانات حقيقية وما زال قيد التحسين.",SIMULATION:"محاكاة: لا يُرسل أو يُنشر أو يُصرف أي شيء خارج ميدسول.",INTERNAL:"بيانات داخلية: الأرقام من سجلات ميدسول وليست من المنصات المباشرة."}} as const;
-const SHELL_EXTRA={en:{skip:"Skip to content",language:"Language: English",languageHint:"Change the workspace language in Settings"},
- ar:{skip:"تخطَّ إلى المحتوى",language:"اللغة: العربية",languageHint:"غيّر لغة مساحة العمل من الإعدادات"}} as const;
+const SHELL_EXTRA={en:{skip:"Skip to content",language:"Language: English",languageHint:"Change the workspace language in Settings",navigation:"Workspaces"},
+ ar:{skip:"تخطَّ إلى المحتوى",language:"اللغة: العربية",languageHint:"غيّر لغة مساحة العمل من الإعدادات",navigation:"مساحات العمل"}} as const;
 function GroupIcon({group}:{group:string}){return <svg className="ui-nav-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={GROUP_ICON[group]??GROUP_ICON.Home}/></svg>;}
 
 /** K1 workspace shell: permission-aware, admin-managed tabs. Navigation is not authorization. */
@@ -133,14 +133,14 @@ export default function WorkspaceShell({tabId}:{tabId:string}){
     <h1 style={{margin:"2px 0 0"}}>{current?title(current):words.workspace}</h1></div></div>
    <div className="ui-shell-tools">
     <button type="button" className="ws-menu-button" aria-expanded={navOpen} aria-controls="ws-nav" onClick={()=>setNavOpen(o=>!o)}>{words.menu}</button>
-    <a href="/app/inbox" className="ui-btn" style={{textDecoration:"none"}} aria-label={"Open inbox"+(unread?", "+unread+" unread":"")}>{words.inbox}{unread?<span className="ui-inbox-dot">{unread>99?"99+":unread}</span>:null}</a>
+    <a href="/app/inbox" className="ui-btn" style={{textDecoration:"none"}} aria-label={words.inbox} aria-describedby={unread?"workspace-inbox-unread":undefined}>{words.inbox}{unread?<span id="workspace-inbox-unread" className="ui-inbox-dot">{unread>99?"99+":new Intl.NumberFormat(preferences.language).format(unread)}</span>:null}</a>
     <div className="ui-user"><span className="ui-avatar" aria-hidden="true">{initials(session.email)}</span>
      <span><strong>{session.email}</strong><small>{(session.roleKey??session.role).toLowerCase().replace(/_/g," ")}{session.permissionSource==="ROLE_TEMPLATE_FALLBACK"?" · default role":""}</small></span></div>
     <a className="ui-lang" href="/app/settings" title={extra.languageHint} lang={preferences.language==="ar"?"ar":"en"}>{extra.language}</a>
     <button type="button" className="ui-btn" onClick={()=>void signOut()}>{words.signOut}</button>
    </div>
   </header>
-  <nav id="ws-nav" aria-label="Workspaces" className={"alpha-sidebar ws-nav ws-no-print"+(navOpen?" ws-nav-open":"")}>
+  <nav id="ws-nav" aria-label={extra.navigation} className={"alpha-sidebar ws-nav ws-no-print"+(navOpen?" ws-nav-open":"")}>
    <input className="ui-nav-filter ui-search" type="search" placeholder={words.find} aria-label={words.find} value={navFilter} onChange={e=>setNavFilter(e.target.value)}/>
    {groupTabs(tabs).map(g=>{const items=g.tabs.filter(t=>[t.label,t.labelAr].some(name=>name.toLowerCase().includes(navFilter.trim().toLowerCase())));if(!items.length)return null;
     return <div key={g.group} role="group" aria-labelledby={"ws-nav-"+g.group}>

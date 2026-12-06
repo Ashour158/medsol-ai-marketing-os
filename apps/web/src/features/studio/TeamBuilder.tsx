@@ -37,24 +37,34 @@ export default function TeamBuilder({session}:{session:WorkspaceSession}){
   {!studio.data?<StudioLoading loading={studio.loading} error={studio.error} retry={studio.reload}/>:<>
    {teams.length?<ul>{teams.map(t=><li key={t.id}><button type="button" className="alpha-link" onClick={()=>open(t)}>{t.title}</button> · {t.team?.members.length??0} members ·
     {t.status==="COMPILED"?" compiled":" draft"}</li>)}</ul>:<p className="ui-empty">No teams yet.</p>}
-   {manage&&<div className="ws-form"><fieldset className="ui-fieldset" disabled={busy}>
+   {manage&&<fieldset className="ui-fieldset" disabled={busy}>
+    <legend>Team definition</legend>
+    <div className="ui-form-grid">
     <label>Team id<input value={form.blueprintId} onChange={e=>setForm({...form,blueprintId:e.target.value.toLowerCase()})}/></label>
     <label>Version<input type="number" min={1} value={form.definitionVersion} onChange={e=>setForm({...form,definitionVersion:Number(e.target.value)})}/></label>
     <label>Title<input value={form.title} onChange={e=>setForm({...form,title:e.target.value})}/></label>
     <label>Purpose<textarea rows={2} value={form.purpose} onChange={e=>setForm({...form,purpose:e.target.value})}/></label>
-    <table className="alpha-table"><thead><tr><th>Agent</th><th>Role</th><th>Receives</th><th>Hands on</th><th></th></tr></thead><tbody>
-     {form.members.map((m,i)=><tr key={i}>
-      <td><select value={m.agentId} onChange={e=>setMember(i,{agentId:e.target.value})}>{agents.map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</select></td>
-      <td><input value={m.roleLabel} onChange={e=>setMember(i,{roleLabel:e.target.value})}/></td>
-      <td><input value={m.input} onChange={e=>setMember(i,{input:e.target.value})}/></td>
-      <td><input value={m.output} onChange={e=>setMember(i,{output:e.target.value})}/></td>
-      <td>{form.members.length>1&&<button type="button" onClick={()=>setForm({...form,members:form.members.filter((_,j)=>j!==i)})}>Remove</button>}</td></tr>)}
-    </tbody></table>
+    </div>
+    {form.members.map((member,index)=><fieldset className="ui-fieldset" key={index}>
+     <legend>Team member {index+1}</legend>
+     <div className="ui-form-grid">
+      <label>Agent<select value={member.agentId} onChange={e=>setMember(index,{agentId:e.target.value})}>
+       {agents.map(agent=><option key={agent.id} value={agent.id}>{agent.name}</option>)}
+      </select></label>
+      <label>Role<input value={member.roleLabel} onChange={e=>setMember(index,{roleLabel:e.target.value})}/></label>
+      <label>Receives<input value={member.input} onChange={e=>setMember(index,{input:e.target.value})}/></label>
+      <label>Hands on<input value={member.output} onChange={e=>setMember(index,{output:e.target.value})}/></label>
+     </div>
+     {form.members.length>1&&<button type="button" className="ui-btn"
+      onClick={()=>setForm({...form,members:form.members.filter((_,memberIndex)=>memberIndex!==index)})}>
+      Remove team member {index+1}
+     </button>}
+    </fieldset>)}
     {form.members.length<8&&<button type="button" onClick={()=>setForm({...form,members:[...form.members,{...blank,agentId:"MKT-CONT-001",roleLabel:"Content lead",
      input:form.members[form.members.length-1]!.output,output:"ContentBrief.v1"}]})}>Add member</button>}
     {problems.length>0&&<ul role="alert">{problems.map(p=><li key={p}>{p}</li>)}</ul>}
     <button type="button" onClick={()=>void save()}>Save team</button>{" "}{editing&&<button type="button" onClick={()=>void compile()}>Compile</button>}
-   </fieldset></div>}
+   </fieldset>}
    {report&&<CompileReportView report={report}/>}
   </>}
  </section>;

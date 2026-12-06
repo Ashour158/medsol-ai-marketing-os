@@ -352,16 +352,17 @@ html[dir=rtl] .ui-tag{margin-left:0}
 @media (prefers-color-scheme:dark){.ui-steps li::before{color:#0d1420}}
 
 /* RTL: mirror physical paddings/margins the older layers set */
-html[dir=rtl] th{text-align:right}
-html[dir=rtl] .ws-form label{margin:6px 0 6px 12px}
-html[dir=rtl] .ws-form button{margin:4px 0 4px 6px}
+th{text-align:start;color:var(--ink-2)}
+.ws-form label{margin-block:6px;margin-inline:0 12px}
+.ws-form button{margin-block:4px;margin-inline:0 6px}
 html[dir=rtl] .ui-search{padding-left:11px;padding-right:34px;background-position:right 11px center}
 html[dir=rtl] .ui-phase-label{margin-right:0}
-html[dir=rtl] .alpha-stage button,html[dir=rtl] .ws-form :is(th,td){text-align:right}
+.alpha-stage button,.ws-form :is(th,td){text-align:start}
 
 /* Mobile: nav collapses behind the Menu button (ws-nav), header no longer sticky, touch targets 44px */
 @media (max-width:900px){
  .alpha-header{position:static;padding:10px 12px!important}
+ .ws-form label{max-inline-size:100%;margin-inline:0}
  .alpha-header h1{font-size:1.1rem!important}
  .ui-user>span:not(.ui-avatar){display:none}
  .ws-menu-button{color:var(--ink);border-color:var(--line-2);background:var(--surface)}
