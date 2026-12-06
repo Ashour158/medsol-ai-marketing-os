@@ -125,5 +125,6 @@ reference separately from the case and purges it on the notification sweep after
 `community.listeningRetentionDays` (30 days by default). Provider text is discarded.
 
 The existing vault already has encrypted refresh-token storage. A live refresh broker
-and a purpose-bound, non-synthetic email recipient source are still pending. Connector
+and a purpose-bound, non-synthetic email recipient source are still pending. The synthetic
+journey reports `SYNTHETIC_AUDIENCE_ONLY` and never asks a provider to send. Connector
 defaults remain off.

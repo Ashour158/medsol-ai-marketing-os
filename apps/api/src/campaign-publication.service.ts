@@ -1193,9 +1193,13 @@ export class CampaignPublicationService{
    if(prior){
     const after=(prior.after??{}) as Record<string,unknown>;
     if(after.providerRequestId!==providerRequestId)throw new ConflictException('Publication already dispatched under a different request key');
-    const outcome=await tx.auditEvent.findFirst({where:{organizationId,objectType:'CampaignPublication',
-     objectId:publicationId,action:'CAMPAIGN_PROVIDER_LIVE_DISPATCH_OUTCOME'}});
-    return{replay:true as const,outcome:(outcome?.after??null) as Record<string,unknown>|null};
+    const [outcome,publication]=await Promise.all([
+     tx.auditEvent.findFirst({where:{organizationId,objectType:'CampaignPublication',
+      objectId:publicationId,action:'CAMPAIGN_PROVIDER_LIVE_DISPATCH_OUTCOME'}}),
+     tx.campaignPublication.findFirst({where:{organizationId,id:publicationId},select:{status:true}})
+    ]);
+    if(!publication)throw new NotFoundException('Publication not found in tenant');
+    return{replay:true as const,status:publication.status,outcome:(outcome?.after??null) as Record<string,unknown>|null};
    }
    const row=await tx.campaignPublication.findFirst({where:{organizationId,id:publicationId}});
    if(!row)throw new NotFoundException('Publication not found in tenant');
@@ -1247,8 +1251,8 @@ export class CampaignPublicationService{
    return{replay:false as const,settings,provider,connectionId:connection.id,
     accountRef:observed.providerAccountRef,message,row};
   });
-  if(intent.replay)return{publicationId,providerRequestId,replayed:true,status:'OUTCOME_UNKNOWN',
-   outcome:intent.outcome,remoteDeliveryVerified:false};
+  if(intent.replay)return{publicationId,providerRequestId,replayed:true,status:intent.status,
+   outcome:intent.outcome,remoteDeliveryVerified:intent.status==='PUBLISHED_VERIFIED'};
   const adapter=this.liveAdapter(intent.provider,intent.settings,intent.connectionId,intent.accountRef);
   let observation;
   try{

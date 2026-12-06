@@ -68,6 +68,8 @@ describe('E16 live social dispatch in CampaignPublicationService',()=>{
   expect(v).toMatchObject({remoteDeliveryVerified:true,observedAccountRef:'123456',status:'PUBLISHED_VERIFIED'});
   expect(w.pub.status).toBe('PUBLISHED_VERIFIED');
   expect((await w.svc.verifyLiveDispatch('org1',identity,'pub1')).replayed).toBe(true);
+  expect(await w.svc.dispatchLive('org1',identity,'pub1',1,'request-key-0001'))
+   .toMatchObject({replayed:true,remoteDeliveryVerified:true,status:'PUBLISHED_VERIFIED'});
   expect(calls).toHaveLength(2);
   expect(w.audits.at(-1)!.action).toBe('CAMPAIGN_PROVIDER_LIVE_READBACK_VERIFIED');
   expect(JSON.stringify(w.audits)).not.toContain('t'.repeat(32));

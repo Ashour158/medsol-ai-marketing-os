@@ -280,7 +280,7 @@ export const TARGET_ENGINES = [
     "release": "R2",
     "owner": "Email & Messaging",
     "state": "PARTIAL",
-    "blocker": "Synthetic no-send journeys and strict mock sender-authentication preflight exist; verified ESP delivery, real DNS and legal consent remain E16 live connectors (2 Dec 2026): SendGrid and Mailgun sending behind approval, consent, suppression and sender preflight, with signed delivery webhooks (ECDSA/HMAC, replay window) feeding suppression; off by default. Remaining: a real recipient and approved-content source, domain authentication, provider webhook setup and real-account verification. R7c found that the simulation stores only synthetic contacts. A purpose-bound, non-synthetic address and consent source remains required to enable live sends."
+    "blocker": "Synthetic no-send journeys and strict mock sender-authentication preflight exist; verified ESP delivery, real DNS and legal consent remain E16 live connectors (2 Dec 2026): SendGrid and Mailgun sending behind approval, consent, suppression and sender preflight, with signed delivery webhooks (ECDSA/HMAC, replay window) feeding suppression; off by default. Remaining: a real recipient and approved-content source, domain authentication, provider webhook setup and real-account verification. R7c prevents synthetic contacts from entering provider dispatch even when live email is enabled. A purpose-bound, non-synthetic address and consent source remains required to enable live sends."
   },
   {
     "id": "E31",
