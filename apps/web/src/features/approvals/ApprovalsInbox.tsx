@@ -3,10 +3,10 @@ import {usePilotLanguage,usePilotMessages} from "../../lib/pilot-messages";
 import {useCallback,useEffect,useRef,useState} from "react";
 import {apiJson,type WorkspaceSession} from "../../lib/workspace-session";
 import {approvalKind,formatMoney,relativeTime} from "../../lib/ui-format";
-import {formatDateTime,humanError,riskLabel,summarizeOutcomes} from "../../lib/approvals-ui";
+import {decisionWorkspace,formatDateTime,humanError,riskLabel,summarizeOutcomes,validReason} from "../../lib/approvals-ui";
 
 type Approval={id:string;objectType:string;objectId:string;riskLevel:string;title:string|null;brandId:string|null;
- createdAt:string;scopeExpiresAt:string|null;requestedBy:string|null;expired:boolean;canVote:boolean;
+ createdAt:string;scopeExpiresAt:string|null;requestedBy:string|null;expired:boolean;canVote:boolean;canDecideInWorkspace?:boolean;decideIn?:"INBOX"|"WORKSPACE";workspacePath?:string;
  requesterName?:string|null;campaignName?:string|null;brandName?:string|null;amounts?:{amountMinor:number;currency:string}[];
  actingFor:string|null;openLevel:number|null;steps:{name:string;level:number;votes:number;required:number}[]};
 type Page={items:Approval[];brands:{id:string;name:string}[];objectTypes:string[];nextCursor:string|null};
@@ -18,7 +18,7 @@ export default function ApprovalsInbox({session}:{session:WorkspaceSession}){
  const [confirmation,setConfirmation]=useState<{ids:string[];decision:"APPROVED"|"REJECTED"}|null>(null);
  const [filters,setFilters]=useState<Filters>({view:"mine",objectType:"",brandId:"",risk:"",age:""});
  const [page,setPage]=useState<Page|null>(null),[loading,setLoading]=useState(true),[error,setError]=useState("");
- const [selected,setSelected]=useState<string[]>([]),[reason,setReason]=useState("");
+ const [selected,setSelected]=useState<string[]>([]),[reason,setReason]=useState(""),[itemReasons,setItemReasons]=useState<Record<string,string>>({});
  const [busy,setBusy]=useState(false),[outcomes,setOutcomes]=useState<Outcome[]>([]),[now,setNow]=useState(Date.now);
  const [noStrategy,setNoStrategy]=useState<Set<string>>(new Set());
  const request=useRef(0),resultsRef=useRef<HTMLElement>(null),errorRef=useRef<HTMLParagraphElement>(null),confirmRef=useRef<HTMLFieldSetElement>(null);
@@ -46,9 +46,9 @@ export default function ApprovalsInbox({session}:{session:WorkspaceSession}){
  const elapsed=(row:Approval)=>row.expired||!!row.scopeExpiresAt&&Date.parse(row.scopeExpiresAt)<=now;
  const chosen=(page?.items??[]).filter(row=>selected.includes(row.id)&&row.canVote&&!elapsed(row));
  const title=(row:Approval)=>row.title??tr(approvalKind(row.objectType).label);
- async function decide(rows:Approval[],decision:"APPROVED"|"REJECTED"){
-  const rationale=reason.trim();
-  if(!rows.length||rationale.length<3)return;
+ async function decide(rows:Approval[],decision:"APPROVED"|"REJECTED",text=reason){
+  const rationale=text.trim();
+  if(!rows.length||!validReason(rationale))return;
   setConfirmation(null);setBusy(true);setOutcomes([]);setError("");
   try{
    for(const row of rows){
@@ -61,7 +61,7 @@ export default function ApprovalsInbox({session}:{session:WorkspaceSession}){
     }catch(e){outcome={id:row.id,title:title(row),result:"ERROR",error:tr(humanError(e))};}
     setOutcomes(previous=>[...previous,outcome]);
    }
-   setSelected([]);await load();
+   setSelected([]);setItemReasons(previous=>Object.fromEntries(Object.entries(previous).filter(([id])=>!rows.some(row=>row.id===id))));await load();
   }finally{setBusy(false);window.setTimeout(()=>resultsRef.current?.focus(),0);}
  }
  function preview(decision:"APPROVED"|"REJECTED"){
@@ -102,6 +102,7 @@ export default function ApprovalsInbox({session}:{session:WorkspaceSession}){
   </section>}
   {!!page?.items.some(row=>row.canVote)&&<fieldset className="ui-fieldset ui-form-grid" disabled={busy}>
    <legend>{tr("Decide selected approvals")} ({chosen.length})</legend>
+   <p className="ui-hint">{tr("Or decide one item at a time with its own Approve and Reject buttons.")}</p>
    <label>{tr("Reason for your decision")}<input maxLength={2000} value={reason} aria-describedby="approval-reason-hint" onChange={e=>setReason(e.target.value)}/>
     <span id="approval-reason-hint" className="ui-hint">{tr("Required, at least 3 characters. The requester sees this reason.")}</span></label>
    <div className="ui-actions"><button type="button" className="ui-btn ui-btn-primary" disabled={!!confirmation||!chosen.length||reason.trim().length<3} onClick={()=>preview("APPROVED")}>{tr("Approve selected")}</button>
@@ -116,7 +117,7 @@ export default function ApprovalsInbox({session}:{session:WorkspaceSession}){
   </fieldset>}
   {!page&&loading?<div className="ui-skeleton-list" aria-busy="true"><div/><div/><div/></div>:
   !page?.items.length&&!error?<div className="ui-empty"><h3>{tr("You're all caught up")}</h3><p>{tr("Nothing is waiting for a decision.")}</p>{filters.view==="mine"&&<p><a href="/app/campaigns">{tr("Go to campaigns")}</a></p>}</div>:
-  <ul className="ui-list">{page?.items.map(row=>{const kind=approvalKind(row.objectType),expired=elapsed(row);
+  <ul className="ui-list">{page?.items.map(row=>{const kind=approvalKind(row.objectType),expired=elapsed(row),workspace=decisionWorkspace(row.workspacePath,locale);
    return <li key={row.id} className="ui-list-item">
     <div className="ui-list-main">
      <div className="ui-tile-top"><span className="ui-badge">{tr(kind.label)}</span><span className="ui-badge">{tr("Risk")} {row.riskLevel} · {tr(riskLabel(row.riskLevel))}</span>{expired&&<span className="ui-badge">{tr("Expired")}</span>}</div>
@@ -133,9 +134,23 @@ export default function ApprovalsInbox({session}:{session:WorkspaceSession}){
      {row.actingFor&&<p className="ui-hint">{tr("Voting as approval cover")}</p>}
     </div>
     <div className="ui-list-side">
-     {kind.tab&&<a className="ui-btn" href={"/app/"+kind.tab}>{tr("Open")}</a>}
+     {!row.canDecideInWorkspace&&(row.workspacePath||kind.tab)&&<a className="ui-btn" href={row.workspacePath?workspace.href:"/app/"+kind.tab}>{tr("Open")}</a>}
      {row.requestedBy===session.userId?<span className="ui-hint">{tr("You submitted this; another approver decides.")}</span>:
-      row.canVote&&!expired?<label><input type="checkbox" checked={selected.includes(row.id)} disabled={busy||!!confirmation} onChange={e=>setSelected(e.target.checked?[...selected,row.id]:selected.filter(id=>id!==row.id))}/>{tr("Select for decision")}</label>:
+      row.canVote&&!expired?<fieldset className="ui-fieldset" disabled={busy||!!confirmation}>
+       <legend>{tr("Your decision")}</legend>
+       <label>{tr("Reason for your decision")}<input maxLength={2000} value={itemReasons[row.id]??""} aria-describedby={"approval-reason-hint-"+row.id}
+        onChange={e=>{const value=e.target.value;setItemReasons(previous=>({...previous,[row.id]:value}));}}/>
+        <span id={"approval-reason-hint-"+row.id} className="ui-hint">{tr("Required, at least 3 characters. The requester sees this reason.")}</span></label>
+       <div className="ui-actions">
+        <button type="button" className="ui-btn ui-btn-primary" disabled={!validReason(itemReasons[row.id])} onClick={()=>void decide([row],"APPROVED",itemReasons[row.id]??"")}>{tr("Approve")}</button>
+        <button type="button" className="ui-btn ui-btn-danger" disabled={!validReason(itemReasons[row.id])} onClick={()=>void decide([row],"REJECTED",itemReasons[row.id]??"")}>{tr("Reject")}</button>
+       </div>
+       <label><input type="checkbox" checked={selected.includes(row.id)} onChange={e=>setSelected(e.target.checked?[...selected,row.id]:selected.filter(id=>id!==row.id))}/>{tr("Select for decision")}</label>
+      </fieldset>:
+      row.canDecideInWorkspace&&!expired?<>
+       <a className="ui-btn ui-btn-primary" href={workspace.href}>{tr("Decide in")} {workspace.label}</a>
+       <span className="ui-hint">{tr("This decision also updates the item, so it is made in its workspace.")}</span>
+      </>:
       null}
     </div>
    </li>;})}</ul>}

@@ -136,6 +136,12 @@ details[open]>summary::before{transform:rotate(45deg)}
 .ui-wide{grid-column:1/-1}
 .ui-fieldset{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0;display:flex;flex-direction:column;gap:8px;background:var(--surface-2)}
 .ui-fieldset legend{font-weight:700;font-size:.9rem;padding:0 6px}
+/* A fieldset that is also a form grid (filter bars, bulk actions) lays its fields out as a compact responsive row.
+   Without this the later .ui-fieldset flex column wins and the grid's align-items:end pushes every field to the far edge. */
+.ui-fieldset{min-inline-size:0}
+.ui-fieldset.ui-form-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,180px),1fr));gap:10px 12px;align-items:end;justify-items:stretch}
+.ui-fieldset.ui-form-grid>label{inline-size:auto;min-inline-size:0}
+.ui-fieldset.ui-form-grid>:is(p,.ui-hint,.ui-form-end,.ui-wide){grid-column:1/-1}
 .ui-row{display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap}
 .ui-row>input{flex:1 1 200px}
 .ui-subgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;flex:1 1 100%}

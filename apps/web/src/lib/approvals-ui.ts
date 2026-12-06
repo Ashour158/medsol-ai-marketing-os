@@ -1,3 +1,4 @@
+import {WORKSPACE_TABS} from "@medsol/contracts";
 /** Pure helpers for the approvals, inbox, organization and support screens. */
 export type DecisionResult="APPROVED"|"REJECTED"|"PENDING"|"ERROR";
 /** Plain sentence for an API failure: never shows permission keys, ids or stack text. */
@@ -29,3 +30,11 @@ export function summarizeOutcomes(results:readonly {result:DecisionResult}[]){
 export function riskLabel(level:string):string{
  return ({R0:"Minimal risk",R1:"Low risk",R2:"Medium risk",R3:"High risk",R4:"Critical risk"} as Record<string,string>)[level]??"Risk "+level;
 }
+/** Workspace where an approval is decided: a safe in-app link and the tab's name in the viewer's language. */
+export function decisionWorkspace(path:string|null|undefined,locale:"en"|"ar"="en"):{href:string;label:string}{
+ const safe=typeof path==="string"&&/^\/app\/[a-z-]{2,40}(#[a-z-]{2,60})?$/.test(path)?path:"/app/approvals";
+ const tab=WORKSPACE_TABS.find(t=>t.id===safe.slice(5).split("#")[0]);
+ return {href:safe,label:tab?(locale==="ar"?tab.labelAr:tab.label):(locale==="ar"?"مساحة العمل":"its workspace")};
+}
+/** A decision reason the API accepts: at least 3 characters after trimming. */
+export const validReason=(reason:string|undefined)=>(reason??"").trim().length>=3;

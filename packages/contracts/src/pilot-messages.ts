@@ -1,6 +1,7 @@
 /** Operator copy shared by the pilot workspace UI. Data and unknown messages retain their original text. */
 export type PilotLanguage="en"|"ar";
 const AR:Readonly<Record<string,string>>={
+ "Objective name":"اسم الهدف",
  "(optional)":"(اختياري)",
  "A render is in progress. This page updates every few seconds.":"جارٍ إنشاء الفيديو. تتحدّث هذه الصفحة كل بضع ثوانٍ.",
  "Active stage":"المرحلة الحالية",
@@ -1371,6 +1372,10 @@ const AR:Readonly<Record<string,string>>={
  "Expires":"تنتهي الصلاحية",
  "Expired":"انتهت الصلاحية",
  "Select for decision":"تحديد لاتخاذ قرار",
+ "Your decision":"قرارك",
+ "Decide in":"اتخذ القرار في",
+ "This decision also updates the item, so it is made in its workspace.":"هذا القرار يحدّث العنصر نفسه، لذلك يُتخذ في مساحة عمله.",
+ "Or decide one item at a time with its own Approve and Reject buttons.":"أو اتخذ القرار لكل عنصر على حدة باستخدام زرّي الاعتماد والرفض الخاصين به.",
  "Voting as approval cover":"التصويت بموجب تفويض الاعتماد",
  "Move the campaign back to Proposed and submit it again.":"أعد الحملة إلى مرحلة الاقتراح ثم أرسلها مرة أخرى.",
  "Review in its workspace":"راجع الطلب في مساحة عمله",
@@ -1482,6 +1487,32 @@ const AR:Readonly<Record<string,string>>={
  "Knowledge documents":"مستندات المعرفة",
  "Agent activity is not shown.":"لا يُعرض نشاط الوكلاء.",
  "The current brand policy version could not be filled in automatically.":"تعذّر ملء إصدار سياسة العلامة التجارية الحالي تلقائيًا.",
+ /* Hardening: objective → campaign → strategy → content guidance. */
+ "Your objective “{name}” must be submitted and approved by a second person before you can create campaigns for it.":"يجب إرسال هدفك «{name}» واعتماده من شخص آخر قبل أن تتمكن من إنشاء حملات له.",
+ "Your {count} objectives must be submitted and approved by a second person before you can create campaigns for them.":"يجب إرسال أهدافك ({count}) واعتمادها من شخص آخر قبل أن تتمكن من إنشاء حملات لها.",
+ "1 objective is waiting for approval.":"هدف واحد بانتظار الاعتماد.",
+ "{count} objectives are waiting for approval.":"{count} أهداف بانتظار الاعتماد.",
+ "Next: Submit objective → a second person approves it → then create campaigns.":"التالي: أرسل الهدف ← يعتمده شخص آخر ← ثم أنشئ الحملات.",
+ "Objective draft created. Next: Submit objective → a second person approves it → then create campaigns.":"تم إنشاء مسودة الهدف. التالي: أرسل الهدف ← يعتمده شخص آخر ← ثم أنشئ الحملات.",
+ "Waiting for approval by a second person with campaign approval permission (by default: {roles}).":"بانتظار اعتماد شخص آخر لديه صلاحية اعتماد الحملات (افتراضيًا: {roles}).",
+ "You submitted this objective, so you can't approve it. Ask another approver.":"أنت من أرسل هذا الهدف، لذا لا يمكنك اعتماده. اطلب ذلك من معتمد آخر.",
+ "{name} submitted this objective and can't approve it.":"أرسل {name} هذا الهدف ولا يمكنه اعتماده.",
+ "The requester":"مقدّم الطلب",
+ "Approved. You can now create campaigns for this objective.":"تم الاعتماد. يمكنك الآن إنشاء حملات لهذا الهدف.",
+ "Create a campaign":"أنشئ حملة",
+ "Then write the strategy and draft the content:":"بعد ذلك اكتب الاستراتيجية وصِغ المحتوى:",
+ "You need campaign edit permission to move this campaign. Ask your administrator.":"تحتاج إلى صلاحية تعديل الحملات لنقل هذه الحملة. اطلب ذلك من المسؤول.",
+ "Blocked until:":"متوقف حتى:",
+ "The server has not cleared this step yet. Refresh and try again.":"لم يسمح الخادم بهذه الخطوة بعد. حدّث الصفحة وحاول مرة أخرى.",
+ "A strategy plan always belongs to a campaign, so campaigns come first. Create a campaign (it needs an approved objective), then come back here to write its strategy.":"تنتمي خطة الاستراتيجية دائمًا إلى حملة، لذا تأتي الحملات أولًا. أنشئ حملة (تحتاج إلى هدف معتمد)، ثم عد إلى هنا لكتابة استراتيجيتها.",
+ "Choose a campaign first":"اختر حملة أولًا",
+ "Choose a campaign…":"اختر حملة…",
+ "Copy variants belong to a campaign, and there are no campaigns yet.":"تنتمي صيغ النصوص إلى حملة، ولا توجد حملات بعد.",
+ "Required. Choose the campaign this copy is for.":"مطلوب. اختر الحملة التي يخصها هذا النص.",
+ "Organization administrator":"مسؤول المؤسسة",
+ "Marketing director":"مدير التسويق",
+ "In review":"قيد المراجعة",
+ "Objective is not active yet: submit it for approval and have a second person approve it":"الهدف غير نشط بعد: أرسله للاعتماد واطلب من شخص آخر اعتماده",
 };
 /** True when the English operator message has an Arabic entry (used by the web key-coverage test). */
 export function hasPilotArabic(english:string):boolean{return Object.hasOwn(AR,english)&&!!AR[english];}
