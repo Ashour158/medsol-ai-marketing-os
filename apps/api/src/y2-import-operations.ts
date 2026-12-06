@@ -19,6 +19,8 @@ const normalize=(s:string)=>s.trim().toLowerCase();
 const updateFields=['targetId','expectedVersion'] as const;
 const batchSize=100;
 const maxImportRows=10000;
+// Each bounded commit checks native permissions and writes row-level audit evidence under FORCE RLS.
+const batchCommitTimeoutMs=20_000;
 
 function updateTarget(values:Record<string,string>){
  if(!values.targetId&&!values.expectedVersion)return null;
@@ -163,7 +165,8 @@ export class Y2ImportOperations{
    const updated=await tx.masterDataImport.update({where:{id},data:{status:decision,version:{increment:1}}});
    await auditY2(tx,a,'IMPORT_DECIDED','MasterDataImport',id,{decision});
    return {...updated,rows:undefined,...offline};
-  },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable});
+  },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable,
+   ...(action==='COMMIT'?{timeout:batchCommitTimeoutMs}:{})});
  }
 
  private async commitRow(tx:Prisma.TransactionClient,a:VerifiedIdentity,kind:Kind,item:Row){
