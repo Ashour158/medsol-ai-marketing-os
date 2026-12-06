@@ -38,6 +38,23 @@ async function enableAllTabs(page:Page){
  };
 }
 
+async function legacyFormContrast(page:Page){
+ return page.locator('.ws-form :is(input:not([type]),input[type="text"],select,textarea):visible:enabled')
+  .evaluateAll(controls=>controls.map(control=>{
+   const style=getComputedStyle(control);
+   const luminance=(color:string)=>{
+    const rgb=color.match(/^rgb\((\d+), (\d+), (\d+)\)$/)?.slice(1).map(Number);
+    if(!rgb)return null;
+    return rgb.reduce((luminance,value,index)=>{
+     const channel=value/255;
+     return luminance+(channel<=.04045?channel/12.92:((channel+.055)/1.055)**2.4)*[.2126,.7152,.0722][index]!;
+    },0);
+   };
+   const fg=luminance(style.color),bg=luminance(style.backgroundColor);
+   return fg===null||bg===null?null:(Math.max(fg,bg)+.05)/(Math.min(fg,bg)+.05);
+  }));
+}
+
 for(const width of [390,1280])for(const locale of ['en','ar'] as const)for(const colorScheme of ['light','dark'] as const){
  test(`R7e ${width}px ${locale} ${colorScheme} accessibility matrix`,async({page,request},info)=>{
   test.setTimeout(180000);
@@ -72,6 +89,10 @@ for(const width of [390,1280])for(const locale of ['en','ar'] as const)for(const
     await expect(page.locator('.alpha-shell > .alpha-header h1')).toBeVisible();
     await expect(content.locator(':is(h2,h3)').first()).toBeVisible();
     snapshots[path]=await content.ariaSnapshot();
+    if(['/app/company','/app/brand'].includes(path)){
+     const ratios=await legacyFormContrast(page);
+     for(const ratio of ratios)if(ratio!==null)expect(ratio,path+' input contrast').toBeGreaterThanOrEqual(4.5);
+    }
     const pixels=await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth);
     if(pixels>1)overflow.push({path,pixels});
     if(['/app/home','/app/company','/app/brand','/app/agents','/app/operations','/app/settings'].includes(path)){
