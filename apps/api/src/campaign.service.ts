@@ -31,6 +31,11 @@ async function expireLapsedCampaignApprovals(tx:Prisma.TransactionClient,org:str
   if(n.count)await tx.auditEvent.create({data:{organizationId:org,actorType:'SYSTEM',actorId:'approval-expiry',action:'APPROVAL_EXPIRED',objectType:'Approval',objectId:a.id,correlationId,after:{decision:'REJECTED',reason:'approvals.expiryHours elapsed'}}});
  }
 }
+/** An idempotency key replays only the same kind of command; reusing it for another command is a conflict. */
+export function assertReceiptCommandType(receipt:{commandType:string}|null,expected:string){
+ if(receipt&&receipt.commandType!==expected)
+  throw new ConflictException('This command id was already used for a different action; send a new command id');
+}
 @Injectable()
 export class CampaignService{
  commercialOperations(){return new X1CommercialOperations(this.db);}
@@ -108,6 +113,7 @@ export class CampaignService{
   const prior=await withMarketingTenant(this.db,cmd.organizationId,async tx=>{
    requireBrand(scope,cmd.brandId);
    const receipt=await tx.commandReceipt.findUnique({where:{organizationId_commandId:{organizationId:cmd.organizationId,commandId:cmd.commandId}}});
+   assertReceiptCommandType(receipt,'CreateCampaign');
    if(receipt&&scope!=='ALL'){
     const response=receipt.response as {campaignId?:string}|null;
     if(!response?.campaignId)throw new NotFoundException('Campaign not found in your brands');
@@ -136,6 +142,7 @@ export class CampaignService{
   const prior=await withMarketingTenant(this.db,cmd.organizationId,async tx=>{
    await requireCampaignBrand(tx,cmd.organizationId,cmd.campaignId,scope);
    const receipt=await tx.commandReceipt.findUnique({where:{organizationId_commandId:{organizationId:cmd.organizationId,commandId:cmd.commandId}}});
+   assertReceiptCommandType(receipt,'TransitionCampaign');
    if(receipt&&scope!=='ALL'){
     const response=receipt.response as {campaignId?:string}|null;
     if(!response?.campaignId)throw new NotFoundException('Campaign not found in your brands');

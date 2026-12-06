@@ -20,7 +20,7 @@ const endpoints=[...controllerSources
  .filter(x=>!["health","readyz","health/ready","health/metrics"].includes(x[2]??"")&&!x[2]?.startsWith("marketing/sessions")&&x[2]!=="marketing/tenancy/onboarding"&&!x[2]?.startsWith("webhooks/"))
  .map(x=>({method:x[1]==="Get"?"GET":"POST",
   template:"/"+x[2]!,path:"/"+x[2]!.replace(/:([A-Za-z]+)/g,(_,key:string)=>
-   key==="kind"?"BRAIN_STALE":"id-acceptance")}));
+   key==="kind"?"BRAIN_STALE":key==="file"?"en.vtt":"id-acceptance")}));
 const initial={...process.env};
 const origin="https://marketing.medsol.example";
 const sessionId="11111111-1111-4111-8111-111111111111";
@@ -151,7 +151,7 @@ describe("R3-U authenticated web boundary contract across actual API inventory",
    path:'/marketing/plans/exchange-rates/id-acceptance/decide',
   });
   expect(endpoints).toContainEqual({method:'POST',template:'/marketing/collateral/:id/render',path:'/marketing/collateral/id-acceptance/render'});
-  expect(endpoints).toContainEqual({method:'GET',template:'/marketing/motion/projects/:id/captions/:file',path:'/marketing/motion/projects/id-acceptance/captions/id-acceptance'});
+  expect(endpoints).toContainEqual({method:'GET',template:'/marketing/motion/projects/:id/captions/:file',path:'/marketing/motion/projects/id-acceptance/captions/en.vtt'});
   expect(endpoints).toContainEqual({method:'POST',template:'/marketing/studio/runs/:id/steps',path:'/marketing/studio/runs/id-acceptance/steps'});
   expect(endpoints).toContainEqual({method:'POST',template:'/marketing/studio/runs/:id/migrate',path:'/marketing/studio/runs/id-acceptance/migrate'});
   expect(endpoints).toContainEqual({method:'POST',template:'/marketing/workforce/threads/:id/participants',path:'/marketing/workforce/threads/id-acceptance/participants'});
@@ -660,6 +660,25 @@ describe("R3-U authenticated web boundary contract across actual API inventory",
    const req=request("/marketing/campaigns","GET");
    const res=await GET(req,{params:Promise.resolve({path:["campaigns",segment]})});
    expect(res.status,segment).toBe(404);
+  }
+  expect(transport).not.toHaveBeenCalled();
+ });
+ it("Z1 caption download allows only <locale>.<srt|vtt> as the last motion captions segment",async()=>{
+  const transport=mockUpstream();
+  for(const file of ["en.vtt","ar.srt","en-US.srt","zh-Hant.vtt"]){
+   expect((await call("/marketing/motion/projects/p1/captions/"+file)).status,file).toBe(200);
+  }
+  expect(transport).toHaveBeenCalledTimes(4);
+  transport.mockClear();
+  for(const file of ["en.mp4","en.vtt.vtt","..","a.srt",".vtt","en.VTT","en1.vtt","en_US.srt","e".repeat(17)+".vtt","en.vtt.","en..vtt"]){
+   const res=await GET(request("/marketing/motion","GET"),ctx(["motion","projects","p1","captions",file]));
+   expect(res.status,file).toBe(404);
+  }
+  // Dots stay rejected everywhere else, including other motion routes and POST.
+  for(const [method,path] of [["GET","/marketing/motion/jobs/en.vtt"],["GET","/marketing/campaigns/en.vtt"],
+   ["POST","/marketing/motion/projects/p1/captions/en.vtt"],["GET","/marketing/motion/projects/p.1/captions/en.vtt"],
+   ["GET","/marketing/motion/projects/p1/en.vtt/en.vtt"]] as const){
+   expect((await call(path,method)).status,method+" "+path).toBe(404);
   }
   expect(transport).not.toHaveBeenCalled();
  });

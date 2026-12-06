@@ -3,6 +3,8 @@ import {useConfirmDialog} from "../features/shared/ConfirmDialog";
 import {usePilotMessages} from "../lib/pilot-messages";
 import {useWorkspaceOptions} from "../lib/workspace-options";
 import {useState} from "react";
+import {friendlyApiMessage,isAccessDenied} from "../lib/access-denied";
+import {AccessDeniedPanel} from "../features/shared/AccessDenied";
 type Entry={approvalId:string;assetId:string;assetName?:string;campaignName?:string|null;revisionId:string;channel:string;destinationRef:string;
  scheduledAt:string;expiresAt:string;approvalDecision:string;publicationStatus:string|null;current:boolean};
 type Report={organizationId:string;brandId:string;start:string;end:string;asOf:string;spacingMinutes:number;
@@ -23,7 +25,7 @@ export default function EditorialCalendarStudio({organizationId,enabled}:{organi
  async function post(path:string,body:unknown,ok:(v:Record<string,unknown>)=>string){
   setBusy(true);setError("");setNotice("");
   try{const r=await fetch("/api/marketing/publications/"+path,{method:"POST",cache:"no-store",credentials:"same-origin",headers:{"content-type":"application/json"},body:JSON.stringify(body)});
-   const v=await r.json() as Record<string,unknown>&{message?:string};if(!r.ok)throw Error(v.message??"Request denied");setNotice(ok(v));}
+   const v=await r.json() as Record<string,unknown>&{message?:string};if(!r.ok)throw Error(friendlyApiMessage(r.status,v.message??"Request denied"));setNotice(ok(v));}
   catch(e){setError(e instanceof Error?e.message:tr("Request failed"));}finally{setBusy(false);}
   await load();
  }
@@ -36,7 +38,7 @@ export default function EditorialCalendarStudio({organizationId,enabled}:{organi
    const params=new URLSearchParams(window_());
    const r=await fetch("/api/marketing/publications/editorial-calendar?"+params,{cache:"no-store",credentials:"same-origin"});
    const v=await r.json() as Report&{message?:string};
-   if(!r.ok)throw Error(v.message??"Calendar request denied");
+   if(!r.ok)throw Error(friendlyApiMessage(r.status,v.message??"Calendar request denied"));
    if(v.organizationId!==organizationId||v.brandId!==brand||v.scheduleChanged!==false||v.externalEffectsAuthorized!==false||
     v.engagementOptimizationVerified!==false||v.providerOptimizationVerified!==false||!Array.isArray(v.entries)||
     !Array.isArray(v.conflicts)||!Array.isArray(v.suggestions)||v.suggestions.some(s=>s.requiresNewExactApproval!==true))
@@ -45,6 +47,7 @@ export default function EditorialCalendarStudio({organizationId,enabled}:{organi
   }catch(e){setError(e instanceof Error?e.message:tr("Calendar unavailable"));}finally{setBusy(false);}
  }
  if(!enabled)return null;
+ if(isAccessDenied(brands.error))return <AccessDeniedPanel title="Posting schedule"/>;
  return <section aria-label={tr("Approved-scope editorial calendar")} style={{padding:12,border:"1px solid #cbd5e1",borderRadius:8,marginTop:16}}>
   <h4 style={{marginTop:0}}>{tr("Editorial calendar · existing immutable scopes")}</h4>
   <p style={{fontSize:12}}>{tr("Shows the current approval schedule and same-destination timing conflicts. Suggestions are separate proposals, not changes or engagement forecasts. Any new slot requires a new exact human approval.")}</p>

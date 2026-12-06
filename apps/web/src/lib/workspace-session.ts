@@ -1,5 +1,6 @@
 import type { PermissionId } from "@medsol/contracts";
 import {STEP_UP_EVENT,STEP_UP_HEADER} from "./step-up";
+import {ApiError,friendlyApiMessage} from "./access-denied";
 
 /**
  * Launch contract L4 — the session object every workspace tab component receives.
@@ -32,7 +33,7 @@ export async function apiJson<T>(path:string,init?:{method?:"GET"|"POST";body?:u
  try{value=text?JSON.parse(text):null;}catch{value={message:text.slice(0,200)};}
  if(!res.ok){
   if(res.status===403&&res.headers.get(STEP_UP_HEADER)==="1"&&typeof window!=="undefined")window.dispatchEvent(new Event(STEP_UP_EVENT));
-  const m=(value as {message?:string|string[]}|null)?.message;throw Error(Array.isArray(m)?m.join("; "):m??("Request failed ("+res.status+")"));
+  const m=(value as {message?:string|string[]}|null)?.message;throw new ApiError(friendlyApiMessage(res.status,Array.isArray(m)?m.join("; "):m??("Request failed ("+res.status+")")),res.status);
  }
  return value as T;
 }

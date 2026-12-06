@@ -8,9 +8,15 @@ import {useState} from "react";
 import {apiJson,can,type WorkspaceSession} from "../../lib/workspace-session";
 import {useX2,label,val,num,utc,dayStart,type Engagement} from "../../lib/x2-events-field";
 import {Feedback,Form,Field,Select,Area,Review} from "../events/X2Fields";
+import {needsRegulatedPack} from "../../lib/access-denied";
+import {usePilotMessages} from "../../lib/pilot-messages";
 export default function ProfessionalEngagement({session}:{session:WorkspaceSession}){
+ const tr=usePilotMessages();
  const allowed=can(session,"engagements:view"),manage=can(session,"engagements:manage"),x=useX2<{currency:string;engagements:Engagement[]}>("engagements",allowed),[exportError,setExportError]=useState(""),[exporting,setExporting]=useState(false);
  if(!allowed)return <section className="alpha-card"><h2>Professional engagements</h2><p role="alert">You need engagements:view.</p></section>;
+ if(!x.data&&needsRegulatedPack(x.error))return <section className="ui-card"><h2>{tr("Professional engagement")}</h2>
+  <p className="ui-empty">{tr("Professional engagement is for regulated industries. Turn on an industry pack in Company setup → Industries.")}</p>
+  <p><a className="ui-btn" href="/app/company">{tr("Open Company setup")}</a></p></section>;
  const post=(p:string,v:unknown)=>void x.post(p,v);
  async function download(f:FormData){setExporting(true);setExportError("");try{const result=await apiJson<{filename:string;csv:string}>("engagements/disclosure",{method:"POST",body:{from:dayStart(val(f,"from")),to:dayStart(val(f,"to"))}});const u=URL.createObjectURL(new Blob([result.csv],{type:"text/csv;charset=utf-8"}));const a=document.createElement("a");a.href=u;a.download=result.filename;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);}catch(e){setExportError(e instanceof Error?e.message:"Export failed");}finally{setExporting(false);}}
  return <section><h2>Professional engagement & compliance</h2><p>Available only for a regulated industry pack. Independent approval before recording a contract. Disclosure drafts are for compliance review, not proof of payment.</p><Feedback {...x}/>{x.data&&<>{manage&&<div className="alpha-card"><h3>Draft engagement</h3><Form busy={x.busy} button="Create engagement" onSubmit={f=>post("engagements",{engagementType:val(f,"type"),professional:{name:val(f,"name"),specialty:val(f,"specialty"),institution:val(f,"institution"),country:val(f,"country")},purpose:val(f,"purpose"),deliverables:val(f,"deliverables"),fmvRef:val(f,"fmv"),compensationMinor:num(f,"amount"),plannedDate:utc(val(f,"date"))})}><Select name="type" title="Type" options={["ADVISORY_BOARD","SPEAKER_PROGRAMME","CONGRESS_SPONSORSHIP","CONSULTANCY"]}/>{["name","specialty","institution"].map(k=><Field key={k} name={k} title={label(k)}/>)}<Field name="country" title="ISO country code" value="EG"/><Area name="purpose" title="Legitimate purpose"/><Area name="deliverables" title="Deliverables"/><Field name="fmv" title="Fair market value evidence reference"/><MoneyInput name="amount" label="Compensation" currency={x.data.currency}/><Field name="date" title="Planned date and time" type="datetime-local"/></Form></div>}

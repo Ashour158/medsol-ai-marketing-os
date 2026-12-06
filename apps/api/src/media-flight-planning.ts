@@ -57,9 +57,10 @@ const costPer=(minor:number,count:number)=>{
 };
 
 export function mediaBreakdown(tactics:readonly TacticMedia[],asOf=new Date()){
- const modeledTotal=<T>(rows:readonly T[],cost:(row:T)=>number|null)=>{
+ const modeledTotal=<T>(rows:readonly T[],cost:(row:T)=>number|null,empty:number|null=null)=>{
+  if(!rows.length)return empty;
   const values=rows.map(cost);
-  return values.length&&values.every(value=>value!==null)?values.reduce<number>((total,value)=>total+(value??0),0):null;
+  return values.every(value=>value!==null)?values.reduce<number>((total,value)=>total+(value??0),0):null;
  };
  const now=Date.parse(asOf.toISOString().slice(0,10));
  return {
@@ -74,7 +75,8 @@ export function mediaBreakdown(tactics:readonly TacticMedia[],asOf=new Date()){
       simulatedCostPerKpiMinor:placement.simulatedCostMinor==null?null:costPer(placement.simulatedCostMinor,placement.simulatedKpi)};
     });
     const expectedToDateMinor=expected(flight.budgetMinor,flight.startDate,flight.endDate,now);
-    const simulatedCostMinor=modeledTotal(placements,item=>item.simulatedCostMinor??null);
+    // A flight with no placements has nothing to spend: it is 0 modelled, not unknown for the whole tactic.
+    const simulatedCostMinor=modeledTotal(placements,item=>item.simulatedCostMinor??null,0);
     const simulatedKpi=sum(placements,item=>item.simulatedKpi);
     return {...flight,placements,expectedToDateMinor,simulatedCostMinor,simulatedKpi,
      pacingVarianceMinor:simulatedCostMinor===null?null:simulatedCostMinor-expectedToDateMinor,

@@ -1,4 +1,5 @@
 import {connectorRequest,type ConnectorCallContext} from './live-connector-transport.js';
+import {providerApiVersion} from './provider-api-versions.js';
 import {asArr,asObj,assertProviderOk,count,currencyCode,decimalToMicros,mergeRows,str,type MeasurementPeriod,type ProviderMeasurementRow} from './ads-measurement-rows.js';
 
 /**
@@ -24,8 +25,12 @@ export function parseGa4Report(json:unknown):ProviderMeasurementRow[]{
 }
 export async function fetchGa4(ctx:Omit<ConnectorCallContext,'connectorId'>,propertyId:string,period:MeasurementPeriod){
  const res=await connectorRequest({...ctx,connectorId:GA4_CONNECTOR},
-  `https://analyticsdata.googleapis.com/v1beta/properties/${encodeURIComponent(propertyId)}:runReport`,
+  `https://analyticsdata.googleapis.com/${providerApiVersion('google.analytics.data',ctx.env??process.env)}/properties/${encodeURIComponent(propertyId)}:runReport`,
   {method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(ga4RunReportBody(period))});
  assertProviderOk('Google Analytics',res);
- return{rows:parseGa4Report(res.json),requestIds:res.requestId?[res.requestId]:[]};
+ const body=asObj(res.json),returned=asArr(body.rows).length,total=Number(body.rowCount??returned);
+ const requestIds=res.requestId?[res.requestId]:[];
+ // runReport is capped by `limit`; when the property has more rows, refuse the partial report.
+ if(Number.isFinite(total)&&total>returned)return{rows:[],requestIds,truncated:true as const};
+ return{rows:parseGa4Report(res.json),requestIds,truncated:false as const};
 }
