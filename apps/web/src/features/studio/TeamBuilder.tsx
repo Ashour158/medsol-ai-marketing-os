@@ -1,4 +1,5 @@
 "use client";
+import {usePilotMessages} from "../../lib/pilot-messages";
 import {useEffect,useState} from "react";
 import {apiJson,can,type WorkspaceSession} from "../../lib/workspace-session";
 import {handoverProblems,type CompileReport,type Draft,type TeamMember} from "../../lib/workflow-studio";
@@ -9,13 +10,14 @@ const blank:TeamMember={agentId:"MKT-STR-001",roleLabel:"Market analyst",input:"
 
 /** Close-out K9 / WF28: assemble a team of canonical agents with typed handovers; it compiles into a reviewed offline workflow. */
 export default function TeamBuilder({session}:{session:WorkspaceSession}){
+ const tr=usePilotMessages();
  const view=can(session,"workflow:view"),manage=can(session,"workflow:manage");
  const studio=useStudio(view);
  const [agents,setAgents]=useState<Agent[]>([]),[editing,setEditing]=useState<Draft|null>(null);
  const [form,setForm]=useState({blueprintId:"team-launch",definitionVersion:1,title:"Launch team",purpose:"",members:[blank]});
  const [report,setReport]=useState<CompileReport|null>(null),[msg,setMsg]=useState<{ok:boolean;text:string}|null>(null),[busy,setBusy]=useState(false);
  useEffect(()=>{if(view)void apiJson<{agents:Agent[]}>("brain/wiring").then(w=>setAgents(w.agents)).catch(()=>setAgents([]));},[view]);
- if(!view)return <section className="alpha-card"><h2>Agent teams</h2><p role="alert">You need workflow:view to see agent teams.</p></section>;
+ if(!view)return <section className="alpha-card"><h2>{tr("Agent teams")}</h2><p role="alert">You need workflow:view to see agent teams.</p></section>;
  const teams=(studio.data?.drafts??[]).filter(d=>d.kind==="TEAM");
  const run=async(fn:()=>Promise<void>)=>{setBusy(true);setMsg(null);try{await fn();}catch(e){setMsg({ok:false,text:(e as Error).message});}finally{setBusy(false);}};
  const open=(d:Draft)=>{setEditing(d);setReport(d.compileReport);
@@ -30,7 +32,7 @@ export default function TeamBuilder({session}:{session:WorkspaceSession}){
   await studio.reload();setEditing(r.draft);setReport(r.report);});
  const problems=handoverProblems(form.members);
  return <section className="alpha-card" style={{marginTop:16}}>
-  <h2>Agent teams</h2>
+  <h2>{tr("Agent teams")}</h2>
   <p className="alpha-subtle">A team is a list of existing agents in order, each handing a named result to the next. It creates no new agents, and its
    result always goes to a human review step.</p>
   <Message msg={msg}/>
@@ -38,32 +40,32 @@ export default function TeamBuilder({session}:{session:WorkspaceSession}){
    {teams.length?<ul>{teams.map(t=><li key={t.id}><button type="button" className="alpha-link" onClick={()=>open(t)}>{t.title}</button> · {t.team?.members.length??0} members ·
     {t.status==="COMPILED"?" compiled":" draft"}</li>)}</ul>:<p className="ui-empty">No teams yet.</p>}
    {manage&&<fieldset className="ui-fieldset" disabled={busy}>
-    <legend>Team definition</legend>
+    <legend>{tr("Team definition")}</legend>
     <div className="ui-form-grid">
-    <label>Team id<input value={form.blueprintId} onChange={e=>setForm({...form,blueprintId:e.target.value.toLowerCase()})}/></label>
-    <label>Version<input type="number" min={1} value={form.definitionVersion} onChange={e=>setForm({...form,definitionVersion:Number(e.target.value)})}/></label>
-    <label>Title<input value={form.title} onChange={e=>setForm({...form,title:e.target.value})}/></label>
-    <label>Purpose<textarea rows={2} value={form.purpose} onChange={e=>setForm({...form,purpose:e.target.value})}/></label>
+    <label>{tr("Team id")}<input value={form.blueprintId} onChange={e=>setForm({...form,blueprintId:e.target.value.toLowerCase()})}/></label>
+    <label>{tr("Version")}<input type="number" min={1} value={form.definitionVersion} onChange={e=>setForm({...form,definitionVersion:Number(e.target.value)})}/></label>
+    <label>{tr("Title")}<input value={form.title} onChange={e=>setForm({...form,title:e.target.value})}/></label>
+    <label>{tr("Purpose")}<textarea rows={2} value={form.purpose} onChange={e=>setForm({...form,purpose:e.target.value})}/></label>
     </div>
     {form.members.map((member,index)=><fieldset className="ui-fieldset" key={index}>
-     <legend>Team member {index+1}</legend>
+     <legend>{tr("Team member {number}").replace("{number}",String(index+1))}</legend>
      <div className="ui-form-grid">
-      <label>Agent<select value={member.agentId} onChange={e=>setMember(index,{agentId:e.target.value})}>
+      <label>{tr("Agent")}<select value={member.agentId} onChange={e=>setMember(index,{agentId:e.target.value})}>
        {agents.map(agent=><option key={agent.id} value={agent.id}>{agent.name}</option>)}
       </select></label>
-      <label>Role<input value={member.roleLabel} onChange={e=>setMember(index,{roleLabel:e.target.value})}/></label>
-      <label>Receives<input value={member.input} onChange={e=>setMember(index,{input:e.target.value})}/></label>
-      <label>Hands on<input value={member.output} onChange={e=>setMember(index,{output:e.target.value})}/></label>
+      <label>{tr("Role")}<input value={member.roleLabel} onChange={e=>setMember(index,{roleLabel:e.target.value})}/></label>
+      <label>{tr("Receives")}<input value={member.input} onChange={e=>setMember(index,{input:e.target.value})}/></label>
+      <label>{tr("Hands on")}<input value={member.output} onChange={e=>setMember(index,{output:e.target.value})}/></label>
      </div>
      {form.members.length>1&&<button type="button" className="ui-btn"
       onClick={()=>setForm({...form,members:form.members.filter((_,memberIndex)=>memberIndex!==index)})}>
-      Remove team member {index+1}
+      {tr("Remove team member {number}").replace("{number}",String(index+1))}
      </button>}
     </fieldset>)}
     {form.members.length<8&&<button type="button" onClick={()=>setForm({...form,members:[...form.members,{...blank,agentId:"MKT-CONT-001",roleLabel:"Content lead",
-     input:form.members[form.members.length-1]!.output,output:"ContentBrief.v1"}]})}>Add member</button>}
+     input:form.members[form.members.length-1]!.output,output:"ContentBrief.v1"}]})}>{tr("Add member")}</button>}
     {problems.length>0&&<ul role="alert">{problems.map(p=><li key={p}>{p}</li>)}</ul>}
-    <button type="button" onClick={()=>void save()}>Save team</button>{" "}{editing&&<button type="button" onClick={()=>void compile()}>Compile</button>}
+    <button type="button" onClick={()=>void save()}>{tr("Save team")}</button>{" "}{editing&&<button type="button" onClick={()=>void compile()}>{tr("Compile")}</button>}
    </fieldset>}
    {report&&<CompileReportView report={report}/>}
   </>}
