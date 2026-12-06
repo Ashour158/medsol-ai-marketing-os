@@ -149,6 +149,8 @@ describe('R2 governed sandbox publication from real approved campaign and creati
    expect(await approvals.workflowRequests(requestActor)).toEqual([]);
    if(!intent.publicationId)throw new Error('Expected a completed fixture record with no configured approval rules');
    expect(intent).toMatchObject({status:'PREPARED',replayed:false,externalEffectsAuthorized:false});
+   await expect(db.campaignPublication.updateMany({where:{organizationId:org,id:intent.publicationId},
+    data:{status:'PUBLISHED_VERIFIED',version:{increment:1}}})).rejects.toThrow('Verified publication requires matching provider readback');
    expect(await db.campaignPublication.findUniqueOrThrow({where:{id:intent.publicationId}})).toMatchObject({copyVariantId:approvedCopy.id,copyVariantVersion:approvedCopy.version});
    expect(await publications.prepare(org,creator,{
     campaignId:campaign.campaignId,approvalId:preparedCreative.approvalId,requestKey}))

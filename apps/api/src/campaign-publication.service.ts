@@ -1169,7 +1169,7 @@ export class CampaignPublicationService{
   * at the expected version, current exact approval, approved copy, maker≠checker,
   * no dispatch hold/reservation, company kill switch off, VERIFIED destination with
   * a fresh provider account observation. The intent and audit commit BEFORE the
-  * provider call; the publication moves straight to OUTCOME_UNKNOWN (terminal) so
+  * provider call; the publication moves straight to OUTCOME_UNKNOWN (dispatch cannot be retried) so
   * it can never be dispatched twice. An accepted HTTP response is NOT delivery;
   * only verifyLiveDispatch (GET readback) can record a verified receipt.
   * When the connector is not allowed, nothing is written and the simulated path
@@ -1295,20 +1295,42 @@ export class CampaignPublicationService{
    return{done:null,settings,provider:i.providerKey,connectionId:String(i.connectionId),
     accountRef:String(i.expectedProviderAccountRef),remotePostRef:o.remotePostRef,providerRequestId:String(i.providerRequestId)};
   });
-  if(ctx.done)return{publicationId,replayed:true,remoteDeliveryVerified:ctx.done.remoteDeliveryVerified===true,...ctx.done};
-  const read=await this.liveAdapter(ctx.provider!,ctx.settings!,ctx.connectionId!,ctx.accountRef!)
-   .inspectRemotePost({connectionId:ctx.connectionId!,remotePostRef:ctx.remotePostRef!});
-  const matches=read.verifiedCustomerAccountRef===ctx.accountRef&&
-   (read.remotePostRef===ctx.remotePostRef||read.remotePostRef.endsWith('_'+ctx.remotePostRef)||ctx.remotePostRef.endsWith('_'+read.remotePostRef));
-  const result={providerRequestId:ctx.providerRequestId,remotePostRef:read.remotePostRef,
-   observedAccountRef:read.verifiedCustomerAccountRef,observedAt:read.observedAt.toISOString(),
-   remoteDeliveryVerified:matches,mediaDigestVerified:false};
-  await this.scoped(organizationId,async tx=>{
-   await tx.auditEvent.create({data:{organizationId,actorType:'HUMAN',actorId:identity.userId,
-    action:matches?'CAMPAIGN_PROVIDER_LIVE_READBACK_VERIFIED':'CAMPAIGN_PROVIDER_LIVE_READBACK_MISMATCH',
-    objectType:'CampaignPublication',objectId:publicationId,correlationId:publicationId,after:result}});
+  let result=ctx.done;
+  if(!result){
+   const read=await this.liveAdapter(ctx.provider!,ctx.settings!,ctx.connectionId!,ctx.accountRef!)
+    .inspectRemotePost({connectionId:ctx.connectionId!,remotePostRef:ctx.remotePostRef!});
+   const matches=read.verifiedCustomerAccountRef===ctx.accountRef&&
+    (read.remotePostRef===ctx.remotePostRef||read.remotePostRef.endsWith('_'+ctx.remotePostRef)||ctx.remotePostRef!.endsWith('_'+read.remotePostRef));
+   result={providerRequestId:ctx.providerRequestId,remotePostRef:read.remotePostRef,
+    observedAccountRef:read.verifiedCustomerAccountRef,observedAt:read.observedAt.toISOString(),
+    remoteDeliveryVerified:matches,mediaDigestVerified:false};
+  }
+  const readback=result;
+  return this.scoped(organizationId,async tx=>{
+   await tx.$queryRaw`SELECT "id" FROM "CampaignPublication"
+    WHERE "organizationId"=${organizationId} AND "id"=${publicationId} FOR UPDATE`;
+   const row=await tx.campaignPublication.findFirst({where:{organizationId,id:publicationId}});
+   if(!row)throw new NotFoundException('Publication not found');
+   const verified=await tx.auditEvent.findFirst({where:{
+    organizationId,objectType:'CampaignPublication',objectId:publicationId,
+    action:'CAMPAIGN_PROVIDER_LIVE_READBACK_VERIFIED',
+   }});
+   const receipt=verified?verified.after as Record<string,unknown>:readback;
+   const matches=receipt.remoteDeliveryVerified===true;
+   if(!verified){
+    await tx.auditEvent.create({data:{organizationId,actorType:'HUMAN',actorId:identity.userId,
+     action:matches?'CAMPAIGN_PROVIDER_LIVE_READBACK_VERIFIED':'CAMPAIGN_PROVIDER_LIVE_READBACK_MISMATCH',
+     objectType:'CampaignPublication',objectId:publicationId,correlationId:publicationId,after:receipt as Prisma.InputJsonValue}});
+   }
+   if(matches&&row.status==='OUTCOME_UNKNOWN'){
+    const changed=await tx.campaignPublication.updateMany({where:{
+     organizationId,id:publicationId,status:'OUTCOME_UNKNOWN',version:row.version,
+    },data:{status:'PUBLISHED_VERIFIED',version:{increment:1}}});
+    if(changed.count!==1)throw new ConflictException('Publication changed during provider readback');
+   }
+   return{publicationId,replayed:!!verified,...receipt,remoteDeliveryVerified:matches,
+    status:matches&&row.status==='OUTCOME_UNKNOWN'?'PUBLISHED_VERIFIED':row.status};
   });
-  return{publicationId,replayed:false,...result};
  }
  async cancel(organizationId:string,actorId:string,publicationIdInput:unknown,
   expectedVersionInput:unknown,reasonInput:unknown){

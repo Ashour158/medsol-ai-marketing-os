@@ -41,6 +41,8 @@ export const SETTINGS_SCHEMA:readonly SettingDefinition[]=[
   editPermission:'settings:manage',section:'Workspace'}),
  s({key:'features.killSwitchExternalEffects',label:'Global stop for all external effects',scope:'ORGANIZATION',type:'boolean',default:true,editPermission:'operations:manage',section:'Safety'}),
  s({key:'integrations.liveConnectors',label:'Live connectors this company allows',scope:'ORGANIZATION',type:'string[]',default:[],editPermission:'operations:manage',section:'Safety',help:'Connector ids from the live connector catalog. A connector only calls its provider when the server operator has also enabled it, its credential is configured on the server, and the global stop is off.'}),
+ s({key:'community.listeningRetentionDays',label:'Listening reference retention (days)',scope:'ORGANIZATION',
+  type:'integer',default:30,min:1,max:365,editPermission:'settings:manage',section:'Data'}),
  s({key:'data.auditRetentionDays',label:'Audit retention (days)',scope:'ORGANIZATION',type:'integer',default:2555,min:365,max:3650,editPermission:'settings:manage',section:'Data'}),
  s({key:'user.locale',label:'My language',scope:'USER',type:'enum',default:'en',options:['en','ar','fr','de','es','pt','tr'],editPermission:'notifications:view',section:'Profile'}),
  s({key:'user.timezone',label:'My time zone',scope:'USER',type:'string',default:'',editPermission:'notifications:view',section:'Profile',help:TIMEZONES_HINT}),

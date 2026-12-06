@@ -110,3 +110,20 @@ company administrator turns the global stop off and adds the id to `integrations
 - **Operator:** remove the id from `MARKETING_LIVE_CONNECTORS` (or set
   `MARKETING_EXTERNAL_EFFECTS_ENABLED=false`) in `pilot.env` and restart the api (`./pilot.sh up -d api`). Revoke the credential at the
   provider if it may be exposed.
+
+
+## Round 7 connector follow-up
+
+Matching Meta or LinkedIn readback promotes a recorded uncertain publication to
+`PUBLISHED_VERIFIED`. This records agreement on the account and remote post reference.
+Signed creative delivery and media-byte verification are still pending.
+
+The existing community-case creation endpoint accepts `source: "META"`, a verified
+brand connection ID, and an observed discussion ID. It reads the bounded result from
+the configured Meta page and applies the existing triage rules. It stores the provider
+reference separately from the case and purges it on the notification sweep after
+`community.listeningRetentionDays` (30 days by default). Provider text is discarded.
+
+The existing vault already has encrypted refresh-token storage. A live refresh broker
+and a purpose-bound, non-synthetic email recipient source are still pending. Connector
+defaults remain off.
