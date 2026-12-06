@@ -1,77 +1,146 @@
 "use client";
-import {usePilotMessages} from "../../lib/pilot-messages";
-import {useEffect,useState} from "react";
+import {usePilotLanguage,usePilotMessages} from "../../lib/pilot-messages";
+import {useEffect,useState,type CSSProperties} from "react";
 import {visibleTabs,type ObservanceOccurrence,type TabLayout} from "@medsol/contracts";
 import {safeAppLink} from "../../lib/notifications-reports";
 import type {ResolvedSession} from "../../lib/workspace-shell";
+import {LIFECYCLE_STEPS,journeyForTab} from "../../lib/workspace-journey";
 
-/** K1 Home: quick access plus upcoming marketing moments. The AI daily brief (WF42) lands here in K3. */
 const iso=(d:Date)=>d.toISOString().slice(0,10);
+
 export default function HomeTab({session,layout}:{session:ResolvedSession;layout:TabLayout}){
- const tr=usePilotMessages();
+ const tr=usePilotMessages(),ar=usePilotLanguage()==="ar";
  const [moments,setMoments]=useState<ObservanceOccurrence[]|null>(null);
  const [error,setError]=useState("");
  type Brief={organizationId:string;headline:string;date:string;sections:{id:string;title:string;count:number;items:{label:string;detail:string;link:string|null;severity:string}[]}[]};
  const [brief,setBrief]=useState<Brief|null>(null),[briefError,setBriefError]=useState("");
+ const [priorityFilter,setPriorityFilter]=useState("all");
+
  useEffect(()=>{
   fetch("/api/marketing/brief/daily",{cache:"no-store",credentials:"same-origin"})
    .then(async r=>{const v=await r.json();if(!r.ok||v.organizationId!==session.organizationId)throw Error(v.message??"Brief unavailable");return v as Brief;})
    .then(setBrief).catch(e=>setBriefError(e instanceof Error?e.message:tr("Brief unavailable")));
  },[session.organizationId]);
+
  const canCalendar=session.permissions.includes("calendar:view");
  useEffect(()=>{
   if(!canCalendar)return;
   const from=iso(new Date()),to=iso(new Date(Date.now()+21*86400000));
   fetch("/api/marketing/calendar/observances?"+new URLSearchParams({from,to,excludeSomber:"false"}),{cache:"no-store",credentials:"same-origin"})
    .then(async r=>{const v=await r.json();if(!r.ok||v.organizationId!==session.organizationId)throw Error(v.message??"Calendar unavailable");return v;})
-   .then(v=>setMoments(Array.isArray(v.occurrences)?v.occurrences.slice(0,8):[]))
+   .then(v=>setMoments(Array.isArray(v.occurrences)?v.occurrences.slice(0,6):[]))
    .catch(e=>setError(e instanceof Error?e.message:tr("Calendar unavailable")));
  },[canCalendar,session.organizationId]);
+
  const visible=visibleTabs(session.permissions,layout,session.roleKey,session.brandScoped===true);
- const quick=visible.filter(t=>t.id!=="home").slice(0,8);
- const can=(id:string)=>visible.some(t=>t.id===id);
- // First-run journey: company setup, then the team, then the first campaign. Only steps this user can open are shown.
- const steps=[
-  {id:"company",title:tr("Set up your company"),detail:tr("Describe what you do, who you serve and what you must never say. Agents use the approved version."),action:tr("Open Company setup")},
-  {id:"users",title:tr("Invite your team"),detail:tr("Add the people who write, review and approve. Nobody can approve their own work."),action:tr("Open Users & roles")},
-  {id:"campaigns",title:tr("Start your first campaign"),detail:tr("Pick an objective and audience; drafts go to review before anything is published."),action:tr("Open Campaigns")},
- ].filter(x=>can(x.id));
- const briefEmpty=brief!==null&&brief.sections.every(x=>x.count===0);
+ const visibleIds=new Set(visible.map(t=>t.id));
+ const lifecycle=LIFECYCLE_STEPS.filter(s=>visibleIds.has(s.id));
+ const quick=visible.filter(t=>t.id!=="home").slice(0,6);
+ const activeSections=brief?brief.sections.filter(s=>s.count>0):[];
+ const shownSections=priorityFilter==="all"?activeSections:activeSections.filter(s=>s.id===priorityFilter);
+ const totalAttention=activeSections.reduce((sum,s)=>sum+s.count,0);
  const hour=new Date().getHours();
- return <>
-  <section className="alpha-card">
-   <div className="alpha-kicker">{hour<12?tr("Good morning"):hour<18?tr("Good afternoon"):tr("Good evening")}</div>
-   <h2>{tr("Welcome,")} {session.email.split("@")[0]}</h2>
-   <p style={{fontWeight:600,margin:"6px 0"}}>{brief?brief.headline:briefError?"":tr("Preparing your daily brief…")}</p>
-   {briefError&&<p role="alert" className="alpha-subtle">{briefError}</p>}
-   {brief&&<div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,260px),1fr))",gap:12,margin:"10px 0"}}>
-    {brief.sections.filter(s=>s.count>0).map(s=><div key={s.id} className="alpha-stage">
-     <strong>{s.title} <span className="alpha-pill">{s.count}</span></strong>
-     <ul style={{listStyle:tr("none"),padding:0,margin:"6px 0 0",fontSize:".82rem"}}>{s.items.map((i,n)=>{const href=safeAppLink(i.link);return <li key={n} style={{padding:"3px 0"}}>
-      {href?<a href={href}>{i.label}</a>:<span>{i.label}</span>} <span className="alpha-subtle">{i.detail}</span></li>;})}</ul>
-    </div>)}
-   </div>}
-   {briefEmpty&&<p className="alpha-subtle">{tr("Nothing needs your attention today. New approvals, tasks and alerts will appear here.")}</p>}
-   <h3 style={{marginTop:16}}>{tr("Your workspaces")}</h3>
-   <div className="alpha-grid">
-    {quick.map(t=><a key={t.id} href={t.path} className="alpha-stat" style={{textDecoration:tr("none"),color:"inherit"}}><strong style={{fontSize:"1rem"}}>{t.label}</strong><span>{t.group}</span></a>)}
+ const greeting=hour<12?tr("Good morning"):hour<18?tr("Good afternoon"):tr("Good evening");
+ const firstName=session.email.split("@")[0]??"";
+
+ return <div className="ui-page">
+  <section className="sanc-hero">
+   <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-end",gap:16,flexWrap:"wrap"}}>
+    <div>
+     <div className="alpha-kicker">{greeting}</div>
+     <h2 className="sanc-display">{tr("Welcome,")} {firstName}</h2>
+     <p className="ui-lead">{brief?brief.headline:briefError?"":tr("Preparing your daily brief…")}</p>
+     {briefError&&<p role="alert" className="alpha-subtle" style={{marginBlockStart:8}}>{briefError}</p>}
+    </div>
+    <div className="ui-actions">
+     {visibleIds.has("dashboards")&&<a href="/app/dashboards" className="ui-btn ui-btn-primary">{tr("Dashboards")}</a>}
+     {visibleIds.has("approvals")&&<a href="/app/approvals" className="ui-btn">{tr("Approvals")}</a>}
+    </div>
+   </div>
+
+   <div className="sanc-kpi-grid" style={{marginBlockStart:18}}>
+    <a href={visibleIds.has("approvals")?"/app/approvals":"/app/inbox"} className="sanc-kpi" style={{textDecoration:"none","--kpi-accent":"var(--tone-coral)"} as CSSProperties}>
+     <span className="sanc-kpi-label">{tr("Needs attention")}</span>
+     <span className="sanc-kpi-value">{brief?totalAttention:"—"}</span>
+     <span className="sanc-kpi-sub">{activeSections.length?`${activeSections.length} ${tr("active queues")}`:tr("All clear")}</span>
+    </a>
+    <a href={visibleIds.has("campaigns")?"/app/campaigns":"/app/home"} className="sanc-kpi" style={{textDecoration:"none","--kpi-accent":"var(--tone-emerald)"} as CSSProperties}>
+     <span className="sanc-kpi-label">{tr("Your workspaces")}</span>
+     <span className="sanc-kpi-value">{visible.length}</span>
+     <span className="sanc-kpi-sub">{session.brandScoped?tr("Brand-scoped access"):tr("6 organized journeys")}</span>
+    </a>
+    {canCalendar&&<a href="/app/calendar" className="sanc-kpi" style={{textDecoration:"none","--kpi-accent":"var(--tone-ochre)"} as CSSProperties}>
+     <span className="sanc-kpi-label">{tr("Upcoming moments")}</span>
+     <span className="sanc-kpi-value">{moments?moments.length:"—"}</span>
+     <span className="sanc-kpi-sub">{tr("Next 3 weeks")}</span>
+    </a>}
    </div>
   </section>
-  {steps.length>0&&<section className="alpha-card" aria-labelledby="home-getting-started">
-   <h3 id="home-getting-started">{tr("Getting started")}</h3>
-   <p className="alpha-subtle">{tr("New to MedSol? Follow these steps in order. You can come back to any of them later.")}</p>
-   <ol className="ui-steps">{steps.map(x=><li key={x.id}><div><strong>{x.title}</strong><p>{x.detail}</p>
-    <a className="ui-btn" href={"/app/"+x.id}>{x.action}</a></div></li>)}</ol>
+
+  {lifecycle.length>0&&<section className="alpha-card" aria-labelledby="home-lifecycle">
+   <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,marginBlockEnd:12,flexWrap:"wrap"}}>
+    <h3 id="home-lifecycle" style={{margin:0}}>{tr("Marketing journey")}</h3>
+    <span className="sanc-step-tag sanc-pill-emerald">{lifecycle.length} {tr("steps")}</span>
+   </div>
+   <ol className="sanc-stepper">
+    {lifecycle.map(s=><li key={s.id}>
+     <a href={"/app/"+s.id} className="sanc-step-card">
+      <span className={"sanc-step-num sanc-pill-"+s.tone}>{s.step}</span>
+      <span className="sanc-step-title">{ar?s.labelAr:s.label}</span>
+     </a>
+    </li>)}
+   </ol>
   </section>}
-  {canCalendar&&<section className="alpha-card" style={{marginTop:16}}>
-   <h3>{tr("Upcoming marketing moments · next 3 weeks")}</h3>
-   {error&&<p role="alert">{error}</p>}
-   {!moments&&!error&&<p role="status" className="alpha-subtle">{tr("Loading moments…")}</p>}
-   {moments&&moments.length===0&&<p className="alpha-subtle">{tr("No moments in the next three weeks.")} {tr("Add your own dates in the marketing calendar.")}</p>}
-   {moments&&moments.length>0&&<ul className="alpha-status-list">{moments.map(m=><li key={m.observanceId+m.startDate}>
-    <span><strong>{m.name}</strong> · {m.countries==="GLOBAL"?tr("Global"):m.countries.slice(0,4).join(", ")+(m.countries.length>4?"…":"")}</span>
-    <span className="alpha-subtle">{m.startDate<iso(new Date())?"ongoing until "+m.endDate:m.startDate}{m.dateCertainty==="ESTIMATED"?" (est.)":""}</span></li>)}</ul>}
-   <a href="/app/calendar" style={{fontSize:".85rem"}}>{tr("Open the marketing calendar")}</a>
-  </section>}
- </>;
+
+  <div className="sanc-split">
+   <section className="alpha-card" style={{margin:0}}>
+    <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,marginBlockEnd:12,flexWrap:"wrap"}}>
+     <h3 style={{margin:0}}>{tr("Today's priorities")}</h3>
+     {activeSections.length>0&&<span className="sanc-step-tag sanc-pill-coral">{totalAttention}</span>}
+    </div>
+    {activeSections.length>1&&<div className="ui-chips" style={{marginBlockEnd:10}}>
+     <button type="button" className={"ui-chip"+(priorityFilter==="all"?" ui-chip-on":"")} onClick={()=>setPriorityFilter("all")}>{tr("All")}</button>
+     {activeSections.map(s=><button key={s.id} type="button" className={"ui-chip"+(priorityFilter===s.id?" ui-chip-on":"")} onClick={()=>setPriorityFilter(s.id)}>{s.title} <span className="ui-count">{s.count}</span></button>)}
+    </div>}
+    {shownSections.length>0?<div style={{display:"grid",gap:10}}>
+     {shownSections.map(s=><div key={s.id} className="alpha-stage" style={{borderBlockStartColor:"var(--tone-coral)"}}>
+      <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8}}>
+       <strong>{s.title}</strong>
+       <span className="sanc-step-tag sanc-pill-coral">{s.count}</span>
+      </div>
+      <ul style={{listStyle:"none",padding:0,margin:"8px 0 0",display:"grid",gap:5,fontSize:".84rem"}}>
+       {s.items.slice(0,5).map((i,n)=>{const href=safeAppLink(i.link);return <li key={n} style={{display:"flex",justifyContent:"space-between",gap:10,flexWrap:"wrap"}}>
+        {href?<a href={href} style={{fontWeight:600}}>{i.label}</a>:<span>{i.label}</span>}
+        <span className="alpha-subtle">{i.detail}</span>
+       </li>;})}
+      </ul>
+     </div>)}
+    </div>:<p className="alpha-subtle" style={{margin:0}}>{tr("All caught up.")}</p>}
+
+    <div style={{marginBlockStart:16}}>
+     <h4 style={{margin:"0 0 8px",fontSize:".84rem",color:"var(--muted)",textTransform:"uppercase",letterSpacing:".06em"}}>{tr("Quick jump")}</h4>
+     <div className="alpha-grid">
+      {quick.map(t=>{const j=journeyForTab(t.id);return <a key={t.id} href={t.path} className="alpha-stat" style={{textDecoration:"none"}}>
+       <strong style={{fontSize:".95rem"}}>{ar?t.labelAr:t.label}</strong>
+       <span style={{display:"inline-flex",alignItems:"center",gap:6}}><span className={"sanc-journey-dot sanc-tone-"+j.tone} aria-hidden="true"/>{ar?j.labelAr:j.label}</span>
+      </a>;})}
+     </div>
+    </div>
+   </section>
+
+   {canCalendar&&<section className="alpha-card" style={{margin:0}}>
+    <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,marginBlockEnd:12}}>
+     <h3 style={{margin:0}}>{tr("Upcoming moments")}</h3>
+     <a href="/app/calendar" style={{fontSize:".82rem",fontWeight:600}}>{tr("Calendar")} <span className="sanc-dir-icon" aria-hidden="true">→</span></a>
+    </div>
+    {error&&<p role="alert">{error}</p>}
+    {!moments&&!error&&<p role="status" className="alpha-subtle">{tr("Loading…")}</p>}
+    {moments&&moments.length===0&&<p className="alpha-subtle">{tr("None in the next 3 weeks.")}</p>}
+    {moments&&moments.length>0&&<ul className="alpha-status-list">{moments.map(m=><li key={m.observanceId+m.startDate}>
+     <span><strong>{m.name}</strong><br/><small className="alpha-subtle">{m.countries==="GLOBAL"?tr("Global"):m.countries.slice(0,4).join(", ")}</small></span>
+     <span className="sanc-step-tag sanc-pill-ochre" style={{alignSelf:"center"}}>{m.startDate<iso(new Date())?m.endDate:m.startDate}</span>
+    </li>)}</ul>}
+   </section>}
+  </div>
+ </div>;
 }

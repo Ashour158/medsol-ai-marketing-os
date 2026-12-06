@@ -45,9 +45,9 @@ export default function TabManagement({session,layout,version,onSaved}:{session:
    {ROLE_TEMPLATES.map(r=><option key={r.key} value={r.key}>{r.name}</option>)}</select></label>
   {!validation.ok&&<p role="alert">{validation.errors.join("; ")}</p>}
   <div style={{display:"flex",gap:8,marginTop:12,flexWrap:"wrap"}}>
-   <button type="button" disabled={!canManage||busy||!dirty||!validation.ok} onClick={()=>void save()} style={{padding:"10px 14px",background:"#124d83",color:"#fff",border:0,borderRadius:8,fontWeight:700}}>{busy?"Saving…":"Save navigation"}</button>
-   <button type="button" disabled={!dirty||busy} onClick={()=>setDraft(completeLayout(layout))}>Discard changes</button>
+   <button type="button" className="ui-btn ui-btn-primary" disabled={!canManage||busy||!dirty||!validation.ok} onClick={()=>void save()}>{busy?"Saving…":"Save navigation"}</button>
+   <button type="button" className="ui-btn" disabled={!dirty||busy} onClick={()=>setDraft(completeLayout(layout))}>Discard changes</button>
   </div>
-  <div aria-live="polite">{message&&<p>{message}</p>}{error&&<p role="alert" style={{color:"#b91c1c"}}>{error}</p>}</div>
+  <div aria-live="polite">{message&&<p>{message}</p>}{error&&<p role="alert">{error}</p>}</div>
  </section>;
 }

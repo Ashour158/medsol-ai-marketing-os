@@ -23,7 +23,7 @@ export function MaterialReviewRound({session,materialId,status,authorId,onChange
  const action=async(a:Annotation,act2:string,prompt:string)=>{const note=await askReason(prompt);if(note)void act(()=>apiJson("compliance/annotations/"+a.id+"/action",{method:"POST",body:{action:act2,note,expectedVersion:a.version}}));};
  return <details onToggle={e=>setOpen((e.target as HTMLDetailsElement).open)} style={{marginTop:8}}>
   <summary>MLR review comments{data?` — ${data.summary.open} open${data.summary.openMustFix?`, ${data.summary.openMustFix} must-fix`:""}`:""}</summary>
-  {error&&<p role="alert" style={{color:"#9b1c1c"}}>{error}</p>}
+  {error&&<p role="alert" style={{color:"var(--danger)"}}>{error}</p>}
   {data&&<>
    {!data.summary.approvable&&<p className="alpha-notice">Approval is blocked until every must-fix comment is resolved in a new version.</p>}
    {!data.annotations.length?<p className="alpha-subtle">No review comments yet.</p>:<ul style={{paddingLeft:16}}>{data.annotations.map(a=><li key={a.id} style={{margin:"6px 0"}}>
@@ -61,7 +61,7 @@ export function RegulatorSubmissions({session,materials}:{session:WorkspaceSessi
   void act(()=>apiJson("compliance/submissions/"+s.id+"/status",{method:"POST",body:{status:to,note,expectedVersion:s.version,...(due?{dueAt:due}:{})}}));};
  return <section><h3>Regulator submissions</h3>
   <p className="alpha-subtle">A record of what your team filed with an authority, and what came back. Nothing is sent from this system.</p>
-  {error&&<p role="alert" style={{color:"#9b1c1c"}}>{error}</p>}
+  {error&&<p role="alert" style={{color:"var(--danger)"}}>{error}</p>}
   {canManage&&<div className="ws-form">
    <label>Approved material<select value={form.materialId} onChange={e=>setForm({...form,materialId:e.target.value})}><option value="">Choose…</option>
     {approved.map(m=><option key={m.id} value={m.id}>{m.title} ({m.approvalCode})</option>)}</select></label>
@@ -75,7 +75,7 @@ export function RegulatorSubmissions({session,materials}:{session:WorkspaceSessi
   </div>}
   {!list?<p role="status">Loading…</p>:!list.length?<p>No filings recorded.</p>:<table><thead><tr><th>Authority</th><th>Material</th><th>Status</th><th>Due</th><th/></tr></thead><tbody>
    {list.map(s=><tr key={s.id}><td>{s.authority}{s.reference?" · "+s.reference:""}</td><td>{s.approvalCode}</td>
-    <td>{statusLabel(s.status)}{s.overdue&&<strong style={{color:"#9b1c1c"}}> · overdue</strong>}</td><td>{s.dueAt?.slice(0,10)??"—"}</td>
+    <td>{statusLabel(s.status)}{s.overdue&&<strong style={{color:"var(--danger)"}}> · overdue</strong>}</td><td>{s.dueAt?.slice(0,10)??"—"}</td>
     <td>{canManage&&(NEXT[s.status]??[]).map(to=><button key={to} type="button" disabled={busy} onClick={()=>move(s,to)}>{to==="SUBMITTED"?"Response filed":statusLabel(to)}</button>)}</td></tr>)}
   </tbody></table>}
  </section>;

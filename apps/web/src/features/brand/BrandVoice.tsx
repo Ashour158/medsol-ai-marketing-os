@@ -64,7 +64,7 @@ export default function BrandVoice({session}:{session:WorkspaceSession}){
     {voice.foundation&&<div>
      <label style={{minWidth:"min(100%,520px)"}}>{tr("Positioning")}<textarea rows={2} value={voice.foundation.positioning} onChange={e=>setVoice({...voice,foundation:{...voice.foundation!,positioning:e.target.value}})}/></label>
      <div style={{display:"flex",gap:8,flexWrap:"wrap",margin:"8px 0"}}>{voice.foundation.palette.map(c=><div key={c.hex} className="alpha-stat" style={{minWidth:110}}>
-      <span aria-hidden="true" style={{display:"block",height:28,borderRadius:6,background:c.hex,border:"1px solid #ccd"}}/><strong style={{fontSize:".9rem"}}>{c.name}</strong><span>{c.hex} · {c.use}</span></div>)}</div>
+      <span aria-hidden="true" style={{display:"block",height:28,borderRadius:6,background:c.hex,border:"1px solid var(--line-2)"}}/><strong style={{fontSize:".9rem"}}>{c.name}</strong><span>{c.hex} · {c.use}</span></div>)}</div>
      <p>{tr("Typography:")} {voice.foundation.typography.heading} / {voice.foundation.typography.body} · Arabic: {voice.foundation.typography.arabic}</p>
      <p className="alpha-subtle">{tr("Logo brief:")} {voice.foundation.logoBrief}</p>
     </div>}

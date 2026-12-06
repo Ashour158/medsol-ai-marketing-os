@@ -47,7 +47,7 @@ describe('universal approvals inbox type registry',()=>{
   expect(inboxRule('Campaign')?.decideIn).toBe('INBOX');
   expect(inboxRule('BlueprintWorkflowStep')?.decideIn).toBe('WORKSPACE');
   expect(workspacePath('Governed:QuarterObjective')).toBe('/app/goals#quarterly-objectives');
-  expect(workspacePath('Governed:CopyVariant')).toBe('/app/content');
+  expect(workspacePath('Governed:CopyVariant')).toBe('/app/content?section=variants');
  });
  it('points every rule at a registered route, catalog permissions, a real tab and real Prisma fields',()=>{
   const tabs=new Set(WORKSPACE_TABS.map(t=>t.id)),catalog=new Set(PERMISSION_CATALOG.map(p=>p.id));

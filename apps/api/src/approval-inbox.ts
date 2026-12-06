@@ -6,7 +6,7 @@ import {openApprovalSteps,permissionDefinition,type ApprovalStep} from '@medsol/
 import type {VerifiedIdentity} from './oidc-identity.js';
 import {approvalReviewerIn,approvalVoteEligibility,isLegacyApprovalFloor,reroutedManagersFor,type CountedVote} from './c1-approval-steps.js';
 import {COMMUNITY_REVIEW_OBJECT,communityReviewMatches} from './community-review-scope.js';
-import {GOVERNED_PREFIX,inboxRule,inboxSubjects,legacyRouteFor,type InboxTypeRule} from './approval-inbox-types.js';
+import {GOVERNED_PREFIX,inboxRule,inboxSubjects,legacyRouteFor,type InboxTypeRule,workspacePath} from './approval-inbox-types.js';
 import {hasMarketingPermission} from './marketing-permissions.js';
 import {holdsFine} from './effective-permissions.js';
 
@@ -124,7 +124,7 @@ export async function approvalInboxPage(tx:Prisma.TransactionClient,actor:Verifi
     title:campaign?.name??creative?.asset.title??subjects.title(row.objectType,row.objectId)??scope?.contract?.label??null,requestedBy:row.requestedBy,
     requesterName:requesters.find(u=>u.id===row.requestedBy)?.name??null,campaignName:campaign?.name??null,
     brandId,brandName:referencedBrands.find(b=>b.id===brandId)?.name??null,amounts,createdAt:row.createdAt,scopeExpiresAt:row.scopeExpiresAt,
-    expired,canVote,canDecideInWorkspace,decideIn:rule?.decideIn??'WORKSPACE',workspacePath:'/app/'+(rule?.tab??'approvals'),actingFor:vote?.ok?vote.onBehalfOf??null:null,openLevel:open[0]?(open[0].level??1):null,
+    expired,canVote,canDecideInWorkspace,decideIn:rule?.decideIn??'WORKSPACE',workspacePath:workspacePath(row.objectType),actingFor:vote?.ok?vote.onBehalfOf??null:null,openLevel:open[0]?(open[0].level??1):null,
     steps:steps.map(s=>({name:s.name,level:s.level??1,votes:votesFor(s.ruleId),required:s.approvals}))});
    if(items.length===pageSize)return{items,brands,objectTypes:kinds.map(k=>k.objectType),nextCursor:cursorFor(row)};
   }

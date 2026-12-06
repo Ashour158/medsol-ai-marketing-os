@@ -16,8 +16,8 @@ const sample=JSON.stringify({
  maxResponseBytes:20000,timeoutMs:3000
 },null,2);
 const field={width:"100%",boxSizing:"border-box" as const,
- padding:10,border:"1px solid #cbd5e1",borderRadius:8,marginTop:6};
-const button={padding:"9px 13px",background:"#124d83",color:"white",
+ padding:10,border:"1px solid var(--line-2)",borderRadius:8,marginTop:6};
+const button={padding:"9px 13px",background:"var(--brand)",color:"white",
  border:0,borderRadius:8,cursor:"pointer"};
 export default function GovernedToolRegistryStudio({identity}:{identity:Identity}){
  const {confirm}=useConfirmDialog();
@@ -49,7 +49,7 @@ export default function GovernedToolRegistryStudio({identity}:{identity:Identity
  if(!admin)return null;
  return <section style={{background:"white",padding:24,borderRadius:14,marginTop:24}}>
   <h2 style={{marginTop:0}}>MCP & A2A Governance Studio</h2>
-  <p style={{color:"#64748b",fontSize:13}}>
+  <p style={{color:"var(--muted)",fontSize:13}}>
    Signed tool metadata, independent human approval and permanent revocation.
    <strong> No tool or peer can be called from this studio.</strong>
    Real network execution is locked, even for approved registrations.
@@ -74,10 +74,10 @@ export default function GovernedToolRegistryStudio({identity}:{identity:Identity
      await refresh();
     })}>Quarantine signed manifest</button>
   </details>
-  {rows.length===0?<p style={{fontSize:13,color:"#64748b"}}>
+  {rows.length===0?<p style={{fontSize:13,color:"var(--muted)"}}>
    No registrations loaded. A trusted Ed25519 signer must be configured by the platform operator
    before independent approval can succeed.</p>:rows.map(row=>
-   <div key={row.id} style={{border:"1px solid #dbe4ed",padding:16,
+   <div key={row.id} style={{border:"1px solid var(--line-2)",padding:16,
     borderRadius:10,marginTop:12}}>
     <strong>{row.name}</strong> · {row.kind} · {row.trustTier}
     <p style={{fontSize:13}}>Status: <strong>{row.status}</strong> ·
@@ -98,7 +98,7 @@ export default function GovernedToolRegistryStudio({identity}:{identity:Identity
         await refresh();
        })}>Independent approval</button>}
      {row.status!=="REVOKED"&&
-      <button style={{...button,background:"#9f3030"}} disabled={busy||reason.trim().length<12}
+      <button style={{...button,background:"var(--danger)"}} disabled={busy||reason.trim().length<12}
        onClick={()=>perform(async()=>{
         if(!await confirm("Permanently revoke this tool manifest?"))return;
         await call("registrations/"+encodeURIComponent(row.id)+"/revoke",
@@ -121,6 +121,6 @@ export default function GovernedToolRegistryStudio({identity}:{identity:Identity
    <pre style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>
     {JSON.stringify(inspection,null,2)}</pre>
   </details>}
-  {error&&<p role="alert" style={{color:"#9f3030"}}>{error}</p>}
+  {error&&<p role="alert" style={{color:"var(--danger)"}}>{error}</p>}
  </section>;
 }

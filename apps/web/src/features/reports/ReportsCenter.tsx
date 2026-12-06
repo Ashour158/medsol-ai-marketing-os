@@ -73,13 +73,13 @@ export default function ReportsCenter({session}:{session:WorkspaceSession}){
   </div>}
   {def&&<p className="alpha-subtle">{def.description}{def.simulated?" ("+tr("simulation data")+")":""}</p>}
   <div className="ws-no-print" style={{display:"flex",gap:8,flexWrap:"wrap",margin:"8px 0"}}>
-   <button type="button" disabled={busy||!q.report} onClick={()=>void run(q)} style={{padding:"9px 14px",background:"#124d83",color:"#fff",border:0,borderRadius:8,fontWeight:700}}>{busy?"Running…":"Run report"}</button>
+   <button type="button" disabled={busy||!q.report} onClick={()=>void run(q)} style={{padding:"9px 14px",background:"var(--brand)",color:"#fff",border:0,borderRadius:8,fontWeight:700}}>{busy?"Running…":"Run report"}</button>
    <button type="button" disabled={!result} onClick={()=>void downloadCsv()}>Download CSV</button>
    <button type="button" disabled={!result} onClick={()=>window.print()}>Print / save as PDF</button>
    {can(session,"reports:manage")&&<><select aria-label="Schedule cadence" value={cadence} onChange={e=>setCadence(e.target.value)}><option value="DAILY">Daily</option><option value="WEEKLY">Weekly</option><option value="MONTHLY">Monthly</option></select>
     <button type="button" disabled={busy||!q.report} onClick={()=>void schedule()}>Schedule to my inbox</button></>}
   </div>
-  <div aria-live="polite">{error&&<p role="alert" style={{color:"#b91c1c"}}>{error}</p>}{message&&<p>{message}</p>}</div>
+  <div aria-live="polite">{error&&<p role="alert" style={{color:"var(--danger)"}}>{error}</p>}{message&&<p>{message}</p>}</div>
   {result&&<div className="ws-print-area">
    <h3 style={{marginBottom:4}}>{result.title}{result.simulated&&<span className="alpha-pill" style={{marginInlineStart:8}}>{tr("Simulation")}</span>}</h3>
    <p className="alpha-subtle">{result.from} to {result.to} · generated {new Date(result.generatedAt).toLocaleString()}{result.truncated?" · truncated":""}</p>

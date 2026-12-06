@@ -4,7 +4,7 @@ import {usePilotMessages} from "../../lib/pilot-messages";
 import {createContext,useCallback,useContext,useEffect,useId,useRef,useState,type FormEvent,type ReactNode} from "react";
 
 type Fields={reason:string;date:string};
-type Options={title:string;confirmLabel?:string;reason?:string;minLength?:number;date?:"required"|"optional"};
+type Options={title:string;confirmLabel?:string|undefined;reason?:string|undefined;minLength?:number|undefined;date?:"required"|"optional"|undefined};
 type Request={options:Options;resolve:(value:Fields|null)=>void};
 const DialogContext=createContext<((options:Options)=>Promise<Fields|null>)|null>(null);
 
@@ -69,10 +69,10 @@ function ConfirmDialog({options,finish}:{options:Options;finish:(value:Fields|nu
   onCancel={event=>{event.preventDefault();finish(null);}}>
   <form onSubmit={submit} className="ui-form-stack">
    <h2 id={titleId}>{tr(options.title)}</h2>
-   {options.reason&&<label>{options.reason}<textarea name="reason" autoFocus required maxLength={2000}/></label>}
+   {options.reason&&<label>{tr(options.reason)}<textarea name="reason" autoFocus required maxLength={2000}/></label>}
    {options.date&&<label>{tr("Response deadline")} {options.date==="optional"?tr("(optional)"):""}
     <input name="date" type="date" required={options.date==="required"}/></label>}
-   {error&&<p className="ui-feedback-error" role="alert">{error}</p>}
+   {error&&<p className="ui-feedback ui-feedback-error" role="alert">{error}</p>}
    <div className="ui-form-end">
     <button type="button" className="ui-btn ui-btn-ghost" autoFocus={!options.reason} onClick={()=>finish(null)}>{tr("Cancel")}</button>
     <button type="submit" className="ui-btn ui-btn-primary">{tr(options.confirmLabel??"Confirm")}</button>

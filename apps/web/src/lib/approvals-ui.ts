@@ -32,8 +32,8 @@ export function riskLabel(level:string):string{
 }
 /** Workspace where an approval is decided: a safe in-app link and the tab's name in the viewer's language. */
 export function decisionWorkspace(path:string|null|undefined,locale:"en"|"ar"="en"):{href:string;label:string}{
- const safe=typeof path==="string"&&/^\/app\/[a-z-]{2,40}(#[a-z-]{2,60})?$/.test(path)?path:"/app/approvals";
- const tab=WORKSPACE_TABS.find(t=>t.id===safe.slice(5).split("#")[0]);
+ const safe=typeof path==="string"&&/^\/app\/[a-z-]{2,40}(\?section=[a-z-]{2,40})?(#[a-z-]{2,60})?$/.test(path)?path:"/app/approvals";
+ const tab=WORKSPACE_TABS.find(t=>t.id===safe.slice(5).split(/[?#]/)[0]);
  return {href:safe,label:tab?(locale==="ar"?tab.labelAr:tab.label):(locale==="ar"?"مساحة العمل":"its workspace")};
 }
 /** A decision reason the API accepts: at least 3 characters after trimming. */

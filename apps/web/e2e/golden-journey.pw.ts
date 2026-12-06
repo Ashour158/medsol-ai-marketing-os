@@ -84,6 +84,8 @@ test('marketer and approver complete objective → campaign → approval → str
  await page.getByLabel(/^Campaign/).first().selectOption({label:campaign});
  await expect(page.getByRole('button',{name:'Save draft'}).first()).toBeVisible();
  await open(page,'content');
+ const variantsTab=page.getByRole('tab',{name:'Copy variants'});
+ if(await variantsTab.count())await variantsTab.click();
  await page.locator('[name=campaign]').selectOption({label:campaign});
  await page.locator('[name=channel]').selectOption({index:1});
  await page.locator('[name=headline]').fill(headline);

@@ -45,6 +45,8 @@ export interface InboxTypeRule{
  source?:InboxSource;
  /** Title read from the approval scope when the object has no table. */
  scopeTitle?:readonly string[];
+ /** Sub-view of the workspace where the decision is made (opened with ?section=). */
+ section?:string;
 }
 
 const decideRoute=['POST','/marketing/approvals/decide'] as const;
@@ -85,7 +87,7 @@ const DIRECT:Record<string,InboxTypeRule>={
 const GOVERNED:Record<string,InboxTypeRule>={
  QuarterObjective:owned('goals#quarterly-objectives','/marketing/objectives/x/review',['campaign:approve'],src('marketingObjective',['name'])),
  CustomKpi:owned('goals','/marketing/kpis/custom/x/decide',['reports:manage'],src('customKpiDefinition',['name'])),
- CopyVariant:owned('content','/marketing/copy-variants/x/action',['creative:approve'],src('copyVariant',undefined,['createdBy'],{jsonTitle:['content','headline']}),{allBrands:false}),
+ CopyVariant:owned('content','/marketing/copy-variants/x/action',['creative:approve'],src('copyVariant',undefined,['createdBy'],{jsonTitle:['content','headline']}),{allBrands:false,section:'variants'}),
  CreativeTemplate:owned('templates','/marketing/templates/x/action',['creative:approve'],src('creativeTemplate',['title'])),
  ContentDerivative:owned('localization','/marketing/localization/x/action',['creative:approve'],src('contentDerivative',['market','channel','locale'])),
  MarketingPlanLine:owned('budget','/marketing/plans/lines/x/decide',['budget:manage'],src('marketingPlanLine',['program','tactic'])),
@@ -138,7 +140,7 @@ export const APPROVAL_INBOX_RULES:Readonly<Record<string,InboxTypeRule>>={...DIR
  ...Object.fromEntries(Object.entries(GOVERNED).map(([type,rule])=>[GOVERNED_PREFIX+type,rule]))};
 export const inboxRule=(objectType:string):InboxTypeRule|null=>APPROVAL_INBOX_RULES[objectType]??null;
 export const legacyRouteFor=(rule:InboxTypeRule)=>permissionForMarketingRoute(rule.route[0],rule.route[1]);
-export const workspacePath=(objectType:string)=>'/app/'+(inboxRule(objectType)?.tab??'approvals');
+export const workspacePath=(objectType:string)=>{const r=inboxRule(objectType);return '/app/'+(r?.tab??'approvals')+(r?.section?'?section='+r.section:'');};
 
 type Row=Record<string,unknown>&{id:string};
 type Delegate={findMany(args:unknown):Promise<Row[]>};

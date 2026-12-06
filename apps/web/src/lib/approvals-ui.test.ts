@@ -30,3 +30,12 @@ describe("approvals inbox decision helpers",()=>{
   expect(validReason("ok")).toBe(false);expect(validReason("  ok  ")).toBe(false);expect(validReason("Fine")).toBe(true);expect(validReason(undefined)).toBe(false);
  });
 });
+
+describe("decision workspace deep links",()=>{
+ it("keeps a safe ?section= sub-view link and names the tab",()=>{
+  expect(decisionWorkspace("/app/content?section=variants","en")).toMatchObject({href:"/app/content?section=variants"});
+  expect(decisionWorkspace("/app/content?section=variants","en").label).not.toBe("its workspace");
+  expect(decisionWorkspace("/app/content?section=../x","en").href).toBe("/app/approvals");
+  expect(decisionWorkspace("https://evil.example/app/content","en").href).toBe("/app/approvals");
+ });
+});
