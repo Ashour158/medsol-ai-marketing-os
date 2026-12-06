@@ -1,3 +1,4 @@
+import {integrationRuntime} from './integration-runtime.test-helper.js';
 import {describe,expect,it} from 'vitest';
 import {PrismaClient} from '@prisma/client';
 import {createHash,randomBytes,randomUUID} from 'node:crypto';
@@ -15,9 +16,9 @@ describe('R2 official OAuth endpoint trial with real PostgreSQL but no providers
   async()=>{
    const db=new PrismaClient(),org='oauth-trial-'+randomUUID(),
     actor='trial-actor-'+randomUUID(),brandId=randomUUID();
-   const hub=new PlatformIntegrationHubService(db as any);
+   const hub=new PlatformIntegrationHubService(integrationRuntime);
    const vault=new ProviderSecretEnvelope(randomBytes(32));
-   const oauth=new IntegrationOAuthLifecycleService(db as any,vault);
+   const oauth=new IntegrationOAuthLifecycleService(integrationRuntime,vault);
    try{
     await db.$connect();
     await db.organization.create({data:{id:org,name:'Official OAuth trial tenant'}});

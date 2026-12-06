@@ -1,3 +1,4 @@
+import {integrationRuntime} from './integration-runtime.test-helper.js';
 import {describe,expect,it} from 'vitest';
 import {PrismaClient} from '@prisma/client';
 import {randomUUID} from 'node:crypto';
@@ -23,7 +24,7 @@ describe.skipIf(!enabled)('K2 PostgreSQL derived notifications and reporting',()
    const approval=await db.approval.create({data:{organizationId:a,objectType:'Campaign',objectId:'c-'+randomUUID(),requiredAuthority:'HUMAN_MARKETING_AUTHORITY',
     riskLevel:'R2',requestedBy:ids.maker,scopeExpiresAt:new Date(Date.now()+3600_000)}});
    await db.incidentResponse.create({data:{organizationId:a,kind:'OUTBOX_DEAD_LETTER',sourceId:'src-'+randomUUID(),occurrenceAt:new Date()}});
-   const notes=new NotificationService(db as any),reports=new ReportingService(db as any);
+   const notes=new NotificationService(integrationRuntime),reports=new ReportingService(integrationRuntime);
    const first=await notes.sweep(a,new Date(),true);
    expect(first.created).toBeGreaterThanOrEqual(3);
    expect((await notes.sweep(a,new Date(),true)).created).toBe(0); // idempotent

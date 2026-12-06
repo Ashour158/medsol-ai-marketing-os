@@ -1,3 +1,4 @@
+import {integrationRuntime} from './integration-runtime.test-helper.js';
 import {afterAll,beforeAll,describe,expect,it,vi} from "vitest";
 import {PrismaClient} from "@prisma/client";
 import {randomUUID} from "node:crypto";
@@ -49,8 +50,8 @@ describe.skipIf(!enabled)("R3-U real PostgreSQL session/revocation/role guard ac
   foreign=await make(b,"ADMIN","foreign");
   viewer=await make(a,"VIEWER","viewer");
   limited=await make(a,"ADMIN","soon-downgraded");
-  sessions=new AuthSessionService(db as any);
-  guard=new BootstrapAuthGuard(db as any,new TenantRolePolicyService(db as any));
+  sessions=new AuthSessionService(integrationRuntime);
+  guard=new BootstrapAuthGuard(integrationRuntime,new TenantRolePolicyService(integrationRuntime));
  },60000);
  afterAll(async()=>{process.env={...originals};await db.$disconnect();});
  it("T01-017 allows an authenticated tenant owner with an active real database session and current role",async()=>{
@@ -122,7 +123,7 @@ describe.skipIf(!enabled)("R3-U real PostgreSQL session/revocation/role guard ac
   await db.user.create({data:{id:candidate.userId,organizationId:a,email:candidate.email,name:"Brand viewer",role:candidate.role,oidcSubject:candidate.subject}});
   const brand=await db.brand.create({data:{organizationId:a,slug:"r6e-brand",name:"R6e brand",createdBy:admin.userId}});
   const active=await signIn(candidate);oidc(candidate);
-  const roles=new TenantRolePolicyService(db as any);
+  const roles=new TenantRolePolicyService(integrationRuntime);
   await expect(roles.setUserBrands(admin,candidate.userId,[brand.id])).resolves.toMatchObject({brandScope:[brand.id],sessionsRevoked:1});
   await expect(guard.canActivate(context(inbound(candidate,active.sessionId)))).rejects.toThrow("Session expired or revoked");
   expect((await roles.adminUsers(admin)).find(row=>row.id===candidate.userId)?.brandNames).toEqual(["R6e brand"]);

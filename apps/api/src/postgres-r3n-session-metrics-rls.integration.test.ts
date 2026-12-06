@@ -1,3 +1,4 @@
+import {integrationRuntime} from './integration-runtime.test-helper.js';
 import {describe,it,expect} from 'vitest';
 import {PrismaClient} from '@prisma/client';
 import {randomUUID} from 'node:crypto';
@@ -46,7 +47,7 @@ describe.skipIf(!enabled)('R3-N real PostgreSQL tenant isolation and RLS accepta
     email:'a-'+randomUUID()+'@example.invalid',oidcSubject:'sub-'+randomUUID()}});
    const uB=await db.user.create({data:{organizationId:b,name:'OIDC B',role:'ADMIN',
     email:'b-'+randomUUID()+'@example.invalid',oidcSubject:'sub-'+randomUUID()}});
-   const auth=new AuthSessionService(db as any);
+   const auth=new AuthSessionService(integrationRuntime);
    const sa=await auth.register(a,uA.id,later()),sb=await auth.register(b,uB.id,later());
    // Docker's migration account is a PostgreSQL superuser; its visibility
    // is NOT RLS evidence. Real non-BYPASSRLS read checks follow below.
@@ -94,7 +95,7 @@ describe.skipIf(!enabled)('R3-N real PostgreSQL tenant isolation and RLS accepta
   try{
    await db.$connect();
    const ca=await campaign(db,a),cb=await campaign(db,b);seeded=true;
-   const metrics=new MarketingPerformanceService(db as any);
+   const metrics=new MarketingPerformanceService(integrationRuntime);
    const oa=await metrics.ingest(a,'author-a',input(ca,'shared-record'));
    const ob=await metrics.ingest(b,'author-b',input(cb,'shared-record'));
    expect(oa.observationId).not.toBe(ob.observationId);
@@ -139,7 +140,7 @@ describe.skipIf(!enabled)('R3-N real PostgreSQL tenant isolation and RLS accepta
   try{
    await db.$connect();
    const ca=await campaign(db,a);seeded=true;
-   const svc=new MarketingPerformanceService(db as any);
+   const svc=new MarketingPerformanceService(integrationRuntime);
    const row=await svc.ingest(a,'author',input(ca,'review-evidence'));
    await expect(withMarketingTenant(db,a,tx=>
     tx.marketingMetricObservation.update({where:{id:row.observationId},
@@ -174,8 +175,8 @@ describe.skipIf(!enabled)('R3-N real PostgreSQL tenant isolation and RLS accepta
   try{
    await db.$connect();
    const ca=await campaign(db,a);seeded=true;
-   const svc1=new MarketingPerformanceService(db as any);
-   const svc2=new MarketingPerformanceService(db as any);
+   const svc1=new MarketingPerformanceService(integrationRuntime);
+   const svc2=new MarketingPerformanceService(integrationRuntime);
    const cmd=input(ca,'race-'+randomUUID());
    const settled=await Promise.allSettled(Array.from({length:8},(_,i)=>
     (i%2?svc1:svc2).ingest(a,'synthetic-submitter',cmd)));

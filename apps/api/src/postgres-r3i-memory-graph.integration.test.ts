@@ -1,3 +1,4 @@
+import {integrationRuntime} from './integration-runtime.test-helper.js';
 import {describe,it,expect} from 'vitest';
 import {PrismaClient} from '@prisma/client';
 import {randomUUID} from 'node:crypto';
@@ -23,7 +24,7 @@ describe('R3-I source-bound agent memory, document graph and retrieval quality g
   const author=identity(maker,sub1),reviewer=identity(checker,sub2);
   const future=new Date(Date.now()+20*86400000).toISOString();
   const memoryExpiry=new Date(Date.now()+4*86400000).toISOString();
-  const svc=new MarketingLearningService(db as any);
+  const svc=new MarketingLearningService(integrationRuntime);
   try{
    await db.$connect();
    await db.organization.createMany({data:[

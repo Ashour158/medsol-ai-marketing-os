@@ -1,3 +1,4 @@
+import {integrationRuntime} from './integration-runtime.test-helper.js';
 import {describe,expect,it,vi} from 'vitest';
 import {PrismaClient} from '@prisma/client';
 import {randomUUID} from 'node:crypto';
@@ -99,13 +100,13 @@ describe.skipIf(!enabled)('R3-Q real PostgreSQL guarded IAM, agents, workflows a
    await db.$connect();await seeded(db,a);await seeded(db,b);
    const wf=await withMarketingTenant(db,a,tx=>tx.workflowExecution.findFirstOrThrow({
     where:{organizationId:a},select:{id:true}}));
-   const leases=new WorkflowLeaseService(db as any);
+   const leases=new WorkflowLeaseService(integrationRuntime);
    // A WAITING_APPROVAL workflow cannot be claimed as RUNNING; no force-claim.
    await expect(leases.claim(a,wf.id)).rejects.toThrow('not executable');
    await expect(leases.claim(b,wf.id)).rejects.toThrow('not found in tenant');
    const run=await withMarketingTenant(db,a,tx=>tx.brainRun.findFirstOrThrow({
     where:{organizationId:a},select:{id:true}}));
-   const ledger=new BrainRunLedgerService(db as any);
+   const ledger=new BrainRunLedgerService(integrationRuntime);
    await expect(ledger.get(b,run.id)).rejects.toThrow('Brain run not found');
    expect((await ledger.get(a,run.id)).steps).toHaveLength(1);
   }finally{await db.$disconnect();}
@@ -123,7 +124,7 @@ describe.skipIf(!enabled)('R3-Q real PostgreSQL guarded IAM, agents, workflows a
    })};
    let call=0;
    const observedClient:any={
-    $transaction:db.$transaction.bind(db),
+    $transaction:integrationRuntime.$transaction.bind(integrationRuntime),
     organization:{findMany:vi.fn(async()=>{
      call++;
      if(call===1)return[{id:a},{id:b}];

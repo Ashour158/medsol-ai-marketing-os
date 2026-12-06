@@ -1,3 +1,4 @@
+import {integrationRuntime} from './integration-runtime.test-helper.js';
 import {describe,it,expect} from 'vitest';
 import {PrismaClient} from '@prisma/client';
 import {randomUUID} from 'node:crypto';
@@ -27,8 +28,8 @@ describe('T1 durable offline community case lifecycle',()=>{
    await db.brand.createMany({data:[
     {id:brandId,organizationId:org,slug:'community',name:'Test brand',createdBy:author.userId},
     {id:otherBrand,organizationId:foreign,slug:'other',name:'Other brand',createdBy:outsider.userId}]});
-   const service=new SocialCommunityCaseService(db as any);
-   const approvals=new ApprovalService(db as any,{completeAfterApproval:async()=>{},blockAfterApprovalRejection:async()=>{}} as any);
+   const service=new SocialCommunityCaseService(integrationRuntime);
+   const approvals=new ApprovalService(integrationRuntime,{completeAfterApproval:async()=>{},blockAfterApprovalRejection:async()=>{}} as any);
    const raw={brandId,discussionId:'fixture-'+randomUUID(),
     text:'Could you explain whether this is a guaranteed clinical cure? private-mock-text-marker'};
    const row=await service.create(org,author,raw);

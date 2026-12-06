@@ -10,7 +10,7 @@ pnpm --filter './packages/**' build
 pnpm -r typecheck
 pnpm -r test
 ```
-- Postgres integration tests (`*.integration.test.ts`) are skipped locally without `DATABASE_URL`; CI runs them against a real database, applies every migration and fails on schema drift.
+- PostgreSQL integration cases run with `MARKETING_DB_INTEGRATION=1`. Set `DATABASE_URL` to the disposable migration and fixture-owner connection and `MARKETING_INTEGRATION_RUNTIME_DATABASE_URL` to a restricted login on that same database. The service tests reject superusers, `BYPASSRLS` and `CREATEROLE`. CI creates both connections, applies every migration, and checks schema drift and FORCE RLS.
 - Do not add runtime dependencies unless the task prompt explicitly allows a named package. Never edit `pnpm-lock.yaml` by hand.
 
 ## Blueprint is the reference

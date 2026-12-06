@@ -1,3 +1,4 @@
+import {integrationRuntime} from './integration-runtime.test-helper.js';
 import {describe,expect,it} from 'vitest';
 import {PrismaClient} from '@prisma/client';
 import {randomUUID} from 'node:crypto';
@@ -13,7 +14,7 @@ describe.skipIf(!enabled)('PostgreSQL E06/WF65 campaign phase gates and portfoli
    await db.organization.createMany({data:[{id:org,name:'Portfolio org'},{id:other,name:'Other tenant'}]});
    const author=await db.user.create({data:{organizationId:org,email:'a-'+randomUUID()+'@example.com',name:'Author',role:'CMO'}});
    const objective=await db.marketingObjective.create({data:{organizationId:org,name:'Awareness',description:'Portfolio test'}});
-   const campaigns=new CampaignService(db as any,new OutboxService(db as any));
+   const campaigns=new CampaignService(integrationRuntime,new OutboxService(integrationRuntime));
    const created=await campaigns.create({commandId:randomUUID(),correlationId:randomUUID(),organizationId:org,objectiveId:objective.id,
     code:'PF_'+randomUUID().replace(/-/g,'').slice(0,10).toUpperCase(),name:'Portfolio campaign',riskLevel:'R1'},author.id) as {campaignId:string};
    await db.campaign.update({where:{id:created.campaignId},data:{status:'PLANNING'}});

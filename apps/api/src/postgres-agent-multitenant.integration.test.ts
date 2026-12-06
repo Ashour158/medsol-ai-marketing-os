@@ -1,3 +1,4 @@
+import {integrationRuntime} from './integration-runtime.test-helper.js';
 import {describe,it,expect} from 'vitest';
 import {PrismaClient} from '@prisma/client';
 import {randomUUID} from 'node:crypto';
@@ -12,7 +13,7 @@ describe.skipIf(!enabled)('PostgreSQL multi-tenant agent authority',()=>{
   try{
    await db.$connect();
    await db.organization.createMany({data:[{id:organizationA,name:'Tenant A'},{id:organizationB,name:'Tenant B'}]});
-   const service=new AgentService(db as any);
+   const service=new AgentService(integrationRuntime);
    const request={correlationId:'test-'+randomUUID(),input:{requestedOutcome:'Market education'},capabilities:['ASSESS_OBJECTIVE']};
    const a=await service.execute('MKT-CMO-001',{...request,organizationId:organizationA});
    const b=await service.execute('MKT-CMO-001',{...request,organizationId:organizationB});

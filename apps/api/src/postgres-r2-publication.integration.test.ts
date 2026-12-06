@@ -1,3 +1,4 @@
+import {integrationRuntime} from './integration-runtime.test-helper.js';
 import type {PrismaService} from './prisma.service.js';
 import {describe,expect,it} from 'vitest';
 import {PrismaClient} from '@prisma/client';
@@ -40,14 +41,14 @@ describe('R2 governed sandbox publication from real approved campaign and creati
     id:randomUUID(),organizationId:org,name:'Approved campaign proof',
     description:'Controlled sandbox publication validation'
    }});
-   const campaigns=new CampaignService(db as PrismaService,new OutboxService(db as PrismaService));
-   const approvals=new ApprovalService(db as PrismaService,{
+   const campaigns=new CampaignService(integrationRuntime,new OutboxService(integrationRuntime));
+   const approvals=new ApprovalService(integrationRuntime,{
     completeAfterApproval:async()=>{},blockAfterApprovalRejection:async()=>{}
    } as any);
-   const creatives=new CreativeAssetService(db as PrismaService);
-   const publications=new CampaignPublicationService(db as PrismaService);
-   const hub=new PlatformIntegrationHubService(db as PrismaService);
-   const mediaVerifier=new VerifiedMediaEvidenceService(db as PrismaService);
+   const creatives=new CreativeAssetService(integrationRuntime);
+   const publications=new CampaignPublicationService(integrationRuntime);
+   const hub=new PlatformIntegrationHubService(integrationRuntime);
+   const mediaVerifier=new VerifiedMediaEvidenceService(integrationRuntime);
    const campaign=await campaigns.create({organizationId:org,commandId:randomUUID(),
     correlationId:randomUUID(),code:'R2-'+randomUUID().slice(0,8).toUpperCase(),
     name:'Authorized creative launch',objectiveId:objective.id,brandId,riskLevel:'R2'},creator) as {
@@ -217,7 +218,7 @@ describe('R2 governed sandbox publication from real approved campaign and creati
     }}]
    }]}));
    const signature='sha256='+createHmac('sha256',webhookSecret).update(postRaw).digest('hex');
-   const incoming=new ProviderWebhookEvidenceService(db as PrismaService,{
+   const incoming=new ProviderWebhookEvidenceService(integrationRuntime,{
     secretFor:async()=>webhookSecret
    });
    const signed=await incoming.ingestMeta(org,'meta_ingress',
@@ -256,7 +257,7 @@ describe('R2 governed sandbox publication from real approved campaign and creati
      signedPostAddCandidates:1,authorizedRemoteAttempts:0,
      verifiedRemoteReceipts:0,externallyPublished:false});
    expect((await publications.list(foreign)).length).toBe(0);
-   const summary=await new MarketingPerformanceService(db as PrismaService).summary(org,campaign.campaignId);
+   const summary=await new MarketingPerformanceService(integrationRuntime).summary(org,campaign.campaignId);
    expect(summary).toMatchObject({status:'INSUFFICIENT_REVIEWED_DATA',
     independentlyVerified:false,attributionValidated:false});
    expect(summary.totals).toEqual({});

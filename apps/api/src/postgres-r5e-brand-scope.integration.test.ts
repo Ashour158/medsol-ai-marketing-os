@@ -1,3 +1,4 @@
+import {integrationRuntime} from './integration-runtime.test-helper.js';
 import {randomUUID} from 'node:crypto';
 import {PrismaClient} from '@prisma/client';
 import {describe,expect,it,vi} from 'vitest';
@@ -44,7 +45,7 @@ describe.skipIf(process.env.MARKETING_DB_INTEGRATION!=='1')('PostgreSQL R5e bran
    });
    const identity:VerifiedIdentity={organizationId,userId:fixture.member.id,email:fixture.member.email,role:fixture.member.role,subject:'reviewer'};
    await withMarketingTenant(db,organizationId,tx=>resolveEffectivePermissions(tx,identity));
-   const scope=requestBrandScope(identity),reads=new MarketingReadService(prisma),campaigns=new CampaignService(prisma,new OutboxService(prisma));
+   const scope=requestBrandScope(identity),reads=new MarketingReadService(integrationRuntime),campaigns=new CampaignService(integrationRuntime,new OutboxService(integrationRuntime));
    expect((await reads.campaigns(organizationId,scope)).map(c=>c.id)).toEqual([fixture.a.id]);
    expect((await campaigns.portfolio(organizationId,scope)).campaigns.map(c=>c.campaignId)).toEqual([fixture.a.id]);
    await expect(reads.campaign(organizationId,fixture.b.id,scope)).rejects.toThrow('Campaign not found');
@@ -55,7 +56,7 @@ describe.skipIf(process.env.MARKETING_DB_INTEGRATION!=='1')('PostgreSQL R5e bran
    expect(newPortfolio).toMatchObject({campaigns:[],objectiveOptions:expect.arrayContaining([expect.objectContaining({id:fixture.unlinked.id})])});
    await expect(campaigns.create({organizationId,code:'FIRST',name:'First scoped campaign',brandId:fixture.newBrand.id,objectiveId:fixture.unlinked.id,riskLevel:'R1',commandId:randomUUID(),correlationId:randomUUID()},identity.userId,newBrandScope)).resolves.toMatchObject({status:'IDEA'});
    const workflows={completeAfterApproval:vi.fn(),blockAfterApprovalRejection:vi.fn()} as unknown as MarketingWorkflowService;
-   const approvals=new ApprovalService(prisma,workflows);
+   const approvals=new ApprovalService(integrationRuntime,workflows);
    expect((await approvals.listPending(organizationId,identity)).map(a=>a.id)).toEqual([fixture.a.approvalId]);
    expect((await approvals.inbox(identity,{view:'all'})).items.map(a=>a.id)).toEqual([fixture.a.approvalId]);
    const command={organizationId,approverUserId:identity.userId,commandId:randomUUID(),correlationId:randomUUID(),decision:'APPROVED' as const,rationale:'Independent fixture review'};

@@ -1,3 +1,4 @@
+import {integrationRuntime} from './integration-runtime.test-helper.js';
 import {afterAll,beforeAll,describe,expect,it} from 'vitest';
 import {PrismaClient} from '@prisma/client';
 import {execFileSync} from 'node:child_process';
@@ -20,7 +21,7 @@ describe.skipIf(!enabled)('Close-out M1 PostgreSQL: Motion Studio governance and
  const a='m1-a-'+randomUUID(),b='m1-b-'+randomUUID();
  const mk=(role:string,org=a)=>{const id=role.toLowerCase()+'-'+randomUUID();return{userId:id,organizationId:org,role,email:id+'@example.invalid',subject:'oidc-'+id};};
  const author=mk('ADMIN'),reviewer=mk('ADMIN'),viewer=mk('VIEWER'),foreign=mk('ADMIN',b);
- const svc=new MotionStudioService(db as any),files=new Y6RenderingService(db as any);
+ const svc=new MotionStudioService(integrationRuntime),files=new Y6RenderingService(integrationRuntime);
  const dir=mkdtempSync(join(tmpdir(),'m1-store-'));
  const prev={dir:process.env.MARKETING_DOC_STORAGE_DIR,key:process.env.MARKETING_DOC_STORAGE_KEY,inline:process.env.MARKETING_MOTION_INLINE_RENDER};
  const style={background:'#0b1530',surface:'#14224a',text:'#ffffff',accent:'#3cc8b4'};
@@ -142,7 +143,7 @@ describe.skipIf(!enabled)('Close-out M1 PostgreSQL: Motion Studio governance and
   expect(await audits('MOTION_RENDERED')).toBe(2);
 
   // The final video goes through the existing media-edit flow: a trim becomes another VIDEO_RENDER revision (music kept).
-  const x3=new X3CreativeOperations(db as any);
+  const x3=new X3CreativeOperations(integrationRuntime);
   const prop=await x3.proposeEdit(author,{revisionId:rev.id,expectedAssetVersion:rev.version,recipe:{kind:'VIDEO',preset:'SQUARE',trimStartMs:500,trimEndMs:4500}});
   const trimmed=await files.renderMedia(author,prop.id,{expectedVersion:prop.version});
   expect(trimmed).toMatchObject({version:rev.version+1,approvalRequired:true,artifact:{kind:'VIDEO',mime:'video/mp4'}});

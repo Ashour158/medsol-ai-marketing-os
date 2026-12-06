@@ -1,3 +1,4 @@
+import {integrationRuntime} from './integration-runtime.test-helper.js';
 import {afterAll,beforeAll,describe,expect,it} from 'vitest';
 import {PrismaClient} from '@prisma/client';
 import {execFileSync} from 'node:child_process';
@@ -27,7 +28,7 @@ describe.skipIf(!enabled)('Close-out Z8 SRE drills',()=>{
  afterAll(async()=>{await db.$disconnect();});
 
  it('lease takeover: a crashed worker is superseded and can no longer write',async()=>{
-  const leases=new WorkflowLeaseService(db as any);
+  const leases=new WorkflowLeaseService(integrationRuntime);
   const wf=await tx(t=>t.workflowExecution.create({data:{id:randomUUID(),organizationId:org,workflowType:'Z8_DRILL',status:'RUNNING',currentStep:'A',
    correlationId:'z8-'+randomUUID(),input:{}}}));
   const first=await leases.claim(org,wf.id,1000);
@@ -43,7 +44,7 @@ describe.skipIf(!enabled)('Close-out Z8 SRE drills',()=>{
  });
 
  it('outbox replay: a failed delivery is retried and a duplicate redelivery has exactly one effect',async()=>{
-  const outbox=new OutboxPublisherService(db as any),inbox=new InboxService(db as any);
+  const outbox=new OutboxPublisherService(integrationRuntime),inbox=new InboxService(integrationRuntime);
   const eventId='z8-evt-'+randomUUID(),eventType='Z8DrillEvent';
   await tx(t=>t.outboxEvent.create({data:{organizationId:org,eventId,eventType,aggregateType:'Drill',aggregateId:'a1',payload:{n:1},correlationId:'z8'}}));
   const effects:string[]=[];
@@ -67,7 +68,7 @@ describe.skipIf(!enabled)('Close-out Z8 SRE drills',()=>{
  });
 
  it('crashed render: an expired render lease is reclaimed, and a changed storyboard fails it safely',async()=>{
-  const motion=new MotionStudioService(db as any);
+  const motion=new MotionStudioService(integrationRuntime);
   const brand=await tx(t=>t.brand.create({data:{organizationId:org,slug:'z8-'+randomUUID().slice(0,6),name:'Z8',createdBy:'drill'}}));
   const p=await tx(t=>t.motionProject.create({data:{organizationId:org,brandId:brand.id,title:'Drill',storyboard:{shots:[]},storyboardDigest:'sha256:'+'1'.repeat(64),createdBy:'drill'}}));
   const job=await tx(t=>t.motionRenderJob.create({data:{organizationId:org,projectId:p.id,projectVersion:1,storyboardDigest:'sha256:'+'0'.repeat(64),format:'SQUARE',
