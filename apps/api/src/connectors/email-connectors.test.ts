@@ -114,7 +114,9 @@ describe('E31 signed delivery feedback',()=>{
   const signature=createHmac('sha256',key).update(ts+token).digest('hex');
   const body=JSON.stringify({signature:{timestamp:Number(ts),token,signature},'event-data':{id:'ev1',event:'complained','user-variables':{medsol_ref:'mref_123456789abc'}}});
   const p=parseMailgunWebhook(body);
-  expect(p.event).toEqual({provider:'MAILGUN',eventId:'ev1',ref:'mref_123456789abc',action:'SIMULATED_COMPLAINT'});
+  expect(p.event).toEqual({provider:'MAILGUN',eventId:expect.stringMatching(/^[a-f0-9]{64}$/),ref:'mref_123456789abc',action:'SIMULATED_COMPLAINT'});
+  // event-data.id is unsigned: changing it must not change the dedupe id
+  expect(parseMailgunWebhook(body.replace('"ev1"','"ev2"')).event.eventId).toBe(p.event.eventId);
   expect(()=>verifyMailgunSignature({signingKey:key,...p.signature,now})).not.toThrow();
   expect(()=>verifyMailgunSignature({signingKey:'other',...p.signature,now})).toThrow('Invalid');
   expect(()=>verifyMailgunSignature({signingKey:key,...p.signature,now:now-600_000})).toThrow('replay');
@@ -139,5 +141,21 @@ describe('E31 signed delivery feedback',()=>{
   expect(await svc.apply(tx,'org1',[ev,ev,{...ev,eventId:'e2',ref:'mref_unknown_00000'},{...ev,eventId:'e3',action:'DELIVERED'}])).toEqual({received:4,applied:2,duplicates:1,unmatched:1,ignored:0});
   expect(consents).toMatchObject([{contactId:'c-a',action:'SIMULATED_COMPLAINT',sequence:1}]);
   expect(receipts.get('email-live:'+ref)!.status).toBe('PROVIDER_REPORTED_DELIVERED');
+ });
+ it('rejects a Mailgun token replay even with a new event id and different event, applying nothing',async()=>{
+  const {tx,receipts,consents}=fakeTx();(tx as any).$queryRaw=async()=>[];
+  const ref='mref_123456789abc';
+  receipts.set('email-live:'+ref,{commandId:'email-live:'+ref,commandType:'EmailProviderMessage',status:'PROVIDER_ACCEPTED',response:{contactId:'c-a'}});
+  const svc=new EmailDeliveryFeedbackService({$transaction:async(fn:any)=>fn(tx)} as any);
+  const route='r'.repeat(30),key='signing-key-xyz',token='k'.repeat(50);
+  svc.env={MARKETING_EMAIL_WEBHOOK_ROUTES:JSON.stringify({[route]:{organizationId:'org1',provider:'mailgun'}}),MARKETING_MAILGUN_WEBHOOK_SIGNING_KEY:key};
+  const signature=createHmac('sha256',key).update(ts+token).digest('hex');
+  const body=(id:string,event:string)=>Buffer.from(JSON.stringify({signature:{timestamp:Number(ts),token,signature},
+   'event-data':{id,event,severity:'permanent','user-variables':{medsol_ref:ref}}}));
+  expect(await svc.receive('mailgun',route,body('ev1','delivered'),{},now)).toMatchObject({applied:1,replayRejected:false});
+  const replay=await svc.receive('mailgun',route,body('ev-new','complained'),{},now);
+  expect(replay).toMatchObject({applied:0,duplicates:1,replayRejected:true});
+  expect(consents).toEqual([]);
+  expect([...receipts.keys()].some(k=>k.startsWith('email-webhook-token:')&&!k.includes(token))).toBe(true);
  });
 });

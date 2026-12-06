@@ -5,6 +5,7 @@ import {useState} from 'react';
 import {can,type WorkspaceSession} from '../../lib/workspace-session';
 import {useX1} from '../../lib/x1-work-planning';
 import {Feedback,Submit,Field,Area} from '../work/X1Fields';
+import {loadErrorMessage} from "../../lib/access-denied";
 export default function BusinessCalendar({session}:{session:WorkspaceSession}){
  const view=can(session,'settings:view'),manage=can(session,'settings:manage');
  const x=useX1<{calendar:{version:number;calendar:{timeZone:string;windows:{weekday:number;startMinute:number;endMinute:number}[];holidays:string[];market?:string;includeMarketObservances?:boolean}}|null}>('admin/sla/calendar',view);
@@ -23,7 +24,7 @@ export default function BusinessCalendar({session}:{session:WorkspaceSession}){
    ...(String(f.get('market')??'').trim()?{market:String(f.get('market')).trim().toUpperCase()}:{}),
    includeMarketObservances:f.has('includeMarketObservances'),
   }});}
-  catch(e){setError(String(e));}
+  catch(e){setError(loadErrorMessage(e));}
  }}><Field name="timezone" label="IANA time zone" value={x.data?.calendar?.calendar.timeZone??"Africa/Cairo"}/>
  <StructuredJson name="windows" label="Weekly availability" key={x.data?.calendar?.version??0}
   initial={x.data?.calendar?.calendar.windows.map(window=>({

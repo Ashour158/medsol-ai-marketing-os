@@ -27,7 +27,7 @@ export type MeasurementConnectorId=typeof MEASUREMENT_CONNECTORS[number];
 export interface MeasurementSyncInput{connectorId:MeasurementConnectorId;period:MeasurementPeriod;account:string}
 const SOURCE_SYSTEM='APPROVED_CONNECTOR_EXPORT';
 const DAY=/^\d{4}-\d{2}-\d{2}$/;
-export function normalizeMeasurementSyncInput(raw:unknown):MeasurementSyncInput{
+export function normalizeMeasurementSyncInput(raw:unknown,now=Date.now()):MeasurementSyncInput{
  const b=raw&&typeof raw==='object'?raw as Record<string,unknown>:{};
  const connectorId=b.connectorId;
  if(typeof connectorId!=='string'||!(MEASUREMENT_CONNECTORS as readonly string[]).includes(connectorId))
@@ -36,12 +36,32 @@ export function normalizeMeasurementSyncInput(raw:unknown):MeasurementSyncInput{
  if(typeof startDate!=='string'||typeof endDate!=='string'||!DAY.test(startDate)||!DAY.test(endDate))
   throw new BadRequestException('periodStart and periodEnd must be YYYY-MM-DD');
  const s=Date.parse(startDate+'T00:00:00Z'),e=Date.parse(endDate+'T00:00:00Z');
- if(!Number.isFinite(s)||!Number.isFinite(e)||e<s||e-s>92*86400000||e>Date.now()+86400000||s<Date.now()-3*365*86400000)
+ if(!Number.isFinite(s)||!Number.isFinite(e)||e<s||e-s>92*86400000||s<now-3*365*86400000)
   throw new BadRequestException('Period must be a past range of at most 93 days within the last 3 years');
+ // Providers still restate the current (and partial) day; only complete UTC days are imported.
+ const todayUtc=Math.floor(now/86400000)*86400000;
+ if(e>=todayUtc)throw new BadRequestException('periodEnd must be before today (UTC); today\'s figures are not final yet');
  const account=typeof b.account==='string'?b.account.trim():'';
  if(!/^[A-Za-z0-9_-]{1,100}$/.test(account))
   throw new BadRequestException('account is required: GA4 property id, Google Ads customer id, Meta ad account id, or HubSpot campaign property name');
  return{connectorId:connectorId as MeasurementConnectorId,period:{startDate,endDate},account};
+}
+const accountKey=(connectorId:string,account:string)=>{
+ const a=account.trim();
+ if(connectorId===GOOGLE_ADS_CONNECTOR)return a.replace(/-/g,'');
+ if(connectorId===META_ADS_CONNECTOR)return a.replace(/^act_/,'');
+ return a;
+};
+/** The account is caller-chosen, while credentials are deployment-wide: only accounts the company registered in
+ * integrations.measurementAccounts ('<connectorId>:<account>') may be read. */
+export function measurementAccountAllowed(settings:Readonly<Record<string,unknown>>,connectorId:string,account:string):boolean{
+ const list=Array.isArray(settings['integrations.measurementAccounts'])?settings['integrations.measurementAccounts'] as unknown[]:[];
+ const want=accountKey(connectorId,account);
+ return list.some(v=>{
+  if(typeof v!=='string')return false;
+  const i=v.indexOf(':');
+  return i>0&&v.slice(0,i)===connectorId&&accountKey(connectorId,v.slice(i+1))===want;
+ });
 }
 /** Count metrics never carry a currency; money metrics keep the provider currency or are skipped. */
 export function normalizeForPersistence(rows:ProviderMeasurementRow[]){
@@ -86,8 +106,14 @@ export class MeasurementSyncService{
   const decision=liveConnectorDecision(input.connectorId,this.env,companySettings);
   if(!decision.allowed)return{...base,status:'BLOCKED' as const,blocks:decision.blocks,
    blockReasons:decision.blocks.map(b=>CONNECTOR_BLOCK_TEXT[b]),recorded:0,replayed:0,conflicts:[],unmatched:[]};
+  if(!measurementAccountAllowed(companySettings,input.connectorId,input.account))
+   throw new ForbiddenException('This account is not registered for your company. Add "'+input.connectorId+':'+input.account+
+    '" to the "Provider accounts this company may read for measurement" setting first.');
   // Provider read happens outside any DB transaction; nothing is persisted if it fails.
   const fetched=await this.fetchRows(input,companySettings);
+  if(fetched.truncated)return{...base,status:'TRUNCATED' as const,blocks:[],blockReasons:[],recorded:0,replayed:0,conflicts:[],unmatched:[],
+   message:'The provider returned more pages than one sync reads, so nothing was recorded (a partial import would understate results). Sync a shorter period.',
+   providerRequestIds:fetched.requestIds};
   const {rows,skippedMoneyWithoutCurrency}=normalizeForPersistence(fetched.rows);
   const keys=[...new Set(rows.map(r=>r.campaignKey))];
   return withMarketingTenant(this.db,org,async tx=>{

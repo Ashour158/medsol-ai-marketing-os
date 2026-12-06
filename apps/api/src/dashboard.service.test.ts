@@ -1,5 +1,5 @@
 import {describe,it,expect,vi} from 'vitest';
-import {DashboardService,dashboardFilters,approvalAge} from './dashboard.service.js';
+import {DashboardService,dashboardFilters,approvalAge,modelRunsSimulated} from './dashboard.service.js';
 import {parseLayout,validateWidgets} from './dashboard-widgets.js';
 import {modelUsageEstimateMicros} from './reporting.service.js';
 import {resolveEffectivePermissions} from './effective-permissions.js';
@@ -14,5 +14,22 @@ describe('C2 dashboard boundary',()=>{
  await resolveEffectivePermissions(tx,actor);
  const svc=new DashboardService({$transaction:async(fn:any)=>fn(tx)} as any,{build:vi.fn().mockResolvedValue({summary:{campaigns:0},truncated:false})} as any,{snapshot:vi.fn().mockResolvedValue({incidentCoverage:{total:0}})} as any);
  const r=await svc.read(actor,'executive');expect(r.widgets.publications).toMatchObject({simulated:true,value:[]});expect(r.widgets.approvals?.value).toEqual({pending:0,overdue:0});expect(r.widgets.cost).toBeUndefined();await expect(svc.read(actor,'ai-usage')).rejects.toThrow('budget:view');await expect(svc.save(actor,{dashboardId:'executive',expectedVersion:0,widgets:[widget]},true)).rejects.toThrow('dashboard:manage');
+ });
+ it('labels brain-run and agent-run widgets simulated unless a real model provider is enabled',async()=>{
+  expect(modelRunsSimulated({})).toBe(true);
+  expect(modelRunsSimulated({MARKETING_AI_REASONING_ENABLED:'true',MARKETING_MODEL_PROVIDER:'simulation'})).toBe(true);
+  expect(modelRunsSimulated({MARKETING_AI_REASONING_ENABLED:'false',MARKETING_MODEL_PROVIDER:'openai'})).toBe(true);
+  expect(modelRunsSimulated({MARKETING_AI_REASONING_ENABLED:'true',MARKETING_MODEL_PROVIDER:'openai'})).toBe(false);
+  const actor={organizationId:'t',userId:'u',email:'u@example.invalid',subject:'s',role:'ADMIN'};
+  const tx:any={$queryRaw:vi.fn(),user:{findFirst:vi.fn().mockResolvedValue({id:'u',organizationId:'t',role:'ADMIN',brandIds:null,tenantRoleDefinitionId:null,templateKey:null,tenantRole:null})},
+   approval:{count:vi.fn().mockResolvedValue(0)},campaignPublication:{groupBy:vi.fn().mockResolvedValue([])},brainRun:{groupBy:vi.fn().mockResolvedValue([{status:'COMPLETED',_count:{_all:2}}])},
+   notification:{count:vi.fn().mockResolvedValue(0)},modelUsage:{findMany:vi.fn().mockResolvedValue([])},agentExecution:{groupBy:vi.fn().mockResolvedValue([{agentId:'a',status:'COMPLETED',_count:{_all:1}}])}};
+  await resolveEffectivePermissions(tx,actor);
+  const svc=new DashboardService({$transaction:async(fn:any)=>fn(tx)} as any,{build:vi.fn().mockResolvedValue({summary:{estimatedUsd:0,verifiedBilledUsd:0},rows:[],truncated:false})} as any,{snapshot:vi.fn().mockResolvedValue({incidentCoverage:{total:0}})} as any);
+  svc.env={};
+  expect((await svc.read(actor,'executive')).widgets.runs).toMatchObject({simulated:true});
+  expect((await svc.read(actor,'ai-usage')).widgets.runs).toMatchObject({simulated:true});
+  svc.env={MARKETING_AI_REASONING_ENABLED:'true',MARKETING_MODEL_PROVIDER:'openai'};
+  expect((await svc.read(actor,'executive')).widgets.runs?.simulated).toBeUndefined();
  });
 });

@@ -1,6 +1,7 @@
 import {BadRequestException,ConflictException} from '@nestjs/common';
 import type {OfficialSocialPublishingAdapter,ProviderPublishPayload,ProviderReadbackObservation,ProviderTransportObservation} from '../official-social-publishing.port.js';
 import {connectorRequest} from './live-connector-transport.js';
+import {providerApiVersion} from './provider-api-versions.js';
 import {obj,readJson,rethrowBlocked,str,thrownOutcome,transportOutcome,type SocialAdapterOptions} from './social-common.js';
 
 /**
@@ -11,9 +12,9 @@ import {obj,readJson,rethrowBlocked,str,thrownOutcome,transportOutcome,type Soci
  * (x-restli-id) is taken from the body when present; otherwise readback must be
  * given the URN from the provider (limitation reported to the lead).
  */
-export const LINKEDIN_VERSION='202411';
+/** Default LinkedIn-Version; the live value comes from MARKETING_LINKEDIN_API_VERSION (see provider-api-versions.ts). */
+export const LINKEDIN_VERSION=providerApiVersion('linkedin.rest',{});
 const API='https://api.linkedin.com/rest';
-const HEADERS={'linkedin-version':LINKEDIN_VERSION,'x-restli-protocol-version':'2.0.0'};
 const ORG=/^[0-9]{1,20}$/;
 const POST_URN=/^urn:li:(share|ugcPost):[0-9]{1,30}$/;
 const org=(v:string)=>{if(!ORG.test(v))throw new BadRequestException('Invalid LinkedIn organization');return v;};
@@ -21,9 +22,10 @@ export class LinkedInSocialAdapter implements OfficialSocialPublishingAdapter{
  readonly providerKey='LINKEDIN' as const;
  readonly capabilityManifestVersion='social.linkedin@2026.12';
  constructor(private readonly opts:SocialAdapterOptions){}
+ private get HEADERS(){return{'linkedin-version':providerApiVersion('linkedin.rest',this.opts.ctx.env??process.env),'x-restli-protocol-version':'2.0.0'};}
  async inspectAccountCapability(connectionId:string){
   const target='urn:li:organization:'+org(this.opts.accountRefFor(connectionId));
-  const json=await readJson(this.opts,'social.linkedin',`${API}/organizationAcls?q=roleAssignee&state=APPROVED`,HEADERS);
+  const json=await readJson(this.opts,'social.linkedin',`${API}/organizationAcls?q=roleAssignee&state=APPROVED`,this.HEADERS);
   const roles=(Array.isArray(json.elements)?json.elements:[]).map(obj)
    .filter(e=>e&&e.organization===target&&e.state==='APPROVED').map(e=>str(e!.role,64)).filter((r):r is string=>!!r);
   const canPost=roles.some(r=>r==='ADMINISTRATOR'||r==='CONTENT_ADMINISTRATOR'||r==='DIRECT_SPONSORED_CONTENT_POSTER');
@@ -38,7 +40,7 @@ export class LinkedInSocialAdapter implements OfficialSocialPublishingAdapter{
   const base={providerKey:this.providerKey,providerRequestId:input.providerRequestId,remoteDeliveryVerified:false as const};
   try{
    const res=await connectorRequest({...this.opts.ctx,connectorId:'social.linkedin'},`${API}/posts`,{method:'POST',
-    headers:{...HEADERS,'content-type':'application/json'},idempotencyKey:input.providerRequestId,
+    headers:{...this.HEADERS,'content-type':'application/json'},idempotencyKey:input.providerRequestId,
     body:JSON.stringify({author:'urn:li:organization:'+account,commentary:message,visibility:'PUBLIC',
      distribution:{feedDistribution:'MAIN_FEED',targetEntities:[],thirdPartyDistributionChannels:[]},
      lifecycleState:'PUBLISHED',isReshareDisabledByAuthor:false})});
@@ -53,7 +55,7 @@ export class LinkedInSocialAdapter implements OfficialSocialPublishingAdapter{
  }
  async inspectRemotePost(input:{connectionId:string;remotePostRef:string}):Promise<ProviderReadbackObservation>{
   if(!POST_URN.test(input.remotePostRef))throw new BadRequestException('Invalid LinkedIn post URN');
-  const json=await readJson(this.opts,'social.linkedin',`${API}/posts/${encodeURIComponent(input.remotePostRef)}`,HEADERS);
+  const json=await readJson(this.opts,'social.linkedin',`${API}/posts/${encodeURIComponent(input.remotePostRef)}`,this.HEADERS);
   const author=str(json.author,80)?.match(/^urn:li:organization:([0-9]{1,20})$/)?.[1];
   const remote=str(json.id,80);
   if(!author||!remote)throw new ConflictException('LinkedIn readback did not return the post author');

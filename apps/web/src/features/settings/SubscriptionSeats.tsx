@@ -11,6 +11,7 @@ import {readJsonValue,recordValue} from "../../lib/structured-form";
 import {Feedback,Submit,Field,Area,Select} from '../work/X1Fields';
 // Close-out Z5b
 import {offboardingLabel,parseObject} from '../../lib/y2-admin';
+import {loadErrorMessage} from "../../lib/access-denied";
 type Entitlement={plan:string;seatLimit:number;campaignLimit?:number|null;agentRunMonthlyLimit?:number|null;version:number;features:object};
 type Deletion={id:string;version:number;status:string;notBefore:string;requestedBy:string};
 export default function SubscriptionSeats({session}:{session:WorkspaceSession}){
@@ -27,7 +28,7 @@ export default function SubscriptionSeats({session}:{session:WorkspaceSession}){
  {manage&&x.data&&<Submit busy={x.busy} button="Save internal entitlement" onSubmit={f=>{
   try{void x.post('admin/subscription',{plan:f.get('plan'),seatLimit:Number(f.get('limit')),campaignLimit:f.get('campaignLimit')?Number(f.get('campaignLimit')):null,agentRunMonthlyLimit:f.get('agentRunMonthlyLimit')?Number(f.get('agentRunMonthlyLimit')):null,
    features:parseObject(String(f.get('features'))),expectedVersion:x.data?.entitlement?.version??0});}
-  catch(e){setError(String(e));}
+  catch(e){setError(loadErrorMessage(e));}
  }}><Field name="plan" label="Plan name"/><Field name="limit" label="Seat limit" type="number" min={1}/>
  <Field name="campaignLimit" label="Active campaign quota (optional)" type="number" min={1} max={10000} value={x.data.entitlement?.campaignLimit??""} required={false}/>
  <Field name="agentRunMonthlyLimit" label="AI agent calls per month (optional)" type="number" min={1} max={10000000} value={x.data.entitlement?.agentRunMonthlyLimit??""} required={false}/>
@@ -55,7 +56,7 @@ export default function SubscriptionSeats({session}:{session:WorkspaceSession}){
   const data=await apiJson('admin/subscription/export',{method:'POST',body:{}});
   const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
   const a=document.createElement('a');a.href=url;a.download='tenant-export.json';a.click();URL.revokeObjectURL(url);
- }catch(e){setError(String(e));}}}>Download bounded tenant export</button>
+ }catch(e){setError(loadErrorMessage(e));}}}>Download bounded tenant export</button>
  <Feedback {...d}/><Submit busy={d.busy} button="Request offboarding review" onSubmit={f=>void d.post(
  'admin/subscription/deletion',{reason:f.get('reason')})}><Area name="reason" label="Offboarding rationale"/></Submit>
  {d.data?.requests.length===0&&<p className="ui-empty">No offboarding requests.</p>}

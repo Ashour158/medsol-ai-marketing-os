@@ -52,6 +52,11 @@ function audioSignature(b:Buffer,mime:string){
  * final video is a new DAM revision (VIDEO_RENDER) that needs its own approval before use;
  * music must carry a granted rights record; regulated tenants re-check all on-screen text.
  */
+/** Video rendering needs the motion render worker (MARKETING_MOTION_WORKER_ENABLED=true). API replicas whose worker runs
+ * in a separate process set MARKETING_MOTION_RENDER_AVAILABLE=true. Otherwise jobs would queue forever, so requests are refused. */
+export const MOTION_RENDER_DISABLED='Video rendering is not enabled on this server';
+export const motionRenderingEnabled=(env:Readonly<Record<string,string|undefined>>)=>
+ env.MARKETING_MOTION_WORKER_ENABLED==='true'||env.MARKETING_MOTION_RENDER_AVAILABLE==='true';
 @Injectable()
 export class MotionStudioService{
  private readonly log=new Logger('MotionStudio');
@@ -192,6 +197,7 @@ export class MotionStudioService{
 
  async render(a:VerifiedIdentity,id:unknown,raw:unknown){
   need(a,'creative:edit');
+  if(!motionRenderingEnabled(process.env))throw new ConflictException(MOTION_RENDER_DISABLED);
   const b=exact(raw,['expectedVersion','format'],['proof','locale']),org=a.organizationId,expected=ver(b.expectedVersion,1);
   const format=b.format as FormatId;
   if(b.locale!==undefined&&(typeof b.locale!=='string'||!/^[a-z]{2}(-[A-Z]{2})?$/.test(b.locale)))throw new BadRequestException('locale such as en or ar-EG');

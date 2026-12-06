@@ -1,6 +1,6 @@
 import { describe, expect, it, vi, afterEach } from "vitest";
 import { randomBytes } from "node:crypto";
-import { authConfig, oidcClientSecret, challenge, randomToken, seal, unseal, sameOrigin } from "./marketing-auth";
+import { authConfig, oidcClientSecret, challenge, randomToken, seal, unseal, sameOrigin, cookieSecure, secureCookie } from "./marketing-auth";
 
 const original = { ...process.env };
 afterEach(() => { process.env = { ...original }; });
@@ -77,6 +77,17 @@ describe("marketing session cryptography and OIDC request protection", () => {
     expect(oidcClientSecret(issuer)).toBe("staging-secret-32-bytes-long-and-random");
     process.env.MARKETING_DEPLOYMENT_ENV="production";
     expect(()=>authConfig()).toThrow();
+  });
+  it("marks cookies Secure everywhere except a plain-http localhost origin, regardless of NODE_ENV", () => {
+    for (const origin of ["https://marketing.medsol.example", "https://localhost:3000", "http://marketing.medsol.example", "http://localhost.evil.example", "http://127.0.0.1:3000", undefined, "not a url"])
+      expect(cookieSecure(origin), String(origin)).toBe(true);
+    for (const origin of ["http://localhost", "http://localhost:3000"]) expect(cookieSecure(origin), origin).toBe(false);
+    vi.stubEnv("NODE_ENV", "development");
+    process.env.MARKETING_PUBLIC_ORIGIN = "https://marketing.medsol.example";
+    expect(secureCookie(60)).toMatchObject({ secure: true, httpOnly: true, sameSite: "lax", path: "/", maxAge: 60 });
+    process.env.MARKETING_PUBLIC_ORIGIN = "http://localhost:3000";
+    expect(secureCookie(60).secure).toBe(false);
+    vi.unstubAllEnvs();
   });
   it("rejects cross-origin POSTs", () => {
     process.env.MARKETING_PUBLIC_ORIGIN = "https://marketing.medsol.example";

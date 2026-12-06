@@ -2,6 +2,8 @@ import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {describe,expect,it,vi,afterEach} from 'vitest';
 import {rankLiteratureMetadata,ScientificLiteratureConnector} from './scientific-literature.connector.js';
+const settingsDb=(values:Record<string,unknown>)=>{const tx={$queryRaw:async()=>[],settingsDocument:{findUnique:async()=>({values})}};return{$transaction:async(fn:(t:unknown)=>unknown)=>fn(tx)} as never;};
+const allowed=<T extends {env:Record<string,string|undefined>}>(c:T)=>{c.env={MARKETING_EXTERNAL_EFFECTS_ENABLED:'true'};return c;};
 type Candidate={id:string;title:string;abstractText:string;relevance:number};
 type Scenario={id:string;query:string;candidates:Candidate[];expectedRanking:string[];minNdcgAt3:number};
 const corpus=JSON.parse(readFileSync(resolve(process.cwd(),'src/fixtures/retrieval-evaluator-reference-set.json'),'utf8')) as
@@ -35,7 +37,7 @@ describe('Europe PMC metadata retrieval comparison (no vector RAG or clinical va
   ]}};
   const fetcher=vi.fn().mockResolvedValue({ok:true,headers:{get:()=> 'application/json'},text:async()=>JSON.stringify(response)});
   vi.stubGlobal('fetch',fetcher);
-  const connector=new ScientificLiteratureConnector({ingest} as any);
+  const connector=allowed(new ScientificLiteratureConnector({ingest} as any,settingsDb({'features.killSwitchExternalEffects':false})));
   const result=await connector.discover('tenant-a',{query:'long read sequencing',sector:'sequencing',maxResults:2});
   expect(fetcher).toHaveBeenCalledTimes(1);
   expect(String(fetcher.mock.calls[0]?.[0])).toContain('ebi.ac.uk/europepmc');

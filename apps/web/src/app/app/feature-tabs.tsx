@@ -13,7 +13,7 @@ import ApprovalsInbox from "../../features/approvals/ApprovalsInbox";
 import ContentStudio from "../../features/content/ContentStudio";
 import {UsersAdmin,RolesAdmin,RulesAdmin} from "../../features/admin-access";
 import {can} from "../../lib/workspace-session";
-import {OrgStructure,ApprovalCover,MySessions,AgentSla,AgencyClients} from "../../features/organization";
+import {OrgStructure,ApprovalCover,MySessions,AgentSla,AgencyClients,AgencyGrants} from "../../features/organization";
 import {DashboardsHome} from "../../features/dashboards";
 import {SettingsCenter,AuditViewer} from "../../features/settings";
 import CompanySetup from "../../features/company/CompanySetup";
@@ -58,6 +58,7 @@ import WebsiteMaintenance from "../../features/web/WebsiteMaintenance";
 import LeadsPipeline from "../../features/leads/LeadsPipeline";
 
 import SocialPublishing from "../../features/social/SocialPublishing";
+import R3AcceptanceStudio from "../r3-release-acceptance-studio";
 
 /** Users & roles tab: C1 user administration plus the role editor. */
 function UsersAndRoles({session}:{session:WorkspaceSession}){
@@ -97,9 +98,9 @@ function AgentsTab({session}:{session:WorkspaceSession}){
 function CollateralTab({session}:{session:WorkspaceSession}){
  return <><CollateralStudio session={session}/><RegulatedCollateralCheck session={session}/><CollateralExports session={session}/></>;
 }
-/** R5b: company setup plus, for agencies, the clients that share brands with them. */
+/** R5b: company setup plus, for agencies, the clients that share brands with them; owner administrators manage the agencies they grant. */
 function CompanyTab({session}:{session:WorkspaceSession}){
- return <><CompanySetup session={session}/><AgencyClients session={session}/></>;
+ return <><CompanySetup session={session}/><AgencyGrants session={session}/><AgencyClients session={session}/></>;
 }
 /** R6a: every approver can arrange cover where they decide; everyone manages their own sessions from the inbox. */
 function ApprovalsTab({session}:{session:WorkspaceSession}){
@@ -108,6 +109,10 @@ function ApprovalsTab({session}:{session:WorkspaceSession}){
 }
 function InboxTab({session}:{session:WorkspaceSession}){
  return <><NotificationsInbox session={session}/><MySessions session={session}/></>;
+}
+/** R3 release acceptance: read-only certification gates and recovery evidence (the API re-checks the role). */
+function AcceptanceTab({session}:{session:WorkspaceSession}){
+ return <R3AcceptanceStudio identity={{userId:session.userId,organizationId:session.organizationId,role:session.role}}/>;
 }
 function ApprovalRules({session}:{session:WorkspaceSession}){
  return <div className="ws-form"><RulesAdmin session={session}/></div>;
@@ -170,5 +175,6 @@ export const FEATURE_TABS:Readonly<Record<string,ComponentType<{session:Workspac
  journey:JourneyWorkspace,
  calendar:CalendarWorkspace,
  community:CommunityWorkspace,
- approvals:ApprovalsTab
+ approvals:ApprovalsTab,
+ acceptance:AcceptanceTab
 };
