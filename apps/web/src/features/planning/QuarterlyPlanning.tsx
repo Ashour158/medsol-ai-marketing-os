@@ -5,15 +5,17 @@ import {usePilotMessages} from "../../lib/pilot-messages";
 import {useCallback,useEffect,useState} from "react";
 import {apiJson,can,type WorkspaceSession} from "../../lib/workspace-session";
 import {formatMicros,formatMoney,humanize} from "../../lib/ui-format";
+import {localQuarter} from "../../lib/local-date";
+import {CAMPAIGNS_LINK,objectiveNextStep} from "../../lib/planning-guidance";
 
 type Budget={currency:string;plannedMinor:number;committedMinor:number;actualMinor:number};
 type PlanLine=Budget&{id:string;tactic:string;status:string;version:number;createdBy:string};
 type Objective={id:string;name:string;description:string;ownerUserId:string|null;target:string|null;status:string;createdBy:string|null;
  budget:Budget[];results:{currency:string;spendMicros:string|null;revenueMicros:string|null}[];leads:string|null;lines:PlanLine[]};
 type PeriodData={users:{id:string;name:string}[];objectives:Objective[]};
-const currentPeriod=()=>{const now=new Date();return `${now.getUTCFullYear()}-Q${Math.floor(now.getUTCMonth()/3)+1}`;};
+const currentPeriod=()=>localQuarter();
 
-export default function QuarterlyPlanning({session}:{session:WorkspaceSession}){
+export default function QuarterlyPlanning({session,onChanged}:{session:WorkspaceSession;onChanged?:()=>void}){
  const tr=usePilotMessages();
  const view=can(session,"budget:view"),edit=can(session,"campaign:edit"),approve=can(session,"campaign:approve"),budget=can(session,"budget:manage");
  const create=["ADMIN","SUPER_ADMIN","MARKETING_DIRECTOR","CMO"].includes(session.role.toUpperCase())&&session.permissions.some(permission=>permissionDefinition(permission).legacy==="MANAGE_OBJECTIVE");
@@ -26,7 +28,7 @@ export default function QuarterlyPlanning({session}:{session:WorkspaceSession}){
  useEffect(()=>{setData(null);setError("");void refresh();},[refresh]);
  async function save<T>(path:string,body:unknown){
   setBusy(true);setMessage("");setError("");
-  try{const value=await apiJson<T>(path,{method:"POST",body});await refresh();return value;}
+  try{const value=await apiJson<T>(path,{method:"POST",body});await refresh();onChanged?.();return value;}
   catch(e){setError(friendlyError(e));return null;}finally{setBusy(false);}
  }
  if(!view)return null;
@@ -43,17 +45,19 @@ export default function QuarterlyPlanning({session}:{session:WorkspaceSession}){
   <label>{tr("Planning quarter")}<input value={period} pattern="[0-9]{4}-Q[1-4]" maxLength={7} placeholder="YYYY-Qn" onChange={e=>setPeriod(e.target.value.toUpperCase())}/></label>
   {error&&<p role="alert" className="ui-feedback ui-feedback-error">{error}</p>}{message&&<p role="status">{message}</p>}
   {create&&creating&&<form className="ui-card ui-form-grid" onSubmit={e=>{e.preventDefault();const body=Object.fromEntries(new FormData(e.currentTarget));
-   void save("objectives",{...body,period}).then(result=>{if(result){setCreating(false);setMessage("Objective draft created.");}});}}>
-   <label>Objective name<input name="name" required minLength={3} maxLength={160}/></label>
-   <label>Owner<select name="ownerUserId" required><option value="">Choose an owner</option>{data?.users.map(u=><option key={u.id} value={u.id}>{u.name}</option>)}</select></label>
+   void save("objectives",{...body,period}).then(result=>{if(result){setCreating(false);setMessage(tr("Objective draft created. Next: Submit objective → a second person approves it → then create campaigns."));}});}}>
+   <label>{tr("Objective name")}<span aria-hidden="true"> *</span><input name="name" required minLength={3} maxLength={160}/></label>
+   <label>{tr("Owner")}<span aria-hidden="true"> *</span><select name="ownerUserId" required><option value="">Choose an owner</option>{data?.users.map(u=><option key={u.id} value={u.id}>{u.name}</option>)}</select></label>
    <label>{tr("Target")}<input name="target" required maxLength={400}/></label>
-   <label>Description<textarea name="description" required maxLength={4000}/></label>
+   <label>{tr("Description")}<span aria-hidden="true"> *</span><textarea name="description" required maxLength={4000}/></label>
    <div className="ui-form-end"><button className="ui-btn ui-btn-primary" disabled={busy||!data}>Save objective draft</button></div>
   </form>}
   {!data&&!error&&/^\d{4}-Q[1-4]$/.test(period)&&<div className="ui-skeleton-list" aria-busy="true"><div/><div/></div>}
   {data&&!data.objectives.length&&<p className="ui-empty">{tr("No objectives for this quarter.")}</p>}
   {data?.objectives.map(row=><article className="ui-card" key={row.id}>
    <h3>{row.name}</h3><p>{humanize(row.status)} · {owner(row.ownerUserId)}</p><p>{row.description}</p><p>Target · {row.target??"—"}</p>
+   {(()=>{const steps=objectiveNextStep(row,session.userId,data.users.find(u=>u.id===row.createdBy)?.name??tr("The requester"),tr);
+    return steps.length>0&&<p className="ui-hint" role="note">{steps.join(" ")}{row.status==="ACTIVE"&&<> <a href={CAMPAIGNS_LINK}>{tr("Create a campaign")}</a></>}</p>;})()}
    {row.budget.map(b=><div key={b.currency} className="ui-stats">
     <div className="ui-stat"><span>Approved plan</span><strong>{formatMoney(b.plannedMinor,b.currency)}</strong></div>
     <div className="ui-stat"><span>Committed</span><strong>{formatMoney(b.committedMinor,b.currency)}</strong></div>

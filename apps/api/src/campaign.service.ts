@@ -18,6 +18,8 @@ import {assertCampaignTransition,CAMPAIGN_TRANSITIONS} from '@medsol/domain';
 import {CreateCampaignCommand,TransitionCampaignCommand} from '@medsol/contracts';
 import {randomUUID} from 'node:crypto';
 
+/** A campaign may only anchor on an ACTIVE objective; a draft or in-review one is a state conflict, not a missing record. */
+export const OBJECTIVE_NOT_ACTIVE='Objective is not active yet: submit it for approval and have a second person approve it';
 /** The person who created a campaign (from its audit trail): the maker whose line manager approves when an agent submits it. */
 async function campaignCreator(tx:Prisma.TransactionClient,org:string,campaignId:string){
  const row=await tx.auditEvent.findFirst({where:{organizationId:org,objectType:'Campaign',objectId:campaignId,action:'CAMPAIGN_CREATED',actorType:'HUMAN'},select:{actorId:true}});
@@ -30,6 +32,11 @@ async function expireLapsedCampaignApprovals(tx:Prisma.TransactionClient,org:str
   const n=await tx.approval.updateMany({where:{id:a.id,organizationId:org,decision:'PENDING'},data:{decision:'REJECTED',decidedBy:'SYSTEM:approval-expiry',decidedAt:now}});
   if(n.count)await tx.auditEvent.create({data:{organizationId:org,actorType:'SYSTEM',actorId:'approval-expiry',action:'APPROVAL_EXPIRED',objectType:'Approval',objectId:a.id,correlationId,after:{decision:'REJECTED',reason:'approvals.expiryHours elapsed'}}});
  }
+}
+/** An idempotency key replays only the same kind of command; reusing it for another command is a conflict. */
+export function assertReceiptCommandType(receipt:{commandType:string}|null,expected:string){
+ if(receipt&&receipt.commandType!==expected)
+  throw new ConflictException('This command id was already used for a different action; send a new command id');
 }
 @Injectable()
 export class CampaignService{
@@ -108,6 +115,7 @@ export class CampaignService{
   const prior=await withMarketingTenant(this.db,cmd.organizationId,async tx=>{
    requireBrand(scope,cmd.brandId);
    const receipt=await tx.commandReceipt.findUnique({where:{organizationId_commandId:{organizationId:cmd.organizationId,commandId:cmd.commandId}}});
+   assertReceiptCommandType(receipt,'CreateCampaign');
    if(receipt&&scope!=='ALL'){
     const response=receipt.response as {campaignId?:string}|null;
     if(!response?.campaignId)throw new NotFoundException('Campaign not found in your brands');
@@ -118,7 +126,9 @@ export class CampaignService{
   return this.db.$transaction(async tx=>{
    await tx.$queryRaw`SELECT set_config('app.marketing_tenant_id', ${cmd.organizationId}, true)`;
    // Objectives are company-level (not brand-owned): any active objective may anchor a campaign; the brand check below scopes the campaign.
-   const objective=await tx.marketingObjective.findFirst({where:{id:cmd.objectiveId,organizationId:cmd.organizationId,status:'ACTIVE'}});if(!objective)throw new NotFoundException('Objective not found in tenant');
+   const objective=await tx.marketingObjective.findFirst({where:{id:cmd.objectiveId,organizationId:cmd.organizationId},select:{id:true,status:true}});
+   if(!objective)throw new NotFoundException('Objective not found in tenant');
+   if(objective.status!=='ACTIVE')throw new ConflictException(OBJECTIVE_NOT_ACTIVE);
    if(cmd.productId){const p=await tx.marketingProduct.findFirst({where:{id:cmd.productId,organizationId:cmd.organizationId}});if(!p)throw new NotFoundException('Product not found in tenant')}
    if(cmd.brandId){const b=await tx.brand.findFirst({where:{organizationId:cmd.organizationId,id:cmd.brandId,status:'ACTIVE'}});if(!b)throw new NotFoundException('Active campaign brand not found in tenant')}
    const dup=await tx.campaign.findUnique({where:{organizationId_code:{organizationId:cmd.organizationId,code:cmd.code}}});if(dup)throw new ConflictException('Campaign code already exists');
@@ -136,6 +146,7 @@ export class CampaignService{
   const prior=await withMarketingTenant(this.db,cmd.organizationId,async tx=>{
    await requireCampaignBrand(tx,cmd.organizationId,cmd.campaignId,scope);
    const receipt=await tx.commandReceipt.findUnique({where:{organizationId_commandId:{organizationId:cmd.organizationId,commandId:cmd.commandId}}});
+   assertReceiptCommandType(receipt,'TransitionCampaign');
    if(receipt&&scope!=='ALL'){
     const response=receipt.response as {campaignId?:string}|null;
     if(!response?.campaignId)throw new NotFoundException('Campaign not found in your brands');

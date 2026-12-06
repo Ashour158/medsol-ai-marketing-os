@@ -21,6 +21,8 @@ export function SectionTabs({sections,ariaLabel,tone,defaultId}:SectionTabsProps
  const [visited,setVisited]=useState<string[]>(()=>markVisited([],active));
  const [ar,setAr]=useState(false);
  useEffect(()=>{setVisited(v=>markVisited(v,active));},[active]);
+ // Deep link: /app/<tab>?section=<id> opens that sub-view (used by the approvals inbox).
+ useEffect(()=>{const id=new URLSearchParams(window.location.search).get("section");if(id&&sections.some(s=>s.id===id))setRequested(id);},[]);
  useEffect(()=>{
   const read=()=>setAr(document.documentElement.lang==="ar");
   read();

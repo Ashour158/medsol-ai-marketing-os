@@ -1,4 +1,7 @@
-# Automatic HTTPS for the pilot domain; only the web app is exposed (the API stays private).
+# Automatic HTTPS for the pilot domain. Only the web app is exposed, plus the signed email-provider webhooks
+# (/webhooks/email/sendgrid/<routeKey>, /webhooks/email/mailgun/<routeKey>) which go straight to the API.
+# Those stay inert (404 Unknown webhook route) until MARKETING_EMAIL_WEBHOOK_ROUTES and the provider signing
+# key are set for the api; see docs/launch/LIVE_CONNECTORS.md. Every other API route stays private.
 {$PILOT_DOMAIN} {
 	encode zstd gzip
 	header {
@@ -10,8 +13,14 @@
 		X-Frame-Options DENY
 		-Server
 	}
+	# The security headers above apply to both routes below.
+	handle /webhooks/email/* {
+		reverse_proxy api:3001
+	}
 	# The web app trusts only this header for per-address limits; Caddy overwrites any caller-supplied value.
-	reverse_proxy web:3000 {
-		header_up X-Real-IP {remote_host}
+	handle {
+		reverse_proxy web:3000 {
+			header_up X-Real-IP {remote_host}
+		}
 	}
 }

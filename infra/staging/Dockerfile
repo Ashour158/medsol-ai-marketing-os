@@ -32,6 +32,10 @@ RUN apt-get update \
  && rm -rf /var/lib/apt/lists/*
 COPY --from=build /usr/local/bin/node /usr/local/bin/node
 COPY --from=build --chown=65532:65532 /app /app
+# Mount point for the document vault and rendered media (MARKETING_DOC_STORAGE_DIR; the api creates the
+# rendered/ and vault subfolders itself). It must exist owned by the runtime user so a fresh named volume
+# inherits 65532:65532 instead of root:root (the root filesystem is read-only at runtime).
+RUN mkdir -p /data/documents && chown 65532:65532 /data/documents && chmod 700 /data/documents
 ENV PATH=/usr/local/bin:/usr/bin:/bin HOME=/tmp
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 \
     MARKETING_EXTERNAL_EFFECTS_ENABLED=false \

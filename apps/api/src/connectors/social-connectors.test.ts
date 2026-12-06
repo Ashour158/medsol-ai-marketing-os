@@ -34,7 +34,7 @@ describe('E16 social.meta adapter',()=>{
   const calls:Call[]=[];
   const out=await meta(calls,[[200,{id:'123456_98765'}]]).publish({...payload,expectedProviderAccountRef:'123456'});
   expect(calls).toHaveLength(1);
-  expect(calls[0]!.url.href).toBe('https://graph.facebook.com/v21.0/123456/feed');
+  expect(calls[0]!.url.href).toBe('https://graph.facebook.com/v25.0/123456/feed');
   expect(calls[0]!.init.method).toBe('POST');
   expect(JSON.parse(String(calls[0]!.init.body))).toEqual({message:'Approved copy'});
   const h=calls[0]!.init.headers as Record<string,string>;
@@ -46,7 +46,7 @@ describe('E16 social.meta adapter',()=>{
   const calls:Call[]=[];
   await expect(meta(calls,[]).publish({...payload,expectedProviderAccountRef:'123456',target:'INSTAGRAM'})).rejects.toThrow(/media URL/);
   const out=await meta(calls,[[200,{id:'5555'}],[200,{id:'6666'}]]).publish({...payload,expectedProviderAccountRef:'123456',target:'INSTAGRAM',mediaUrl:'https://cdn.example/x.jpg'});
-  expect(calls.map(c=>c.url.pathname)).toEqual(['/v21.0/123456/media','/v21.0/123456/media_publish']);
+  expect(calls.map(c=>c.url.pathname)).toEqual(['/v25.0/123456/media','/v25.0/123456/media_publish']);
   expect(JSON.parse(String(calls[1]!.init.body))).toEqual({creation_id:'5555'});
   expect(out.remotePostRef).toBe('6666');
  });
@@ -81,7 +81,7 @@ describe('E16 social.linkedin adapter',()=>{
   const out=await linkedin(calls,[[201,{id:'urn:li:share:123'}]]).publish({...payload,expectedProviderAccountRef:'7788'});
   expect(calls[0]!.url.href).toBe('https://api.linkedin.com/rest/posts');
   const h=calls[0]!.init.headers as Record<string,string>;
-  expect(h['linkedin-version']).toBe('202411');expect(h['x-restli-protocol-version']).toBe('2.0.0');
+  expect(h['linkedin-version']).toBe('202608');expect(h['x-restli-protocol-version']).toBe('2.0.0');
   expect(JSON.parse(String(calls[0]!.init.body))).toMatchObject({author:'urn:li:organization:7788',commentary:'Approved copy',lifecycleState:'PUBLISHED'});
   expect(out).toMatchObject({transportOutcome:'HTTP_ACCEPTED_UNVERIFIED',remotePostRef:'urn:li:share:123',remoteDeliveryVerified:false});
   expect((await linkedin(calls,[[422,{}]]).publish({...payload,expectedProviderAccountRef:'7788'})).transportOutcome).toBe('HTTP_REJECTED_UNVERIFIED');
@@ -113,7 +113,7 @@ describe('E17/WF36 listening.meta',()=>{
    [200,{data:[{id:'123456_1',comments:{data:[{id:'1_2',message:'When does the clinic open?',created_time:'2026-12-01T10:00:00+0000'},{id:'bad id',message:'x'}]}}]}],
    [200,{data:[{id:'777_8',message:'Great event @page'},{id:'9_9'}]}]])}});
   expect(calls.every(c=>c.init.method==='GET')).toBe(true);
-  expect(calls.map(c=>c.url.pathname)).toEqual(['/v21.0/123456/feed','/v21.0/123456/tagged']);
+  expect(calls.map(c=>c.url.pathname)).toEqual(['/v25.0/123456/feed','/v25.0/123456/tagged']);
   expect(out.map(o=>[o.discussionId,o.source])).toEqual([['meta-comment-1_2','PAGE_COMMENT'],['meta-mention-777_8','PAGE_MENTION']]);
   expect(out[0]!.triage).toBeTruthy();expect(out[0]!.readOnly).toBe(true);
  });

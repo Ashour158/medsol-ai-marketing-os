@@ -2,6 +2,15 @@
 
 **Scope:** one company per deployment (FIXED tenant mode) on any Linux server with Docker, behind automatic HTTPS. External effects (posting, sending, ad spend) stay disabled in the images. Rehearsal evidence is at the end of this document.
 
+## Quick start (one command)
+On a fresh Ubuntu server, after the Entra app registration (section 2):
+```bash
+git clone https://github.com/Ashour158/medsol-ai-marketing-os.git /opt/marketing-os
+sudo bash /opt/marketing-os/infra/pilot/setup.sh          # asks six questions, builds, starts, provisions the first admin
+sudo bash /opt/marketing-os/infra/pilot/setup-backups.sh  # daily backup + weekly restore check
+```
+The sections below explain each step for manual setups.
+
 ## 0. Constraints to know before you start
 - **One Microsoft Entra directory per deployment.** Sign-in accepts users of the configured Entra tenant only (subject `entra:<tenant>:<object-id>`). People from another company can sign in only if you add them as **guests** in this directory, or if that company gets its own deployment.
 - **Several companies in one deployment** needs `MARKETING_TENANT_RESOLUTION_MODE=SIGNED_OIDC_CLAIM` plus an Entra claims-mapping policy that puts a `marketing_org_id` claim in the access token. That is an Entra-admin task and is not part of the 5-day pilot.
@@ -40,6 +49,18 @@ cp pilot-tenants.example.json pilot-tenants.json          # companies, first use
 ./pilot.sh ps                                             # api and web must be "healthy"
 curl -s https://<PILOT_DOMAIN>/api/health                 # {"status":"ready",...}
 ```
+Persistent data: `pilot_pg` (database), `pilot_documents` (encrypted document vault and rendered media
+at `/data/documents`, owned by the api user 65532; `setup.sh` re-applies that ownership on every run) and
+`pilot_caddy` (certificates). `backup.sh` (section 6) saves both the database and a `documents-*.tar.gz` archive of `pilot_documents`; restoring documents also needs `MARKETING_DOC_STORAGE_KEY`.
+
+What runs in the pilot:
+- **Incident monitor: on** (`MARKETING_INCIDENT_MONITOR_ENABLED=true`). It opens internal incidents and in-app
+  notifications only; external alert delivery (incident webhook) stays **off**.
+- **Video rendering (Motion Studio): off.** The image ships no Chromium and the motion render worker is not
+  enabled, so motion/video renders are unavailable in the pilot and fail with "No Chromium found on the
+  server". Image renders and video trims (ffmpeg) work. Enabling it needs an operator-provided Chromium
+  (`MARKETING_CHROMIUM_PATH`) and `MARKETING_MOTION_WORKER_ENABLED=true`; that decision is deferred.
+
 Startup order is enforced by health checks:
 - Migrations run as the database **owner**.
 - Then `db/runtime-role.sql` (re)creates `marketing_runtime`: `NOSUPERUSER`, `NOBYPASSRLS`, table DML only.

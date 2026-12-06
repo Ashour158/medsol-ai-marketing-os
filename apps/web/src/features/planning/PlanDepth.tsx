@@ -8,6 +8,7 @@ import {scenarioRows} from "../../lib/y3-depth";
 import {parseConversionRows,type ConversionPreview} from "../../lib/plan-exchange-rate";
 import {currencyPrecision,formatMoney,shiftCurrencyRate} from "../../lib/ui-format";
 import MoneyInput from "../shared/MoneyInput";
+import {localIsoDate} from "../../lib/local-date";
 type Line=Versioned&{program:string;tactic:string;currency:string;plannedMinor:number};
 type Amendment=Versioned&{planLineId:string;beforeMinor:number;afterMinor:number;currency:string|null;createdBy:string;reason:string};
 type Scenario=Versioned&{title:string;createdBy:string;allocations:{id:string;beforeMinor:number;afterMinor:number;currency:string}[]};
@@ -98,7 +99,7 @@ export default function PlanDepth({session}:{session:WorkspaceSession}){
   finally{setPreviewing(false);}
  })()}>
   <Field name="target" title={tr("Target currency")} value="EGP"/>
-  <Field name="asOf" title={tr("Rates as of")} type="date" value={new Date().toISOString().slice(0,10)}/>
+  <Field name="asOf" title={tr("Rates as of")} type="date" value={localIsoDate()}/>
   {conversionRows.map(row=><fieldset key={row.id}>
    <legend>{tr("Amount to convert")}</legend>
    <label>{tr("Currency code")}<input required maxLength={3} pattern="[A-Z]{3}" value={row.currency}

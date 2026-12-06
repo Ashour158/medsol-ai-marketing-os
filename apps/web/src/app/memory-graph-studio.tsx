@@ -2,6 +2,7 @@
 import {readJsonValue,retrievalCaseRows} from "../lib/structured-form";
 import StructuredJson from "../features/shared/StructuredJson";
 import {useEffect,useRef,useState} from "react";
+import {friendlyApiMessage,loadErrorMessage} from "../lib/access-denied";
 type Identity={userId:string;organizationId:string;role:string};
 type Source={id:string;title:string;status:string;accessMode:string;agentScope:string[]};
 type Memory={memoryId:string;documentId:string;agentId:string;status:string;
@@ -46,9 +47,9 @@ export default function MemoryGraphStudio({identity}:{identity:Identity|null}){
    ...(body===undefined?{}:{headers:{"content-type":"application/json"},
     body:JSON.stringify(body)})});
   const result:unknown=await response.json();
-  if(!response.ok)throw new Error(result&&typeof result==="object"&&
+  if(!response.ok)throw new Error(friendlyApiMessage(response.status,result&&typeof result==="object"&&
    "message" in result?String((result as {message:unknown}).message):
-   "Governed knowledge operation denied");
+   "Governed knowledge operation denied"));
   return result;
  }
  async function refresh(){
@@ -58,7 +59,7 @@ export default function MemoryGraphStudio({identity}:{identity:Identity|null}){
   setSources(Array.isArray(a)?a as Source[]:[]);
   setMemories(Array.isArray(b)?b as Memory[]:[]);
  }
- useEffect(()=>{if(authorized)void refresh().catch(e=>setError(String(e)));},
+ useEffect(()=>{if(authorized)void refresh().catch(e=>setError(loadErrorMessage(e)));},
   [identity?.organizationId,identity?.userId,authorized]);
  useEffect(()=>{setContextPreview(null);setGraph(null);setSources([]);
   setMemories([]);setLast(null);setFeedback(null);},

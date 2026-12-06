@@ -1,5 +1,6 @@
 import {Module} from '@nestjs/common';
-import {APP_GUARD} from '@nestjs/core';
+import {APP_FILTER,APP_GUARD} from '@nestjs/core';
+import {HttpExceptionMappingFilter} from './http-exception-mapping.filter.js';
 import {SharedRequestRateLimiter} from './postgres-rate-limit.js';
 import {BootstrapAuthGuard} from './bootstrap-auth.guard.js';
 import {MarketingProvidersModule} from './modules/marketing-providers.module.js';
@@ -13,6 +14,6 @@ import {StudioModule} from './modules/studio.module.js';
 
 @Module({
  imports:[MarketingProvidersModule,OperationsModule,GovernanceModule,ChannelsModule,WorkforceModule,PerformanceModule,PlanningModule,StudioModule],
- providers:[SharedRequestRateLimiter,{provide:APP_GUARD,useClass:BootstrapAuthGuard}],
+ providers:[SharedRequestRateLimiter,{provide:APP_GUARD,useClass:BootstrapAuthGuard},{provide:APP_FILTER,useClass:HttpExceptionMappingFilter}],
 })
 export class AppModule {}

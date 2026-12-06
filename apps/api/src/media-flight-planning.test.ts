@@ -31,4 +31,12 @@ describe('R3g planned media pacing',()=>{
    expectedToDateMinor:0,simulatedCostPerKpiMinor:null,pacingVarianceMinor:null,flights:[],
   });
  });
+ it('counts an empty flight as 0 modelled instead of nulling the whole tactic',()=>{
+  const empty={label:'Reserve',startDate:plan.startDate,endDate:plan.endDate,budgetMinor:1000,placements:[]};
+  const r=mediaBreakdown([{...plan,mediaFlights:[flight,empty]}],new Date('2025-01-05T12:00:00Z')).plans[0]!;
+  expect(r.flights[1]!.simulatedCostMinor).toBe(0);
+  expect(r.simulatedCostMinor).toBe(4500);
+  expect(r.pacingVarianceMinor).not.toBeNull();
+  expect(mediaBreakdown([{...plan,mediaFlights:[]}]).plans[0]!.simulatedCostMinor).toBeNull();
+ });
 });

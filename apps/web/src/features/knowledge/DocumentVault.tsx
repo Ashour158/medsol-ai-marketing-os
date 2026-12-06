@@ -8,6 +8,7 @@ import {fileToBase64,saveDownload} from '../../lib/y2-admin';
 import {useWorkspaceOptions} from '../../lib/workspace-options';
 import {vaultCanExtract,vaultIngestBody,vaultReviewLabel} from '../../lib/knowledge-studio';
 import KnowledgeStudio from './KnowledgeStudio';
+import {loadErrorMessage} from '../../lib/access-denied';
 type FileRow={id:string;name:string;mime:string;size:number;status:string;version:number;review:{status:string;expiresAt:string|null}|null};
 export default function DocumentVault({session}:{session:WorkspaceSession}){
  const view=can(session,'knowledge:view'),manage=can(session,'knowledge:manage');
@@ -22,14 +23,14 @@ export default function DocumentVault({session}:{session:WorkspaceSession}){
   const file=e.target.files?.[0];if(!file)return;
   setBusy(true);try{await apiJson('knowledge/documents/vault',{method:'POST',body:{
    name:file.name,mime:file.type||'text/plain',base64:await fileToBase64(file)}});await x.refresh();setError('');}
-  catch(e){setError(String(e));}finally{setBusy(false);}
+  catch(e){setError(loadErrorMessage(e));}finally{setBusy(false);}
  }}/></label>}
  {!x.data?.documents.length&&<p className="ui-empty">No stored documents.</p>}
  {x.data?.documents.map(i=><div key={i.id}><strong>{i.name}</strong> — {vaultReviewLabel(i.review?.status??i.status)} · {i.size} bytes
  {manage&&<><button onClick={async()=>{try{
   const result=await apiJson<{name:string;mime:string;base64:string}>('knowledge/documents/vault/'+i.id+'/download');
   saveDownload(result.name,result.mime,result.base64);
- }catch(e){setError(String(e));}}}>Download</button>
+ }catch(e){setError(loadErrorMessage(e));}}}>Download</button>
  {i.status==='QUARANTINED'&&vaultCanExtract(i.mime)&&<details>
   <summary>Prepare document for independent review</summary>
   <Submit busy={x.busy} button="Submit for knowledge review" onSubmit={form=>void x.post(
