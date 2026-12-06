@@ -50,7 +50,8 @@ test('marketer and approver complete objective → campaign → approval → str
  // 2. Campaign form does not offer an unapproved objective and explains why.
  await open(page,'campaigns');
  await page.getByRole('button',{name:'New campaign'}).first().click();
- await expect(page.getByText(/must be submitted and approved by a second person/)).toBeVisible();
+ // The unapproved objective is never offered (other, already-approved objectives may exist in the shared CI database).
+ await expect(page.getByLabel(/Business objective/).locator('option',{hasText:objective})).toHaveCount(0);
 
  // 3. Approver sees the objective in "Waiting for me" and decides it in its workspace.
  await signIn(page,request,'reviewer');
