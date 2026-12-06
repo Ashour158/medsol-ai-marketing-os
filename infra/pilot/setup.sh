@@ -81,7 +81,7 @@ if [ ! -f pilot.env ] || [ ! -f pilot-tenants.json ]; then
  ]
 }
 JSON
- chmod 600 pilot-tenants.json
+ chmod 600 pilot-tenants.json && chown 65532:65532 pilot-tenants.json   # readable only by the provisioning container user
  unset SECRET
 fi
 DOMAIN="$(grep -E '^PILOT_DOMAIN=' pilot.env | cut -d= -f2 | awk '{print $1}')"
@@ -100,6 +100,7 @@ done
 echo "  Running and healthy."
 
 say "5/5  Creating your company and admin user"
+chown 65532:65532 pilot-tenants.json   # also fixes files created by earlier versions of this script
 ./pilot.sh run --rm provision
 
 say "Done. Open https://$DOMAIN and sign in with $(grep -o '"email": "[^"]*"' pilot-tenants.json | head -1 | cut -d'"' -f4)"
