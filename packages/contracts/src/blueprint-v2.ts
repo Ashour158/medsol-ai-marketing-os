@@ -91,7 +91,7 @@ export const TARGET_ENGINES = [
     "release": "R4",
     "owner": "MarketingLearningService",
     "state": "PARTIAL",
-    "blocker": "Immutable synthetic BANT/ICP review and mock CRM protocol; actual lead/CRM authority remains. E16 live connectors (2 Dec 2026): read-only GA4, HubSpot, Google Ads and Meta Ads measurement sync matched by campaign code, recorded quarantined for independent review, no currency conversion; ad spend writes stay off. Remaining: developer token/app review, OAuth refresh and real-account verification."
+    "blocker": "Immutable synthetic BANT/ICP review and mock CRM protocol; actual lead/CRM authority remains. E16 live connectors (2 Dec 2026): read-only HubSpot contacts and deals by campaign code, recorded quarantined for independent review, no currency conversion. Remaining: private-app scopes, real-account verification and lead-qualification provenance."
   },
   {
     "id": "E10",
@@ -199,7 +199,7 @@ export const TARGET_ENGINES = [
     "release": "R4",
     "owner": "MarketingPerformanceService",
     "state": "PARTIAL",
-    "blocker": "Reported metrics, synthetic CRM and independent qualification; no causal or actual financial reconciliation. Next step: owner names sources of record for CRM and finance (EXTERNAL_EFFECTS, deferred), then independent acceptance."
+    "blocker": "Reported metrics, synthetic CRM and independent qualification; no causal or actual financial reconciliation. Next step: owner names sources of record for CRM and finance (EXTERNAL_EFFECTS, deferred), then independent acceptance. Audit (6 Dec 2026): there is no attribution model; commercial metric calculation reconciles reported figures only."
   },
   {
     "id": "E22",
@@ -325,7 +325,7 @@ export const TARGET_ENGINES = [
     "release": "R4",
     "owner": "MarketingLearningService",
     "state": "PARTIAL",
-    "blocker": "Persistent reviewed synthetic feedback cohorts and community cases; verified survey/support/CRM sources and production permissions remain. E16 live connectors (2 Dec 2026): read-only GA4, HubSpot, Google Ads and Meta Ads measurement sync matched by campaign code, recorded quarantined for independent review, no currency conversion; ad spend writes stay off. Remaining: developer token/app review, OAuth refresh and real-account verification."
+    "blocker": "Persistent reviewed synthetic feedback cohorts and community cases; verified survey/support/CRM sources and production permissions remain. E16 live connectors (2 Dec 2026): read-only HubSpot CRM sync (contacts and deals by campaign code) recorded quarantined for independent review. Customer feedback, survey and support sources are not connected; voice-of-customer cohorts remain synthetic. Remaining: verified feedback sources, app review and real-account verification."
   },
   {
     "id": "E36",
@@ -568,7 +568,7 @@ export const TARGET_WORKFLOWS = [
     "release": "R1",
     "owner": "Tenancy & Commercial",
     "state": "PARTIAL",
-    "blocker": "Adjacent revocable delegation; subscription and complete offboarding workflow not established. Build-24 X4 (29 Nov 2026): delivered read-only active-seat and canonical model-budget usage projection. Remaining: entitlement management, seat limits, offboarding export and deletion approval; independent acceptance. Close-out Y2 (30 Nov 2026): Delivered internal entitlement and seat gate on invite/enable, bounded export and independently scheduled deletion. Remaining: full portable export, actual deletion not authorized, billing and independent acceptance. Close-out Z6b (30 Nov 2026): delivered portable gzip archives with dataset and file checksums in the existing encrypted store. Remaining: commercial billing and independent acceptance. R4 (30 Nov 2026): delivered governed tenant erasure as the final offboarding step: a platform-operator command (no HTTP route) that refuses unless the request is READY_FOR_HANDOFF, independently approved, past its waiting period and exported (or the export was declined), then removes every tenant row in one RLS-scoped transaction and the tenant files, and issues a SHA-256 erasure certificate; runbook docs/operations/TENANT_OFFBOARDING.md. Remaining: commercial billing and independent acceptance. R5c: erasure removes agency grants both ways and purges the tenant's S3 media versions (object-locked versions reported for a re-run).",
+    "blocker": "Adjacent revocable delegation; subscription and complete offboarding workflow not established. Build-24 X4 (29 Nov 2026): delivered read-only active-seat and canonical model-budget usage projection. Remaining: entitlement management, seat limits, offboarding export and deletion approval; independent acceptance. Close-out Y2 (30 Nov 2026): Delivered internal entitlement and seat gate on invite/enable, bounded export and independently scheduled deletion. Remaining: full portable export, actual deletion not authorized, billing and independent acceptance. Close-out Z6b (30 Nov 2026): delivered portable gzip archives with dataset and file checksums in the existing encrypted store. Remaining: commercial billing and independent acceptance. R4 (30 Nov 2026): delivered governed tenant erasure as the final offboarding step: a platform-operator command (no HTTP route) that refuses unless the request is READY_FOR_HANDOFF, independently approved, past its waiting period and exported (or the export was declined), then removes every tenant row in one RLS-scoped transaction and the tenant files, and issues a SHA-256 erasure certificate; runbook docs/operations/TENANT_OFFBOARDING.md. Remaining: commercial billing and independent acceptance. R5c: erasure removes agency grants both ways and purges the tenant's S3 media versions (object-locked versions reported for a re-run). Audit (6 Dec 2026): S3 media purge runs through the tenant-erasure CLI (--media-only), not the in-app erasure request.",
     "goal": "Subscription and offboarding; v2.5: subscription entitlements, seat/usage limits, billing dispute and safe offboarding"
   },
   {
@@ -757,7 +757,7 @@ export const TARGET_WORKFLOWS = [
     "owner": "Conversion & Growth",
     "state": "PARTIAL",
     "goal": "BANT/ICP review, consent-gated synthetic CRM handoff and immutable ambiguous outcome; v2.4: lead ownership, SLA, acceptance/recycle and feedback WF57",
-    "blocker": "Independent synthetic qualification and mock request/readback; actual CRM and lead lifecycle remain. E16 live connectors (2 Dec 2026): read-only GA4, HubSpot, Google Ads and Meta Ads measurement sync matched by campaign code, recorded quarantined for independent review, no currency conversion; ad spend writes stay off. Remaining: developer token/app review, OAuth refresh and real-account verification."
+    "blocker": "Independent synthetic qualification and mock request/readback; actual CRM and lead lifecycle remain. E16 live connectors (2 Dec 2026): read-only HubSpot contacts and deals by campaign code, recorded quarantined for independent review. Remaining: private-app scopes and real-account verification; no CRM writes."
   },
   {
     "id": "WF34",
@@ -820,7 +820,7 @@ export const TARGET_WORKFLOWS = [
     "owner": "MarketingProduct",
     "state": "PARTIAL",
     "goal": "Partner/sales enablement with authoritative product, territory and approved material; v2.3: distributor co-marketing funds and tender support; v2.4: joint plan, fund eligibility/reconciliation WF61 and launch enablement WF55",
-    "blocker": "Persistent product/delegation/collateral-bound partner kit and independent approval/rehearsal; commercial entitlement, territory rights and distribution remain."
+    "blocker": "Persistent product/delegation/collateral-bound partner kit and independent approval/rehearsal; commercial entitlement, territory rights and distribution remain. Audit (6 Dec 2026): the partner kit and its approval rehearsal exist only in the synthetic channel plan (synthetic-campaign-channel-plan.ts); no real partner distribution."
   },
   {
     "id": "WF41",
