@@ -1,3 +1,4 @@
+// Blueprint: E15/E18/WF09/S05
 "use client";
 import type {WorkspaceSession} from "../../lib/workspace-session";
 import SocialDiscussionTriageLab from "../../app/social-discussion-triage-lab";

@@ -1,3 +1,4 @@
+// Blueprint: AG-LOYAL
 import {BadRequestException,ConflictException,NotFoundException} from '@nestjs/common';
 import {CAMPAIGN_EXECUTABLE_STATUSES} from '@medsol/domain';
 import {type Approval,type Prisma} from '@prisma/client';

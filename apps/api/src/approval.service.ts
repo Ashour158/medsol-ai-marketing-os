@@ -1,3 +1,4 @@
+// Blueprint: WF07
 import {resolveEffectivePermissions} from './effective-permissions.js';
 import {brandedApprovalsWhere,requireApprovalBrand} from './brand-access.js';
 import type {VerifiedIdentity} from './oidc-identity.js';

@@ -1,3 +1,4 @@
+// Blueprint: WF02/AG-BRAND/AG-PRODUCT
 import {BadRequestException,ConflictException,ForbiddenException,Injectable,NotFoundException} from '@nestjs/common';
 import {Prisma} from '@prisma/client';
 import {randomUUID} from 'node:crypto';

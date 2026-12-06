@@ -1,3 +1,4 @@
+// Blueprint: E28/WF14
 "use client";
 import {useConfirmDialog} from "../features/shared/ConfirmDialog";
 import StructuredJson from "../features/shared/StructuredJson";

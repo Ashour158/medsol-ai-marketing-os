@@ -1,3 +1,4 @@
+// Blueprint: WF05/WF39/S03
 import {brandWhere,requireBrand,requireCampaignBrand,type BrandScope} from './brand-access.js';
 import {assertCampaignQuotaIn} from './y2-seat-entitlement.js';
 import {loadPortfolio} from './campaign-portfolio.js';
