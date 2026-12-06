@@ -491,6 +491,8 @@ html[data-theme="dark"] tbody tr:hover td{background:var(--hover)}
 
 /* Shell & Frosted Botanical Sidebar */
 .alpha-shell{max-width:1680px;grid-template-columns:256px minmax(0,1fr);gap:22px;padding:18px 24px}
+/* Phone and tablet: the redesigned shell rule above must not override the single-column layout. */
+@media(max-width:900px){.alpha-shell{grid-template-columns:minmax(0,1fr);padding:10px}}
 .alpha-header{
  background:var(--header-bg);
  backdrop-filter:blur(18px) saturate(150%);
