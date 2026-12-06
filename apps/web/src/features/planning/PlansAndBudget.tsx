@@ -5,6 +5,7 @@ import MoneyInput from "../shared/MoneyInput";
 // Close-out Z6b
 import ProductPortfolio from "./ProductPortfolio";
 import CampaignSettlementEvidence from "./CampaignSettlementEvidence";
+import CloseoutArchiveLessons from "./CloseoutArchiveLessons";
 import PlanDepth from "./PlanDepth";
 import ProcurementDesk from "./ProcurementDesk";
 import CampaignStrategy from "./CampaignStrategy";
@@ -39,6 +40,7 @@ export default function PlansAndBudget({session}:{session:WorkspaceSession}){
  <div className="alpha-card"><h3>{tr("Campaign closeout and lessons")}</h3>{manage&&<Submit busy={x.busy} button={tr("Capture current closeout evidence")} onSubmit={f=>post("plans/closeouts",{campaignId:text(f,"campaign"),expectedVersion:int(f,"version"),lessons:[{text:text(f,"lesson"),tags:split(text(f,"tags"))}],obligations:text(f,"obligations")})}><Select name="campaign" label={tr("Campaign")} options={data.campaigns}/><Area name="lesson" label={tr("Lesson learned")}/><Field name="tags" label={tr("Tags (comma separated)")} required={false}/><Area name="obligations" label={tr("Retained obligations")} required={false}/><Field name="version" label={tr("Current closeout version (0 for new)")} type="number" min={0} value={0}/></Submit>}
  {data.closeouts.length?data.closeouts.map(c=><article key={c.id}><h4>{data.campaigns.find(r=>r.id===c.campaignId)?.name??"Campaign"}</h4><p>{label(c.status)} · Version {c.version}</p>{c.lessons.map((l,i)=><p key={i}>{l.text} — {l.tags.join(", ")}</p>)}<p>{c.obligations||"No retained obligations entered."}</p>
  <CampaignSettlementEvidence session={session} closeoutId={c.id}/>
+ <CloseoutArchiveLessons session={session} closeout={c} onChanged={()=>void x.refresh()}/>
  {manage&&c.status==="DRAFT"&&<button disabled={x.busy} onClick={()=>post("plans/closeouts/"+c.id+"/submit",{expectedVersion:c.version})}>{tr("Submit closeout")}</button>}{manage&&c.status==="IN_REVIEW"&&<Submit busy={x.busy} button={tr("Review closeout evidence")} onSubmit={f=>review("plans/closeouts/"+c.id+"/decide",c,f)}>{decisions}</Submit>}</article>):<p className="ui-empty">{tr("No closeout records yet.")}</p>}</div></>}<PlanDepth session={session}/><ProcurementDesk session={session}/><LaunchReadiness session={session}/>
  <ProductPortfolio session={session}/><CampaignStrategy session={session} campaigns={data?.campaigns??[]}/></section>;
 }

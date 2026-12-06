@@ -106,7 +106,8 @@ if [ ! -f pilot.env ] || [ ! -f pilot-tenants.json ]; then
  gen(){ [ -n "$(env_get "$1")" ] || set_env "$1" "$2"; }
  gen PILOT_DB_OWNER_PASSWORD "$(openssl rand -hex 32)"
  gen PILOT_DB_RUNTIME_PASSWORD "$(openssl rand -hex 32)"
- gen MARKETING_SESSION_SECRET "$(openssl rand -hex 32)"
+ # The web app requires exactly 32 random bytes as unpadded base64url (43 characters).
+ gen MARKETING_SESSION_SECRET "$(openssl rand -base64 32 | tr '+/' '-_' | tr -d '=')"
  gen MARKETING_DOC_STORAGE_KEY "$(openssl rand -base64 32)"
  set_env MARKETING_ENTRA_TENANT_ID "$TENANT"
  set_env MARKETING_OIDC_CLIENT_ID "$CLIENT"
@@ -130,6 +131,10 @@ JSON
  unset SECRET
 fi
 DOMAIN="$(grep -E '^PILOT_DOMAIN=' pilot.env | cut -d= -f2 | awk '{print $1}')"
+# Repair a session secret written by an earlier version of this script (hex); only sign-in cookies reset.
+if ! [[ "$(env_get MARKETING_SESSION_SECRET)" =~ ^[A-Za-z0-9_-]{43}$ ]]; then
+ set_env MARKETING_SESSION_SECRET "$(openssl rand -base64 32 | tr '+/' '-_' | tr -d '=')"; echo "  Session secret repaired (users sign in again)."
+fi
 echo "  Settings saved (secrets generated automatically)."
 
 say "3/5  Building the app (10-15 minutes, please wait)"

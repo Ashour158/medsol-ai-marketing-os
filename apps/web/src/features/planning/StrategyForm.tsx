@@ -3,6 +3,7 @@ import {usePilotMessages} from "../../lib/pilot-messages";
 import {moneyInputValue,parseMoneyToMinor} from "../../lib/ui-format";
 import {MediaFlightEditor} from "./MediaFlights";
 import type {MediaFlight} from "../../lib/campaign-strategy";
+import {localIsoDate} from "../../lib/local-date";
 /** Close-out round 2 (usability): the campaign strategy as a form instead of raw JSON. Budgets are typed in normal currency. */
 type Plan=Record<string,unknown>&{program:string;positioning:string;currency:string;budgetCapMinor:number|null;audiences:{name:string;insight:string}[];
  keyMessages:{message:string;proofPoint:string|null}[];tactics:Tactic[];scenarios:{kind:string;assumptions:string[];expectedOutcome:string;probability:number}[];
@@ -63,7 +64,7 @@ export default function StrategyForm({value,onChange}:{value:Plan;onChange:(p:Pl
     <input aria-label={tr("Expected outcome")} placeholder={tr("Expected outcome")} value={c.expectedOutcome} onChange={e=>s({...c,expectedOutcome:e.target.value})}/>
     <input aria-label={tr("Probability (%)")} type="number" min={0} max={100} placeholder={tr("Probability %")} value={Math.round(c.probability*100)} onChange={e=>s({...c,probability:Number(e.target.value)/100})}/></div>}/>
   <Rows title={tr("Decisions")} hint={tr("Record the choices behind the plan, the options you weighed and why.")} items={value.decisions} onChange={v=>set({decisions:v.map((d,i)=>({...d,id:d.id||slug(d.question,i)}))})}
-   blank={{id:"",question:"",options:["",""],chosen:"",rationale:"",decidedOn:new Date().toISOString().slice(0,10)}}
+   blank={{id:"",question:"",options:["",""],chosen:"",rationale:"",decidedOn:localIsoDate()}}
    render={(d,s)=><div className="ui-subgrid">
     <input aria-label={tr("Question")} placeholder={tr("Question")} value={d.question} onChange={e=>s({...d,question:e.target.value,id:slug(e.target.value,0)})}/>
     <input aria-label={tr("Options")} placeholder={tr("Options (separate with ;)")} value={d.options.join("; ")} onChange={e=>s({...d,options:e.target.value.split(";").map(x=>x.trim()).filter(Boolean)})}/>

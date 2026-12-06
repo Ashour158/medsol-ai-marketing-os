@@ -34,6 +34,7 @@ import {MarketingWorkerHealthService} from '../marketing-worker-health.service.j
 import {MarketingIncidentResponseService} from '../marketing-incident-response.service.js';
 import {MarketingPerformanceService} from '../marketing-performance.service.js';
 import {MeasurementSyncService} from '../connectors/measurement-sync.service.js';
+import {LiveConnectorStatusService} from '../connectors/live-connector-status.service.js';
 import {MarketingCommandCenterService} from '../marketing-command-center.service.js';
 import {BrandMasterService} from '../brand-master.service.js';
 import {BrainHandoffConsumer} from '../brain-handoff-consumer.service.js';
@@ -93,7 +94,7 @@ const services=[OperationsReadiness,WorkspaceUsageService,
  CampaignPublicationService,
  PlatformIntegrationHubService,
  VerifiedMediaEvidenceService,
- SyntheticAudienceEmailService,EmailDeliveryFeedbackService,
+ SyntheticAudienceEmailService,EmailDeliveryFeedbackService,LiveConnectorStatusService,
  GovernedToolRegistryService,
  ProviderContractTrialService,
  AgentManifestReleaseService,

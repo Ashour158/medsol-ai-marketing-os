@@ -44,7 +44,7 @@ export interface OfficialSocialPublishingAdapter {
  /** Must not be called without a real, durable, independently approved permit. */
  publish(input:ProviderPublishPayload):Promise<ProviderTransportObservation>;
  /** GET-only provider-confirmed receipt readback; not a webhook assertion. */
- inspectRemotePost(input:{connectionId:string;remotePostRef:string}):
+ inspectRemotePost(input:{connectionId:string;remotePostRef:string;target?:'FACEBOOK_PAGE'|'INSTAGRAM'|'LINKEDIN_ORGANIZATION'}):
   Promise<ProviderReadbackObservation>;
 }
 /** Deliberately non-instantiable by external consumers of the adapter port.

@@ -26,8 +26,14 @@ export function dashboardFilters(q:Record<string,unknown>={},now=new Date()){
 export function approvalAge(hours:number){return hours<24?'Under 24h':hours<=72?'1–3 days':'Over 3 days';}
 type WidgetData={source:string;value:unknown;simulated?:boolean;scope?:string;truncated?:boolean};
 const widget=(source:string,value:unknown,extra:Omit<WidgetData,'source'|'value'>={}):WidgetData=>({source,value,...extra});
+/** Brain/agent runs are produced by the offline fixture / nonbillable simulated model unless the operator has
+ * enabled reasoning AND selected a real provider. Such runs are labelled simulated, like simulated publications. */
+export function modelRunsSimulated(env:Readonly<Record<string,string|undefined>>):boolean{
+ return env.MARKETING_AI_REASONING_ENABLED!=='true'||!['openai','anthropic','gemini'].includes(env.MARKETING_MODEL_PROVIDER??'disabled');
+}
 @Injectable()
 export class DashboardService{
+ env:Readonly<Record<string,string|undefined>>=process.env;
  constructor(private readonly db:PrismaService,private readonly reports:ReportingService,private readonly command:MarketingCommandCenterService){}
  private authorize(actor:VerifiedIdentity,p:string){if(!holdsFine(actor,p))throw new ForbiddenException('Marketing permission denied: '+p);}
  async read(actor:VerifiedIdentity,source:DashboardSource,q?:Record<string,unknown>){
@@ -83,7 +89,7 @@ export class DashboardService{
     const pubs=await tx.campaignPublication.groupBy({by:['status'],where:{...period,...(f.brandId?{campaign:{organizationId,...brand}}:{})},_count:{_all:true}});
     widgets.publications=widget('CampaignPublicationService',pubs.map(p=>({status:p.status,count:p._count._all})),{simulated:true});
     const runs=await tx.brainRun.groupBy({by:['status'],where:{organizationId,createdAt:{gte:new Date(now.getTime()-7*DAY)}},_count:{_all:true}});
-    widgets.runs=widget('BrainRunLedgerService',runs.map(r=>({status:r.status,count:r._count._all})),{scope:'Tenant-wide last 7 days'});
+    widgets.runs=widget('BrainRunLedgerService',runs.map(r=>({status:r.status,count:r._count._all})),{scope:'Tenant-wide last 7 days',...(modelRunsSimulated(this.env)?{simulated:true}:{})});
     widgets.notifications=widget('NotificationService',{unread:await tx.notification.count({where:{organizationId,userId:actor.userId,readAt:null}})});
     const moments=searchObservances({from:iso(now),to:iso(new Date(now.getTime()+29*DAY)),countries:f.countries,industries:f.industries,limit:1000});
     widgets.moments=widget('Observance catalog',moments.occurrences.map(o=>({name:o.name,start:o.startDate,prep:o.prepStartDate})),{truncated:moments.truncated});
@@ -99,7 +105,7 @@ export class DashboardService{
      for(const u of usage.slice(0,50000)){const d=iso(u.createdAt);days[d]=(days[d]??0)+modelUsageEstimateMicros(u)/1000000;}
      widgets.daily=widget('ModelBudgetService / ReportingService',Object.entries(days).map(([day,estimatedUsd])=>({day,estimatedUsd})),{truncated:usage.length>50000});
      const runs=await tx.agentExecution.groupBy({by:['agentId','status'],where:{organizationId,startedAt:f.range},_count:{_all:true}});
-     widgets.runs=widget('AgentService',runs.map(r=>({agent:r.agentId,status:r.status,count:r._count._all})));
+     widgets.runs=widget('AgentService',runs.map(r=>({agent:r.agentId,status:r.status,count:r._count._all})),modelRunsSimulated(this.env)?{simulated:true}:{});
     }
    }
    return{organizationId,asOf:now.toISOString(),source,widgets,...(source==='workload'?{tasksSource:'NOT_AVAILABLE_UNTIL_E37'}:{})};

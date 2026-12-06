@@ -6,22 +6,39 @@ import { PrismaService,withMarketingTenant } from './prisma.service.js';
 import type {Prisma} from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 
-export function revokeUserSessionsInTransaction(tx:Prisma.TransactionClient,organizationId:string,userIds:string[]){
- return tx.authSession.updateMany({where:{organizationId,userId:{in:userIds},revokedAt:null},data:{revokedAt:new Date()}});
+/** Revokes the users' sessions. With signOutEverywhere it also records a watermark so a still-valid identity-provider
+ * token issued before now cannot open a new session (see register). A role change only revokes (the next sign-in or
+ * token may open a session with the new role, which is read from the database on every request). */
+export async function revokeUserSessionsInTransaction(tx:Prisma.TransactionClient,organizationId:string,userIds:string[],opts:{signOutEverywhere?:boolean}={}){
+ const now=new Date();
+ if(opts.signOutEverywhere)await tx.user.updateMany({where:{organizationId,id:{in:userIds}},data:{sessionsRevokedAt:now}});
+ return tx.authSession.updateMany({where:{organizationId,userId:{in:userIds},revokedAt:null},data:{revokedAt:now}});
+}
+/** A token minted this recently at registration came from the sign-in that is creating the session. */
+export const FRESH_TOKEN_SIGN_IN_MS=5*60_000;
+export function sessionSignInEvidence(t:{authTime?:Date|undefined;issuedAt?:Date|undefined},now=Date.now()):Date|null{
+ if(t.authTime)return t.authTime;
+ if(t.issuedAt&&t.issuedAt.getTime()<=now+60_000&&now-t.issuedAt.getTime()<=FRESH_TOKEN_SIGN_IN_MS)return t.issuedAt;
+ return null;
 }
 @Injectable()
 export class AuthSessionService {
   constructor(private readonly db: PrismaService) {}
-  async register(organizationId: string, userId: string, requestedExpiresAt: number, mfa?: boolean) {
+  async register(organizationId: string, userId: string, requestedExpiresAt: number, mfa?: boolean, times:{authTime?:Date|undefined;issuedAt?:Date|undefined}={}) {
     if (!Number.isSafeInteger(requestedExpiresAt) || requestedExpiresAt <= Date.now() + 10000 || requestedExpiresAt > Date.now() + 3600000) throw new BadRequestException('Invalid session expiry');
     const id = randomUUID();
     await withMarketingTenant(this.db,organizationId,async tx=>{
       await tx.$queryRaw`SELECT "id" FROM "User" WHERE "organizationId"=${organizationId} AND "id"=${userId} FOR UPDATE`;
-      if(!await tx.user.findFirst({where:{organizationId,id:userId,disabledAt:null,oidcSubject:{not:null}},select:{id:true}}))throw new UnauthorizedException('User not active');
+      const user=await tx.user.findFirst({where:{organizationId,id:userId,disabledAt:null,oidcSubject:{not:null}},select:{id:true,sessionsRevokedAt:true}});
+      if(!user)throw new UnauthorizedException('User not active');
+      // After "sign out everywhere" only a sign-in (auth_time, else token issue time) strictly after it may open a session.
+      const tokenTime=times.authTime??times.issuedAt;
+      if(user.sessionsRevokedAt&&(!tokenTime||tokenTime.getTime()<=user.sessionsRevokedAt.getTime()))
+        throw new UnauthorizedException('You were signed out everywhere. Sign in again.');
       // WF22: a company can require multi-factor sign-in; the identity provider's amr claim is the evidence.
       if((await effectiveSettingsInTransaction(tx,organizationId))['security.requireMfa']===true&&mfa!==true)
         throw new ForbiddenException('This company requires multi-factor sign-in. Sign in again using your second factor.');
-      return tx.authSession.create({data:{id,organizationId,userId,expiresAt:new Date(requestedExpiresAt)}});
+      return tx.authSession.create({data:{id,organizationId,userId,expiresAt:new Date(requestedExpiresAt),signInAt:sessionSignInEvidence(times)}});
     });
     return { sessionId: id, expiresAt: requestedExpiresAt };
   }
@@ -57,7 +74,7 @@ export class AuthSessionService {
       const e=await resolveEffectivePermissions(tx,identity);
       if(e.brandScope!=='ALL'||!e.permissions.includes('users:manage'))throw new ForbiddenException('Marketing permission denied: users:manage');
       if(!await tx.user.findFirst({where:{organizationId:identity.organizationId,id:userId},select:{id:true}}))throw new NotFoundException('User not found in this company');
-      const n=await revokeUserSessionsInTransaction(tx,identity.organizationId,[userId]);
+      const n=await revokeUserSessionsInTransaction(tx,identity.organizationId,[userId],{signOutEverywhere:true});
       await tx.auditEvent.create({data:{organizationId:identity.organizationId,actorType:'HUMAN',actorId:identity.userId,action:'SESSIONS_REVOKED_BY_ADMIN',objectType:'User',objectId:userId,correlationId:randomUUID(),after:{sessions:n.count}}});
       return{userId,revokedSessions:n.count};
     });

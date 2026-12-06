@@ -1,6 +1,7 @@
 "use client";
 import {useWorkspaceOptions} from "../lib/workspace-options";
 import {useEffect,useState} from "react";
+import {friendlyApiMessage} from "../lib/access-denied";
 
 type Identity={userId:string;organizationId:string;role:string};
 type BusinessProfile={name:string;industry:string;offerings:string;audience:string;territories:string;differentiators:string};
@@ -57,9 +58,9 @@ export default function KnowledgeFabricStudio({identity}:{identity:Identity|null
     ...(body===undefined?{}:{headers:{"content-type":"application/json"},
      body:JSON.stringify(body)})});
   const data:unknown=await response.json();
-  if(!response.ok)throw new Error(data&&typeof data==="object"&&"message" in data?
+  if(!response.ok)throw new Error(friendlyApiMessage(response.status,data&&typeof data==="object"&&"message" in data?
    String((data as {message:unknown}).message):
-   "Knowledge operation was denied");
+   "Knowledge operation was denied"));
   return data;
  }
  async function refresh(){const data=await call("");setDocs(Array.isArray(data)?data as Document[]:[]);}
