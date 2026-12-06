@@ -1024,3 +1024,11 @@ html[dir="rtl"] :is(.sanc-page-hero,.sanc-card,.sanc-entity-row,.sanc-drawer,.sa
  .sanc-filter-bar{padding:10px 12px}
 }
 @media (prefers-reduced-motion:reduce){.sanc-skeleton-table>div{animation:none}}
+
+/* Section tabs: composite workspaces split into calm sub-views */
+.sanc-section-tabs{display:flex;flex-direction:column;gap:16px;min-inline-size:0}
+.sanc-section-tabs>.sanc-subtabs{position:sticky;inset-block-start:8px;z-index:3;align-self:flex-start;backdrop-filter:blur(10px);box-shadow:var(--shadow)}
+.sanc-section-panel{min-inline-size:0;animation:sanc-fade-in .18s ease-out}
+.sanc-section-panel>*+*{margin-block-start:16px}
+@keyframes sanc-fade-in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.sanc-section-panel{animation:none}}

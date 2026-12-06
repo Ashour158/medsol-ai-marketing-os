@@ -41,3 +41,4 @@ export {
  type CompactFormProps,
  type ConfirmBarProps,
 } from "./ActionDrawer";
+export {SectionTabs,type WorkspaceSection,type SectionTabsProps} from "./SectionTabs";
