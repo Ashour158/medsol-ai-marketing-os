@@ -23,14 +23,14 @@ describe.skipIf(!enabled)('Close-out M1 PostgreSQL: Motion Studio governance and
  const author=mk('ADMIN'),reviewer=mk('ADMIN'),viewer=mk('VIEWER'),foreign=mk('ADMIN',b);
  const svc=new MotionStudioService(integrationRuntime),files=new Y6RenderingService(integrationRuntime);
  const dir=mkdtempSync(join(tmpdir(),'m1-store-'));
- const prev={dir:process.env.MARKETING_DOC_STORAGE_DIR,key:process.env.MARKETING_DOC_STORAGE_KEY,inline:process.env.MARKETING_MOTION_INLINE_RENDER};
+ const prev={dir:process.env.MARKETING_DOC_STORAGE_DIR,key:process.env.MARKETING_DOC_STORAGE_KEY,inline:process.env.MARKETING_MOTION_INLINE_RENDER,worker:process.env.MARKETING_MOTION_WORKER_ENABLED};
  const style={background:'#0b1530',surface:'#14224a',text:'#ffffff',accent:'#3cc8b4'};
  let brandId='',imageId='',rightsId='',expiredRightsId='';
  const audits=(action:string)=>withMarketingTenant(db,a,tx=>tx.auditEvent.count({where:{organizationId:a,action}}));
  const board=(shots:unknown[],music:unknown=null)=>({version:1,title:'Launch film',locale:'en',formats:['SQUARE'],style,music,shots});
  const end={id:'end',template:'END_CARD',seconds:2.5,transition:'FADE',fields:{cta:'Book a demo today'}};
  beforeAll(async()=>{
-  process.env.MARKETING_DOC_STORAGE_DIR=dir;process.env.MARKETING_DOC_STORAGE_KEY=randomBytes(32).toString('base64');process.env.MARKETING_MOTION_INLINE_RENDER='false';
+  process.env.MARKETING_DOC_STORAGE_DIR=dir;process.env.MARKETING_DOC_STORAGE_KEY=randomBytes(32).toString('base64');process.env.MARKETING_MOTION_INLINE_RENDER='false';process.env.MARKETING_MOTION_WORKER_ENABLED='true';
   await db.organization.createMany({data:[{id:a,name:'M1 A'},{id:b,name:'M1 B'}]});
   await db.user.createMany({data:[author,reviewer,viewer,foreign].map(u=>({id:u.userId,organizationId:u.organizationId,email:u.email,name:u.userId,role:u.role,oidcSubject:u.subject}))});
   for(const u of [author,reviewer,viewer,foreign])await hydrateIdentityForTest(db,u);
@@ -54,7 +54,7 @@ describe.skipIf(!enabled)('Close-out M1 PostgreSQL: Motion Studio governance and
   await db.user.deleteMany({where:{organizationId:{in:[a,b]}}}).catch(()=>undefined);
   await db.organization.deleteMany({where:{id:{in:[a,b]}}}).catch(()=>undefined);
   await db.$disconnect();rmSync(dir,{recursive:true,force:true});
-  for(const [k,v] of [['MARKETING_DOC_STORAGE_DIR',prev.dir],['MARKETING_DOC_STORAGE_KEY',prev.key],['MARKETING_MOTION_INLINE_RENDER',prev.inline]] as const)
+  for(const [k,v] of [['MARKETING_DOC_STORAGE_DIR',prev.dir],['MARKETING_DOC_STORAGE_KEY',prev.key],['MARKETING_MOTION_INLINE_RENDER',prev.inline],['MARKETING_MOTION_WORKER_ENABLED',prev.worker]] as const)
    if(v===undefined)delete process.env[k];else process.env[k]=v;
  });
 

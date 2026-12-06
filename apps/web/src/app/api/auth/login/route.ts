@@ -37,5 +37,9 @@ export async function GET(request:NextRequest) {
     const response = NextResponse.redirect(url);
     response.cookies.set(FLOW_COOKIE, flow, secureCookie(300));
     return response;
-  } catch { return NextResponse.json({ error: "Identity provider configuration unavailable" }, { status: 503 }); }
+  } catch (error) {
+    // Server-side only: the reason names the missing/invalid setting, never its value.
+    console.error(JSON.stringify({event:"oidc_login_unavailable",reason:error instanceof Error?error.message.slice(0,200):"unknown"}));
+    return NextResponse.json({ error: "Identity provider configuration unavailable" }, { status: 503 });
+  }
 }

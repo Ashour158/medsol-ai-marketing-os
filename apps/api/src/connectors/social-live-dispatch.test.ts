@@ -5,13 +5,13 @@ import {ConnectorBlockedError,type HttpTransport} from './live-connector-transpo
 
 const scope:ExactCreativeScope={assetId:'a1',revisionId:'r1',revisionVersion:1,brandId:'b1',renditionDigest:'sha256:'+'b'.repeat(64),
  sourceRef:'internal:creative-source/x',channel:'SOCIAL',destinationRef:'internal:connected-destination/d',audienceRef:'internal:audience-snapshot/a',
- policyVersion:'v1',scheduledAt:'2026-12-10T00:00:00.000Z',expiresAt:'2027-01-10T00:00:00.000Z'};
-const digest=exactCreativeScopeHash(scope);
+ policyVersion:'v1',scheduledAt:new Date(Date.now()-3600_000).toISOString(),expiresAt:new Date(Date.now()+30*86400_000).toISOString()};
 const identity={organizationId:'org1',userId:'u1',subject:'s1',role:'ADMIN'} as never;
 const env={MARKETING_EXTERNAL_EFFECTS_ENABLED:'true',MARKETING_LIVE_CONNECTORS:'social.meta',MARKETING_CONNECTOR_META_TOKEN:'t'.repeat(32)};
-function world(o:{settings?:Record<string,unknown>;requestedBy?:string}={}){
+function world(o:{settings?:Record<string,unknown>;requestedBy?:string;scope?:ExactCreativeScope;scopeExpiresAt?:Date|null;revision?:Record<string,unknown>}={}){
+ const sc=o.scope??scope,dg=exactCreativeScopeHash(sc);
  const audits:{action:string;after:Record<string,unknown>}[]=[];const outbox:unknown[]=[];
- const pub={id:'pub1',organizationId:'org1',status:'PREPARED',version:1,approvalId:'ap1',scopeDigest:digest,
+ const pub={id:'pub1',organizationId:'org1',status:'PREPARED',version:1,approvalId:'ap1',scopeDigest:dg,
   campaignId:'c1',creativeAssetRevisionId:'r1',copyVariantId:'cv1',copyVariantVersion:2};
  const tx:Record<string,unknown>={
   $queryRaw:async()=>[],
@@ -20,7 +20,8 @@ function world(o:{settings?:Record<string,unknown>;requestedBy?:string}={}){
    create:async({data}:{data:{action:string;after:Record<string,unknown>}})=>{audits.push(data);return data;}},
   outboxEvent:{create:async({data}:{data:unknown})=>{outbox.push(data);return data;}},
   campaignPublication:{findFirst:async()=>({...pub}),updateMany:async({data}:{data:{status:string}})=>{pub.status=data.status;pub.version++;return{count:1};}},
-  approval:{findFirst:async()=>({id:'ap1',scope,scopeDigest:digest,decidedBy:'checker',requestedBy:o.requestedBy??'maker'})},
+  approval:{findFirst:async()=>({id:'ap1',scope:sc,scopeDigest:dg,scopeExpiresAt:o.scopeExpiresAt??null,decidedBy:'checker',requestedBy:o.requestedBy??'maker'})},
+  creativeAssetRevision:{findFirst:async()=>(o.revision??{sourceKind:'EDITABLE_SOURCE',offlineRasterBase64:null,offlineLayeredSpec:null})},
   publicationAttempt:{count:async()=>0},
   settingsDocument:{findUnique:async()=>({values:o.settings??{'features.killSwitchExternalEffects':false,'integrations.liveConnectors':['social.meta']}})},
   integrationConnection:{findFirst:async()=>({id:'conn1',providerKey:'META_GRAPH',status:'VERIFIED'})},
@@ -75,5 +76,26 @@ describe('E16 live social dispatch in CampaignPublicationService',()=>{
   await w.svc.dispatchLive('org1',identity,'pub1',1,'request-key-0001');
   expect((await w.svc.verifyLiveDispatch('org1',identity,'pub1')).remoteDeliveryVerified).toBe(false);
   expect(w.audits.at(-1)!.action).toBe('CAMPAIGN_PROVIDER_LIVE_READBACK_MISMATCH');
+ });
+ it('refuses before the approved schedule time and after expiry, writing nothing',async()=>{
+  const at=(ms:number)=>new Date(Date.now()+ms).toISOString();
+  for(const [sc,exp,re] of [[{...scope,scheduledAt:at(3600_000),expiresAt:at(40*86400_000)},null,/has not been reached/],
+   [{...scope,scheduledAt:at(-40*86400_000),expiresAt:at(-1000)},null,/expired/],
+   [scope,new Date(Date.now()-1000),/expired/]] as const){
+   const w=world({scope:sc as ExactCreativeScope,scopeExpiresAt:exp});const calls:URL[]=[];
+   w.svc.connectorEnv=env;w.svc.connectorTransport=transport(calls,[]);
+   await expect(w.svc.dispatchLive('org1',identity,'pub1',1,'request-key-0001')).rejects.toThrow(re);
+   expect(calls).toEqual([]);expect(w.audits).toEqual([]);expect(w.pub.status).toBe('PREPARED');
+  }
+ });
+ it('refuses publications whose approved creative carries an image, layered design or video',async()=>{
+  for(const revision of [{sourceKind:'FLATTENED_EXPORT',offlineRasterBase64:'iVBORw0KGgo=',offlineLayeredSpec:null},
+   {sourceKind:'EDITABLE_SOURCE',offlineRasterBase64:null,offlineLayeredSpec:{layers:[]}},
+   {sourceKind:'VIDEO_RENDER',offlineRasterBase64:null,offlineLayeredSpec:null}]){
+   const w=world({revision});const calls:URL[]=[];
+   w.svc.connectorEnv=env;w.svc.connectorTransport=transport(calls,[]);
+   await expect(w.svc.dispatchLive('org1',identity,'pub1',1,'request-key-0001')).rejects.toThrow(/media upload to providers is not available/);
+   expect(calls).toEqual([]);expect(w.audits).toEqual([]);
+  }
  });
 });

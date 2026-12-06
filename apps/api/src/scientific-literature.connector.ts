@@ -1,5 +1,7 @@
-import { BadRequestException, Injectable, ServiceUnavailableException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, ServiceUnavailableException } from '@nestjs/common';
 import { MarketingLearningService } from './marketing-learning.service.js';
+import { PrismaService, withMarketingTenant } from './prisma.service.js';
+import { effectiveSettingsInTransaction } from './settings.service.js';
 
 type LiteratureRecord={id?:string;source?:string;title?:string;authorString?:string;firstPublicationDate?:string;abstractText?:string;journalTitle?:string};
 const ENDPOINT='https://www.ebi.ac.uk/europepmc/webservices/rest/search';
@@ -29,13 +31,24 @@ export function rankLiteratureMetadata<T extends {title?:string;abstractText?:st
  */
 @Injectable()
 export class ScientificLiteratureConnector {
- constructor(private readonly learning:MarketingLearningService){}
+ env:Readonly<Record<string,string|undefined>>=process.env;
+ constructor(private readonly learning:MarketingLearningService,private readonly db:PrismaService){}
+ /** The outbound Europe PMC call is an external effect: the deployment must allow external effects and the
+  * company's global stop must be explicitly off. Checked before any network call. */
+ private async assertOutboundAllowed(organizationId:string){
+  if(this.env.MARKETING_EXTERNAL_EFFECTS_ENABLED!=='true')
+   throw new ConflictException('Literature search is off on this server: external calls are not enabled by the operator.');
+  const settings=await withMarketingTenant(this.db,organizationId,tx=>effectiveSettingsInTransaction(tx,organizationId));
+  if(settings['features.killSwitchExternalEffects']!==false)
+   throw new ConflictException('Literature search is blocked: your company\'s global stop for external effects is on.');
+ }
  async discover(organizationId:string,raw:{query?:string;sector?:string;maxResults?:number}){
   const query=raw?.query?.trim(),sector=raw?.sector?.trim().toLowerCase();
   if(!query||query.length>160||!/^[\p{L}\p{N} _+\-().,/]+$/u.test(query))throw new BadRequestException('Invalid literature search query');
   if(!sector||!ACCEPTED_SECTORS.has(sector))throw new BadRequestException('Unsupported literature sector');
   const limit=raw.maxResults??5;
   if(!Number.isInteger(limit)||limit<1||limit>10)throw new BadRequestException('Limit must be between 1 and 10');
+  await this.assertOutboundAllowed(organizationId);
   const url=new URL(ENDPOINT);
   url.searchParams.set('query',query);
   url.searchParams.set('format','json');

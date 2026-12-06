@@ -1,6 +1,7 @@
 "use client";
 import RecordSummary from "../shared/RecordSummary";
 import LiveConnectorsCard from "./LiveConnectorsCard";
+import MeasurementSyncCard from "./MeasurementSyncCard";
 import {useState} from "react";
 import {apiJson,type WorkspaceSession} from "../../lib/workspace-session";
 import {useX2,val,label} from "../../lib/x2-events-field";
@@ -13,7 +14,7 @@ export default function ConnectionsCenter({session}:{session:WorkspaceSession}){
  const [result,setResult]=useState<unknown>(null),[error,setError]=useState(""),[busy,setBusy]=useState(false);
  if(!allowed)return <p>Integration access required.</p>;
  async function benchmark(f:FormData){setBusy(true);setError("");try{setResult(await apiJson("ai-providers/benchmark",{method:"POST",body:{provider:"SIMULATION",model:val(f,"model"),allowFallback:false}}));}catch(e){setError(e instanceof Error?e.message:"Benchmark failed");}finally{setBusy(false);}}
- return <section className="ui-page"><header className="ui-page-head"><h2>Connections center</h2><p className="ui-hint">Simulated capability catalog only. No credentials, provider verification, external network calls or live connections are created here. Register destinations through the existing integration workspace.</p></header><p className="ui-feedback" role="note"><span className="ui-badge ui-badge-sim">SIMULATION</span> Not connected: no destination below can post, send or spend.</p><Feedback {...w}/><LiveConnectorsCard session={session}/>
+ return <section className="ui-page"><header className="ui-page-head"><h2>Connections center</h2><p className="ui-hint">Simulated capability catalog only. No credentials, provider verification, external network calls or live connections are created here. Register destinations through the existing integration workspace.</p></header><p className="ui-feedback" role="note"><span className="ui-badge ui-badge-sim">SIMULATION</span> Not connected: no destination below can post, send or spend.</p><Feedback {...w}/><LiveConnectorsCard session={session}/><MeasurementSyncCard session={session}/>
  {w.data&&!w.data.connections.length&&<p className="ui-empty">No destinations registered. Nothing is connected, which is expected during the pilot.</p>}{w.data?.connections.map(c=><article key={c.id} className="ui-card"><h3>{c.destinationLabel} — {c.providerKey}</h3><p><span className="ui-badge">Live connection: {c.actualStatus==="NOT_CONNECTED"||c.actualStatus==="PENDING_VERIFICATION"?"Not connected":label(c.actualStatus)}</span> <span className="ui-badge ui-badge-sim">Simulation: {label(c.simulationStatus)}</span></p>
  {manage&&c.actualStatus==="PENDING_VERIFICATION"&&c.simulationStatus==="NOT_CONNECTED"&&<button type="button" className="ui-btn" disabled={w.busy} onClick={()=>void w.post("connections/"+c.id+"/submit",{expectedVersion:c.version})}>Request simulation review</button>}
  {manage&&c.simulationStatus==="REQUESTED"&&c.approvalId&&c.requestedBy!==session.userId&&<Form busy={w.busy} button="Record independent simulation decision" onSubmit={f=>void w.post("connections/"+c.id+"/decide",{expectedVersion:c.version,approvalId:c.approvalId,decision:val(f,"decision"),rationale:val(f,"reason")})}><Select name="decision" title="Decision" options={["APPROVED","REJECTED"]}/><Area name="reason" title="Rationale"/></Form>}
