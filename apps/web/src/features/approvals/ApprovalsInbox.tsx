@@ -73,7 +73,7 @@ export default function ApprovalsInbox({session}:{session:WorkspaceSession}){
  const resultLabel={APPROVED:tr("Approved."),REJECTED:tr("Rejected and returned to the requester."),PENDING:tr("Vote recorded. Other reviewers must still vote."),ERROR:tr("Decision failed")};
  return <section className="ui-page">
   <header className="ui-page-head">
-   <div><h2>{tr("Approvals")}</h2><p className="ui-lead">{tr("Decisions waiting for you. You can never approve something you submitted yourself.")}</p></div>
+   <div><h2>{tr("Approvals")}</h2><p className="ui-lead">{tr("Independent decisions (maker ≠ checker).")}</p></div>
    <button type="button" className="ui-btn" disabled={loading||busy} onClick={()=>void load()}>{tr("Refresh")}</button>
   </header>
   <fieldset className="ui-fieldset ui-form-grid" disabled={busy}><legend>{tr("Filter approvals")}</legend>

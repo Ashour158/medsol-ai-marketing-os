@@ -11,8 +11,8 @@ type Report={organizationId:string;brandId:string;start:string;end:string;asOf:s
  externalEffectsAuthorized:false;scheduleChanged:false;engagementOptimizationVerified:false;providerOptimizationVerified:false;
  /** Close-out round 2 (E07): moves waiting for an independent approval. */
  pendingMoves?:{id:string;fromApprovalId:string;toApprovalId:string;toScheduledAt:string;source:string}[]};
-const field={padding:8,border:"1px solid #cbd5e1",borderRadius:6,width:"100%",boxSizing:"border-box" as const};
-const button={background:"#124d83",color:"white",border:0,borderRadius:7,padding:"9px 12px",cursor:"pointer"};
+const field={padding:8,border:"1px solid var(--line-2)",borderRadius:6,width:"100%",boxSizing:"border-box" as const};
+const button={background:"var(--brand)",color:"white",border:0,borderRadius:7,padding:"9px 12px",cursor:"pointer"};
 export default function EditorialCalendarStudio({organizationId,enabled}:{organizationId:string;enabled:boolean}){
  const {askReason}=useConfirmDialog();
  const tr=usePilotMessages();
@@ -45,7 +45,7 @@ export default function EditorialCalendarStudio({organizationId,enabled}:{organi
   }catch(e){setError(e instanceof Error?e.message:tr("Calendar unavailable"));}finally{setBusy(false);}
  }
  if(!enabled)return null;
- return <section aria-label={tr("Approved-scope editorial calendar")} style={{padding:12,border:"1px solid #cbd5e1",borderRadius:8,marginTop:16}}>
+ return <section aria-label={tr("Approved-scope editorial calendar")} style={{padding:12,border:"1px solid var(--line-2)",borderRadius:8,marginTop:16}}>
   <h4 style={{marginTop:0}}>{tr("Editorial calendar · existing immutable scopes")}</h4>
   <p style={{fontSize:12}}>{tr("Shows the current approval schedule and same-destination timing conflicts. Suggestions are separate proposals, not changes or engagement forecasts. Any new slot requires a new exact human approval.")}</p>
   <label>{tr("Brand")}<select className="ui-select" value={brand} disabled={busy||!brands.data?.length}
@@ -62,7 +62,7 @@ export default function EditorialCalendarStudio({organizationId,enabled}:{organi
   {error&&<p role="alert">{error}</p>}{notice&&<p role="status">{notice}</p>}
   {report&&<div style={{fontSize:12,marginTop:10}}>
    <p>{report.entries.length} {tr("schedule entries ·")} {report.conflicts.length} {tr("conflicts ·")} {zone} {tr("display · as of")} {fmt(report.asOf)}</p>
-   {report.entries.map(e=><article key={e.approvalId} style={{borderTop:"1px solid #e2e8f0",padding:"8px 0"}}>
+   {report.entries.map(e=><article key={e.approvalId} style={{borderTop:"1px solid var(--line-2)",padding:"8px 0"}}>
     <strong>{fmt(e.scheduledAt)} · {e.channel} · {e.approvalDecision}</strong>
     <p>{e.assetName??tr("Approved creative")}{e.campaignName&&" · "+e.campaignName} · {e.publicationStatus??"No publication intent"} · {e.current?tr("Current scope"):tr("Stale scope")}</p>
     <p>{tr("Destination")} {e.destinationRef}</p>

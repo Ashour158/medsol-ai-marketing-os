@@ -1,0 +1,1921 @@
+{
+  "config": {
+    "argv": [
+      "/opt/nvm/versions/node/v22.23.5/bin/node",
+      "/home/antigravity/Ashour158/medsol-ai-marketing-os/apps/web/node_modules/@playwright/test/cli.js",
+      "test",
+      "--config",
+      "playwright.config.ts"
+    ],
+    "configFile": "/home/antigravity/Ashour158/medsol-ai-marketing-os/apps/web/playwright.config.ts",
+    "rootDir": "/home/antigravity/Ashour158/medsol-ai-marketing-os/apps/web/e2e",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "/home/antigravity/Ashour158/medsol-ai-marketing-os/apps/web/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "",
+        "name": "",
+        "testDir": "/home/antigravity/Ashour158/medsol-ai-marketing-os/apps/web/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "**/marketing-journey.pw.ts",
+          "**/r3w-chaos-recovery.pw.ts"
+        ],
+        "timeout": 35000
+      }
+    ],
+    "filteredProjects": [
+      {
+        "grep": {},
+        "grepInvert": null,
+        "outputDir": "/home/antigravity/Ashour158/medsol-ai-marketing-os/apps/web/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "name": "",
+        "testDir": "/home/antigravity/Ashour158/medsol-ai-marketing-os/apps/web/e2e",
+        "snapshotDir": "/home/antigravity/Ashour158/medsol-ai-marketing-os/apps/web/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "**/marketing-journey.pw.ts",
+          "**/r3w-chaos-recovery.pw.ts"
+        ],
+        "timeout": 35000,
+        "use": {
+          "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.8154.6 Safari/537.36",
+          "viewport": {
+            "width": 1280,
+            "height": 720
+          },
+          "screen": {
+            "width": 1920,
+            "height": 1080
+          },
+          "deviceScaleFactor": 1,
+          "isMobile": false,
+          "hasTouch": false,
+          "defaultBrowserType": "chromium",
+          "browserName": "chromium",
+          "baseURL": "https://127.0.0.1:3443",
+          "ignoreHTTPSErrors": true,
+          "trace": "retain-on-failure",
+          "screenshot": "only-on-failure"
+        },
+        "dependencies": [],
+        "ignoreSnapshots": false,
+        "__projectId": ""
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "list",
+        null
+      ],
+      [
+        "html",
+        {
+          "open": "never",
+          "outputFolder": "playwright-report"
+        }
+      ],
+      [
+        "json",
+        {
+          "outputFile": "playwright-report/r3w-results.json"
+        }
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "default",
+    "updateSourceMethod": "patch",
+    "version": "1.65.1",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "marketing-journey.pw.ts",
+      "file": "marketing-journey.pw.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "T16-009 anonymous browser cannot load an authenticated marketing workspace",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2580,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-06T20:53:08.427Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "ce1466da862768c825dd-8c9f6589f0ff9034f85f",
+          "file": "marketing-journey.pw.ts",
+          "line": 49,
+          "column": 1
+        },
+        {
+          "title": "T16-010 encrypted browser session opens the real Next UI and tenant dashboard",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3553,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-06T20:53:13.090Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "ce1466da862768c825dd-9454210914b808265bab",
+          "file": "marketing-journey.pw.ts",
+          "line": 56,
+          "column": 1
+        },
+        {
+          "title": "T16-011 viewer persona has visible read-only objective and creative affordances",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3595,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-06T20:53:16.670Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "ce1466da862768c825dd-6090048c2afa0ef85427",
+          "file": "marketing-journey.pw.ts",
+          "line": 63,
+          "column": 1
+        },
+        {
+          "title": "T16-012 operator completes browser brief-to-canonical-workflow creation",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 4565,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-06T20:53:20.302Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "ce1466da862768c825dd-e2fe2e29168c76cde001",
+          "file": "marketing-journey.pw.ts",
+          "line": 70,
+          "column": 1
+        },
+        {
+          "title": "T16-013 operator invokes the simulated 13-agent brain and inspects its ledger",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 5543,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-06T20:53:24.889Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "ce1466da862768c825dd-9bfdb07a56c6ce6ecb18",
+          "file": "marketing-journey.pw.ts",
+          "line": 75,
+          "column": 1
+        },
+        {
+          "title": "T16-014 Chromium produces actual PNG bytes and exposes alt-labelled offline preview",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 4026,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-06T20:53:30.473Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "ce1466da862768c825dd-6ccba324093005e70cd4",
+          "file": "marketing-journey.pw.ts",
+          "line": 81,
+          "column": 1
+        },
+        {
+          "title": "T16-015 creator cannot self-approve even with an enabled reviewer control",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 4292,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-06T20:53:34.520Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "ce1466da862768c825dd-01dcde9aec31715301a7",
+          "file": "marketing-journey.pw.ts",
+          "line": 88,
+          "column": 1
+        },
+        {
+          "title": "T16-016 mobile-sized real browser retains readable journey controls",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 12223,
+                  "error": {
+                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator:  getByRole('heading', { name: /Brief, objective and governed campaign/ })\nExpected: visible\nReceived: hidden\nTimeout:  10000ms\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" getByRole('heading', { name: /Brief, objective and governed campaign/ }) with timeout 10000ms\u001b[22m\n\u001b[2m  - waiting for getByRole('heading', { name: /Brief, objective and governed campaign/ })\u001b[22m\n\u001b[2m    21 × locator resolved to <h3>1 · Brief, objective and governed campaign</h3>\u001b[22m\n\u001b[2m       - unexpected value \"hidden\"\u001b[22m\n",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator:  getByRole('heading', { name: /Brief, objective and governed campaign/ })\nExpected: visible\nReceived: hidden\nTimeout:  10000ms\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" getByRole('heading', { name: /Brief, objective and governed campaign/ }) with timeout 10000ms\u001b[22m\n\u001b[2m  - waiting for getByRole('heading', { name: /Brief, objective and governed campaign/ })\u001b[22m\n\u001b[2m    21 × locator resolved to <h3>1 · Brief, objective and governed campaign</h3>\u001b[22m\n\u001b[2m       - unexpected value \"hidden\"\u001b[22m\n\n    at studio (/home/antigravity/Ashour158/medsol-ai-marketing-os/apps/web/e2e/marketing-journey.pw.ts:32:90)\n    at /home/antigravity/Ashour158/medsol-ai-marketing-os/apps/web/e2e/marketing-journey.pw.ts:96:20",
+                    "location": {
+                      "file": "/home/antigravity/Ashour158/medsol-ai-marketing-os/apps/web/e2e/marketing-journey.pw.ts",
+                      "column": 90,
+                      "line": 32
+                    },
+                    "snippet": "  30 |  const summary=page.locator('summary').filter({hasText:'Integrated Campaign Journey'});\n  31 |  await summary.click();\n> 32 |  await expect(page.getByRole('heading',{name:/Brief, objective and governed campaign/})).toBeVisible();\n     |                                                                                          ^\n  33 | }\n  34 | async function selectBrand(page:Page){\n  35 |  await page.getByRole('combobox',{name:'Brand',exact:true}).selectOption('brand-e2e');"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "/home/antigravity/Ashour158/medsol-ai-marketing-os/apps/web/e2e/marketing-journey.pw.ts",
+                        "column": 90,
+                        "line": 32
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator:  getByRole('heading', { name: /Brief, objective and governed campaign/ })\nExpected: visible\nReceived: hidden\nTimeout:  10000ms\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" getByRole('heading', { name: /Brief, objective and governed campaign/ }) with timeout 10000ms\u001b[22m\n\u001b[2m  - waiting for getByRole('heading', { name: /Brief, objective and governed campaign/ })\u001b[22m\n\u001b[2m    21 × locator resolved to <h3>1 · Brief, objective and governed campaign</h3>\u001b[22m\n\u001b[2m       - unexpected value \"hidden\"\u001b[22m\n\n\n  30 |  const summary=page.locator('summary').filter({hasText:'Integrated Campaign Journey'});\n  31 |  await summary.click();\n> 32 |  await expect(page.getByRole('heading',{name:/Brief, objective and governed campaign/})).toBeVisible();\n     |                                                                                          ^\n  33 | }\n  34 | async function selectBrand(page:Page){\n  35 |  await page.getByRole('combobox',{name:'Brand',exact:true}).selectOption('brand-e2e');\n    at studio (/home/antigravity/Ashour158/medsol-ai-marketing-os/apps/web/e2e/marketing-journey.pw.ts:32:90)\n    at /home/antigravity/Ashour158/medsol-ai-marketing-os/apps/web/e2e/marketing-journey.pw.ts:96:20"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-06T20:53:38.833Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "/home/antigravity/Ashour158/medsol-ai-marketing-os/apps/web/test-results/marketing-journey.pw.ts-T1-7bd81-s-readable-journey-controls/test-failed-1.png"
+                    },
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "/home/antigravity/Ashour158/medsol-ai-marketing-os/apps/web/test-results/marketing-journey.pw.ts-T1-7bd81-s-readable-journey-controls/error-context.md"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "/home/antigravity/Ashour158/medsol-ai-marketing-os/apps/web/test-results/marketing-journey.pw.ts-T1-7bd81-s-readable-journey-controls/trace.zip"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "/home/antigravity/Ashour158/medsol-ai-marketing-os/apps/web/e2e/marketing-journey.pw.ts",
+                    "column": 90,
+                    "line": 32
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "ce1466da862768c825dd-5d5fd3b206343328071c",
+          "file": "marketing-journey.pw.ts",
+          "line": 94,
+          "column": 1
+        },
+        {
+          "title": "T16-017 keyboard can open offline journey and reach labelled brief field",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3251,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-06T20:53:52.356Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "ce1466da862768c825dd-e6c3cfef8010babcda3b",
+          "file": "marketing-journey.pw.ts",
+          "line": 101,
+          "column": 1
+        },
+        {
+          "title": "T16-018 browser logout revokes simulated session and returns to signed-out view",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3610,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-06T20:53:55.848Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "ce1466da862768c825dd-07045cbcf4d0eec81f74",
+          "file": "marketing-journey.pw.ts",
+          "line": 112,
+          "column": 1
+        },
+        {
+          "title": "T16-019 real browser CSRF POST is rejected by Next same-origin boundary",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2533,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-06T20:53:59.492Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "ce1466da862768c825dd-8fc165fc5e9db31d89da",
+          "file": "marketing-journey.pw.ts",
+          "line": 119,
+          "column": 1
+        },
+        {
+          "title": "T16-020 browser refuses direct social sends and external email delivery routes",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2354,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-06T20:54:02.053Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "ce1466da862768c825dd-b76a3eba89e4a9ce1697",
+          "file": "marketing-journey.pw.ts",
+          "line": 128,
+          "column": 1
+        },
+        {
+          "title": "T01-021 a separately sealed foreign-tenant session cannot read tenant A",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1689,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-06T20:54:04.428Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "ce1466da862768c825dd-42e2a542481e0fe98a03",
+          "file": "marketing-journey.pw.ts",
+          "line": 140,
+          "column": 1
+        },
+        {
+          "title": "T01-022 forged browser tenant and authorization headers cannot override sealed identity",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2316,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-06T20:54:06.136Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "ce1466da862768c825dd-7c0ed7b51dd35cab1ae1",
+          "file": "marketing-journey.pw.ts",
+          "line": 145,
+          "column": 1
+        },
+        {
+          "title": "T10-002 UI consent gate permits only virtual email, never a real recipient",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 4767,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-06T20:54:08.468Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "ce1466da862768c825dd-1355d4d1ab8c2ee4c084",
+          "file": "marketing-journey.pw.ts",
+          "line": 158,
+          "column": 1
+        },
+        {
+          "title": "T07-027 browser quarantines offline feedback without promoting model skills",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 4116,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-06T20:54:13.267Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "ce1466da862768c825dd-7c2da58c9fa3e0eb91f9",
+          "file": "marketing-journey.pw.ts",
+          "line": 165,
+          "column": 1
+        },
+        {
+          "title": "T09-002 browser completes simulated creative-to-social approval separation",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 20575,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-06T20:54:17.403Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "ce1466da862768c825dd-59cef009899779892855",
+          "file": "marketing-journey.pw.ts",
+          "line": 171,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "r3w-chaos-recovery.pw.ts",
+      "file": "r3w-chaos-recovery.pw.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "T01-023 tampered encrypted browser cookie cannot reach marketing API",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2633,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-06T20:54:38.019Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "bbb0db039fbe4a3afec4-f29b6886551ffd2f6468",
+          "file": "r3w-chaos-recovery.pw.ts",
+          "line": 92,
+          "column": 1
+        },
+        {
+          "title": "T01-024 expired signed session is rejected before hitting tenant data",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1853,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-06T20:54:40.678Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "bbb0db039fbe4a3afec4-7e9bf84e603685f9d816",
+          "file": "r3w-chaos-recovery.pw.ts",
+          "line": 100,
+          "column": 1
+        },
+        {
+          "title": "T01-025 failed foreign campaign lookup retains only explicitly loaded tenant campaign",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 4396,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-06T20:54:42.556Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "bbb0db039fbe4a3afec4-64b09de96b90e48ab139",
+          "file": "r3w-chaos-recovery.pw.ts",
+          "line": 106,
+          "column": 1
+        },
+        {
+          "title": "T01-026 switching to another campaign clears prior asset and approval affordances",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 5884,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-06T20:54:46.977Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "bbb0db039fbe4a3afec4-c875deea001c40186334",
+          "file": "r3w-chaos-recovery.pw.ts",
+          "line": 114,
+          "column": 1
+        },
+        {
+          "title": "T01-027 revoked server session rejects reinstalled stolen encrypted cookie",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3222,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-06T20:54:52.883Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "bbb0db039fbe4a3afec4-c5e63d36cb00de509959",
+          "file": "r3w-chaos-recovery.pw.ts",
+          "line": 127,
+          "column": 1
+        },
+        {
+          "title": "T01-028 viewer direct BFF mutation is refused by role authority",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2728,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-06T20:54:56.142Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "bbb0db039fbe4a3afec4-8671820cadd695147669",
+          "file": "r3w-chaos-recovery.pw.ts",
+          "line": 139,
+          "column": 1
+        },
+        {
+          "title": "T04-004 workflow service outage never creates a ghost campaign in UI",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 4067,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-06T20:54:58.892Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "bbb0db039fbe4a3afec4-489851332cc341ab9cc1",
+          "file": "r3w-chaos-recovery.pw.ts",
+          "line": 154,
+          "column": 1
+        },
+        {
+          "title": "T04-005 429 workflow throttle allows explicit retry without phantom duplicate",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 4874,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-06T20:55:02.988Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "bbb0db039fbe4a3afec4-3e8054cc9afc93460c52",
+          "file": "r3w-chaos-recovery.pw.ts",
+          "line": 164,
+          "column": 1
+        },
+        {
+          "title": "T04-006 severed local upstream connection yields controlled 502 and operator retry",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 4177,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-06T20:55:07.881Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "bbb0db039fbe4a3afec4-8e44db9aa27ea3ca9502",
+          "file": "r3w-chaos-recovery.pw.ts",
+          "line": 174,
+          "column": 1
+        },
+        {
+          "title": "T04-007 persisted campaign timeline rehydrates after a fresh browser page",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 6195,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-06T20:55:12.090Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "bbb0db039fbe4a3afec4-07d0c7be767b7af3da58",
+          "file": "r3w-chaos-recovery.pw.ts",
+          "line": 183,
+          "column": 1
+        },
+        {
+          "title": "T05-002 interrupted agent execution never claims completed evidence",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3996,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-06T20:55:18.312Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "bbb0db039fbe4a3afec4-96ca419d10d4094f5c94",
+          "file": "r3w-chaos-recovery.pw.ts",
+          "line": 195,
+          "column": 1
+        },
+        {
+          "title": "T05-003 interrupted brain run cannot replay automatically after browser refresh",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 6642,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-06T20:55:22.335Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "bbb0db039fbe4a3afec4-086bd1a681b3c09b077e",
+          "file": "r3w-chaos-recovery.pw.ts",
+          "line": 203,
+          "column": 1
+        },
+        {
+          "title": "T06-022 registering inert social metadata never performs real provider network egress",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3219,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-06T20:55:29.009Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "bbb0db039fbe4a3afec4-55420952a83829fcc44e",
+          "file": "r3w-chaos-recovery.pw.ts",
+          "line": 218,
+          "column": 1
+        },
+        {
+          "title": "T07-028 quarantined synthetic learning survives reload without promoted skills",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 6433,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-06T20:55:32.267Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "bbb0db039fbe4a3afec4-042bbd5abb6f05177b85",
+          "file": "r3w-chaos-recovery.pw.ts",
+          "line": 225,
+          "column": 1
+        },
+        {
+          "title": "T07-029 learning ingestion failure does not mark the observation quarantined",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 4019,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-06T20:55:38.729Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "bbb0db039fbe4a3afec4-9ab720317b6caa735756",
+          "file": "r3w-chaos-recovery.pw.ts",
+          "line": 235,
+          "column": 1
+        },
+        {
+          "title": "T07-030 simulated observations are never converted into verified lessons automatically",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3618,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-06T20:55:42.811Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "bbb0db039fbe4a3afec4-a57f9c38ea845b5e1aba",
+          "file": "r3w-chaos-recovery.pw.ts",
+          "line": 242,
+          "column": 1
+        },
+        {
+          "title": "T08-003 unavailable approved brand policy blocks creative release submission",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 4237,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-06T20:55:46.462Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "bbb0db039fbe4a3afec4-c2d4f2f8f0a6d1ffe03c",
+          "file": "r3w-chaos-recovery.pw.ts",
+          "line": 250,
+          "column": 1
+        },
+        {
+          "title": "T09-003 creator cannot falsely approve their own creative rights evidence",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3976,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-06T20:55:50.719Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "bbb0db039fbe4a3afec4-08ebda26595f217cf216",
+          "file": "r3w-chaos-recovery.pw.ts",
+          "line": 259,
+          "column": 1
+        },
+        {
+          "title": "T09-004 direct publication without exact human approval is denied by synthetic authority",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2422,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-06T20:55:54.728Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "bbb0db039fbe4a3afec4-549f628dec444c902b27",
+          "file": "r3w-chaos-recovery.pw.ts",
+          "line": 264,
+          "column": 1
+        },
+        {
+          "title": "T09-005 sandbox transport 503 cannot manufacture successful social attempts",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 19751,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-06T20:55:57.177Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "bbb0db039fbe4a3afec4-be513ff2dc58664ce475",
+          "file": "r3w-chaos-recovery.pw.ts",
+          "line": 270,
+          "column": 1
+        },
+        {
+          "title": "T09-006 manual retry after transport outage records one sandbox attempt only",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 19359,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-06T20:56:16.957Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "bbb0db039fbe4a3afec4-5ea1a1da084f2c76f78a",
+          "file": "r3w-chaos-recovery.pw.ts",
+          "line": 277,
+          "column": 1
+        },
+        {
+          "title": "T09-007 simulated publication metrics are not misreported as real reach or ROI",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3510,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-06T20:56:36.354Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "bbb0db039fbe4a3afec4-e75349607481c84c0194",
+          "file": "r3w-chaos-recovery.pw.ts",
+          "line": 286,
+          "column": 1
+        },
+        {
+          "title": "T10-003 synthetic email without explicit mock consent is denied",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2228,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-06T20:56:39.887Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "bbb0db039fbe4a3afec4-b5e3b9bdec2018ab9883",
+          "file": "r3w-chaos-recovery.pw.ts",
+          "line": 295,
+          "column": 1
+        },
+        {
+          "title": "T10-004 mock consent withdrawal stops subsequent synthetic email simulation",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 4574,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-06T20:56:42.149Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "bbb0db039fbe4a3afec4-5ec7bb583abffeeca853",
+          "file": "r3w-chaos-recovery.pw.ts",
+          "line": 301,
+          "column": 1
+        },
+        {
+          "title": "T10-005 virtual email outcome preserves zero sends and zero provider calls",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 4341,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-06T20:56:46.750Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "bbb0db039fbe4a3afec4-f0a65a3e9090d69ef10b",
+          "file": "r3w-chaos-recovery.pw.ts",
+          "line": 311,
+          "column": 1
+        },
+        {
+          "title": "T10-006 send simulation control stays disabled without synthetic audience",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3404,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-06T20:56:51.114Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "bbb0db039fbe4a3afec4-4b224e50b52688dbf37a",
+          "file": "r3w-chaos-recovery.pw.ts",
+          "line": 321,
+          "column": 1
+        },
+        {
+          "title": "T11-002 creative owner outage cannot leave usable offline raster draft",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3574,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-06T20:56:54.539Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "bbb0db039fbe4a3afec4-eda71f6cfaa211e92134",
+          "file": "r3w-chaos-recovery.pw.ts",
+          "line": 327,
+          "column": 1
+        },
+        {
+          "title": "T11-003 media readback failure leaves offline asset unverified and unapprovable",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3619,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-06T20:56:58.142Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "bbb0db039fbe4a3afec4-e1633652b1ea64221785",
+          "file": "r3w-chaos-recovery.pw.ts",
+          "line": 335,
+          "column": 1
+        },
+        {
+          "title": "T11-004 forged readback digest or image origin cannot produce approved preview",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3571,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-06T20:57:01.784Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "bbb0db039fbe4a3afec4-d4ff3ba0c7110cd90a49",
+          "file": "r3w-chaos-recovery.pw.ts",
+          "line": 343,
+          "column": 1
+        },
+        {
+          "title": "T12-001 research UI explicitly forbids treating offline agents as verified scientific claims",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3839,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-06T20:57:05.381Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "bbb0db039fbe4a3afec4-42b8f49776fd43383cc0",
+          "file": "r3w-chaos-recovery.pw.ts",
+          "line": 354,
+          "column": 1
+        },
+        {
+          "title": "T13-004 read-only release panel shows independent verification still blocked",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2677,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-06T20:57:09.243Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "bbb0db039fbe4a3afec4-ae03fb248d00459987fb",
+          "file": "r3w-chaos-recovery.pw.ts",
+          "line": 360,
+          "column": 1
+        },
+        {
+          "title": "T13-005 recovery panel exposes no automatic replay or release certification path",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2902,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-06T20:57:11.948Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "bbb0db039fbe4a3afec4-ce7e453021e41ee1393f",
+          "file": "r3w-chaos-recovery.pw.ts",
+          "line": 367,
+          "column": 1
+        },
+        {
+          "title": "T15-023 temporary release-gate outage displays error then supports explicit refresh",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2913,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-06T20:57:14.870Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "bbb0db039fbe4a3afec4-c334a43e5ab3f5d56c00",
+          "file": "r3w-chaos-recovery.pw.ts",
+          "line": 375,
+          "column": 1
+        },
+        {
+          "title": "T15-026 interrupted learning call does not silently retry or approve quarantine",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 5179,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-06T20:57:17.809Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "bbb0db039fbe4a3afec4-2ee63f22158f0eebfcb4",
+          "file": "r3w-chaos-recovery.pw.ts",
+          "line": 383,
+          "column": 1
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-12-06T20:53:02.476Z",
+    "duration": 260731.773,
+    "expected": 50,
+    "skipped": 0,
+    "unexpected": 1,
+    "flaky": 0
+  }
+}

@@ -60,7 +60,7 @@ export default function CampaignsBoard({session}:{session:WorkspaceSession}){
  const objectiveName=(id:string)=>objectives.find(o=>o.id===id)?.name??"—";
  return <section className="ui-page">
   <header className="ui-page-head">
-   <div><h2>{tr("Campaigns")}</h2><p className="ui-lead">{tr("Every campaign from first idea to lessons learned. Moving a campaign to approval sends it to an independent approver.")}</p></div>
+   <div><h2>{tr("Campaigns")}</h2><p className="ui-lead">{tr("Proposal to close-out.")}</p></div>
    <div className="ui-actions">
     <input className="ui-search" type="search" placeholder={tr("Search campaigns")} aria-label={tr("Search campaigns")} value={query} onChange={e=>setQuery(e.target.value)}/>
     {edit&&<button type="button" className="ui-btn ui-btn-primary" onClick={()=>setCreating(v=>!v)}>{creating?tr("Close"):tr("New campaign")}</button>}

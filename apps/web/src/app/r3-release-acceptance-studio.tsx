@@ -40,10 +40,10 @@ export default function R3AcceptanceStudio({identity}:{identity:Identity|null}){
  }
  if(!visible)return null;
  return <section aria-label="R3 release safety and recovery acceptance"
-  style={{background:"#fff",padding:20,border:"1px solid #cbd5e1",
+  style={{background:"var(--surface)",padding:20,border:"1px solid var(--line-2)",
    borderRadius:12,marginTop:20}}>
    <h3 style={{marginTop:0}}>R3-J · System-wide Acceptance & Recovery</h3>
-   <p style={{color:"#475569",fontSize:13}}>
+   <p style={{color:"var(--muted)",fontSize:13}}>
     Live, read-only evidence from the tenant’s existing engines. Green CI and
     offline simulation do <strong>not</strong> certify production readiness;
     no provider account or external operation is used by this panel.
@@ -57,15 +57,15 @@ export default function R3AcceptanceStudio({identity}:{identity:Identity|null}){
    {report&&<div style={{marginTop:14}}>
     <p style={{fontWeight:700}}>Release verdict: {report.verdict.replaceAll("_"," ")}
      {" · "}{report.incidentCount} observed incident(s) in core ledgers</p>
-    <p style={{fontSize:12,color:"#475569"}}>{report.requiredAction}</p>
+    <p style={{fontSize:12,color:"var(--muted)"}}>{report.requiredAction}</p>
     <table style={{width:"100%",borderCollapse:"collapse",fontSize:12}}>
      <thead><tr><th align="left">Gate / owner</th><th align="left">State</th>
       <th align="left">Evidence limitation</th></tr></thead>
      <tbody>{report.gates.map(g=><tr key={g.id}>
-      <td style={{padding:8,borderTop:"1px solid #e2e8f0"}}>
+      <td style={{padding:8,borderTop:"1px solid var(--line-2)"}}>
        <strong>{g.id}</strong><div>{g.owner}</div></td>
-      <td style={{padding:8,borderTop:"1px solid #e2e8f0"}}>{g.status}</td>
-      <td style={{padding:8,borderTop:"1px solid #e2e8f0"}}>{g.evidence}</td>
+      <td style={{padding:8,borderTop:"1px solid var(--line-2)"}}>{g.status}</td>
+      <td style={{padding:8,borderTop:"1px solid var(--line-2)"}}>{g.evidence}</td>
      </tr>)}</tbody>
     </table>
     <details><summary>Bounded canonical ledger counts</summary>
@@ -74,7 +74,7 @@ export default function R3AcceptanceStudio({identity}:{identity:Identity|null}){
     </details>
    </div>}
    <h4 style={{marginBottom:7}}>Offline DAG recovery evidence</h4>
-   <p style={{fontSize:12,color:"#475569"}}>
+   <p style={{fontSize:12,color:"var(--muted)"}}>
     Inspect an existing workflow run ID before considering operator recovery.
     This operation cannot retry, approve, publish or change any run state.
    </p>
@@ -82,7 +82,7 @@ export default function R3AcceptanceStudio({identity}:{identity:Identity|null}){
     <input aria-label="Offline workflow execution ID" value={runId}
      onChange={e=>setRunId(e.target.value)}
      style={{minWidth:240,flex:"1 1 250px",padding:"9px 12px",
-      borderRadius:8,border:"1px solid #cbd5e1"}}/>
+      borderRadius:8,border:"1px solid var(--line-2)"}}/>
     <button disabled={loading||!runId.trim()}
      style={{padding:"9px 14px",background:"#475569",color:"white",
       border:0,borderRadius:8,cursor:"pointer",fontWeight:650}}
@@ -106,6 +106,6 @@ export default function R3AcceptanceStudio({identity}:{identity:Identity|null}){
      </pre>
     </details>
    </div>}
-   {error&&<p role="alert" style={{color:"#b91c1c"}}>{error}</p>}
+   {error&&<p role="alert" style={{color:"var(--danger)"}}>{error}</p>}
   </section>;
 }

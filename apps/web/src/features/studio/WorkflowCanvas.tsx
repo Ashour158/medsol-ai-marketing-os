@@ -40,7 +40,7 @@ export default function WorkflowCanvas({graph,onChange,disabled,layout,onLayoutC
    {canMove&&<span className="alpha-subtle">Drag steps to place them, or select one and use the arrow keys.</span>}
    {note&&<span role="status">{note}</span>}
   </div>
-  <div style={{overflowX:"auto",border:"1px solid #cbd5e1",borderRadius:8,marginTop:6}}>
+  <div style={{overflowX:"auto",border:"1px solid var(--line-2)",borderRadius:8,marginTop:6}}>
    <svg ref={svg} width={view.width} height={view.height} role="img" aria-label="Workflow diagram" style={{touchAction:canMove?"none":"auto"}}
     onPointerMove={e=>{if(!drag)return;const p=point(e);setDrag({...drag,x:p.x-drag.dx,y:p.y-drag.dy,moved:drag.moved||Math.abs(p.x-drag.dx-drag.x)>2||Math.abs(p.y-drag.dy-drag.y)>2});}}
     onPointerUp={()=>{if(!drag)return;const d=drag;setDrag(null);if(d.moved)onLayoutChange?.(moveNode(layout,d.id,d.x,d.y));else click(d.id);}}

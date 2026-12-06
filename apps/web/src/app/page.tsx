@@ -177,8 +177,8 @@ export default function Home() {
     finally { setBusy(false); }
   }
   const request = { organizationId: organizationId.trim(), requestedOutcome: goal.trim(), ...(objectiveId.trim() ? { objectiveId: objectiveId.trim() } : {}), ...(campaignBrandId.trim()?{brandId:campaignBrandId.trim()}: {}) };
-  const buttonStyle = { padding: "11px 16px", background: "#124d83", color: "white", border: 0, borderRadius: 8, cursor: "pointer", fontWeight: 700 as const };
-  const fieldStyle = { width: "100%", boxSizing: "border-box" as const, padding: 12, border: "1px solid #cbd5e1", borderRadius: 8, marginTop: 6 };
+  const buttonStyle = { padding: "11px 16px", background:"var(--brand)", color: "white", border: 0, borderRadius: 8, cursor: "pointer", fontWeight: 700 as const };
+  const fieldStyle = { width: "100%", boxSizing: "border-box" as const, padding: 12, border:"1px solid var(--line-2)", borderRadius: 8, marginTop: 6 };
   return <main className="alpha-shell">
     <header className="alpha-header">
       <div><div className="alpha-brand"><span className="alpha-brand-mark" aria-hidden="true">M</span>MEDSOL · AI MARKETING OS</div>
@@ -192,14 +192,14 @@ export default function Home() {
     {!focused&&<AlphaExecutiveDashboard authenticated={!!identity} overview={overview} campaigns={campaigns} runs={brainRunsLoaded?brainRuns:null} approvals={pendingApprovals} approvalUnavailable={approvalInboxUnavailable} busy={busy} onRefresh={()=>void perform(async()=>{await loadDashboard();try{setBrainRuns(await call("brain/runs") as typeof brainRuns);setBrainRunsLoaded(true);}catch(e){setBrainRuns([]);setBrainRunsLoaded(false);if(!(e instanceof MarketingRequestError&&e.status===403))throw e;}})} onNavigate={navigateWorkspace} onOpenCampaign={openCampaign}/>}
     <section id="identity" hidden={isHidden("identity")} style={{ scrollMarginTop: 120, background: "white", borderRadius: 14, padding: 24, marginTop: 24 }}>
       <h2 style={{ marginTop: 0 }}>1. Connect to your organization</h2>
-      <p style={{ color: "#64748b", fontSize: 13 }}>Sign in through your organization's identity provider. Sessions use encrypted HTTP-only cookies and authenticated requests are proxied server-side.</p>
+      <p style={{ color:"var(--muted)", fontSize: 13 }}>Sign in through your organization's identity provider. Sessions use encrypted HTTP-only cookies and authenticated requests are proxied server-side.</p>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>
         <a href="/api/auth/login" style={{ ...buttonStyle, textDecoration: "none" }}>Sign in with organization SSO</a>
         <button style={buttonStyle} disabled={busy} onClick={() => perform(async () => {
           const me = await call("me") as {userId:string;organizationId:string;email:string;role:string};
           setIdentity(me); setOrganizationId(me.organizationId); setAgents(await call("agents")); await loadDashboard();
         })}>Load authenticated workspace</button>
-        <button style={{ ...buttonStyle, background: "#475569" }} disabled={busy} onClick={() => perform(async () => {
+        <button style={{ ...buttonStyle, background:"#475569" }} disabled={busy} onClick={() => perform(async () => {
           const response = await fetch("/api/auth/logout", { method: "POST", headers: { "content-type": "application/json" } });
           if (!response.ok) throw new Error("Logout failed");
           window.location.reload();
@@ -230,12 +230,12 @@ export default function Home() {
       <h2 style={{ marginTop: 0 }}>2. Portfolio and operational overview</h2>
       <button style={buttonStyle} disabled={busy} onClick={() => perform(loadDashboard)}>Refresh command center</button>
       {overview && <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(145px,1fr))", gap: 12, marginTop: 18 }}>
-        {Object.entries(overview).map(([label, value]) => <div key={label} style={{ border: "1px solid #dbe4ed", borderRadius: 12, padding: 16, background: "#f8fafc" }}><div style={{ fontSize: 28, fontWeight: 800, color: "#124d83" }}>{value}</div><div style={{ fontSize: 12, color: "#64748b" }}>{label.replace(/([A-Z])/g, " $1")}</div></div>)}
+        {Object.entries(overview).map(([label, value]) => <div key={label} style={{ border:"1px solid var(--line-2)", borderRadius: 12, padding: 16, background:"var(--surface-2)" }}><div style={{ fontSize: 28, fontWeight: 800, color:"var(--brand)" }}>{value}</div><div style={{ fontSize: 12, color:"var(--muted)" }}>{label.replace(/([A-Z])/g, " $1")}</div></div>)}
       </div>}
       <h3>Campaign portfolio</h3>
-      {campaigns.length === 0 ? <p style={{ color: "#64748b" }}>No campaigns loaded.</p> : <div style={{ overflowX: "auto" }}><table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}><thead><tr><th>Campaign</th><th>Status</th><th>Risk</th><th>Action</th></tr></thead><tbody>{campaigns.map(c => <tr key={c.id}><td style={{ padding: 10, borderTop: "1px solid #e2e8f0" }}><strong>{c.name}</strong><div style={{ fontSize: 12 }}>{c.code}</div></td><td>{c.status}</td><td>{c.riskLevel}</td><td><button disabled={busy} onClick={() => perform(async () => { setCampaignDetail(await call("campaigns/" + encodeURIComponent(c.id))); })}>Inspect</button>{" "}<button disabled={!identity||busy} type="button" onClick={()=>openCampaign(c.id)}>Open campaign</button></td></tr>)}</tbody></table></div>}
+      {campaigns.length === 0 ? <p style={{ color:"var(--muted)" }}>No campaigns loaded.</p> : <div style={{ overflowX: "auto" }}><table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}><thead><tr><th>Campaign</th><th>Status</th><th>Risk</th><th>Action</th></tr></thead><tbody>{campaigns.map(c => <tr key={c.id}><td style={{ padding: 10, borderTop:"1px solid var(--line-2)" }}><strong>{c.name}</strong><div style={{ fontSize: 12 }}>{c.code}</div></td><td>{c.status}</td><td>{c.riskLevel}</td><td><button disabled={busy} onClick={() => perform(async () => { setCampaignDetail(await call("campaigns/" + encodeURIComponent(c.id))); })}>Inspect</button>{" "}<button disabled={!identity||busy} type="button" onClick={()=>openCampaign(c.id)}>Open campaign</button></td></tr>)}</tbody></table></div>}
       {campaignDetail !== null && <details open style={{ marginTop: 12 }}><summary>Campaign detail, approval records and audit history</summary><pre style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{JSON.stringify(campaignDetail, null, 2)}</pre></details>}
-      {identity && <div style={{ border: "1px solid #dbe4ed", padding: 14, borderRadius: 10, marginBottom: 12 }}>
+      {identity && <div style={{ border:"1px solid var(--line-2)", padding: 14, borderRadius: 10, marginBottom: 12 }}>
         <label>New objective name<input style={fieldStyle} value={newObjectiveName} onChange={e => setNewObjectiveName(e.target.value)} /></label>
         <label style={{ display: "block", marginTop: 10 }}>Description<textarea style={fieldStyle} value={newObjectiveDescription} onChange={e => setNewObjectiveDescription(e.target.value)} /></label>
         <button style={{ ...buttonStyle, marginTop: 12 }} disabled={busy || newObjectiveName.trim().length < 3 || !newObjectiveDescription.trim()} onClick={() => perform(async () => {
@@ -248,9 +248,9 @@ export default function Home() {
       <details style={{ marginTop: 12 }}><summary>Products ({products.length})</summary><ul>{products.map(p => <li key={p.id}>{p.code} — {p.name}</li>)}</ul></details>
       <details style={{ marginTop: 12 }}><summary>Recent workflows ({workflows.length})</summary><ul>{workflows.map(w => <li key={w.id}><button onClick={() => { setWorkflowId(w.id); setWorkflow({ id: w.id, status: w.status, currentStep: w.currentStep }); }}>{w.id}</button> — {w.status} / {w.currentStep}</li>)}</ul></details>
       <details style={{ marginTop: 12 }}><summary>Agent execution history ({agentHistory.length})</summary><ul>{agentHistory.map(a => <li key={a.id}>{a.agentId} — {a.status}</li>)}</ul></details>
-      <div style={{ marginTop: 18, borderTop: "1px solid #e2e8f0", paddingTop: 14 }}>
+      <div style={{ marginTop: 18, borderTop:"1px solid var(--line-2)", paddingTop: 14 }}>
         <h3>Agent operations and policy trace</h3>
-        <p style={{ color: "#64748b", fontSize: 13 }}>Restricted to marketing audit-authorized roles. Trace output is advisory and may contain sensitive operational metadata.</p>
+        <p style={{ color:"var(--muted)", fontSize: 13 }}>Restricted to marketing audit-authorized roles. Trace output is advisory and may contain sensitive operational metadata.</p>
         <button style={buttonStyle} disabled={busy} onClick={() => perform(async () => {
           const [operations, budget] = await Promise.all([call("agents/operations"), call("agents/budget")]);
           setAgentOperations(operations as typeof agentOperations);
@@ -270,7 +270,7 @@ export default function Home() {
       <label>Marketing objective<textarea style={{ ...fieldStyle, minHeight: 100 }} value={goal} onChange={e => setGoal(e.target.value)} placeholder="Launch an oncology genomics awareness campaign in Egypt" /></label>
       <label style={{ display: "block", marginTop: 14 }}>Existing marketing objective ID (required to create a campaign)<input style={fieldStyle} value={objectiveId} onChange={e => setObjectiveId(e.target.value)} placeholder="UUID from marketing objectives" /></label>
       <label style={{display:"block",marginTop:14}}>Tenant brand ID (required for R2 sandbox publication)<input style={fieldStyle} value={campaignBrandId} onChange={e=>setCampaignBrandId(e.target.value)} placeholder="Existing active tenant Brand ID"/></label>
-      <p style={{fontSize:12,color:"#64748b"}}>The existing 13-agent governed workflow creates a brand-bound campaign. It still requires independent human campaign approval, plus a separate creative approval, before any R2 sandbox simulation.</p>
+      <p style={{fontSize:12,color:"var(--muted)"}}>The existing 13-agent governed workflow creates a brand-bound campaign. It still requires independent human campaign approval, plus a separate creative approval, before any R2 sandbox simulation.</p>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 12, marginTop: 16 }}>
         <button style={buttonStyle} disabled={busy || !goal.trim()} onClick={() => perform(async () => { setAssessment(await call("requests", request)); })}>Assess objective</button>
         <button style={buttonStyle} disabled={busy || !goal.trim()} onClick={() => perform(async () => { const result = await call("workflows", request) as Workflow; setWorkflow(result); if (result.workflowExecutionId) setWorkflowId(result.workflowExecutionId); })}>Start governed workflow</button>
@@ -288,7 +288,7 @@ export default function Home() {
     </section>
     <section id="approvals" hidden={isHidden("approvals")} style={{ scrollMarginTop: 120, background: "white", borderRadius: 14, padding: 24, marginTop: 20 }}>
       <h2 style={{ marginTop: 0 }}>5. Pending human approvals</h2>
-      <p style={{ color: "#64748b" }}>Approval decisions require a verified OIDC user and an authorized marketing role. Shared bootstrap tokens cannot approve.</p>
+      <p style={{ color:"var(--muted)" }}>Approval decisions require a verified OIDC user and an authorized marketing role. Shared bootstrap tokens cannot approve.</p>
       <button style={buttonStyle} disabled={busy||!identity} onClick={() => perform(loadApprovalInbox)}>Refresh approval inbox</button>
       {approvalInboxUnavailable&&<p>Approval inbox is not available for your current permissions. Your permitted portfolio remains accessible.</p>}
       {Array.isArray(pendingApprovals) && <p>{pendingApprovals.length} pending approval(s)</p>}
@@ -300,23 +300,23 @@ export default function Home() {
         <label style={{ display: "block", marginTop: 12 }}>Decision rationale<textarea style={{ ...fieldStyle, minHeight: 70 }} value={approvalRationale} onChange={e => setApprovalRationale(e.target.value)} /></label>
         <div style={{ display: "flex", gap: 12, marginTop: 12 }}>
           <button style={buttonStyle} disabled={busy || !selectedApprovalId || !approvalRationale.trim()} onClick={() => perform(() => decide("APPROVED"))}>Approve</button>
-          <button style={{ ...buttonStyle, background: "#9f3030" }} disabled={busy || !selectedApprovalId || !approvalRationale.trim()} onClick={() => perform(() => decide("REJECTED"))}>Reject</button>
+          <button style={{ ...buttonStyle, background:"var(--danger)" }} disabled={busy || !selectedApprovalId || !approvalRationale.trim()} onClick={() => perform(() => decide("REJECTED"))}>Reject</button>
         </div>
       </div>}
-      {pendingApprovals !== null && <pre style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", background: "#f1f5f9", padding: 16, borderRadius: 8 }}>{JSON.stringify(pendingApprovals, null, 2)}</pre>}
+      {pendingApprovals !== null && <pre style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", background:"var(--surface-2)", padding: 16, borderRadius: 8 }}>{JSON.stringify(pendingApprovals, null, 2)}</pre>}
     </section>
     <section id="agent-brain" hidden={isHidden("agent-brain")} style={{ scrollMarginTop: 120, background: "white", borderRadius: 14, padding: 24, marginTop: 20 }}>
       <h2 style={{ marginTop: 0 }} id="brain-operations">Marketing Brain & Learning Intelligence</h2>
-      <p style={{ color: "#64748b" }}>Review all agent stages, evidence quarantine and proposed skills. No automatic skill activation or external publishing.</p>
+      <p style={{ color:"var(--muted)" }}>Review all agent stages, evidence quarantine and proposed skills. No automatic skill activation or external publishing.</p>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>
         <button style={buttonStyle} disabled={busy} onClick={() => perform(async () => setBrainPlan(await call("brain/plan")))}>Load brain map</button>
         <button style={buttonStyle} disabled={busy || !goal.trim()} onClick={() => perform(async () => setBrainAssessment(await call("brain/assess", {requestedOutcome:goal,correlationId:crypto.randomUUID()})))}>Run 13-agent review</button>
         <button style={buttonStyle} disabled={busy} onClick={() => perform(async () => { const [signals,proposals]=await Promise.all([call("learning/signals"),call("learning/proposals")]);setLearningSignals(signals);setSkillProposals(proposals); })}>Refresh learning intelligence</button>
       </div>
       <AlphaBrainMap key={identity?identity.organizationId+":"+identity.userId:"signed-out"} plan={brainPlan} roster={agents} run={brainRunDetail} authenticated={!!identity} onNavigate={navigateWorkspace}/>
-      <div style={{ marginTop: 20, padding: 16, border: "1px solid #dbe4ed", borderRadius: 10 }}>
+      <div style={{ marginTop: 20, padding: 16, border:"1px solid var(--line-2)", borderRadius: 10 }}>
         <h3>Durable brain execution operations</h3>
-        <p style={{ color: "#64748b", fontSize: 13 }}>Only authorized operators may quarantine runs inactive for more than 15 minutes. Quarantine never retries a possibly completed agent action.</p>
+        <p style={{ color:"var(--muted)", fontSize: 13 }}>Only authorized operators may quarantine runs inactive for more than 15 minutes. Quarantine never retries a possibly completed agent action.</p>
         <label style={{display:"block",marginBottom:12}}>Campaign metrics context (optional; only reviewed observations count)
           <select style={fieldStyle} value={brainCampaignId} onChange={e=>setBrainCampaignId(e.target.value)}>
             <option value="">No campaign selected</option>
@@ -331,7 +331,7 @@ export default function Home() {
             setBrainRunDetail(created);
             setBrainRuns(await call("brain/runs") as typeof brainRuns);setBrainRunsLoaded(true);
           })}>Create durable 13-agent Brain run</button>
-          <span style={{fontSize:12,color:"#64748b",alignSelf:"center"}}>The optional worker automatically dispatches pending runs when enabled.</span>
+          <span style={{fontSize:12,color:"var(--muted)",alignSelf:"center"}}>The optional worker automatically dispatches pending runs when enabled.</span>
         </div>
         <button style={buttonStyle} disabled={busy} onClick={() => perform(async () => {setBrainRuns(await call("brain/runs") as typeof brainRuns);setBrainRunsLoaded(true);})}>Load persisted brain runs</button>
         {brainRuns.length > 0 && <label style={{ display: "block", marginTop: 12 }}>Select brain run
@@ -352,7 +352,7 @@ export default function Home() {
             <label style={{display:"block"}}>Cancel queued run rationale
               <textarea style={fieldStyle} value={cancelBrainReason} maxLength={2000} onChange={e=>setCancelBrainReason(e.target.value)}/>
             </label>
-            <button style={{...buttonStyle,background:"#9f3030"}} disabled={busy||cancelBrainReason.trim().length<12} onClick={()=>perform(async()=>{
+            <button style={{...buttonStyle,background:"var(--danger)"}} disabled={busy||cancelBrainReason.trim().length<12} onClick={()=>perform(async()=>{
               if(!await confirm("Cancel this unclaimed run? Already running work cannot be cancelled here."))return;
               await call("brain/runs/"+encodeURIComponent(brainRunId)+"/cancel",{reason:cancelBrainReason.trim()});
               setBrainRunDetail(await call("brain/runs/"+encodeURIComponent(brainRunId)));
@@ -366,7 +366,7 @@ export default function Home() {
             <label style={{ display: "block", marginTop: 12 }}>Quarantine rationale
               <textarea style={fieldStyle} value={quarantineReason} onChange={e => setQuarantineReason(e.target.value)} placeholder="Describe the stale execution, evidence checked, and operator decision"/>
             </label>
-            <button style={{...buttonStyle,background:"#9f3030",marginTop:12}} disabled={busy || quarantineReason.trim().length < 12} onClick={() => perform(async () => {
+            <button style={{...buttonStyle,background:"var(--danger)",marginTop:12}} disabled={busy || quarantineReason.trim().length < 12} onClick={() => perform(async () => {
               if (!await confirm("Quarantine this stale run? No agents will be retried automatically.")) return;
               await call("brain/runs/" + encodeURIComponent(brainRunId) + "/quarantine",{reason:quarantineReason.trim()});
               setBrainRunDetail(await call("brain/runs/" + encodeURIComponent(brainRunId)));
@@ -376,16 +376,16 @@ export default function Home() {
           </>}
         </div>}
       </div>
-      <div style={{marginTop:20,padding:18,border:"1px solid #cbd5e1",borderRadius:12}}>
+      <div style={{marginTop:20,padding:18,border:"1px solid var(--line-2)",borderRadius:12}}>
         <h3 style={{marginTop:0}}>Blueprint v2.5 — development target register</h3>
-        <p style={{color:"#64748b",fontSize:13}}>Target-state concepts are NOT activated agents or functional external integrations. This register tracks planned scope separately from what has passed production acceptance.</p>
+        <p style={{color:"var(--muted)",fontSize:13}}>Target-state concepts are NOT activated agents or functional external integrations. This register tracks planned scope separately from what has passed production acceptance.</p>
         <button style={buttonStyle} disabled={busy} onClick={()=>perform(async()=>{
           setBlueprintInventory(await call("architecture/blueprint") as NonNullable<typeof blueprintInventory>);
         })}>Inspect full engine, brain and workflow inventory</button>
         {blueprintInventory && <>
           <p style={{fontWeight:700}}>v{blueprintInventory.version}: {blueprintInventory.counts.engines} engines · {blueprintInventory.counts.workflows} workflows · {blueprintInventory.counts.studios} studios · {blueprintInventory.counts.brains} brain roles · {blueprintInventory.counts.personas} personas</p>
           <div style={{display:"flex",gap:12,flexWrap:"wrap",alignItems:"center",marginBottom:12}}>
-            <p style={{margin:0,fontSize:12,color:"#475569"}}>
+            <p style={{margin:0,fontSize:12,color:"var(--muted)"}}>
               {Object.entries(gapCounts(blueprintInventory).byState).map(([state,count])=>
                 state.replaceAll("_"," ")+": "+count).join(" · ")}
               {" "}· Registry classification only; not live feature verification.
@@ -400,12 +400,12 @@ export default function Home() {
                 setTimeout(()=>URL.revokeObjectURL(url),1000);
                 setError("");
               }catch(e){setError(e instanceof Error?e.message:"Gap register export denied");}
-            }} style={{padding:"8px 12px",borderRadius:8,border:"1px solid #94a3b8",
-              background:"#fff",cursor:"pointer"}}>
+            }} style={{padding:"8px 12px",borderRadius:8,border:"1px solid var(--line-2)",
+              background:"var(--surface)",cursor:"pointer"}}>
               Export 39-engine + 43-workflow gaps (unsigned CSV)
             </button>
           </div>
-          <section aria-label="Tranche closure gate" style={{padding:12,border:"1px solid #cbd5e1",borderRadius:8,marginBottom:12}}>
+          <section aria-label="Tranche closure gate" style={{padding:12,border:"1px solid var(--line-2)",borderRadius:8,marginBottom:12}}>
             <strong>Tranche 1 · NOT CLOSED</strong>
             <p style={{fontSize:12}}>{gapClosureStatus(blueprintInventory).unresolvedEngines.length}/39 engine targets and {gapClosureStatus(blueprintInventory).unresolvedWorkflows.length}/43 workflow targets lack verified implementation classification. Independent acceptance is required even if all planning classifications are later updated.</p>
             <details><summary>Unresolved target identifiers</summary>
@@ -447,8 +447,8 @@ export default function Home() {
       {learningSignals !== null && <details><summary>Learning evidence and quarantine</summary><pre style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{JSON.stringify(learningSignals,null,2)}</pre></details>}
       {skillProposals !== null && <details><summary>Governed agent skill proposals</summary><pre style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{JSON.stringify(skillProposals,null,2)}</pre></details>}
     </section>
-    {error && <p className="alpha-error" role="alert" style={{ color: "#a11919", padding: 16, background: "#fff1f1", borderRadius: 8 }}>{error}</p>}
-    <p style={{ marginTop: 24, color: "#64748b", fontSize: 13 }}>Approval decisions require a verified OIDC identity and an authorized database role.</p>
+    {error && <p className="alpha-error" role="alert" style={{ color:"var(--danger)", padding: 16, background:"var(--danger-50)", borderRadius: 8 }}>{error}</p>}
+    <p style={{ marginTop: 24, color:"var(--muted)", fontSize: 13 }}>Approval decisions require a verified OIDC identity and an authorized database role.</p>
     </div>
   </main>;
 }

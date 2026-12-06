@@ -1,0 +1,155 @@
+import {describe,expect,it} from "vitest";
+import {ROLE_TEMPLATES,WORKSPACE_TABS,defaultTabLayout,visibleTabs} from "@medsol/contracts";
+import {
+ JOURNEY_STAGES,
+ LIFECYCLE_STEPS,
+ TAB_HANDOFFS,
+ groupTabsByJourney,
+ journeyForTab,
+ nextContextualStep,
+ nextLifecycleStep,
+ resolveThemeMode,
+ searchWorkspaces,
+ subGroupForTab,
+ subGroupsForJourney,
+ unmappedWorkspaceTabIds,
+} from "./workspace-journey";
+import {moveTab,setRolePins} from "./workspace-shell";
+
+const adminPerms=ROLE_TEMPLATES.find(r=>r.key==="org-admin")!.permissions;
+
+describe("Sanctuary workspace journey mapping",()=>{
+ it("maps every single tab in WORKSPACE_TABS into exactly one of the 6 human journeys",()=>{
+  expect(unmappedWorkspaceTabIds()).toEqual([]);
+  const allMapped=JOURNEY_STAGES.flatMap(s=>s.tabIds);
+  expect(new Set(allMapped).size).toBe(allMapped.length);
+  expect(allMapped.length).toBe(WORKSPACE_TABS.length);
+ });
+
+ it("places rebalanced tabs cleanly and maintains 100% sub-group bijection",()=>{
+  const counts=Object.fromEntries(JOURNEY_STAGES.map(s=>[s.id,s.tabIds.length]));
+  expect(counts).toEqual({today:5,plan:10,create:10,ship:8,measure:5,govern:14});
+
+  expect(journeyForTab("journey").id).toBe("plan");
+  expect(journeyForTab("readiness").id).toBe("ship");
+  expect(journeyForTab("trends").id).toBe("measure");
+  expect(journeyForTab("knowledge").id).toBe("measure");
+
+  for(const stage of JOURNEY_STAGES){
+   if(!stage.subGroups)continue;
+   const flat=stage.subGroups.flatMap(sg=>sg.tabIds);
+   expect(flat).toEqual([...stage.tabIds]);
+   expect(new Set(flat).size).toBe(flat.length);
+   for(const sg of stage.subGroups){
+    expect(sg.label.trim().length).toBeGreaterThan(0);
+    expect(sg.labelAr.trim().length).toBeGreaterThan(0);
+   }
+  }
+
+  const layout=setRolePins(defaultTabLayout(),"org-admin",["dashboards"]);
+  const groups=groupTabsByJourney(visibleTabs(adminPerms,layout,"org-admin"));
+  const pinnedGroup=groups.find(g=>g.id==="pinned")!;
+  const todayGroup=groups.find(g=>g.id==="today")!;
+  const planGroup=groups.find(g=>g.id==="plan")!;
+  expect(subGroupsForJourney(pinnedGroup)).toEqual([]);
+  expect(subGroupsForJourney(todayGroup)).toEqual([]);
+  expect(subGroupsForJourney(planGroup).map(sg=>sg.id)).toEqual(["foundations","campaigns","live-field"]);
+
+  // Empty sub-groups are omitted for restricted tab subsets
+  const subsetPlan={...planGroup,tabs:planGroup.tabs.filter(t=>t.id==="company")};
+  expect(subGroupsForJourney(subsetPlan).map(sg=>sg.id)).toEqual(["foundations"]);
+  expect(subGroupForTab("company")?.id).toBe("foundations");
+  expect(subGroupForTab("home")).toBeNull();
+ });
+
+ it("groups visible tabs by journey with pinned tabs first and omits empty journeys",()=>{
+  const layout=setRolePins(defaultTabLayout(),"org-admin",["dashboards"]);
+  const tabs=visibleTabs(adminPerms,layout,"org-admin");
+  const groups=groupTabsByJourney(tabs);
+  expect(groups[0]?.id).toBe("pinned");
+  expect(groups[0]?.tabs.map(t=>t.id)).toEqual(["dashboards"]);
+  expect(groups.slice(1).map(g=>g.id)).toEqual(["today","plan","create","ship","measure","govern"]);
+
+  const scoped=visibleTabs(adminPerms,defaultTabLayout(),"org-admin",true);
+  const scopedGroups=groupTabsByJourney(scoped);
+  expect(scopedGroups.every(g=>g.tabs.length>0)).toBe(true);
+  expect(scopedGroups.flatMap(g=>g.tabs.map(t=>t.id)).sort()).toEqual(["approvals","campaigns","content","inbox"]);
+ });
+
+ it("honors custom admin tab ordering while preserving curated default order",()=>{
+  const defaultTabs=visibleTabs(adminPerms,defaultTabLayout(),"org-admin");
+  const defaultPlan=groupTabsByJourney(defaultTabs).find(g=>g.id==="plan")!;
+  expect(defaultPlan.tabs.findIndex(t=>t.id==="campaigns")).toBeLessThan(defaultPlan.tabs.findIndex(t=>t.id==="strategy"));
+
+  const customLayout=moveTab(defaultTabLayout(),"strategy",-1);
+  const customTabs=visibleTabs(adminPerms,customLayout,"org-admin");
+  const customPlan=groupTabsByJourney(customTabs).find(g=>g.id==="plan")!;
+  expect(customPlan.tabs.findIndex(t=>t.id==="strategy")).toBeLessThan(customPlan.tabs.findIndex(t=>t.id==="campaigns"));
+
+  const campaignsSub=subGroupsForJourney(customPlan).find(sg=>sg.id==="campaigns")!;
+  expect(campaignsSub.tabs.findIndex(t=>t.id==="strategy")).toBeLessThan(campaignsSub.tabs.findIndex(t=>t.id==="campaigns"));
+ });
+
+ it("computes the next accessible lifecycle step without exposing forbidden workspaces",()=>{
+  const all=visibleTabs(adminPerms,defaultTabLayout(),"org-admin");
+  expect(LIFECYCLE_STEPS).toHaveLength(6);
+  expect(nextLifecycleStep("company",all)?.id).toBe("campaigns");
+  expect(nextLifecycleStep("campaigns",all)?.id).toBe("content");
+  expect(nextLifecycleStep("content",all)?.id).toBe("approvals");
+  expect(nextLifecycleStep("dashboards",all)).toBeNull();
+
+  const limited=all.filter(t=>t.id!=="social");
+  expect(nextLifecycleStep("approvals",limited)?.id).toBe("dashboards");
+ });
+
+ it("covers all 52 tabs in TAB_HANDOFFS and keeps nextContextualStep strictly permission-safe",()=>{
+  const canonicalIds=new Set(WORKSPACE_TABS.map(t=>t.id));
+  expect(Object.keys(TAB_HANDOFFS).sort()).toEqual([...canonicalIds].sort());
+
+  for(const [id,handoff] of Object.entries(TAB_HANDOFFS)){
+   expect(canonicalIds.has(handoff.nextTabId)).toBe(true);
+   expect(handoff.nextTabId).not.toBe(id);
+   expect(handoff.nextLabel.trim().length).toBeGreaterThan(0);
+   expect(handoff.nextLabelAr.trim().length).toBeGreaterThan(0);
+   for(const rel of handoff.relatedTabIds??[]){
+    expect(canonicalIds.has(rel)).toBe(true);
+    expect(rel).not.toBe(id);
+   }
+  }
+
+  const all=visibleTabs(adminPerms,defaultTabLayout(),"org-admin");
+  const nextApprovals=nextContextualStep("approvals",all);
+  expect(nextApprovals?.id).toBe("readiness");
+  expect(nextApprovals?.tone).toBe("coral");
+
+  // Falls back safely when handoff target is hidden/forbidden
+  const withoutReadiness=all.filter(t=>t.id!=="readiness");
+  expect(nextContextualStep("approvals",withoutReadiness)?.id).toBe("social");
+
+  // Brand-scoped users never get handed off to forbidden workspaces
+  const scoped=visibleTabs(adminPerms,defaultTabLayout(),"org-admin",true);
+  expect(nextContextualStep("approvals",scoped)).toBeNull();
+
+  // Default layout has acceptance disabled; operations must not return disabled tab
+  const opsNext=nextContextualStep("operations",all);
+  expect(opsNext?.id).not.toBe("acceptance");
+  expect(opsNext?.id).toBe("company");
+
+  // Prototype-safe on Object.prototype keys
+  const protoStep=nextContextualStep("constructor",all);
+  expect(protoStep===null||all.some(t=>t.id===protoStep.id)).toBe(true);
+ });
+
+ it("searches workspaces across English, Arabic, id, journey and sub-group names",()=>{
+  const all=visibleTabs(adminPerms,defaultTabLayout(),"org-admin");
+  expect(searchWorkspaces(all,"budget").some(t=>t.id==="budget")).toBe(true);
+  expect(searchWorkspaces(all,"الموافقات").some(t=>t.id==="approvals")).toBe(true);
+  expect(searchWorkspaces(all,"governance").some(t=>t.id==="audit")).toBe(true);
+  expect(searchWorkspaces(all,"Foundations").some(t=>t.id==="budget")).toBe(true);
+  expect(searchWorkspaces(all,"الأساسيات").some(t=>t.id==="company")).toBe(true);
+  expect(searchWorkspaces(all,"x".repeat(81))).toEqual([]);
+  expect(journeyForTab("acceptance").id).toBe("govern");
+  expect(resolveThemeMode("dark")).toBe("dark");
+  expect(resolveThemeMode("invalid")).toBe("system");
+ });
+});
