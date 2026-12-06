@@ -43,12 +43,15 @@ export const SETTINGS_SCHEMA:readonly SettingDefinition[]=[
  s({key:'integrations.liveConnectors',label:'Live connectors this company allows',scope:'ORGANIZATION',type:'string[]',default:[],editPermission:'operations:manage',section:'Safety',help:'Connector ids from the live connector catalog. A connector only calls its provider when the server operator has also enabled it, its credential is configured on the server, and the global stop is off.'}),
  s({key:'community.listeningRetentionDays',label:'Listening reference retention (days)',scope:'ORGANIZATION',
   type:'integer',default:30,min:1,max:365,editPermission:'settings:manage',section:'Data'}),
+ s({key:'integrations.measurementAccounts',label:'Provider accounts this company may read for measurement',scope:'ORGANIZATION',type:'string[]',default:[],editPermission:'operations:manage',section:'Safety',help:'One entry per account, written as connector id, a colon, then the account: analytics.ga4:<property id>, ads.google:<customer id>, ads.meta:<ad account id>, crm.hubspot:<campaign property>. Measurement sync refuses any account not listed here.'}),
  s({key:'data.auditRetentionDays',label:'Audit retention (days)',scope:'ORGANIZATION',type:'integer',default:2555,min:365,max:3650,editPermission:'settings:manage',section:'Data'}),
  s({key:'user.locale',label:'My language',scope:'USER',type:'enum',default:'en',options:['en','ar','fr','de','es','pt','tr'],editPermission:'notifications:view',section:'Profile'}),
  s({key:'user.timezone',label:'My time zone',scope:'USER',type:'string',default:'',editPermission:'notifications:view',section:'Profile',help:TIMEZONES_HINT}),
  s({key:'user.emailDigest',label:'Email me the daily brief',scope:'USER',type:'boolean',default:false,editPermission:'notifications:view',section:'Profile'})
 ];
 const isTimeZone=(v:string)=>{if(!v)return true;try{new Intl.DateTimeFormat('en',{timeZone:v});return true;}catch{return false;}};
+/** '<measurement connector id>:<account>' entries of integrations.measurementAccounts. */
+export const MEASUREMENT_ACCOUNT_ENTRY=/^(analytics\.ga4|crm\.hubspot|ads\.google|ads\.meta):[A-Za-z0-9_-]{1,100}$/;
 export function validateSetting(key:string,value:unknown):{ok:true;value:unknown}|{ok:false;error:string}{
  const d=SETTINGS_SCHEMA.find(x=>x.key===key);
  if(!d)return{ok:false,error:'Unknown setting '+key};
@@ -62,7 +65,9 @@ export function validateSetting(key:string,value:unknown):{ok:true;value:unknown
   case 'boolean':return typeof value==='boolean'?{ok:true,value}:fail('true/false required');
   case 'integer':return Number.isInteger(value)&&(value as number)>=(d.min??0)&&(value as number)<=(d.max??Number.MAX_SAFE_INTEGER)?{ok:true,value}:fail('integer out of range');
   case 'enum':return typeof value==='string'&&d.options!.includes(value)?{ok:true,value}:fail('unsupported option');
-  case 'string[]':return Array.isArray(value)&&value.length<=30&&value.every(v=>typeof v==='string'&&v.length>0&&v.length<=60)?{ok:true,value:[...new Set(value)]}:fail('list invalid');
+  case 'string[]':
+   if(key==='integrations.measurementAccounts')return Array.isArray(value)&&value.length<=30&&value.every(v=>typeof v==='string'&&MEASUREMENT_ACCOUNT_ENTRY.test(v.trim()))?{ok:true,value:[...new Set(value.map(v=>(v as string).trim()))]}:fail('entries must look like analytics.ga4:123456');
+   return Array.isArray(value)&&value.length<=30&&value.every(v=>typeof v==='string'&&v.length>0&&v.length<=60)?{ok:true,value:[...new Set(value)]}:fail('list invalid');
   case 'industry[]':return Array.isArray(value)&&value.length<=22&&value.every(isIndustryId)?{ok:true,value:[...new Set(value)]}:fail('unknown industry');
   case 'country[]':return Array.isArray(value)&&value.length<=60&&value.every(v=>typeof v==='string'&&/^[A-Z]{2}$/.test(v))?{ok:true,value:[...new Set(value)]}:fail('ISO country codes required');
  }

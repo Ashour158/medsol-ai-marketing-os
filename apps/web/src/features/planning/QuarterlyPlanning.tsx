@@ -5,13 +5,14 @@ import {usePilotMessages} from "../../lib/pilot-messages";
 import {useCallback,useEffect,useState} from "react";
 import {apiJson,can,type WorkspaceSession} from "../../lib/workspace-session";
 import {formatMicros,formatMoney,humanize} from "../../lib/ui-format";
+import {localQuarter} from "../../lib/local-date";
 
 type Budget={currency:string;plannedMinor:number;committedMinor:number;actualMinor:number};
 type PlanLine=Budget&{id:string;tactic:string;status:string;version:number;createdBy:string};
 type Objective={id:string;name:string;description:string;ownerUserId:string|null;target:string|null;status:string;createdBy:string|null;
  budget:Budget[];results:{currency:string;spendMicros:string|null;revenueMicros:string|null}[];leads:string|null;lines:PlanLine[]};
 type PeriodData={users:{id:string;name:string}[];objectives:Objective[]};
-const currentPeriod=()=>{const now=new Date();return `${now.getUTCFullYear()}-Q${Math.floor(now.getUTCMonth()/3)+1}`;};
+const currentPeriod=()=>localQuarter();
 
 export default function QuarterlyPlanning({session}:{session:WorkspaceSession}){
  const tr=usePilotMessages();

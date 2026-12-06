@@ -4,19 +4,21 @@ import {useEffect,useState} from "react";
 import {apiJson} from "../../lib/workspace-session";
 import {humanize,relativeTime} from "../../lib/ui-format";
 import {LoadingList} from "../shared/WorkspaceFields";
+import {AccessDeniedNote} from "../shared/AccessDenied";
+import {isAccessDenied,loadErrorMessage} from "../../lib/access-denied";
 
 type Run={id:string;status:string;createdAt?:string;updatedAt?:string};
 type Detail=Run&{steps?:{id?:string;name?:string;status?:string}[]};
 
 export default function BrainRuns(){
  const [runs,setRuns]=useState<Run[]|null>(null),[selected,setSelected]=useState("");
- const [detail,setDetail]=useState<Detail|null>(null),[error,setError]=useState("");
+ const [detail,setDetail]=useState<Detail|null>(null),[error,setError]=useState(""),[denied,setDenied]=useState(false);
  useEffect(()=>{
   const query=new URLSearchParams(window.location.search).get("run");
   if(query&&/^[a-zA-Z0-9_-]{1,128}$/.test(query))setSelected(query);
   let live=true;
   void apiJson<Run[]>("brain/runs").then(value=>{if(live)setRuns(value);})
-   .catch(reason=>{if(live)setError(String(reason));});
+   .catch(reason=>{if(!live)return;if(isAccessDenied(reason))setDenied(true);else setError(loadErrorMessage(reason,"Agent activity could not be loaded."));});
   return()=>{live=false;};
  },[]);
  useEffect(()=>{
@@ -24,9 +26,10 @@ export default function BrainRuns(){
   if(!selected)return;
   let live=true;
   void apiJson<Detail>("brain/runs/"+encodeURIComponent(selected)).then(value=>{if(live)setDetail(value);})
-   .catch(reason=>{if(live)setError(String(reason));});
+   .catch(reason=>{if(live)setError(loadErrorMessage(reason,"Run details could not be loaded."));});
   return()=>{live=false;};
  },[selected]);
+ if(denied)return <section className="ui-card"><h3>Agent activity</h3><AccessDeniedNote what="Agent activity is not shown."/></section>;
  return <section className="ui-card">
   <h3>Agent activity</h3>
   {error&&<p role="alert">{error}</p>}

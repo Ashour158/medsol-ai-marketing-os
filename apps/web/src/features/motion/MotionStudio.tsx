@@ -4,6 +4,7 @@ import {useEffect,useMemo,useRef,useState} from "react";
 import {apiJson,can,type WorkspaceSession} from "../../lib/workspace-session";
 import {MOTION_STEPS,actionError,motionStep} from "../../lib/publish-journey";
 import {dataUrl,fileSize} from "../../lib/y6-rendering";
+import {renderRequestError} from "../../lib/governed-actions-ui";
 import {LOCALE_CODE,audioMime,audioUploadProblem,cleanStoryboard,issueSummary,jobActive,jobStatusLabel,linesToList,moveShot,newShot,newStoryboard,projectStatusLabel,
  retemplate,setTranslation,totalSeconds,translatedValue,translationTargets,type Issue,type Shot,type Storyboard,type TemplateDef} from "../../lib/motion-studio";
 
@@ -22,12 +23,18 @@ export default function MotionStudio({session}:{session:WorkspaceSession}){
  const [sel,setSel]=useState<Project|null>(null),[sb,setSb]=useState<Storyboard>(newStoryboard()),[brandId,setBrandId]=useState("");
  const [check,setCheck]=useState<Compiled|null>(null),[preview,setPreview]=useState<{name:string;url:string}|null>(null);
  const [lang,setLang]=useState(""),[newLang,setNewLang]=useState("");
+ const [lastJob,setLastJob]=useState<Job|null>(null);
+ const jobTimer=useRef<ReturnType<typeof setTimeout>|null>(null);
  const timer=useRef<ReturnType<typeof setTimeout>|null>(null);
  const load=async()=>{try{const o=await apiJson<Overview>("motion");setOv(o);if(!brandId&&o.brands[0])setBrandId(o.brands[0].id);return o;}
   catch(e){setMsg({ok:false,text:actionError("load videos",e)});return null;}};
  useEffect(()=>{if(view)void load();return()=>{if(timer.current)clearTimeout(timer.current);};},[view]);
  // Poll while any render is running.
  useEffect(()=>{if(timer.current)clearTimeout(timer.current);if(ov?.jobs.some(jobActive))timer.current=setTimeout(()=>void load(),4000);},[ov]);
+ // Close-out fix: follow the render just requested through GET motion/jobs/:id until it finishes.
+ useEffect(()=>{if(jobTimer.current)clearTimeout(jobTimer.current);if(lastJob&&jobActive(lastJob))jobTimer.current=setTimeout(()=>{
+  void apiJson<Job>("motion/jobs/"+encodeURIComponent(lastJob.id)).then(j=>{setLastJob(j);if(!jobActive(j))void load();},()=>{});},3000);
+  return()=>{if(jobTimer.current)clearTimeout(jobTimer.current);};},[lastJob]);
  const tpl=useMemo(()=>new Map((ov?.templates??[]).map(t=>[t.id,t])),[ov]);
  if(!view)return <section className="alpha-card"><h2>{tr("Motion studio")}</h2><p role="alert">{tr("You need permission to view creative work to see videos.")}</p></section>;
  if(!ov)return <section className="ui-card"><h2>{tr("Motion studio")}</h2><p role={msg?"alert":"status"} className={msg?"ui-feedback ui-feedback-error":"ui-hint"}>{msg?.text??tr("Loading…")}</p></section>;
@@ -40,6 +47,9 @@ export default function MotionStudio({session}:{session:WorkspaceSession}){
   setMsg({ok:true,text:tr("Saved.")+(sel?.status==="APPROVED"?" "+tr("Editing an approved video returns it to draft for review."):"")});});
  const post=(path:string,body:unknown,done:string)=>act(path,async()=>{if(!sel)return;await apiJson("motion/projects/"+sel.id+"/"+path,{method:"POST",body});
   await refresh(sel.id);setMsg({ok:true,text:done});});
+ const render=(body:{expectedVersion:number;format:string;proof:boolean;locale:string},done:string)=>{if(!sel)return;setBusy("render");setMsg(null);
+  void apiJson<Job>("motion/projects/"+sel.id+"/render",{method:"POST",body}).then(async j=>{setLastJob(j);await refresh(sel.id);setMsg({ok:true,text:done});},
+   e=>setMsg({ok:false,text:renderRequestError(e)})).finally(()=>setBusy(""));};
  const captionFile=(loc:string,fmt:"srt"|"vtt")=>act("cap",async()=>{if(!sel)return;
   const f=await apiJson<{name:string;mime:string;text:string}>("motion/projects/"+sel.id+"/captions/"+loc+"."+fmt);
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([f.text],{type:f.mime}));a.download=f.name;a.click();URL.revokeObjectURL(a.href);});
@@ -63,6 +73,7 @@ export default function MotionStudio({session}:{session:WorkspaceSession}){
   <ol className="ui-actions" aria-label={tr("Video steps")}>{MOTION_STEPS.map((step,i)=>{const cur=motionStep(sel?.status,!!check?.ok);
    return <li key={step} aria-current={i===cur?"step":undefined} className={i===cur?"ui-badge":"ui-hint"}>{i+1}. {step}{i<cur?" ✓":""}</li>;})}</ol>
   {msg&&<p role={msg.ok?"status":"alert"} className={msg.ok?"ui-feedback":"ui-feedback ui-feedback-error"}>{msg.text}</p>}
+  {lastJob&&sel&&lastJob.projectId===sel.id&&<p role="status" className="ui-hint">{tr("Latest render request:")} {tr(jobStatusLabel(lastJob))}</p>}
   {jobs.some(jobActive)&&<p role="status" className="ui-hint">{tr("A render is in progress. This page updates every few seconds.")}</p>}
   <div className="ws-form ui-actions">
    <label>{tr("Video")} <select value={sel?.id??""} onChange={e=>open(ov.projects.find(p=>p.id===e.target.value)??null)}>
@@ -144,8 +155,8 @@ export default function MotionStudio({session}:{session:WorkspaceSession}){
     <button type="button" className="ui-btn" disabled={!!busy} onClick={()=>void post("decide",{expectedVersion:sel.version,decision:"APPROVED"},tr("Approved. You can now make the final video."))}>{tr("Approve")}</button>
     <button type="button" className="ui-btn" disabled={!!busy} onClick={()=>void post("decide",{expectedVersion:sel.version,decision:"REJECTED"},tr("Returned to the author."))}>{tr("Return for changes")}</button></>}
    {sel&&edit&&sel.storyboard.formats.flatMap(f=>[sel.storyboard.locale,...Object.keys(sel.storyboard.translations??{})].map(l=><span key={f+l}>
-    <button type="button" className="ui-btn" disabled={!!busy} onClick={()=>void post("render",{expectedVersion:sel.version,format:f,proof:true,locale:l},tr("Proof queued."))}>{tr("Proof")} {f.toLowerCase()} · {l}</button>
-    {sel.status==="APPROVED"&&<button type="button" className="ui-btn" disabled={!!busy} onClick={()=>void post("render",{expectedVersion:sel.version,format:f,proof:false,locale:l},tr("Final video queued."))}>{tr("Final")} {f.toLowerCase()} · {l}</button>}
+    <button type="button" className="ui-btn" disabled={!!busy} onClick={()=>render({expectedVersion:sel.version,format:f,proof:true,locale:l},tr("Proof queued."))}>{tr("Proof")} {f.toLowerCase()} · {l}</button>
+    {sel.status==="APPROVED"&&<button type="button" className="ui-btn" disabled={!!busy} onClick={()=>render({expectedVersion:sel.version,format:f,proof:false,locale:l},tr("Final video queued."))}>{tr("Final")} {f.toLowerCase()} · {l}</button>}
    </span>))}
    {sel&&sel.storyboard.shots.some(x=>x.caption)&&[sel.storyboard.locale,...Object.keys(sel.storyboard.translations??{})].map(l=><span key={"c"+l}>
     <button type="button" className="ui-btn" disabled={!!busy} onClick={()=>void captionFile(l,"srt")}>{tr("Subtitles")} {l} (.srt)</button>

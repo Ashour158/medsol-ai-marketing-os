@@ -1,6 +1,6 @@
 import {BadRequestException} from '@nestjs/common';
 import {triageSocialDiscussion} from '@medsol/agent-runtime';
-import {META_GRAPH_VERSION} from './social-meta.js';
+import {metaGraphBase} from './social-meta.js';
 import {obj,readJson,str,type SocialAdapterOptions} from './social-common.js';
 
 /**
@@ -15,12 +15,11 @@ export type ListenedDiscussion={
  triage:ReturnType<typeof triageSocialDiscussion>;
  readOnly:true;externalEffectsAuthorized:false;
 };
-const G=`https://graph.facebook.com/${META_GRAPH_VERSION}`;
 const safeId=(prefix:string,raw:unknown)=>{const v=str(raw,100);return v&&/^[0-9_]+$/.test(v)?`${prefix}-${v}`:null;};
 export async function readMetaPageDiscussions(organizationId:string,pageId:string,
  opts:Omit<SocialAdapterOptions,'accountRefFor'>,limit=25):Promise<ListenedDiscussion[]>{
  if(!/^[0-9]{4,32}$/.test(pageId))throw new BadRequestException('Invalid Meta page id');
- const n=Math.max(1,Math.min(50,Math.trunc(limit)));
+ const n=Math.max(1,Math.min(50,Math.trunc(limit))),G=metaGraphBase(opts.ctx.env);
  const [feed,tagged]=await Promise.all([
   readJson(opts,'listening.meta',`${G}/${pageId}/feed?fields=id,comments.limit(${n}){id,message,created_time}&limit=${n}`),
   readJson(opts,'listening.meta',`${G}/${pageId}/tagged?fields=id,message,created_time&limit=${n}`)

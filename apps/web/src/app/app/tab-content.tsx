@@ -2,7 +2,6 @@
 import type {TabLayout,VisibleTab} from "@medsol/contracts";
 import {IntegrationsOverview} from "../../features/settings";
 import type {ResolvedSession} from "../../lib/workspace-shell";
-import ObservanceCalendarStudio from "../observance-calendar-studio";
 import CreativeGovernanceStudio from "../creative-governance-studio";
 
 import SyntheticEmailStudio from "../synthetic-email-studio";
@@ -43,7 +42,6 @@ export default function TabContent({tab,session,layout,layoutVersion,onLayoutSav
  switch(tab.id){
   case "home":return <HomeTab session={session} layout={layout}/>;
   case "tab-management":return <TabManagement session={session} layout={layout} version={layoutVersion} onSaved={onLayoutSaved}/>;
-  case "calendar":return <ObservanceCalendarStudio identity={identity}/>;
   case "creative":return <><TabIntro title="Creative studio" text="Creative assets with exact, version-bound approvals. Open a section below to work with assets, revisions and approvals."/><CreativeGovernanceStudio identity={identity} managed/><div style={{marginTop:16}}><RepurposingBoard session={session}/></div></>;
   case "email":return <><TabIntro title="Email & journeys" text="Consent-checked audiences and email journeys. Simulation: nothing is sent to customers." simulation/><SyntheticEmailStudio identity={identity}/><div style={{marginTop:16}}><EducationJourneys session={session}/></div><div style={{marginTop:16}}><LoyaltyLedger session={session}/></div></>;
   case "integrations":return <><IntegrationsOverview session={session}/><div style={{margin:"16px 0"}}><ConnectionsCenter session={session}/></div><IntegrationGovernanceStudio identity={identity}/></>;
