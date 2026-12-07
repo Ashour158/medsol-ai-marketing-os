@@ -127,7 +127,7 @@ export const TARGET_ENGINES = [
     "release": "R2",
     "owner": "BrandMasterService",
     "state": "PARTIAL",
-    "blocker": "Stored revision-bound brand-policy advisory checks phrases, disclaimers, accents and contrast; independent factual, accessibility, translation and rights validation remain Close-out Y1 (30 Nov 2026): delivered stored advisory factual, contrast, alt text, link and source-rights checks. Remaining: asset-wide attachment guard and qualified independent acceptance; independent acceptance. Close-out Z3 (29 Nov 2026, in-house): delivered the asset-wide attachment guard: an expired, withdrawn or review-flagged right blocks every revision of the asset at every release path. Remaining: qualified independent acceptance."
+    "blocker": "Part XV R8 (7 Dec 2026): grounded citations — every claim-like sentence in a campaign draft is cited to the approved claim, strategy message or objective it uses (claims first), with a grounding summary; uncited claims stay BLOCKERs. Stored revision-bound brand-policy advisory checks phrases, disclaimers, accents and contrast; independent factual, accessibility, translation and rights validation remain Close-out Y1 (30 Nov 2026): delivered stored advisory factual, contrast, alt text, link and source-rights checks. Remaining: asset-wide attachment guard and qualified independent acceptance; independent acceptance. Close-out Z3 (29 Nov 2026, in-house): delivered the asset-wide attachment guard: an expired, withdrawn or review-flagged right blocks every revision of the asset at every release path. Remaining: qualified independent acceptance."
   },
   {
     "id": "E14",
@@ -1323,7 +1323,7 @@ export const TARGET_WORKFLOWS = [
     "release": "R2",
     "owner": "AI Operations",
     "state": "PARTIAL",
-    "blocker": "Approved Part XIV (v2.8) amendment (7 Dec 2026). Built (P3): a per-user conversation (strategy, brief, storyboard, copy) that drafts from the approved campaign context, runs in labelled guided mode without a provider, saves only DRAFTs through each owning service, and reviews drafts with rule checks plus capped AI comments; append-only messages, FORCE RLS, audit and a per-user rate limit. It never approves, publishes or spends. Remaining: real model provider configured by the owner, and independent acceptance. R8 (7 Dec 2026): saving a draft is now one transaction with the owner service, proven by a rollback test."
+    "blocker": "Part XV R8 (7 Dec 2026): grounded citations — every claim-like sentence in a campaign draft is cited to the approved claim, strategy message or objective it uses (claims first), with a grounding summary; uncited claims stay BLOCKERs. Approved Part XIV (v2.8) amendment (7 Dec 2026). Built (P3): a per-user conversation (strategy, brief, storyboard, copy) that drafts from the approved campaign context, runs in labelled guided mode without a provider, saves only DRAFTs through each owning service, and reviews drafts with rule checks plus capped AI comments; append-only messages, FORCE RLS, audit and a per-user rate limit. It never approves, publishes or spends. Remaining: real model provider configured by the owner, and independent acceptance. R8 (7 Dec 2026): saving a draft is now one transaction with the owner service, proven by a rollback test."
   },
   {
     "id": "WF97",
