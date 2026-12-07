@@ -1594,7 +1594,7 @@ export const TARGET_PERSONAS = [
     "state": "PERSONA_ALIAS_TARGET"
   }
 ] as const satisfies readonly TargetAlias[];
-export const TARGET_BLUEPRINT_VERSION='2.8' as const;
+export const TARGET_BLUEPRINT_VERSION='2.9' as const;
 export const TARGET_COUNTS = {engines:50,workflows:97,studios:13,brains:10,personas:13} as const;
 export const RELEASE_GATES = {
  R0:['Migration dry-run on existing data','Multi-process staging fault injection','Provider billing discrepancy governance','High vulnerability review','Restore drill'],

@@ -1,7 +1,7 @@
 # AGENTIC MARKETING & COMMUNICATIONS OPERATING SYSTEM
-## Enterprise Master Blueprint v2.6 — the single consolidated reference
+## Enterprise Master Blueprint v2.9 — the single consolidated reference
 
-**Version:** 2.6 (approved by the product owner, 30 November 2026): the 2.5 baseline (approved 29 November 2026) plus Part XII, the Round 3 foundations amendment. This is the **only** blueprint document. Earlier versioned files (v2.1 consolidated, v2.1 amendment, and the v2.2, v2.3, v2.4 and v2.5 amendments plus the v2.5 annex) were merged here verbatim and deleted; their history stays in git.
+**Version:** 2.9 (Part XV approved by the product owner, 7 December 2026): the 2.5 baseline (approved 29 November 2026) plus Parts XII–XV. This is the **only** blueprint document. Earlier versioned files (v2.1 consolidated, v2.1 amendment, and the v2.2, v2.3, v2.4 and v2.5 amendments plus the v2.5 annex) were merged here verbatim and deleted; their history stays in git.
 
 **How to read it:** Parts I–VI are the v2.1 base. Parts VII–XI add each later approved version in order. **Where a later Part differs from an earlier one, the later Part governs.** Counts and states are governed by the typed registry `packages/contracts/src/blueprint-v2.ts`, which tests pin: **50 engines, 91 workflow families (WF01–WF91), 13 studios, 10 brains, 13 persona aliases, 13 canonical executing agents.** Earlier counts quoted inside Parts I–VI (for example "33 logical engines" or "36 workflow families") are historical.
 
@@ -2439,3 +2439,25 @@ WF91 extends tenant entitlement with an optional campaign quota and idempotent m
 **WF97 CMO command dashboard.** One view of budget against approved plan and actual spend, results by channel, leads and pipeline, approvals waiting, production status and AI cost; every figure shows its source and review state, and simulated figures are labelled.
 
 All earlier invariants are retained.
+
+# Part XV — v2.9 R8 hardening and brain depth amendment (approved 7 December 2026)
+
+**No new engines or workflows.** Every item below extends an existing registry ID, so it gets one owner and nothing is duplicated. Codex Round 7 (R7a–R7e) stays as written and is merged into the same R8 release.
+
+| Scope added | Owner ID |
+|---|---|
+| Campaign run coordinator: one view of each campaign's stages, retry of failed hand-offs, stuck-stage alerts; shared campaign memory that every brain reads and writes back to | E24 Workflow Orchestration (with the Part XIV brain pipeline) |
+| Results flow back to the strategy brain, which proposes changes for a person to approve; nothing changes automatically | E23 Learning & Optimization, WF11 |
+| AI drafts cite the approved items they used; anything uncited is flagged for review | E13 Content Quality, WF96 |
+| Co-pilot depth: save in one transaction, email/social/event/vendor/ad-set skills, matching against the approved claims list, regulatory wording checks, suggested fixes (still drafts only) | WF96 |
+| Brain quality scores (accepted, edited, rejected), brain health (queue, failures, time to finish), stuck outbox events with audited replay | E26 Quality & Reliability, WF63 |
+| Approval deadlines, escalation and cover, reusing the existing SLA engine | WF69 |
+| Launching ads needs the separate fine permission `ads:launch` | WF92 |
+| Undo of reversible actions by each owning service, audited | each owner (no shared undo engine) |
+| Daily figure checks (missing days, duplicates, currency mismatches) before figures reach dashboards | WF66 |
+| Attribution rules chosen in settings and shown on every revenue figure | E21 Attribution, WF95, WF97 |
+| Scheduled internal CMO report (internal recipients only) | WF75, WF97 |
+
+**R8 release gates (added):** the Postgres integration suite runs as a non-bypass runtime role (R7a); every registry ID is traced in code (R7d); a browser journey for each of the six workspace areas; an accessibility, Arabic and mobile pass over every tab, including the CMO dashboard, co-pilot, growth and social inbox tabs (R7e); a load test of the dashboard and co-pilot; and a backup restore drill.
+
+All earlier invariants are retained: maker ≠ checker, tenant isolation, audited mutations, no external effects without the five-condition gate, honest labels for simulated figures.
