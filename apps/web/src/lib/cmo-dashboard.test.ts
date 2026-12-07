@@ -24,3 +24,12 @@ describe("WF97 CMO dashboard view helpers",()=>{
   expect(trendPoints([0,2])).toBe("0.0,60.0 240.0,0.0");
  });
 });
+
+describe("E26/WF63 AI quality labels",()=>{
+ it("labels sources honestly and formats rates",async()=>{
+  const {DRAFT_SOURCE_LABELS,pctLabel}=await import("./cmo-dashboard");
+  expect(DRAFT_SOURCE_LABELS.TEMPLATE).toContain("not AI");
+  expect(DRAFT_SOURCE_LABELS.SIMULATED_MODEL).toContain("not AI");
+  expect(pctLabel(null)).toBe("—");expect(pctLabel(67)).toBe("67%");
+ });
+});

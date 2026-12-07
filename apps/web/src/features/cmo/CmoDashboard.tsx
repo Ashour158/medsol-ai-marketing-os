@@ -6,7 +6,7 @@ import {formatMoney} from "../../lib/ui-format";
 import {apiJson,can,type WorkspaceSession} from "../../lib/workspace-session";
 import {MetricStrip,PageHero,SanctuaryCard,SectionGrid,DataTable,HonestStatusBadge,EmptyState,LoadingState,ErrorBanner,FilterBar,type StatItem} from "../../components/sanctuary";
 import {COORDINATION_PATH,HEALTH_LABELS,STAGE_LABELS,type CoordinationPortfolio} from "../../lib/production-pipeline";
-import {AGE,approvalHref,ageTone,budgetBars,cmoDashboardPath,figureBadge,formatMicros,isAvailable,trendPoints,type BudgetRow,type CmoDashboard,type Figure} from "../../lib/cmo-dashboard";
+import {AGE,DRAFT_SOURCE_LABELS,approvalHref,pctLabel,ageTone,budgetBars,cmoDashboardPath,figureBadge,formatMicros,isAvailable,trendPoints,type BudgetRow,type CmoDashboard,type Figure} from "../../lib/cmo-dashboard";
 
 const REVIEW_LABEL:Record<string,string>={copy:"Copy awaiting review",creative:"Creative awaiting review",storyboards:"Storyboards awaiting review",drafts:"Content drafts awaiting review"};
 function Badge({f}:{f:Pick<Figure<unknown>,"reviewState"|"simulated"|"source">}){
@@ -118,6 +118,13 @@ export default function CmoDashboardScreen({session}:{session:WorkspaceSession})
       value={formatMicros(data.ai.monthlyBudget.value.spentMicros,"USD")+" / "+formatMicros(data.ai.monthlyBudget.value.limitMicros,"USD")}/>:<p className="ws-muted">{tr("No AI budget configured")}</p>}
     </>:<p className="ws-muted">{tr(data.ai.reason)}</p>}
    </SanctuaryCard>
+   {data.aiQuality&&<SanctuaryCard title={tr("AI quality")} badge={<Badge f={data.aiQuality}/>} actions={<a href={data.aiQuality.href}>{tr("Open AI workforce")}</a>}>
+    {!data.aiQuality.value.drafts.length?<p className="ws-muted">{tr("No drafts in this period.")}</p>:
+    <table className="alpha-table"><thead><tr><th>{tr("Source")}</th><th>{tr("Kept as written")}</th><th>{tr("Edited")}</th><th>{tr("Discarded")}</th><th>{tr("Accepted")}</th></tr></thead><tbody>
+     {data.aiQuality.value.drafts.map(d=><tr key={d.source}><td>{tr(DRAFT_SOURCE_LABELS[d.source]??d.source)}</td><td>{d.keptAsWritten}</td><td>{d.edited}</td><td>{d.discarded}</td><td>{pctLabel(d.acceptanceRate)}</td></tr>)}</tbody></table>}
+    <p>{tr("Brain runs completed")}: {data.aiQuality.value.runs.completed} · {tr("needed a person")}: {data.aiQuality.value.runs.needsPerson} · {tr("success")}: {pctLabel(data.aiQuality.value.runs.successRate)}</p>
+    {data.aiQuality.note&&<p className="ws-muted">{tr(data.aiQuality.note)}</p>}
+   </SanctuaryCard>}
    <SanctuaryCard title={tr("Incidents")} badge={<Badge f={data.incidents}/>} actions={<a href={data.incidents.href}>{tr("Open operations")}</a>}>
     <p>{tr("Open incidents")}: {data.incidents.value.open}</p>
    </SanctuaryCard>

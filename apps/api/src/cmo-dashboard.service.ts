@@ -11,7 +11,7 @@ import type {MarketingCommandCenterService} from './marketing-command-center.ser
 import {RevenueBriefOperations} from './revenue-brief.service.js';
 import {approvalInboxPage} from './approval-inbox.js';
 import {isSimulatedSource,type SpendFigure} from './revenue-brief.js';
-import {approvalAging,budgetByCurrency,channelResults,fig,leadTrend,type StrategyInput} from './cmo-dashboard.js';
+import {aiQuality,approvalAging,budgetByCurrency,channelResults,fig,leadTrend,type StrategyInput} from './cmo-dashboard.js';
 
 /** v2.8 Part XIV WF97: read-only CMO command dashboard composed from the owning services. No writes, no model calls. */
 const DAY=86400000,LAUNCH_COMMITTED=['APPROVED','LAUNCHING','LAUNCHED','OUTCOME_UNKNOWN','SIMULATED','SIMULATED_ACTIVE'];
@@ -77,7 +77,14 @@ export class CmoDashboardOperations{
      await approvalInboxPage(tx,actor,{view:'all',...(f.brandId?{brandId:f.brandId}:{}),...(cursor?{cursor}:{})},now);
     inbox.push(...page.items);cursor=page.nextCursor;pages++;}while(cursor&&pages<INBOX_PAGES);
    const approvals={...fig(approvalAging(inbox,now),'ApprovalService: universal approvals inbox','PENDING',false),truncated:!!cursor,href:CMO_LINKS.approvals};
-   return{budget,pipeline,production,approvals};
+   // Part XV (E26/WF63): how people received AI output in the window (drafts carry a brand; runs are tenant-wide).
+   const draftRows=await tx.contentDraft.findMany({where:{organizationId:org,createdAt:f.range,...brand},select:{id:true,source:true,status:true},take:5001});
+   const edited=new Set((await tx.voiceEditEvidence.findMany({where:{organizationId:org,draftId:{in:draftRows.slice(0,5000).map(d=>d.id)}},select:{draftId:true}})).map(e=>e.draftId));
+   const runRows=await tx.brainRun.groupBy({by:['status'],where:{organizationId:org,createdAt:f.range},_count:{_all:true}});
+   const quality={...fig(aiQuality(draftRows.slice(0,5000).map(d=>({source:d.source,status:d.status,edited:edited.has(d.id)})),runRows.map(r=>({status:r.status,count:r._count._all}))),
+    'ContentDraft outcomes + VoiceEditEvidence + BrainRun status','RECORDED',draftRows.some(d=>d.source!=='AI_MODEL'),
+    'Edited means a person changed AI text before use; template and simulated drafts are listed separately and are not AI-written.'),truncated:draftRows.length>5000,href:CMO_LINKS.workforce};
+   return{budget,pipeline,production,approvals,quality};
   });
   let channels=null;
   if(canAnalytics){
@@ -106,7 +113,7 @@ export class CmoDashboardOperations{
    budget:core.budget??unavailable('budget:view'),
    channels:channels??unavailable('analytics:view'),
    pipeline:p?{trend:p.trend,truncated:p.truncated,href:CMO_LINKS.leads}:unavailable('analytics:view'),
-   approvals:core.approvals,production:core.production,ai:ai??unavailable('budget:view'),incidents,
+   approvals:core.approvals,production:core.production,aiQuality:core.quality,ai:ai??unavailable('budget:view'),incidents,
    aiGenerated:false as const,authorizesActions:false as const,externalEffectsAuthorized:false as const};
  }
 }

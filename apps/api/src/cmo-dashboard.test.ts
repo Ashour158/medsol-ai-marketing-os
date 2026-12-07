@@ -57,3 +57,16 @@ describe('WF97 channels, trend and approvals',()=>{
   expect(out[1]).toMatchObject({objectType:'CopyVariant',workspacePath:'/app/content',bands:{'1–3 days':1}});
  });
 });
+
+describe('E26/WF63 AI quality',()=>{
+ it('counts kept, edited, discarded and in-progress drafts per source and run outcomes',async()=>{
+  const {aiQuality}=await import('./cmo-dashboard.js');
+  const q=aiQuality([{source:'AI_MODEL',status:'DRAFT',edited:false},{source:'AI_MODEL',status:'IN_REVIEW',edited:false},{source:'AI_MODEL',status:'DRAFT',edited:true},
+   {source:'AI_MODEL',status:'ARCHIVED',edited:true},{source:'TEMPLATE',status:'ARCHIVED',edited:false}],
+   [{status:'COMPLETED',count:6},{status:'NEEDS_INTERVENTION',count:1},{status:'REVIEW_REQUIRED',count:1},{status:'PENDING',count:3}]);
+  expect(q.drafts).toEqual([{source:'AI_MODEL',total:4,keptAsWritten:1,edited:1,discarded:1,inProgress:1,acceptanceRate:67},
+   {source:'TEMPLATE',total:1,keptAsWritten:0,edited:0,discarded:1,inProgress:0,acceptanceRate:0}]);
+  expect(q.runs).toEqual({completed:6,needsPerson:2,failed:0,other:3,successRate:75});
+  expect(aiQuality([],[])).toEqual({drafts:[],runs:{completed:0,needsPerson:0,failed:0,other:0,successRate:null}});
+ });
+});

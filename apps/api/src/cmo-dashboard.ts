@@ -90,3 +90,23 @@ export function approvalAging(items:readonly {objectType:string;createdAt:Date|s
  }
  return [...m.values()].sort((a,b)=>b.oldestHours-a.oldestHours||a.objectType.localeCompare(b.objectType));
 }
+// Blueprint: E26/WF63 (Part XV) brain quality — how people received AI output.
+export interface DraftOutcomeInput{source:string;status:string;edited:boolean}
+export interface AiQuality{drafts:{source:string;total:number;keptAsWritten:number;edited:number;discarded:number;inProgress:number;acceptanceRate:number|null}[];
+ runs:{completed:number;needsPerson:number;failed:number;other:number;successRate:number|null}}
+/** Accepted = kept as written or edited and not discarded; rate over finished items only. Pure. */
+export function aiQuality(drafts:readonly DraftOutcomeInput[],runs:readonly {status:string;count:number}[]):AiQuality{
+ const by=new Map<string,AiQuality['drafts'][number]>();
+ for(const d of drafts){
+  const r=by.get(d.source)??{source:d.source,total:0,keptAsWritten:0,edited:0,discarded:0,inProgress:0,acceptanceRate:null};
+  r.total++;
+  if(d.status==='ARCHIVED')r.discarded++;else if(d.edited)r.edited++;else if(d.status==='DRAFT')r.inProgress++;else r.keptAsWritten++;
+  by.set(d.source,r);
+ }
+ const rows=[...by.values()].map(r=>{const done=r.keptAsWritten+r.edited+r.discarded;return{...r,acceptanceRate:done?Math.round((r.keptAsWritten+r.edited)/done*100):null};})
+  .sort((a,b)=>a.source.localeCompare(b.source));
+ const n=(s:string[])=>runs.filter(r=>s.includes(r.status)).reduce((t,r)=>t+r.count,0);
+ const completed=n(['COMPLETED']),needsPerson=n(['REVIEW_REQUIRED','NEEDS_INTERVENTION']),failed=n(['FAILED','CANCELLED']);
+ const other=runs.reduce((t,r)=>t+r.count,0)-completed-needsPerson-failed;
+ return{drafts:rows,runs:{completed,needsPerson,failed,other,successRate:completed+needsPerson+failed?Math.round(completed/(completed+needsPerson+failed)*100):null}};
+}
