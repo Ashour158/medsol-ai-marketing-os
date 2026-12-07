@@ -1,9 +1,11 @@
 "use client";
 import {useState,type FormEvent,type ReactNode} from "react";
+import {usePilotMessages} from "../../lib/pilot-messages";
 import {humanize} from "../../lib/ui-format";
 
-export function LoadingList({label="Loading workspace"}:{label?:string}){
- return <div role="status" aria-label={label} className="ui-skeleton-list">
+export function LoadingList({label}:{label?:string}){
+ const tr=usePilotMessages();
+ return <div role="status" aria-label={label??tr("Loading workspace")} className="ui-skeleton-list">
   <div aria-hidden="true"/><div aria-hidden="true"/><div aria-hidden="true"/>
  </div>;
 }
@@ -11,10 +13,11 @@ export function LoadingList({label="Loading workspace"}:{label?:string}){
 export function Feedback({loading,error,notice,retry}:{
  loading:boolean;error:string;notice:string;retry:()=>Promise<void>;
 }){
+ const tr=usePilotMessages();
  return <div aria-live="polite">
   {loading&&<LoadingList/>}
   {error&&<p role="alert" className="ui-feedback ui-feedback-error">
-   {error} <button className="ui-btn ui-btn-ghost" type="button" onClick={()=>void retry()}>Reload</button>
+   <span>{error}</span> <button className="ui-btn ui-btn-ghost" type="button" onClick={()=>void retry()}>{tr("Reload")}</button>
   </p>}
   {notice&&<p role="status" className="ui-feedback">{notice}</p>}
  </div>;

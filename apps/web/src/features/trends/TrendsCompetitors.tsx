@@ -24,7 +24,7 @@ export default function TrendsCompetitors({session}:{session:WorkspaceSession}){
  return <div className="ws-form">
   <section><h2>Trends & competitors</h2>
    <p className="alpha-subtle">Built only from observations your team records or imports, with their source. Nothing is scraped. {note}</p>
-   {error&&<p role="alert" aria-live="assertive" style={{color:"#9b1c1c"}}>{error}</p>}{message&&<p role="status" aria-live="polite">{message}</p>}
+   {error&&<p role="alert" aria-live="assertive" style={{color:"var(--danger)"}}>{error}</p>}{message&&<p role="status" aria-live="polite">{message}</p>}
   </section>
   {can(session,"trends:manage")&&<section><h3>Record an observation</h3>
    <label>Type<select value={obs.kind} onChange={e=>setObs({...obs,kind:e.target.value,metric:e.target.value==="TREND"?"mentions":"postsPerWeek"})}><option value="TREND">Trend / topic</option><option value="COMPETITOR">Competitor (or your own company)</option></select></label>
@@ -44,7 +44,7 @@ export default function TrendsCompetitors({session}:{session:WorkspaceSession}){
     <strong style={{fontSize:"1rem"}}>{c.subject}</strong>
     <span>{statusLabel(c.status)} · {c.velocityPct>0?"+":""}{c.velocityPct}% week on week</span>
     <span>Relevance: {c.relevance===null?"approve company setup to score":c.relevance+"/100"}{c.relevanceTerms.length?" ("+c.relevanceTerms.join(", ")+")":""}</span>
-    {c.safetyFlags.map(f=><span key={f} style={{color:"#9b1c1c"}}>{f.split(":")[1]?.trim()??f}</span>)}
+    {c.safetyFlags.map(f=><span key={f} style={{color:"var(--danger)"}}>{f.split(":")[1]?.trim()??f}</span>)}
     {c.actBy&&<span>Act by {c.actBy}</span>}
     <span className="alpha-subtle">Sources: {c.sources.join(", ")}</span>
     {c.actBy&&can(session,"agents:run")&&<button type="button" disabled={busy} onClick={()=>void act(async()=>{

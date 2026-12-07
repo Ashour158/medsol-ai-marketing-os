@@ -8,7 +8,7 @@ import {friendlyError,statusLabel} from "../../lib/k6";
 /** WF63 corrective actions, WF64 safety escalation (route, never assess), WF66 data quality. */
 type Case={id:string;kind:string;title:string;severity:string;status:string;description:string;dueAt:string|null;overdue:boolean;version:number;createdBy:string;nextStatuses:string[];sourceRef:string|null};
 const KIND_LABEL:Record<string,string>={CAPA:"Corrective action",SAFETY:"Safety signal",DATA_QUALITY:"Data quality"};
-const SEV:Record<string,string>={LOW:"#52667b",MEDIUM:"#8a4b00",HIGH:"#b3261e",CRITICAL:"#7f1d1d"};
+const SEV:Record<string,string>={LOW:"#52667b",MEDIUM:"var(--warn)",HIGH:"var(--danger)",CRITICAL:"#7f1d1d"};
 export default function QualitySafety({session}:{session:WorkspaceSession}){
  const {askReason}=useConfirmDialog();
  const [cases,setCases]=useState<Case[]|null>(null),[summary,setSummary]=useState({open:0,overdue:0,safetyOpen:0}),[kind,setKind]=useState("");
@@ -37,7 +37,7 @@ export default function QualitySafety({session}:{session:WorkspaceSession}){
     <div className="alpha-stat"><strong>{summary.open}</strong><span>Open cases</span></div>
     <div className="alpha-stat"><strong>{summary.overdue}</strong><span>Overdue</span></div>
     <div className="alpha-stat"><strong>{summary.safetyOpen}</strong><span>Open safety signals</span></div></div>
-   {error&&<p role="alert" aria-live="assertive" style={{color:"#9b1c1c"}}>{error}</p>}{message&&<p role="status" aria-live="polite">{message}</p>}
+   {error&&<p role="alert" aria-live="assertive" style={{color:"var(--danger)"}}>{error}</p>}{message&&<p role="status" aria-live="polite">{message}</p>}
   </section>
   <section><h3>Report a possible safety signal</h3>
    <p className="alpha-subtle">Paste a comment, message or email that mentions a side effect, injury or product problem. The system only screens keywords and routes it to your quality owner; it does not judge seriousness or causality.</p>

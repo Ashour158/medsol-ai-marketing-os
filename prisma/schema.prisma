@@ -46,6 +46,22 @@ enum AuditActorType {
   SYSTEM
 }
 model Organization {
+  // v2.8 Part XIV WF96
+  copilotConversations CopilotConversation[]
+  copilotMessages CopilotMessage[]
+  // v2.7 Part XIII WF92
+  adLaunches AdLaunch[]
+  adBudgetRules AdBudgetRule[]
+  adBudgetEvaluations AdBudgetEvaluation[]
+  adBudgetMoves AdBudgetMove[]
+  // v2.7 Part XIII WF94-WF95
+  trackingLinks MarketingTrackingLink[]
+  trackingLinkVisitDays MarketingTrackingLinkVisitDay[]
+  leadCaptures MarketingLeadCapture[]
+  // v2.7 Part XIII WF93
+  socialInboxThreads SocialInboxThread[]
+  socialInboxMessages SocialInboxMessage[]
+  socialReplyTemplates SocialReplyTemplate[]
   // R5b
   orgUnits OrgUnit[]
   agencyAcceptances AgencyGrantAcceptance[]
@@ -3520,4 +3536,287 @@ model AgencyGrantAcceptance {
   organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
   @@unique([organizationId,id])
   @@index([clientOrganizationId])
+}
+// v2.7 Part XIII WF93 — unified social inbox and buyer tagging (G2)
+model SocialInboxThread {
+  id String @id @default(cuid())
+  organizationId String
+  channel String
+  kind String
+  providerThreadId String
+  authorHandle String
+  lastMessageAt DateTime
+  buyerTag String @default("GENERAL")
+  buyerTagSource String @default("CLASSIFIER")
+  buyerSignals String[] @default([])
+  leadCandidate Boolean @default(false)
+  simulated Boolean @default(false)
+  retainUntil DateTime
+  version Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  messages SocialInboxMessage[]
+  @@unique([organizationId,id])
+  @@unique([organizationId,channel,providerThreadId])
+  @@index([organizationId,lastMessageAt])
+  @@index([organizationId,retainUntil])
+}
+model SocialInboxMessage {
+  id String @id @default(cuid())
+  organizationId String
+  threadId String
+  providerMessageId String
+  direction String
+  authorHandle String
+  text String
+  sentAt DateTime
+  sendMode String?
+  sendOutcome String?
+  templateId String?
+  createdBy String?
+  retainUntil DateTime
+  createdAt DateTime @default(now())
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  thread SocialInboxThread @relation(fields:[organizationId,threadId],references:[organizationId,id],onDelete:Cascade)
+  @@unique([organizationId,id])
+  @@unique([organizationId,threadId,providerMessageId])
+  @@index([organizationId,threadId,sentAt])
+}
+model SocialReplyTemplate {
+  id String @id @default(cuid())
+  organizationId String
+  name String
+  body String
+  intent String
+  autoSend Boolean @default(false)
+  status String @default("DRAFT")
+  approvalId String?
+  createdBy String
+  version Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@index([organizationId,status])
+}
+// v2.7 Part XIII WF94-WF95
+model MarketingTrackingLink {
+  id String @id @default(cuid())
+  organizationId String
+  code String @unique
+  campaignId String
+  channel String
+  publicationId String?
+  adRef String?
+  variant String?
+  destinationUrl String
+  utm Json
+  status String @default("ACTIVE")
+  createdBy String
+  version Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  visitDays MarketingTrackingLinkVisitDay[]
+  captures MarketingLeadCapture[]
+  @@unique([organizationId,id])
+  @@index([organizationId,campaignId])
+}
+model MarketingTrackingLinkVisitDay {
+  id String @id @default(cuid())
+  organizationId String
+  linkId String
+  day String
+  visits Int @default(0)
+  botVisits Int @default(0)
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  link MarketingTrackingLink @relation(fields:[organizationId,linkId],references:[organizationId,id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@unique([organizationId,linkId,day])
+}
+model MarketingLeadCapture {
+  id String @id @default(cuid())
+  organizationId String
+  linkId String
+  leadRecordId String
+  dedupeKey String
+  name String?
+  phone String?
+  email String?
+  consentPurpose String
+  consentText String?
+  consentTextDigest String
+  consentAt DateTime
+  campaignId String
+  channel String
+  publicationId String?
+  adRef String?
+  variant String?
+  origin String @default("REAL")
+  erasedAt DateTime?
+  createdAt DateTime @default(now())
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  link MarketingTrackingLink @relation(fields:[organizationId,linkId],references:[organizationId,id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@unique([organizationId,dedupeKey])
+  @@index([organizationId,linkId,createdAt])
+  @@index([organizationId,campaignId])
+}
+
+// v2.7 Part XIII WF92 — paid ads launch and budget rules (G1)
+model AdLaunch {
+  id String @id @default(cuid())
+  organizationId String
+  provider String
+  accountRef String
+  identityRef String?
+  campaignId String
+  proposalId String?
+  headline String
+  body String
+  cta String
+  creativeRef String
+  audience Json
+  dailyBudgetMinor Int
+  currentDailyBudgetMinor Int
+  currency String
+  startsAt DateTime
+  endsAt DateTime
+  destinationUrl String
+  contentDigest String
+  approvalId String?
+  status String @default("IN_REVIEW")
+  mode String?
+  requestKey String?
+  providerCampaignRef String?
+  providerBudgetRef String?
+  providerAdRef String?
+  providerRequestIds Json?
+  readback Json?
+  failure String?
+  launchedBy String?
+  launchedAt DateTime?
+  createdBy String
+  version Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@unique([organizationId,requestKey])
+  @@index([organizationId,status,updatedAt])
+}
+model AdBudgetRule {
+  id String @id @default(cuid())
+  organizationId String
+  name String
+  provider String
+  accountRef String
+  currency String
+  metric String
+  windowHours Int
+  minSpendMinor Int
+  minImpressions Int
+  maxShareBps Int
+  spendCapMinor Int
+  periodDays Int
+  minDailyBudgetMinor Int
+  launchIds Json
+  ruleDigest String
+  approvalId String?
+  status String @default("IN_REVIEW")
+  createdBy String
+  version Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  evaluations AdBudgetEvaluation[]
+  moves AdBudgetMove[]
+  @@unique([organizationId,id])
+  @@index([organizationId,status,updatedAt])
+}
+model AdBudgetEvaluation {
+  id String @id @default(cuid())
+  organizationId String
+  ruleId String
+  ruleVersion Int
+  status String
+  inputs Json
+  result Json
+  evaluatedBy String
+  createdAt DateTime @default(now())
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  rule AdBudgetRule @relation(fields:[organizationId,ruleId],references:[organizationId,id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@index([organizationId,ruleId,createdAt])
+}
+model AdBudgetMove {
+  id String @id @default(cuid())
+  organizationId String
+  ruleId String
+  evaluationId String?
+  kind String
+  currency String
+  budgets Json
+  amountMinor Int
+  status String
+  mode String?
+  approvalId String?
+  moveDigest String
+  reversesMoveId String?
+  reversedByMoveId String?
+  providerRequestIds Json?
+  failure String?
+  proposedBy String
+  appliedBy String?
+  appliedAt DateTime?
+  version Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  rule AdBudgetRule @relation(fields:[organizationId,ruleId],references:[organizationId,id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@index([organizationId,ruleId,createdAt])
+}
+
+// v2.8 Part XIV WF96 — marketing co-pilot conversation (tenant and user scoped; drafts only)
+model CopilotConversation {
+ id String @id @default(cuid())
+ organizationId String
+ userId String
+ title String
+ skill String?
+ campaignId String?
+ objectType String?
+ objectId String?
+ state Json
+ version Int @default(1)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+ messages CopilotMessage[]
+
+ @@unique([organizationId, id])
+ @@index([organizationId, userId, updatedAt])
+}
+
+model CopilotMessage {
+ id String @id @default(cuid())
+ organizationId String
+ conversationId String
+ userId String
+ role String
+ skill String?
+ content String
+ payload Json?
+ source String
+ modelRequestId String?
+ createdAt DateTime @default(now())
+ organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+ conversation CopilotConversation @relation(fields: [organizationId, conversationId], references: [organizationId, id], onDelete: Restrict)
+
+ @@unique([organizationId, id])
+ @@index([organizationId, conversationId, createdAt])
+ @@index([organizationId, userId, createdAt])
 }

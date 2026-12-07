@@ -15,6 +15,7 @@ import {ReportingService} from '../reporting.service.js';
 import {ContentDraftingService} from '../content-drafting.service.js';
 import {GovernedProfileService} from '../k6-profiles.service.js';
 import {CampaignStrategyService} from '../campaign-strategy.service.js';
+import {ProductionPipelineService} from '../production-pipeline.service.js';
 import {CompanyBrandService,ComplianceService,MarketIntelService,QualityService} from '../k6.service.js';
 import {DailyBriefService} from '../daily-brief.service.js';
 import {AgentManifestReleaseService} from '../agent-manifest-release.service.js';
@@ -129,7 +130,7 @@ const services=[OperationsReadiness,WorkspaceUsageService,
  Y5IntelligenceOperations,
  MotionStudioService,
  MotionRenderWorker,
- CampaignStrategyService,
+ CampaignStrategyService,ProductionPipelineService,
 ];
 
 @Global()
