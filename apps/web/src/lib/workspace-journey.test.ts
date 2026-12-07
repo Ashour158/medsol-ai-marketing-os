@@ -28,7 +28,7 @@ describe("Sanctuary workspace journey mapping",()=>{
 
  it("places rebalanced tabs cleanly and maintains 100% sub-group bijection",()=>{
   const counts=Object.fromEntries(JOURNEY_STAGES.map(s=>[s.id,s.tabIds.length]));
-  expect(counts).toEqual({setup:14,brand:6,marketing:16,offline:4,online:10,studios:4});
+  expect(counts).toEqual({setup:15,brand:6,marketing:17,offline:4,online:10,studios:4});
 
   expect(journeyForTab("users").id).toBe("setup");
   expect(journeyForTab("brand").id).toBe("brand");

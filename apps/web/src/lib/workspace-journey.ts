@@ -29,9 +29,9 @@ export interface JourneyStage{
 export const JOURNEY_STAGES:readonly JourneyStage[]=[
  {
   id:"setup",step:"01",label:"Home & company",labelAr:"الرئيسية والشركة",tone:"emerald",
-  tabIds:["home","inbox","tasks","support","company","users","rules","settings","tab-management","configuration","audit","quality","operations","acceptance"],
+  tabIds:["home","copilot","inbox","tasks","support","company","users","rules","settings","tab-management","configuration","audit","quality","operations","acceptance"],
   subGroups:[
-   {id:"today",label:"Today",labelAr:"اليوم",tabIds:["home","inbox","tasks","support"]},
+   {id:"today",label:"Today",labelAr:"اليوم",tabIds:["home","copilot","inbox","tasks","support"]},
    {id:"company-people",label:"Company, roles & colleagues",labelAr:"الشركة والأدوار والزملاء",tabIds:["company","users","rules","settings"]},
    {id:"administration",label:"Administration",labelAr:"الإدارة",tabIds:["tab-management","configuration","audit","quality","operations","acceptance"]},
   ],
@@ -46,9 +46,9 @@ export const JOURNEY_STAGES:readonly JourneyStage[]=[
  },
  {
   id:"marketing",step:"03",label:"Marketing management",labelAr:"إدارة التسويق",tone:"ochre",
-  tabIds:["dashboards","performance","reports","goals","budget","strategy","campaigns","journey","approvals","readiness","trends","market-intelligence","workflows","blueprints","agents","workforce"],
+  tabIds:["cmo","dashboards","performance","reports","goals","budget","strategy","campaigns","journey","approvals","readiness","trends","market-intelligence","workflows","blueprints","agents","workforce"],
   subGroups:[
-   {id:"overview",label:"Overview & dashboards",labelAr:"النظرة العامة ولوحات المعلومات",tabIds:["dashboards","performance","reports"]},
+   {id:"overview",label:"Overview & dashboards",labelAr:"النظرة العامة ولوحات المعلومات",tabIds:["cmo","dashboards","performance","reports"]},
    {id:"strategy-budget",label:"Strategy, budget & campaigns",labelAr:"الاستراتيجية والميزانية والحملات",tabIds:["goals","budget","strategy","campaigns","journey"]},
    {id:"approvals",label:"Approvals & readiness",labelAr:"الموافقات والجاهزية",tabIds:["approvals","readiness"]},
    {id:"insights",label:"Market insights",labelAr:"رؤى السوق",tabIds:["trends","market-intelligence"]},
@@ -135,6 +135,8 @@ export const TAB_HANDOFFS:Readonly<Record<string,TabHandoff>>={
  ugc:h("compliance","Regulated review","المراجعة التنظيمية",["localization"]),
  compliance:h("goals","Set goals & KPIs","حدد الأهداف والمؤشرات",["approvals"]),
  // 03 Marketing management
+ cmo:h("dashboards","All dashboards","كل لوحات المعلومات",["performance","budget"]),
+ copilot:h("strategy","Open the drafted strategy","افتح الاستراتيجية المسودة",["campaigns","approvals"]),
  dashboards:h("performance","Performance","الأداء",["reports","budget"]),
  performance:h("reports","Reports","التقارير",["dashboards"]),
  reports:h("budget","Adjust budgets","عدّل الميزانيات",["dashboards"]),

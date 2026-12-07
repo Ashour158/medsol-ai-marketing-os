@@ -202,3 +202,69 @@ export function simulatedPerformance(launchId:string,currency:string,dailyBudget
  const clicks=Math.round(impressions*(0.005+(h%11)/1000)),leads=Math.max(0,Math.round(clicks*(0.02+(h%5)/100)));
  return{launchId,currency,dailyBudgetMinor,spendMinor:spend,revenueMinor:Math.round(spend*(0.5+(h%13)/5)),impressions,clicks,leads,source:'SIMULATED'};
 }
+
+// ── Part XIV: approved campaign budget conformance (pure) ──
+/** The part of the approved campaign context these checks read (structurally an ApprovedCampaignContext). */
+export interface CampaignBudgetContext{campaignId:string;campaignName:string;strategyApproved:boolean;
+ strategy:{tactics:{name:string;channel?:string;budgetMinor?:number}[];budgetCapMinor?:number;currency?:string}|null}
+/** Strategy channels a paid ad on each provider draws its budget from. */
+export const PROVIDER_STRATEGY_CHANNELS:Readonly<Record<AdsProvider,readonly string[]>>={META:['SOCIAL','DISPLAY','VIDEO'],GOOGLE:['SEARCH','DISPLAY','VIDEO']};
+/** Statuses whose planned spend no longer counts against the campaign budget. */
+export const LAUNCH_RELEASED_STATUSES=['REJECTED','FAILED','CANCELLED'] as const;
+export const plannedDays=(startsAt:Date,endsAt:Date)=>Math.max(1,Math.ceil((endsAt.getTime()-startsAt.getTime())/86400000));
+export const plannedTotalMinor=(a:{dailyBudgetMinor:number;startsAt:Date;endsAt:Date})=>a.dailyBudgetMinor*plannedDays(a.startsAt,a.endsAt);
+/** Campaign limit: the approved cap, else the sum of approved tactic budgets. Null when no approved strategy. */
+export function campaignLimitMinor(c:CampaignBudgetContext):number|null{
+ if(!c.strategyApproved||!c.strategy)return null;
+ return c.strategy.budgetCapMinor??c.strategy.tactics.reduce((s,t)=>s+(t.budgetMinor??0),0);
+}
+function strategyCurrencyProblem(c:CampaignBudgetContext,currency:string,what:string):string|null{
+ if(!c.strategyApproved||!c.strategy)return 'Campaign "'+c.campaignName+'" has no approved strategy; approve its strategy and budget before '+what;
+ if(!c.strategy.currency)return 'Campaign "'+c.campaignName+'" strategy has no currency';
+ if(c.strategy.currency!==currency)return what[0]!.toUpperCase()+what.slice(1)+' is in '+currency+' but campaign "'+c.campaignName+'" budget is approved in '+c.strategy.currency+'; budgets are never converted across currencies';
+ return null;
+}
+/**
+ * An ad's planned spend (daily budget × planned days), plus what other live or pending ads of the same campaign already plan,
+ * must fit both the approved campaign cap and the approved budget of the tactics on the provider's channels.
+ */
+export function launchBudgetProblem(c:CampaignBudgetContext,ad:{provider:AdsProvider;dailyBudgetMinor:number;currency:string;startsAt:Date;endsAt:Date},
+ committed:{campaignMinor:number;channelMinor:number}={campaignMinor:0,channelMinor:0}):string|null{
+ const cur=strategyCurrencyProblem(c,ad.currency,'launching paid ads');if(cur)return cur;
+ const planned=plannedTotalMinor(ad),limit=campaignLimitMinor(c)!;
+ if(committed.campaignMinor+planned>limit)return 'Planned spend '+planned+' ('+ad.dailyBudgetMinor+' × '+plannedDays(ad.startsAt,ad.endsAt)+' days) plus '+committed.campaignMinor+
+  ' already planned exceeds the approved campaign budget of '+limit+' '+ad.currency+' minor units';
+ const channels=PROVIDER_STRATEGY_CHANNELS[ad.provider];
+ const tactics=c.strategy!.tactics.filter(t=>t.channel!==undefined&&channels.includes(t.channel));
+ if(!tactics.length)return 'The approved strategy for "'+c.campaignName+'" has no tactic on '+channels.join('/')+' channels for '+ad.provider+' ads';
+ const tacticBudget=tactics.reduce((s,t)=>s+(t.budgetMinor??0),0);
+ if(committed.channelMinor+planned>tacticBudget)return 'Planned spend '+planned+' plus '+committed.channelMinor+' already planned exceeds the approved tactic budget of '+tacticBudget+' '+ad.currency+
+  ' minor units ('+tactics.map(t=>t.name).join(', ')+')';
+ return null;
+}
+/** A budget rule's spend cap may not exceed the approved budgets of the campaigns its ads belong to (one currency). */
+export function ruleBudgetProblem(campaigns:readonly CampaignBudgetContext[],rule:{currency:string;spendCapMinor:number}):string|null{
+ let limit=0;
+ for(const c of campaigns){const p=strategyCurrencyProblem(c,rule.currency,'a budget rule');if(p)return p;limit+=campaignLimitMinor(c)!;}
+ if(rule.spendCapMinor>limit)return 'Rule spend cap '+rule.spendCapMinor+' exceeds the approved campaign budget of '+limit+' '+rule.currency+' minor units';
+ return null;
+}
+/**
+ * After a move, each campaign's projected spend for the remaining days (its ads' daily budgets after the move) must stay within
+ * its approved limit, and the move may not raise the total daily budget unless it is a reversal.
+ */
+export function moveCampaignBudgetProblem(move:Pick<ProposedMove,'kind'|'budgets'>,launches:readonly {launchId:string;campaignId:string;dailyBudgetMinor:number}[],
+ limits:ReadonlyMap<string,number|null>,remainingDays:number):string|null{
+ const after=new Map(move.budgets.map(b=>[b.launchId,b.afterMinor]));
+ const before=move.budgets.reduce((s,b)=>s+b.beforeMinor,0),afterTotal=move.budgets.reduce((s,b)=>s+b.afterMinor,0);
+ if(move.kind!=='REVERSAL'&&afterTotal>before)return 'The move raises total daily budget; moves must keep totals within the cap';
+ if(move.kind==='CAP_TRIM')return null; // trims only reduce spend
+ const days=Math.max(1,Math.floor(remainingDays)),per=new Map<string,number>();
+ for(const l of launches)per.set(l.campaignId,(per.get(l.campaignId)??0)+(after.get(l.launchId)??l.dailyBudgetMinor)*days);
+ for(const [campaignId,projected] of per){
+  const limit=limits.get(campaignId);
+  if(limit===null||limit===undefined)return 'Campaign '+campaignId+' has no approved budget; budget moves are blocked';
+  if(projected>limit)return 'After the move campaign '+campaignId+' would plan '+projected+' minor units for the remaining '+days+' day(s), over its approved budget of '+limit;
+ }
+ return null;
+}

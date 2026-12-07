@@ -46,6 +46,9 @@ enum AuditActorType {
   SYSTEM
 }
 model Organization {
+  // v2.8 Part XIV WF96
+  copilotConversations CopilotConversation[]
+  copilotMessages CopilotMessage[]
   // v2.7 Part XIII WF92
   adLaunches AdLaunch[]
   adBudgetRules AdBudgetRule[]
@@ -3775,4 +3778,45 @@ model AdBudgetMove {
   rule AdBudgetRule @relation(fields:[organizationId,ruleId],references:[organizationId,id],onDelete:Restrict)
   @@unique([organizationId,id])
   @@index([organizationId,ruleId,createdAt])
+}
+
+// v2.8 Part XIV WF96 — marketing co-pilot conversation (tenant and user scoped; drafts only)
+model CopilotConversation {
+ id String @id @default(cuid())
+ organizationId String
+ userId String
+ title String
+ skill String?
+ campaignId String?
+ objectType String?
+ objectId String?
+ state Json
+ version Int @default(1)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+ messages CopilotMessage[]
+
+ @@unique([organizationId, id])
+ @@index([organizationId, userId, updatedAt])
+}
+
+model CopilotMessage {
+ id String @id @default(cuid())
+ organizationId String
+ conversationId String
+ userId String
+ role String
+ skill String?
+ content String
+ payload Json?
+ source String
+ modelRequestId String?
+ createdAt DateTime @default(now())
+ organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+ conversation CopilotConversation @relation(fields: [organizationId, conversationId], references: [organizationId, id], onDelete: Restrict)
+
+ @@unique([organizationId, id])
+ @@index([organizationId, conversationId, createdAt])
+ @@index([organizationId, userId, createdAt])
 }

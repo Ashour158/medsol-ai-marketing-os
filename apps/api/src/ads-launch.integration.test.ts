@@ -19,14 +19,25 @@ describe.skipIf(process.env.MARKETING_DB_INTEGRATION!=='1')('PostgreSQL WF92 pai
     const brand=await tx.brand.create({data:{organizationId:org,name:'Brand',slug:'brand',createdBy:maker.id}});
     const objective=await tx.marketingObjective.create({data:{organizationId:org,name:'Leads',description:'Q',period:'2026-Q4',createdBy:maker.id,ownerUserId:maker.id,target:'+20%',status:'ACTIVE'}});
     const camp=(code:string)=>tx.campaign.create({data:{organizationId:org,objectiveId:objective.id,name:code,code,brandId:brand.id,status:'APPROVED',riskLevel:'R1'}});
-    return{maker,checker,c1:await camp('ADS-A'),c2:await camp('ADS-B')};
+    return{maker,checker,c1:await camp('ADS-A'),c2:await camp('ADS-B'),c3:await camp('ADS-C')};
    });
+   // Part XIV: launches and rules must fit the APPROVED campaign strategy budget (cap and SOCIAL tactic).
+   const approveStrategy=(campaignId:string,budgetCapMinor:number,tacticMinor:number)=>withMarketingTenant(db,org,tx=>tx.governedProfile.create({data:{organizationId:org,
+    kind:'CAMPAIGN_STRATEGY',scopeKey:campaignId,version:1,status:'APPROVED',digest:'d-'+campaignId,submittedBy:f.maker.id,decidedBy:f.checker.id,decidedAt:new Date(),
+    content:{program:'P',positioning:'Positioning text',currency:'EGP',budgetCapMinor,audiences:[{name:'Adults',insight:'Busy'}],keyMessages:[{message:'Book today',proofPoint:null}],
+     tactics:[{id:'social',name:'Social ads',channel:'SOCIAL',objective:'Leads now',startDate:'2026-12-08',endDate:'2027-01-30',budgetMinor:tacticMinor,kpi:{name:'Leads',target:1,unit:'n'}}],
+     scenarios:[{kind:'BASE',assumptions:['a'],expectedOutcome:'ok ok',probability:0.5}],decisions:[],risks:[]}}}));
    const id=(u:{id:string;email:string;role:string;oidcSubject:string|null}):VerifiedIdentity=>({organizationId:org,userId:u.id,email:u.email,role:u.role,subject:u.oidcSubject!});
    const maker=id(f.maker),checker=id(f.checker);
    const spec=(campaignId:string)=>({provider:'META',accountRef:'act_123456',identityRef:'1234567',campaignId,headline:'Book a consult',body:'Extended hours',cta:'BOOK_NOW',
     creativeRef:'hash1',audience:{countries:['EG'],ageMin:25,ageMax:55},dailyBudgetMinor:10000,currency:'EGP',startsAt:'2026-12-08T00:00:00.000Z',
     endsAt:'2027-01-30T00:00:00.000Z',destinationUrl:'https://clinic.example/book'});
 
+   await expect(svc.createLaunch(maker,spec(f.c1.id))).rejects.toThrow(/no approved strategy/);
+   await approveStrategy(f.c1.id,60_000_000,60_000_000);await approveStrategy(f.c2.id,60_000_000,60_000_000);await approveStrategy(f.c3.id,1_000_000,400_000);
+   await expect(svc.createLaunch(maker,{...spec(f.c1.id),currency:'USD'})).rejects.toThrow(/budget is approved in EGP/);
+   await expect(svc.createLaunch(maker,spec(f.c3.id))).rejects.toThrow(/approved tactic budget of 400000/);
+   await expect(svc.createLaunch(maker,{...spec(f.c3.id),dailyBudgetMinor:30_000})).rejects.toThrow(/approved campaign budget of 1000000/);
    // Launch: maker ≠ checker, exact approval, single use, SIMULATION when gated (no transport call).
    const a1=await svc.createLaunch(maker,spec(f.c1.id));
    await expect(svc.launch(maker,a1.id,{expectedVersion:a1.version,requestKey:'req-a1-0001'})).rejects.toThrow(/approved/);
@@ -42,6 +53,8 @@ describe.skipIf(process.env.MARKETING_DB_INTEGRATION!=='1')('PostgreSQL WF92 pai
    expect(transport).not.toHaveBeenCalled();
 
    // Budget rule: independent approval, then evaluation on reviewed observations.
+   await expect(svc.createRule(maker,{name:'CPL rule',provider:'META',accountRef:'123456',currency:'EGP',metric:'COST_PER_LEAD',spendCapMinor:120_000_001,launchIds:[a1.id,a2.id]}))
+    .rejects.toThrow(/exceeds the approved campaign budget of 120000000/);
    const rule=await svc.createRule(maker,{name:'CPL rule',provider:'META',accountRef:'123456',currency:'EGP',metric:'COST_PER_LEAD',spendCapMinor:100_000_000,launchIds:[a1.id,a2.id]});
    await expect(svc.evaluate(maker,rule.id,{})).rejects.toThrow(/approved budget rule/);
    await expect(svc.decideRule(maker,rule.id,{expectedVersion:1,decision:'APPROVED'})).rejects.toThrow(/Independent/);

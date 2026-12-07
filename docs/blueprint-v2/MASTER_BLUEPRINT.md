@@ -2427,3 +2427,15 @@ WF91 extends tenant entitlement with an optional campaign quota and idempotent m
 - consent required before any outreach.
 
 **Out of scope:** automated phone or voice outreach, and buying third-party contact data.
+
+# Part XIV — v2.8 connected production and co-pilot amendment (approved 7 December 2026)
+
+**Approved context drives production.** The approved strategy (objectives, audience, messages, tactics and budgets), the approved brand master and voice, and approved claims are the context of every AI draft and brain run for a campaign. A campaign without an approved strategy cannot start AI production; media, motion and collateral production check the current approved brand version. Ad launches and budget moves are refused when they exceed the approved campaign or tactic budget (same currency only).
+
+**Brain pipeline.** An approved output of one workflow step becomes the declared input of the next (strategy → brief → copy → creative/storyboard → approval → publication preparation). A person still decides every approval gate; nothing is approved, published or spent automatically.
+
+**WF96 Marketing co-pilot conversation.** An internal assistant the user talks to. It drafts the strategy, brief, storyboard and copy with the user from approved context, saves results only as drafts in the owning workspace, and reviews any draft or campaign, commenting on mistakes: missing or contradicting fields, budget over plan, unapproved claims, off-brand wording, missing consent or dates. It cannot approve, publish, send or spend, every conversation is tenant-scoped and audited, and without a configured model provider it runs deterministic rule-based review and templates, labelled as such.
+
+**WF97 CMO command dashboard.** One view of budget against approved plan and actual spend, results by channel, leads and pipeline, approvals waiting, production status and AI cost; every figure shows its source and review state, and simulated figures are labelled.
+
+All earlier invariants are retained.

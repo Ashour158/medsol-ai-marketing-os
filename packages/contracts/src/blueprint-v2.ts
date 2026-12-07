@@ -1315,6 +1315,24 @@ export const TARGET_WORKFLOWS = [
     "owner": "Measurement",
     "state": "PARTIAL",
     "blocker": "Approved Part XIII (v2.7) growth-loop amendment (6 Dec 2026). Built (G3): revenue brief per campaign, channel and post or ad (visits, leads, qualified, opportunities, customers, spend and cost per lead) from reviewed figures, never converting currencies, with simulated figures labelled. Remaining: booking status and CRM-synced customers, WF92 next-spend source wiring, and independent acceptance."
+  },
+  {
+    "id": "WF96",
+    "name": "Marketing co-pilot conversation",
+    "goal": "Let a user talk to an internal assistant that drafts the strategy, brief, storyboard and copy with them from approved context, saves them as drafts in their owning workspaces, and reviews any draft or campaign for mistakes.",
+    "release": "R2",
+    "owner": "AI Operations",
+    "state": "PARTIAL",
+    "blocker": "Approved Part XIV (v2.8) amendment (7 Dec 2026). Built (P3): a per-user conversation (strategy, brief, storyboard, copy) that drafts from the approved campaign context, runs in labelled guided mode without a provider, saves only DRAFTs through each owning service, and reviews drafts with rule checks plus capped AI comments; append-only messages, FORCE RLS, audit and a per-user rate limit. It never approves, publishes or spends. Remaining: real model provider configured by the owner, and independent acceptance."
+  },
+  {
+    "id": "WF97",
+    "name": "CMO command dashboard",
+    "goal": "One CMO view of budget against approved plan and actual spend, results by channel, leads and pipeline, approvals waiting, production status and AI cost, with every figure's source and review state shown.",
+    "release": "R2",
+    "owner": "Measurement",
+    "state": "PARTIAL",
+    "blocker": "Approved Part XIV (v2.8) amendment (7 Dec 2026). Built (P4): one CMO view of budget against approved plan and actual spend, results by channel, leads and pipeline, approvals waiting with age, production status and AI cost, each figure showing its source and review state. Production now follows approved context (P1: strategy, budget caps and claims gate drafting, ads and motion) and approved stages hand off to the next brain through the audited outbox (P2). Remaining: live analytics and ad connectors switched on, and independent acceptance."
   }
 ] as const satisfies readonly TargetDomain[];
 export const TARGET_STUDIOS = [
@@ -1576,8 +1594,8 @@ export const TARGET_PERSONAS = [
     "state": "PERSONA_ALIAS_TARGET"
   }
 ] as const satisfies readonly TargetAlias[];
-export const TARGET_BLUEPRINT_VERSION='2.7' as const;
-export const TARGET_COUNTS = {engines:50,workflows:95,studios:13,brains:10,personas:13} as const;
+export const TARGET_BLUEPRINT_VERSION='2.8' as const;
+export const TARGET_COUNTS = {engines:50,workflows:97,studios:13,brains:10,personas:13} as const;
 export const RELEASE_GATES = {
  R0:['Migration dry-run on existing data','Multi-process staging fault injection','Provider billing discrepancy governance','High vulnerability review','Restore drill'],
  R1:['Two tenants and agency grant isolation','PostgreSQL RLS on tenant tables','Scoped IAM/ABAC and entitlement checks','Exact content/audience approval binding','Versioned asset rights'],

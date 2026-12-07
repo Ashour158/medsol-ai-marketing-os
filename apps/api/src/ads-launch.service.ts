@@ -4,6 +4,7 @@ import {randomUUID} from 'node:crypto';
 import {liveConnectorDecision,CONNECTOR_BLOCK_TEXT} from '@medsol/contracts';
 import type {VerifiedIdentity} from './oidc-identity.js';
 import {PrismaService,withMarketingTenant} from './prisma.service.js';
+import {loadApprovedCampaignContext} from './campaign-context.js';
 import {authorize,exact,identifier,integer,str,choice,assertVersion,json} from './x1-work-planning-domain.js';
 import {effectiveSettingsInTransaction} from './settings.service.js';
 import {createGovernedApproval,decideGovernedApproval} from './approval.service.js';
@@ -13,7 +14,7 @@ import type {AdsManageAdapter,AdsManageCtx} from './connectors/ads-manage-common
 import {MetaAdsManageAdapter} from './connectors/ads-manage-meta.js';
 import {GoogleAdsManageAdapter} from './connectors/ads-manage-google.js';
 import {ADS_MANAGE_CONNECTOR,ADS_READ_CONNECTOR,adSpecDigest,approvalExpiry,autoApplyAllowed,budgetRuleDigest,evaluateBudgetRule,launchApprovalProblem,
- microsToMinor,normalizeAdSpec,normalizeBudgetRule,projectedAfterMove,reversalOf,simulatedPerformance,
+ microsToMinor,normalizeAdSpec,launchBudgetProblem,ruleBudgetProblem,moveCampaignBudgetProblem,campaignLimitMinor,plannedTotalMinor,PROVIDER_STRATEGY_CHANNELS,LAUNCH_RELEASED_STATUSES,normalizeBudgetRule,projectedAfterMove,reversalOf,simulatedPerformance,
  type AdPerformance,type AdsProvider,type BudgetEntry,type BudgetMetric,type BudgetRuleSpec,type ProposedMove} from './ads-launch-rules.js';
 import {digestOf} from './k6-context.js';
 
@@ -86,6 +87,15 @@ export class AdsLaunchService{
   return withMarketingTenant(this.db,org,async tx=>{
    await authorize(tx,a,PERM_MANAGE);
    if(!await tx.campaign.findFirst({where:{organizationId:org,id:spec.campaignId},select:{id:true}}))throw new BadRequestException('Unknown campaign');
+   // Part XIV: planned spend must fit the APPROVED campaign budget and the matching tactic budget (same currency).
+   const ctx=await loadApprovedCampaignContext(tx,a,spec.campaignId);
+   const others=await tx.adLaunch.findMany({where:{organizationId:org,campaignId:spec.campaignId,status:{notIn:[...LAUNCH_RELEASED_STATUSES]}},
+    select:{provider:true,dailyBudgetMinor:true,currentDailyBudgetMinor:true,currency:true,startsAt:true,endsAt:true}});
+   const channels=PROVIDER_STRATEGY_CHANNELS[spec.provider];
+   const sameChannel=(p:string)=>PROVIDER_STRATEGY_CHANNELS[p as AdsProvider]?.some(c=>channels.includes(c))??false;
+   const plannedOf=(l:typeof others[number])=>plannedTotalMinor({dailyBudgetMinor:Math.max(l.dailyBudgetMinor,l.currentDailyBudgetMinor),startsAt:l.startsAt,endsAt:l.endsAt});
+   const budgetProblem=launchBudgetProblem(ctx,spec,{campaignMinor:others.reduce((s,l)=>s+plannedOf(l),0),channelMinor:others.filter(l=>sameChannel(l.provider)).reduce((s,l)=>s+plannedOf(l),0)});
+   if(budgetProblem)throw new BadRequestException(budgetProblem);
    if(spec.proposalId&&!await tx.marketingAdProposal.findFirst({where:{organizationId:org,id:spec.proposalId},select:{id:true}}))throw new BadRequestException('Unknown ad proposal');
    const id=randomUUID(),contentDigest=adSpecDigest(id,1,spec);
    const row=await tx.adLaunch.create({data:{id,organizationId:org,...spec,audience:json(spec.audience),currentDailyBudgetMinor:spec.dailyBudgetMinor,contentDigest,createdBy:a.userId}});
@@ -173,6 +183,9 @@ export class AdsLaunchService{
    if(launches.length!==spec.launchIds.length)throw new BadRequestException('Every ad in the rule must exist');
    if(launches.some(l=>l.currency!==spec.currency))throw new BadRequestException('Every ad in a rule must use the rule currency; budgets never move across currencies');
    if(launches.some(l=>l.provider!==spec.provider||l.accountRef!==spec.accountRef))throw new BadRequestException('Every ad in a rule must belong to the rule ad account');
+   // Part XIV: the rule cap may not exceed the approved budgets of the campaigns its ads belong to.
+   const ruleProblem=ruleBudgetProblem(await Promise.all([...new Set(launches.map(l=>l.campaignId))].map(c=>loadApprovedCampaignContext(tx,a,c))),spec);
+   if(ruleProblem)throw new BadRequestException(ruleProblem);
    const id=randomUUID(),ruleDigest=budgetRuleDigest(id,1,spec);
    await tx.adBudgetRule.create({data:{id,organizationId:org,...spec,launchIds:spec.launchIds,ruleDigest,createdBy:a.userId}});
    const approval=await createGovernedApproval(tx,{organizationId:org,objectType:'AdBudgetRule',objectId:id,scopeDigest:ruleDigest,requestedBy:a.userId,
@@ -241,6 +254,14 @@ export class AdsLaunchService{
     inputs:json({performance:perf,...ctx}),result:json(result),evaluatedBy:a.userId}});
    await audit(tx,a,'RULE_EVALUATED','AdBudgetRule',r.id,{evaluationId:evaluation.id,status:result.status,sources:result.sources});
    if(!result.move)return{evaluation,move:null};
+   // Part XIV: a move must keep every campaign within its currently approved budget.
+   const campaignIds=[...new Set(launches.map(l=>l.campaignId))];
+   const limits=new Map(await Promise.all(campaignIds.map(async c=>[c,campaignLimitMinor(await loadApprovedCampaignContext(tx,a,c))] as const)));
+   const campaignProblem=moveCampaignBudgetProblem(result.move,launches.map(l=>({launchId:l.id,campaignId:l.campaignId,dailyBudgetMinor:l.currentDailyBudgetMinor})),limits,ctx.remainingDays);
+   if(campaignProblem){
+    await audit(tx,a,'MOVE_BLOCKED_BY_CAMPAIGN_BUDGET','AdBudgetRule',r.id,{evaluationId:evaluation.id,reason:campaignProblem});
+    return{evaluation,move:null,blockedReason:campaignProblem};
+   }
    const settings=await effectiveSettingsInTransaction(tx,org);
    const gate=this.gate(rule.provider,rule.accountRef,settings);
    const allLive=launches.every(l=>l.mode===LIVE&&l.providerBudgetRef);

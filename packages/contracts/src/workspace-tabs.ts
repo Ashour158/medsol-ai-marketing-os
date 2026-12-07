@@ -25,6 +25,8 @@ const t=(id:string,label:string,labelAr:string,group:TabGroup,requiredPermission
 export const WORKSPACE_TABS:readonly WorkspaceTab[]=[
  t('home','Home & daily brief','الرئيسية والموجز اليومي','Home','dashboard:view','LIVE',10,{locked:true}),
  t('dashboards','Dashboards','لوحات المعلومات','Home','dashboard:view','LIVE',20),
+ t('cmo','CMO dashboard','لوحة مدير التسويق','Home','dashboard:view','INTERNAL',21),
+ t('copilot','Marketing co-pilot','المساعد التسويقي','Home','agents:view','INTERNAL',12),
  t('inbox','Inbox & notifications','البريد الوارد والإشعارات','Home','notifications:view','LIVE',30,{locked:true}),
  t('tasks','Tasks & requests','المهام والطلبات','Home','tasks:view','BETA',40),
  t('support','Help & support','المساعدة والدعم','Home','support:view','BETA',50),
