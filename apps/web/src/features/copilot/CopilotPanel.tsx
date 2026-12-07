@@ -127,7 +127,7 @@ function Comments({m,comments}:{m:CopilotMessage;comments:ReviewComment[]}){
   <p><StatusPill label={n.blockers+" "+tr("blockers")} tone="danger"/> <StatusPill label={n.warnings+" "+tr("warnings")} tone="warn"/> <HonestStatusBadge kind="ADVISORY" label={tr("Advisory review")}/></p>
   <ul>{sortComments(comments).map((c,i)=><li key={i}>
    <StatusPill label={tr(c.severity==="BLOCKER"?"Blocker":c.severity==="WARNING"?"Warning":"Info")} tone={severityTone(c.severity)}/>{" "}
-   <a href={"#"+fieldAnchor(m.id,c.field)}>{c.field}</a>: {c.message}{c.source==="AI_MODEL"&&<> <em>({tr("AI critique")})</em></>}
+   <a href={"#"+fieldAnchor(m.id,c.field)}>{c.field}</a>: {c.message}{c.source==="AI_MODEL"&&<> <em>({tr("AI critique")})</em></>}{c.fix&&<div className="ws-muted">{tr("Suggested fix")}: {c.fix}</div>}
   </li>)}</ul>
  </div>;
 }

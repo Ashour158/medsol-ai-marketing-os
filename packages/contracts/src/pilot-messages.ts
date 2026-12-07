@@ -1998,6 +1998,8 @@ const AR:Readonly<Record<string,string>>={
  "Each currency is shown separately; amounts are never converted or summed across currencies.":"تُعرض كل عملة على حدة؛ لا تُحوَّل المبالغ ولا تُجمع عبر العملات.",
  "Show production pipeline":"عرض مسار الإنتاج",
  "Hide production pipeline":"إخفاء مسار الإنتاج",
+ // Part XV: co-pilot depth
+ "Suggested fix":"الإصلاح المقترح",
  // Part XV: AI quality (E26/WF63)
  "AI quality":"جودة الذكاء الاصطناعي",
  "No drafts in this period.":"لا توجد مسودات في هذه الفترة.",

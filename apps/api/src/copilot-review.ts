@@ -6,7 +6,7 @@ import type {CopilotDraft,CopilotObjectType} from './copilot-skills.js';
  * need no model. Comments are advisory: they never block, approve or change the reviewed object.
  */
 export type Severity='BLOCKER'|'WARNING'|'INFO';
-export type ReviewComment={code:string;severity:Severity;field:string;message:string;source:'RULE'|'AI_MODEL'};
+export type ReviewComment={code:string;severity:Severity;field:string;message:string;source:'RULE'|'AI_MODEL';/** Part XV (E13/WF96): a concrete suggested fix; never applied automatically. */fix?:string};
 export type ReviewSubject={
  objectType:CopilotObjectType;locale:string|null;
  required:{field:string;value:unknown}[];
@@ -19,7 +19,9 @@ export type ReviewSubject={
  consent:{field:string;value:boolean|null}|null;
 };
 export type ReviewContext={budgetCapMinor:number|null;currency:string|null;approvedClaims:readonly string[];bannedPhrases:readonly string[];
- strategyApproved:boolean;campaignSelected:boolean;today:string};
+ strategyApproved:boolean;campaignSelected:boolean;today:string;
+ /** Part XV: sensitive topics from the approved company context's industry packs. */
+ regulatedTopics?:readonly {topic:string;industry:string;reviewer:string;regulated:boolean}[]};
 
 const empty=(v:unknown)=>v===null||v===undefined||(typeof v==='string'&&!v.trim())||(Array.isArray(v)&&!v.length);
 const DAY=/^\d{4}-\d{2}-\d{2}/;
@@ -42,9 +44,16 @@ export function isApprovedClaim(sentence:string,approved:readonly string[]){
  return approved.some(c=>{const a=norm(c);return a.length>=4&&(n.includes(a)||a.includes(n));});
 }
 
+const words=(s:string)=>new Set(norm(s).split(' ').filter(w=>w.length>2));
+/** The approved claim sharing the most words with a sentence (at least two), for a suggested fix. Pure. */
+export function closestApprovedClaim(sentence:string,approved:readonly string[]):string|null{
+ const w=words(sentence);let best:string|null=null,score=1;
+ for(const c of approved){const o=[...words(c)].filter(x=>w.has(x)).length;if(o>score){score=o;best=c;}}
+ return best;
+}
 export function deterministicReview(s:ReviewSubject,ctx:ReviewContext):ReviewComment[]{
  const out:ReviewComment[]=[];
- const add=(code:string,severity:Severity,field:string,message:string)=>out.push({code,severity,field,message,source:'RULE'});
+ const add=(code:string,severity:Severity,field:string,message:string,fix?:string)=>out.push(fix?{code,severity,field,message,source:'RULE',fix}:{code,severity,field,message,source:'RULE'});
  for(const r of s.required)if(empty(r.value))add('MISSING_FIELD','BLOCKER',r.field,'“'+r.field+'” is empty.');
  if(s.window){
   const st=day(s.window.start),en=day(s.window.end);
@@ -70,18 +79,22 @@ export function deterministicReview(s:ReviewSubject,ctx:ReviewContext):ReviewCom
  const banned=ctx.bannedPhrases.map(p=>p.trim()).filter(p=>p.length>=2);
  for(const t of s.texts){
   const low=t.text.toLowerCase();
-  for(const p of banned)if(low.includes(p.toLowerCase()))add('OFF_BRAND_PHRASE','WARNING',t.field,'Uses “'+p+'”, which the brand rules ban.');
+  for(const p of banned)if(low.includes(p.toLowerCase()))add('OFF_BRAND_PHRASE','WARNING',t.field,'Uses “'+p+'”, which the brand rules ban.','Remove “'+p+'” or replace it with approved brand wording.');
   for(const c of claimSentences(t.text))if(!isApprovedClaim(c,ctx.approvedClaims))
-   add('UNAPPROVED_CLAIM','BLOCKER',t.field,'“'+(c.length>120?c.slice(0,117)+'…':c)+'” reads as a claim that is not in the approved claims.');
+   {const near=closestApprovedClaim(c,ctx.approvedClaims);
+   add('UNAPPROVED_CLAIM','BLOCKER',t.field,'“'+(c.length>120?c.slice(0,117)+'…':c)+'” reads as a claim that is not in the approved claims.',
+    near?'Use the approved wording: “'+near+'”, or remove the claim.':'Remove the claim, or ask the claims owner to approve it with evidence first.');}
+  for(const r of ctx.regulatedTopics??[])if(r.topic.trim().length>=3&&low.includes(r.topic.toLowerCase()))
+   add('REGULATED_TOPIC',r.regulated?'BLOCKER':'WARNING',t.field,'Mentions “'+r.topic+'” ('+r.industry+'), a sensitive topic.','Route to '+r.reviewer+' with evidence before use, or remove the mention.');
   const share=arabicShare(t.text),loc=s.locale?.slice(0,2)??null;
   if(loc==='ar'&&share!==null&&share<0.5)add('LANGUAGE_MISMATCH','WARNING',t.field,'The item is Arabic but this text is mostly English.');
   if(loc==='en'&&share!==null&&share>0.5)add('LANGUAGE_MISMATCH','WARNING',t.field,'The item is English but this text is mostly Arabic.');
  }
- if(s.cta&&empty(s.cta.value))add('MISSING_CTA','WARNING',s.cta.field,'There is no call to action.');
+ if(s.cta&&empty(s.cta.value))add('MISSING_CTA','WARNING',s.cta.field,'There is no call to action.','Add one clear next step, e.g. “Book a consultation” or “Learn more”.');
  if(s.link){
   const v=s.link.value?.trim()??'';
   if(!v)add('MISSING_LINK','WARNING',s.link.field,'There is no destination link.');
-  else if(!/^https:\/\/[^\s/$.?#][^\s]*$/i.test(v))add('INVALID_LINK','WARNING',s.link.field,'The link should be a full https:// address.');
+  else if(!/^https:\/\/[^\s/$.?#][^\s]*$/i.test(v))add('INVALID_LINK','WARNING',s.link.field,'The link should be a full https:// address.',/^http:\/\//i.test(v)?'Use '+v.replace(/^http:/i,'https:'):'Start the link with https://');
  }
  if(s.consent&&s.consent.value!==true)add('MISSING_CONSENT','BLOCKER',s.consent.field,'Consent wording or a consent basis is missing.');
  const rank={BLOCKER:0,WARNING:1,INFO:2} as const;
