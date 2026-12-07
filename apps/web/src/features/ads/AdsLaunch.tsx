@@ -12,7 +12,7 @@ import {canDecide,canLaunch,canReverse,isSimulated,metricLabel,moveSummary,newRe
 export default function AdsLaunch({session}:{session:WorkspaceSession}){
  const tr=usePilotMessages();
  const can=(p:string)=>session.permissions.some(x=>x===p);
- const allowed=can("ads:view"),manage=can("ads:manage"),budget=can("budget:manage");
+ const allowed=can("ads:view"),manage=can("ads:manage"),budget=can("budget:manage"),launch=can("ads:launch");
  const w=useX2<AdsGrowthData>("growth/ads",allowed);
  const campaigns=useWorkspaceOptions("campaigns",manage);
  if(!allowed)return null;
@@ -53,7 +53,7 @@ export default function AdsLaunch({session}:{session:WorkspaceSession}){
    {d?.launches.map(l=><article key={l.id}><h3>{l.headline} {sim(l)}</h3>
     <p>{l.provider} · {l.accountRef} · {formatMoney(l.currentDailyBudgetMinor,l.currency)} {tr("per day")} · {l.status}{l.providerAdRef?" · "+l.providerAdRef:""}{l.failure?" · "+l.failure:""}</p>
     {manage&&budget&&canDecide(l,uid,"IN_REVIEW")&&decide("growth/ads/launches/"+l.id+"/decide",l.version)}
-    {manage&&budget&&canLaunch(l)&&<button type="button" disabled={w.busy} onClick={()=>void w.post("growth/ads/launches/"+l.id+"/launch",{expectedVersion:l.version,requestKey:newRequestKey(l.id)})}>{tr("Launch approved ad")}</button>}
+    {manage&&launch&&budget&&canLaunch(l)&&<button type="button" disabled={w.busy} onClick={()=>void w.post("growth/ads/launches/"+l.id+"/launch",{expectedVersion:l.version,requestKey:newRequestKey(l.id)})}>{tr("Launch approved ad")}</button>}
    </article>)}
   </SanctuaryCard>
   {budget&&<SanctuaryCard title={tr("Create a budget rule")} subtitle={tr("The rule itself needs an independent approval before it can move money.")} collapsible>

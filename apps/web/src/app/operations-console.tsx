@@ -132,7 +132,7 @@ export default function OperationsConsole({identity,onRunSelected}:{identity:Ide
     </select></label>
     <button style={{...button,marginLeft:8}} disabled={busy}
      onClick={()=>act(()=>loadIncidentPage(incidentKind))}>Load inventory</button>
-    {incidentTotal!==null&&<p style={{fontSize:13}}>Loaded {incidentRows.length} of {incidentTotal} incident records. Acknowledgement does not resolve or replay an incident.</p>}
+    {incidentTotal!==null&&<p style={{fontSize:13}}>Loaded {incidentRows.length} of {incidentTotal} incident records. Acknowledgement does not resolve or replay an incident. An acknowledged dead-lettered hand-off can be replayed by an operator after the cause is fixed.</p>}
     <label style={{display:"block",marginTop:12,fontSize:13}}>Investigation acknowledgement rationale (12–500 characters)
      <textarea style={{...field,minHeight:65}} value={ackReason} maxLength={500} onChange={e=>setAckReason(e.target.value)}
       placeholder="Describe the investigation owner and evidence checked"/></label>
@@ -147,6 +147,14 @@ export default function OperationsConsole({identity,onRunSelected}:{identity:Ide
          setAckReason("");
          await loadIncidentPage(incidentKind);
         })}>Acknowledge for investigation</button>}
+      {issue.kind==="OUTBOX_DEAD_LETTER"&&issue.response?.acknowledgedAt&&issue.sourceId&&
+       <button style={{...button,marginLeft:8}} disabled={busy||!manageable||ackReason.trim().length<12}
+        title="Re-queue this hand-off once the cause is fixed. Consumers ignore duplicates, so a step never runs twice."
+        onClick={()=>act(async()=>{
+         await call("command-center/incidents/OUTBOX_DEAD_LETTER/"+encodeURIComponent(issue.sourceId!)+"/replay",{reason:ackReason.trim()});
+         setAckReason("");
+         await loadIncidentPage(incidentKind);
+        })}>Replay after fix</button>}
     </div>)}
     {incidentCursor&&<button style={button} disabled={busy}
      onClick={()=>act(()=>loadIncidentPage(incidentKind,incidentCursor))}>Load next 25</button>}

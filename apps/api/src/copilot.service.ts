@@ -268,57 +268,71 @@ export class CopilotService{
  async saveDraft(identity:VerifiedIdentity,conversationId:unknown,body:unknown){
   need(identity,'agents:run');
   const b=obj(body,['messageId','brandId','serviceId']),org=identity.organizationId;
-  const {c,draft}=await withMarketingTenant(this.db,org,async tx=>{
-   const c=await this.own(tx,identity,conversationId);
-   const m=await tx.copilotMessage.findFirst({where:{organizationId:org,conversationId:c.id,id:id(b.messageId,'messageId'),role:'ASSISTANT'}});
-   const draft=(m?.payload as {draft?:CopilotDraft|null}|null)?.draft;
-   if(!m||!draft)throw new NotFoundException('No draft on that message');
-   return{c,draft};
-  });
-  let saved:{objectType:string;id:string;owner:string};
-  if(draft.kind==='STRATEGY'){
-   if(!c.campaignId)throw new BadRequestException('Open the co-pilot on a campaign to save a strategy');
-   const campaignId=c.campaignId;
-   const {latest,cap}=await withMarketingTenant(this.db,org,async tx=>{
-    await this.campaignInScope(tx,identity,campaignId);
-    const ctx=await loadApprovedCampaignContext(tx,identity,campaignId);
-    const p=await tx.governedProfile.findFirst({where:{organizationId:org,kind:'CAMPAIGN_STRATEGY',scopeKey:campaignId},orderBy:{version:'desc'},select:{version:true}});
-    return{latest:p?.version??0,cap:ctx.strategy?.budgetCapMinor??null};
-   });
-   const r=await this.strategies.save(identity,campaignId,{strategy:toCampaignStrategy(draft,cap),expectedVersion:latest});
-   saved={objectType:'CAMPAIGN_STRATEGY',id:(r as {id:string}).id,owner:'E06 campaign strategy (draft)'};
-  }else if(draft.kind==='STORYBOARD'){
-   let brandId=b.brandId===undefined?null:id(b.brandId,'brandId');
-   if(!brandId&&c.campaignId){const campaignId=c.campaignId;brandId=(await withMarketingTenant(this.db,org,tx=>this.campaignInScope(tx,identity,campaignId))).brandId;}
-   if(!brandId)throw new BadRequestException('brandId is required to save a storyboard');
-   const r=await this.motion.saveProject(identity,{expectedVersion:0,brandId,storyboard:toMotionStoryboard(draft)});
-   saved={objectType:'MotionProject',id:r.id,owner:'M1 motion storyboard (draft)'};
-  }else if(draft.kind==='COPY'){
-   if(!c.campaignId)throw new BadRequestException('Open the co-pilot on a campaign to save copy');
-   const r=await new ContentLifecycleOperations(this.db,this.compliance).saveCopy(identity,{campaignId:c.campaignId,channel:draft.channel,
-    content:{headline:draft.headline,body:draft.body,cta:draft.cta},expectedVersion:0});
-   saved={objectType:'CopyVariant',id:r.id,owner:'Copy variant (draft)'};
-  }else{
-   const serviceId=id(b.serviceId,'serviceId');
-   const required=await withMarketingTenant(this.db,org,async tx=>{
-    const s=await tx.workServiceCatalog.findFirst({where:{organizationId:org,id:serviceId,enabled:true},select:{requiredFields:true}});
-    if(!s)throw new NotFoundException('Service not found');
-    return s.requiredFields as string[];
-   });
-   const {details,missing}=toBriefDetails(draft,required);
-   if(missing.length)throw new BadRequestException('The brief is missing what this service needs: '+missing.join(', '));
-   const r=await new X1WorkOperations(this.db).request(identity,{serviceId,title:draft.title.slice(0,160),details});
-   saved={objectType:'MarketingWorkRequest',id:r.id,owner:'Work request brief (new, not triaged)'};
-  }
-  return withMarketingTenant(this.db,org,async tx=>{
-   const m=await tx.copilotMessage.create({data:{organizationId:org,conversationId:c.id,userId:identity.userId,role:'SYSTEM',skill:c.skill,source:'SYSTEM',
-    content:'Saved as draft: '+saved.owner+' '+saved.id+'. Nothing was submitted, approved or published.',payload:json({saved,...offline})}});
-   await tx.copilotConversation.update({where:{organizationId_id:{organizationId:org,id:c.id}},data:{version:{increment:1}}});
-   await tx.auditEvent.create({data:{organizationId:org,actorType:'HUMAN',actorId:identity.userId,action:'COPILOT_DRAFT_SAVED',objectType:'CopilotConversation',
-    objectId:c.id,correlationId:c.id,after:json({saved,draftKind:draft.kind,messageId:m.id})}});
-   return{saved,message:m,submitted:false as const,...offline};
-  });
+  // Part XV (WF96): one transaction. The owner service's own transaction joins this one, so the owner's
+  // draft, its audit, and the co-pilot record and audit commit or fail together.
+  return withMarketingTenant(this.db,org,async outer=>{
+   const db=joinTransaction(outer);
+   const strategies=new CampaignStrategyService(db,new GovernedProfileService(db)),motion=new MotionStudioService(db);
+    const {c,draft}=await withMarketingTenant(db,org,async tx=>{
+     const c=await this.own(tx,identity,conversationId);
+     const m=await tx.copilotMessage.findFirst({where:{organizationId:org,conversationId:c.id,id:id(b.messageId,'messageId'),role:'ASSISTANT'}});
+     const draft=(m?.payload as {draft?:CopilotDraft|null}|null)?.draft;
+     if(!m||!draft)throw new NotFoundException('No draft on that message');
+     return{c,draft};
+    });
+    let saved:{objectType:string;id:string;owner:string};
+    if(draft.kind==='STRATEGY'){
+     if(!c.campaignId)throw new BadRequestException('Open the co-pilot on a campaign to save a strategy');
+     const campaignId=c.campaignId;
+     const {latest,cap}=await withMarketingTenant(db,org,async tx=>{
+      await this.campaignInScope(tx,identity,campaignId);
+      const ctx=await loadApprovedCampaignContext(tx,identity,campaignId);
+      const p=await tx.governedProfile.findFirst({where:{organizationId:org,kind:'CAMPAIGN_STRATEGY',scopeKey:campaignId},orderBy:{version:'desc'},select:{version:true}});
+      return{latest:p?.version??0,cap:ctx.strategy?.budgetCapMinor??null};
+     });
+     const r=await strategies.save(identity,campaignId,{strategy:toCampaignStrategy(draft,cap),expectedVersion:latest});
+     saved={objectType:'CAMPAIGN_STRATEGY',id:(r as {id:string}).id,owner:'E06 campaign strategy (draft)'};
+    }else if(draft.kind==='STORYBOARD'){
+     let brandId=b.brandId===undefined?null:id(b.brandId,'brandId');
+     if(!brandId&&c.campaignId){const campaignId=c.campaignId;brandId=(await withMarketingTenant(db,org,tx=>this.campaignInScope(tx,identity,campaignId))).brandId;}
+     if(!brandId)throw new BadRequestException('brandId is required to save a storyboard');
+     const r=await motion.saveProject(identity,{expectedVersion:0,brandId,storyboard:toMotionStoryboard(draft)});
+     saved={objectType:'MotionProject',id:r.id,owner:'M1 motion storyboard (draft)'};
+    }else if(draft.kind==='COPY'){
+     if(!c.campaignId)throw new BadRequestException('Open the co-pilot on a campaign to save copy');
+     const r=await new ContentLifecycleOperations(db,this.compliance).saveCopy(identity,{campaignId:c.campaignId,channel:draft.channel,
+      content:{headline:draft.headline,body:draft.body,cta:draft.cta},expectedVersion:0});
+     saved={objectType:'CopyVariant',id:r.id,owner:'Copy variant (draft)'};
+    }else{
+     const serviceId=id(b.serviceId,'serviceId');
+     const required=await withMarketingTenant(db,org,async tx=>{
+      const s=await tx.workServiceCatalog.findFirst({where:{organizationId:org,id:serviceId,enabled:true},select:{requiredFields:true}});
+      if(!s)throw new NotFoundException('Service not found');
+      return s.requiredFields as string[];
+     });
+     const {details,missing}=toBriefDetails(draft,required);
+     if(missing.length)throw new BadRequestException('The brief is missing what this service needs: '+missing.join(', '));
+     const r=await new X1WorkOperations(db).request(identity,{serviceId,title:draft.title.slice(0,160),details});
+     saved={objectType:'MarketingWorkRequest',id:r.id,owner:'Work request brief (new, not triaged)'};
+    }
+    return withMarketingTenant(db,org,async tx=>{
+     const m=await tx.copilotMessage.create({data:{organizationId:org,conversationId:c.id,userId:identity.userId,role:'SYSTEM',skill:c.skill,source:'SYSTEM',
+      content:'Saved as draft: '+saved.owner+' '+saved.id+'. Nothing was submitted, approved or published.',payload:json({saved,...offline})}});
+     await tx.copilotConversation.update({where:{organizationId_id:{organizationId:org,id:c.id}},data:{version:{increment:1}}});
+     await tx.auditEvent.create({data:{organizationId:org,actorType:'HUMAN',actorId:identity.userId,action:'COPILOT_DRAFT_SAVED',objectType:'CopilotConversation',
+      objectId:c.id,correlationId:c.id,after:json({saved,draftKind:draft.kind,messageId:m.id})}});
+     return{saved,message:m,submitted:false as const,...offline};
+    });
+  },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable});
  }
+}
+
+/** A database handle whose nested $transaction calls run inside the given transaction (tenant already set). */
+function joinTransaction(tx:Prisma.TransactionClient):PrismaService{
+ const bound:unknown=new Proxy(tx as object,{get(t,k){
+  if(k==='$transaction')return(work:unknown)=>typeof work==='function'?(work as (c:unknown)=>unknown)(bound):Promise.all(work as Promise<unknown>[]);
+  return Reflect.get(t,k);}});
+ return bound as PrismaService;
 }
 
 function turnPrefill(skill:CopilotSkill|null,ctx:ApprovedCampaignContext|null){

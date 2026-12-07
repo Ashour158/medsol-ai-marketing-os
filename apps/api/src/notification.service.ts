@@ -1,6 +1,8 @@
 import {brandWhere,brandedApprovalsWhere} from './brand-access.js';
 import {ModelBudgetService} from './model-budget.service.js';
 import {NEXT_ACTION,statusLabel} from './campaign-phase.js';
+import {effectiveSettingsInTransaction} from './settings.service.js';
+import {approvalDeadlineStage} from './approval-deadlines.js';
 import {BadRequestException,ConflictException,ForbiddenException,Injectable,Logger,type OnModuleDestroy,type OnModuleInit} from '@nestjs/common';
 // Close-out Z6b
 import {materializeContentSeries} from './content-reuse-plans.js';
@@ -105,9 +107,10 @@ export class NotificationService implements OnModuleInit,OnModuleDestroy{
    });
    const prefs=new Map(preferenceRows.map(p=>[p.userId,(p.preferences??{}) as Record<string,NotificationChannel[]>]));
    const drafts:Draft[]=[];
+   const companySettings=await effectiveSettingsInTransaction(tx,organizationId) as Readonly<Record<string,unknown>>;
    const since=new Date(now.getTime()-7*DAY);
    for(const a of await tx.approval.findMany({where:{organizationId,decision:'PENDING'},take:500,orderBy:{createdAt:'desc'},
-    select:{id:true,objectType:true,riskLevel:true,requestedBy:true,scopeExpiresAt:true,scope:true}})){
+    select:{id:true,objectType:true,riskLevel:true,requestedBy:true,scopeExpiresAt:true,scope:true,createdAt:true}})){
     // Close-out Z4b: an expedited request is delivered only to its current creative reviewer.
     if(a.objectType===TREND_APPROVAL_TYPE){
      const reviewerId=assignedTrendReviewer(a.scope);
@@ -127,6 +130,12 @@ export class NotificationService implements OnModuleInit,OnModuleDestroy{
     const approver:PermissionId=approverPermission(a.objectType);
     drafts.push({type:'approval.requested',title:'Approval needed: '+a.objectType,body:'A '+a.riskLevel+' '+a.objectType+' is waiting for an independent decision.',
      link:'/app/approvals',sourceType:'Approval',sourceId:a.id,dedupeKey:'approval.requested:'+a.id,audience:{permission:approver},exclude:a.requestedBy?[a.requestedBy]:[]});
+    // Part XV (WF69): one reminder, then one escalation to managers; the requester is never an addressee.
+    const stage=approvalDeadlineStage(a.createdAt,now,companySettings);
+    if(stage!=='NONE')drafts.push({type:'approval.overdue',title:'Still waiting: '+a.objectType+' approval',body:'This '+a.riskLevel+' '+a.objectType+' has waited longer than the reminder time.',
+     link:'/app/approvals',sourceType:'Approval',sourceId:a.id,dedupeKey:'approval.overdue:'+a.id,audience:{permission:approver},exclude:a.requestedBy?[a.requestedBy]:[]});
+    if(stage==='ESCALATE')drafts.push({type:'sla.escalated',title:'Escalated: '+a.objectType+' approval overdue',body:'No independent decision yet. Reassign it, arrange cover, or decide.',
+     link:'/app/approvals',sourceType:'Approval',sourceId:a.id,dedupeKey:'approval.escalated:'+a.id,audience:{permission:'operations:view'},exclude:a.requestedBy?[a.requestedBy]:[]});
     if(a.scopeExpiresAt&&a.scopeExpiresAt.getTime()>now.getTime()&&a.scopeExpiresAt.getTime()-now.getTime()<DAY)
      drafts.push({type:'approval.expiring',title:'Approval expires within 24 hours',body:a.objectType+' approval expires at '+a.scopeExpiresAt.toISOString().slice(0,16).replace('T',' ')+' UTC.',
       link:'/app/approvals',sourceType:'Approval',sourceId:a.id,dedupeKey:'approval.expiring:'+a.id,audience:{permission:approver},exclude:a.requestedBy?[a.requestedBy]:[]});

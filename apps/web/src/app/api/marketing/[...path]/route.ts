@@ -588,7 +588,7 @@ async function forward(request: NextRequest, context: { params: Promise<{ path: 
         (path.length===2&&request.method==="POST"&&(id==="ingest"||id==="review")))) ||
       (resource === "command-center" && !(
         (request.method === "GET" && (path.length === 1 || (path.length === 3 && id === "incidents" && ["BRAIN_NEEDS_INTERVENTION","BRAIN_STALE","OUTBOX_DEAD_LETTER"].includes(action??"")))) ||
-        (request.method === "POST" && path.length === 5 && id === "incidents" && ["BRAIN_NEEDS_INTERVENTION","BRAIN_STALE","OUTBOX_DEAD_LETTER"].includes(action??"") && !!operation && path[4] === "acknowledge")
+        (request.method === "POST" && path.length === 5 && id === "incidents" && ["BRAIN_NEEDS_INTERVENTION","BRAIN_STALE","OUTBOX_DEAD_LETTER"].includes(action??"") && !!operation && (path[4] === "acknowledge" || (path[4] === "replay" && action === "OUTBOX_DEAD_LETTER")))
       )) ||
       (resource === "overview" && (path.length !== 1 || request.method !== "GET")) ||
       (resource === "objectives" && !((path.length===1&&["GET","POST"].includes(request.method))||
