@@ -1,3 +1,4 @@
+import {integrationRuntime} from './integration-runtime.test-helper.js';
 import {afterAll,beforeAll,describe,expect,it} from 'vitest';
 import {PrismaClient} from '@prisma/client';
 import {generateKeyPairSync,randomUUID,sign} from 'node:crypto';
@@ -20,8 +21,8 @@ describe.skipIf(!enabled)('Close-out round 2 WF28 PostgreSQL: runtime handover v
  const author=mk(),checker=mk(),outsider=mk();
  const pair=generateKeyPairSync('ed25519');
  const saved={key:process.env.MARKETING_DAG_TRUSTED_PUBLIC_KEY_PEM,id:process.env.MARKETING_DAG_TRUSTED_KEY_ID,enabled:process.env.MARKETING_DAG_OFFLINE_EXECUTION_ENABLED,model:process.env.MARKETING_AI_REASONING_ENABLED};
- const flows=new MarketingWorkflowService(db as any,new AgentService(db as any),{} as any,new WorkflowLeaseService(db as any));
- const studio=new WorkflowStudioService(db as any,new AgentManifestReleaseService(db as any),flows);
+ const flows=new MarketingWorkflowService(integrationRuntime,new AgentService(integrationRuntime),{} as any,new WorkflowLeaseService(integrationRuntime));
+ const studio=new WorkflowStudioService(integrationRuntime,new AgentManifestReleaseService(integrationRuntime),flows);
  const tx=(fn:(t:any)=>Promise<any>):Promise<any>=>withMarketingTenant(db,org,fn);
  const members=[{agentId:'MKT-STR-001',roleLabel:'Market analyst',input:'LaunchBrief.v1',output:'MarketResearchPack.v1'},
   {agentId:'MKT-CONT-001',roleLabel:'Content lead',input:'MarketResearchPack.v1',output:'ContentBrief.v1'}];

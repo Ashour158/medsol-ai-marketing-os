@@ -1,3 +1,4 @@
+import {integrationRuntime} from './integration-runtime.test-helper.js';
 import {describe,expect,it} from 'vitest';
 import {PrismaClient} from '@prisma/client';
 import {randomUUID} from 'node:crypto';
@@ -22,7 +23,7 @@ describe.skipIf(!enabled)('Close-out round 2 E40 PostgreSQL: MLR annotation roun
    await db.organization.createMany({data:[{id:a,name:'E40 A'},{id:b,name:'E40 B'}]});
    await db.user.createMany({data:[author,reviewer,viewer,foreign].map(u=>({id:u.userId,organizationId:u.organizationId,email:u.email,name:u.userId,role:u.role,oidcSubject:u.subject}))});
    for(const u of [author,reviewer,viewer,foreign])await hydrateIdentityForTest(db,u);
-   const c=new ComplianceService(db as any,new GovernedProfileService(db as any));
+   const c=new ComplianceService(integrationRuntime,new GovernedProfileService(integrationRuntime));
    const rb=await c.saveRulebook(author,{expectedVersion:0,rulebook:{...STARTER_RULEBOOKS[0],validatedBy:'Dr Reviewer, regulatory affairs'}});
    await c.submitRulebook(author,rb.id);await c.decideRulebook(reviewer,rb.id,{decision:'APPROVED'});
    const ref=await c.addClaimRef(author,{claimText:'Reduces pain scores',referenceType:'STUDY',citation:'Study ABC 2024',validUntil:'2099-12-31'});

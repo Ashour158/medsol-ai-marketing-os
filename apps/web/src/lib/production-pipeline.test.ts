@@ -20,3 +20,15 @@ describe("production pipeline view helpers",()=>{
   expect(pipelineProgress([v("strategy","APPROVED"),v("brief","DRAFT"),v("copy","BLOCKED")])).toEqual({done:1,total:3,current:"brief"});
  });
 });
+
+describe("E24 coordination helpers",()=>{
+ it("returns only stages that need attention and maps tones",async()=>{
+  const {issueFor,healthTone}=await import("./production-pipeline");
+  const view={coordination:[{stage:"strategy" as const,health:"STUCK" as const,waitingHours:50,reason:"r",action:"a",opsLink:null},
+   {stage:"brief" as const,health:"OK" as const,waitingHours:1,reason:null,action:null,opsLink:null}]};
+  expect(issueFor(view,"strategy")?.health).toBe("STUCK");
+  expect(issueFor(view,"brief")).toBeNull();
+  expect(issueFor({},"copy")).toBeNull();
+  expect([healthTone("OK"),healthTone("STUCK"),healthTone("HANDOFF_DELAYED"),healthTone("HANDOFF_FAILED")]).toEqual(["ok","warn","warn","danger"]);
+ });
+});

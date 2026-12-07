@@ -1,3 +1,4 @@
+import {integrationRuntime} from './integration-runtime.test-helper.js';
 import {afterAll,beforeAll,describe,expect,it} from 'vitest';
 import {PrismaClient} from '@prisma/client';
 import {randomBytes,randomUUID} from 'node:crypto';
@@ -20,7 +21,7 @@ describe.skipIf(!enabled)('Close-out Z1 PostgreSQL: captions, language versions,
  const a='z1-a-'+randomUUID(),b='z1-b-'+randomUUID();
  const mk=(role:string,org=a)=>{const id=role.toLowerCase()+'-'+randomUUID();return{userId:id,organizationId:org,role,email:id+'@example.invalid',subject:'oidc-'+id};};
  const author=mk('ADMIN'),reviewer=mk('ADMIN'),viewer=mk('VIEWER'),foreign=mk('ADMIN',b);
- const svc=new MotionStudioService(db as any),worker=new MotionRenderWorker(db as any,svc);
+ const svc=new MotionStudioService(integrationRuntime),worker=new MotionRenderWorker(integrationRuntime,svc);
  const dir=mkdtempSync(join(tmpdir(),'z1-store-'));
  const prev={dir:process.env.MARKETING_DOC_STORAGE_DIR,key:process.env.MARKETING_DOC_STORAGE_KEY,inline:process.env.MARKETING_MOTION_INLINE_RENDER,worker:process.env.MARKETING_MOTION_WORKER_ENABLED};
  const style={background:'#0b1530',surface:'#14224a',text:'#ffffff',accent:'#3cc8b4'};
@@ -91,7 +92,7 @@ describe.skipIf(!enabled)('Close-out Z1 PostgreSQL: captions, language versions,
  },300_000);
 
  it('pins an image layer by digest, resolves it from the tenant DAM and rasterises it; tampering is refused',async()=>{
-  const assets=new CreativeAssetService(db as any);
+  const assets=new CreativeAssetService(integrationRuntime);
   const spec={format:'PORTRAIT',title:'Spring launch',body:'A short line of copy.',accent:'#3cc8b4',image:{revisionId:rasterId,digest:rasterDigest}};
   const design=renderOfflineLayeredSpec(spec);
   const layeredId=randomUUID();

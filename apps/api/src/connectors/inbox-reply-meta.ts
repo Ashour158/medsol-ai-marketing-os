@@ -1,3 +1,4 @@
+// Blueprint: WF93
 import {metaGraphBase} from './social-meta.js';
 import {connectorRequest,ConnectorBlockedError,type ConnectorCallContext} from './live-connector-transport.js';
 import {transportOutcome} from './social-common.js';

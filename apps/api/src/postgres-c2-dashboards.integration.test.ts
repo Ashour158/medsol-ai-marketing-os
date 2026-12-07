@@ -1,3 +1,4 @@
+import {integrationRuntime} from './integration-runtime.test-helper.js';
 import {describe,it,expect} from 'vitest';
 import {PrismaClient} from '@prisma/client';
 import {randomUUID} from 'node:crypto';
@@ -12,7 +13,7 @@ describe.skipIf(process.env.MARKETING_DB_INTEGRATION!=='1')('C2 dashboard isolat
  const identities=await Promise.all([a,b].map(async org=>{const u=await withMarketingTenant(db,org,tx=>tx.user.create({data:{organizationId:org,email:org+'@example.invalid',name:org,role:org===a?'ADMIN':'VIEWER',oidcSubject:'subject-'+org}}));return{organizationId:org,userId:u.id,email:u.email,role:u.role,subject:u.oidcSubject!};}));
  const [admin,viewer]=identities as [typeof identities[number],typeof identities[number]];
  await hydrateIdentityForTest(db,admin);await hydrateIdentityForTest(db,viewer);
- const svc=new DashboardService(db as any,new ReportingService(db as any),{snapshot:async()=>({incidentCoverage:{total:0}})} as any);
+ const svc=new DashboardService(integrationRuntime,new ReportingService(integrationRuntime),{snapshot:async()=>({incidentCoverage:{total:0}})} as any);
  await withMarketingTenant(db,a,tx=>tx.approval.create({data:{organizationId:a,objectType:'Campaign',objectId:'fixture',requiredAuthority:'HUMAN_MARKETING_AUTHORITY',riskLevel:'R2',requestedBy:admin.userId}}));
  expect((await svc.read(admin,'approvals')).widgets.byType?.value).toEqual([{objectType:'Campaign',count:1}]);expect((await svc.read(viewer,'approvals')).widgets.byType?.value).toEqual([]);
  const body={dashboardId:'executive',expectedVersion:0,widgets:[{id:'w',source:'executive',field:'runs',type:'bar',title:'Runs'}]};

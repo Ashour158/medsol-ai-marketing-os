@@ -2,6 +2,9 @@ import {purgeCommunityListeningEvidence} from './social-community-case.service.j
 import {brandWhere,brandedApprovalsWhere} from './brand-access.js';
 import {ModelBudgetService} from './model-budget.service.js';
 import {NEXT_ACTION,statusLabel} from './campaign-phase.js';
+import {effectiveSettingsInTransaction} from './settings.service.js';
+import {approvalDeadlineStage} from './approval-deadlines.js';
+import {portfolioCoordination} from './production-pipeline.service.js';
 import {BadRequestException,ConflictException,ForbiddenException,Injectable,Logger,type OnModuleDestroy,type OnModuleInit} from '@nestjs/common';
 // Close-out Z6b
 import {materializeContentSeries} from './content-reuse-plans.js';
@@ -107,9 +110,10 @@ export class NotificationService implements OnModuleInit,OnModuleDestroy{
    });
    const prefs=new Map(preferenceRows.map(p=>[p.userId,(p.preferences??{}) as Record<string,NotificationChannel[]>]));
    const drafts:Draft[]=[];
+   const companySettings=await effectiveSettingsInTransaction(tx,organizationId) as Readonly<Record<string,unknown>>;
    const since=new Date(now.getTime()-7*DAY);
    for(const a of await tx.approval.findMany({where:{organizationId,decision:'PENDING'},take:500,orderBy:{createdAt:'desc'},
-    select:{id:true,objectType:true,riskLevel:true,requestedBy:true,scopeExpiresAt:true,scope:true}})){
+    select:{id:true,objectType:true,riskLevel:true,requestedBy:true,scopeExpiresAt:true,scope:true,createdAt:true}})){
     // Close-out Z4b: an expedited request is delivered only to its current creative reviewer.
     if(a.objectType===TREND_APPROVAL_TYPE){
      const reviewerId=assignedTrendReviewer(a.scope);
@@ -129,6 +133,12 @@ export class NotificationService implements OnModuleInit,OnModuleDestroy{
     const approver:PermissionId=approverPermission(a.objectType);
     drafts.push({type:'approval.requested',title:'Approval needed: '+a.objectType,body:'A '+a.riskLevel+' '+a.objectType+' is waiting for an independent decision.',
      link:'/app/approvals',sourceType:'Approval',sourceId:a.id,dedupeKey:'approval.requested:'+a.id,audience:{permission:approver},exclude:a.requestedBy?[a.requestedBy]:[]});
+    // Part XV (WF69): one reminder, then one escalation to managers; the requester is never an addressee.
+    const stage=approvalDeadlineStage(a.createdAt,now,companySettings);
+    if(stage!=='NONE')drafts.push({type:'approval.overdue',title:'Still waiting: '+a.objectType+' approval',body:'This '+a.riskLevel+' '+a.objectType+' has waited longer than the reminder time.',
+     link:'/app/approvals',sourceType:'Approval',sourceId:a.id,dedupeKey:'approval.overdue:'+a.id,audience:{permission:approver},exclude:a.requestedBy?[a.requestedBy]:[]});
+    if(stage==='ESCALATE')drafts.push({type:'sla.escalated',title:'Escalated: '+a.objectType+' approval overdue',body:'No independent decision yet. Reassign it, arrange cover, or decide.',
+     link:'/app/approvals',sourceType:'Approval',sourceId:a.id,dedupeKey:'approval.escalated:'+a.id,audience:{permission:'operations:view'},exclude:a.requestedBy?[a.requestedBy]:[]});
     if(a.scopeExpiresAt&&a.scopeExpiresAt.getTime()>now.getTime()&&a.scopeExpiresAt.getTime()-now.getTime()<DAY)
      drafts.push({type:'approval.expiring',title:'Approval expires within 24 hours',body:a.objectType+' approval expires at '+a.scopeExpiresAt.toISOString().slice(0,16).replace('T',' ')+' UTC.',
       link:'/app/approvals',sourceType:'Approval',sourceId:a.id,dedupeKey:'approval.expiring:'+a.id,audience:{permission:approver},exclude:a.requestedBy?[a.requestedBy]:[]});
@@ -144,6 +154,14 @@ export class NotificationService implements OnModuleInit,OnModuleDestroy{
    for(const i of await tx.incidentResponse.findMany({where:{organizationId,acknowledgedAt:null},take:200,select:{id:true,kind:true}}))
     drafts.push({type:'incident.opened',title:'Incident open: '+i.kind,body:'An operational incident is unacknowledged.',link:'/app/operations',
      sourceType:'IncidentResponse',sourceId:i.id,dedupeKey:'incident.opened:'+i.id,audience:{permission:'operations:view'}});
+   // Part XV (E24): stuck or failed production stages go to campaign editors who can see that campaign's brand.
+   const editors=members.filter(m=>fallbackFinePermissions(m).includes('campaign:edit'));
+   for(const c of await portfolioCoordination(tx,organizationId,now,25))for(const i of c.issues){
+    const to=editors.filter(m=>!Array.isArray(m.brandIds)||(c.brandId!==null&&(m.brandIds as unknown[]).includes(c.brandId))).map(m=>m.id);
+    if(to.length)drafts.push({type:'production.stage_stuck',title:c.name.slice(0,80)+': '+i.stage+' '+(i.health==='HANDOFF_FAILED'?'hand-off failed':i.health==='HANDOFF_DELAYED'?'hand-off delayed':'stuck'),
+     body:(i.reason??'')+'. Next: '+(i.action??'review the stage')+'.',link:i.opsLink??'/app/campaigns',sourceType:'Campaign',sourceId:c.campaignId,
+     dedupeKey:'production.stage_stuck:'+c.campaignId+':'+i.stage+':'+i.health,audience:{userIds:to}});
+   }
    // Campaign lifecycle wiring: every phase change tells the team what happens next and where.
    for(const e of await tx.auditEvent.findMany({where:{organizationId,action:'CAMPAIGN_STATUS_CHANGED',objectType:'Campaign',occurredAt:{gte:since}},take:300,orderBy:{occurredAt:'desc'},
     select:{id:true,objectId:true,after:true}})){

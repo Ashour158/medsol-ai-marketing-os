@@ -1,3 +1,4 @@
+import {integrationRuntime} from './integration-runtime.test-helper.js';
 import {describe,expect,it} from 'vitest';
 import {PrismaClient} from '@prisma/client';
 import {generateKeyPairSync,randomUUID,sign} from 'node:crypto';
@@ -40,7 +41,7 @@ describe('R3-F signed agent release PostgreSQL and runtime acceptance',()=>{
      role:'ADMIN',oidcSubject:sub1},
     {id:checker,organizationId:org,email:reviewer.email,name:'Reviewer',
      role:'ADMIN',oidcSubject:sub2}]});
-   const releases=new AgentManifestReleaseService(db as any);
+   const releases=new AgentManifestReleaseService(integrationRuntime);
    const proposed=await releases.propose(org,author,{
     manifest,signature,signerKeyId:'approved-key'});
    expect(proposed).toMatchObject({revision:2,status:'PROPOSED',
@@ -67,7 +68,7 @@ describe('R3-F signed agent release PostgreSQL and runtime acceptance',()=>{
     id:manifest.agentId}}))?.version).toBe(2);
    await expect(releases.activate(org,reviewer,proposed.id,1))
     .rejects.toThrow('Stale');
-   const runtime=new AgentService(db as any);
+   const runtime=new AgentService(integrationRuntime);
    const executed=await runtime.execute(manifest.agentId,{organizationId:org,
     correlationId:'r3f-safe-execution',capabilities:['ASSESS_OBJECTIVE'],
     input:{objective:'Evidence-based market focus'}});

@@ -46,6 +46,7 @@ export function permissionForMarketingRoute(method: string, path: string): Marke
   if(method==='GET'&&path==='/marketing/workspace/preferences')return null;
   // Part XIV: CMO dashboard (WF97), production pipeline and co-pilot (WF96); fine permissions are re-checked in the services.
   if(method==='GET'&&path==='/marketing/dashboards/cmo')return 'READ_PORTFOLIO';
+  if(method==='GET'&&path==='/marketing/production/coordination')return 'READ_PORTFOLIO';
   if(method==='GET'&&/^\/marketing\/campaigns\/[A-Za-z0-9_-]+\/production-pipeline$/.test(path))return 'READ_PORTFOLIO';
   if(method==='POST'&&/^\/marketing\/campaigns\/[A-Za-z0-9_-]+\/production-pipeline\/handoffs$/.test(path))return 'MANAGE_CAMPAIGN';
   if(method==='GET'&&(path==='/marketing/copilot/status'||path==='/marketing/copilot/conversations'||/^\/marketing\/copilot\/conversations\/[A-Za-z0-9_-]+$/.test(path)))return 'READ_PORTFOLIO';
@@ -557,6 +558,7 @@ export function permissionForMarketingRoute(method: string, path: string): Marke
   if(method==='POST'&&path==='/marketing/performance/review')return 'DECIDE_APPROVAL';
   if(method==='GET'&&(path==='/marketing/command-center'||/^\/marketing\/command-center\/incidents\/(BRAIN_NEEDS_INTERVENTION|BRAIN_STALE|OUTBOX_DEAD_LETTER)$/.test(path)))return 'READ_AUDIT';
   if(method==='POST'&&/^\/marketing\/command-center\/incidents\/(BRAIN_STALE|BRAIN_NEEDS_INTERVENTION|OUTBOX_DEAD_LETTER)\/[^/]+\/acknowledge$/.test(path))return 'DECIDE_APPROVAL';
+  if(method==='POST'&&/^\/marketing\/command-center\/incidents\/OUTBOX_DEAD_LETTER\/[A-Za-z0-9_-]+\/replay$/.test(path))return 'MANAGE_TENANT';
   if(method==='GET'&&(path==='/marketing/brand/active'||path==='/marketing/brand/revisions'))return 'READ_AUDIT';
   if(method==='POST'&&(path==='/marketing/brand/propose'||path==='/marketing/brand/decide'))return 'DECIDE_APPROVAL';
   if (method === 'GET' && ['/marketing/me','/marketing/me/permissions'].includes(path)) return null;

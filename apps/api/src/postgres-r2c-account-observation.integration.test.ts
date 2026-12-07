@@ -1,3 +1,4 @@
+import {integrationRuntime} from './integration-runtime.test-helper.js';
 import {describe,expect,it} from 'vitest';
 import {PrismaClient} from '@prisma/client';
 import {randomBytes,randomUUID} from 'node:crypto';
@@ -19,9 +20,9 @@ describe('R2C-C trusted provider-account observation',()=>{
   const org='r2c-obs-'+randomUUID(),foreign='r2c-foreign-'+randomUUID();
   const admin='admin-'+randomUUID(),brandId=randomUUID();
   const vault=new ProviderSecretEnvelope(randomBytes(32));
-  const hub=new PlatformIntegrationHubService(db as any);
-  const oauth=new IntegrationOAuthLifecycleService(db as any,vault);
-  const service=new ProviderAccountObservationService(db as any);
+  const hub=new PlatformIntegrationHubService(integrationRuntime);
+  const oauth=new IntegrationOAuthLifecycleService(integrationRuntime,vault);
+  const service=new ProviderAccountObservationService(integrationRuntime);
   try{
    await db.$connect();
    await db.organization.createMany({data:[{id:org,name:'Observation owner'},
@@ -124,9 +125,9 @@ describe('R2C-C trusted provider-account observation',()=>{
   const org='r2c-row-'+randomUUID(),actor='admin-'+randomUUID(),brandId=randomUUID();
   const role='r2c_obs_'+randomUUID().replaceAll('-','').slice(0,18);
   const vault=new ProviderSecretEnvelope(randomBytes(32));
-  const hub=new PlatformIntegrationHubService(db as any);
-  const oauth=new IntegrationOAuthLifecycleService(db as any,vault);
-  const service=new ProviderAccountObservationService(db as any);
+  const hub=new PlatformIntegrationHubService(integrationRuntime);
+  const oauth=new IntegrationOAuthLifecycleService(integrationRuntime,vault);
+  const service=new ProviderAccountObservationService(integrationRuntime);
   let roleCreated=false;
   try{
    await db.$connect();

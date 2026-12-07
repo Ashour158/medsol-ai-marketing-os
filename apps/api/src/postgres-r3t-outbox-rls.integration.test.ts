@@ -1,3 +1,4 @@
+import {integrationRuntime} from './integration-runtime.test-helper.js';
 import {describe,it,expect,vi} from 'vitest';
 import {PrismaClient} from '@prisma/client';
 import {randomUUID} from 'node:crypto';
@@ -87,10 +88,10 @@ describe.skipIf(!enabled)('R3-T real PostgreSQL complete tenant FORCE RLS and sc
    expect(received.sort()).toEqual([a+':'+eventA.eventId,b+':'+eventB.eventId].sort());
    expect(transport.publish).toHaveBeenCalledTimes(2);
    expect(await publisher.publishBatch(transport,2,[KIND])).toEqual({published:0,failed:0});
-   const monitor=new DeliveryOperationsService(db as any);
+   const monitor=new DeliveryOperationsService(integrationRuntime);
    expect(await monitor.summary(a)).toMatchObject({pending:0,retrying:0,deadLetters:0});
    expect(await monitor.summary(b)).toMatchObject({pending:0,retrying:0,deadLetters:0});
-   expect(await new OutboxService(db as any).pending(a)).toEqual([]);
+   expect(await new OutboxService(integrationRuntime).pending(a)).toEqual([]);
    expect(await db.publicationAttempt.count({where:{organizationId:{in:[a,b]},mode:'REMOTE'}})).toBe(0);
   }finally{await db.$disconnect();}
  },90000);
@@ -108,7 +109,7 @@ describe.skipIf(!enabled)('R3-T real PostgreSQL complete tenant FORCE RLS and sc
    expect(result.publishedAt).toBeNull();
    expect(await publisher.publishBatch(transport,1,[KIND])).toEqual({published:0,failed:0});
    expect(transport.publish).toHaveBeenCalledTimes(1);
-   expect(await new DeliveryOperationsService(db as any).summary(a)).toMatchObject({deadLetters:1,pending:0});
+   expect(await new DeliveryOperationsService(integrationRuntime).summary(a)).toMatchObject({deadLetters:1,pending:0});
   }finally{await db.$disconnect();}
  },90000);
 });

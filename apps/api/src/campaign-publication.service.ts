@@ -1,3 +1,4 @@
+// Blueprint: E15/AG-SOCIAL
 import {requireBrand,requireApprovalBrand,brandedApprovalsWhere} from './brand-access.js';
 import {resolveEffectivePermissions} from './effective-permissions.js';
 import {campaignApprovalBudget,requestConfiguredGate} from './configured-approval-gates.js';

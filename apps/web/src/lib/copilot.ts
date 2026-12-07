@@ -1,3 +1,4 @@
+// Blueprint: WF96
 /** v2.8 Part XIV WF96 — marketing co-pilot web helpers (pure, tested). The API re-checks everything. */
 export type CopilotSkill="STRATEGY"|"BRIEF"|"STORYBOARD"|"COPY"|"REVIEW";
 export type CopilotObjectType="STRATEGY"|"BRIEF"|"STORYBOARD"|"COPY"|"CAMPAIGN"|"AD_LAUNCH";

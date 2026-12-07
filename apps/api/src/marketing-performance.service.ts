@@ -1,3 +1,4 @@
+// Blueprint: E21/E22/WF11/AG-ANALYTICS
 import {X6ChannelOperations} from './x6-channel-operations.js';
 import {BadRequestException,ConflictException,ForbiddenException,Injectable,NotFoundException} from '@nestjs/common';
 import {Prisma} from '@prisma/client';

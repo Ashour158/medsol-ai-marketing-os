@@ -1,3 +1,4 @@
+import {integrationRuntime} from './integration-runtime.test-helper.js';
 import {describe,expect,it} from 'vitest';
 import {PrismaClient} from '@prisma/client';
 import {createHash,randomBytes,randomUUID} from 'node:crypto';
@@ -31,8 +32,8 @@ describe('R2C OAuth/PKCE security contract',()=>{
   const org='r2c-org-'+randomUUID(),other='r2c-other-'+randomUUID();
   const actor='r2c-admin-'+randomUUID(),brandId=randomUUID();
   const vault=new ProviderSecretEnvelope(randomBytes(32));
-  const hub=new PlatformIntegrationHubService(db as any);
-  const oauth=new IntegrationOAuthLifecycleService(db as any,vault);
+  const hub=new PlatformIntegrationHubService(integrationRuntime);
+  const oauth=new IntegrationOAuthLifecycleService(integrationRuntime,vault);
   try{
    await db.$connect();
    await db.organization.createMany({data:[{id:org,name:'R2C tenant'},
@@ -140,8 +141,8 @@ describe('R2C OAuth/PKCE security contract',()=>{
  it.skipIf(!enabled)('fails closed when broker reports unexpected scope, retaining consumed claim',async()=>{
   const db=new PrismaClient();
   const org='r2c-fail-'+randomUUID(),actor='admin-'+randomUUID(),brandId=randomUUID();
-  const hub=new PlatformIntegrationHubService(db as any);
-  const oauth=new IntegrationOAuthLifecycleService(db as any,
+  const hub=new PlatformIntegrationHubService(integrationRuntime);
+  const oauth=new IntegrationOAuthLifecycleService(integrationRuntime,
    new ProviderSecretEnvelope(randomBytes(32)));
   try{
    await db.$connect();
@@ -177,8 +178,8 @@ describe('R2C OAuth/PKCE security contract',()=>{
   const db=new PrismaClient(),org='r2c-rls-'+randomUUID();
   const actor='admin-'+randomUUID(),brandId=randomUUID();
   const role='r2c_reader_'+randomUUID().replaceAll('-','').slice(0,18);
-  const hub=new PlatformIntegrationHubService(db as any);
-  const oauth=new IntegrationOAuthLifecycleService(db as any,
+  const hub=new PlatformIntegrationHubService(integrationRuntime);
+  const oauth=new IntegrationOAuthLifecycleService(integrationRuntime,
    new ProviderSecretEnvelope(randomBytes(32)));
   let roleCreated=false;
   try{

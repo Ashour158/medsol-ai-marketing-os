@@ -1,3 +1,4 @@
+import {integrationRuntime} from './integration-runtime.test-helper.js';
 import {describe,expect,it} from 'vitest';
 import {PrismaClient} from '@prisma/client';
 import {randomUUID,createHash} from 'node:crypto';
@@ -34,8 +35,8 @@ describe.skipIf(!dbEnabled)('R2B real PostgreSQL connection, trusted media proof
   const db=new PrismaClient();
   const org='r2b-org-'+randomUUID(),other='r2b-other-'+randomUUID();
   const brandId=randomUUID(),assetId=randomUUID(),revisionId=randomUUID();
-  const hub=new PlatformIntegrationHubService(db as any);
-  const media=new VerifiedMediaEvidenceService(db as any);
+  const hub=new PlatformIntegrationHubService(integrationRuntime);
+  const media=new VerifiedMediaEvidenceService(integrationRuntime);
   try{
    await db.$connect();
    await db.organization.createMany({data:[{id:org,name:'R2B proof tenant'},
@@ -137,7 +138,7 @@ describe.skipIf(!dbEnabled)('R2B real PostgreSQL connection, trusted media proof
    await db.organization.create({data:{id:org,name:'R2B RLS tenant'}});
    await db.brand.create({data:{id:brandId,organizationId:org,slug:'r2b-rls',
     name:'R2B RLS Brand',createdBy:'creator'}});
-   await new PlatformIntegrationHubService(db as any).register(org,'creator',{
+   await new PlatformIntegrationHubService(integrationRuntime).register(org,'creator',{
     brandId,providerKey:'META_GRAPH',destinationLabel:'RLS registered destination'});
    await db.$executeRawUnsafe('CREATE ROLE "'+role+'" NOLOGIN');roleCreated=true;
    await db.$executeRawUnsafe(

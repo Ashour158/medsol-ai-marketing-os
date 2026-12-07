@@ -1,3 +1,4 @@
+// Blueprint: WF92
 import {BadRequestException} from '@nestjs/common';
 import {currencyMinorDigits,CURRENCY_CODE} from '@medsol/contracts';
 import {exact,identifier,integer,list,str,choice} from './validation.js';

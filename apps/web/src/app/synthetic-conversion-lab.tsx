@@ -1,3 +1,4 @@
+// Blueprint: WF32/S07
 "use client";
 import {useState} from "react";
 import {modelOfflineConversionFunnel,modelOfflineCrmHandoff,type OfflineHandoffInput,type OfflineConversionFailure,

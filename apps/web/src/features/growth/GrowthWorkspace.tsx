@@ -1,3 +1,4 @@
+// Blueprint: WF92/WF93/WF94/WF95
 "use client";
 import {useEffect,useState,type FormEvent} from "react";
 import {PageHero,SanctuaryCard,DataTable,CompactForm,StatusPill,ErrorBanner,InlineNotice,LoadingState} from "../../components/sanctuary";

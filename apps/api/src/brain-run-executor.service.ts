@@ -8,7 +8,8 @@ import { AgentService } from './agent.service.js';
 import { BrainRunLedgerService } from './brain-run-ledger.service.js';
 import { nextAgentCapability } from '@medsol/agent-runtime';
 import { assertStrategyApproved,contextPromptBlock,loadApprovedCampaignContext } from './campaign-context.js';
-import { STAGE_OWNERS,declaredInputStage,modelMode,pipelineStage } from './production-pipeline.js';
+import { campaignMemory,memoryPromptBlock } from './campaign-coordination.js';
+import { PIPELINE_STAGES,STAGE_OWNERS,declaredInputStage,modelMode,pipelineStage } from './production-pipeline.js';
 import { loadStageFacts } from './production-pipeline.service.js';
 import type { VerifiedIdentity } from './oidc-identity.js';
 
@@ -102,14 +103,17 @@ export class BrainRunExecutorService {
    if(stage!=='strategy')try{assertStrategyApproved(ctx,'Brain run');}catch(e){refusal=(e as Error).message;return null;}
    const upstream=declaredInputStage(stage);
    let declaredInput:Record<string,unknown>|null=null;
+   const {facts}=await loadStageFacts(tx,organizationId,campaignId);
+   // Part XV (E24): every brain reads the same campaign memory — the approved outputs of all earlier stages.
+   const memory=campaignMemory(facts).filter(e=>PIPELINE_STAGES.indexOf(e.stage)<PIPELINE_STAGES.indexOf(stage));
    if(upstream){
-    const {facts}=await loadStageFacts(tx,organizationId,campaignId);
     const f=facts[upstream];
     if(!f.approvedRef||!f.approvedOutput){refusal='Brain run refused: the '+STAGE_OWNERS[upstream].label+' output is not approved yet';return null;}
     if(command.declaredInputRef!==undefined&&command.declaredInputRef!==f.approvedRef){refusal='Brain run refused: the declared input is not the current approved '+STAGE_OWNERS[upstream].label;return null;}
     declaredInput={stage:upstream,approvedRef:f.approvedRef,status:'APPROVED',output:f.approvedOutput};
    }
-   return{stage,campaignContext:{promptBlock:contextPromptBlock(ctx),missing:ctx.missing,strategyApproved:ctx.strategyApproved},
+   return{stage,campaignContext:{promptBlock:contextPromptBlock(ctx)+'\n'+memoryPromptBlock(memory),missing:ctx.missing,strategyApproved:ctx.strategyApproved},
+    campaignMemory:memory,
     declaredInput,modelMode:modelMode(),simulated:modelMode()==='SIMULATED_TEMPLATE',autoApproval:false,externalEffectsAuthorized:false};
   });
   if(refusal!==null){

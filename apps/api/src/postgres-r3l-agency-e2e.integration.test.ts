@@ -1,3 +1,4 @@
+import {integrationRuntime} from './integration-runtime.test-helper.js';
 import {describe,it,expect} from 'vitest';
 import {PrismaClient} from '@prisma/client';
 import {randomUUID} from 'node:crypto';
@@ -30,8 +31,8 @@ describe.skipIf(!enabled)('R3-L verified agency delegation, FORCE RLS and irreve
     email:identity.email,name:'R3L agency reviewer',
     role:'ADMIN',oidcSubject:identity.subject
    }});
-   const svc=new TenantBrandService(db as any,
-    new TenantRolePolicyService(db as any));
+   const svc=new TenantBrandService(integrationRuntime,
+    new TenantRolePolicyService(integrationRuntime));
    const brand=await svc.createBrand(client,clientAdmin,{
     slug:'genomics-brand',name:'Synthetic Genomics Brand'});
    const foreignBrand=await svc.createBrand(another,clientAdmin,{
@@ -158,8 +159,8 @@ describe.skipIf(!enabled)('R3-L verified agency delegation, FORCE RLS and irreve
     {id:client,name:'R3L visibility client'},
     {id:agency,name:'R3L visibility agency'},
     {id:stranger,name:'R3L visibility stranger'}]});
-   const svc=new TenantBrandService(db as any,
-    new TenantRolePolicyService(db as any));
+   const svc=new TenantBrandService(integrationRuntime,
+    new TenantRolePolicyService(integrationRuntime));
    const brand=await svc.createBrand(client,operator,{slug:'grant-rls',
     name:'RLS verification brand'});
    const grant=await svc.grantAgency(client,operator,{

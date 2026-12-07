@@ -1,3 +1,4 @@
+// Blueprint: E18/E19/WF09/WF10/S05/AG-COMMUNITY
 import {readMetaPageDiscussions} from './connectors/listening-meta.js';
 import {liveConnectorDecision} from '@medsol/contracts';
 import {ConnectorBlockedError,type HttpTransport} from './connectors/live-connector-transport.js';

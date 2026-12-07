@@ -1,10 +1,11 @@
+import {integrationRuntime} from './integration-runtime.test-helper.js';
 import {randomUUID} from 'node:crypto';
 import {PrismaClient} from '@prisma/client';
 import {describe,expect,it,vi} from 'vitest';
 import {ApprovalService,createGovernedApproval} from './approval.service.js';
 import type {MarketingWorkflowService} from './marketing-workflow.service.js';
 import type {VerifiedIdentity} from './oidc-identity.js';
-import {withMarketingTenant,type PrismaService} from './prisma.service.js';
+import {withMarketingTenant} from './prisma.service.js';
 import {reviewQuarterObjective} from './quarterly-planning.js';
 import {APPROVAL_INBOX_RULES,inboxSubjects} from './approval-inbox-types.js';
 
@@ -12,7 +13,7 @@ type Item={id:string;objectType:string;title:string|null;canVote:boolean;canDeci
 
 describe.skipIf(process.env.MARKETING_DB_INTEGRATION!=='1')('PostgreSQL universal approvals inbox',()=>{
  it('lists every pending approval the viewer may decide, decides only shared-path types and links governed ones to their owner',async()=>{
-  const db=new PrismaClient(),prisma=db as unknown as PrismaService;
+  const db=new PrismaClient();
   const organizationId='inbox-'+randomUUID();
   try{
    await db.organization.create({data:{id:organizationId,name:'Inbox test tenant'}});
@@ -31,8 +32,8 @@ describe.skipIf(process.env.MARKETING_DB_INTEGRATION!=='1')('PostgreSQL universa
    });
    const id=(u:{id:string;email:string;role:string;oidcSubject:string|null}):VerifiedIdentity=>({organizationId,userId:u.id,email:u.email,role:u.role,subject:u.oidcSubject!});
    const maker=id(f.maker),reviewer=id(f.reviewer),manager=id(f.manager);
-   await withMarketingTenant(db,organizationId,tx=>reviewQuarterObjective(tx,maker,f.objective.id,{action:'SUBMIT'}));
-   const approvals=new ApprovalService(prisma,{completeAfterApproval:vi.fn(),blockAfterApprovalRejection:vi.fn()} as unknown as MarketingWorkflowService);
+   await withMarketingTenant(integrationRuntime,organizationId,tx=>reviewQuarterObjective(tx,maker,f.objective.id,{action:'SUBMIT'}));
+   const approvals=new ApprovalService(integrationRuntime,{completeAfterApproval:vi.fn(),blockAfterApprovalRejection:vi.fn()} as unknown as MarketingWorkflowService);
    const page=async(who:VerifiedIdentity,view:'mine'|'all')=>(await approvals.inbox(who,{view})).items as unknown as Item[];
 
    const mine=await page(reviewer,'mine');
@@ -50,14 +51,14 @@ describe.skipIf(process.env.MARKETING_DB_INTEGRATION!=='1')('PostgreSQL universa
    const objectiveApproval=mine.find(i=>i.objectType==='Governed:QuarterObjective')!;
    await expect(approvals.approve({organizationId,approverUserId:reviewer.userId,commandId:randomUUID(),correlationId:randomUUID(),approvalId:objectiveApproval.id,
     decision:'APPROVED',rationale:'Looks right'},reviewer)).rejects.toThrow('Decide this approval in its own workspace');
-   await withMarketingTenant(db,organizationId,tx=>reviewQuarterObjective(tx,reviewer,f.objective.id,{action:'APPROVED',rationale:'Target agreed'}));
+   await withMarketingTenant(integrationRuntime,organizationId,tx=>reviewQuarterObjective(tx,reviewer,f.objective.id,{action:'APPROVED',rationale:'Target agreed'}));
    expect(await withMarketingTenant(db,organizationId,tx=>tx.marketingObjective.findFirstOrThrow({where:{id:f.objective.id}}))).toMatchObject({status:'ACTIVE'});
    await expect(approvals.approve({organizationId,approverUserId:reviewer.userId,commandId:randomUUID(),correlationId:randomUUID(),approvalId:f.campaignApproval.id,
     decision:'APPROVED',rationale:'Independent review'},reviewer)).resolves.toMatchObject({decision:'APPROVED'});
    expect(await page(reviewer,'mine')).toEqual([]);
    // Every registered title/maker source is a valid tenant query (RLS on, no Prisma field errors).
    const rows=Object.keys(APPROVAL_INBOX_RULES).map(objectType=>({objectType,objectId:randomUUID(),scope:{}}));
-   const subjects=await withMarketingTenant(db,organizationId,tx=>inboxSubjects(tx,organizationId,[...rows,{objectType:'Governed:QuarterObjective',objectId:f.objective.id,scope:{}}]));
+   const subjects=await withMarketingTenant(integrationRuntime,organizationId,tx=>inboxSubjects(tx,organizationId,[...rows,{objectType:'Governed:QuarterObjective',objectId:f.objective.id,scope:{}}]));
    expect(subjects.title('Governed:QuarterObjective',f.objective.id)).toBe('Grow clinic referrals');
    expect(subjects.makers('Governed:QuarterObjective',f.objective.id)).toEqual([f.maker.id]);
   }finally{await db.$disconnect();}

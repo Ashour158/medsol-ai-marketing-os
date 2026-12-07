@@ -1,3 +1,4 @@
+// Blueprint: WF93
 /** WF93 social inbox view logic (pure; tested with vitest). */
 export type InboxChannel="INSTAGRAM"|"FACEBOOK"|"TIKTOK";
 export interface InboxMessage{id:string;direction:"INBOUND"|"OUTBOUND";authorHandle:string;text:string;sentAt:string;sendMode:string|null;sendOutcome:string|null;templateId:string|null}
