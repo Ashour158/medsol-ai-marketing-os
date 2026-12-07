@@ -54,6 +54,13 @@ function audioSignature(b:Buffer,mime:string){
  */
 /** Video rendering needs the motion render worker (MARKETING_MOTION_WORKER_ENABLED=true). API replicas whose worker runs
  * in a separate process set MARKETING_MOTION_RENDER_AVAILABLE=true. Otherwise jobs would queue forever, so requests are refused. */
+/** Part XIV: rendering requires the current approved Brand Master (same rule as creative-asset.service). */
+export const BRAND_MASTER_REQUIRED='Current approved Brand Master version required';
+async function currentBrandMaster(tx:Prisma.TransactionClient,org:string){
+ const m=await tx.brandMasterRevision.findFirst({where:{organizationId:org,status:'APPROVED'},orderBy:{version:'desc'},select:{version:true}});
+ if(!m)throw new ConflictException(BRAND_MASTER_REQUIRED);
+ return m.version;
+}
 export const MOTION_RENDER_DISABLED='Video rendering is not enabled on this server';
 export const motionRenderingEnabled=(env:Readonly<Record<string,string|undefined>>)=>
  env.MARKETING_MOTION_WORKER_ENABLED==='true'||env.MARKETING_MOTION_RENDER_AVAILABLE==='true';
@@ -216,11 +223,12 @@ export class MotionStudioService{
    const locale=b.locale===undefined||b.locale===sb.locale?null:b.locale as string;
    if(locale&&!c.locales.includes(locale))throw new BadRequestException('This storyboard has no '+locale+' version');
    if(!proof&&await regulatedTenant(tx,org)){const g=await this.regulatedGate(tx,org,sb,undefined);if(!g.releasable)throw new ConflictException(gateRefusal(g));}
+   const brandMasterVersion=await currentBrandMaster(tx,org);
    const busy=await tx.motionRenderJob.count({where:{organizationId:org,status:{in:['QUEUED','RENDERING']}}});
    if(busy>=3)throw new ConflictException('Three renders are already running for your organization; wait for one to finish');
    const row=await tx.motionRenderJob.create({data:{organizationId:org,projectId:p.id,projectVersion:p.version,storyboardDigest:p.storyboardDigest,format,proof,locale,requestedBy:a.userId}});
    await tx.auditEvent.create({data:{organizationId:org,actorType:'HUMAN',actorId:a.userId,action:'MOTION_RENDER_REQUESTED',objectType:'MotionProject',objectId:p.id,
-    correlationId:row.id,after:json({format,proof,locale,digest:p.storyboardDigest})}});
+    correlationId:row.id,after:json({format,proof,locale,digest:p.storyboardDigest,brandMasterVersion})}});
    return row;
   });
   // Close-out Z1: API replicas set MARKETING_MOTION_INLINE_RENDER=false and leave rendering to MotionRenderWorker.
@@ -276,6 +284,9 @@ export class MotionStudioService{
     const j=await tx.motionRenderJob.findFirstOrThrow({where:{organizationId:org,id:jobId}});
     const p=await tx.motionProject.findFirstOrThrow({where:{organizationId:org,id:j.projectId}});
     if(p.storyboardDigest!==j.storyboardDigest)throw new ConflictException('The storyboard changed after this render was requested');
+    const req=await tx.auditEvent.findFirst({where:{organizationId:org,correlationId:j.id,action:'MOTION_RENDER_REQUESTED'},select:{after:true}});
+    const pinned=(req?.after as {brandMasterVersion?:unknown}|null)?.brandMasterVersion;
+    if(typeof pinned==='number'&&pinned!==await currentBrandMaster(tx,org))throw new ConflictException('The Brand Master changed after this render was requested; request it again');
     const sb=p.storyboard as Storyboard;
     const c=await this.check(tx,org,sb);
     if(!c.ok)throw new ConflictException('Storyboard no longer passes its checks');

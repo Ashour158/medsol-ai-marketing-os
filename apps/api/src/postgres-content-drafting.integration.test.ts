@@ -54,6 +54,20 @@ describe.skipIf(!enabled)('K3 PostgreSQL governed drafting and daily brief',()=>
    expect(content.posts.map(p=>p.channel)).toEqual(['LINKEDIN','INSTAGRAM','X']);
    expect(content.timeline.at(-2)!.date).toBe('2026-03-20');
    expect(plan.qualityFlags.map(f=>f.code)).toContain('ESTIMATED_DATE');
+   // Part XIV: a campaign draft needs the APPROVED strategy; its context and approved claims drive the prompt and the claim check.
+   const objective=await db.marketingObjective.create({data:{organizationId:a,name:'Bookings',description:'More physio bookings',period:'2026-Q4',createdBy:manager.userId,ownerUserId:manager.userId,target:'+20%',status:'ACTIVE'}});
+   const campaign=await db.campaign.create({data:{organizationId:a,objectiveId:objective.id,name:'Physio launch',code:'PX-1',status:'APPROVED',riskLevel:'R1'}});
+   await expect(svc.generate(manager,{kind:'EMAIL',brief:'Physio launch email for patients.',campaignId:campaign.id})).rejects.toThrow(/AI drafting for campaign "Physio launch" is blocked until it has: approved campaign strategy/);
+   await db.governedProfile.create({data:{organizationId:a,kind:'CAMPAIGN_STRATEGY',scopeKey:campaign.id,version:1,status:'APPROVED',digest:'d',submittedBy:manager.userId,
+    content:{program:'P',positioning:'Positioning text',currency:'EGP',budgetCapMinor:1000,audiences:[{name:'Office workers',insight:'Back pain'}],keyMessages:[{message:'Book physio in one minute',proofPoint:null}],
+     tactics:[{id:'email',name:'Email',channel:'EMAIL',objective:'Bookings now',startDate:'2026-12-08',endDate:'2027-01-30',budgetMinor:1000,kpi:{name:'Leads',target:1,unit:'n'}}],
+     scenarios:[{kind:'BASE',assumptions:['a'],expectedOutcome:'ok ok',probability:0.5}],decisions:[],risks:[]}}});
+   await db.claimReference.create({data:{organizationId:a,claimText:'Open 7 days a week',referenceType:'INTERNAL',citation:'Hours policy',createdBy:manager.userId}});
+   reply=async()=>({text:'{"subject":"Physio","preheader":"Book","body":"We are open 7 days a week. Our therapy reduces pain by 80%.","cta":"Book"}',inputTokens:100,outputTokens:30,actualCostMicros:100,model:'test-model'});
+   const camp=await svc.generate(manager,{kind:'EMAIL',brief:'Physio launch email for patients.',campaignId:campaign.id});
+   expect(calls.at(-1)!.input).toContain('Key messages: Book physio in one minute');
+   expect(calls.at(-1)!.input).toContain('"Open 7 days a week"');
+   expect(camp.qualityFlags.filter(f=>f.code==='CLAIM_NOT_APPROVED')).toHaveLength(1);
    // permissions, versioned human edits, archive, tenant isolation
    await expect(svc.generate(viewer,{kind:'SOCIAL_POST',channel:'X',brief:'Viewer should not be able to draft this.'})).rejects.toThrow('agents:run');
    const edited=await svc.revise(manager,ai.id,{content:{headline:'Book physio online',body:'Book a session in under a minute.',cta:'Book',hashtags:['#Physio']},expectedVersion:1});
@@ -61,10 +75,10 @@ describe.skipIf(!enabled)('K3 PostgreSQL governed drafting and daily brief',()=>
    await expect(svc.revise(manager,ai.id,{content:{headline:'x',body:'y',cta:'z',hashtags:[]},expectedVersion:1})).rejects.toThrow('changed');
    await expect(svc.revise(manager,ai.id,{content:{headline:'missing fields'},expectedVersion:2})).rejects.toThrow('format');
    await expect(svc.get(other,ai.id)).rejects.toThrow('not found');
-   expect((await svc.list(viewer,{})).drafts.length).toBe(5);
+   expect((await svc.list(viewer,{})).drafts.length).toBe(6); // includes the Part XIV campaign draft
    expect((await svc.archive(manager,t.id)).status).toBe('ARCHIVED');
    expect((await svc.list(manager,{})).drafts.some(d=>d.id===t.id)).toBe(false);
-   expect(await db.auditEvent.count({where:{organizationId:a,objectType:'ContentDraft'}})).toBe(7);
+   expect(await db.auditEvent.count({where:{organizationId:a,objectType:'ContentDraft'}})).toBe(8);
    // daily brief is permission-gated and tenant-scoped
    await db.approval.create({data:{organizationId:a,objectType:'Campaign',objectId:'c1',requiredAuthority:'HUMAN_MARKETING_AUTHORITY',riskLevel:'R2',requestedBy:manager.userId}});
    const briefs=new DailyBriefService(integrationRuntime);
@@ -84,6 +98,7 @@ describe.skipIf(!enabled)('K3 PostgreSQL governed drafting and daily brief',()=>
    await db.voiceEditEvidence.deleteMany({where:{organizationId:{in:[a,b]}}});
    await db.contentDraft.deleteMany({where:{organizationId:{in:[a,b]}}});
    await db.auditEvent.deleteMany({where:{organizationId:{in:[a,b]}}});
+   for(const t of ['claimReference','governedProfile','campaign','marketingObjective'] as const)await (db as any)[t].deleteMany({where:{organizationId:{in:[a,b]}}}).catch(()=>undefined);
    await db.user.deleteMany({where:{organizationId:{in:[a,b]}}});
    await db.organization.deleteMany({where:{id:{in:[a,b]}}}).catch(()=>undefined);
    await db.$disconnect();

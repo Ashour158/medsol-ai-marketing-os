@@ -42,10 +42,9 @@ export default function CompanySetup({session}:{session:WorkspaceSession}){
  return <div className="ws-form">
   <section>
    <h2>{tr("Company setup")}</h2>
-   <p className="alpha-subtle">{tr("Everything here becomes the marketing context the AI agents read before they plan. Leave anything you don't know empty: agents treat it as unknown and never guess.")}</p>
-   {state?.setupRequired&&<p className="alpha-notice">{tr("No approved setup yet. Fill in what you can, save, and ask another administrator to approve it.")}</p>}
-   {state?.approved&&<p>{tr("Approved version")} {state.approved.version}{working?" · a newer draft (v"+working.version+", "+statusLabel(working.status).toLowerCase()+") is in progress":""}.</p>}
-   <p className="ui-hint">{tr("Start with company name, what you do, countries and languages, then save a draft. Everything else is optional and can be added later.")}</p>
+   <p className="alpha-subtle">{tr("Marketing context for agents. Leave unknown fields blank.")}</p>
+   {state?.setupRequired&&<p className="alpha-notice">{tr("No approved setup yet.")}</p>}
+   {state?.approved&&<p>{tr("Approved version")} {state.approved.version}{working?" · v"+working.version+" ("+statusLabel(working.status).toLowerCase()+")":""}</p>}
    {state?.completeness&&<div role="group" aria-label={tr("Completeness")}><div className="alpha-meter" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={state.completeness.percent} aria-label={tr("Completeness")} style={{maxWidth:360}}><span style={{width:state.completeness.percent+"%"}}/></div>
     <p className="alpha-subtle">{state.completeness.percent}{tr("% complete")}{state.completeness.sections.some(s=>!s.complete)?" · "+tr("Still empty:")+" "+state.completeness.sections.filter(s=>!s.complete).map(s=>tr(s.label)).join(", "):""}</p>
     {state.completeness.warnings.map(w=><p key={w} role="alert" className="alpha-notice">{w}</p>)}</div>}

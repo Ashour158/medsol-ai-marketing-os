@@ -5,9 +5,9 @@ import {OFFLINE_EDITOR_NODE_TYPES,readOfflineEditorManifest,
  removeOfflineEditorEdge,layoutOfflineEditor,
  type EditorNodeType,type OfflineEditorManifest} from "../lib/offline-dag-graph";
 type Agent={id:string;name:string};
-const field={padding:8,border:"1px solid #cbd5e1",borderRadius:7,
+const field={padding:8,border:"1px solid var(--line-2)",borderRadius:7,
  width:"100%",boxSizing:"border-box" as const};
-const button={padding:"8px 12px",borderRadius:7,border:0,background:"#124d83",
+const button={padding:"8px 12px",borderRadius:7,border:0,background:"var(--brand)",
  color:"#fff",fontWeight:650 as const,cursor:"pointer"};
 export default function OfflineDagGraphEditor({json,onChange}:{
  json:string;onChange:(next:string)=>void
@@ -48,23 +48,23 @@ export default function OfflineDagGraphEditor({json,onChange}:{
  const xy=new Map(positions.map(n=>[n.id,n]));
  const width=Math.max(440,...positions.map(n=>n.x+220));
  const height=Math.max(180,...positions.map(n=>n.y+85));
- return <details style={{marginTop:14,padding:12,border:"1px solid #d3deeb",
+ return <details style={{marginTop:14,padding:12,border:"1px solid var(--line-2)",
   borderRadius:10}}>
   <summary style={{cursor:"pointer",fontWeight:700}}>
    Visual offline workflow builder · controlled nodes and edges
   </summary>
-  <p style={{fontSize:12,color:"#475569"}}>
+  <p style={{fontSize:12,color:"var(--muted)"}}>
    Edits directly update the signed JSON draft. Only deterministic internal graph
    operations are offered; the canonical API still validates human-review paths,
    tenant authorization, signatures and deployed execution. Existing signatures
    must be recreated after every edit.
   </p>
-  {!graph&&<p role="alert" style={{fontSize:12,color:"#b91c1c"}}>
+  {!graph&&<p role="alert" style={{fontSize:12,color:"var(--danger)"}}>
    Cannot open this draft visually: {parsed.error}. Advanced JSON remains unchanged.
   </p>}
   {graph&&<>
    <div style={{overflowX:"auto",margin:"14px 0",borderRadius:8,
-    background:"#f8fafc",border:"1px solid #e2e8f0"}}>
+    background:"var(--surface-2)",border:"1px solid var(--line-2)"}}>
     <svg role="img" aria-label="Directed offline workflow graph"
      width={width} height={height} viewBox={`0 0 ${width} ${height}`}>
      <defs><marker id={arrowId} markerWidth="7" markerHeight="7"
@@ -112,7 +112,7 @@ export default function OfflineDagGraphEditor({json,onChange}:{
     <strong style={{fontSize:13}}>Nodes ({graph.draft.nodes.length})</strong>
     <div style={{display:"flex",flexWrap:"wrap",gap:8,marginTop:9}}>
      {graph.draft.nodes.map(n=><div key={n.id} style={{padding:"7px 10px",
-      background:"#f1f5f9",borderRadius:7,fontSize:12}}>
+      background:"var(--surface-2)",borderRadius:7,fontSize:12}}>
       {n.id} · {n.type}
       <button type="button" style={{marginLeft:8}} aria-label={"Remove "+n.id}
        onClick={()=>apply(m=>removeOfflineEditorNode(m,n.id))}>×</button>
@@ -138,7 +138,7 @@ export default function OfflineDagGraphEditor({json,onChange}:{
     onClick={()=>apply(m=>addOfflineEditorEdge(m,from,to))}>Connect nodes</button>
    <div style={{display:"flex",gap:8,flexWrap:"wrap",marginTop:10}}>
     {graph.draft.edges.map((e,i)=><div key={i} style={{padding:6,
-     border:"1px solid #e2e8f0",borderRadius:7,fontSize:12}}>
+     border:"1px solid var(--line-2)",borderRadius:7,fontSize:12}}>
      {e.from} → {e.to}
      <button type="button" aria-label={"Remove connection "+e.from+" to "+e.to}
       style={{marginLeft:7}} onClick={()=>apply(m=>removeOfflineEditorEdge(m,e.from,e.to))}>
@@ -146,6 +146,6 @@ export default function OfflineDagGraphEditor({json,onChange}:{
     </div>)}
    </div>
   </>}
-  {error&&<p role="alert" style={{fontSize:12,color:"#b91c1c"}}>{error}</p>}
+  {error&&<p role="alert" style={{fontSize:12,color:"var(--danger)"}}>{error}</p>}
  </details>;
 }

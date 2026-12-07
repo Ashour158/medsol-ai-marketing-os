@@ -115,6 +115,10 @@ describe.skipIf(!enabled)('Close-out M1 PostgreSQL: Motion Studio governance and
   p=await svc.decide(reviewer,p.id,{expectedVersion:p.version,decision:'APPROVED',rationale:'On brand'});
   expect(p.status).toBe('APPROVED');
 
+  // Part XIV: rendering requires the current approved Brand Master.
+  await expect(svc.render(author,p.id,{expectedVersion:p.version,format:'SQUARE',proof:true})).rejects.toThrow('Current approved Brand Master version required');
+  await withMarketingTenant(db,a,tx=>tx.brandMasterRevision.create({data:{organizationId:a,version:1,status:'APPROVED',sourceReference:'test',
+   rules:{voice:'Calm',primaryColor:'#123456',prohibitedClaims:[],requiredDisclaimers:[]},proposedBy:author.userId,approvedBy:reviewer.userId,approvedAt:new Date()}}));
   const proofJob=await svc.render(author,p.id,{expectedVersion:p.version,format:'SQUARE',proof:true});
   await svc.runJob(a,proofJob.id);
   const proof=await svc.job(author,proofJob.id);

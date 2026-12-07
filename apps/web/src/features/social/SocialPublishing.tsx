@@ -113,7 +113,7 @@ export function CampaignPublicationStudio({identity,session}:{identity:Identity|
  const creatives=useWorkspaceOptions("publications/creative-choices?campaignId="+encodeURIComponent(campaignId),canPlan&&!!campaignId);
  return <details className="ui-card" open={session?true:undefined} aria-label="R2 publication sandbox and reconciliation">
   <summary>Social publishing · Campaign-to-Publication Sandbox</summary>
-  <p className="ui-lead"><span className="ui-badge ui-badge-sim">Simulation</span> Prepare and check approved publication plans. No provider receives posts or requests.</p>
+  <p className="ui-lead"><span className="ui-badge ui-badge-sim">Simulation</span> Approved publication queue — nothing sent externally.</p>
   {!identity?<p>Sign in to inspect publication evidence.</p>:<>
    {error&&<p role="alert" className="ui-feedback ui-feedback-error">{error}</p>}
    {notice&&<p role="status" className="ui-feedback">{notice}</p>}

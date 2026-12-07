@@ -18,9 +18,9 @@ type TrialResult={provider:string;scenario:string;trialRef:string;
  externalEffectsAuthorized:false;limitation:string};
 type EvidenceRow={trialRef:string;provider:string;scenario:string;contractOutcome:string;observedAt:string;fixtureOnly:true;externalEffectsAuthorized:false;verifiedRemoteReceipts:0;automaticRetryAllowed:false};
 type History={organizationId:string;entries:EvidenceRow[];windowCapped:boolean;limit:number;fixtureOnly:true;actualProviderRequests:0;realAccountsConnected:0;externalEffectsAuthorized:false;productionCertified:false};
-const button={background:"#124d83",color:"white",border:0,
+const button={background:"var(--brand)",color:"white",border:0,
  borderRadius:8,padding:"10px 14px",cursor:"pointer"};
-const field={padding:10,border:"1px solid #cbd5e1",borderRadius:8,
+const field={padding:10,border:"1px solid var(--line-2)",borderRadius:8,
  width:"100%",boxSizing:"border-box" as const,marginTop:5};
 export default function ProviderContractTrialStudio({identity}:{identity:Identity}){
  return <TrialWorkspace key={identity?identity.organizationId+":"+identity.userId+":"+identity.role:"signed-out"} identity={identity}/>;
@@ -89,7 +89,7 @@ function TrialWorkspace({identity}:{identity:Identity}){
  if(!admin)return null;
  return <section style={{background:"white",borderRadius:14,padding:24,marginTop:24}}>
   <h2 style={{marginTop:0}}>Official Provider Connection Trial Lab</h2>
-  <p style={{color:"#475569",fontSize:13}}>
+  <p style={{color:"var(--muted)",fontSize:13}}>
    Tests real provider API request/response formats using only local in-process
    fixtures. No real account, OAuth authorization, network request, email,
    social post, AI inference or MCP/A2A execution occurs.
@@ -109,7 +109,7 @@ function TrialWorkspace({identity}:{identity:Identity}){
      setScenario(e.target.value);setResult(null);setRequestKey("");
     }}>{catalog.scenarios.map(s=><option key={s}>{s}</option>)}</select>
    </label>
-   <div style={{gridColumn:"1/-1",fontSize:13,color:"#475569"}}>
+   <div style={{gridColumn:"1/-1",fontSize:13,color:"var(--muted)"}}>
     {catalog.protocolModes[provider]}
    </div>
    <button style={button} disabled={busy} onClick={()=>perform(async()=>{
@@ -134,7 +134,7 @@ function TrialWorkspace({identity}:{identity:Identity}){
    {history&&<><p role="status">{history.entries.length} stored fixture receipts{history.windowCapped?" · latest 100 only":""} · zero real accounts connected.</p><div style={{overflowX:"auto"}}><table aria-label="Stored provider trial evidence"><thead><tr><th>Observed</th><th>Provider</th><th>Scenario</th><th>Fixture outcome</th></tr></thead><tbody>{history.entries.map(row=><tr key={row.trialRef}><td>{row.observedAt}</td><td>{row.provider}</td><td>{row.scenario}</td><td>{row.contractOutcome}</td></tr>)}</tbody></table></div></>}
    <p className="alpha-subtle">Historical tenant-admin inspection only; not an independent certification or a remote receipt.</p>
   </div>
-  {result&&<div style={{marginTop:16,border:"1px solid #cbd5e1",
+  {result&&<div style={{marginTop:16,border:"1px solid var(--line-2)",
    borderRadius:10,padding:16}}>
    <p><strong>{result.provider}</strong> — {result.contractOutcome}
     {result.replayed?" · Idempotent replay":""}</p>
@@ -160,9 +160,9 @@ function TrialWorkspace({identity}:{identity:Identity}){
      </li>)}
     </ol>
    </details>}
-   <p style={{fontSize:12,color:"#9f3030"}}>{result.limitation}</p>
+   <p style={{fontSize:12,color:"var(--danger)"}}>{result.limitation}</p>
    <p style={{fontSize:11,overflowWrap:"anywhere"}}>Internal trial reference: {result.trialRef}</p>
   </div>}
-  {error&&<p role="alert" style={{color:"#9f3030"}}>{error}</p>}
+  {error&&<p role="alert" style={{color:"var(--danger)"}}>{error}</p>}
  </section>;
 }

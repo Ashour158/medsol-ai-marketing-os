@@ -40,6 +40,9 @@ describe.skipIf(!enabled)('Close-out Z1 PostgreSQL: captions, language versions,
   rasterDigest=sha256(png);
   await withMarketingTenant(db,a,async tx=>{
    brandId=(await tx.brand.create({data:{organizationId:a,slug:'z1-'+randomUUID().slice(0,6),name:'Z1 brand',createdBy:author.userId}})).id;
+   // Part XIV: motion rendering requires the current approved Brand Master.
+   await tx.brandMasterRevision.create({data:{organizationId:a,version:1,status:'APPROVED',sourceReference:'test',
+    rules:{voice:'Calm',primaryColor:'#123456',prohibitedClaims:[],requiredDisclaimers:[]},proposedBy:author.userId,approvedBy:reviewer.userId,approvedAt:new Date()}});
    assetId=(await tx.creativeAsset.create({data:{organizationId:a,brandId,title:'Layered poster',status:'ACTIVE',version:2,createdBy:author.userId}})).id;
    rasterId=(await tx.creativeAssetRevision.create({data:{organizationId:a,assetId,version:1,sourceKind:'FLATTENED_EXPORT',sourceRef:'internal:creative-source/offline/'+randomUUID(),
     renditionDigest:rasterDigest,offlineRasterBase64:png.toString('base64'),offlineEditableCopy:'Poster photo copy',rightsExpiresAt:new Date(Date.now()+30*DAY),createdBy:author.userId}})).id;
