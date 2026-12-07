@@ -1,3 +1,4 @@
+// Blueprint: WF96
 import {Module} from '@nestjs/common';
 import {CopilotController} from '../controllers/copilot.controller.js';
 import {CopilotService} from '../copilot.service.js';

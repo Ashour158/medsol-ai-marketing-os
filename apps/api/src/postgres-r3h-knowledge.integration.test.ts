@@ -1,3 +1,4 @@
+import {integrationRuntime} from './integration-runtime.test-helper.js';
 import {describe,it,expect} from 'vitest';
 import {PrismaClient} from '@prisma/client';
 import {randomUUID} from 'node:crypto';
@@ -37,7 +38,7 @@ describe('R3-H authoritative knowledge fabric integration',()=>{
      role:'ADMIN',oidcSubject:subA},
     {id:checker,organizationId:org,email:reviewer.email,name:'Reviewer',
      role:'ADMIN',oidcSubject:subB}]});
-   const service=new MarketingLearningService(db as any);
+   const service=new MarketingLearningService(integrationRuntime);
    const ingested=await service.ingestKnowledge(org,author,input);
    expect(ingested).toMatchObject({status:'QUARANTINED',replayed:false,
     independentlyVerified:false,accessMode:'AGENT_SCOPED'});

@@ -1,3 +1,4 @@
+import {integrationRuntime} from './integration-runtime.test-helper.js';
 import type {PrismaService} from './prisma.service.js';
 import {afterEach,describe,expect,it} from 'vitest';
 import {PrismaClient} from '@prisma/client';
@@ -25,10 +26,10 @@ describe.skipIf(!enabled)('Build-24 K6 PostgreSQL: context, voice, regulated rev
    await db.organization.createMany({data:[{id:a,name:'K6 A'},{id:b,name:'K6 B'}]});
    await db.user.createMany({data:[maker,checker,viewer,manager,foreign].map(u=>({id:u.userId,organizationId:u.organizationId,email:u.email,name:u.userId,role:u.role,oidcSubject:u.subject}))});
    for(const u of [maker,checker,viewer,manager,foreign])await hydrateIdentityForTest(db,u);
-   const profiles=new GovernedProfileService(db as PrismaService);
-   const company=new CompanyBrandService(db as PrismaService,profiles),compliance=new ComplianceService(db as PrismaService,profiles),quality=new QualityService(db as PrismaService);
-   const budgets=new ModelBudgetService(db as PrismaService);
-   const intel=new MarketIntelService(db as PrismaService,new ContentDraftingService(db as PrismaService,new GovernedModelService(budgets),budgets));
+   const profiles=new GovernedProfileService(integrationRuntime);
+   const company=new CompanyBrandService(integrationRuntime,profiles),compliance=new ComplianceService(integrationRuntime,profiles),quality=new QualityService(integrationRuntime);
+   const budgets=new ModelBudgetService(integrationRuntime);
+   const intel=new MarketIntelService(integrationRuntime,new ContentDraftingService(integrationRuntime,new GovernedModelService(budgets),budgets));
 
    // WF44: draft -> submit -> self-approval refused -> independent approval; viewer and foreign tenant denied.
    expect((await company.context(maker)).setupRequired).toBe(true);
@@ -43,7 +44,7 @@ describe.skipIf(!enabled)('Build-24 K6 PostgreSQL: context, voice, regulated rev
    await expect(company.decideContext(maker,draft.id,{decision:'APPROVED'})).rejects.toThrow('Independent reviewer');
    await expect(company.decideContext(foreign,draft.id,{decision:'APPROVED'})).rejects.toThrow('not found');
    // The generic approvals route cannot decide a governed approval behind the owner's back.
-   await expect(new ApprovalService(db as PrismaService,{} as any).approve({organizationId:a,approvalId:submitted.approvalId!,approverUserId:checker.userId,decision:'APPROVED',
+   await expect(new ApprovalService(integrationRuntime,{} as any).approve({organizationId:a,approvalId:submitted.approvalId!,approverUserId:checker.userId,decision:'APPROVED',
     commandId:randomUUID(),rationale:'x'} as any)).rejects.toThrow('its own workspace');
    expect((await company.decideContext(checker,draft.id,{decision:'APPROVED'})).status).toBe('APPROVED');
    const ctx=await company.context(viewer);

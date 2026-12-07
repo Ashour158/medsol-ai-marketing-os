@@ -1,3 +1,4 @@
+// Blueprint: WF93
 import {BadRequestException,ConflictException} from '@nestjs/common';
 import {connectorRequest,type ConnectorCallContext} from './live-connector-transport.js';
 import {obj} from './social-common.js';

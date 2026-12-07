@@ -1,3 +1,4 @@
+// Blueprint: S03/WF05
 "use client";
 import {useEffect,useState} from "react";
 import PersistentLayeredDesignStudio from "./persistent-layered-design-studio";

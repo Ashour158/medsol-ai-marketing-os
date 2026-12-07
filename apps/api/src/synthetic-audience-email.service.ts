@@ -1,3 +1,4 @@
+// Blueprint: E04/E29/WF16/WF18/WF35/S06/AG-EMAIL
 import {campaignApprovalBudget,requestConfiguredGate} from './configured-approval-gates.js';
 import {X6ChannelOperations} from './x6-channel-operations.js';
 import {CAMPAIGN_EXECUTABLE_STATUSES} from '@medsol/domain';

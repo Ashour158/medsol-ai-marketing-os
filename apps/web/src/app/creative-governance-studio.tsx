@@ -1,3 +1,4 @@
+// Blueprint: S04/WF06/WF07
 "use client";
 import {useEffect,useState} from "react";
 

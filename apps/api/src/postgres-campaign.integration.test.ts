@@ -1,3 +1,4 @@
+import {integrationRuntime} from './integration-runtime.test-helper.js';
 import { describe, expect, it } from 'vitest';
 import { PrismaClient } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
@@ -17,7 +18,7 @@ describe.skipIf(!enabled)('PostgreSQL campaign authority and approval integratio
       const author = await db.user.create({ data: { organizationId: orgId, email: 'author-' + randomUUID() + '@example.com', name: 'Author', role: 'CMO' } });
       const reviewer = await db.user.create({ data: { organizationId: orgId, email: 'reviewer-' + randomUUID() + '@example.com', name: 'Reviewer', role: 'CMO' } });
       const objective = await db.marketingObjective.create({ data: { organizationId: orgId, name: 'Genomics campaign', description: 'Testing governance' } });
-      const campaigns = new CampaignService(db as any, new OutboxService(db as any));
+      const campaigns = new CampaignService(integrationRuntime, new OutboxService(integrationRuntime));
       const created = await campaigns.create({ commandId: randomUUID(), correlationId: randomUUID(), organizationId: orgId, objectiveId: objective.id, code: 'TEST_' + randomUUID().replace(/-/g, '').slice(0, 12).toUpperCase(), name: 'Genomics awareness', riskLevel: 'R2' }, author.id) as { campaignId: string };
       expect(await db.campaign.count({ where: { id: created.campaignId, organizationId: otherId } })).toBe(0);
       expect(await db.outboxEvent.count({ where: { organizationId: orgId, aggregateId: created.campaignId } })).toBe(1);
@@ -28,7 +29,7 @@ describe.skipIf(!enabled)('PostgreSQL campaign authority and approval integratio
       }
       const pending = await db.approval.findFirstOrThrow({ where: { organizationId: orgId, objectId: created.campaignId, decision: 'PENDING' } });
       const workflows: any = { completeAfterApproval: async () => {}, blockAfterApprovalRejection: async () => {} };
-      const approvals = new ApprovalService(db as any, workflows);
+      const approvals = new ApprovalService(integrationRuntime, workflows);
       const cmd = { commandId: randomUUID(), correlationId: randomUUID(), organizationId: orgId, approvalId: pending.id, approverUserId: author.id, decision: 'APPROVED' as const, rationale: 'Review' };
       await expect(approvals.approve(cmd)).rejects.toThrow('cannot approve');
       expect((await db.approval.findUniqueOrThrow({ where: { id: pending.id } })).decision).toBe('PENDING');

@@ -1,3 +1,4 @@
+import {integrationRuntime} from './integration-runtime.test-helper.js';
 import {describe,expect,it} from 'vitest';
 import {PrismaClient} from '@prisma/client';
 import {randomUUID} from 'node:crypto';
@@ -25,7 +26,7 @@ describe.skipIf(!enabled)('PostgreSQL R5b organization structure, approval level
    await db.organization.createMany({data:[{id:org,name:'Hierarchy company'},{id:other,name:'Other company'}]});
    const admin=await person(org,'admin','ADMIN'),maker=await person(org,'maker','MARKETING_MANAGER'),mgr=await person(org,'mgr','CMO'),
     deputy=await person(org,'deputy','CMO'),director=await person(org,'director','CMO'),stranger=await person(other,'stranger','ADMIN');
-   const structure=new OrgStructureService(db as never);
+   const structure=new OrgStructureService(integrationRuntime);
    const marketing=await structure.saveUnit(admin,{name:'Marketing',kind:'DEPARTMENT',managerUserId:director.userId});
    const social=await structure.saveUnit(admin,{name:'Social',kind:'TEAM',parentId:marketing.id,managerUserId:mgr.userId});
    await structure.setReporting(admin,maker.userId,{orgUnitId:social.id,managerUserId:null});
@@ -47,7 +48,7 @@ describe.skipIf(!enabled)('PostgreSQL R5b organization structure, approval level
     {organizationId:org,ruleId:'line-manager',name:'Line manager',objectType:'CAMPAIGN',when:{},require:{permission:'campaign:approve',approvals:1,level:1,approver:'LINE_MANAGER'},createdBy:admin.userId},
     {organizationId:org,ruleId:'director',name:'Director sign-off',objectType:'CAMPAIGN',when:{},require:{permission:'campaign:approve',approvals:1,level:2},createdBy:admin.userId}]}));
    const objective=await withMarketingTenant(db,org,tx=>tx.marketingObjective.create({data:{organizationId:org,name:'Awareness',description:'R5b'}}));
-   const campaigns=new CampaignService(db as never,new OutboxService(db as never));
+   const campaigns=new CampaignService(integrationRuntime,new OutboxService(integrationRuntime));
    const created=await campaigns.create({commandId:randomUUID(),correlationId:randomUUID(),organizationId:org,objectiveId:objective.id,
     code:'R5B_'+randomUUID().replace(/-/g,'').slice(0,10).toUpperCase(),name:'Hierarchy campaign',riskLevel:'R2'},maker.userId) as {campaignId:string};
    await withMarketingTenant(db,org,tx=>tx.campaign.update({where:{id:created.campaignId},data:{status:'PROPOSED'}}));
@@ -63,7 +64,7 @@ describe.skipIf(!enabled)('PostgreSQL R5b organization structure, approval level
    const cover=await structure.delegate(mgr,{delegateUserId:deputy.userId,startsAt:new Date(now-60_000).toISOString(),endsAt:new Date(now+2*86_400_000).toISOString(),reason:'Annual leave'});
    await expect(structure.delegate(mgr,{delegateUserId:director.userId,startsAt:new Date(now).toISOString(),endsAt:new Date(now+86_400_000).toISOString(),reason:'Overlap'})).rejects.toThrow(/already exists/);
    expect((await structure.myDelegations(deputy)).map(d=>d.id)).toContain(cover.id);
-   const approvals=new ApprovalService(db as never,{completeAfterApproval:async()=>undefined,blockAfterApprovalRejection:async()=>undefined} as never);
+   const approvals=new ApprovalService(integrationRuntime,{completeAfterApproval:async()=>undefined,blockAfterApprovalRejection:async()=>undefined} as never);
    const decide=(who:VerifiedIdentity)=>approvals.approve({commandId:randomUUID(),organizationId:org,correlationId:randomUUID(),approvalId:approval.id,approverUserId:who.userId,decision:'APPROVED',rationale:'Reviewed in R5b test'});
    await expect(decide(director)).rejects.toThrow(/earlier approval level/);
    await expect(decide(maker)).rejects.toThrow();
@@ -83,7 +84,7 @@ describe.skipIf(!enabled)('PostgreSQL R5b organization structure, approval level
    const c2=await withMarketingTenant(db,org,tx=>tx.campaign.findUniqueOrThrow({where:{id:second.campaignId}}));
    await campaigns.transition({commandId:randomUUID(),correlationId:randomUUID(),organizationId:org,campaignId:c2.id,to:'APPROVAL_PENDING',expectedVersion:c2.version},maker.userId);
    await structure.setReporting(admin,maker.userId,{orgUnitId:social.id,managerUserId:null});
-   await new TenantRolePolicyService(db as never).adminUserStatus(admin,mgr.userId,true);
+   await new TenantRolePolicyService(integrationRuntime).adminUserStatus(admin,mgr.userId,true);
    const rerouted=await withMarketingTenant(db,org,tx=>tx.approval.findFirstOrThrow({where:{organizationId:org,objectId:c2.id,decision:'PENDING'}}));
    const reroute=await db.auditEvent.findFirstOrThrow({where:{organizationId:org,action:'APPROVAL_REROUTED',objectId:rerouted.id}});
    expect(reroute.after).toMatchObject({from:mgr.userId,to:director.userId,steps:['line-manager']});
@@ -101,7 +102,7 @@ describe.skipIf(!enabled)('PostgreSQL R5b organization structure, approval level
    const userId='admin-'+randomUUID().slice(0,8),subject='oidc-'+userId;
    await withMarketingTenant(db,org,tx=>tx.user.create({data:{id:userId,organizationId:org,email:userId+'@example.invalid',name:'Admin',role:'ADMIN',oidcSubject:subject}}));
    const admin:VerifiedIdentity={organizationId:org,userId,email:userId+'@example.invalid',role:'ADMIN',subject};
-   const roles=new TenantRolePolicyService(db as never);
+   const roles=new TenantRolePolicyService(integrationRuntime);
    const invited=await roles.inviteUser(admin,{email:'new.person@example.invalid',roleKey:'content-creator'});
    await withMarketingTenant(db,org,tx=>tx.user.update({where:{id:invited.id},data:{invitedAt:new Date(Date.now()-30*86_400_000)}}));
    expect((await roles.adminUsers(admin)).find(u=>u.id===invited.id)).toMatchObject({pending:true,invitationExpired:true});
@@ -112,7 +113,7 @@ describe.skipIf(!enabled)('PostgreSQL R5b organization structure, approval level
    await expect(roles.resendInvitation(admin,invited.id)).rejects.toThrow(/revoked/);
    await expect(roles.revokeInvitation(admin,userId)).rejects.toThrow(/Only a pending invitation/);
 
-   const sessions=new AuthSessionService(db as never);
+   const sessions=new AuthSessionService(integrationRuntime);
    const first=await sessions.register(org,userId,Date.now()+1_800_000);
    await withMarketingTenant(db,org,tx=>tx.settingsDocument.create({data:{organizationId:org,scope:'ORGANIZATION',scopeRef:'',values:{'security.requireMfa':true},updatedBy:userId}}));
    await expect(sessions.register(org,userId,Date.now()+1_800_000,false)).rejects.toThrow(/multi-factor/);
@@ -123,7 +124,7 @@ describe.skipIf(!enabled)('PostgreSQL R5b organization structure, approval level
    await expect(sessions.adminRevokeAll(admin,userId)).resolves.toMatchObject({revokedSessions:1});
 
    // A crashed call's reservation stops holding budget after an hour; it is released, never charged.
-   const budget=new ModelBudgetService(db as never);
+   const budget=new ModelBudgetService(integrationRuntime);
    await withMarketingTenant(db,org,tx=>tx.modelBudget.create({data:{organizationId:org,limitMicros:1_000_000n}}));
    await budget.reserve({organizationId:org,requestId:'stale-'+randomUUID(),agentId:'MKT-CMO-001',costMicros:400_000});
    await withMarketingTenant(db,org,tx=>tx.modelUsage.updateMany({where:{organizationId:org},data:{createdAt:new Date(Date.now()-2*3_600_000)}}));
@@ -137,7 +138,7 @@ describe.skipIf(!enabled)('PostgreSQL R5b organization structure, approval level
    await withMarketingTenant(db,org,tx=>tx.tenantEntitlement.create({data:{organizationId:org,plan:'Pilot',seatLimit:10,features:{},agentRunMonthlyLimit:1}}));
    await budget.reserve({organizationId:org,requestId:'quota-1-'+randomUUID(),agentId:'MKT-CMO-001',costMicros:1000});
    await expect(budget.reserve({organizationId:org,requestId:'quota-2-'+randomUUID(),agentId:'MKT-CMO-001',costMicros:1000})).rejects.toThrow(/allowance/);
-   const sla=await new AgentSlaService(db as never).view(admin,{days:'7'});
+   const sla=await new AgentSlaService(integrationRuntime).view(admin,{days:'7'});
    expect(sla).toMatchObject({days:7,targetMinutes:15,costIsEstimate:true,externalEffectsAuthorized:false});
   }finally{await db.$disconnect();}
  },60_000);

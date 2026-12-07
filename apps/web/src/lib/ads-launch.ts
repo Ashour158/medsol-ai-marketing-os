@@ -1,3 +1,4 @@
+// Blueprint: WF92
 /** WF92 paid ads launch and budget rules: testable view logic for the Ads workspace. */
 export type AdsMode="LIVE"|"SIMULATION"|null;
 export interface AdLaunchRow{id:string;version:number;status:string;mode:AdsMode;provider:string;accountRef:string;headline:string;dailyBudgetMinor:number;

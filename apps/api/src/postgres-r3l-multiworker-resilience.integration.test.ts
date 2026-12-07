@@ -1,3 +1,4 @@
+import {integrationRuntime} from './integration-runtime.test-helper.js';
 import {describe,it,expect} from 'vitest';
 import {PrismaClient} from '@prisma/client';
 import {randomUUID} from 'node:crypto';
@@ -41,14 +42,14 @@ describe.skipIf(!enabled)('R3-L offline cross-tenant multi-worker resilience acc
      }});
     }
    }
-   const consumer=new BrainHandoffConsumer(db as any);
+   const consumer=new BrainHandoffConsumer(integrationRuntime);
    // Real transaction/CAS operations still use PostgreSQL. Restrict only
    // organization enumeration to this fixture's two synthetic tenants: the
    // shared CI database contains unrelated pending internal events that
    // must not perturb assertions about this specific outbox episode.
    const testTenants=[...organizations].sort();
    const dispatcherDb:any={
-    $transaction:db.$transaction.bind(db),
+    $transaction:integrationRuntime.$transaction.bind(integrationRuntime),
     organization:{findMany:async({where,take}:any)=>testTenants.filter(id=>
      !where?.id?.gt||id>where.id).slice(0,take).map(id=>({id}))}
    };
@@ -145,7 +146,7 @@ describe.skipIf(!enabled)('R3-L offline cross-tenant multi-worker resilience acc
    expect(dead).toMatchObject({attempts:MAX_DELIVERY_ATTEMPTS,
     publishedAt:null});
    expect(dead.deadLetteredAt).toBeInstanceOf(Date);
-   const ops=new MarketingIncidentResponseService(db as any);
+   const ops=new MarketingIncidentResponseService(integrationRuntime);
    expect((await ops.scan(50,orgB)).queued).toBeGreaterThanOrEqual(1);
    const outboxAlerts=await db.outboxEvent.findMany({where:{
     organizationId:orgB,eventType:INCIDENT_ALERT_EVENT

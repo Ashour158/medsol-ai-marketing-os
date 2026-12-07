@@ -1,3 +1,4 @@
+import {integrationRuntime} from './integration-runtime.test-helper.js';
 import {describe,expect,it} from 'vitest';
 import {PrismaClient} from '@prisma/client';
 import {randomUUID} from 'node:crypto';
@@ -16,7 +17,7 @@ describe.skipIf(!enabled)('PostgreSQL WF12 tenant erasure',()=>{
     const admin=await db.user.create({data:{organizationId:org,email:'admin-'+randomUUID()+'@example.com',name:'Admin',role:'CMO'}});
     const reviewer=await db.user.create({data:{organizationId:org,email:'rev-'+randomUUID()+'@example.com',name:'Reviewer',role:'CMO'}});
     const objective=await db.marketingObjective.create({data:{organizationId:org,name:'Awareness',description:'Erasure test'}});
-    await new CampaignService(db as any,new OutboxService(db as any)).create({commandId:randomUUID(),correlationId:randomUUID(),organizationId:org,
+    await new CampaignService(integrationRuntime,new OutboxService(integrationRuntime)).create({commandId:randomUUID(),correlationId:randomUUID(),organizationId:org,
      objectiveId:objective.id,code:'ER_'+randomUUID().replace(/-/g,'').slice(0,10).toUpperCase(),name:'Campaign',riskLevel:'R1'},admin.id);
     await db.auditEvent.create({data:{organizationId:org,actorType:'HUMAN',actorId:admin.id,action:'TEST',objectType:'Organization',objectId:org,correlationId:randomUUID()}});
     const request=await db.tenantDeletionRequest.create({data:{organizationId:org,status:'IN_REVIEW',reason:'Customer is leaving',requestedBy:admin.id,notBefore:new Date(Date.now()-86400000)}});

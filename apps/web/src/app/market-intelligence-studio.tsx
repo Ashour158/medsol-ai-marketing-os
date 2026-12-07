@@ -1,3 +1,4 @@
+// Blueprint: E03/WF21/WF37/WF38/S02
 "use client";
 import {useState} from "react";
 import {compareReviewedWatch,type WatchSelection} from "../lib/reviewed-market-watch";

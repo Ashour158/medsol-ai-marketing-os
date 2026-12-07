@@ -1,3 +1,4 @@
+import {integrationRuntime} from './integration-runtime.test-helper.js';
 import {describe,expect,it} from 'vitest';
 import {PrismaClient} from '@prisma/client';
 import {createHash,createHmac,randomUUID} from 'node:crypto';
@@ -18,7 +19,7 @@ describe.skipIf(!enabled)('E31 signed provider feedback persists suppression in 
     await tx.commandReceipt.create({data:{organizationId:org,commandId:'email-live:'+ref,commandType:'EmailProviderMessage',correlationId:'e31-fix',
      status:'PROVIDER_ACCEPTED',response:{contactId}}});
    });
-   const svc=new EmailDeliveryFeedbackService(db as never);
+   const svc=new EmailDeliveryFeedbackService(integrationRuntime);
    const route='route_'+randomUUID().replace(/-/g,''),key='mailgun-signing-key-for-test';
    svc.env={MARKETING_EMAIL_WEBHOOK_ROUTES:JSON.stringify({[route]:{organizationId:org,provider:'mailgun'}}),MARKETING_MAILGUN_WEBHOOK_SIGNING_KEY:key};
    const now=Date.now(),ts=String(Math.floor(now/1000)),token=randomUUID().replace(/-/g,'')+'abcdef';

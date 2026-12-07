@@ -1,3 +1,4 @@
+// Blueprint: WF96/WF97
 import {BadRequestException,NotFoundException} from '@nestjs/common';
 import type {Prisma} from '@prisma/client';
 import {GovernedProfileService} from './k6-profiles.service.js';

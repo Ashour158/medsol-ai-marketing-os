@@ -1,3 +1,4 @@
+import {integrationRuntime} from './integration-runtime.test-helper.js';
 import {describe,it,expect} from 'vitest';
 import {PrismaClient} from '@prisma/client';
 import {randomUUID} from 'node:crypto';
@@ -19,7 +20,7 @@ describe.skipIf(!enabled)('C4 PostgreSQL contention and settings boundaries',()=
     await hydrateIdentityForTest(db,identity);return identity;
    };
    const admin=await create('ADMIN'),viewer=await create('VIEWER');
-   const settings=new SettingsService(db as any),dashboards=new DashboardService(db as any,{} as any,{} as any);
+   const settings=new SettingsService(integrationRuntime),dashboards=new DashboardService(integrationRuntime,{} as any,{} as any);
    const before=await settings.effectiveSettings(org);
    expect(externalEffectsDenied(before,false)).toBe(true);
    expect(externalEffectsDenied({'features.killSwitchExternalEffects':'false'},false)).toBe(true);

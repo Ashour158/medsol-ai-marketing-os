@@ -1,3 +1,4 @@
+import {integrationRuntime} from './integration-runtime.test-helper.js';
 import {afterAll,beforeAll,describe,expect,it} from 'vitest';
 import {PrismaClient} from '@prisma/client';
 import {generateKeyPairSync,randomUUID,sign} from 'node:crypto';
@@ -24,8 +25,8 @@ describe.skipIf(!enabled)('Close-out round 2 WF80 PostgreSQL: evaluator uncertai
  const author=mk(),first=mk(),second=mk();
  const pair=generateKeyPairSync('ed25519');
  const saved={key:process.env.MARKETING_DAG_TRUSTED_PUBLIC_KEY_PEM,id:process.env.MARKETING_DAG_TRUSTED_KEY_ID,enabled:process.env.MARKETING_DAG_OFFLINE_EXECUTION_ENABLED};
- const flows=new MarketingWorkflowService(db as any,new AgentService(db as any),{} as any,new WorkflowLeaseService(db as any));
- const approvals=new ApprovalService(db as any,flows);
+ const flows=new MarketingWorkflowService(integrationRuntime,new AgentService(integrationRuntime),{} as any,new WorkflowLeaseService(integrationRuntime));
+ const approvals=new ApprovalService(integrationRuntime,flows);
  const tx=(fn:(t:any)=>Promise<any>):Promise<any>=>withMarketingTenant(db,org,fn);
  beforeAll(async()=>{
   process.env.MARKETING_DAG_TRUSTED_PUBLIC_KEY_PEM=pair.publicKey.export({type:'spki',format:'pem'}).toString();

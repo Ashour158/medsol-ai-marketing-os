@@ -1,3 +1,4 @@
+import {integrationRuntime} from './integration-runtime.test-helper.js';
 import {beforeAll,afterAll,describe,it,expect,vi} from 'vitest';
 import {PrismaClient} from '@prisma/client';
 import {randomUUID} from 'node:crypto';
@@ -72,10 +73,10 @@ describe.skipIf(!enabled)('T1C actual signed tenant JWT + real PostgreSQL IAM se
     email:'t1c-a-'+randomUUID()+'@example.invalid',oidcSubject:subject(oidA)},
    {id:userB,organizationId:orgB,name:'T1C Admin B',role:'ADMIN',
     email:'t1c-b-'+randomUUID()+'@example.invalid',oidcSubject:subject(oidB)}]});
-  const sessions=new AuthSessionService(db as any);
+  const sessions=new AuthSessionService(integrationRuntime);
   sessionA=(await sessions.register(orgA,userA,Date.now()+600000)).sessionId;
   sessionB=(await sessions.register(orgB,userB,Date.now()+600000)).sessionId;
-  guard=new BootstrapAuthGuard(db as any,new TenantRolePolicyService(db as any));
+  guard=new BootstrapAuthGuard(integrationRuntime,new TenantRolePolicyService(integrationRuntime));
  },60000);
  afterAll(async()=>{process.env={...env};await db.$disconnect();});
  it('allows the two individually signed and provisioned organizations without shared tenant ID',async()=>{
@@ -120,7 +121,7 @@ describe.skipIf(!enabled)('T1C actual signed tenant JWT + real PostgreSQL IAM se
    await signedToken({expires:Math.floor(Date.now()/1000)-20}),orgA,sessionA)))).rejects.toThrow('Invalid or expired');
  });
  it('denies a revoked server session despite a still-valid signed token',async()=>{
-  const sessions=new AuthSessionService(db as any);
+  const sessions=new AuthSessionService(integrationRuntime);
   const existing=await sessions.register(orgA,userA,Date.now()+500000);
   await sessions.revoke(orgA,userA,existing.sessionId);
   await expect(guard.canActivate(ctx(req(await signedToken(),orgA,existing.sessionId))))

@@ -1,3 +1,4 @@
+// Blueprint: WF96
 import {BadRequestException} from '@nestjs/common';
 import {STRATEGY_CHANNELS,type CampaignStrategy} from './campaign-strategy.js';
 

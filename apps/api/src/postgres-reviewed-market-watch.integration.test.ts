@@ -1,3 +1,4 @@
+import {integrationRuntime} from './integration-runtime.test-helper.js';
 import {describe,it,expect} from 'vitest';
 import {PrismaClient} from '@prisma/client';
 import {randomUUID} from 'node:crypto';
@@ -21,7 +22,7 @@ describe('T1 durable reviewed-evidence watch',()=>{
    await db.organization.createMany({data:[{id:org,name:'Watch test'},{id:foreign,name:'Other watch'}]});
    await db.user.createMany({data:[manager,other,viewer].map(a=>({id:a.userId,organizationId:a.organizationId,
     role:a.role,oidcSubject:a.subject,email:a.email,name:'Test actor'}))});
-   const service=new MarketingLearningService(db as any);
+   const service=new MarketingLearningService(integrationRuntime);
    const input={topic:'Genomics',sector:'Life Sciences',intervalHours:24};
    const a=await service.createReviewedWatch(org,manager,input);
    expect(a).toMatchObject({version:1,due:true,topic:'genomics',sector:'life sciences',replayed:false});
@@ -52,7 +53,7 @@ describe('T1 durable reviewed-evidence watch',()=>{
    const delta=await change('EVALUATE_DUE',4);
    expect(delta).toMatchObject({version:5,lastEvaluation:{status:'EVIDENCE_CHANGED',evidenceCount:2,addedCount:1,
     removedCount:0,addedSignalIds:[second]},externalAcquisitionEnabled:false,automaticExecutionEnabled:false});
-   expect((await new MarketingLearningService(db as any).listReviewedWatches(org,manager)).watches[0]).toMatchObject({version:5});
+   expect((await new MarketingLearningService(integrationRuntime).listReviewedWatches(org,manager)).watches[0]).toMatchObject({version:5});
    await expect(service.transitionReviewedWatch(foreign,other,a.watchId,{action:'PAUSE',expectedVersion:5})).rejects.toThrow('not found');
    await expect(withMarketingTenant(db,org,tx=>tx.marketingResearchWatch.update({where:{id:a.watchId},
     data:{topic:'different',version:6}}))).rejects.toThrow();

@@ -1,3 +1,4 @@
+import {integrationRuntime} from './integration-runtime.test-helper.js';
 import {randomUUID} from 'node:crypto';
 import {PrismaClient} from '@prisma/client';
 import {afterAll,beforeAll,describe,expect,it} from 'vitest';
@@ -8,7 +9,7 @@ import {X3CreativeOperations} from './x3-creative-operations.js';
 
 describe.skipIf(process.env.MARKETING_DB_INTEGRATION!=='1')('Y6 PostgreSQL media proposals',()=>{
  const db=new PrismaClient();
- const media=new X3CreativeOperations(db as PrismaService);
+ const media=new X3CreativeOperations(integrationRuntime);
  const org='y6-'+randomUUID();
  const other='y6-other-'+randomUUID();
  const liveUntil=new Date(Date.now()+86_400_000);

@@ -1,3 +1,4 @@
+import {integrationRuntime} from './integration-runtime.test-helper.js';
 import {afterAll,beforeAll,describe,expect,it} from 'vitest';
 import {randomUUID} from 'node:crypto';
 import {PrismaClient} from '@prisma/client';
@@ -21,7 +22,7 @@ describe.skipIf(process.env.MARKETING_DB_INTEGRATION!=='1')('Z7 runtime telemetr
  const viewer=user('VIEWER');
  const restricted=user('VIEWER');
  const foreign=user('ADMIN',other);
- const workforce=new X5WorkforceOperations(db);
+ const workforce=new X5WorkforceOperations(integrationRuntime);
  beforeAll(async()=>{
   await db.organization.createMany({data:[{id:org,name:'Z7'},{id:other,name:'Z7 peer'}]});
   for(const a of [admin,viewer,restricted,foreign]){

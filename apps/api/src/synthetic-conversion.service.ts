@@ -1,3 +1,4 @@
+// Blueprint: WF32/S07
 import {X6ChannelOperations} from './x6-channel-operations.js';
 import {CAMPAIGN_EXECUTABLE_STATUSES} from '@medsol/domain';
 import {BadRequestException,ConflictException,ForbiddenException,Injectable,NotFoundException} from '@nestjs/common';

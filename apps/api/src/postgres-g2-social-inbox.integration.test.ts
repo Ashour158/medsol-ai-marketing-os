@@ -1,3 +1,4 @@
+import {integrationRuntime} from './integration-runtime.test-helper.js';
 import {afterAll,describe,expect,it} from 'vitest';
 import {PrismaClient} from '@prisma/client';
 import {randomUUID} from 'node:crypto';
@@ -15,7 +16,7 @@ describe.skipIf(!enabled)('G2 WF93 PostgreSQL: unified social inbox',()=>{
   const actor=async(o:string)=>{const u=await withMarketingTenant(db,o,tx=>tx.user.create({data:{organizationId:o,email:randomUUID()+'@example.invalid',name:'u',role:'ADMIN',oidcSubject:randomUUID()}}));
    const i={organizationId:o,userId:u.id,subject:u.oidcSubject!,email:u.email,role:u.role};await hydrateIdentityForTest(db,i);return i;};
   const maker=await actor(org),checker=await actor(org),foreign=await actor(other);
-  const s=new SocialInboxService(db as any);
+  const s=new SocialInboxService(integrationRuntime);
   s.runtime={env:{},transport:async()=>{throw new Error('no network');}};
   const first=await s.sync(maker,{source:'meta'});
   expect(first).toMatchObject({mode:'SIMULATION',created:4,externalEffectsAuthorized:false});

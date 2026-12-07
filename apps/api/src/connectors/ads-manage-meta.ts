@@ -1,3 +1,4 @@
+// Blueprint: WF92
 import {connectorRequest} from './live-connector-transport.js';
 import {providerApiVersion} from './provider-api-versions.js';
 import {failureOf,o,reqIds,thrownFailure,type AdLaunchOutcome,type AdLaunchPayload,type AdsManageAdapter,type AdsManageCtx,type BudgetChangeOutcome} from './ads-manage-common.js';

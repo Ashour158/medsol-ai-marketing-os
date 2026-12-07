@@ -1,3 +1,4 @@
+import {integrationRuntime} from './integration-runtime.test-helper.js';
 import {describe,expect,it} from 'vitest';
 import {PrismaClient} from '@prisma/client';
 import {randomUUID} from 'node:crypto';
@@ -16,7 +17,7 @@ describe.skipIf(!enabled)('K1 PostgreSQL managed workspace layout',()=>{
    await db.user.createMany({data:[
     {id:adminId,organizationId:a,email:admin.email,name:'Admin',role:'ADMIN',oidcSubject:admin.subject},
     {id:managerId,organizationId:a,email:manager.email,name:'Manager',role:'MARKETING_MANAGER',oidcSubject:manager.subject}]});
-   const svc=new WorkspaceLayoutService(db as any);
+   const svc=new WorkspaceLayoutService(integrationRuntime);
    const initial=await svc.get(a);
    expect([initial.isDefault,initial.version,initial.grantsPermissions]).toEqual([true,0,false]);
    const layout={...defaultTabLayout(),entries:defaultTabLayout().entries.map(e=>e.tabId==='journey'?{...e,enabled:false}:e),rolePins:{'marketing-manager':['calendar']}};
