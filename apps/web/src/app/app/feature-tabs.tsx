@@ -42,6 +42,8 @@ import UgcWorkspace from "../../features/ugc/UgcWorkspace";
 import ConfigurationWorkspace from "../../features/configuration/ConfigurationWorkspace";
 import SupportWorkspace from "../../features/support/SupportWorkspace";
 import ApprovalsWorkspace from "../../features/approvals/ApprovalsWorkspace";
+import SocialInbox from "../../features/social-inbox/SocialInbox";
+import GrowthWorkspace from "../../features/growth/GrowthWorkspace";
 
 /**
  * Feature tranche registry: tab id → component exported from apps/web/src/features/<name>.
@@ -81,6 +83,8 @@ export const FEATURE_TABS:Readonly<Record<string,ComponentType<{session:Workspac
  ads:AdvertisingMonitor,
  web:WebsiteMaintenance,
  leads:LeadsPipeline,
+ "social-inbox":SocialInbox,
+ growth:GrowthWorkspace,
  localization:LocalizationRelease,
  templates:TemplateLibrary,
  campaigns:CampaignsBoard,

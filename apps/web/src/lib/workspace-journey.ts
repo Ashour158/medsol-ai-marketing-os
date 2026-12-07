@@ -65,11 +65,11 @@ export const JOURNEY_STAGES:readonly JourneyStage[]=[
  },
  {
   id:"online",step:"05",label:"Online management",labelAr:"الإدارة الرقمية",tone:"teal",
-  tabIds:["calendar","social","email","ads","web","community","leads","integrations"],
+  tabIds:["calendar","social","email","ads","web","social-inbox","community","leads","growth","integrations"],
   subGroups:[
    {id:"planner",label:"Planner",labelAr:"المخطط",tabIds:["calendar"]},
    {id:"platforms",label:"Platforms & channels",labelAr:"المنصات والقنوات",tabIds:["social","email","ads","web"]},
-   {id:"audience-leads",label:"Comments, messages & leads",labelAr:"التعليقات والرسائل والعملاء المحتملون",tabIds:["community","leads"]},
+   {id:"audience-leads",label:"Comments, messages & leads",labelAr:"التعليقات والرسائل والعملاء المحتملون",tabIds:["social-inbox","community","leads","growth"]},
    {id:"connectors",label:"Connectors",labelAr:"الموصلات",tabIds:["integrations"]},
   ],
  },
@@ -158,12 +158,14 @@ export const TAB_HANDOFFS:Readonly<Record<string,TabHandoff>>={
  collateral:h("approvals","Send for approval","أرسل للموافقة",["creative"]),
  // 05 Online management
  calendar:h("social","Publish on social platforms","انشر على المنصات الاجتماعية",["email","ads"]),
- social:h("community","Comments & messages","التعليقات والرسائل",["calendar","performance"]),
+ social:h("social-inbox","Comments & messages","التعليقات والرسائل",["growth","performance"]),
  email:h("leads","Leads","العملاء المحتملون",["performance"]),
  ads:h("leads","Leads","العملاء المحتملون",["budget","performance"]),
  web:h("leads","Leads","العملاء المحتملون",["performance"]),
- community:h("leads","Leads","العملاء المحتملون",["social"]),
- leads:h("dashboards","Measure results","قِس النتائج",["reports"]),
+ "social-inbox":h("growth","Leads from your links","العملاء من روابطك",["community","leads"]),
+ community:h("social-inbox","Reply in the social inbox","رد في صندوق التواصل",["social"]),
+ leads:h("growth","Tracking links & revenue","روابط التتبع والإيرادات",["reports"]),
+ growth:h("dashboards","Measure results","قِس النتائج",["ads","reports"]),
  integrations:h("social","Social publishing","النشر الاجتماعي",["settings"]),
  // 06 Studios
  content:h("creative","Design in the creative studio","صمم في الاستوديو الإبداعي",["approvals"]),

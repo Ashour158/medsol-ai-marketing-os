@@ -4,6 +4,7 @@ import {useEffect,useState,type CSSProperties} from "react";
 import {visibleTabs,type ObservanceOccurrence,type TabLayout} from "@medsol/contracts";
 import {safeAppLink} from "../../lib/notifications-reports";
 import type {ResolvedSession} from "../../lib/workspace-shell";
+import RevenueBriefCard from "../../features/growth/RevenueBriefCard";
 import {LIFECYCLE_STEPS,groupTabsByJourney,journeyForTab,subGroupsForJourney} from "../../lib/workspace-journey";
 
 const iso=(d:Date)=>d.toISOString().slice(0,10);
@@ -92,6 +93,8 @@ export default function HomeTab({session,layout}:{session:ResolvedSession;layout
     </li>)}
    </ol>
   </section>}
+
+  <RevenueBriefCard session={session}/>
 
   <section className="alpha-card" aria-labelledby="home-areas">
    <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,marginBlockEnd:6,flexWrap:"wrap"}}>

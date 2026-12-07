@@ -3,7 +3,7 @@ import {isStepUpDenial,STEP_UP_HEADER} from "../../../../lib/step-up";
 import { NextRequest, NextResponse } from "next/server";
 import { SESSION_COOKIE, sameOrigin, unseal, type Session } from "../../../../lib/marketing-auth";
 
-const routes = new Set(["motion", "renders", "custom-fields", "kpis", "studio", "collateral", "ugc", "work", "plans", "goals", "launches", "company", "brand-voice", "compliance", "trends", "competitors", "quality", "dashboards", "admin", "agents", "requests", "workflows", "approvals", "overview", "campaigns", "objectives", "products", "me", "brain", "operations", "learning", "brand", "command-center", "performance", "architecture", "tenancy", "assets", "publications", "integrations", "media", "audience", "email", "tools", "journeys", "social", "calendar", "workspace", "notifications", "reports", "ai", "brief", "drafts", "events", "field", "engagements", "creators", "internal-comms", "support", "workforce", "knowledge", "connections", "ai-providers", "leads", "web", "ads", "education", "repurposing", "localization", "templates", "copy-variants", "loyalty"]);
+const routes = new Set(["motion", "renders", "custom-fields", "kpis", "studio", "collateral", "ugc", "work", "plans", "goals", "launches", "company", "brand-voice", "compliance", "trends", "competitors", "quality", "dashboards", "admin", "agents", "requests", "workflows", "approvals", "overview", "campaigns", "objectives", "products", "me", "brain", "operations", "learning", "brand", "command-center", "performance", "architecture", "tenancy", "assets", "publications", "integrations", "media", "audience", "email", "tools", "journeys", "social", "calendar", "workspace", "notifications", "reports", "ai", "brief", "drafts", "events", "field", "engagements", "creators", "internal-comms", "support", "workforce", "knowledge", "connections", "ai-providers", "leads", "web", "ads", "education", "repurposing", "localization", "templates", "copy-variants", "loyalty", "growth"]);
 /** Build-24 K6 resources: exact method and path shapes only (ids are pre-validated segments). */
 const K6_RESOURCES=new Set(["company","brand-voice","compliance","trends","competitors","quality"]);
 function k6RouteAllowed(method:string,path:readonly string[]):boolean{
@@ -238,6 +238,19 @@ function y2RouteAllowed(method:string,path:readonly string[]){return (
 );}
 const X4_RESOURCES=new Set(['support']);
 /** R5b (WF01, WF22, E25, E47, WF85): organization structure, approval cover, invitations, sessions, agent SLA, agency clients. */
+/** Part XIII growth loop (WF92 ads launch and budget rules, WF93 social inbox, WF94 links and leads, WF95 revenue brief). */
+function growthRouteAllowed(method:string,path:readonly string[]){
+ const ok=(x:string|undefined)=>/^[A-Za-z0-9_-]{1,128}$/.test(x??'');
+ const [g,a,b,c,d]=path;
+ if(g!=="growth")return false;
+ if(method==="GET")return path.length===2&&["ads","links","leads","revenue-brief"].includes(a??"")||(path.length===3&&a==="inbox"&&b==="threads");
+ if(method!=="POST")return false;
+ return (path.length===3&&((a==="ads"&&(b==="launches"||b==="rules"))||(a==="inbox"&&(b==="sync"||b==="templates"))))||
+  (path.length===2&&a==="links")||
+  (path.length===4&&a==="links"&&ok(b)&&c==="disable")||(path.length===4&&a==="leads"&&ok(b)&&c==="erase")||
+  (path.length===5&&a==="ads"&&ok(c)&&((b==="launches"&&(d==="decide"||d==="launch"))||(b==="rules"&&(d==="decide"||d==="evaluate"))||(b==="moves"&&(d==="decide"||d==="reverse"))))||
+  (path.length===5&&a==="inbox"&&ok(c)&&((b==="threads"&&(d==="tag"||d==="reply"))||(b==="templates"&&(d==="submit"||d==="decide"||d==="retire"))));
+}
 function r5bRouteAllowed(method:string,path:readonly string[]){
  const ok=(x:string|undefined)=>/^[A-Za-z0-9_-]{1,128}$/.test(x??'');
  const [a,b,c,d,e]=path;
@@ -419,6 +432,7 @@ async function forward(request: NextRequest, context: { params: Promise<{ path: 
   if (!resource || !routes.has(resource) || (!r5bRouteAllowed(request.method,path) && ((path.length > 5 && !(resource==="tenancy" && request.method==="GET" &&
        [6,7].includes(path.length))) ||
       (resource === "me" && !(request.method==="GET"&&(path.length===1||(path.length===2&&path[1]==="permissions")))) ||
+(resource==="growth"&&!growthRouteAllowed(request.method,path)) ||
 (resource==="studio"&&!k9RouteAllowed(request.method,path)&&!z7bRouteAllowed(request.method,path)) ||
 ((resource==="custom-fields"||resource==="kpis")&&!k10RouteAllowed(request.method,path)) ||
 (X3_RESOURCES.has(resource)&&!x3RouteAllowed(request.method,path)&&!y6RouteAllowed(request.method,path)&&!z6bRouteAllowed(request.method,path)) ||
