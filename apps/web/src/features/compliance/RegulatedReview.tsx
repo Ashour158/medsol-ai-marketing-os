@@ -41,7 +41,7 @@ export default function RegulatedReview({session}:{session:WorkspaceSession}){
    <p className="alpha-subtle">Checks run against your organization's approved rulebooks. Passing them means "ready for a human reviewer", never "compliant": sign-off stays with your named regulatory or medical reviewer.</p>
    <nav aria-label="Regulated review sections">{(["materials","references","rulebooks","submissions"] as const).map(t=><button key={t} type="button" aria-pressed={tab===t} onClick={()=>setTab(t)}>
     {t==="materials"?"Materials":t==="references"?"Claim references":t==="rulebooks"?"Rulebooks":"Regulator submissions"}</button>)}</nav>
-   {error&&<p role="alert" aria-live="assertive" style={{color:"#9b1c1c"}}>{error}</p>}{message&&<p role="status" aria-live="polite">{message}</p>}
+   {error&&<p role="alert" aria-live="assertive" style={{color:"var(--danger)"}}>{error}</p>}{message&&<p role="status" aria-live="polite">{message}</p>}
   </section>
   {tab==="materials"&&<>
    <section><h3>{edit.id?"Revise material":"New material"}</h3>

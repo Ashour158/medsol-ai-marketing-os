@@ -51,9 +51,9 @@ export default function OperationsConsole({identity,onRunSelected}:{identity:Ide
  const [selectedRevision,setSelectedRevision]=useState("");
  const [brandDecisionReason,setBrandDecisionReason]=useState("");
  const manageable=!!identity&&["SUPER_ADMIN","ADMIN","MARKETING_DIRECTOR","CMO"].includes(identity.role.toUpperCase());
- const button={padding:"9px 13px",border:0,borderRadius:7,background:"#124d83",color:"#fff",fontWeight:700 as const,cursor:"pointer"};
- const field={padding:10,border:"1px solid #cbd5e1",borderRadius:7,width:"100%",boxSizing:"border-box" as const,marginTop:6,background:"#fff"};
- const surface={border:"1px solid #e0e7ef",borderRadius:12,padding:16,background:"#f8fafc"};
+ const button={padding:"9px 13px",border:0,borderRadius:7,background:"var(--brand)",color:"#fff",fontWeight:700 as const,cursor:"pointer"};
+ const field={padding:10,border:"1px solid var(--line-2)",borderRadius:7,width:"100%",boxSizing:"border-box" as const,marginTop:6,background:"var(--surface)"};
+ const surface={border:"1px solid var(--line-2)",borderRadius:12,padding:16,background:"var(--surface-2)"};
  const call=async(path:string,data?:unknown)=>{
   const response=await fetch("/api/marketing/"+path,{method:data===undefined?"GET":"POST",
    headers:data===undefined?{}:{"content-type":"application/json"},
@@ -90,33 +90,33 @@ export default function OperationsConsole({identity,onRunSelected}:{identity:Ide
  const availableSkills=agents.find(x=>x.id===skillAgent)?.capabilities??[];
  const claims=(value:string)=>value.split("\n").map(x=>x.trim()).filter(Boolean);
  if(!identity)return <section style={{...surface,marginTop:18}}><h2>Operations & Intelligence Console</h2><p>Sign in and load your authenticated workspace to inspect governed operations.</p></section>;
- return <section id="operations-console" style={{background:"#fff",borderRadius:14,padding:24,marginTop:20}}>
+ return <section id="operations-console" style={{background:"var(--surface)",borderRadius:14,padding:24,marginTop:20}}>
   <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",flexWrap:"wrap",gap:12}}>
    <div><h2 style={{margin:"0 0 5px"}}>Operations & Intelligence Console</h2>
-    <p style={{color:"#64748b",margin:0,fontSize:13}}>Live tenant-scoped controls · approval and publishing remain separate authorities</p></div>
+    <p style={{color:"var(--muted)",margin:0,fontSize:13}}>Live tenant-scoped controls · approval and publishing remain separate authorities</p></div>
    <button style={button} disabled={busy||!manageable} onClick={()=>act(load)}>Refresh operational snapshot</button>
   </div>
-  {!manageable&&<p style={{color:"#9a3412"}}>Manager-level audit permission required for this console.</p>}
+  {!manageable&&<p style={{color:"var(--warn)"}}>Manager-level audit permission required for this console.</p>}
   {snapshot&&<div style={{marginTop:18}}>
    <div style={{...surface,borderLeft:"4px solid "+(snapshot.health==="ACTION_REQUIRED"?"#b91c1c":snapshot.health==="ATTENTION"?"#b45309":"#15803d")}}>
     <strong>Operational status: {snapshot.health.replaceAll("_"," ")}</strong>
-    <div style={{fontSize:12,color:"#64748b",marginTop:4}}>Observed {new Date(snapshot.asOf).toLocaleString()} · monitoring is not an uptime SLA</div>
+    <div style={{fontSize:12,color:"var(--muted)",marginTop:4}}>Observed {new Date(snapshot.asOf).toLocaleString()} · monitoring is not an uptime SLA</div>
    </div>
    <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(155px,1fr))",gap:10,marginTop:12}}>
     {Object.entries(snapshot.totals).filter(([k])=>["brainRuns","pendingApprovals","pendingSkillDecisions","failedAgentExecutions","interventionBrainRuns","staleBrainRuns"].includes(k))
-     .map(([k,v])=><div key={k} style={surface}><strong style={{fontSize:24,color:"#124d83"}}>{v}</strong><div style={{fontSize:12,color:"#475569"}}>{k.replace(/([A-Z])/g," $1")}</div></div>)}
+     .map(([k,v])=><div key={k} style={surface}><strong style={{fontSize:24,color:"var(--brand)"}}>{v}</strong><div style={{fontSize:12,color:"var(--muted)"}}>{k.replace(/([A-Z])/g," $1")}</div></div>)}
    </div>
    <div style={{...surface,marginTop:12}}>
      <h3 style={{marginTop:0}}>Brain worker liveness</h3>
      {snapshot.workerFleet?<div style={{fontSize:13}}>
       <strong>{snapshot.workerFleet.health.replaceAll("_"," ")}</strong>
       <span style={{marginLeft:10}}>Healthy: {snapshot.workerFleet.active} · Stale: {snapshot.workerFleet.stale} · Stopped in 24h: {snapshot.workerFleet.stopped}</span>
-      <div style={{color:"#64748b",marginTop:5}}>Last heartbeat: {snapshot.workerFleet.lastHeartbeatAt?new Date(snapshot.workerFleet.lastHeartbeatAt).toLocaleString():"None"} · stale after {snapshot.workerFleet.thresholdSeconds}s. No active heartbeat is not healthy.</div>
-     </div>:<p style={{fontSize:13,color:"#92400e"}}>Worker liveness data unavailable.</p>}
+      <div style={{color:"var(--muted)",marginTop:5}}>Last heartbeat: {snapshot.workerFleet.lastHeartbeatAt?new Date(snapshot.workerFleet.lastHeartbeatAt).toLocaleString():"None"} · stale after {snapshot.workerFleet.thresholdSeconds}s. No active heartbeat is not healthy.</div>
+     </div>:<p style={{fontSize:13,color:"var(--warn)"}}>Worker liveness data unavailable.</p>}
     </div>
     <h3>Incidents requiring investigation ({snapshot.incidentCoverage?.total??snapshot.incidents.length} total)</h3>
-   {snapshot.incidentCoverage?.truncated&&<p style={{fontSize:13,color:"#92400e"}}>Showing {snapshot.incidentCoverage.shown} sampled incidents. Use the full inventory below to investigate all records.</p>}
-   {snapshot.incidents.length===0?<p style={{color:"#64748b"}}>No incidents detected by the current checks.</p>:
+   {snapshot.incidentCoverage?.truncated&&<p style={{fontSize:13,color:"var(--warn)"}}>Showing {snapshot.incidentCoverage.shown} sampled incidents. Use the full inventory below to investigate all records.</p>}
+   {snapshot.incidents.length===0?<p style={{color:"var(--muted)"}}>No incidents detected by the current checks.</p>:
     <div style={{display:"grid",gap:8}}>{snapshot.incidents.map(issue=><div key={issue.id} style={{...surface,background:issue.severity==="CRITICAL"?"#fff8f8":"#fffcf4"}}>
       <strong>{issue.severity} · {issue.kind.replaceAll("_"," ")}</strong>
       <div style={{fontSize:13,margin:"6px 0"}}>{issue.message}</div>
@@ -136,11 +136,11 @@ export default function OperationsConsole({identity,onRunSelected}:{identity:Ide
     <label style={{display:"block",marginTop:12,fontSize:13}}>Investigation acknowledgement rationale (12–500 characters)
      <textarea style={{...field,minHeight:65}} value={ackReason} maxLength={500} onChange={e=>setAckReason(e.target.value)}
       placeholder="Describe the investigation owner and evidence checked"/></label>
-    {incidentRows.map(issue=><div key={issue.id} style={{borderTop:"1px solid #cbd5e1",padding:"10px 0",fontSize:13}}>
+    {incidentRows.map(issue=><div key={issue.id} style={{borderTop:"1px solid var(--line-2)",padding:"10px 0",fontSize:13}}>
      <strong>{issue.severity} · {issue.kind}</strong> — {issue.message}
      {issue.runId&&<button style={{marginLeft:8}} onClick={()=>onRunSelected(issue.runId!)}>Investigate run</button>}
       {issue.response?.acknowledgedAt?
-       <span style={{marginLeft:10,color:"#166534"}}>Acknowledged {new Date(issue.response.acknowledgedAt).toLocaleString()}</span>:
+       <span style={{marginLeft:10,color:"var(--ok)"}}>Acknowledged {new Date(issue.response.acknowledgedAt).toLocaleString()}</span>:
        <button style={{...button,marginLeft:8}} disabled={busy||!manageable||ackReason.trim().length<12||!issue.sourceId}
         onClick={()=>act(async()=>{
          await call("command-center/incidents/"+issue.kind+"/"+encodeURIComponent(issue.sourceId!)+"/acknowledge",{reason:ackReason.trim()});
@@ -152,9 +152,9 @@ export default function OperationsConsole({identity,onRunSelected}:{identity:Ide
      onClick={()=>act(()=>loadIncidentPage(incidentKind,incidentCursor))}>Load next 25</button>}
    </div>
    <h3>Recent Brain runs</h3>
-   {snapshot.brainRuns.length===0?<p style={{color:"#64748b"}}>No recorded Brain runs.</p>:<div style={{overflowX:"auto"}}>
+   {snapshot.brainRuns.length===0?<p style={{color:"var(--muted)"}}>No recorded Brain runs.</p>:<div style={{overflowX:"auto"}}>
     <table style={{width:"100%",borderCollapse:"collapse",fontSize:13,textAlign:"left"}}><thead><tr><th>Run</th><th>State</th><th>Current agent</th><th>Inspect</th></tr></thead>
-    <tbody>{snapshot.brainRuns.map(r=><tr key={r.id} style={{borderTop:"1px solid #e2e8f0"}}>
+    <tbody>{snapshot.brainRuns.map(r=><tr key={r.id} style={{borderTop:"1px solid var(--line-2)"}}>
      <td style={{padding:9}}>{r.id.slice(0,12)}</td><td>{r.status}</td><td>{r.currentAgentId??"—"}</td>
      <td><button disabled={busy} onClick={()=>onRunSelected(r.id)}>Open</button></td>
     </tr>)}</tbody></table></div>}
@@ -172,7 +172,7 @@ export default function OperationsConsole({identity,onRunSelected}:{identity:Ide
      <div>Self-promoting skills: {snapshot.controls.autonomousSkillPromotionEnabled?"Enabled":"Disabled"}</div></div>
    </div>
    <h3>Reviewed trend signals (not independently verified)</h3>
-   {snapshot.learning.topics.length===0?<p style={{color:"#64748b"}}>No reviewed learning signals.</p>:
+   {snapshot.learning.topics.length===0?<p style={{color:"var(--muted)"}}>No reviewed learning signals.</p>:
     <ul>{snapshot.learning.topics.map((t,i)=><li key={t.topic+i}><strong>{t.topic}</strong> · {t.sector} · {t.recentSignals90Days} signals in 90 days, {t.distinctSourceHosts} source hosts</li>)}</ul>}
   </div>}
   {manageable&&<div style={{marginTop:20,display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(275px,1fr))",gap:14}}>
@@ -218,7 +218,7 @@ export default function OperationsConsole({identity,onRunSelected}:{identity:Ide
    </div>
    <div style={surface}>
     <h3 style={{marginTop:0}}>Authoritative Brand Master</h3>
-    <p style={{fontSize:12,color:"#64748b"}}>Active master: {brand?"Version "+brand.version+" · "+brand.sourceReference:"None approved"}. Independent reviewer required.</p>
+    <p style={{fontSize:12,color:"var(--muted)"}}>Active master: {brand?"Version "+brand.version+" · "+brand.sourceReference:"None approved"}. Independent reviewer required.</p>
     <label>Source reference<input style={field} value={brandSource} onChange={e=>setBrandSource(e.target.value)} placeholder="internal:official-medsol-brand-guide"/></label>
     <label style={{display:"block",marginTop:10}}>Brand voice<textarea style={field} rows={2} value={brandVoice} onChange={e=>setBrandVoice(e.target.value)}/></label>
     <label style={{display:"block",marginTop:10}}>Primary color<input style={field} value={brandColor} onChange={e=>setBrandColor(e.target.value)} placeholder="#125A83"/></label>
@@ -239,7 +239,7 @@ export default function OperationsConsole({identity,onRunSelected}:{identity:Ide
    </div>
   </div>}
   <PerformanceConsole enabled={manageable}/>
-  {error&&<p role="alert" style={{color:"#a11919",background:"#fff0f0",padding:12,borderRadius:8}}>{error}</p>}
+  {error&&<p role="alert" style={{color:"var(--danger)",background:"var(--danger-50)",padding:12,borderRadius:8}}>{error}</p>}
   {notice&&<p role="status" style={{color:"#115e43",padding:12}}>{notice}</p>}
  </section>;
 }

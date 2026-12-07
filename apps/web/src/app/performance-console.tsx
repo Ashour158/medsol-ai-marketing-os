@@ -41,9 +41,9 @@ export default function PerformanceConsole({enabled}:{enabled:boolean}){
  const [reviewId,setReviewId]=useState("");
  const [rationale,setRationale]=useState("");
  const [busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
- const button={background:"#124d83",color:"white",padding:"9px 13px",border:0,borderRadius:7,cursor:"pointer"};
- const field={padding:10,width:"100%",boxSizing:"border-box" as const,background:"#fff",
-  border:"1px solid #cbd5e1",borderRadius:7,marginTop:5};
+ const button={background:"var(--brand)",color:"white",padding:"9px 13px",border:0,borderRadius:7,cursor:"pointer"};
+ const field={padding:10,width:"100%",boxSizing:"border-box" as const,background:"var(--surface)",
+  border:"1px solid var(--line-2)",borderRadius:7,marginTop:5};
  const call=async(path:string,body?:unknown)=>{
   const response=await fetch("/api/marketing/"+path,{method:body===undefined?"GET":"POST",
    headers:body===undefined?{}:{"content-type":"application/json"},...(body===undefined?{}:{body:JSON.stringify(body)}),cache:"no-store"});
@@ -59,10 +59,10 @@ export default function PerformanceConsole({enabled}:{enabled:boolean}){
   setBusy(true);setError("");setNotice("");
   try{await callback();}catch(e){setError(e instanceof Error?e.message:"Unexpected error");}finally{setBusy(false);}
  }
- return <div id="performance" style={{border:"1px solid #dbe4ed",borderRadius:12,padding:18,marginTop:16,background:"#f8fafc",scrollMarginTop:110}}>
+ return <div id="performance" style={{border:"1px solid var(--line-2)",borderRadius:12,padding:18,marginTop:16,background:"var(--surface-2)",scrollMarginTop:110}}>
   <div style={{display:"flex",justifyContent:"space-between",gap:10,flexWrap:"wrap"}}>
    <div><h3 style={{margin:0}}>Measured campaign performance</h3>
-    <p style={{fontSize:12,color:"#64748b",marginTop:5}}>Source-backed observations; imports are quarantined until an independent human reviews them.</p></div>
+    <p style={{fontSize:12,color:"var(--muted)",marginTop:5}}>Source-backed observations; imports are quarantined until an independent human reviews them.</p></div>
    <button style={button} disabled={busy||!enabled} onClick={()=>act(refresh)}>Refresh evidence</button>
   </div>
   {enabled&&<div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(270px,1fr))",gap:14,marginTop:15}}>
@@ -86,13 +86,13 @@ export default function PerformanceConsole({enabled}:{enabled:boolean}){
 
      <p>Pending reviews: {summary.pendingReviewCount}</p>
      {summary.warnings.length>0&&<div role="note" style={{
-      background:"#f8fafc",border:"1px solid #e2e8f0",
+      background:"var(--surface-2)",border:"1px solid var(--line-2)",
       borderRadius:7,padding:9,fontSize:12}}>
       <strong>Evidence quality restrictions</strong>
       <ul>{summary.warnings.map(w=><li key={w}>{w.replaceAll("_"," ")}</li>)}</ul>
      </div>}
      {summary.sourceRecordReconciliation&&<section aria-label="Matched source record reconciliation"
-      style={{margin:"12px 0",padding:10,border:"1px solid #cbd5e1",borderRadius:7,background:"#fff"}}>
+      style={{margin:"12px 0",padding:10,border:"1px solid var(--line-2)",borderRadius:7,background:"var(--surface)"}}>
       <strong>Exact source-record reconciliation</strong>
       <p>{summary.sourceRecordReconciliation.status.replaceAll("_"," ")}</p>
       <p>Matched groups: {summary.sourceRecordReconciliation.matchedGroups} ·
@@ -110,21 +110,21 @@ export default function PerformanceConsole({enabled}:{enabled:boolean}){
       <small>Exact record matching is not independent cohort verification. No currency,
        causal attribution, revenue or ROI is certified.</small>
      </section>}
-     {summary.monetaryReconciliation&&<section aria-label="Reviewed monetary source reconciliation" style={{margin:"12px 0",padding:10,border:"1px solid #cbd5e1",borderRadius:7,background:"#fff"}}>
+     {summary.monetaryReconciliation&&<section aria-label="Reviewed monetary source reconciliation" style={{margin:"12px 0",padding:10,border:"1px solid var(--line-2)",borderRadius:7,background:"var(--surface)"}}>
       <strong>Currency-separated reported monetary evidence</strong>
       <p>{summary.monetaryReconciliation.status.replaceAll("_"," ")} · matched {summary.monetaryReconciliation.matchedGroups} · incomplete {summary.monetaryReconciliation.incompleteGroups} · currency conflicts {summary.monetaryReconciliation.currencyConflictGroups}</p>
       <p>Unknown-currency rows: {summary.monetaryReconciliation.unknownCurrencyRows}</p>
-      {summary.monetaryReconciliation.currencies.map(row=><div key={row.currency} style={{borderTop:"1px solid #e2e8f0",padding:"8px 0"}}>
+      {summary.monetaryReconciliation.currencies.map(row=><div key={row.currency} style={{borderTop:"1px solid var(--line-2)",padding:"8px 0"}}>
        <strong>{row.currency} · {row.matchedGroups} matched source groups</strong>
        <p>Reported spend: {micros(row.reportedSpendMicros,row.currency)} · reported revenue: {micros(row.reportedRevenueMicros,row.currency)}</p>
        <p>Reported gross profit: {row.reportedGrossProfitMicros===null?"Not supplied":micros(row.reportedGrossProfitMicros,row.currency)} ({row.grossProfitMatchedGroups} groups)</p>
       </div>)}
       <small>Human-reviewed source reports only. No cross-currency total, FX, finance verification, attributed revenue or verified ROI.</small>
      </section>}
-     {summary.combinedCommercialReconciliation&&<section aria-label="Combined commercial source-record reconciliation" style={{margin:"12px 0",padding:10,border:"1px solid #cbd5e1",borderRadius:7,background:"#fff"}}>
+     {summary.combinedCommercialReconciliation&&<section aria-label="Combined commercial source-record reconciliation" style={{margin:"12px 0",padding:10,border:"1px solid var(--line-2)",borderRadius:7,background:"var(--surface)"}}>
       <strong>Source-matched funnel and reported returns</strong>
       <p>{summary.combinedCommercialReconciliation.status.replaceAll("_"," ")} · {summary.combinedCommercialReconciliation.matchedGroups} complete groups · {summary.combinedCommercialReconciliation.excludedGroups} excluded · {summary.combinedCommercialReconciliation.invalidGrossProfitGroups} invalid gross profit</p>
-      {summary.combinedCommercialReconciliation.currencies.map(row=><div key={row.currency} style={{borderTop:"1px solid #e2e8f0",padding:"8px 0"}}>
+      {summary.combinedCommercialReconciliation.currencies.map(row=><div key={row.currency} style={{borderTop:"1px solid var(--line-2)",padding:"8px 0"}}>
        <strong>{row.currency} · {row.matchedGroups} complete source records</strong>
        <p>Impressions {row.impressions} · clicks {row.clicks} · leads {row.leads} · qualified {row.qualifiedLeads}</p>
        <p>Reported spend {micros(row.reportedSpendMicros,row.currency)} · revenue {micros(row.reportedRevenueMicros,row.currency)} · gross profit {row.reportedGrossProfitMicros===null?"Incomplete evidence":micros(row.reportedGrossProfitMicros,row.currency)}</p>
@@ -198,7 +198,7 @@ export default function PerformanceConsole({enabled}:{enabled:boolean}){
   <SyntheticPricingStudio enabled={enabled}/>
   <SyntheticConversionLab enabled={enabled}/>
   {campaignId&&<SyntheticExperimentStudio key={campaignId} enabled={enabled} campaignId={campaignId}/>}
-  {error&&<p role="alert" style={{color:"#991b1b",marginTop:10}}>{error}</p>}
-  {notice&&<p role="status" style={{color:"#166534",marginTop:10}}>{notice}</p>}
+  {error&&<p role="alert" style={{color:"var(--danger)",marginTop:10}}>{error}</p>}
+  {notice&&<p role="status" style={{color:"var(--ok)",marginTop:10}}>{notice}</p>}
  </div>;
 }

@@ -208,6 +208,8 @@ jobs:
         env:
           MARKETING_K5_PILOT: '1'
         run: pnpm --filter @medsol/web exec playwright test --config playwright.k5-launch.config.ts
+      - name: Run golden journey (marketer and independent approver through the real screens)
+        run: pnpm --filter @medsol/web exec playwright test --config playwright.golden.config.ts
       - name: Preserve K5 launch and pilot browser evidence
         if: always()
         uses: actions/upload-artifact@v4

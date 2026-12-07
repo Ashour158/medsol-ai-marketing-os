@@ -4,6 +4,7 @@ import {can,type WorkspaceSession} from "../../lib/workspace-session";
 import {useX2,val} from "../../lib/x2-events-field";
 import {contentLabel} from "../../lib/content-lifecycle";
 import {Feedback,Form,Field,Area,Select} from "../events/X2Fields";
+import {CAMPAIGNS_LINK,copyDraftError} from "../../lib/planning-guidance";
 type Data={campaigns:{id:string;name:string}[];items:{id:string;version:number;createdBy:string;status:string;
  campaignId:string;channel:string;content:{headline:string;body:string;cta:string}}[]};
 export default function CopyVariants({session}:{session:WorkspaceSession}){
@@ -12,9 +13,15 @@ export default function CopyVariants({session}:{session:WorkspaceSession}){
  const x=useX2<Data>("copy-variants",allowed);if(!allowed)return <p role="alert">{tr("You do not have access to copy variants. Ask an administrator for creative access.")}</p>;
  const d=x.data;
  return <section><h2>{tr("Campaign copy variants")}</h2><p>Internal variant approval never authorizes publication.</p><p className="ui-hint">{tr("Steps: save a draft, submit it for review, a different person approves it, then bind it in Social publishing.")}</p><Feedback {...x}/>
- {d&&edit&&<Form busy={x.busy} button="Save draft" onSubmit={f=>void x.post("copy-variants",{
+ {d&&edit&&!d.campaigns.length&&<p className="ui-hint" role="note">{tr("Copy variants belong to a campaign, and there are no campaigns yet.")} <a href={CAMPAIGNS_LINK}>{tr("Create a campaign")}</a></p>}
+ {d&&edit&&<Form busy={x.busy} button="Save draft" onSubmit={f=>{
+  // A draft always belongs to a campaign: say so instead of sending a request the server would refuse.
+  const invalid=copyDraftError(val(f,"campaign"),tr);if(invalid)throw new Error(invalid);
+  void x.post("copy-variants",{
   campaignId:val(f,"campaign"),channel:val(f,"channel"),content:{headline:val(f,"headline"),body:val(f,"body"),cta:val(f,"cta")},
-  expectedVersion:0})}><Select name="campaign" title={tr("Campaign")} options={d.campaigns}/>
+  expectedVersion:0});}}><label>{tr("Campaign")}<select name="campaign" defaultValue="" aria-describedby="copy-campaign-hint">
+  <option value="">{tr("Choose a campaign…")}</option>{d.campaigns.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select>
+  <span id="copy-campaign-hint" className="ui-hint">{tr("Required. Choose the campaign this copy is for.")}</span></label>
  <Select name="channel" title="Channel" options={["SOCIAL","EMAIL","WEB","PRINT","INTERNAL"]}/>
  <Field name="headline" title="Headline"/><Area name="body" title="Body"/><Field name="cta" title="Call to action"/></Form>}
  {d&&!d.items.length&&<p className="ui-empty">No copy variants. Choose a campaign to create a draft.</p>}

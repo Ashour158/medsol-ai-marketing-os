@@ -11,10 +11,10 @@ type CommunityCase={caseId:string;brandId:string;discussionId:string;disposition
  assignedTo:string|null;closedBy:string|null;specialistApprovalVerified:false;
  reviewRound:number|null;slaDueAt:string|null;slaEscalatedAt:string|null;slaOverdue:boolean;slaWorkerConfigured:boolean;internalSpecialistReviewComplete:boolean;specialistReviews:{escalation:string;approvalId:string|null;decision:string}[];
  externalEffectsAuthorized:false;externalResolutionVerified:false;syntheticOnly:true};
-const field={padding:"9px 11px",borderRadius:8,border:"1px solid #cbd5e1",
- background:"#fff",width:"100%",boxSizing:"border-box" as const};
+const field={padding:"9px 11px",borderRadius:8,border:"1px solid var(--line-2)",
+ background:"var(--surface)",width:"100%",boxSizing:"border-box" as const};
 const btn={padding:"9px 13px",border:0,borderRadius:8,
- background:"#124d83",color:"white",cursor:"pointer"};
+ background:"var(--brand)",color:"white",cursor:"pointer"};
 const operator=(identity:Identity)=>!!identity&&
  ["SUPER_ADMIN","ADMIN","CMO","MARKETING_DIRECTOR","MARKETING_MANAGER",
   "MARKETING_SPECIALIST"].includes(identity.role.toUpperCase());
@@ -84,9 +84,9 @@ export default function SocialDiscussionTriageLab({identity}:{identity:Identity}
  }
  if(!identity)return null;
  return <section aria-label="Human-governed social discussion and crisis triage"
-  style={{border:"1px solid #cbd5e1",borderRadius:10,marginTop:20,padding:16}}>
+  style={{border:"1px solid var(--line-2)",borderRadius:10,marginTop:20,padding:16}}>
   <h3 style={{margin:"0 0 5px"}}>Social Community & Crisis · Offline Human Triage</h3>
-  <p style={{fontSize:12,color:"#475569"}}>
+  <p style={{fontSize:12,color:"var(--muted)"}}>
    The original social agent classifies a manually entered synthetic discussion
    and flags scientific, privacy or regulatory risks. No social retrieval,
    real customer message, automated reply or public post is created. The durable case queue below stores only synthetic triage metadata.
@@ -126,7 +126,7 @@ export default function SocialDiscussionTriageLab({identity}:{identity:Identity}
       catch(e){setError(e instanceof Error?e.message:"Triage export rejected");}
      }}>Export anonymized triage CSV</button>
    </div>
-   <section aria-label="Durable synthetic community cases" style={{border:"1px solid #cbd5e1",padding:12,borderRadius:8,marginTop:16}}>
+   <section aria-label="Durable synthetic community cases" style={{border:"1px solid var(--line-2)",padding:12,borderRadius:8,marginTop:16}}>
     <h4 style={{marginTop:0}}>Community case queue · Internal review only</h4>
     <p style={{fontSize:12}}>Use a fixture-prefixed synthetic discussion ID (for example fixture-community-001), an active tenant brand ID and mock text above. Raw discussion text is not persisted in the case or audit. Internal closure never certifies a scientific review or a real reply.</p>
     <label style={{fontSize:12,display:"block"}}>Community case brand ID
@@ -146,13 +146,13 @@ export default function SocialDiscussionTriageLab({identity}:{identity:Identity}
     {caseNotice&&<p role="status">{caseNotice}</p>}
     {currentQueue&&<>
      <p style={{fontSize:12}}>{currentQueue.cases.length} cases · {currentQueue.windowCapped?"First 100 shown":"Current bounded queue"}</p>
-     {currentQueue.queueSummary&&<div aria-label="Prioritized internal case queue summary" style={{fontSize:12,border:"1px solid #cbd5e1",borderRadius:6,padding:10}}>
+     {currentQueue.queueSummary&&<div aria-label="Prioritized internal case queue summary" style={{fontSize:12,border:"1px solid var(--line-2)",borderRadius:6,padding:10}}>
       <strong>{currentQueue.queueSummary.activeCount} active · {currentQueue.queueSummary.overdueCount} overdue · {currentQueue.queueSummary.escalatedCount} escalated internally</strong>
       <p>Snapshot: {currentQueue.queueSummary.asOf} · {currentQueue.queueSummary.withoutDeadlineCount} active legacy cases without deadlines.</p>
       {currentQueue.queueSummary.byPriority.map(p=><div key={p.priority}>{p.priority} · {p.active} active · {p.overdue} overdue · {p.escalated} escalated · {p.withoutDeadline} without deadline</div>)}
       <p>Active cases are prioritized by risk, then persisted deadline. Counts include cases beyond the visible page. No external notification.</p>
      </div>}
-     {currentQueue.cases.map(row=><article key={row.caseId} style={{borderTop:"1px solid #e2e8f0",padding:"10px 0",fontSize:12}}>
+     {currentQueue.cases.map(row=><article key={row.caseId} style={{borderTop:"1px solid var(--line-2)",padding:"10px 0",fontSize:12}}>
       <strong>{row.discussionId} · {row.priority} · {row.status}</strong>
       <p>Version {row.version} · {row.assignedTo===identity.userId?"Assigned to you":row.assignedTo?"Assigned":"Unassigned"} · {row.escalations.join(", ")||"No rule-based escalation"}</p>
       <p>Internal SLA: {row.slaDueAt?new Date(row.slaDueAt).toISOString():"Legacy case · reopen to start deadline"}
@@ -189,13 +189,13 @@ export default function SocialDiscussionTriageLab({identity}:{identity:Identity}
      </article>)}
     </>}
    </section>
-   {error&&<p role="alert" style={{color:"#991b1b"}}>{error}</p>}
+   {error&&<p role="alert" style={{color:"var(--danger)"}}>{error}</p>}
    {result&&<div role="status" style={{marginTop:12,fontSize:12}}>
     <strong>{result.disposition.replaceAll("_"," ")}</strong>
     <p>Human escalation: {result.escalations.length?
      result.escalations.join(", ").replaceAll("_"," "):"None required by this rule set"}</p>
     <p>Rationale: {result.reasons.join("; ").replaceAll("_"," ")}</p>
-    <p style={{color:"#92400e"}}>Human approval always required. No automatic reply,
+    <p style={{color:"var(--warn)"}}>Human approval always required. No automatic reply,
      provider request, actual engagement or crisis action occurred. NOT CERTIFIED.</p>
    </div>}
   </>}

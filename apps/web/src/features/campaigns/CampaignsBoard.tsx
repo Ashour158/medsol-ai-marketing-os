@@ -5,6 +5,8 @@ import {usePilotLanguage,usePilotMessages} from "../../lib/pilot-messages";
 import {useCallback,useEffect,useMemo,useState} from "react";
 import {apiJson,can,type WorkspaceSession} from "../../lib/workspace-session";
 import CampaignPhase from "./CampaignPhase";
+import ProductionPipelinePanel from "../pipeline/ProductionPipelinePanel";
+import {activeObjectives,campaignObjectiveHint,PLANNING_LINK} from "../../lib/planning-guidance";
 import {CAMPAIGN_STAGES,formatMicros,formatMoney,humanize,percentOf,relativeTime,stageOf} from "../../lib/ui-format";
 import type {Phase} from "./CampaignPhase";
 
@@ -45,6 +47,7 @@ export default function CampaignsBoard({session}:{session:WorkspaceSession}){
  const tr=usePilotMessages(),locale=usePilotLanguage();
  const [campaigns,setCampaigns]=useState<Campaign[]|null>(null),[objectives,setObjectives]=useState<Objective[]>([]);
  const [portfolio,setPortfolio]=useState<Portfolio|null>(null),[query,setQuery]=useState(""),[busy,setBusy]=useState(false),[msg,setMsg]=useState<{ok:boolean;text:string}|null>(null);
+ const [pipelineFor,setPipelineFor]=useState<string|null>(null);
  const [form,setForm]=useState({name:"",objectiveId:"",brandId:"",riskLevel:"R1"}),[creating,setCreating]=useState(false);
  const edit=can(session,"campaign:edit");
  const load=useCallback(async()=>{
@@ -58,9 +61,11 @@ export default function CampaignsBoard({session}:{session:WorkspaceSession}){
  const row=(id:string)=>portfolio?.campaigns.find(r=>r.campaignId===id);
  const live=(campaigns??[]).filter(c=>["LIVE","OPTIMIZING"].includes(c.status)).length,waiting=(campaigns??[]).filter(c=>c.status==="APPROVAL_PENDING").length;
  const objectiveName=(id:string)=>objectives.find(o=>o.id===id)?.name??"—";
+ // Only an ACTIVE objective can anchor a campaign (the API answers 409 otherwise); drafts are explained, never offered.
+ const choosable=activeObjectives(objectives),objectiveHint=campaignObjectiveHint(objectives,tr);
  return <section className="ui-page">
   <header className="ui-page-head">
-   <div><h2>{tr("Campaigns")}</h2><p className="ui-lead">{tr("Every campaign from first idea to lessons learned. Moving a campaign to approval sends it to an independent approver.")}</p></div>
+   <div><h2>{tr("Campaigns")}</h2><p className="ui-lead">{tr("Proposal to close-out.")}</p></div>
    <div className="ui-actions">
     <input className="ui-search" type="search" placeholder={tr("Search campaigns")} aria-label={tr("Search campaigns")} value={query} onChange={e=>setQuery(e.target.value)}/>
     {edit&&<button type="button" className="ui-btn ui-btn-primary" onClick={()=>setCreating(v=>!v)}>{creating?tr("Close"):tr("New campaign")}</button>}
@@ -80,14 +85,15 @@ export default function CampaignsBoard({session}:{session:WorkspaceSession}){
    <p id="campaign-form-hint" className="ui-hint">{tr("Fields marked * are required. Budget and currency are set later in Plans & budget.")}</p>
    <label>{tr("Campaign name")}<span aria-hidden="true"> *</span><input required minLength={2} value={form.name} onChange={e=>setForm({...form,name:e.target.value})} placeholder={tr("e.g. Spring physio push")}/></label>
    <label>{tr("Business objective")}<span aria-hidden="true"> *</span><select required value={form.objectiveId} onChange={e=>setForm({...form,objectiveId:e.target.value})}>
-    <option value="">{tr("Choose an objective…")}</option>{objectives.map(o=><option key={o.id} value={o.id}>{o.name}</option>)}</select></label>
+    <option value="">{tr("Choose an objective…")}</option>{choosable.map(o=><option key={o.id} value={o.id}>{o.name}</option>)}</select></label>
+   {objectiveHint&&<p className="ui-hint ui-wide" role="note">{objectiveHint} <a href={PLANNING_LINK}>{tr("Open quarterly planning")}</a></p>}
    {portfolio?.brandRestricted&&<label>{tr("Brand")}<span aria-hidden="true"> *</span><select required value={form.brandId} onChange={e=>setForm({...form,brandId:e.target.value})}>
     <option value="">{tr("Choose a brand")}</option>{portfolio.brandOptions?.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}
    </select></label>}
    <label>{tr("Risk level")}<select value={form.riskLevel} onChange={e=>setForm({...form,riskLevel:e.target.value})}>
     {[["R0",tr("Very low")],["R1",tr("Low")],["R2",tr("Medium")],["R3",tr("High (regulated)")],["R4",tr("Very high")]].map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></label>
    <div className="ui-form-end"><button type="submit" className="ui-btn ui-btn-primary" disabled={busy||!form.objectiveId||portfolio?.brandRestricted===true&&!form.brandId}>{tr("Create campaign")}</button>
-    {!objectives.length&&<span className="ui-hint">{session.brandScoped?tr("Ask an organization administrator or marketing director to create and approve the first objective."): <a href="/app/goals#quarterly-objectives">{tr("Open quarterly planning")}</a>}</span>}</div>
+    {!choosable.length&&!objectiveHint&&<span className="ui-hint">{session.brandScoped?tr("Ask an organization administrator or marketing director to create and approve the first objective."): <a href={PLANNING_LINK}>{tr("Open quarterly planning")}</a>}</span>}</div>
   </form>}
   {campaigns===null?<div className="ui-skeleton-grid" aria-busy="true"><div/><div/><div/></div>:
   !campaigns.length?<div className="ui-empty"><h3>{tr("No campaigns yet")}</h3><p>{tr("Create your first campaign to start planning, approvals and the calendar.")}</p>{edit&&!creating&&<button type="button" className="ui-btn ui-btn-primary" onClick={()=>setCreating(true)}>{tr("New campaign")}</button>}</div>:
@@ -106,6 +112,8 @@ export default function CampaignsBoard({session}:{session:WorkspaceSession}){
       <CampaignPhase phase={row(c.id)} busy={busy} canMove={edit}
        onMove={(to,version)=>void run(()=>apiJson("campaigns/transition",{method:"POST",body:{...ids(),campaignId:c.id,to,expectedVersion:version}}),c.name+" · "+tr("moved to")+" "+tr(humanize(to))+".")}/>
       {c.status==="APPROVAL_PENDING"&&<p className="ui-hint">{tr("Waiting for an independent approver in Approvals.")}</p>}
+      <button type="button" className="ui-btn" aria-expanded={pipelineFor===c.id} onClick={()=>setPipelineFor(p=>p===c.id?null:c.id)}>{pipelineFor===c.id?tr("Hide production pipeline"):tr("Show production pipeline")}</button>
+      {pipelineFor===c.id&&<ProductionPipelinePanel session={session} campaignId={c.id}/>}
      </article>;})}
      {!items.length&&<p className="ui-column-empty">{tr("Nothing here")}</p>}
     </div>;})}

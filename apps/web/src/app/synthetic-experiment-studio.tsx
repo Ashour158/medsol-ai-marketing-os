@@ -6,8 +6,8 @@ type Report={experimentKey:string;approvalId:string;scopeDigest:string;decision:
  assignments:{contactId:string;arm:"A"|"B"}[];results:null|{status:string;arms:{arm:string;assigned:number;recordedAssignedFormSubmissions:number;recordedSubmissionRatePercent:number}[];
  crossoverContacts:number;changedConsentContacts:number;actualExposureVerified:false;causalLiftValidated:false;externalEffectsAuthorized:false};
  syntheticOnly:true;actualExposureVerified:false;causalLiftValidated:false;realLeadsVerified:false;externalEffectsAuthorized:false};
-const field={display:"block",boxSizing:"border-box" as const,width:"100%",padding:8,border:"1px solid #cbd5e1",borderRadius:6};
-const btn={padding:"9px 12px",background:"#124d83",color:"white",border:0,borderRadius:7,cursor:"pointer"};
+const field={display:"block",boxSizing:"border-box" as const,width:"100%",padding:8,border:"1px solid var(--line-2)",borderRadius:6};
+const btn={padding:"9px 12px",background:"var(--brand)",color:"white",border:0,borderRadius:7,cursor:"pointer"};
 export default function SyntheticExperimentStudio({enabled,campaignId}:{enabled:boolean;campaignId:string}){
  const [key,setKey]=useState(""),[formAId,setFormA]=useState(""),[formBId,setFormB]=useState(""),[contacts,setContacts]=useState("");
  const [endsAt,setEndsAt]=useState(""),[report,setReport]=useState<Report|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState("");
@@ -30,7 +30,7 @@ export default function SyntheticExperimentStudio({enabled,campaignId}:{enabled:
   setBusy(true);setError("");try{await fn();}catch(e){setError(e instanceof Error?e.message:"Experiment operation failed");}
   finally{setBusy(false);}
  }
- return <section aria-label="Durable synthetic experiment studio" style={{padding:14,marginTop:16,border:"1px solid #cbd5e1",borderRadius:8}}>
+ return <section aria-label="Durable synthetic experiment studio" style={{padding:14,marginTop:16,border:"1px solid var(--line-2)",borderRadius:8}}>
   <h4 style={{marginTop:0}}>Synthetic experiment · fixed assignment and reviewed evidence</h4>
   <p style={{fontSize:12}}>Create two different independently approved internal conversion form revisions for this campaign. Choose 4–100 existing eligible synthetic contact IDs. Assignment is deterministic and balanced; a separate manager must approve the exact plan. No live A/B traffic, delivery or causal lift is measured. Only persisted mock submissions after approval and before the end are counted. Never enter real customer information.</p>
   <label>Experiment fixture key<input style={field} value={key} disabled={!enabled||busy}

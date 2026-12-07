@@ -15,9 +15,9 @@ type Qualification={submissionId:string;approvalId:string;decision:string;scopeD
  independentInternalReviewRecorded:boolean;syntheticOnly:true;realLeadVerified:false;crmWriteAuthorized:false;externalEffectsAuthorized:false};
 const bantKeys=["budget","authority","need","timeline"] as const,icpKeys=["industry","companySize","role","geography"] as const;
 const emptyGrades=()=>({budget:"",authority:"",need:"",timeline:"",industry:"",companySize:"",role:"",geography:""});
-const field={padding:"9px 11px",border:"1px solid #cbd5e1",borderRadius:8,
- background:"#fff",width:"100%",boxSizing:"border-box" as const};
-const btn={padding:"9px 13px",background:"#124d83",color:"white",
+const field={padding:"9px 11px",border:"1px solid var(--line-2)",borderRadius:8,
+ background:"var(--surface)",width:"100%",boxSizing:"border-box" as const};
+const btn={padding:"9px 13px",background:"var(--brand)",color:"white",
  border:0,borderRadius:8,cursor:"pointer",fontWeight:650 as const};
 const failureCases:OfflineConversionFailure[]=[
  "NONE","MOCK_CONSENT_DENIED","DUPLICATE_ATTEMPT","BOT_REJECTED","RATE_LIMITED"
@@ -98,10 +98,10 @@ export default function SyntheticConversionLab({enabled}:{enabled:boolean}){
   ["Virtual mock form submissions",forms,setForms],
   ["Virtual mock qualified leads",qualified,setQualified]] as const;
  return <section id="conversion-lab" aria-label="Anonymous offline conversion funnel"
-  style={{padding:18,background:"#fff",border:"1px solid #cbd5e1",
+  style={{padding:18,background:"var(--surface)",border:"1px solid var(--line-2)",
    borderRadius:12,marginTop:20}}>
   <h3 style={{margin:"0 0 8px"}}>Conversion & Form Preview · Anonymous Offline Lab</h3>
-  <p style={{fontSize:12,color:"#475569"}}>
+  <p style={{fontSize:12,color:"var(--muted)"}}>
    Preview a local landing-page CTA and rehearse a bounded, anonymous form
    funnel. No landing page is hosted, no personal data is collected,
    no actual leads are created, and no CRM handoff occurs.
@@ -116,8 +116,8 @@ export default function SyntheticConversionLab({enabled}:{enabled:boolean}){
      onChange={e=>{setCta(e.target.value);setFormKey("");invalidated();}}/>
    </label>
   </div>
-  <div role="note" style={{margin:"12px 0",padding:12,background:"#f8fafc",
-    border:"1px solid #e2e8f0",borderRadius:8}}>
+  <div role="note" style={{margin:"12px 0",padding:12,background:"var(--surface-2)",
+    border:"1px solid var(--line-2)",borderRadius:8}}>
    <strong>{headline||"Example landing-page heading"}</strong>
    <p style={{margin:"6px 0",fontSize:12}}>Internal wireframe only · NOT a public form</p>
    <span style={{...btn,display:"inline-block",background:"#64748b"}}>
@@ -154,10 +154,10 @@ export default function SyntheticConversionLab({enabled}:{enabled:boolean}){
      catch(e){setError(e instanceof Error?e.message:"Conversion export blocked");}
     }}>Export unsigned conversion CSV</button>
   </div>
-  <fieldset style={{border:"1px solid #cbd5e1",borderRadius:10,
+  <fieldset style={{border:"1px solid var(--line-2)",borderRadius:10,
    marginTop:16,padding:12}} disabled={!enabled||!snapshot}>
    <legend style={{fontWeight:700}}>Anonymous mock CRM handoff · no real contacts</legend>
-   <p style={{fontSize:12,color:"#475569"}}>Rehearse consent gates, duplicate attempts and
+   <p style={{fontSize:12,color:"var(--muted)"}}>Rehearse consent gates, duplicate attempts and
     uncertain transport before any future CRM integration. Mock consent is never legal proof.</p>
    <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(150px,1fr))",gap:10}}>
     <label>Virtual consent
@@ -208,7 +208,7 @@ export default function SyntheticConversionLab({enabled}:{enabled:boolean}){
     Actual CRM records: 0 · Real consent: unverified · External retries: disabled.
    </p>}
   </fieldset>
-  <section aria-label="Durable internal conversion forms" style={{border:"1px solid #cbd5e1",borderRadius:8,padding:12,marginTop:16}}>
+  <section aria-label="Durable internal conversion forms" style={{border:"1px solid var(--line-2)",borderRadius:8,padding:12,marginTop:16}}>
    <h4>Internal form revision and synthetic submission</h4>
    <p style={{fontSize:12}}>Create a form revision from the headline and CTA above, then have a separate manager decide its pending approval in the existing Approvals console. Submit only an existing same-brand synthetic contact with current mock opt-in. No public form, real contact, external CRM or legal consent is created.</p>
    <label>Approved campaign ID<input style={field} value={durableCampaign} disabled={!enabled||durableBusy}
@@ -249,9 +249,9 @@ export default function SyntheticConversionLab({enabled}:{enabled:boolean}){
       setDurableNotice(result.safetyRouted?"Fictional signal routed to the restricted quality queue.":result.outcome+(result.replayed?" · existing fixture replayed":" · durable synthetic record"));await refreshForms();
      })}>Record synthetic form submission</button>
    </>}
-   {durableError&&<p role="alert" style={{color:"#991b1b"}}>{durableError}</p>}
+   {durableError&&<p role="alert" style={{color:"var(--danger)"}}>{durableError}</p>}
    {durableNotice&&<p style={{fontSize:12}}>{durableNotice}</p>}
-   {submissionRows.length>0&&<fieldset style={{marginTop:12,border:"1px solid #cbd5e1",borderRadius:8,padding:12}} disabled={!enabled||durableBusy}>
+   {submissionRows.length>0&&<fieldset style={{marginTop:12,border:"1px solid var(--line-2)",borderRadius:8,padding:12}} disabled={!enabled||durableBusy}>
     <legend>Independent synthetic lead qualification review</legend>
     <p style={{fontSize:12}}>Review a stored synthetic submission with the canonical BANT/ICP rubric. Supply all eight evidence grades; no real lead, actual consent verification, CRM write or retry is authorized. A different manager must decide the exact review in Approvals. The original form and synthetic opt-in must still be current at approval.</p>
     <label>Qualification submission<select style={field} value={qualificationSelected} onChange={e=>{setQualificationSelected(e.target.value);setGrades(emptyGrades());}}>
@@ -281,14 +281,14 @@ export default function SyntheticConversionLab({enabled}:{enabled:boolean}){
    </fieldset>}
    {submissionRows.length>0&&<div><strong>Recorded mock outcomes</strong>{submissionRows.map(x=><p key={x.submissionId} style={{fontSize:12}}>{x.formId.slice(0,12)} · {x.contactId.slice(0,12)} · {x.outcome} · zero actual CRM writes {x.protocolEvidence&&<>· {x.protocolEvidence.scenario} · acknowledgement {x.protocolEvidence.mockAcknowledgementStatus??"Unknown"} · readback {x.protocolEvidence.fixtureReadback} · callbacks {x.protocolEvidence.uniqueMockCallbacks}/{x.protocolEvidence.mockCallbacks} · no retry</>}</p>)}</div>}
   </section>
-  {error&&<p role="alert" style={{color:"#991b1b"}}>{error}</p>}
+  {error&&<p role="alert" style={{color:"var(--danger)"}}>{error}</p>}
   {snapshot&&<div role="status" style={{marginTop:12,fontSize:13}}>
    <strong>{snapshot.result.status.replaceAll("_"," ")}</strong>
    <p>Virtual click rate: {snapshot.result.rates.clickThroughPercent??"N/A"}% ·
     Virtual form completion: {snapshot.result.rates.formCompletionPercent??"N/A"}% ·
     Virtual qualified share: {snapshot.result.rates.qualifiedPercent??"N/A"}% ·
     Virtual visit-to-qualified: {snapshot.result.rates.visitToQualifiedPercent??"N/A"}%</p>
-   <p style={{color:"#92400e"}}>Actual visitors: 0 · Actual leads: 0 ·
+   <p style={{color:"var(--warn)"}}>Actual visitors: 0 · Actual leads: 0 ·
     CRM handoffs: 0 · Verified legal consent: no · Production: NOT CERTIFIED.</p>
   </div>}
  </section>;

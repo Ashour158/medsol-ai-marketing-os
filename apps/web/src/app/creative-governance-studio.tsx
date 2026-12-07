@@ -13,9 +13,9 @@ type Revision={id:string;version:number;sourceKind:string;renditionDigest:string
 type Detail=Asset&{revisions:Revision[]};
 type Decision={approvalId:string;decision:string;scopeCurrent:boolean;
  humanDecisionValid:boolean;externallyExecutable:false};
-const field={padding:"9px 11px",border:"1px solid #d1d5db",borderRadius:8,width:"100%",
- boxSizing:"border-box" as const,background:"#fff",color:"#0f172a"};
-const button={padding:"10px 13px",border:0,borderRadius:8,background:"#124d83",color:"white",
+const field={padding:"9px 11px",border:"1px solid var(--line-2)",borderRadius:8,width:"100%",
+ boxSizing:"border-box" as const,background:"var(--surface)",color:"var(--ink)"};
+const button={padding:"10px 13px",border:0,borderRadius:8,background:"var(--brand)",color:"white",
  cursor:"pointer",fontWeight:650 as const};
 const group={display:"grid",gap:12,gridTemplateColumns:"repeat(auto-fit,minmax(190px,1fr))"};
 const hidden=(s:string)=>s.trim().length===0;
@@ -105,20 +105,20 @@ export default function CreativeGovernanceStudio({identity,managed=false}:{ident
   setDetail(next);setSelectedId(id);
   setSelectedRevision(next.revisions[0]?.id??"");
  }
- return <details style={{marginTop:20,background:"#fff",borderRadius:14,padding:22,
-  border:"1px solid #dbe4ed"}} aria-label="Creative assets and exact approval governance">
-  <summary style={{cursor:"pointer",fontSize:21,fontWeight:750,color:"#124d83"}}>
+ return <details style={{marginTop:20,background:"var(--surface)",borderRadius:14,padding:22,
+  border:"1px solid var(--line-2)"}} aria-label="Creative assets and exact approval governance">
+  <summary style={{cursor:"pointer",fontSize:21,fontWeight:750,color:"var(--brand)"}}>
    Creative Asset & Approval Studio · R1C
   </summary>
-  <p style={{color:"#64748b",fontSize:13}}>
+  <p style={{color:"var(--muted)",fontSize:13}}>
    Metadata-only authoring and independent rights/approval review. No real file upload,
    editable source verification, social publication, email delivery or external spend.
   </p>
   {!canRead?<p>Sign in with organization SSO to access tenant-scoped creative records.</p>:<>
    <button style={button} disabled={busy} onClick={()=>void run(load)}>Refresh asset inventory</button>
-   {error&&<p role="alert" style={{color:"#b91c1c"}}>{error}</p>}
-   {notice&&<p role="status" style={{color:"#166534"}}>{notice}</p>}
-   <fieldset style={{marginTop:18,border:"1px solid #e2e8f0",borderRadius:10,padding:16}}>
+   {error&&<p role="alert" style={{color:"var(--danger)"}}>{error}</p>}
+   {notice&&<p role="status" style={{color:"var(--ok)"}}>{notice}</p>}
+   <fieldset style={{marginTop:18,border:"1px solid var(--line-2)",borderRadius:10,padding:16}}>
     <legend style={{fontWeight:700}}>Create tenant-owned creative record</legend>
     <div style={group}>
      <label>{managed?"Brand":"Brand identifier"}
@@ -139,7 +139,7 @@ export default function CreativeGovernanceStudio({identity,managed=false}:{ident
        await load();await loadDetail(r.id);setTitle("");
       })}>Create asset</button>
    </fieldset>
-   <fieldset style={{marginTop:16,border:"1px solid #e2e8f0",borderRadius:10,padding:16}}>
+   <fieldset style={{marginTop:16,border:"1px solid var(--line-2)",borderRadius:10,padding:16}}>
     <legend style={{fontWeight:700}}>Version history and immutable source</legend>
     <label>Asset
      <select style={field} value={selectedId} onChange={e=>void run(async()=>{
@@ -179,10 +179,10 @@ export default function CreativeGovernanceStudio({identity,managed=false}:{ident
        </option>)}
       </select>
      </label>
-     {chosen&&<p style={{color:"#475569",fontSize:12}}>
+     {chosen&&<p style={{color:"var(--muted)",fontSize:12}}>
       Media hash {chosen.renditionDigest} · Rights expire {new Date(chosen.rightsExpiresAt).toLocaleString()}
      </p>}
-     {chosen?.offlineRenditionParentRevisionId&&<div style={{border:"1px solid #cbd5e1",padding:12,marginTop:10}}>
+     {chosen?.offlineRenditionParentRevisionId&&<div style={{border:"1px solid var(--line-2)",padding:12,marginTop:10}}>
       <p>Derived offline rendition: compare the stored editable source with the exact PNG bytes before recording rights review. This is human attestation, not automated fidelity or legal verification.</p>
       <button type="button" style={button} disabled={busy||!canEdit} onClick={()=>void run(async()=>{
        setComparison(null);setCompared(false);
@@ -194,7 +194,7 @@ export default function CreativeGovernanceStudio({identity,managed=false}:{ident
       })}>Load exact source and verified PNG</button>
       {comparison?.revisionId===chosen.id&&<><div style={group}><img src={comparison.svg} alt="Stored layered source" style={{maxWidth:"100%"}}/><img src={comparison.png} alt="Stored flattened rendition" style={{maxWidth:"100%"}}/></div><label><input type="checkbox" checked={compared} onChange={e=>setCompared(e.target.checked)}/> I independently compared these exact versions and found the visual rendition suitable for offline rehearsal.</label></>}
      </div>}
-     {chosen?.motionDraft&&<div style={{border:"1px solid #cbd5e1",padding:12,marginTop:10}}>
+     {chosen?.motionDraft&&<div style={{border:"1px solid var(--line-2)",padding:12,marginTop:10}}>
       <p>Inspect every exact stored scene. This is an internal human comparison, not independent video decoding, legal verification or release.</p>
       <button type="button" style={button} disabled={busy||!canEdit} onClick={()=>void run(async()=>{
        setMotionReview(null);setMotionCompared(false);
@@ -215,9 +215,9 @@ export default function CreativeGovernanceStudio({identity,managed=false}:{ident
       })}>Record independent rights review</button>
     </>}
    </fieldset>
-   <fieldset style={{marginTop:16,border:"1px solid #e2e8f0",borderRadius:10,padding:16}}>
+   <fieldset style={{marginTop:16,border:"1px solid var(--line-2)",borderRadius:10,padding:16}}>
     <legend style={{fontWeight:700}}>Request exact-content human approval</legend>
-    <p style={{color:"#64748b",fontSize:12}}>Requires active approved Brand Master, independently reviewed rights,
+    <p style={{color:"var(--muted)",fontSize:12}}>Requires active approved Brand Master, independently reviewed rights,
      current immutable revision and exact destination/audience refs. A subsequent edit invalidates the approval.</p>
     <div style={group}>
      <label>Channel<select style={field} value={channel} onChange={e=>setChannel(e.target.value)}>
@@ -236,7 +236,7 @@ export default function CreativeGovernanceStudio({identity,managed=false}:{ident
      <label>Approved Brand Master version<input style={field} value={policyVersion}
       onChange={e=>setPolicyVersion(e.target.value)}/></label>
     </div></details>
-    <p role="note" style={{fontSize:12,color:"#475569"}}>
+    <p role="note" style={{fontSize:12,color:"var(--muted)"}}>
      Approval must remain valid at the scheduled publishing time and expire at
      least five minutes afterwards. Existing approvals with an earlier expiry
      must be reviewed again under a new immutable scope.

@@ -21,7 +21,7 @@ export default function MoneyInput({
  const minor=parse(value);
  const message=value.trim()&&minor===null
   ?`Enter an amount in ${currency} within the allowed range, with up to ${precision} decimal places.`:"";
- return <label>{label} <span>({currency||"select a currency"})</span>
+ return <label>{label} <span className="alpha-subtle">({currency||"select a currency"})</span>
   <input type="text" inputMode={precision?"decimal":"numeric"} autoComplete="off" required={required}
    disabled={disabled} value={value} maxLength={30} aria-invalid={!!message}
    ref={input=>{input?.setCustomValidity(message);}}

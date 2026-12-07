@@ -20,10 +20,10 @@ type PersistentWatch={watchId:string;topic:string;sector:string;intervalHours:nu
  status:string;version:number;nextDueAt:string;lastEvaluatedAt:string|null;due:boolean;
  lastEvaluation:null|{status:string;evidenceCount:number;addedCount:number;removedCount:number;freshness:string};
  externalAcquisitionEnabled:false;automaticExecutionEnabled:boolean;automaticEvaluationAuthorized:boolean;workerConfigured:boolean;independentVerification:false};
-const shell={background:"#fff",padding:20,borderRadius:12,
- border:"1px solid #dbe4ed",marginTop:18};
-const control={padding:"9px 12px",border:"1px solid #cbd5e1",
- borderRadius:7,background:"#fff"};
+const shell={background:"var(--surface)",padding:20,borderRadius:12,
+ border:"1px solid var(--line-2)",marginTop:18};
+const control={padding:"9px 12px",border:"1px solid var(--line-2)",
+ borderRadius:7,background:"var(--surface)"};
 
 export default function MarketIntelligenceStudio({identity}:{identity:Identity}){
  const [brief,setBrief]=useState<Brief|null>(null);
@@ -91,7 +91,7 @@ export default function MarketIntelligenceStudio({identity}:{identity:Identity})
  return <section aria-label="Reviewed market intelligence" id="market-intelligence"
   style={shell}>
   <h3 style={{margin:"0 0 6px"}}>Market Intelligence · Reviewed Evidence</h3>
-  <p style={{fontSize:12,color:"#475569"}}>
+  <p style={{fontSize:12,color:"var(--muted)"}}>
    Intelligence is assembled exclusively from existing tenant-owned, human-reviewed
    LearningSignals and eligible source documents. Source-host diversity and
    observation recency are research-triage indicators, never proof of market
@@ -99,9 +99,9 @@ export default function MarketIntelligenceStudio({identity}:{identity:Identity})
    live model calls, or publishing occurs here.
   </p>
   <button type="button" disabled={busy} onClick={()=>void refresh()} style={{
-   padding:"9px 13px",borderRadius:7,border:0,background:"#124d83",
+   padding:"9px 13px",borderRadius:7,border:0,background:"var(--brand)",
    color:"white",cursor:"pointer"}}>{busy?"Loading…":"Refresh reviewed market intelligence"}</button>
-  {canManage&&<section aria-label="Persistent reviewed-evidence watches" style={{border:"1px solid #dbe4ed",borderRadius:8,padding:12,marginTop:16}}>
+  {canManage&&<section aria-label="Persistent reviewed-evidence watches" style={{border:"1px solid var(--line-2)",borderRadius:8,padding:12,marginTop:16}}>
    <h4 style={{margin:"0 0 8px"}}>Durable market watch registry</h4>
    <p style={{fontSize:12}}>Configure an exact topic and sector. Due evaluations compare reviewed evidence IDs in PostgreSQL. Optional automatic due evaluation is authorized per watch and requires an explicitly configured internal worker. No external source acquisition. Worker configuration is not proof of runtime health.</p>
    <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
@@ -117,8 +117,8 @@ export default function MarketIntelligenceStudio({identity}:{identity:Identity})
     })}>Create durable market watch</button>
     <button type="button" style={control} disabled={watchBusy} onClick={()=>void runWatch(loadWatches)}>Refresh persistent watches</button>
    </div>
-   {watchError&&<p role="alert" style={{color:"#b91c1c"}}>{watchError}</p>}
-   {persistent?.scope===scope&&persistent.rows.map(row=><article key={row.watchId} style={{borderTop:"1px solid #e2e8f0",padding:"10px 0",fontSize:12}}>
+   {watchError&&<p role="alert" style={{color:"var(--danger)"}}>{watchError}</p>}
+   {persistent?.scope===scope&&persistent.rows.map(row=><article key={row.watchId} style={{borderTop:"1px solid var(--line-2)",padding:"10px 0",fontSize:12}}>
     <strong>{row.topic} · {row.sector} · {row.status}</strong>
     <p>Version {row.version} · {row.due?"Due for evaluation":"Not due"} · next: {row.nextDueAt}</p>
     <p>Automatic evaluation: {row.automaticEvaluationAuthorized?(row.workerConfigured?"Authorized · worker configured":"Authorized · worker not configured"):"Not authorized"}</p>
@@ -130,14 +130,14 @@ export default function MarketIntelligenceStudio({identity}:{identity:Identity})
     </div>
    </article>)}
   </section>}
-  {error&&<p role="alert" style={{color:"#b91c1c"}}>{error}</p>}
+  {error&&<p role="alert" style={{color:"var(--danger)"}}>{error}</p>}
   {visible&&<>
-   <p role="status" style={{fontSize:12,color:"#475569"}}>
+   <p role="status" style={{fontSize:12,color:"var(--muted)"}}>
     {visible.processed} reviewed signal records inspected (up to 200) ·
     {visible.topics.length} grouped topics · source snapshot {visible.asOf}.
     Independent verification: <strong>not performed</strong>.
    </p>
-   <p style={{fontSize:12,color:"#475569"}}>
+   <p style={{fontSize:12,color:"var(--muted)"}}>
     Evidence triage: {visible.topics.filter(x=>x.freshness==="STALE").length} stale
     topic(s) · {visible.topics.filter(x=>x.priority==="RESEARCH_PRIORITY").length}
     {" "}research-priority topic(s) ·
@@ -171,9 +171,9 @@ export default function MarketIntelligenceStudio({identity}:{identity:Identity})
      catch(e){setError(e instanceof Error?e.message:"Market export blocked");}
     }}>Export filtered reviewed intelligence (unsigned CSV)</button>
    <section aria-label="Reviewed evidence change watch" style={{marginTop:14,padding:12,
-    border:"1px solid #dbe4ed",borderRadius:9}}>
+    border:"1px solid var(--line-2)",borderRadius:9}}>
     <strong>Reviewed evidence change watch · session only</strong>
-    <p style={{fontSize:12,color:"#475569"}}>
+    <p style={{fontSize:12,color:"var(--muted)"}}>
      Filter to 1–20 topics, capture a baseline, refresh the reviewed topic registry,
      and compare. No background polling, crawling or market-change verification.
     </p>
@@ -214,8 +214,8 @@ export default function MarketIntelligenceStudio({identity}:{identity:Identity})
    </section>
    <div style={{display:"grid",gap:12,marginTop:14}}>
     {topics.map(x=><article key={x.sector+"::"+x.topic} style={{
-      border:"1px solid #dbe4ed",borderRadius:9,padding:12}}>
-     <strong>{x.topic}</strong> <span style={{color:"#64748b"}}>· {x.sector}</span>
+      border:"1px solid var(--line-2)",borderRadius:9,padding:12}}>
+     <strong>{x.topic}</strong> <span style={{color:"var(--muted)"}}>· {x.sector}</span>
      <p style={{margin:"8px 0",fontSize:12}}>
       Research signal: <strong>{x.priority.replaceAll("_"," ")}</strong> ·
       {x.evidenceCount} reviewed records · {x.recentSignals90Days} observed within
@@ -233,7 +233,7 @@ export default function MarketIntelligenceStudio({identity}:{identity:Identity})
       </ul>
      </details>
     </article>)}
-    {topics.length===0&&<p style={{fontSize:12,color:"#64748b"}}>
+    {topics.length===0&&<p style={{fontSize:12,color:"var(--muted)"}}>
      No reviewed evidence matching these filters. This is not proof of no market demand.
     </p>}
    </div>

@@ -17,8 +17,8 @@ const EXAMPLE=JSON.stringify({draft:{id:"offline-science-review",version:1,nodes
  {from:"review",to:"end"}]},canaryPercent:100,maxSteps:8,
  executionMode:"DETERMINISTIC_NO_MODEL"},null,2);
 const button={padding:"9px 13px",borderRadius:8,border:0,color:"#fff",
- background:"#124d83",cursor:"pointer",fontWeight:650} as const;
-const field={padding:9,border:"1px solid #cbd5e1",borderRadius:8,
+ background:"var(--brand)",cursor:"pointer",fontWeight:650} as const;
+const field={padding:9,border:"1px solid var(--line-2)",borderRadius:8,
  width:"100%",boxSizing:"border-box" as const};
 export default function OfflineDagStudio({identity,importedWorkflow}:{
  identity:Identity|null;
@@ -100,17 +100,17 @@ export default function OfflineDagStudio({identity,importedWorkflow}:{
  const selected=releases.filter(r=>r.blueprintId===blueprintId);
  const currentRunScope=offlineDagRunScope({organizationId:identity.organizationId,blueprintId,activeReleaseId:active?.id??"",objective,market})+JSON.stringify([notBefore,expiresAt,taskDeadlines,reviewerAssignments,recurring,firstAt,intervalDays,occurrenceCount,windowMinutes]);
  return <section aria-label="Signed offline workflow console" style={{
-  border:"1px solid #cbd5e1",background:"#fff",padding:18,borderRadius:12,
+  border:"1px solid var(--line-2)",background:"var(--surface)",padding:18,borderRadius:12,
   marginTop:20}}>
   <h3 style={{marginTop:0}}>Signed offline workflows</h3>
-  {handoffNotice&&<p role="status" style={{color:"#124d83",fontSize:13}}>{handoffNotice}</p>}
-  <p style={{fontSize:13,color:"#475569"}}>
+  {handoffNotice&&<p role="status" style={{color:"var(--brand)",fontSize:13}}>{handoffNotice}</p>}
+  <p style={{fontSize:13,color:"var(--muted)"}}>
    Manage independently reviewed, signed versions of
    workflows. <strong>Internal deterministic execution only:</strong> no provider calls,
    no AI inference, no external publishing or tool invocation. Runtime is disabled
    unless explicitly enabled by the server operator.
   </p>
-  <p style={{fontSize:12,color:"#854d0e"}}>
+  <p style={{fontSize:12,color:"var(--warn)"}}>
    Sign release manifests with your separately governed Ed25519 signing process.
    Never paste private keys into this console. A draft alone cannot be activated.
   </p>
@@ -148,12 +148,12 @@ export default function OfflineDagStudio({identity,importedWorkflow}:{
      <th align="left">Trust</th><th align="left">Canary</th>
      <th align="left">Actions</th></tr></thead>
     <tbody>{selected.map(release=><tr key={release.id}>
-     <td style={{padding:8,borderTop:"1px solid #e2e8f0"}}>{release.revision}</td>
-     <td style={{padding:8,borderTop:"1px solid #e2e8f0"}}>{release.status}</td>
-     <td style={{padding:8,borderTop:"1px solid #e2e8f0"}}>
+     <td style={{padding:8,borderTop:"1px solid var(--line-2)"}}>{release.revision}</td>
+     <td style={{padding:8,borderTop:"1px solid var(--line-2)"}}>{release.status}</td>
+     <td style={{padding:8,borderTop:"1px solid var(--line-2)"}}>
       {release.signatureTrusted?"Trusted":"Not trusted"}</td>
-     <td style={{padding:8,borderTop:"1px solid #e2e8f0"}}>{release.canaryPercent}%</td>
-     <td style={{padding:8,borderTop:"1px solid #e2e8f0"}}>
+     <td style={{padding:8,borderTop:"1px solid var(--line-2)"}}>{release.canaryPercent}%</td>
+     <td style={{padding:8,borderTop:"1px solid var(--line-2)"}}>
       <div style={{display:"flex",gap:6,flexWrap:"wrap"}}>
        {release.status==="PROPOSED"&&<button disabled={busy} style={button}
         onClick={()=>void task(async()=>{await call("deployments/"+
@@ -167,7 +167,7 @@ export default function OfflineDagStudio({identity,importedWorkflow}:{
            expectedActiveRevision:active?.revision??0});await refresh();
          })}>{release.status==="SUPERSEDED"?"Rollback to version":"Activate"}</button>}
        {release.status!=="REVOKED"&&<button disabled={busy||reason.trim().length<12}
-        style={{...button,background:"#b91c1c"}}
+        style={{...button,background:"var(--danger)"}}
         onClick={()=>void task(async()=>{await call("deployments/"+
          encodeURIComponent(release.id)+"/revoke",{reason});await refresh();
         })}>Revoke</button>}
@@ -188,9 +188,9 @@ export default function OfflineDagStudio({identity,importedWorkflow}:{
     <input value={runKey} onChange={e=>{setRunKey(e.target.value);setRunKeyScope(currentRunScope);}}
      placeholder="Auto-created once" style={field}/></label>
   </div>
-  <details style={{marginTop:12,border:"1px solid #e2e8f0",padding:12,borderRadius:8}}>
+  <details style={{marginTop:12,border:"1px solid var(--line-2)",padding:12,borderRadius:8}}>
    <summary>Advanced: start windows, task deadlines and reviewer assignments</summary>
-   <p style={{fontSize:12,color:"#475569"}}>A bounded start window prevents early execution. An authorized operator still advances the run manually; this does not enable automatic or recurring execution. Deadline targets are measured from the actual trigger, not the launch time.</p>
+   <p style={{fontSize:12,color:"var(--muted)"}}>A bounded start window prevents early execution. An authorized operator still advances the run manually; this does not enable automatic or recurring execution. Deadline targets are measured from the actual trigger, not the launch time.</p>
    <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(220px,1fr))",gap:10}}>
     <label style={{fontSize:12}}>Start not before (UTC ISO 8601)<input value={notBefore} onChange={e=>setNotBefore(e.target.value)} placeholder="YYYY-MM-DDTHH:mm:ss.sssZ" style={field}/></label>
     <label style={{fontSize:12}}>Start window expiry (UTC ISO 8601)<input value={expiresAt} onChange={e=>setExpiresAt(e.target.value)} placeholder="YYYY-MM-DDTHH:mm:ss.sssZ" style={field}/></label>
@@ -201,9 +201,9 @@ export default function OfflineDagStudio({identity,importedWorkflow}:{
    <label style={{fontSize:12,display:"block",marginTop:8}}>Independent reviewer assignments (one signed human step ID:tenant user ID per line)
     <textarea aria-label="Independent reviewer assignments" value={reviewerAssignments} onChange={e=>setReviewerAssignments(e.target.value)} style={{...field,minHeight:60}}/>
    </label>
-   <p style={{fontSize:12,color:"#475569"}}>Optional. Only a currently eligible independent tenant reviewer may decide an assigned step. Assignment does not grant approval permission and cannot be edited after launch.</p>
+   <p style={{fontSize:12,color:"var(--muted)"}}>Optional. Only a currently eligible independent tenant reviewer may decide an assigned step. Assignment does not grant approval permission and cannot be edited after launch.</p>
   </details>
-  <details style={{marginTop:12,border:"1px solid #e2e8f0",padding:12,borderRadius:8}}>
+  <details style={{marginTop:12,border:"1px solid var(--line-2)",padding:12,borderRadius:8}}>
    <summary>Bounded recurring workflow series</summary>
    <label style={{display:"block",fontSize:13,marginTop:8}}><input type="checkbox" checked={recurring} onChange={e=>setRecurring(e.target.checked)}/> Automatically dispatch a finite series (offline worker must be enabled)</label>
    {recurring&&<div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(180px,1fr))",gap:8}}>
@@ -212,10 +212,10 @@ export default function OfflineDagStudio({identity,importedWorkflow}:{
     <label style={{fontSize:12}}>Occurrences (2–7)<input type="number" min="2" max="7" value={occurrenceCount} onChange={e=>setOccurrenceCount(e.target.value)} style={field}/></label>
     <label style={{fontSize:12}}>Start window in minutes (5–720)<input type="number" min="5" max="720" value={windowMinutes} onChange={e=>setWindowMinutes(e.target.value)} style={field}/></label>
    </div>}
-   <p style={{fontSize:12,color:"#475569"}}>Finite UTC cadence, no catch-up outside the allowed window, no automatic approval. Do not set a separate single-run window. Cancelling stops future starts; already-started work is handed back to an operator.</p>
+   <p style={{fontSize:12,color:"var(--muted)"}}>Finite UTC cadence, no catch-up outside the allowed window, no automatic approval. Do not set a separate single-run window. Cancelling stops future starts; already-started work is handed back to an operator.</p>
   </details>
   {runKey&&!mayReuseOfflineDagRequestKey(runKey,runKeyScope,currentRunScope)&&
-   <p role="status" style={{fontSize:12,color:"#92400e"}}>
+   <p role="status" style={{fontSize:12,color:"var(--warn)"}}>
     Signed release or run inputs changed. A fresh idempotency key will be generated on launch.
    </p>}
   <div style={{display:"flex",gap:8,flexWrap:"wrap",marginTop:12}}>
@@ -271,11 +271,11 @@ export default function OfflineDagStudio({identity,importedWorkflow}:{
     onClick={()=>{setRunId(lookupRunId);setRunRefreshKey(k=>k+1);}}>
     Open offline workflow timeline</button>
   </div>
-  <div style={{marginTop:14,border:"1px solid #cbd5e1",padding:12,borderRadius:8}}>
+  <div style={{marginTop:14,border:"1px solid var(--line-2)",padding:12,borderRadius:8}}>
    <label style={{fontSize:12}}>Recurring series ID<input value={seriesId} onChange={e=>{setSeriesId(e.target.value.trim());setSeriesView(null);}} style={field}/></label>
    <div style={{display:"flex",gap:8,flexWrap:"wrap",marginTop:8}}>
     <button disabled={busy||!/^dag-series-[a-f0-9]{64}$/.test(seriesId)} style={button} onClick={()=>void task(async()=>{setSeriesView(await call("series/"+encodeURIComponent(seriesId)) as NonNullable<typeof seriesView>);})}>Inspect recurring series</button>
-    <button disabled={busy||seriesView?.status!=="ACTIVE"||seriesView.seriesId!==seriesId} style={{...button,background:"#b91c1c"}} onClick={()=>void task(async()=>{setSeriesView(await call("series/"+encodeURIComponent(seriesId)+"/cancel",{}) as NonNullable<typeof seriesView>);setRunRefreshKey(k=>k+1);})}>Cancel future occurrences</button>
+    <button disabled={busy||seriesView?.status!=="ACTIVE"||seriesView.seriesId!==seriesId} style={{...button,background:"var(--danger)"}} onClick={()=>void task(async()=>{setSeriesView(await call("series/"+encodeURIComponent(seriesId)+"/cancel",{}) as NonNullable<typeof seriesView>);setRunRefreshKey(k=>k+1);})}>Cancel future occurrences</button>
    </div>
    {seriesView&&<><p role="status">Series status: {seriesView.status}</p><table style={{width:"100%",fontSize:12}}><thead><tr><th>Occurrence</th><th>Start UTC</th><th>Status</th><th>Inspect</th></tr></thead><tbody>{seriesView.occurrences.map(o=><tr key={o.id}><td>{o.index+1}</td><td>{o.startWindow.notBefore}</td><td>{o.status}</td><td><button style={button} disabled={busy} onClick={()=>{setRunId(o.id);setRunRefreshKey(k=>k+1);}}>Open run</button></td></tr>)}</tbody></table></>}
   </div>
@@ -286,10 +286,10 @@ export default function OfflineDagStudio({identity,importedWorkflow}:{
    Run ID: <strong>{runId}</strong>. When waiting, use the existing
    approval inbox with a different authorized reviewer; then advance again.
   </p>}
-  {error&&<p role="alert" style={{color:"#b91c1c",fontSize:13}}>{error}</p>}
+  {error&&<p role="alert" style={{color:"var(--danger)",fontSize:13}}>{error}</p>}
   {runState!==null&&<details><summary>Advanced: view workflow data as JSON</summary><pre aria-label="Offline workflow run result"
     style={{fontSize:12,whiteSpace:"pre-wrap",overflowWrap:"anywhere",
-     background:"#f8fafc",padding:12,borderRadius:8}}>
+     background:"var(--surface-2)",padding:12,borderRadius:8}}>
    {JSON.stringify(runState,null,2)}</pre></details>}
  </section>;
 }
