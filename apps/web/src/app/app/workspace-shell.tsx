@@ -16,7 +16,8 @@ import {
 } from "../../lib/workspace-journey";
 import {PilotMessageProvider} from "../../lib/pilot-messages";
 import TabContent from "./tab-content";
-import {apiJson} from "../../lib/workspace-session";
+import {apiJson,can} from "../../lib/workspace-session";
+import {CopilotSlideOver} from "../../features/copilot/CopilotPanel";
 import {shellPreferences,SHELL_MESSAGES,type WorkspacePreferences} from "../../lib/workspace-language";
 import {initials} from "../../lib/ui-format";
 
@@ -208,6 +209,7 @@ export default function WorkspaceShell({tabId}:{tabId:string}){
     <button type="button" className="sanc-cmd-trigger" onClick={()=>{setCmdOpen(true);setCmdQuery("");setCmdIndex(0);}} aria-label={words.find}>
      <IconSearch/><span>{ar?"بحث":"Jump"}</span><kbd className="sanc-kbd">⌘K</kbd>
     </button>
+    {can(session,"agents:view")&&<PilotMessageProvider language={preferences.language}><CopilotSlideOver session={session}/></PilotMessageProvider>}
     <a href="/app/inbox" className="sanc-icon-btn" aria-label={"Open inbox"+(unread?", "+unread+" unread":"")}>
      {words.inbox}{unread?<span className="ui-inbox-dot">{unread>99?"99+":unread}</span>:null}
     </a>

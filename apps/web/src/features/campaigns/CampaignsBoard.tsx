@@ -5,6 +5,7 @@ import {usePilotLanguage,usePilotMessages} from "../../lib/pilot-messages";
 import {useCallback,useEffect,useMemo,useState} from "react";
 import {apiJson,can,type WorkspaceSession} from "../../lib/workspace-session";
 import CampaignPhase from "./CampaignPhase";
+import ProductionPipelinePanel from "../pipeline/ProductionPipelinePanel";
 import {activeObjectives,campaignObjectiveHint,PLANNING_LINK} from "../../lib/planning-guidance";
 import {CAMPAIGN_STAGES,formatMicros,formatMoney,humanize,percentOf,relativeTime,stageOf} from "../../lib/ui-format";
 import type {Phase} from "./CampaignPhase";
@@ -46,6 +47,7 @@ export default function CampaignsBoard({session}:{session:WorkspaceSession}){
  const tr=usePilotMessages(),locale=usePilotLanguage();
  const [campaigns,setCampaigns]=useState<Campaign[]|null>(null),[objectives,setObjectives]=useState<Objective[]>([]);
  const [portfolio,setPortfolio]=useState<Portfolio|null>(null),[query,setQuery]=useState(""),[busy,setBusy]=useState(false),[msg,setMsg]=useState<{ok:boolean;text:string}|null>(null);
+ const [pipelineFor,setPipelineFor]=useState<string|null>(null);
  const [form,setForm]=useState({name:"",objectiveId:"",brandId:"",riskLevel:"R1"}),[creating,setCreating]=useState(false);
  const edit=can(session,"campaign:edit");
  const load=useCallback(async()=>{
@@ -110,6 +112,8 @@ export default function CampaignsBoard({session}:{session:WorkspaceSession}){
       <CampaignPhase phase={row(c.id)} busy={busy} canMove={edit}
        onMove={(to,version)=>void run(()=>apiJson("campaigns/transition",{method:"POST",body:{...ids(),campaignId:c.id,to,expectedVersion:version}}),c.name+" · "+tr("moved to")+" "+tr(humanize(to))+".")}/>
       {c.status==="APPROVAL_PENDING"&&<p className="ui-hint">{tr("Waiting for an independent approver in Approvals.")}</p>}
+      <button type="button" className="ui-btn" aria-expanded={pipelineFor===c.id} onClick={()=>setPipelineFor(p=>p===c.id?null:c.id)}>{pipelineFor===c.id?tr("Hide production pipeline"):tr("Show production pipeline")}</button>
+      {pipelineFor===c.id&&<ProductionPipelinePanel session={session} campaignId={c.id}/>}
      </article>;})}
      {!items.length&&<p className="ui-column-empty">{tr("Nothing here")}</p>}
     </div>;})}

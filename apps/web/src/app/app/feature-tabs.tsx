@@ -44,6 +44,8 @@ import SupportWorkspace from "../../features/support/SupportWorkspace";
 import ApprovalsWorkspace from "../../features/approvals/ApprovalsWorkspace";
 import SocialInbox from "../../features/social-inbox/SocialInbox";
 import GrowthWorkspace from "../../features/growth/GrowthWorkspace";
+import CmoDashboardScreen from "../../features/cmo/CmoDashboard";
+import CopilotPanel from "../../features/copilot/CopilotPanel";
 
 /**
  * Feature tranche registry: tab id → component exported from apps/web/src/features/<name>.
@@ -85,6 +87,8 @@ export const FEATURE_TABS:Readonly<Record<string,ComponentType<{session:Workspac
  leads:LeadsPipeline,
  "social-inbox":SocialInbox,
  growth:GrowthWorkspace,
+ cmo:CmoDashboardScreen,
+ copilot:CopilotPanel,
  localization:LocalizationRelease,
  templates:TemplateLibrary,
  campaigns:CampaignsBoard,

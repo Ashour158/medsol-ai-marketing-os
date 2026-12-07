@@ -44,6 +44,12 @@ export function permissionForMarketingRoute(method: string, path: string): Marke
   // E31: session-less signed provider webhooks; BootstrapAuthGuard exempts them and the handler verifies the signature.
   if(method==='POST'&&/^\/webhooks\/email\/(sendgrid|mailgun)\/[^/]+$/.test(path))return null;
   if(method==='GET'&&path==='/marketing/workspace/preferences')return null;
+  // Part XIV: CMO dashboard (WF97), production pipeline and co-pilot (WF96); fine permissions are re-checked in the services.
+  if(method==='GET'&&path==='/marketing/dashboards/cmo')return 'READ_PORTFOLIO';
+  if(method==='GET'&&/^\/marketing\/campaigns\/[A-Za-z0-9_-]+\/production-pipeline$/.test(path))return 'READ_PORTFOLIO';
+  if(method==='POST'&&/^\/marketing\/campaigns\/[A-Za-z0-9_-]+\/production-pipeline\/handoffs$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='GET'&&(path==='/marketing/copilot/status'||path==='/marketing/copilot/conversations'||/^\/marketing\/copilot\/conversations\/[A-Za-z0-9_-]+$/.test(path)))return 'READ_PORTFOLIO';
+  if(method==='POST'&&(path==='/marketing/copilot/conversations'||path==='/marketing/copilot/review'||/^\/marketing\/copilot\/conversations\/[A-Za-z0-9_-]+\/(messages|save-draft)$/.test(path)))return 'READ_PORTFOLIO';
   // Part XIII growth loop (WF92-WF95); fine permissions (ads:*, budget:manage, social:*, leads:*, analytics:view) are checked in the services.
   if(/^\/public\/links\/[^/]+\/(visit|form|lead)$/.test(path)&&((method==='GET'&&path.endsWith('/form'))||(method==='POST'&&!path.endsWith('/form'))))return null;
   if(method==='GET'&&['/marketing/growth/ads','/marketing/growth/inbox/threads','/marketing/growth/links','/marketing/growth/leads','/marketing/growth/revenue-brief'].includes(path))return 'READ_PORTFOLIO';

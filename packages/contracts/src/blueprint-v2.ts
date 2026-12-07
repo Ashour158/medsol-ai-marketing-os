@@ -1323,7 +1323,7 @@ export const TARGET_WORKFLOWS = [
     "release": "R2",
     "owner": "AI Operations",
     "state": "PARTIAL",
-    "blocker": "Approved Part XIV (v2.8) amendment (7 Dec 2026). Build in progress; the co-pilot only drafts and comments, never approves, publishes or spends. Remaining: build, real model provider configured by the owner, and independent acceptance."
+    "blocker": "Approved Part XIV (v2.8) amendment (7 Dec 2026). Built (P3): a per-user conversation (strategy, brief, storyboard, copy) that drafts from the approved campaign context, runs in labelled guided mode without a provider, saves only DRAFTs through each owning service, and reviews drafts with rule checks plus capped AI comments; append-only messages, FORCE RLS, audit and a per-user rate limit. It never approves, publishes or spends. Remaining: real model provider configured by the owner, and independent acceptance."
   },
   {
     "id": "WF97",
@@ -1332,7 +1332,7 @@ export const TARGET_WORKFLOWS = [
     "release": "R2",
     "owner": "Measurement",
     "state": "PARTIAL",
-    "blocker": "Approved Part XIV (v2.8) amendment (7 Dec 2026). Build in progress. Remaining: build, live analytics and ad connectors switched on, and independent acceptance."
+    "blocker": "Approved Part XIV (v2.8) amendment (7 Dec 2026). Built (P4): one CMO view of budget against approved plan and actual spend, results by channel, leads and pipeline, approvals waiting with age, production status and AI cost, each figure showing its source and review state. Production now follows approved context (P1: strategy, budget caps and claims gate drafting, ads and motion) and approved stages hand off to the next brain through the audited outbox (P2). Remaining: live analytics and ad connectors switched on, and independent acceptance."
   }
 ] as const satisfies readonly TargetDomain[];
 export const TARGET_STUDIOS = [

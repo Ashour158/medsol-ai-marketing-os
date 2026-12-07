@@ -26,19 +26,19 @@
         "buildHref": "undefined/undefined/actions/runs/123456"
       },
       "gitCommit": {
-        "shortHash": "105c671e",
-        "hash": "105c671e5d7eb1f5ea702d1c3be14dac3ee21a00",
-        "subject": "R4c restore drill: restore through plain SQL without client-only settings (pg_dump 17 transaction_timeout on a PostgreSQL 16 server)",
-        "body": "R4c restore drill: restore through plain SQL without client-only settings (pg_dump 17 transaction_timeout on a PostgreSQL 16 server)\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_017g5jwDow6ULqg4wJLi1bWQ\n",
+        "shortHash": "26c018df",
+        "hash": "26c018dfe2c25980875cd94004e7acb935e25a1c",
+        "subject": "Blueprint v2.8 Part XIV: connected production, co-pilot (WF96) and CMO dashboard (WF97)",
+        "body": "Blueprint v2.8 Part XIV: connected production, co-pilot (WF96) and CMO dashboard (WF97)\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_017g5jwDow6ULqg4wJLi1bWQ\n",
         "author": {
           "name": "Claude",
           "email": "noreply@anthropic.com",
-          "time": 1796074313000
+          "time": 1796666798000
         },
         "committer": {
           "name": "Claude",
           "email": "noreply@anthropic.com",
-          "time": 1796074313000
+          "time": 1796666798000
         },
         "branch": "claude/stoic-hawking-uj6x8o"
       },
@@ -56,19 +56,19 @@
             "buildHref": "undefined/undefined/actions/runs/123456"
           },
           "gitCommit": {
-            "shortHash": "105c671e",
-            "hash": "105c671e5d7eb1f5ea702d1c3be14dac3ee21a00",
-            "subject": "R4c restore drill: restore through plain SQL without client-only settings (pg_dump 17 transaction_timeout on a PostgreSQL 16 server)",
-            "body": "R4c restore drill: restore through plain SQL without client-only settings (pg_dump 17 transaction_timeout on a PostgreSQL 16 server)\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_017g5jwDow6ULqg4wJLi1bWQ\n",
+            "shortHash": "26c018df",
+            "hash": "26c018dfe2c25980875cd94004e7acb935e25a1c",
+            "subject": "Blueprint v2.8 Part XIV: connected production, co-pilot (WF96) and CMO dashboard (WF97)",
+            "body": "Blueprint v2.8 Part XIV: connected production, co-pilot (WF96) and CMO dashboard (WF97)\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_017g5jwDow6ULqg4wJLi1bWQ\n",
             "author": {
               "name": "Claude",
               "email": "noreply@anthropic.com",
-              "time": 1796074313000
+              "time": 1796666798000
             },
             "committer": {
               "name": "Claude",
               "email": "noreply@anthropic.com",
-              "time": 1796074313000
+              "time": 1796666798000
             },
             "branch": "claude/stoic-hawking-uj6x8o"
           },
@@ -97,19 +97,19 @@
             "buildHref": "undefined/undefined/actions/runs/123456"
           },
           "gitCommit": {
-            "shortHash": "105c671e",
-            "hash": "105c671e5d7eb1f5ea702d1c3be14dac3ee21a00",
-            "subject": "R4c restore drill: restore through plain SQL without client-only settings (pg_dump 17 transaction_timeout on a PostgreSQL 16 server)",
-            "body": "R4c restore drill: restore through plain SQL without client-only settings (pg_dump 17 transaction_timeout on a PostgreSQL 16 server)\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_017g5jwDow6ULqg4wJLi1bWQ\n",
+            "shortHash": "26c018df",
+            "hash": "26c018dfe2c25980875cd94004e7acb935e25a1c",
+            "subject": "Blueprint v2.8 Part XIV: connected production, co-pilot (WF96) and CMO dashboard (WF97)",
+            "body": "Blueprint v2.8 Part XIV: connected production, co-pilot (WF96) and CMO dashboard (WF97)\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_017g5jwDow6ULqg4wJLi1bWQ\n",
             "author": {
               "name": "Claude",
               "email": "noreply@anthropic.com",
-              "time": 1796074313000
+              "time": 1796666798000
             },
             "committer": {
               "name": "Claude",
               "email": "noreply@anthropic.com",
-              "time": 1796074313000
+              "time": 1796666798000
             },
             "branch": "claude/stoic-hawking-uj6x8o"
           },
@@ -197,12 +197,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 4297,
+                  "duration": 4146,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-30T21:40:33.723Z",
+                  "startTime": "2026-12-07T18:36:31.923Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -212,7 +212,7 @@
           ],
           "id": "413a4e3fc5c6cf0dede7-ac02360ec48ff3cfcfc4",
           "file": "k5-pilot-onboarding.pw.ts",
-          "line": 31,
+          "line": 36,
           "column": 1
         }
       ]
@@ -220,8 +220,8 @@
   ],
   "errors": [],
   "stats": {
-    "startTime": "2026-11-30T21:40:30.974Z",
-    "duration": 7727.918000000001,
+    "startTime": "2026-12-07T18:36:29.116Z",
+    "duration": 7199.403,
     "expected": 1,
     "skipped": 0,
     "unexpected": 0,

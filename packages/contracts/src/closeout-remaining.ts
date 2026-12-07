@@ -179,6 +179,6 @@ export const CLOSEOUT_REMAINING:readonly RemainingWork[]=[
  {id:'WF93',internal:'Build the unified social inbox, suggested replies and buyer tagging',external:['LIVE_CHANNELS','LEGAL_CONSENT_CONTACTS']},
  {id:'WF94',internal:'Build tracking links and the hosted lead capture page',external:['LEGAL_CONSENT_CONTACTS']},
  {id:'WF95',internal:'Build the daily revenue brief from reviewed figures',external:['CRM_ANALYTICS_FINANCE']},
- {id:'WF96',internal:'Build the conversational co-pilot that drafts and reviews',external:['AI_PROVIDER']},
- {id:'WF97',internal:'Build the CMO command dashboard',external:['CRM_ANALYTICS_FINANCE']},
+ {id:'WF96',internal:null,external:['AI_PROVIDER']},
+ {id:'WF97',internal:null,external:['CRM_ANALYTICS_FINANCE']},
 ];

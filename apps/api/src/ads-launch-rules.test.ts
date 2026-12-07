@@ -112,3 +112,44 @@ describe('WF92 budget rule',()=>{
   expect(s.source).toBe('SIMULATED');expect(simulatedPerformance('x','EGP',1000,48)).toEqual(s);
  });
 });
+
+// ── Blueprint v2.8 Part XIV: approved campaign budget conformance ──
+import {campaignLimitMinor,launchBudgetProblem,moveCampaignBudgetProblem,plannedDays,ruleBudgetProblem,type CampaignBudgetContext} from './ads-launch-rules.js';
+const camp=(o:Partial<CampaignBudgetContext['strategy']&object>={},approved=true):CampaignBudgetContext=>({campaignId:'c1',campaignName:'Spring',strategyApproved:approved,
+ strategy:approved?{currency:'EGP',budgetCapMinor:100_000,tactics:[{name:'Social',channel:'SOCIAL',budgetMinor:60_000},{name:'Search',channel:'SEARCH',budgetMinor:40_000}],...o}:null});
+const plannedAd=(daily:number,days=10,provider:'META'|'GOOGLE'='META',currency='EGP')=>({provider,dailyBudgetMinor:daily,currency,startsAt:new Date('2027-01-01T00:00:00.000Z'),endsAt:new Date(Date.parse('2027-01-01T00:00:00.000Z')+days*86400000)});
+describe('Part XIV campaign budget conformance',()=>{
+ it('planned days round up and limit falls back to tactic total',()=>{
+  expect(plannedDays(new Date(0),new Date(86400000*2.5))).toBe(3);
+  expect(campaignLimitMinor(camp({budgetCapMinor:undefined as never}))).toBe(100_000);
+  expect(campaignLimitMinor(camp({},false))).toBeNull();
+ });
+ it('launch must fit the campaign cap and the matching tactic budget',()=>{
+  expect(launchBudgetProblem(camp(),plannedAd(6_000))).toBeNull();
+  expect(launchBudgetProblem(camp(),plannedAd(6_001))).toMatch(/approved tactic budget of 60000/);
+  expect(launchBudgetProblem(camp(),plannedAd(4_000,10,'GOOGLE'))).toBeNull();
+  expect(launchBudgetProblem(camp(),plannedAd(4_000,10,'GOOGLE'),{campaignMinor:0,channelMinor:1})).toMatch(/tactic budget/);
+  expect(launchBudgetProblem(camp({budgetCapMinor:50_000}),plannedAd(6_000))).toMatch(/approved campaign budget of 50000/);
+  expect(launchBudgetProblem(camp(),plannedAd(1_000),{campaignMinor:95_000,channelMinor:0})).toMatch(/campaign budget/);
+ });
+ it('refuses other currencies, unapproved strategies and channels with no tactic',()=>{
+  expect(launchBudgetProblem(camp(),plannedAd(10,1,'META','USD'))).toMatch(/in USD but campaign "Spring" budget is approved in EGP/);
+  expect(launchBudgetProblem(camp({},false),plannedAd(10))).toMatch(/no approved strategy/);
+  expect(launchBudgetProblem(camp({tactics:[{name:'Search',channel:'SEARCH',budgetMinor:100_000}]}),plannedAd(10))).toMatch(/no tactic on SOCIAL\/DISPLAY\/VIDEO/);
+ });
+ it('rule cap must not exceed the approved campaign budgets',()=>{
+  expect(ruleBudgetProblem([camp()],{currency:'EGP',spendCapMinor:100_000})).toBeNull();
+  expect(ruleBudgetProblem([camp()],{currency:'EGP',spendCapMinor:100_001})).toMatch(/exceeds the approved campaign budget of 100000/);
+  expect(ruleBudgetProblem([camp(),{...camp(),campaignId:'c2'}],{currency:'EGP',spendCapMinor:200_000})).toBeNull();
+  expect(ruleBudgetProblem([camp()],{currency:'USD',spendCapMinor:1})).toMatch(/never converted/);
+ });
+ it('moves keep each campaign within its approved budget',()=>{
+  const launches=[{launchId:'a',campaignId:'c1',dailyBudgetMinor:1000},{launchId:'b',campaignId:'c2',dailyBudgetMinor:1000}];
+  const move={kind:'REALLOCATE' as const,budgets:[{launchId:'a',beforeMinor:1000,afterMinor:700},{launchId:'b',beforeMinor:1000,afterMinor:1300}]};
+  expect(moveCampaignBudgetProblem(move,launches,new Map([['c1',10_000],['c2',13_000]]),10)).toBeNull();
+  expect(moveCampaignBudgetProblem(move,launches,new Map([['c1',10_000],['c2',12_999]]),10)).toMatch(/campaign c2 would plan 13000/);
+  expect(moveCampaignBudgetProblem(move,launches,new Map([['c1',10_000],['c2',null]]),10)).toMatch(/no approved budget/);
+  expect(moveCampaignBudgetProblem({kind:'REALLOCATE',budgets:[{launchId:'a',beforeMinor:1000,afterMinor:1100}]},launches,new Map([['c1',1e9],['c2',1e9]]),1)).toMatch(/raises total/);
+  expect(moveCampaignBudgetProblem({kind:'CAP_TRIM',budgets:[{launchId:'a',beforeMinor:1000,afterMinor:900}]},launches,new Map([['c1',1],['c2',1]]),10)).toBeNull();
+ });
+});
