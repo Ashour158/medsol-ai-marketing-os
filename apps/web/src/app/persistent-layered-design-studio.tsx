@@ -15,7 +15,7 @@ const button={background:"var(--brand)",color:"#fff",padding:"9px 12px",border:0
 const field={display:"block",width:"100%",padding:8,border:"1px solid var(--line-2)",borderRadius:6,boxSizing:"border-box" as const};
 export default function PersistentLayeredDesignStudio({enabled,onSaved}:{enabled:boolean;onSaved:(assetId:string)=>void}){
  const [assetId,setAssetId]=useState(""),[asset,setAsset]=useState<Asset|null>(null);
- const [spec,setSpec]=useState<Spec>({format:"SQUARE",title:"Evidence-led innovation",body:"Internal editable design for scientific review.",accent:"var(--brand)"});
+ const [spec,setSpec]=useState<Spec>({format:"SQUARE",title:"Evidence-led innovation",body:"Internal editable design for scientific review.",accent:"#124d83"});
  const [preview,setPreview]=useState<Preview|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
  const [key,setKey]=useState("");
  const [expiry,setExpiry]=useState("");

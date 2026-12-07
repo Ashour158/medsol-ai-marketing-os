@@ -175,4 +175,8 @@ export const CLOSEOUT_REMAINING:readonly RemainingWork[]=[
  {id:'E50',internal:null,external:[]},
  {id:'WF90',internal:null,external:[]},
  {id:'WF91',internal:null,external:['COMMERCIAL_BILLING']},
+ {id:'WF92',internal:'Build ads launch and budget rules behind the live connector gate',external:['LIVE_CHANNELS']},
+ {id:'WF93',internal:'Build the unified social inbox, suggested replies and buyer tagging',external:['LIVE_CHANNELS','LEGAL_CONSENT_CONTACTS']},
+ {id:'WF94',internal:'Build tracking links and the hosted lead capture page',external:['LEGAL_CONSENT_CONTACTS']},
+ {id:'WF95',internal:'Build the daily revenue brief from reviewed figures',external:['CRM_ANALYTICS_FINANCE']},
 ];

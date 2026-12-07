@@ -103,6 +103,10 @@ const GOVERNED:Record<string,InboxTypeRule>={
  MarketProductEntitlement:owned('budget','/marketing/plans/portfolio/x/entitlement-review',budget,src('marketProductEntitlement',undefined,['createdBy'],{ref:['productId','marketingProduct']})),
  MarketingWorkTask:owned('tasks','/marketing/work/tasks/x/decide',['tasks:manage'],src('workflowExecution',undefined,[],{jsonTitle:['input','title'],jsonMakers:['input',['assignee','requestedBy']]})),
  MarketingAdProposal:owned('ads','/marketing/ads/proposals/x/decide',['ads:manage','budget:manage'],src('marketingAdProposal',['campaignRef'])),
+ // v2.7 Part XIII WF92
+ AdLaunch:owned('ads','/marketing/growth/ads/launches/x/decide',['ads:manage','budget:manage'],src('adLaunch',['headline'])),
+ AdBudgetRule:owned('ads','/marketing/growth/ads/rules/x/decide',['budget:manage'],src('adBudgetRule',['name'])),
+ AdBudgetMove:owned('ads','/marketing/growth/ads/moves/x/decide',['budget:manage'],src('adBudgetMove',['kind','currency'],['proposedBy'])),
  SimulationConnection:owned('integrations','/marketing/connections/x/decide',['integrations:manage'],src('integrationConnection',['destinationLabel'])),
  MarketingCoopClaim:owned('field','/marketing/field/cofund/x/decide',['field:manage'],src('marketingCoopClaim',['partner'])),
  ProfessionalEngagement:owned('engagements','/marketing/engagements/x/decide',['engagements:manage'],src('professionalEngagement',['purpose'])),
@@ -134,6 +138,8 @@ const GOVERNED:Record<string,InboxTypeRule>={
  TenantAgentProfile:owned('workforce','/marketing/workforce/profiles/x/decide',['agents:manage'],src('tenantAgentProfile',['displayName'])),
  BrainRunStepSkip:owned('workforce','/marketing/workforce/runs/x/control',['workforce:manage'],undefined,{scopeTitle:['reason']}),
  WorkflowStepSkip:owned('workflows','/marketing/studio/runs/x/steps',['workflow:manage'],undefined,{allBrands:false,scopeTitle:['stepKey']}),
+ // v2.7 WF93
+ SocialReplyTemplate:owned('social-inbox','/marketing/growth/inbox/templates/x/decide',['approvals:decide'],src('socialReplyTemplate',['name'])),
 };
 
 export const APPROVAL_INBOX_RULES:Readonly<Record<string,InboxTypeRule>>={...DIRECT,

@@ -1279,6 +1279,42 @@ export const TARGET_WORKFLOWS = [
     "owner": "Tenancy & Commercial",
     "state": "PARTIAL",
     "blocker": "Approved Part XII (v2.6) pilot amendment. Delivered optional campaign quota on the existing seat entitlement and audited manual invoice records. Remaining: owner plan and pricing decisions and independent pilot acceptance. R5c: optional monthly allowance of AI agent calls on the plan, enforced at reservation."
+  },
+  {
+    "id": "WF92",
+    "name": "Paid ads launch and budget rules",
+    "goal": "Launch independently approved ads to Meta and Google ad accounts and move budget toward winners only within an owner-approved spend cap and rule.",
+    "release": "R2",
+    "owner": "Paid Media",
+    "state": "PARTIAL",
+    "blocker": "Approved Part XIII (v2.7) growth-loop amendment (6 Dec 2026). Built (G1): approved ad launch with digest-bound single-use dispatch, owner-approved budget rules with a pure evaluator (hard cap, max share moved, same currency only), proposed/auto moves, reversal, audit and FORCE RLS; SIMULATION when the ads.*.manage gate is blocked. Remaining: Meta and Google app review and real-account verification, provider-reported period spend for the cap, and independent acceptance."
+  },
+  {
+    "id": "WF93",
+    "name": "Unified social inbox and buyer tagging",
+    "goal": "Read comments and direct messages across Instagram, Facebook and TikTok, suggest replies, tag likely buyers and send an approved lead link.",
+    "release": "R2",
+    "owner": "Social & Community",
+    "state": "PARTIAL",
+    "blocker": "Approved Part XIII (v2.7) growth-loop amendment (6 Dec 2026). Built (G2): inbox.meta and inbox.tiktok ingestion (idempotent, retention-bounded), English/Arabic buyer tagging with human override, lead candidates, suggested replies, human send via reply.meta, independently approved templates with opt-in auto-send (inbox.autoReplyTemplates, off); SIMULATION feed and sends when gated. Remaining: Meta and TikTok app review, live DM replies (no recipient ids stored), a TikTok reply connector, and independent acceptance."
+  },
+  {
+    "id": "WF94",
+    "name": "Lead capture page and tracking links",
+    "goal": "Give every publication and ad a tracking link and a hosted lead page that records consent and the post or ad the lead came from.",
+    "release": "R2",
+    "owner": "Demand & Leads",
+    "state": "PARTIAL",
+    "blocker": "Approved Part XIII (v2.7) growth-loop amendment (6 Dec 2026). Built (G3): unguessable first-party tracking links with UTM tags and bot-filtered daily visit counts, a hosted consented lead page (tenant from the link code only, rate limits, honeypot, consent digest) writing real leads with source attribution, and erasure. Remaining: production domain and consent text set by the owner, and independent acceptance."
+  },
+  {
+    "id": "WF95",
+    "name": "Daily revenue brief",
+    "goal": "Each morning show which ad or post produced which lead, booked call and customer, and what to spend next, from reviewed figures only.",
+    "release": "R2",
+    "owner": "Measurement",
+    "state": "PARTIAL",
+    "blocker": "Approved Part XIII (v2.7) growth-loop amendment (6 Dec 2026). Built (G3): revenue brief per campaign, channel and post or ad (visits, leads, qualified, opportunities, customers, spend and cost per lead) from reviewed figures, never converting currencies, with simulated figures labelled. Remaining: booking status and CRM-synced customers, WF92 next-spend source wiring, and independent acceptance."
   }
 ] as const satisfies readonly TargetDomain[];
 export const TARGET_STUDIOS = [
@@ -1540,8 +1576,8 @@ export const TARGET_PERSONAS = [
     "state": "PERSONA_ALIAS_TARGET"
   }
 ] as const satisfies readonly TargetAlias[];
-export const TARGET_BLUEPRINT_VERSION='2.6' as const;
-export const TARGET_COUNTS = {engines:50,workflows:91,studios:13,brains:10,personas:13} as const;
+export const TARGET_BLUEPRINT_VERSION='2.7' as const;
+export const TARGET_COUNTS = {engines:50,workflows:95,studios:13,brains:10,personas:13} as const;
 export const RELEASE_GATES = {
  R0:['Migration dry-run on existing data','Multi-process staging fault injection','Provider billing discrepancy governance','High vulnerability review','Restore drill'],
  R1:['Two tenants and agency grant isolation','PostgreSQL RLS on tenant tables','Scoped IAM/ABAC and entitlement checks','Exact content/audience approval binding','Versioned asset rights'],

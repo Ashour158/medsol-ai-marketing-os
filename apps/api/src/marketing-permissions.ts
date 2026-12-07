@@ -44,6 +44,13 @@ export function permissionForMarketingRoute(method: string, path: string): Marke
   // E31: session-less signed provider webhooks; BootstrapAuthGuard exempts them and the handler verifies the signature.
   if(method==='POST'&&/^\/webhooks\/email\/(sendgrid|mailgun)\/[^/]+$/.test(path))return null;
   if(method==='GET'&&path==='/marketing/workspace/preferences')return null;
+  // Part XIII growth loop (WF92-WF95); fine permissions (ads:*, budget:manage, social:*, leads:*, analytics:view) are checked in the services.
+  if(/^\/public\/links\/[^/]+\/(visit|form|lead)$/.test(path)&&((method==='GET'&&path.endsWith('/form'))||(method==='POST'&&!path.endsWith('/form'))))return null;
+  if(method==='GET'&&['/marketing/growth/ads','/marketing/growth/inbox/threads','/marketing/growth/links','/marketing/growth/leads','/marketing/growth/revenue-brief'].includes(path))return 'READ_PORTFOLIO';
+  if(method==='POST'&&/^\/marketing\/growth\/(ads\/(launches|rules|moves)|inbox\/templates)\/[A-Za-z0-9_-]+\/decide$/.test(path))return 'DECIDE_APPROVAL';
+  if(method==='POST'&&/^\/marketing\/growth\/ads\/(rules|rules\/[A-Za-z0-9_-]+\/evaluate|moves\/[A-Za-z0-9_-]+\/reverse)$/.test(path))return 'MANAGE_OBJECTIVE';
+  if(method==='POST'&&(['/marketing/growth/ads/launches','/marketing/growth/inbox/sync','/marketing/growth/inbox/templates','/marketing/growth/links'].includes(path)||
+   /^\/marketing\/growth\/(ads\/launches\/[A-Za-z0-9_-]+\/launch|inbox\/threads\/[A-Za-z0-9_-]+\/(tag|reply)|inbox\/templates\/[A-Za-z0-9_-]+\/(submit|retire)|links\/[A-Za-z0-9_-]+\/disable|leads\/[A-Za-z0-9_-]+\/erase)$/.test(path)))return 'MANAGE_CAMPAIGN';
   if(path==='/marketing/workspace/usage'&&(method==='GET'||method==='POST'))return 'READ_PORTFOLIO';
  // Close-out M1 Motion Studio (fine creative:view/edit/approve and claims:review checked in MotionStudioService)
   if(method==='GET'&&(path==='/marketing/motion'||/^\/marketing\/motion\/jobs\/[A-Za-z0-9_-]+$/.test(path)))return 'READ_PORTFOLIO';

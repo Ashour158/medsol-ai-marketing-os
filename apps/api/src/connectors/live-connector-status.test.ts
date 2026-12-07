@@ -1,10 +1,11 @@
 import {describe,expect,it} from 'vitest';
+import {LIVE_CONNECTORS} from '@medsol/contracts';
 import {liveConnectorStatuses} from './live-connector-status.service.js';
 const secret='sk_live_ABCDEFGHIJKLMNOPQRSTUV';
 describe('live connector status (E16)',()=>{
  it('is blocked by default for every connector',()=>{
   const s=liveConnectorStatuses({},{});
-  expect(s.length).toBe(9);
+  expect(s.length).toBe(LIVE_CONNECTORS.length);
   for(const c of s){expect(c.allowed).toBe(false);expect(c.credentialConfigured).toBe(false);expect(c.blocks.map(b=>b.code)).toContain('DEPLOYMENT_EFFECTS_OFF');expect(c.blocks.every(b=>b.text.length>0)).toBe(true);}
  });
  it('reports allowed only when all five conditions hold and never leaks the credential',()=>{

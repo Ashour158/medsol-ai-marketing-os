@@ -4,7 +4,8 @@ import {useEffect,useState,type CSSProperties} from "react";
 import {visibleTabs,type ObservanceOccurrence,type TabLayout} from "@medsol/contracts";
 import {safeAppLink} from "../../lib/notifications-reports";
 import type {ResolvedSession} from "../../lib/workspace-shell";
-import {LIFECYCLE_STEPS,journeyForTab} from "../../lib/workspace-journey";
+import RevenueBriefCard from "../../features/growth/RevenueBriefCard";
+import {LIFECYCLE_STEPS,groupTabsByJourney,journeyForTab,subGroupsForJourney} from "../../lib/workspace-journey";
 
 const iso=(d:Date)=>d.toISOString().slice(0,10);
 
@@ -35,6 +36,7 @@ export default function HomeTab({session,layout}:{session:ResolvedSession;layout
  const visible=visibleTabs(session.permissions,layout,session.roleKey,session.brandScoped===true);
  const visibleIds=new Set(visible.map(t=>t.id));
  const lifecycle=LIFECYCLE_STEPS.filter(s=>visibleIds.has(s.id));
+ const areas=groupTabsByJourney(visible.map(t=>({...t,pinned:false})));
  const quick=visible.filter(t=>t.id!=="home").slice(0,6);
  const activeSections=brief?brief.sections.filter(s=>s.count>0):[];
  const shownSections=priorityFilter==="all"?activeSections:activeSections.filter(s=>s.id===priorityFilter);
@@ -67,7 +69,7 @@ export default function HomeTab({session,layout}:{session:ResolvedSession;layout
     <a href={visibleIds.has("campaigns")?"/app/campaigns":"/app/home"} className="sanc-kpi" style={{textDecoration:"none","--kpi-accent":"var(--tone-emerald)"} as CSSProperties}>
      <span className="sanc-kpi-label">{tr("Your workspaces")}</span>
      <span className="sanc-kpi-value">{visible.length}</span>
-     <span className="sanc-kpi-sub">{session.brandScoped?tr("Brand-scoped access"):tr("6 organized journeys")}</span>
+     <span className="sanc-kpi-sub">{session.brandScoped?tr("Brand-scoped access"):tr("6 business areas")}</span>
     </a>
     {canCalendar&&<a href="/app/calendar" className="sanc-kpi" style={{textDecoration:"none","--kpi-accent":"var(--tone-ochre)"} as CSSProperties}>
      <span className="sanc-kpi-label">{tr("Upcoming moments")}</span>
@@ -79,7 +81,7 @@ export default function HomeTab({session,layout}:{session:ResolvedSession;layout
 
   {lifecycle.length>0&&<section className="alpha-card" aria-labelledby="home-lifecycle">
    <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,marginBlockEnd:12,flexWrap:"wrap"}}>
-    <h3 id="home-lifecycle" style={{margin:0}}>{tr("Marketing journey")}</h3>
+    <h3 id="home-lifecycle" style={{margin:0}}>{tr("Marketing workflow")}</h3>
     <span className="sanc-step-tag sanc-pill-emerald">{lifecycle.length} {tr("steps")}</span>
    </div>
    <ol className="sanc-stepper">
@@ -91,6 +93,25 @@ export default function HomeTab({session,layout}:{session:ResolvedSession;layout
     </li>)}
    </ol>
   </section>}
+
+  <RevenueBriefCard session={session}/>
+
+  <section className="alpha-card" aria-labelledby="home-areas">
+   <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,marginBlockEnd:6,flexWrap:"wrap"}}>
+    <h3 id="home-areas" style={{margin:0}}>{tr("Your areas")}</h3>
+    <span className="sanc-step-tag sanc-pill-emerald">{areas.length}</span>
+   </div>
+   <p className="alpha-subtle" style={{marginBlockStart:0}}>{tr("Everything is organized in six areas. Follow the workflow above, or open an area directly.")}</p>
+   <div className="sanc-area-grid">
+    {areas.map(area=>{const subs=subGroupsForJourney(area);return <article key={area.id} className="sanc-area-card" data-tone={area.tone}>
+     <header><span className={"sanc-step-num sanc-pill-"+area.tone}>{area.step}</span><h4>{ar?area.labelAr:area.label}</h4><span className="alpha-subtle">{area.tabs.length} {tr("pages")}</span></header>
+     {(subs.length?subs:[{id:"all",label:"",labelAr:"",tabs:area.tabs}]).map(sg=><div key={sg.id} className="sanc-area-sub">
+      {sg.label&&<div className="sanc-subgroup-label">{ar?sg.labelAr:sg.label}</div>}
+      <ul>{sg.tabs.map(t=><li key={t.id}><a href={t.path}>{ar?t.labelAr:t.label}</a></li>)}</ul>
+     </div>)}
+    </article>;})}
+   </div>
+  </section>
 
   <div className="sanc-split">
    <section className="alpha-card" style={{margin:0}}>

@@ -1,3 +1,5 @@
+import {GrowthAdsModule} from './controllers/growth-ads.controller.js';
+import {GrowthInboxModule} from './controllers/growth-inbox.controller.js';
 import {Module} from '@nestjs/common';
 import {APP_FILTER,APP_GUARD} from '@nestjs/core';
 import {HttpExceptionMappingFilter} from './http-exception-mapping.filter.js';
@@ -13,7 +15,7 @@ import {PlanningModule} from './modules/planning.module.js';
 import {StudioModule} from './modules/studio.module.js';
 
 @Module({
- imports:[MarketingProvidersModule,OperationsModule,GovernanceModule,ChannelsModule,WorkforceModule,PerformanceModule,PlanningModule,StudioModule],
+ imports:[MarketingProvidersModule,OperationsModule,GovernanceModule,ChannelsModule,WorkforceModule,PerformanceModule,PlanningModule,StudioModule,GrowthAdsModule,GrowthInboxModule],
  providers:[SharedRequestRateLimiter,{provide:APP_GUARD,useClass:BootstrapAuthGuard},{provide:APP_FILTER,useClass:HttpExceptionMappingFilter}],
 })
 export class AppModule {}

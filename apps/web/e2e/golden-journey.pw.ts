@@ -74,7 +74,7 @@ test('marketer and approver complete objective → campaign → approval → str
  await page.getByRole('button',{name:'Create campaign'}).click();
  await expect(page.getByText('Campaign created.')).toBeVisible();
  for(const step of ['Move to Assessment','Move to Proposed',/Send for approval|Move to Approval pending/]){
-  await page.getByRole('button',{name:step}).first().click();
+  await page.locator('article.ui-tile').filter({has:page.getByRole('heading',{name:campaign})}).getByRole('button',{name:step}).first().click();
   await page.waitForLoadState('networkidle',{timeout:15_000}).catch(()=>{});
  }
  await expect(page.getByText(/Approval pending/).first()).toBeVisible();

@@ -55,6 +55,8 @@ export const WORKSPACE_TABS:readonly WorkspaceTab[]=[
  t('web','Website','الموقع الإلكتروني','Publish','web:view','SIMULATION',340),
  t('leads','Leads & sales feedback','العملاء المحتملون وملاحظات المبيعات','Publish','leads:view','SIMULATION',350),
  t('community','Community & comments','المجتمع والتعليقات','Publish','social:view','SIMULATION',315),
+ t('social-inbox','Social inbox (comments & messages)','صندوق التواصل الاجتماعي','Publish','social:view','SIMULATION',316),
+ t('growth','Tracking links, leads & revenue','روابط التتبع والعملاء والإيرادات','Publish','leads:view','INTERNAL',352),
  t('performance','Performance','الأداء','Measure','analytics:view','INTERNAL',410,{legacyPanelId:'performance'}),
  t('reports','Reports','التقارير','Measure','reports:view','INTERNAL',420),
  t('readiness','Campaign readiness','جاهزية الحملة','Measure','campaign:view','LIVE',430,{legacyPanelId:'readiness-board'}),
