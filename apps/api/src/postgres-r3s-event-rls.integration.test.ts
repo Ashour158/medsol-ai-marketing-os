@@ -1,3 +1,4 @@
+import {integrationRuntime} from './integration-runtime.test-helper.js';
 import {describe,expect,it} from 'vitest';
 import {PrismaClient} from '@prisma/client';
 import {randomUUID} from 'node:crypto';
@@ -82,7 +83,7 @@ describe.skipIf(!enabled)('R3-S real PostgreSQL forensic events, command, inbox,
    await db.$connect();await seed(db,a);await seed(db,b);
    const objective=await withMarketingTenant(db,a,tx=>tx.marketingObjective.create({data:{
      organizationId:a,name:'Offline objective',description:'Strict forensic replay'}}));
-   const campaign=new CampaignService(db as any,new OutboxService(db as any));
+   const campaign=new CampaignService(integrationRuntime,new OutboxService(integrationRuntime));
    const cmd={organizationId:a,commandId:randomUUID(),correlationId:randomUUID(),
     objectiveId:objective.id,code:'R3S-'+randomUUID(),name:'Synthetic campaign',riskLevel:'R1' as const};
    const first=await campaign.create(cmd,'test-human');
@@ -104,7 +105,7 @@ describe.skipIf(!enabled)('R3-S real PostgreSQL forensic events, command, inbox,
   const db=new PrismaClient(),a=org('consumer'),b=org('other');
   try{
    await db.$connect();await seed(db,a);await seed(db,b);
-   const service=new InboxService(db as any),eventId=randomUUID();
+   const service=new InboxService(integrationRuntime),eventId=randomUUID();
    const first=await service.begin(a,'reliable-consumer',eventId);
    expect(first.duplicate).toBe(false);
    const dup=await service.begin(a,'reliable-consumer',eventId);

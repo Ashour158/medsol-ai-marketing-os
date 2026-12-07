@@ -1,3 +1,4 @@
+import {integrationRuntime} from './integration-runtime.test-helper.js';
 import {afterAll,beforeAll,describe,expect,it} from 'vitest';
 import {randomUUID} from 'node:crypto';
 import {PrismaClient} from '@prisma/client';
@@ -23,10 +24,10 @@ describe.skipIf(process.env.MARKETING_DB_INTEGRATION!=='1')('Z5 PostgreSQL condi
  const checker=identity('ADMIN');
  const viewer=identity('VIEWER');
  const foreign=identity('ADMIN',other);
- const fields=new X4AdminOperations(db);
- const config=new ConfigReportingService(db,new SettingsService(db));
- const profiles=new GovernedProfileService(db);
- const company=new Y5IntelligenceOperations(db,profiles,new MarketingLearningService(db));
+ const fields=new X4AdminOperations(integrationRuntime);
+ const config=new ConfigReportingService(integrationRuntime,new SettingsService(integrationRuntime));
+ const profiles=new GovernedProfileService(integrationRuntime);
+ const company=new Y5IntelligenceOperations(integrationRuntime,profiles,new MarketingLearningService(integrationRuntime));
  const market={objectType:'EVENT',key:'market',label:'Market',fieldType:'TEXT',required:true,options:[]};
  const permit={objectType:'EVENT',key:'permit',label:'Permit',fieldType:'TEXT',required:false,options:[],
   requiredWhen:{op:'eq',left:{field:'market'},right:{literal:'EG'}}};

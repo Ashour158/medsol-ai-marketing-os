@@ -56,7 +56,7 @@ export async function loyaltyBalance(tx:Prisma.TransactionClient,org:string,cont
 export async function validateLoyaltyApproval(tx:Prisma.TransactionClient,a:Approval,now:Date){
  const s=readLoyalty(a);
  // Shared canonical contact lock serializes every reward decision for this account.
- await tx.$queryRaw`SELECT "id" FROM "MarketingSyntheticContact" WHERE "organizationId"=${a.organizationId} AND "id"=${a.objectId} FOR UPDATE`;
+ await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${'synthetic-loyalty:'+a.organizationId+':'+a.objectId},0))::text`;
  const current=await buildLoyalty(tx,a.organizationId,s.requestedBy,s.input,now);
  if(current.scopeDigest!==a.scopeDigest)throw new ConflictException('Reward campaign scope changed');
  const ledger=await loyaltyBalance(tx,a.organizationId,a.objectId);

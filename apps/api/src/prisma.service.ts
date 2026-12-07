@@ -35,7 +35,7 @@ export async function withSerializableRetry<T>(run:()=>Promise<T>,attempts=6,bas
 export function withMarketingTenant<T>(
  db:PrismaClient,organizationId:string,
  work:(tx:Prisma.TransactionClient)=>Promise<T>,
- options?:{isolationLevel?:Prisma.TransactionIsolationLevel}
+ options?:{isolationLevel?:Prisma.TransactionIsolationLevel;timeout?:number}
 ):Promise<T>{
  if(typeof organizationId!=='string'||
     !/^[a-zA-Z0-9_-]{1,128}$/.test(organizationId))

@@ -1,3 +1,4 @@
+import {integrationRuntime} from './integration-runtime.test-helper.js';
 import {describe,expect,it} from 'vitest';
 import {PrismaClient} from '@prisma/client';
 import {randomUUID} from 'node:crypto';
@@ -23,7 +24,7 @@ describe('R3-K real PostgreSQL adversarial source review and memory defense',()=
    const maker='r3k-maker-'+randomUUID(),reviewer='r3k-reviewer-'+randomUUID();
    const author=actor(maker,'r3k-sub-'+randomUUID(),org);
    const checker=actor(reviewer,'r3k-sub-'+randomUUID(),org);
-   const svc=new MarketingLearningService(db as any);
+   const svc=new MarketingLearningService(integrationRuntime);
    try{
     await db.$connect();
     await db.organization.createMany({data:[

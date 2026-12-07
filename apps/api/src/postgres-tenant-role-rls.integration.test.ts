@@ -1,3 +1,4 @@
+import {integrationRuntime} from './integration-runtime.test-helper.js';
 import {describe,expect,it} from 'vitest';
 import {PrismaClient} from '@prisma/client';
 import {randomUUID} from 'node:crypto';
@@ -25,7 +26,7 @@ describe.skipIf(!enabled)('R1B PostgreSQL tenant role authority and scoped RLS',
    await withMarketingTenant(db,a,tx=>tx.authSession.create({data:{
     id:randomUUID(),userId,organizationId:a,
     expiresAt:new Date(Date.now()+600000)}}));
-   const roles=new TenantRolePolicyService(db as any);
+   const roles=new TenantRolePolicyService(integrationRuntime);
    const r=await roles.create(admin,{key:'content_team',name:'Content Team',
     permissions:['campaign:view']});
    expect(r.restrictiveOnly).toBe(true);

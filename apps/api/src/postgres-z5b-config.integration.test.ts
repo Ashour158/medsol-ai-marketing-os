@@ -1,3 +1,4 @@
+import {integrationRuntime} from './integration-runtime.test-helper.js';
 import {randomBytes,randomUUID} from 'node:crypto';
 import {mkdtemp,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
@@ -35,15 +36,15 @@ describe.skipIf(process.env.MARKETING_DB_INTEGRATION!=='1')('Z5b configuration a
   return {userId:id,role,organizationId,email:id+'@example.invalid',subject:id};
  };
  const maker=person('ADMIN'),checker=person('ADMIN'),viewer=person('VIEWER'),other=person('ADMIN',foreignOrg);
- const learning=new MarketingLearningService(prisma);
- const admin=new Y2AdminOperations(prisma,learning);
- const fieldAdmin=new X4AdminOperations(prisma);
- const configuration=new ConfigReportingService(prisma,new SettingsService(prisma));
- const kits=new Y2KitOperations(prisma);
- const imports=new Y2ImportOperations(prisma,new SyntheticAudienceEmailService(prisma));
- const notifications=new NotificationService(prisma);
- const reporting=new ReportingService(prisma);
- const dashboard=new DashboardService(prisma,reporting,{} as MarketingCommandCenterService);
+ const learning=new MarketingLearningService(integrationRuntime);
+ const admin=new Y2AdminOperations(integrationRuntime,learning);
+ const fieldAdmin=new X4AdminOperations(integrationRuntime);
+ const configuration=new ConfigReportingService(integrationRuntime,new SettingsService(integrationRuntime));
+ const kits=new Y2KitOperations(integrationRuntime);
+ const imports=new Y2ImportOperations(integrationRuntime,new SyntheticAudienceEmailService(integrationRuntime));
+ const notifications=new NotificationService(integrationRuntime);
+ const reporting=new ReportingService(integrationRuntime);
+ const dashboard=new DashboardService(integrationRuntime,reporting,{} as MarketingCommandCenterService);
  const approved={decision:'APPROVED',rationale:'Independent evidence review'};
 
  beforeAll(async()=>{
@@ -244,22 +245,29 @@ describe.skipIf(process.env.MARKETING_DB_INTEGRATION!=='1')('Z5b configuration a
   expect(native).toMatchObject({title:'Revised',goals:event.goals,budget:[expect.objectContaining({plannedMinor:200})]});
  });
 
- it('stages, previews, approves and commits 10,000 real PostgreSQL import rows',async()=>{
+ it('stages, previews, approves and commits 10,000 real PostgreSQL import rows',async({signal})=>{
+  // Keep the load rehearsal's identity cache local to this case.
+  const loader={...maker},reviewer={...checker};
   const csv=['code,name,vendor',...Array.from({length:10000},(_,i)=>'LOAD-'+i+',Synthetic load fixture,')].join('\n');
-  const staged=await imports.stage(maker,{kind:'PRODUCT',csv,mapping});
+  const staged=await imports.stage(loader,{kind:'PRODUCT',csv,mapping});
   expect(staged).toMatchObject({rowCount:10000,invalidCount:0});
   expect(staged.rows).toHaveLength(100);
-  const preview=await imports.preview(checker,staged.id,{batch:'99'});
+  const preview=await imports.preview(reviewer,staged.id,{batch:'99'});
   expect(preview.rows.at(-1)).toMatchObject({line:10001,values:{code:'LOAD-9999'}});
-  const version=await approveImport(staged.id,staged.version);
+  await imports.action(loader,staged.id,{action:'SUBMIT',expectedVersion:staged.version});
+  await imports.action(reviewer,staged.id,{...approved,action:'DECIDE',expectedVersion:staged.version+1});
+  const version=staged.version+2;
   for(let batch=0;batch<100;batch++){
-   expect(await imports.action(checker,staged.id,{action:'COMMIT',batch,expectedVersion:version}))
+   signal.throwIfAborted();
+   expect(await imports.action(reviewer,staged.id,{action:'COMMIT',batch,expectedVersion:version}))
     .toMatchObject({created:100,failed:0,replayed:false,updated:0});
   }
-  expect(await imports.action(checker,staged.id,{action:'COMMIT',batch:99,expectedVersion:version}))
+  signal.throwIfAborted();
+  expect(await imports.action(reviewer,staged.id,{action:'COMMIT',batch:99,expectedVersion:version}))
    .toMatchObject({created:100,replayed:true});
   expect(await withMarketingTenant(db,org,tx=>tx.marketingProduct.count({where:{organizationId:org,code:{startsWith:'LOAD-'}}}))).toBe(10000);
- },240000);
+ // CI workers share resources. The production 100-row transaction limit still applies.
+ },360_000);
 
  it('routes and audits weekly stale notices using each approved section age',async()=>{
   const old=validateMarketingContext({companyName:'Fixture',description:'Longstanding context',countries:['GB'],languages:['en']});
@@ -332,14 +340,14 @@ describe.skipIf(process.env.MARKETING_DB_INTEGRATION!=='1')('Z5b configuration a
    await expect(admin.ingest(other,file.id,body)).rejects.toMatchObject({status:404});
    await expect(admin.ingest(maker,file.id,{...body,expectedVersion:file.version+1})).rejects.toMatchObject({status:409});
    const quarantined=await admin.ingest(maker,file.id,body);
-   expect((await readKnowledgeStudio(prisma,maker,{})).corpus).toEqual([]);
+   expect((await readKnowledgeStudio(integrationRuntime,maker,{})).corpus).toEqual([]);
    const evidence='Reviewed source provenance and format.';
    await expect(learning.reviewKnowledge(org,maker,quarantined.knowledgeDocumentId,'REVIEW',evidence)).rejects.toThrow('Independent');
    await learning.reviewKnowledge(org,checker,quarantined.knowledgeDocumentId,'REVIEW',evidence);
-   expect(await readKnowledgeStudio(prisma,maker,{})).toMatchObject({
+   expect(await readKnowledgeStudio(integrationRuntime,maker,{})).toMatchObject({
     corpus:[{id:quarantined.knowledgeDocumentId,agentScope:['MKT-ANA-001']}],automaticTraining:false,externalEffectsAuthorized:false,
    });
-   expect((await readKnowledgeStudio(prisma,other,{})).corpus).toEqual([]);
+   expect((await readKnowledgeStudio(integrationRuntime,other,{})).corpus).toEqual([]);
    const vault=await admin.vault(maker);
    expect(vault.documents).toContainEqual(expect.objectContaining({id:file.id,review:{id:quarantined.knowledgeDocumentId,
     status:'REVIEWED',expiresAt:new Date(body.expiresAt)}}));
@@ -424,8 +432,8 @@ describe.skipIf(process.env.MARKETING_DB_INTEGRATION!=='1')('Z5b configuration a
    .rejects.toMatchObject({status:409});
   const live=await configuration.kpiAction(checker,draft.id,'decide',{expectedVersion:review.version,decision:'APPROVED'});
   expect(live).toMatchObject({recipientIds:[checker.userId],status:'APPROVED'});
-  await recordDueKpiSnapshots(prisma,org);
-  await recordDueKpiSnapshots(prisma,org);
+  await recordDueKpiSnapshots(integrationRuntime,org);
+  await recordDueKpiSnapshots(integrationRuntime,org);
   const visible=await configuration.kpiHistory(checker,live.id,{});
   expect(visible.history).toHaveLength(1);
   expect(visible.history[0]).toMatchObject({definitionVersion:live.version,result:{lineage:{

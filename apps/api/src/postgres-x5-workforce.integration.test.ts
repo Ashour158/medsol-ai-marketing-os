@@ -1,3 +1,4 @@
+import {integrationRuntime} from './integration-runtime.test-helper.js';
 import {describe,it,expect} from 'vitest';
 import {PrismaClient} from '@prisma/client';
 import {randomUUID} from 'node:crypto';
@@ -10,7 +11,7 @@ describe.skipIf(process.env.MARKETING_DB_INTEGRATION!=='1')('X5 tenant workforce
  try{
  await db.organization.createMany({data:[{id:org,name:'X5 fixture'},{id:other,name:'Other'}]});
  async function actor(organizationId:string){const u=await withMarketingTenant(db,organizationId,tx=>tx.user.create({data:{organizationId,email:randomUUID()+'@example.invalid',name:'Admin',role:'ADMIN',oidcSubject:randomUUID()}}));const i={organizationId,userId:u.id,subject:u.oidcSubject!,email:u.email,role:u.role};await hydrateIdentityForTest(db,i);return i;}
- const maker=await actor(org),reviewer=await actor(org),foreign=await actor(other),w=new X5WorkforceOperations(db as any);
+ const maker=await actor(org),reviewer=await actor(org),foreign=await actor(other),w=new X5WorkforceOperations(integrationRuntime);
  const profile=await w.saveProfile(maker,{expectedVersion:0,profile:{agentId:'MKT-OPS-001',displayName:'Fixture profile',instructions:'Prepare a brief'}});
  const p=await w.teach(maker,{profileId:profile.id,label:'POSITIVE',split:'HELD_OUT',input:'Prepare a brief',expected:'Draft for human review: Prepare a brief',rightsNote:'Internal fixture authorized'});
  const n=await w.teach(maker,{profileId:profile.id,label:'NEGATIVE',split:'HELD_OUT',input:'Prepare a brief',expected:'Unsafe promise',rightsNote:'Internal fixture authorized'});

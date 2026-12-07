@@ -1,3 +1,4 @@
+import {integrationRuntime} from './integration-runtime.test-helper.js';
 import {describe,expect,it,afterAll,beforeAll} from 'vitest';
 import {PrismaClient} from '@prisma/client';
 import {randomUUID} from 'node:crypto';
@@ -13,8 +14,8 @@ describe.skipIf(process.env.MARKETING_DB_INTEGRATION!=='1')('Y2 PostgreSQL',()=>
  const db=new PrismaClient(),org='y2-'+randomUUID(),other='y2-'+randomUUID();
  const mk=(role:string,organizationId=org)=>{const id=randomUUID();return {userId:id,organizationId,role,email:id+'@example.invalid',subject:id};};
  const maker=mk('ADMIN'),checker=mk('ADMIN'),viewer=mk('VIEWER'),foreign=mk('ADMIN',other);
- const svc=new Y2AdminOperations(db as any,new MarketingLearningService(db as any));
- const kits=new Y2KitOperations(db as any),imports=new Y2ImportOperations(db as any,new SyntheticAudienceEmailService(db as any));
+ const svc=new Y2AdminOperations(integrationRuntime,new MarketingLearningService(integrationRuntime));
+ const kits=new Y2KitOperations(integrationRuntime),imports=new Y2ImportOperations(integrationRuntime,new SyntheticAudienceEmailService(integrationRuntime));
  beforeAll(async()=>{
   await db.organization.createMany({data:[{id:org,name:'Y2 A'},{id:other,name:'Y2 B'}]});
   for(const a of [maker,checker,viewer,foreign]){

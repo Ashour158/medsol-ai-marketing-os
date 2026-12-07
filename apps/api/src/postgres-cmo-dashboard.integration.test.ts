@@ -1,3 +1,4 @@
+import {integrationRuntime} from './integration-runtime.test-helper.js';
 import {describe,it,expect} from 'vitest';
 import {PrismaClient} from '@prisma/client';
 import {randomUUID} from 'node:crypto';
@@ -17,8 +18,8 @@ describe.skipIf(process.env.MARKETING_DB_INTEGRATION!=='1')('WF97 CMO dashboard'
     return{userId:u.id,organizationId:org,email:u.email,role:'ADMIN',subject:'s-'+org} as any;}));
    for(const i of ids)await hydrateIdentityForTest(db,i);
    const command={snapshot:async()=>({incidentCoverage:{total:2,shown:2}})} as any;
-   const reports=new ReportingService(db as any);
-   const svc=new CmoDashboardOperations(db,new DashboardService(db as any,reports,command),new ModelBudgetService(db as any),command);
+   const reports=new ReportingService(integrationRuntime);
+   const svc=new CmoDashboardOperations(integrationRuntime,new DashboardService(integrationRuntime,reports,command),new ModelBudgetService(integrationRuntime),command);
    const now=new Date();
    await withMarketingTenant(db,a,async tx=>{
     const obj=await tx.marketingObjective.create({data:{organizationId:a,name:'Objective',description:'Objective for WF97'}});

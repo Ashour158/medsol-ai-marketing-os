@@ -1,3 +1,4 @@
+import {integrationRuntime} from './integration-runtime.test-helper.js';
 import {afterAll,beforeAll,describe,expect,it} from 'vitest';
 import {randomUUID} from 'node:crypto';
 import {PrismaClient} from '@prisma/client';
@@ -7,7 +8,7 @@ import {hydrateIdentityForTest} from './test-helpers/hydrate-identity.js';
 
 describe.skipIf(process.env.MARKETING_DB_INTEGRATION!=='1')('Z6 approved rates on PostgreSQL',()=>{
  const db=new PrismaClient() as PrismaService;
- const finance=new Y3FinanceOperations(db);
+ const finance=new Y3FinanceOperations(integrationRuntime);
  const org='z6-fx-'+randomUUID();
  const peer='z6-fx-'+randomUUID();
  const identity=(role:string,organizationId=org)=>{

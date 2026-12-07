@@ -1,3 +1,4 @@
+import {integrationRuntime} from './integration-runtime.test-helper.js';
 import {describe,expect,it,vi,afterEach} from 'vitest';
 import {PrismaClient} from '@prisma/client';
 import {randomUUID,createHmac} from 'node:crypto';
@@ -74,7 +75,7 @@ describe('authenticated incident response and worker dispatch boundaries',()=>{
   const db:any={};
   const outbox:any={publishBatch:vi.fn()};
   const responses:any={scan:vi.fn().mockResolvedValue({queued:1})};
-  const worker=new BrainDispatchWorker(db,{} as any,outbox,undefined,undefined,responses);
+  const worker=new BrainDispatchWorker(integrationRuntime,{} as any,outbox,undefined,undefined,responses);
   expect(await worker.pulseIncidents()).toMatchObject({status:'OBSERVED',externalAlertsEnabled:false});
   expect(responses.scan).toHaveBeenCalledWith(25);
   expect(outbox.publishBatch).not.toHaveBeenCalled();
@@ -92,7 +93,7 @@ describe.skipIf(!enabled)('PostgreSQL tenant-fenced incident acknowledgement and
    await db.organization.create({data:{id:org,name:'Ops integration tenant'}});
    await db.brainRun.create({data:{id:runId,organizationId:org,commandKey:'ops-'+randomUUID(),
     correlationId:'corr-'+randomUUID(),input:{test:'incident'},status:'NEEDS_INTERVENTION'}});
-   const service=new MarketingIncidentResponseService(db as any);
+   const service=new MarketingIncidentResponseService(integrationRuntime);
    await service.scan(100,org);
    const events=()=>db.outboxEvent.findMany({where:{organizationId:org,eventType:INCIDENT_ALERT_EVENT},orderBy:{occurredAt:'asc'}});
    expect((await events())).toHaveLength(1);
@@ -144,7 +145,7 @@ describe.skipIf(!enabled)('PostgreSQL tenant-fenced incident acknowledgement and
   const db=new PrismaClient(),id=randomUUID();
   try{
    await db.$connect();
-   const health=new MarketingWorkerHealthService(db as any);
+   const health=new MarketingWorkerHealthService(integrationRuntime);
    await health.heartbeat(id,'STARTING');
    expect((await health.summary()).active).toBeGreaterThanOrEqual(1);
    await db.marketingWorkerHeartbeat.update({where:{id},
@@ -167,7 +168,7 @@ describe.skipIf(!enabled)('PostgreSQL tenant-fenced incident acknowledgement and
    await db.outboxEvent.create({data:{organizationId:org,eventId:'dead-alert-'+randomUUID(),
     eventType:INCIDENT_ALERT_EVENT,aggregateType:'IncidentResponse',aggregateId:'not-a-source',
     correlationId:'corr',payload:{},attempts:8,deadLetteredAt:new Date()}});
-   const service=new MarketingIncidentResponseService(db as any);
+   const service=new MarketingIncidentResponseService(integrationRuntime);
    await service.scan(100,org);
    expect(await db.incidentResponse.count({where:{organizationId:org}})).toBe(0);
   }finally{

@@ -1,3 +1,4 @@
+import {integrationRuntime} from './integration-runtime.test-helper.js';
 import {randomUUID} from 'node:crypto';
 import {PrismaClient} from '@prisma/client';
 import {describe,expect,it} from 'vitest';
@@ -15,7 +16,7 @@ describe('R5f quarterly boundaries',()=>{
 describe.skipIf(process.env.MARKETING_DB_INTEGRATION!=='1')('PostgreSQL R5f quarterly loop',()=>{
  it('independently approves an objective and carries plans separately by currency exactly once',async()=>{
   const db=new PrismaClient(),org='r5f-'+randomUUID();
-  const service=new MarketingCatalogService(db as unknown as PrismaService);
+  const service=new MarketingCatalogService(integrationRuntime);
   try{
    await db.organization.create({data:{id:org,name:'Quarterly test'}});
    async function actor(subject:string):Promise<VerifiedIdentity>{

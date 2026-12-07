@@ -1,3 +1,4 @@
+import {integrationRuntime} from './integration-runtime.test-helper.js';
 import {describe,it,expect} from 'vitest';
 import {PrismaClient} from '@prisma/client';
 import {randomUUID} from 'node:crypto';
@@ -17,7 +18,7 @@ describe.skipIf(!enabled)('X2 real tenant event and field operating ledger',()=>
     const identity={organizationId,userId:u.id,subject:u.oidcSubject!,email:u.email,role:u.role};await hydrateIdentityForTest(db,identity);return identity;
    }
    const maker=await actor(org),reviewer=await actor(org),viewer=await actor(org,'VIEWER'),foreign=await actor(other);
-   const events=new X2EventOperations(db as any),fields=new X2FieldOperations(db as any),agreements=new X2AgreementOperations(db as any),engage=new X2EngagementOperations(db as any);
+   const events=new X2EventOperations(integrationRuntime),fields=new X2FieldOperations(integrationRuntime),agreements=new X2AgreementOperations(integrationRuntime),engage=new X2EngagementOperations(integrationRuntime);
    const now=Date.now(),start=new Date(now-3600000).toISOString(),end=new Date(now+3600000).toISOString();
    const body={title:'Fixture workshop',eventType:'WORKSHOP',purpose:'Training',audience:'Researchers',venue:'Fixture',virtual:false,startsAt:start,endsAt:end,timeZone:'Africa/Cairo',capacity:2,goals:{leads:1,meetings:1,attendance:2,pipelineMinor:0},budget:[{name:'Venue',plannedMinor:10000}],expectedVersion:0};
    await expect(events.save(viewer,body)).rejects.toThrow('permission denied');

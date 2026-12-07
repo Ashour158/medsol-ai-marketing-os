@@ -1,14 +1,15 @@
+import {integrationRuntime} from './integration-runtime.test-helper.js';
 import {randomUUID} from 'node:crypto';
 import {PrismaClient} from '@prisma/client';
 import {describe,expect,it,vi} from 'vitest';
 import {AdsLaunchService} from './ads-launch.service.js';
 import type {VerifiedIdentity} from './oidc-identity.js';
-import {withMarketingTenant,type PrismaService} from './prisma.service.js';
+import {withMarketingTenant} from './prisma.service.js';
 
 describe.skipIf(process.env.MARKETING_DB_INTEGRATION!=='1')('PostgreSQL WF92 paid ads launch and budget rules',()=>{
  it('launches only approved ads, simulates when gated, applies budget moves with maker≠checker, audit and RLS',async()=>{
   const db=new PrismaClient(),org='wf92-'+randomUUID(),other='wf92-other-'+randomUUID();
-  const svc=new AdsLaunchService(db as unknown as PrismaService);
+  const svc=new AdsLaunchService(integrationRuntime);
   const transport=vi.fn(async()=>new Response('{}',{status:500}));
   svc.env={};svc.transport=transport;
   try{

@@ -1,3 +1,4 @@
+import {integrationRuntime} from './integration-runtime.test-helper.js';
 import {describe,expect,it} from 'vitest';
 import {PrismaClient} from '@prisma/client';
 import {randomUUID} from 'node:crypto';
@@ -16,7 +17,7 @@ describe('R2/R3 provider protocol trials with actual PostgreSQL OIDC and ledger'
     subject,email:'trial-admin@example.invalid',role:'ADMIN'};
    const foreignIdentity={userId:otherAdmin,organizationId:foreign,
     subject:foreignSubject,email:'trial-foreign@example.invalid',role:'ADMIN'};
-   const service=new ProviderContractTrialService(db as any);
+   const service=new ProviderContractTrialService(integrationRuntime);
    try{
     await db.$connect();
     await db.organization.createMany({data:[

@@ -1,3 +1,4 @@
+import {integrationRuntime} from './integration-runtime.test-helper.js';
 import {afterAll,beforeAll,describe,expect,it} from 'vitest';
 import {PrismaClient} from '@prisma/client';
 import {randomBytes,randomUUID} from 'node:crypto';
@@ -25,7 +26,7 @@ describe.skipIf(!enabled)('Close-out round 2 E32 PostgreSQL: multimodal brief in
   const actor=async(o:string)=>{const u=await withMarketingTenant(db,o,tx=>tx.user.create({data:{organizationId:o,email:randomUUID()+'@example.invalid',name:'u',role:'ADMIN',oidcSubject:randomUUID()}}));
    const i={organizationId:o,userId:u.id,subject:u.oidcSubject!,email:u.email,role:u.role};await hydrateIdentityForTest(db,i);return i;};
   const maker=await actor(org),requester=await actor(org),foreign=await actor(other);
-  const w=new X1WorkOperations(db as any);
+  const w=new X1WorkOperations(integrationRuntime);
   const service=await w.catalog(maker,{name:'Creative brief',policy:{id:'elapsed',version:1,mode:'ELAPSED',targetMinutes:60,warningMinutes:15,calendar:null,pauseReasons:[]},
    requiredFields:['objective','audience','deadline'],defaultAssigneeRole:'ADMIN',enabled:true,expectedVersion:0});
   const pdf=await PDFDocument.create(),page=pdf.addPage([400,300]),font=await pdf.embedFont(StandardFonts.Helvetica);

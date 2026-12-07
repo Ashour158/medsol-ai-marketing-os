@@ -1,3 +1,4 @@
+import {integrationRuntime} from './integration-runtime.test-helper.js';
 import {describe,it,expect} from 'vitest';
 import {PrismaClient} from '@prisma/client';
 import {randomUUID} from 'node:crypto';
@@ -16,7 +17,7 @@ describe.skipIf(!enabled)('X1 work and commercial operating ledger',()=>{
     const identity={organizationId,userId:u.id,subject:u.oidcSubject!,email:u.email,role:u.role};await hydrateIdentityForTest(db,identity);return identity;
    }
    const maker=await actor(org),reviewer=await actor(org),delivery=await actor(org),viewer=await actor(org,'VIEWER'),foreign=await actor(other);
-   const w=new X1WorkOperations(db as any),c=new X1CommercialOperations(db as any);
+   const w=new X1WorkOperations(integrationRuntime),c=new X1CommercialOperations(integrationRuntime);
    const service=await w.catalog(maker,{name:'Creative request',policy:{id:'elapsed',version:1,mode:'ELAPSED',targetMinutes:60,warningMinutes:15,calendar:null,pauseReasons:[]},requiredFields:['brief'],defaultAssigneeRole:'ADMIN',enabled:true,expectedVersion:0});
    const request=await w.request(viewer,{serviceId:service.id,title:'Product review',details:{brief:'Review approved product material'}});
    await expect(w.request(foreign,{serviceId:service.id,title:'Other',details:{brief:'No access'}})).rejects.toThrow();
