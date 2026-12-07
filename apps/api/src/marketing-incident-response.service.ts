@@ -88,6 +88,32 @@ export class MarketingIncidentResponseService{
   },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable});
  }
  /**
+  * Part XV (E26): an operator re-queues one dead-lettered hand-off event after
+  * investigating it. Consumers de-duplicate by event id, so a replay never runs
+  * a step twice. Never automatic; needs operations:manage and a reason.
+  */
+ async replayDeadLetter(organizationId:string,idInput:unknown,actorId:string,reasonInput:unknown){
+  validId(idInput);
+  if(!actorId||actorId.length>128)throw new BadRequestException('Verified operator required');
+  if(typeof reasonInput!=='string'||reasonInput.trim().length<12||reasonInput.length>500)
+   throw new BadRequestException('Specific replay rationale (12 to 500 characters) required');
+  const reason=reasonInput.trim(),sourceId=idInput;
+  return withMarketingTenant(this.db,organizationId,async tx=>{
+   const source=await this.active(tx,organizationId,'OUTBOX_DEAD_LETTER',sourceId);
+   const before=await tx.outboxEvent.findFirst({where:{id:sourceId,organizationId},select:{attempts:true,lastError:true,eventType:true}});
+   const now=new Date();
+   const changed=await tx.outboxEvent.updateMany({where:{id:sourceId,organizationId,deadLetteredAt:source.occurrenceAt,publishedAt:null},
+    data:{deadLetteredAt:null,publishingAt:null,nextAttemptAt:now,attempts:0,lastError:null}});
+   if(changed.count!==1)throw new ConflictException('Dead-lettered event changed concurrently');
+   await tx.auditEvent.create({data:{organizationId,actorType:'HUMAN',actorId,
+    action:'MARKETING_OUTBOX_EVENT_REPLAYED',objectType:'OUTBOX_DEAD_LETTER',objectId:sourceId,
+    correlationId:source.correlationId,
+    before:{deadLetteredAt:source.occurrenceAt.toISOString(),attempts:before?.attempts??null,lastError:before?.lastError??null},
+    after:{eventType:before?.eventType??null,requeuedAt:now.toISOString(),reason,consumerDeduplicated:true}}});
+   return {kind:'OUTBOX_DEAD_LETTER',sourceId,requeuedAt:now};
+  },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable});
+ }
+ /**
   * Scan source incidents, atomically queue the first alert and up to two timed
   * escalations. No event is queued for an acknowledged occurrence. There is no
   * access to social channels, provider models, or customer contact information.
