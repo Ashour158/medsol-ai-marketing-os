@@ -244,7 +244,7 @@ export const TARGET_ENGINES = [
     "release": "R0",
     "owner": "MarketingIncidentResponseService",
     "state": "PARTIAL",
-    "blocker": "Internal worker health and incidents; full SRE drills absent Close-out Z8 (29 Nov 2026): delivered SRE drills as repeatable PostgreSQL tests: lease takeover after a crashed worker (stale fencing token refused), outbox redelivery with exactly-once effect through the inbox, a crashed render reclaimed and fenced, and a full backup restored into a fresh database with every FORCE RLS table and migration intact. Remaining: production on-call rota, monitoring integration and independent acceptance."
+    "blocker": "Internal worker health and incidents; full SRE drills absent Close-out Z8 (29 Nov 2026): delivered SRE drills as repeatable PostgreSQL tests: lease takeover after a crashed worker (stale fencing token refused), outbox redelivery with exactly-once effect through the inbox, a crashed render reclaimed and fenced, and a full backup restored into a fresh database with every FORCE RLS table and migration intact. Remaining: production on-call rota, monitoring integration and independent acceptance. R8 (7 Dec 2026): an operator with operations:manage can replay one acknowledged dead-lettered hand-off with a reason, audited and once only."
   },
   {
     "id": "E27",
@@ -1080,7 +1080,7 @@ export const TARGET_WORKFLOWS = [
     "owner": "MarketingWorkflowService",
     "state": "PARTIAL",
     "goal": "E37/E24/E26: versioned policy/calendar, reproducible clocks, warning, pause, breach, escalation and reporting",
-    "blocker": "Product-owner-requested v2.5 target. Delivered 29 Nov 2026 (PARTIAL): pure business-hours SLA clock with warning/breach candidate keys, applied to community case deadlines; no escalation dispatch or exception workflow yet. Remaining: Working-time/DST, historical deadlines, authorized exceptions, idempotent escalation and independent acceptance remain. Close-out Y2 (30 Nov 2026): Delivered immutable calendar revisions, support deadline pins and audited pause/resume/extension. Remaining: automatic observance selection, K8 pause-aware cadence, full cross-owner escalation and acceptance. Close-out Z4 (29 Nov 2026): delivered pause-aware support escalation through the existing notification sweep. Remaining: observance selection and cross-owner escalation. Close-out Z4b (30 Nov 2026): delivered market-specific support calendar pins with exact national observances and cross-owner work, support and lead escalation. Remaining: independent operator acceptance."
+    "blocker": "Product-owner-requested v2.5 target. Delivered 29 Nov 2026 (PARTIAL): pure business-hours SLA clock with warning/breach candidate keys, applied to community case deadlines; no escalation dispatch or exception workflow yet. Remaining: Working-time/DST, historical deadlines, authorized exceptions, idempotent escalation and independent acceptance remain. Close-out Y2 (30 Nov 2026): Delivered immutable calendar revisions, support deadline pins and audited pause/resume/extension. Remaining: automatic observance selection, K8 pause-aware cadence, full cross-owner escalation and acceptance. Close-out Z4 (29 Nov 2026): delivered pause-aware support escalation through the existing notification sweep. Remaining: observance selection and cross-owner escalation. Close-out Z4b (30 Nov 2026): delivered market-specific support calendar pins with exact national observances and cross-owner work, support and lead escalation. Remaining: independent operator acceptance. R8 (7 Dec 2026): pending approvals remind approvers once after approvals.reminderHours (default 24) and escalate once to managers after approvals.escalationHours (default 72), never to the requester."
   },
   {
     "id": "WF70",
@@ -1287,7 +1287,7 @@ export const TARGET_WORKFLOWS = [
     "release": "R2",
     "owner": "Paid Media",
     "state": "PARTIAL",
-    "blocker": "Approved Part XIII (v2.7) growth-loop amendment (6 Dec 2026). Built (G1): approved ad launch with digest-bound single-use dispatch, owner-approved budget rules with a pure evaluator (hard cap, max share moved, same currency only), proposed/auto moves, reversal, audit and FORCE RLS; SIMULATION when the ads.*.manage gate is blocked. Remaining: Meta and Google app review and real-account verification, provider-reported period spend for the cap, and independent acceptance."
+    "blocker": "Approved Part XIII (v2.7) growth-loop amendment (6 Dec 2026). Built (G1): approved ad launch with digest-bound single-use dispatch, owner-approved budget rules with a pure evaluator (hard cap, max share moved, same currency only), proposed/auto moves, reversal, audit and FORCE RLS; SIMULATION when the ads.*.manage gate is blocked. Remaining: Meta and Google app review and real-account verification, provider-reported period spend for the cap, and independent acceptance. R8 (7 Dec 2026): launching an approved ad now needs the separate HIGH permission ads:launch (administrators and marketing directors)."
   },
   {
     "id": "WF93",
@@ -1323,7 +1323,7 @@ export const TARGET_WORKFLOWS = [
     "release": "R2",
     "owner": "AI Operations",
     "state": "PARTIAL",
-    "blocker": "Approved Part XIV (v2.8) amendment (7 Dec 2026). Built (P3): a per-user conversation (strategy, brief, storyboard, copy) that drafts from the approved campaign context, runs in labelled guided mode without a provider, saves only DRAFTs through each owning service, and reviews drafts with rule checks plus capped AI comments; append-only messages, FORCE RLS, audit and a per-user rate limit. It never approves, publishes or spends. Remaining: real model provider configured by the owner, and independent acceptance."
+    "blocker": "Approved Part XIV (v2.8) amendment (7 Dec 2026). Built (P3): a per-user conversation (strategy, brief, storyboard, copy) that drafts from the approved campaign context, runs in labelled guided mode without a provider, saves only DRAFTs through each owning service, and reviews drafts with rule checks plus capped AI comments; append-only messages, FORCE RLS, audit and a per-user rate limit. It never approves, publishes or spends. Remaining: real model provider configured by the owner, and independent acceptance. R8 (7 Dec 2026): saving a draft is now one transaction with the owner service, proven by a rollback test."
   },
   {
     "id": "WF97",

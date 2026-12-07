@@ -49,6 +49,13 @@ describe.skipIf(process.env.MARKETING_DB_INTEGRATION!=='1')('PostgreSQL WF96 mar
    await expect(svc.get(peer,cid)).rejects.toThrow(/not found/);
    await expect(svc.saveDraft(peer,cid,{messageId:draftMsg.id})).rejects.toThrow(/not found/);
    await expect(svc.get(foreign,cid)).rejects.toThrow(/not found|permission denied/);
+   // Part XV: the save is one transaction. If the co-pilot's own record fails, the owner's draft is rolled back too.
+   const failing=db.$extends({query:{copilotMessage:{async create({args,query}){if((args.data as {role?:string}).role==='SYSTEM')throw new Error('injected co-pilot write failure');return query(args);}}}}) as unknown as PrismaService;
+   const failingSvc=new CopilotService(failing,models,new CampaignStrategyService(failing,new GovernedProfileService(failing)),new MotionStudioService(failing),new ComplianceService(failing,new GovernedProfileService(failing)));
+   const plans=()=>withMarketingTenant(db,org,tx=>tx.governedProfile.count({where:{organizationId:org,kind:'CAMPAIGN_STRATEGY',scopeKey:f.campaign.id}}));
+   const before=await plans();
+   await expect(failingSvc.saveDraft(me,cid,{messageId:draftMsg.id})).rejects.toThrow(/injected/);
+   expect(await plans()).toBe(before);
    const saved=await svc.saveDraft(me,cid,{messageId:draftMsg.id});
    expect(saved).toMatchObject({submitted:false,saved:{objectType:'CAMPAIGN_STRATEGY'}});
    const plan=await withMarketingTenant(db,org,tx=>tx.governedProfile.findFirstOrThrow({where:{organizationId:org,id:saved.saved.id}}));
