@@ -9,7 +9,9 @@ export const PIPELINE_STAGES=['strategy','brief','copy','creative','approval','p
 export type PipelineStage=typeof PIPELINE_STAGES[number];
 export type StageState='NOT_STARTED'|'BLOCKED'|'DRAFT'|'IN_REVIEW'|'REJECTED'|'APPROVED'|'PREPARED';
 /** Facts read from the owning record of a stage. `approvedRef` is the id of its approved output, if any. */
-export interface StageFacts{approvedRef:string|null;approvedOutput:Record<string,unknown>|null;inReview:boolean;draft:boolean;rejected:boolean}
+export interface StageFacts{approvedRef:string|null;approvedOutput:Record<string,unknown>|null;inReview:boolean;draft:boolean;rejected:boolean;
+ /** Part XV (E24): when the record deciding this stage's state last changed; drives stuck-stage detection. */
+ since?:Date|null}
 export interface StageView{stage:PipelineStage;owner:string;workspace:string;state:StageState;blocker:string|null;nextAction:string;
  approvedRef:string|null;handoffRecorded:boolean}
 

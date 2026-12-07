@@ -4,6 +4,7 @@ import {usePilotMessages} from "../../lib/pilot-messages";
 import {formatMoney} from "../../lib/ui-format";
 import {apiJson,can,type WorkspaceSession} from "../../lib/workspace-session";
 import {MetricStrip,PageHero,SanctuaryCard,SectionGrid,DataTable,HonestStatusBadge,EmptyState,LoadingState,ErrorBanner,FilterBar,type StatItem} from "../../components/sanctuary";
+import {COORDINATION_PATH,HEALTH_LABELS,STAGE_LABELS,type CoordinationPortfolio} from "../../lib/production-pipeline";
 import {AGE,approvalHref,ageTone,budgetBars,cmoDashboardPath,figureBadge,formatMicros,isAvailable,trendPoints,type BudgetRow,type CmoDashboard,type Figure} from "../../lib/cmo-dashboard";
 
 const REVIEW_LABEL:Record<string,string>={copy:"Copy awaiting review",creative:"Creative awaiting review",storyboards:"Storyboards awaiting review",drafts:"Content drafts awaiting review"};
@@ -30,6 +31,18 @@ function BudgetCurrency({r}:{r:BudgetRow}){
    <Badge f={r.approvedPlanMinor}/> <Badge f={r.committedMinor}/> {r.committedSimulatedMinor.value>0&&<Badge f={r.committedSimulatedMinor}/>} <Badge f={r.actualReviewedMicros}/> <Badge f={r.actualUnreviewedMicros}/> {r.actualSimulatedMicros.value!=="0"&&<Badge f={r.actualSimulatedMicros}/>}
   </p>
   <p className="ws-muted">{tr("Approved strategy tactics")}: {m(r.strategyPlannedMinor.value)}{r.strategyCapMinor.value!==null&&<> · {tr("Strategy cap")}: {m(r.strategyCapMinor.value)}</>}</p>
+ </SanctuaryCard>;
+}
+
+/** Part XV (E24): campaigns whose production is stuck or whose hand-off failed, with the next action. */
+function StuckProduction({session}:{session:WorkspaceSession}){
+ const tr=usePilotMessages();
+ const [p,setP]=useState<CoordinationPortfolio|null>(null),[err,setErr]=useState<string|null>(null);
+ useEffect(()=>{if(can(session,"campaign:view"))void apiJson<CoordinationPortfolio>(COORDINATION_PATH).then(setP).catch(e=>setErr(e instanceof Error?e.message:String(e)));},[session]);
+ if(!can(session,"campaign:view"))return null;
+ return <SanctuaryCard title={tr("Production needing attention")} subtitle={p?tr("Active campaigns checked")+": "+p.checked:undefined} actions={<a href="/app/campaigns">{tr("Open campaigns")}</a>}>
+  {err?<ErrorBanner message={err}/>:!p?<LoadingState/>:!p.campaigns.length?<EmptyState title={tr("All active campaigns are on track.")}/>:
+   <ul>{p.campaigns.map(c=>c.issues.map(i=><li key={c.campaignId+i.stage}><strong>{c.name}</strong> · {tr(STAGE_LABELS[i.stage])}: {tr(HEALTH_LABELS[i.health])} — {i.reason}{i.action?". "+i.action:""}</li>))}</ul>}
  </SanctuaryCard>;
 }
 
@@ -91,6 +104,7 @@ export default function CmoDashboardScreen({session}:{session:WorkspaceSession})
      {key:"o",header:tr("Oldest"),align:"end",render:r=><span className={"sanc-pill sanc-pill-"+ageTone(r.oldestHours)}>{r.oldestHours}h</span>}]}/>
     {data.approvals.truncated&&<p className="ws-muted">{tr("Showing the first pages of the inbox only.")}</p>}
    </SanctuaryCard>
+   <StuckProduction session={session}/>
    <SanctuaryCard title={tr("Production status")} actions={<a href={data.production.href}>{tr("Open campaigns")}</a>}>
     <DataTable rows={data.production.campaignsByPhase.value} rowKey={r=>r.status} emptyTitle={tr("No campaigns yet.")} columns={[
      {key:"s",header:tr("Campaign phase"),render:r=>r.status},{key:"n",header:tr("Campaigns"),align:"end",render:r=>r.count}]}/>

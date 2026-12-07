@@ -46,6 +46,7 @@ export function permissionForMarketingRoute(method: string, path: string): Marke
   if(method==='GET'&&path==='/marketing/workspace/preferences')return null;
   // Part XIV: CMO dashboard (WF97), production pipeline and co-pilot (WF96); fine permissions are re-checked in the services.
   if(method==='GET'&&path==='/marketing/dashboards/cmo')return 'READ_PORTFOLIO';
+  if(method==='GET'&&path==='/marketing/production/coordination')return 'READ_PORTFOLIO';
   if(method==='GET'&&/^\/marketing\/campaigns\/[A-Za-z0-9_-]+\/production-pipeline$/.test(path))return 'READ_PORTFOLIO';
   if(method==='POST'&&/^\/marketing\/campaigns\/[A-Za-z0-9_-]+\/production-pipeline\/handoffs$/.test(path))return 'MANAGE_CAMPAIGN';
   if(method==='GET'&&(path==='/marketing/copilot/status'||path==='/marketing/copilot/conversations'||/^\/marketing\/copilot\/conversations\/[A-Za-z0-9_-]+$/.test(path)))return 'READ_PORTFOLIO';

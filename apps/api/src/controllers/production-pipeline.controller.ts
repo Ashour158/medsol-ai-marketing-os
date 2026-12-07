@@ -6,6 +6,7 @@ import {ProductionPipelineService} from '../production-pipeline.service.js';
 @Controller()
 export class ProductionPipelineController{
  constructor(private readonly pipeline:ProductionPipelineService){}
+ @Get('marketing/production/coordination') coordination(@Req() r:MarketingHttpRequest){return this.pipeline.coordination(r.identity);}
  @Get('marketing/campaigns/:id/production-pipeline') view(@Req() r:MarketingHttpRequest,@Param('id') id:string){return this.pipeline.view(r.identity,id);}
  @Post('marketing/campaigns/:id/production-pipeline/handoffs') handoff(@Req() r:MarketingHttpRequest,@Param('id') id:string,@Body() b:unknown){return this.pipeline.handoff(r.identity,id,b);}
 }

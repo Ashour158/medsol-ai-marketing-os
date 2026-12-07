@@ -3,7 +3,7 @@ import {useCallback,useEffect,useState} from "react";
 import {apiJson,can,type WorkspaceSession} from "../../lib/workspace-session";
 import {usePilotMessages} from "../../lib/pilot-messages";
 import {friendlyError} from "../../lib/k6";
-import {STAGE_LABELS,STATE_LABELS,canHandOff,pipelinePath,pipelineProgress,safeWorkspaceLink,stateTone,type PipelineView} from "../../lib/production-pipeline";
+import {STAGE_LABELS,STATE_LABELS,canHandOff,pipelinePath,pipelineProgress,safeWorkspaceLink,stateTone,type PipelineView,HEALTH_LABELS,healthTone,issueFor} from "../../lib/production-pipeline";
 import {SanctuaryCard,SectionGrid,StatusPill,HonestStatusBadge,LoadingState,ErrorBanner,InlineNotice,EmptyState} from "../../components/sanctuary";
 
 /**
@@ -38,12 +38,17 @@ export default function ProductionPipelinePanel({session,campaignId}:{session:Wo
    {view.stages.map((s,i)=><SanctuaryCard key={s.stage} title={(i+1)+". "+tr(STAGE_LABELS[s.stage])} subtitle={s.owner}
     badge={<StatusPill label={tr(STATE_LABELS[s.state])} tone={stateTone(s.state)} dot/>}>
     {s.blocker&&<p role="note"><strong>{tr("Blocker:")}</strong> {s.blocker}</p>}
+    {(()=>{const i=issueFor(view,s.stage);return i?<InlineNotice tone={healthTone(i.health)==="danger"?"danger":"warn"} message={tr(HEALTH_LABELS[i.health])+": "+(i.reason??"")+(i.action?". "+i.action:"")}/>:null;})()}
     <p>{s.nextAction}</p>
     <p><a className="ui-btn" href={safeWorkspaceLink(s.workspace)}>{tr("Open workspace")}</a>{" "}
      {canHandOff(s,view.canHandoff&&can(session,"campaign:edit"))&&<button type="button" className="ui-btn ui-btn-primary" disabled={busy} onClick={()=>void handOff(s.stage)}>{tr("Hand off to next stage")}</button>}
      {s.handoffRecorded&&<span className="ui-muted"> {tr("Handed off")}</span>}</p>
    </SanctuaryCard>)}
   </SectionGrid>
+  <h3>{tr("Campaign memory")}</h3>
+  <p className="ui-muted">{tr("Every brain reads these approved outputs, so each stage builds on the last.")}</p>
+  {!view.memory?.length?<EmptyState title={tr("Nothing approved yet")} hint={tr("Approved outputs appear here as the campaign moves forward.")}/>:
+   <ul>{view.memory.map(m=><li key={m.stage}><strong>{tr(STAGE_LABELS[m.stage])}</strong>: {m.summary}</li>)}</ul>}
   <h3>{tr("Pipeline work items")}</h3>
   {view.workItems.length===0?<EmptyState title={tr("No handoffs yet")} hint={tr("Approve the strategy, then hand it off to open the brief request.")}/>:
    <ul>{view.workItems.map(w=><li key={w.id}>{w.title} <StatusPill label={w.status} tone="neutral"/></li>)}</ul>}
