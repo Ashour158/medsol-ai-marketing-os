@@ -1,3 +1,4 @@
+import {integrationRuntime} from './integration-runtime.test-helper.js';
 import {afterEach,describe,expect,it} from 'vitest';
 import {PrismaClient} from '@prisma/client';
 import {randomUUID} from 'node:crypto';
@@ -22,8 +23,8 @@ describe.skipIf(!enabled)('K3 PostgreSQL governed drafting and daily brief',()=>
    let reply:()=>Promise<{text:string;inputTokens:number;outputTokens:number;actualCostMicros:number;model:string}>=async()=>{throw new Error('unused');};
    const calls:{requestId:string;input:string}[]=[];
    const fakeModels={complete:async(requestId:string,req:{input:string})=>{calls.push({requestId,input:req.input});return reply();}} as unknown as GovernedModelService;
-   const budgets=new ModelBudgetService(db as any);
-   const svc=new ContentDraftingService(db as any,fakeModels,budgets);
+   const budgets=new ModelBudgetService(integrationRuntime);
+   const svc=new ContentDraftingService(integrationRuntime,fakeModels,budgets);
    // AI disabled → template, no model call
    process.env.MARKETING_MODEL_PROVIDER='disabled';
    const t=await svc.generate(manager,{kind:'SOCIAL_POST',channel:'LINKEDIN',brief:'Introduce our new online booking for physiotherapy sessions.',industries:['HEALTHCARE']});
@@ -80,7 +81,7 @@ describe.skipIf(!enabled)('K3 PostgreSQL governed drafting and daily brief',()=>
    expect(await db.auditEvent.count({where:{organizationId:a,objectType:'ContentDraft'}})).toBe(8);
    // daily brief is permission-gated and tenant-scoped
    await db.approval.create({data:{organizationId:a,objectType:'Campaign',objectId:'c1',requiredAuthority:'HUMAN_MARKETING_AUTHORITY',riskLevel:'R2',requestedBy:manager.userId}});
-   const briefs=new DailyBriefService(db as any);
+   const briefs=new DailyBriefService(integrationRuntime);
    const mine=await briefs.daily(manager,{countries:'EG'},new Date('2026-03-15T08:00:00Z'));
    const pending=await db.approval.findMany({where:{
     organizationId:a,requestedBy:manager.userId,decision:'PENDING'
@@ -112,8 +113,8 @@ describe.skipIf(!enabled)('K3 PostgreSQL governed drafting and daily brief',()=>
    await db.organization.create({data:{id:org,name:'K3 sim'}});
    await db.user.create({data:{id:u,organizationId:org,email:manager.email,name:'M',role:'MARKETING_MANAGER',oidcSubject:manager.subject}});
    await hydrateIdentityForTest(db,manager);
-   const budgets=new ModelBudgetService(db as any);
-   const svc=new ContentDraftingService(db as any,new GovernedModelService(budgets),budgets);
+   const budgets=new ModelBudgetService(integrationRuntime);
+   const svc=new ContentDraftingService(integrationRuntime,new GovernedModelService(budgets),budgets);
    const noBudget=await svc.generate(manager,{kind:'SOCIAL_POST',channel:'LINKEDIN',brief:'Simulated provider without any tenant budget set.'});
    expect(noBudget.qualityFlags.find(f=>f.code==='AI_UNAVAILABLE')!.message).toContain('No AI budget');
    await db.modelBudget.create({data:{organizationId:org,limitMicros:10_000_000n}});

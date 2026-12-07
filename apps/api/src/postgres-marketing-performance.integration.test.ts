@@ -1,3 +1,4 @@
+import {integrationRuntime} from './integration-runtime.test-helper.js';
 import {describe,expect,it} from 'vitest';
 import {PrismaClient} from '@prisma/client';
 import {randomUUID} from 'node:crypto';
@@ -17,7 +18,7 @@ describe.skipIf(!enabled)('PostgreSQL authoritative campaign KPI evidence',()=>{
    const objectiveB=await db.marketingObjective.create({data:{organizationId:otherOrganization,name:'Awareness B',description:'Other tenant'}});
    const campaignA=await db.campaign.create({data:{organizationId,objectiveId:objectiveA.id,code:'PERF_A',name:'Genomics A'}});
    const campaignB=await db.campaign.create({data:{organizationId:otherOrganization,objectiveId:objectiveB.id,code:'PERF_B',name:'Genomics B'}});
-   const metrics=new MarketingPerformanceService(db as any);
+   const metrics=new MarketingPerformanceService(integrationRuntime);
    const observedAt=new Date(Date.now()-120000).toISOString();
    for(const [metricKey,value] of [['impressions',1000],['clicks',50],['leads',5]] as const){
     const added=await metrics.ingest(organizationId,'submitter',{

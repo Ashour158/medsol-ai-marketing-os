@@ -217,7 +217,7 @@ export const TARGET_ENGINES = [
     "release": "R3",
     "owner": "MarketingLearningService",
     "state": "PARTIAL",
-    "blocker": "Close-out R3H (30 Nov 2026): delivered fixed regression tests on reviewed proposals, tenant canaries for existing canonical capabilities and independent promotion after passing local runtime evaluations. A safety failure can remove the rollout pin and restore a still-current predecessor. Promotion records an evidence and dispatch-policy change for the same built-in implementation. Remaining: new executable skill or prompt releases, model training, quality benchmarking and independent acceptance."
+    "blocker": "Close-out R3H (30 Nov 2026): delivered fixed regression tests on reviewed proposals, tenant canaries for existing canonical capabilities and independent promotion after passing local runtime evaluations. A safety failure can remove the rollout pin and restore a still-current predecessor. Promotion records an evidence and dispatch-policy change for the same built-in implementation. Part XV R8 (7 Dec 2026): results → strategy proposal: real (non-simulated) leads per channel from the revenue brief propose a budget rebalance inside the same total, saved only as a governed CAMPAIGN_STRATEGY draft that another person approves; never applied automatically. Remaining: new executable skill or prompt releases, model training, quality benchmarking and independent acceptance."
   },
   {
     "id": "E24",
@@ -226,7 +226,7 @@ export const TARGET_ENGINES = [
     "release": "R3",
     "owner": "MarketingWorkflowService",
     "state": "PARTIAL",
-    "blocker": "Bounded authored signed offline DAG with persisted execution, human gates; general executable orchestration remains. Close-out K9 (30 Nov 2026): delivered Workflow Studio, Blueprint Studio, agent teams and supervised run controls on the signed offline DAG. Remaining: effectful node types and general orchestration behind release gates. Close-out Z2 (29 Nov 2026, in-house): delivered internal runtime node types in signed releases: SCHEDULE (durable wait, resumed by the opted-in DAG worker), DOMAIN_COMMAND (allowlisted internal commands CREATE_TASK by E37 and NOTIFY_REQUESTER by E24, run atomically in the fenced run transaction on behalf of a requester who must still hold EXECUTE_WORKFLOW) and LOOP_BOUNDED (one internal command over a signed list of at most 20 items). Remaining: MCP/A2A execution (bucket B), compensation/error-handler nodes and independent acceptance. Close-out round 2 (30 Nov 2026, in-house): delivered error-handler and compensation nodes in signed releases. They are attached to the step they guard (by target, never wired into the flow). ERROR_HANDLER runs one allowlisted internal command when a command fails or is refused (the refused command is rolled back to a savepoint) or a review gate is rejected. COMPENSATE undoes a completed internal command when the run fails, is rejected or is terminated: it cancels created tasks unless someone already finished them, and sends a correction for notices. Compensations run in reverse completion order (saga), exactly once per run, audited, inside the tenant only. Authors set these nodes in Workflow Studio. Remaining: MCP/A2A execution (bucket B) and independent acceptance."
+    "blocker": "Bounded authored signed offline DAG with persisted execution, human gates; general executable orchestration remains. Close-out K9 (30 Nov 2026): delivered Workflow Studio, Blueprint Studio, agent teams and supervised run controls on the signed offline DAG. Remaining: effectful node types and general orchestration behind release gates. Close-out Z2 (29 Nov 2026, in-house): delivered internal runtime node types in signed releases: SCHEDULE (durable wait, resumed by the opted-in DAG worker), DOMAIN_COMMAND (allowlisted internal commands CREATE_TASK by E37 and NOTIFY_REQUESTER by E24, run atomically in the fenced run transaction on behalf of a requester who must still hold EXECUTE_WORKFLOW) and LOOP_BOUNDED (one internal command over a signed list of at most 20 items). Remaining: MCP/A2A execution (bucket B), compensation/error-handler nodes and independent acceptance. Close-out round 2 (30 Nov 2026, in-house): delivered error-handler and compensation nodes in signed releases. They are attached to the step they guard (by target, never wired into the flow). ERROR_HANDLER runs one allowlisted internal command when a command fails or is refused (the refused command is rolled back to a savepoint) or a review gate is rejected. COMPENSATE undoes a completed internal command when the run fails, is rejected or is terminated: it cancels created tasks unless someone already finished them, and sends a correction for notices. Compensations run in reverse completion order (saga), exactly once per run, audited, inside the tenant only. Authors set these nodes in Workflow Studio. Remaining: MCP/A2A execution (bucket B) and independent acceptance. R8 (7 Dec 2026): campaign run coordinator — per-stage health (stuck, hand-off delayed or failed) with the next action, a portfolio view on the CMO dashboard and stuck-stage notifications to brand-scoped campaign editors (production.stuckAfterHours, default 48); shared campaign memory of approved outputs fed to every pipeline brain run as data. Nothing acts automatically."
   },
   {
     "id": "E25",
@@ -244,7 +244,7 @@ export const TARGET_ENGINES = [
     "release": "R0",
     "owner": "MarketingIncidentResponseService",
     "state": "PARTIAL",
-    "blocker": "Internal worker health and incidents; full SRE drills absent Close-out Z8 (29 Nov 2026): delivered SRE drills as repeatable PostgreSQL tests: lease takeover after a crashed worker (stale fencing token refused), outbox redelivery with exactly-once effect through the inbox, a crashed render reclaimed and fenced, and a full backup restored into a fresh database with every FORCE RLS table and migration intact. Remaining: production on-call rota, monitoring integration and independent acceptance."
+    "blocker": "Internal worker health and incidents; full SRE drills absent Close-out Z8 (29 Nov 2026): delivered SRE drills as repeatable PostgreSQL tests: lease takeover after a crashed worker (stale fencing token refused), outbox redelivery with exactly-once effect through the inbox, a crashed render reclaimed and fenced, and a full backup restored into a fresh database with every FORCE RLS table and migration intact. Remaining: production on-call rota, monitoring integration and independent acceptance. R8 (7 Dec 2026): an operator with operations:manage can replay one acknowledged dead-lettered hand-off with a reason, audited and once only. Round 7d checks registry identifiers against implementation sources for traceability. Round 8 includes the Part XIII and XIV owners (WF92–WF97). Independent acceptance still requires execution evidence."
   },
   {
     "id": "E27",
@@ -470,7 +470,7 @@ export const TARGET_WORKFLOWS = [
     "release": "R1",
     "owner": "Tenancy & Commercial",
     "state": "PARTIAL",
-    "blocker": "Tenant/brand/agency grant foundation; full customer onboarding and commercial entitlement remain. R5b (1 Dec 2026): departments, teams, branches and regions with heads and reporting lines; agency renewal after revocation or expiry; an agency-side client list. Remaining: two-sided agency acceptance handshake and independent acceptance. R5c: two-sided agency relationship (the agency accepts a grant before it can be used). R5e enforces restricted brand membership on daily campaign, content, calendar and approval reads and writes. Independent two-brand acceptance remains. R6d adds read-only campaign navigation for accepted client-brand grants. Independent acceptance remains.",
+    "blocker": "Tenant/brand/agency grant foundation; full customer onboarding and commercial entitlement remain. R5b (1 Dec 2026): departments, teams, branches and regions with heads and reporting lines; agency renewal after revocation or expiry; an agency-side client list. Remaining: two-sided agency acceptance handshake and independent acceptance. R5c: two-sided agency relationship (the agency accepts a grant before it can be used). R5e enforces restricted brand membership on daily campaign, content, calendar and approval reads and writes. Independent two-brand acceptance remains. R6d adds read-only campaign navigation for accepted client-brand grants. Independent acceptance remains. R7a verifies accepted agency campaign reads and rejects reads after revocation with the restricted runtime role.",
     "goal": "Tenant and agency onboarding; v2.5: organization teams/branches, delegated access, guided setup and recertification"
   },
   {
@@ -560,7 +560,7 @@ export const TARGET_WORKFLOWS = [
     "owner": "MarketingPerformanceService",
     "state": "PARTIAL",
     "goal": "Reviewed evidence, funnel and currency-separated monetary reconciliation, optimization; v2.4: measurement dictionary, data freshness, outcome closeout and reviewed lessons; v2.5: governed metric/report definitions, workforce review and experiment library",
-    "blocker": "Source-record funnel/currency evidence and exports; verified revenue, causality and independent acceptance remain."
+    "blocker": "Source-record funnel/currency evidence and exports; Part XV R8: results flow back to the strategy as a human-approved draft proposal (E23). Verified revenue, causality (lead counts are correlation, not attribution) and independent acceptance remain."
   },
   {
     "id": "WF12",
@@ -658,7 +658,7 @@ export const TARGET_WORKFLOWS = [
     "release": "R1",
     "owner": "Identity & Governance",
     "state": "PARTIAL",
-    "blocker": "Tenant role create/assign/disable controls; full settings and privilege change acceptance remain. R5b (1 Dec 2026): company setting to require multi-factor sign-in (amr evidence), self-service session list and sign-out, administrator sign-out everywhere, invitation renew/withdraw with a validity window, and approval delegation. Remaining: SSO/SCIM (owner decision) and independent acceptance. R5c: step-up re-authentication for every administrative change (security.stepUpMinutes, default 30 minutes). R5d makes pending level, vote counts, active approval cover and expiry visible in the approval inbox. Independent acceptance remains. R5e limits daily routes and notifications to verified brand assignments and preserves the default deny for other routes. Independent acceptance remains. R5h shows the fresh sign-in requirement in the workspace and returns to the same tab after successful authentication. Hosted step-up journey verification remains. R6e exposes and audits brand restrictions, revokes affected sessions and skips layout for restricted users. R6i narrows creator write gates to their route permissions and focuses the step-up sign-in link.",
+    "blocker": "Tenant role create/assign/disable controls; full settings and privilege change acceptance remain. R5b (1 Dec 2026): company setting to require multi-factor sign-in (amr evidence), self-service session list and sign-out, administrator sign-out everywhere, invitation renew/withdraw with a validity window, and approval delegation. Remaining: SSO/SCIM (owner decision) and independent acceptance. R5c: step-up re-authentication for every administrative change (security.stepUpMinutes, default 30 minutes). R5d makes pending level, vote counts, active approval cover and expiry visible in the approval inbox. Independent acceptance remains. R5e limits daily routes and notifications to verified brand assignments and preserves the default deny for other routes. Independent acceptance remains. R5h shows the fresh sign-in requirement in the workspace and returns to the same tab after successful authentication. Hosted step-up journey verification remains. R6e exposes and audits brand restrictions, revokes affected sessions and skips layout for restricted users. R6i narrows creator write gates to their route permissions and focuses the step-up sign-in link. R7a exercises service integration with a restricted PostgreSQL role. Hosted independent access acceptance remains.",
     "goal": "Settings and privilege change; v2.5: organization/access scopes and fields, delegation, recertification, reauth, user settings and owner-controlled rules"
   },
   {
@@ -945,7 +945,7 @@ export const TARGET_WORKFLOWS = [
     "owner": "MarketingWorkflowService",
     "state": "PARTIAL",
     "goal": "E37/E24/E25: internal service catalog, request triage, capacity/dependencies, accepted task graph, independent review, delivery acceptance and SLA/coverage; v2.5: custom service forms, versioned SLA, scoped workflow and acceptance",
-    "blocker": "Product-owner-requested v2.4 target. Close-out Y3: scoped service intake and delivery. Close-out R3H (30 Nov 2026): delivered internal request deduplication, linked human work, delivery review and versioned SLA. Independently reviewed reassignment applies to a pending signed workflow gate within the tenant. Opt-in recurring offline signed workflows have a finite series of two to seven runs, with an admin view and cancellation. Remaining: general scheduling, independently accepted operator workflows and end-to-end service coverage."
+    "blocker": "Product-owner-requested v2.4 target. Close-out Y3: scoped service intake and delivery. Close-out R3H (30 Nov 2026): delivered internal request deduplication, linked human work, delivery review and versioned SLA. Independently reviewed reassignment applies to a pending signed workflow gate within the tenant. Opt-in recurring offline signed workflows have a finite series of two to seven runs, with an admin view and cancellation. Remaining: general scheduling, independently accepted operator workflows and end-to-end service coverage. R7a gives the runtime role a cancellation-only path for active recurring series receipts."
   },
   {
     "id": "WF55",
@@ -1080,7 +1080,7 @@ export const TARGET_WORKFLOWS = [
     "owner": "MarketingWorkflowService",
     "state": "PARTIAL",
     "goal": "E37/E24/E26: versioned policy/calendar, reproducible clocks, warning, pause, breach, escalation and reporting",
-    "blocker": "Product-owner-requested v2.5 target. Delivered 29 Nov 2026 (PARTIAL): pure business-hours SLA clock with warning/breach candidate keys, applied to community case deadlines; no escalation dispatch or exception workflow yet. Remaining: Working-time/DST, historical deadlines, authorized exceptions, idempotent escalation and independent acceptance remain. Close-out Y2 (30 Nov 2026): Delivered immutable calendar revisions, support deadline pins and audited pause/resume/extension. Remaining: automatic observance selection, K8 pause-aware cadence, full cross-owner escalation and acceptance. Close-out Z4 (29 Nov 2026): delivered pause-aware support escalation through the existing notification sweep. Remaining: observance selection and cross-owner escalation. Close-out Z4b (30 Nov 2026): delivered market-specific support calendar pins with exact national observances and cross-owner work, support and lead escalation. Remaining: independent operator acceptance."
+    "blocker": "Product-owner-requested v2.5 target. Delivered 29 Nov 2026 (PARTIAL): pure business-hours SLA clock with warning/breach candidate keys, applied to community case deadlines; no escalation dispatch or exception workflow yet. Remaining: Working-time/DST, historical deadlines, authorized exceptions, idempotent escalation and independent acceptance remain. Close-out Y2 (30 Nov 2026): Delivered immutable calendar revisions, support deadline pins and audited pause/resume/extension. Remaining: automatic observance selection, K8 pause-aware cadence, full cross-owner escalation and acceptance. Close-out Z4 (29 Nov 2026): delivered pause-aware support escalation through the existing notification sweep. Remaining: observance selection and cross-owner escalation. Close-out Z4b (30 Nov 2026): delivered market-specific support calendar pins with exact national observances and cross-owner work, support and lead escalation. Remaining: independent operator acceptance. R8 (7 Dec 2026): pending approvals remind approvers once after approvals.reminderHours (default 24) and escalate once to managers after approvals.escalationHours (default 72), never to the requester."
   },
   {
     "id": "WF70",
@@ -1125,7 +1125,7 @@ export const TARGET_WORKFLOWS = [
     "owner": "Integration Hub",
     "state": "PARTIAL",
     "goal": "E16/E33/WF44: authorized staged imports, mapping, preview, dedupe, conflict and reconciliation with authoritative systems",
-    "blocker": "Product-owner-requested v2.5 target. Source authority, row permissions, idempotency, secret-free export and independent acceptance remain; no unauthorized ERP/CRM writes. Build-24 X4 (29 Nov 2026): delivered bounded prepared-row import preview, normalized deduplication and explicit consent evidence validation. Remaining: CSV upload/mapping, authoritative batched commit and reconciliation; independent acceptance. Close-out Y2 (30 Nov 2026): Delivered mapped CSV staging, independent review, native synthetic contact/product/event batch commits with owner validation errors isolated by row and idempotent reconciliation. Remaining: approved updates, full import and load acceptance. Close-out Z5b (30 Nov 2026): delivered approved version-pinned native product and event updates, synthetic contact consent updates, bounded previews and a 10,000-row rehearsal. Remaining: independent acceptance."
+    "blocker": "Product-owner-requested v2.5 target. Source authority, row permissions, idempotency, secret-free export and independent acceptance remain; no unauthorized ERP/CRM writes. Build-24 X4 (29 Nov 2026): delivered bounded prepared-row import preview, normalized deduplication and explicit consent evidence validation. Remaining: CSV upload/mapping, authoritative batched commit and reconciliation; independent acceptance. Close-out Y2 (30 Nov 2026): Delivered mapped CSV staging, independent review, native synthetic contact/product/event batch commits with owner validation errors isolated by row and idempotent reconciliation. Remaining: approved updates, full import and load acceptance. Close-out Z5b (30 Nov 2026): delivered approved version-pinned native product and event updates, synthetic contact consent updates, bounded previews and a 10,000-row rehearsal. Remaining: independent acceptance. R7a bounds the transaction window for audited 100-row import commits under the restricted runtime role."
   },
   {
     "id": "WF75",
@@ -1278,7 +1278,7 @@ export const TARGET_WORKFLOWS = [
     "release": "R1",
     "owner": "Tenancy & Commercial",
     "state": "PARTIAL",
-    "blocker": "Approved Part XII (v2.6) pilot amendment. Delivered optional campaign quota on the existing seat entitlement and audited manual invoice records. Remaining: owner plan and pricing decisions and independent pilot acceptance. R5c: optional monthly allowance of AI agent calls on the plan, enforced at reservation."
+    "blocker": "Approved Part XII (v2.6) pilot amendment. Delivered optional campaign quota on the existing seat entitlement and audited manual invoice records. Remaining: owner plan and pricing decisions and independent pilot acceptance. R5c: optional monthly allowance of AI agent calls on the plan, enforced at reservation. Round 8 extends the restricted PostgreSQL runtime integration checks to co-pilot, CMO dashboard, production pipeline and growth services. The co-pilot tenant isolation assertion runs unconditionally in the database suite."
   },
   {
     "id": "WF92",
@@ -1287,7 +1287,7 @@ export const TARGET_WORKFLOWS = [
     "release": "R2",
     "owner": "Paid Media",
     "state": "PARTIAL",
-    "blocker": "Approved Part XIII (v2.7) growth-loop amendment (6 Dec 2026). Built (G1): approved ad launch with digest-bound single-use dispatch, owner-approved budget rules with a pure evaluator (hard cap, max share moved, same currency only), proposed/auto moves, reversal, audit and FORCE RLS; SIMULATION when the ads.*.manage gate is blocked. Remaining: Meta and Google app review and real-account verification, provider-reported period spend for the cap, and independent acceptance."
+    "blocker": "Approved Part XIII (v2.7) growth-loop amendment (6 Dec 2026). Built (G1): approved ad launch with digest-bound single-use dispatch, owner-approved budget rules with a pure evaluator (hard cap, max share moved, same currency only), proposed/auto moves, reversal, audit and FORCE RLS; SIMULATION when the ads.*.manage gate is blocked. Remaining: Meta and Google app review and real-account verification, provider-reported period spend for the cap, and independent acceptance. R8 (7 Dec 2026): launching an approved ad now needs the separate HIGH permission ads:launch (administrators and marketing directors)."
   },
   {
     "id": "WF93",
@@ -1323,7 +1323,7 @@ export const TARGET_WORKFLOWS = [
     "release": "R2",
     "owner": "AI Operations",
     "state": "PARTIAL",
-    "blocker": "Approved Part XIV (v2.8) amendment (7 Dec 2026). Built (P3): a per-user conversation (strategy, brief, storyboard, copy) that drafts from the approved campaign context, runs in labelled guided mode without a provider, saves only DRAFTs through each owning service, and reviews drafts with rule checks plus capped AI comments; append-only messages, FORCE RLS, audit and a per-user rate limit. It never approves, publishes or spends. Remaining: real model provider configured by the owner, and independent acceptance."
+    "blocker": "Approved Part XIV (v2.8) amendment (7 Dec 2026). Built (P3): a per-user conversation (strategy, brief, storyboard, copy) that drafts from the approved campaign context, runs in labelled guided mode without a provider, saves only DRAFTs through each owning service, and reviews drafts with rule checks plus capped AI comments; append-only messages, FORCE RLS, audit and a per-user rate limit. It never approves, publishes or spends. Remaining: real model provider configured by the owner, and independent acceptance. R8 (7 Dec 2026): saving a draft is now one transaction with the owner service, proven by a rollback test."
   },
   {
     "id": "WF97",
@@ -1594,7 +1594,7 @@ export const TARGET_PERSONAS = [
     "state": "PERSONA_ALIAS_TARGET"
   }
 ] as const satisfies readonly TargetAlias[];
-export const TARGET_BLUEPRINT_VERSION='2.8' as const;
+export const TARGET_BLUEPRINT_VERSION='2.9' as const;
 export const TARGET_COUNTS = {engines:50,workflows:97,studios:13,brains:10,personas:13} as const;
 export const RELEASE_GATES = {
  R0:['Migration dry-run on existing data','Multi-process staging fault injection','Provider billing discrepancy governance','High vulnerability review','Restore drill'],

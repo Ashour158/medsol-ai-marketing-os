@@ -1,3 +1,4 @@
+import {integrationRuntime} from './integration-runtime.test-helper.js';
 import {describe,it,expect} from 'vitest';
 import {PrismaClient} from '@prisma/client';
 import {randomUUID} from 'node:crypto';
@@ -8,7 +9,7 @@ describe.skipIf(process.env.MARKETING_DB_INTEGRATION!=='1')('X3 real tenant righ
  it('requires independent exact review and prevents cross-tenant rights use',async()=>{const db=new PrismaClient(),org='x3-'+randomUUID(),other='x3-other-'+randomUUID();try{
  await db.organization.createMany({data:[{id:org,name:'X3 fixture'},{id:other,name:'Other'}]});
  async function actor(organizationId:string,role='ADMIN'){const u=await withMarketingTenant(db,organizationId,tx=>tx.user.create({data:{organizationId,email:randomUUID()+'@example.invalid',name:role,role,oidcSubject:randomUUID()}}));const i={organizationId,userId:u.id,subject:u.oidcSubject!,email:u.email,role:u.role};await hydrateIdentityForTest(db,i);return i;}
- const maker=await actor(org),checker=await actor(org),foreign=await actor(other),viewer=await actor(org,'VIEWER'),s=new X3CreativeOperations(db as any);
+ const maker=await actor(org),checker=await actor(org),foreign=await actor(other),viewer=await actor(org,'VIEWER'),s=new X3CreativeOperations(integrationRuntime);
  const payload={kind:'LICENSED_RESOURCE',title:'Fixture',sourceRef:'internal:resource/fixture',creator:'Fixture creator'};
  await expect(s.discover(viewer,payload)).rejects.toThrow();
  const r=await s.discover(maker,payload),rights={channels:['EMAIL'],territories:['EG'],expiresAt:new Date(Date.now()+86400000).toISOString(),evidence:'Fixture licence evidence',minor:false,guardianEvidence:''};

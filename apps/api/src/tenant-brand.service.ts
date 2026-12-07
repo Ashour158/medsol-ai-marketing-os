@@ -278,7 +278,7 @@ export class TenantBrandService{
  /**
   * The only resource-specific agency CAMPAIGN_READ surface. The agency
   * identity/role and grant are canonical; the resource query happens IN
-  * the same serializable transaction as the locked grant check.
+  * the same serializable transaction as the grant check.
   * Returns only bounded metadata, never publication/customer/PII/finance.
   */
  async delegatedCampaigns(actor:VerifiedIdentity,clientTenantId:string,
@@ -307,9 +307,9 @@ export class TenantBrandService{
     WHERE "id"=${roleId} AND "organizationId"=${org} FOR SHARE
    `;
    await assertActorPermissionInTenantTransaction(tx,actor,'READ_PORTFOLIO');
-   // FOR SHARE freezes any revocation until the read transaction commits.
-   // A concurrent revoked-grant transaction will serialize before or after
-   // this read; no post-revocation grant can be accepted by a later read.
+   // The grant and campaign are read from one serializable snapshot.
+   // A row lock on AgencyGrant would require the client's UPDATE policy.
+   // New snapshots taken after revocation cannot use the grant.
    const grants=await tx.$queryRaw<Array<{id:string;version:number}>>`
     SELECT g."id",g."version" FROM "AgencyGrant" g
     WHERE g."agencyOrganizationId"=${org}
@@ -319,7 +319,6 @@ export class TenantBrandService{
       AND g."expiresAt">CURRENT_TIMESTAMP
       AND g."actions" ? 'CAMPAIGN_READ'
       AND EXISTS (SELECT 1 FROM "AgencyGrantAcceptance" x WHERE x."grantId"=g."id" AND x."organizationId"=${org})
-    FOR SHARE OF g
    `;
    const grant=grants[0];
    if(!grant)throw new ForbiddenException('No active campaign-read delegation');

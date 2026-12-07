@@ -1,3 +1,4 @@
+import {integrationRuntime} from './integration-runtime.test-helper.js';
 import {describe,it,expect,beforeAll,afterAll} from 'vitest';
 import {PrismaClient} from '@prisma/client';
 import {randomUUID} from 'node:crypto';
@@ -20,10 +21,10 @@ describe.skipIf(process.env.MARKETING_DB_INTEGRATION!=='1')('Y5 PostgreSQL inter
  };
  const maker=actor('ADMIN'),checker=actor('ADMIN'),viewer=actor('VIEWER'),foreign=actor('ADMIN',other);
  const editor=actor('MARKETING_MANAGER');
- const profiles=new GovernedProfileService(db as any);
- const ops=new Y5IntelligenceOperations(db as any,profiles,new MarketingLearningService(db as any));
- const budgets=new ModelBudgetService(db as PrismaService);
- const drafts=new ContentDraftingService(db as PrismaService,new GovernedModelService(budgets),budgets);
+ const profiles=new GovernedProfileService(integrationRuntime);
+ const ops=new Y5IntelligenceOperations(integrationRuntime,profiles,new MarketingLearningService(integrationRuntime));
+ const budgets=new ModelBudgetService(integrationRuntime);
+ const drafts=new ContentDraftingService(integrationRuntime,new GovernedModelService(budgets),budgets);
  const original={headline:'Fictional event',body:'Find out about our fictional event.',cta:'Read more',hashtags:['#Event']};
  const edited={...original,body:'See the schedule for our fictional event.'};
  const seedDraft=(source:string)=>withMarketingTenant(db,org,tx=>tx.contentDraft.create({data:{

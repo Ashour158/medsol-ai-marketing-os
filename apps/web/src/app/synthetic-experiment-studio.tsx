@@ -1,3 +1,4 @@
+// Blueprint: E22
 "use client";
 import {useState} from "react";
 type Report={experimentKey:string;approvalId:string;scopeDigest:string;decision:string;campaignId:string;

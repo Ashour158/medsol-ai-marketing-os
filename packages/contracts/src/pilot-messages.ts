@@ -1998,6 +1998,29 @@ const AR:Readonly<Record<string,string>>={
  "Each currency is shown separately; amounts are never converted or summed across currencies.":"تُعرض كل عملة على حدة؛ لا تُحوَّل المبالغ ولا تُجمع عبر العملات.",
  "Show production pipeline":"عرض مسار الإنتاج",
  "Hide production pipeline":"إخفاء مسار الإنتاج",
+ // Part XV: results → strategy proposal (E23/WF11)
+ "What the results suggest":"ما تقترحه النتائج",
+ "Results suggest a change":"النتائج تقترح تغييرًا",
+ "Not enough results yet":"لا توجد نتائج كافية بعد",
+ "Results support the approved plan":"النتائج تدعم الخطة المعتمدة",
+ "No approved plan yet":"لا توجد خطة معتمدة بعد",
+ "Real leads":"العملاء المحتملون الحقيقيون",
+ "Counts real leads only; simulated leads are ignored. Nothing changes until you save this as a draft and another person approves it.":"تُحتسب العملاء المحتملون الحقيقيون فقط وتُتجاهل البيانات المحاكاة. لا يتغير شيء حتى تحفظ هذا كمسودة ويعتمده شخص آخر.",
+ "Finish or discard the open draft first.":"أكمل المسودة المفتوحة أو تجاهلها أولًا.",
+ "Saved as a draft. Check it, then submit for approval.":"تم الحفظ كمسودة. راجعها ثم أرسلها للاعتماد.",
+ "Save as a draft":"حفظ كمسودة",
+ // Part XV: campaign coordinator and memory
+ "Production needing attention":"الإنتاج الذي يحتاج إلى متابعة",
+ "Active campaigns checked":"الحملات النشطة التي تم فحصها",
+ "All active campaigns are on track.":"كل الحملات النشطة تسير وفق الخطة.",
+ "Campaign memory":"ذاكرة الحملة",
+ "Every brain reads these approved outputs, so each stage builds on the last.":"كل عقل يقرأ هذه المخرجات المعتمدة، فتبني كل مرحلة على سابقتها.",
+ "Nothing approved yet":"لا شيء معتمد بعد",
+ "Approved outputs appear here as the campaign moves forward.":"تظهر المخرجات المعتمدة هنا مع تقدّم الحملة.",
+ "On track":"وفق الخطة",
+ "Stuck":"متوقفة",
+ "Hand-off delayed":"التسليم متأخر",
+ "Hand-off failed":"فشل التسليم",
 };
 /** True when the English operator message has an Arabic entry (used by the web key-coverage test). */
 export function hasPilotArabic(english:string):boolean{return Object.hasOwn(AR,english)&&!!AR[english];}

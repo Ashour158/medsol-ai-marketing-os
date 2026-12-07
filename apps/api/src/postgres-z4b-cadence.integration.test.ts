@@ -1,3 +1,4 @@
+import {integrationRuntime} from './integration-runtime.test-helper.js';
 import {randomUUID} from 'node:crypto';
 import {afterAll,beforeAll,describe,expect,it} from 'vitest';
 import {PrismaClient} from '@prisma/client';
@@ -33,21 +34,21 @@ describe.skipIf(process.env.MARKETING_DB_INTEGRATION!=='1')('Z4b work cadence on
  const backup=identity('ADMIN');
  const viewer=identity('VIEWER');
  const foreign=identity('ADMIN',peer);
- const schedules=new ReconciliationSchedules(db);
- const work=new X1WorkOperations(db);
- const support=new X4AdminOperations(db);
- const learning=new MarketingLearningService(db);
- const admin=new Y2AdminOperations(db,learning);
- const quality=new QualityService(db);
- const field=new X2FieldOperations(db);
- const profiles=new GovernedProfileService(db);
- const procedures=new Y5IntelligenceOperations(db,profiles,learning);
- const budgets=new ModelBudgetService(db);
- const drafting=new ContentDraftingService(db,new GovernedModelService(budgets),budgets);
- const intel=new MarketIntelService(db,drafting);
- const reviews=new TrendReviews(db);
- const notifications=new NotificationService(db);
- const community=new SocialCommunityCaseService(db);
+ const schedules=new ReconciliationSchedules(integrationRuntime);
+ const work=new X1WorkOperations(integrationRuntime);
+ const support=new X4AdminOperations(integrationRuntime);
+ const learning=new MarketingLearningService(integrationRuntime);
+ const admin=new Y2AdminOperations(integrationRuntime,learning);
+ const quality=new QualityService(integrationRuntime);
+ const field=new X2FieldOperations(integrationRuntime);
+ const profiles=new GovernedProfileService(integrationRuntime);
+ const procedures=new Y5IntelligenceOperations(integrationRuntime,profiles,learning);
+ const budgets=new ModelBudgetService(integrationRuntime);
+ const drafting=new ContentDraftingService(integrationRuntime,new GovernedModelService(budgets),budgets);
+ const intel=new MarketIntelService(integrationRuntime,drafting);
+ const reviews=new TrendReviews(integrationRuntime);
+ const notifications=new NotificationService(integrationRuntime);
+ const community=new SocialCommunityCaseService(integrationRuntime);
  const subject='Library workspace ideas';
  let campaignId:string;
 
@@ -88,8 +89,8 @@ describe.skipIf(process.env.MARKETING_DB_INTEGRATION!=='1')('Z4b work cadence on
     input:{...(row.input as object),rollover:{week:priorWeek,automatic:true}},
    }});
   });
-  expect(await sweepWorkRollover(db,org,now)).toMatchObject({rolledOver:1});
-  expect(await sweepWorkRollover(db,org,now)).toMatchObject({rolledOver:0});
+  expect(await sweepWorkRollover(integrationRuntime,org,now)).toMatchObject({rolledOver:1});
+  expect(await sweepWorkRollover(integrationRuntime,org,now)).toMatchObject({rolledOver:0});
   const saved=(await work.home(owner)).tasks.find(row=>row.id===task.id);
   expect(saved).toMatchObject({version:configured.version+1,dueAt:task.dueAt,status:task.status,rollover:{week:workWeek(now)}});
  });
@@ -124,8 +125,8 @@ describe.skipIf(process.env.MARKETING_DB_INTEGRATION!=='1')('Z4b work cadence on
    }))});
   });
   const onError=(id:string)=>{throw new Error('Reconciliation failed '+id);};
-  await sweepMetricReconciliations(db,org,end,onError);
-  await sweepMetricReconciliations(db,org,end,onError);
+  await sweepMetricReconciliations(integrationRuntime,org,end,onError);
+  await sweepMetricReconciliations(integrationRuntime,org,end,onError);
   const row=(await schedules.list(owner)).schedules.find(item=>item.id===saved.id);
   expect(row?.lastResult).toMatchObject({status:'DISCREPANCY',left:'0',right:'1',to:end.toISOString()});
   expect(await withMarketingTenant(db,org,tx=>tx.auditEvent.count({where:{

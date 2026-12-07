@@ -1,3 +1,4 @@
+// Blueprint: S01/AG-DIRECTOR
 import {BadRequestException,Injectable,Optional} from '@nestjs/common';
 import {MarketingWorkerHealthService} from './marketing-worker-health.service.js';
 import {MarketingIncidentResponseService,type IncidentKind} from './marketing-incident-response.service.js';

@@ -1,3 +1,4 @@
+// Blueprint: E21/WF95
 /** v2.7 Part XIII WF95: formatting for the revenue brief card. Never converts or sums across currencies. */
 export interface MoneyLine{currency:string;micros:string;reviewed:boolean;simulated:boolean}
 export interface RevenueRow{key:string;level:"CAMPAIGN"|"SOURCE";campaignId:string;channel:string|null;publicationId:string|null;adRef:string|null;

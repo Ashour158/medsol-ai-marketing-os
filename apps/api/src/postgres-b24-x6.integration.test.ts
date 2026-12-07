@@ -1,3 +1,4 @@
+import {integrationRuntime} from './integration-runtime.test-helper.js';
 import {describe,it,expect} from 'vitest';
 import {PrismaClient} from '@prisma/client';
 import {randomUUID} from 'node:crypto';
@@ -10,7 +11,7 @@ describe.skipIf(process.env.MARKETING_DB_INTEGRATION!=='1')('X6 tenant channel b
  try{
  await db.organization.createMany({data:[{id:org,name:'X6 fixture'},{id:other,name:'Other'}]});
  async function actor(organizationId:string){const u=await withMarketingTenant(db,organizationId,tx=>tx.user.create({data:{organizationId,email:randomUUID()+'@example.invalid',name:'Admin',role:'ADMIN',oidcSubject:randomUUID()}}));const i={organizationId,userId:u.id,subject:u.oidcSubject!,email:u.email,role:u.role};await hydrateIdentityForTest(db,i);return i;}
- const maker=await actor(org),reviewer=await actor(org),foreign=await actor(other),x=new X6ChannelOperations(db as any);
+ const maker=await actor(org),reviewer=await actor(org),foreign=await actor(other),x=new X6ChannelOperations(integrationRuntime);
  const payload={name:'Fixture',email:'a@example.test',company:'Fixture',source:'Manual fixture',ownerId:maker.userId};
  const unqualified=await x.lead(maker,payload);
  await expect(x.leadAction(maker,unqualified.id,{expectedVersion:unqualified.version,action:'MOVE',stage:'MQL'})).rejects.toThrow();

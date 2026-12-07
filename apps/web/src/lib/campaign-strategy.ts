@@ -36,3 +36,13 @@ export function parseStrategyText(text:string):{ok:true;value:unknown}|{ok:false
  try{const v=JSON.parse(text);if(!v||typeof v!=="object"||Array.isArray(v))return{ok:false,error:"The plan must be a JSON object"};return{ok:true,value:v};}
  catch(e){return{ok:false,error:"Not valid JSON: "+(e as Error).message};}
 }
+/** Part XV (E23/WF11): results → strategy proposal. The server proposes; a person saves it as a draft; another person approves. */
+export type ResultsProposal={status:"PROPOSED"|"INSUFFICIENT_EVIDENCE"|"NO_CHANGE"|"NO_APPROVED_STRATEGY";reason:string;
+ evidence:{channel:string;budgetMinor:number;realLeads:number;qualified:number;leadsPerMillionMinor:number|null}[];
+ changes:{tacticId:string;tacticName:string;channel:string;fromMinor:number;toMinor:number}[];basedOnVersion:number|null;workingDraftExists:boolean;
+ autoApplied:false;requiresHumanApproval:true};
+export const resultsProposalPath=(campaignId:string)=>"campaigns/"+encodeURIComponent(campaignId)+"/strategy/results-proposal";
+export const RESULTS_STATUS_LABELS:Record<ResultsProposal["status"],string>={PROPOSED:"Results suggest a change",INSUFFICIENT_EVIDENCE:"Not enough results yet",
+ NO_CHANGE:"Results support the approved plan",NO_APPROVED_STRATEGY:"No approved plan yet"};
+/** Can this proposal be saved as a draft now? Pure. */
+export const canDraftProposal=(p:ResultsProposal|null,canEdit:boolean)=>!!p&&canEdit&&p.status==="PROPOSED"&&!p.workingDraftExists;

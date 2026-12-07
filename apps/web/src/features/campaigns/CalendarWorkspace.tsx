@@ -1,3 +1,4 @@
+// Blueprint: WF05
 "use client";
 import {usePilotMessages} from "../../lib/pilot-messages";
 import {useState} from "react";

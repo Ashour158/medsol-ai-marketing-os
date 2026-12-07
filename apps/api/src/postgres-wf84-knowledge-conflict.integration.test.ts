@@ -1,3 +1,4 @@
+import {integrationRuntime} from './integration-runtime.test-helper.js';
 import {describe,it,expect} from 'vitest';
 import {PrismaClient} from '@prisma/client';
 import {randomUUID} from 'node:crypto';
@@ -18,7 +19,7 @@ describe('WF84 reviewed knowledge conflict runtime gate',()=>{
    await db.organization.createMany({data:[{id:org,name:'WF84 fixture'},{id:foreign,name:'WF84 foreign fixture'}]});
    await db.user.createMany({data:[{id:maker,organizationId:org,email:author.email,oidcSubject:author.subject,name:'Maker',role:'ADMIN'},
     {id:checker,organizationId:org,email:reviewer.email,oidcSubject:reviewer.subject,name:'Checker',role:'ADMIN'}]});
-   const svc=new MarketingLearningService(db as any);
+   const svc=new MarketingLearningService(integrationRuntime);
    const expiresAt=new Date(Date.now()+10*86400000).toISOString();
    const a=await svc.ingestKnowledge(org,author,{sourceKey:'wf84-source-'+randomUUID(),title:'Fixture A',
     text:'Peptide fingerprinting is a synthetic research methodology. This fixture contains only internal evidence for controlled evaluation.',

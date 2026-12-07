@@ -1,3 +1,4 @@
+import {integrationRuntime} from './integration-runtime.test-helper.js';
 import {describe,it,expect} from 'vitest';
 import {PrismaClient} from '@prisma/client';
 import {randomUUID} from 'node:crypto';
@@ -15,7 +16,7 @@ describe.skipIf(!enabled)('C1 tenant access control PostgreSQL acceptance',()=>{
   try{
    await db.organization.createMany({data:[{id:a,name:'C1 A'},{id:b,name:'C1 B'}]});
    for(const u of [admin,foreign,member])await withMarketingTenant(db,u.organizationId,tx=>tx.user.create({data:{id:u.userId,organizationId:u.organizationId,email:u.email,name:u.email,role:u.role,oidcSubject:u.subject}}));
-   const roles=new TenantRolePolicyService(db as any),sessions=new AuthSessionService(db as any);
+   const roles=new TenantRolePolicyService(integrationRuntime),sessions=new AuthSessionService(integrationRuntime);
    for(const actor of [admin,foreign]){
     const s=await sessions.register(actor.organizationId,actor.userId,Date.now()+600000);
     const row=await withMarketingTenant(db,actor.organizationId,tx=>tx.authSession.findFirstOrThrow({where:{id:s.sessionId,organizationId:actor.organizationId}}));

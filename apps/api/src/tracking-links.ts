@@ -1,3 +1,4 @@
+// Blueprint: WF94
 import {BadRequestException} from '@nestjs/common';
 import {randomInt} from 'node:crypto';
 

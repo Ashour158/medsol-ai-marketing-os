@@ -1,3 +1,4 @@
+// Blueprint: WF94
 /** v2.7 Part XIII WF94: client-side helpers for tracking links and the hosted lead page (no I/O except the BFF helper). */
 export interface TrackingLinkView{id:string;code:string;url:string;leadFormUrl:string;campaignId:string;channel:string;publicationId:string|null;adRef:string|null;
  variant:string|null;destinationUrl:string;status:"ACTIVE"|"DISABLED";version:number;createdAt:string;visits:number;botVisits:number}

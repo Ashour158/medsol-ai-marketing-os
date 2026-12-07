@@ -1,3 +1,4 @@
+// Blueprint: WF97
 /** v2.8 Part XIV WF97 CMO command dashboard: response types and pure view helpers (no React). */
 export type ReviewState="APPROVED"|"COMMITTED"|"REVIEWED"|"UNREVIEWED"|"RECORDED"|"PENDING"|"ESTIMATED"|"VERIFIED"|"NOT_AVAILABLE";
 export interface Figure<T>{value:T;source:string;reviewState:ReviewState;simulated:boolean;note?:string}

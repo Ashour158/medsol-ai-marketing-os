@@ -1,3 +1,4 @@
+// Blueprint: WF04
 import {X1WorkOperations} from './x1-work-operations.js';
 import {WORK_TYPE} from './x1-work-planning-domain.js';
 import {AGENT_ROSTER} from '@medsol/agent-runtime';

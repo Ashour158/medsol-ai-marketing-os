@@ -114,3 +114,11 @@ describe('L1 legacy role fallback',()=>{
   expect(legacyRoleTemplate('unknown').permissions.some(p=>p.endsWith(':manage'))).toBe(false);
  });
 });
+
+describe('ads:launch (Part XV, WF92)',()=>{
+ it('is a separate HIGH permission held only by administrators and marketing directors',()=>{
+  expect(PERMISSION_CATALOG.find(p=>p.id==='ads:launch')).toMatchObject({risk:'HIGH'});
+  expect(ROLE_TEMPLATES.filter(t=>t.permissions.includes('ads:launch')).map(t=>t.key).sort()).toEqual(['marketing-director','org-admin']);
+  expect(ROLE_TEMPLATES.find(t=>t.key==='marketing-manager')!.permissions).toContain('ads:manage');
+ });
+});

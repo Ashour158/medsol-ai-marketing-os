@@ -1,3 +1,4 @@
+// Blueprint: E21/WF95
 /** v2.7 Part XIII WF95: pure revenue brief builder (no I/O). Never converts or sums across currencies. */
 export const QUALIFIED_STAGES=['MQL','SAL','SQL','OPPORTUNITY','WON'] as const;
 export const OPPORTUNITY_STAGES=['OPPORTUNITY','WON'] as const;

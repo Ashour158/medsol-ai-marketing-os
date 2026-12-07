@@ -1,3 +1,4 @@
+import {integrationRuntime} from './integration-runtime.test-helper.js';
 import {afterAll,afterEach,beforeEach,describe,expect,it,vi} from 'vitest';
 import {generateKeyPairSync,randomUUID,sign} from 'node:crypto';
 import {PrismaClient} from '@prisma/client';
@@ -27,10 +28,10 @@ const fixtureGraph={id:'kit-fixture',version:1,nodes:[
 
 describe.skipIf(process.env.MARKETING_DB_INTEGRATION!=='1')('Z7b runtime Studio and signed kits on PostgreSQL',()=>{
  const db=new PrismaClient(),prisma=db as PrismaService;
- const rollout=new AgentRolloutOperations(prisma),runtime=new AgentRuntimeStudio(prisma);
- const drafts=new WorkflowStudioService(prisma,{} as AgentManifestReleaseService,{} as MarketingWorkflowService);
- const kits=new BlueprintKitPackages(prisma,drafts),skills=new SkillReleaseService(prisma);
- const knowledge=new MarketingLearningService(prisma);
+ const rollout=new AgentRolloutOperations(integrationRuntime),runtime=new AgentRuntimeStudio(integrationRuntime);
+ const drafts=new WorkflowStudioService(integrationRuntime,{} as AgentManifestReleaseService,{} as MarketingWorkflowService);
+ const kits=new BlueprintKitPackages(integrationRuntime,drafts),skills=new SkillReleaseService(integrationRuntime);
+ const knowledge=new MarketingLearningService(integrationRuntime);
  const keys=generateKeyPairSync('ed25519');
 
  async function actor(organizationId:string,role='ADMIN'){
@@ -78,7 +79,7 @@ describe.skipIf(process.env.MARKETING_DB_INTEGRATION!=='1')('Z7b runtime Studio 
   const proposal=await codeApproved(version);
   return rollout.propose(f.maker,{expectedVersion,proposalId:proposal.id,proposalVersion:version,canaryPercent:100,reason});
  }
- const execute=(service=new AgentService(prisma))=>service.execute(agentId,{
+ const execute=(service=new AgentService(integrationRuntime))=>service.execute(agentId,{
   organizationId:f.org,correlationId:randomUUID(),input:{requestedOutcome:goal},capabilities:[skillKey],
  });
  async function startCanary(version=1,expectedVersion=0){
@@ -127,7 +128,7 @@ describe.skipIf(process.env.MARKETING_DB_INTEGRATION!=='1')('Z7b runtime Studio 
  it('promotes a runtime canary after actual offline execution and keeps remote model calls disabled by policy',async()=>{
   const canary=await startCanary();
   const complete=vi.fn();
-  const service=new AgentService(prisma,{complete} as unknown as GovernedModelService);
+  const service=new AgentService(integrationRuntime,{complete} as unknown as GovernedModelService);
   vi.stubEnv('MARKETING_AI_REASONING_ENABLED','true');
   await expect(rollout.action(f.checker,canary.id,{action:'PROMOTE',reason,expectedVersion:canary.version}))
    .rejects.toMatchObject({status:409});
@@ -149,7 +150,7 @@ describe.skipIf(process.env.MARKETING_DB_INTEGRATION!=='1')('Z7b runtime Studio 
    .rejects.toMatchObject({status:403,message:expect.stringContaining('workflow:manage')});
   await rollout.savePolicy(f.maker,agentId,{...policy,capabilities:[]});
   await expect(execute()).rejects.toMatchObject({status:403,message:expect.stringContaining('capability')});
-  await expect(new AgentService(prisma).execute(agentId,{
+  await expect(new AgentService(integrationRuntime).execute(agentId,{
    organizationId:f.org,correlationId:randomUUID(),input:{toolRequests:['external-tool']},capabilities:[skillKey],
   })).rejects.toMatchObject({status:403,message:expect.stringContaining('tool dispatch')});
  });

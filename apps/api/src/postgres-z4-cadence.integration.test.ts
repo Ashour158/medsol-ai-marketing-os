@@ -1,3 +1,4 @@
+import {integrationRuntime} from './integration-runtime.test-helper.js';
 import {afterAll,beforeAll,describe,expect,it} from 'vitest';
 import {randomUUID} from 'node:crypto';
 import {PrismaClient} from '@prisma/client';
@@ -27,11 +28,11 @@ describe.skipIf(!enabled)('Z4 operating cadence on PostgreSQL',()=>{
  const reviewer=identity('ADMIN');
  const viewer=identity('VIEWER');
  const foreign=identity('ADMIN',foreignOrg);
- const work=new Y3WorkOperations(db);
- const notifications=new NotificationService(db);
- const quality=new QualityService(db);
- const qualityOperations=new Y5IntelligenceOperations(db,new GovernedProfileService(db),new MarketingLearningService(db));
- const tick=()=>sweepRecurringWork(db,org,now,(_id,error)=>{throw error;});
+ const work=new Y3WorkOperations(integrationRuntime);
+ const notifications=new NotificationService(integrationRuntime);
+ const quality=new QualityService(integrationRuntime);
+ const qualityOperations=new Y5IntelligenceOperations(integrationRuntime,new GovernedProfileService(integrationRuntime),new MarketingLearningService(integrationRuntime));
+ const tick=()=>sweepRecurringWork(integrationRuntime,org,now,(_id,error)=>{throw error;});
 
  beforeAll(async()=>{
   await db.organization.createMany({data:[{id:org,name:'Z4'},{id:foreignOrg,name:'Z4 peer'}]});
@@ -164,7 +165,7 @@ describe.skipIf(!enabled)('Z4 operating cadence on PostgreSQL',()=>{
  },45000);
 
  it('suppresses overdue support notification while the canonical clock is paused',async()=>{
-  const support=new Y2AdminOperations(db,new MarketingLearningService(db));
+  const support=new Y2AdminOperations(integrationRuntime,new MarketingLearningService(integrationRuntime));
   const ticket=await withMarketingTenant(db,org,tx=>tx.marketingSupportTicket.create({
    data:{organizationId:org,requestedBy:owner.userId,assignedTo:assignee.userId,title:'Timed support',
     category:'REPORTING',priority:'HIGH',description:'Check support clock',diagnostics:{},

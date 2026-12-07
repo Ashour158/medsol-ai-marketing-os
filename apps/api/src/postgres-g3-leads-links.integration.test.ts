@@ -1,3 +1,4 @@
+import {integrationRuntime} from './integration-runtime.test-helper.js';
 import {describe,it,expect} from 'vitest';
 import {PrismaClient} from '@prisma/client';
 import {randomUUID} from 'node:crypto';
@@ -24,7 +25,7 @@ describe.skipIf(!enabled)('G3 WF94/WF95 leads and links on PostgreSQL',()=>{
   const role='g3_rls_'+randomUUID().replaceAll('-','').slice(0,20);
   const A=await tenant(db,'a'),B=await tenant(db,'b');
   try{
-   const links=new TrackingLinkOperations(db,undefined,settings),leads=new LeadCaptureOperations(db,new LeadRateLimiter(100,100),settings);
+   const links=new TrackingLinkOperations(integrationRuntime,undefined,settings),leads=new LeadCaptureOperations(integrationRuntime,new LeadRateLimiter(100,100),settings);
    await expect(links.create(A.identity,{campaignId:A.campaignId,channel:'instagram',destinationUrl:'https://evil.io/x'})).rejects.toThrow(/approved/);
    await expect(links.create(A.identity,{campaignId:B.campaignId,channel:'instagram',destinationUrl:'https://example.com/x'})).rejects.toThrow(/Campaign not found/);
    const link=await links.create(A.identity,{campaignId:A.campaignId,channel:'facebook',adRef:'AD1',variant:'A',destinationUrl:'https://www.example.com/offer'});
@@ -55,11 +56,11 @@ describe.skipIf(!enabled)('G3 WF94/WF95 leads and links on PostgreSQL',()=>{
    await db.$executeRawUnsafe(`INSERT INTO "MarketingMetricObservation" ("id","organizationId","campaignId","sourceSystem","sourceRecordId","metricKey","value","currency","observedAt","sourceReference","status","submittedBy","reviewedBy","reviewedAt") VALUES
     ('${randomUUID()}','${A.organizationId}','${A.campaignId}','MANUAL_EXPORT','s1','spend_micros',50000000,'USD',now(),'internal:g3','REVIEWED','x','y',now()),
     ('${randomUUID()}','${A.organizationId}','${A.campaignId}','MANUAL_EXPORT','s2','spend_micros',900000000,'EGP',now(),'internal:g3','QUARANTINED','x',NULL,NULL)`);
-   const brief=await new RevenueBriefOperations(db).brief(A.identity);
+   const brief=await new RevenueBriefOperations(integrationRuntime).brief(A.identity);
    const camp=brief.rows.find(r=>r.level==='CAMPAIGN')!;
    expect(camp).toMatchObject({visits:1,leads:1,costPerLead:[{currency:'USD',micros:'50000000'}]});
    expect(camp.labels).toEqual(expect.arrayContaining(['UNREVIEWED_SPEND','MULTI_CURRENCY_NOT_CONVERTED']));
-   expect((await new RevenueBriefOperations(db).brief(B.identity)).rows).toEqual([]);
+   expect((await new RevenueBriefOperations(integrationRuntime).brief(B.identity)).rows).toEqual([]);
    // RLS with a non-BYPASSRLS role
    await db.$executeRawUnsafe('CREATE ROLE "'+role+'" NOLOGIN');
    await db.$executeRawUnsafe('GRANT SELECT ON "MarketingTrackingLink","MarketingLeadCapture","MarketingTrackingLinkVisitDay" TO "'+role+'"');

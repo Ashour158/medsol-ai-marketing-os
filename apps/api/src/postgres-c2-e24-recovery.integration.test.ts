@@ -1,3 +1,4 @@
+import {integrationRuntime} from './integration-runtime.test-helper.js';
 import {afterAll,beforeAll,describe,expect,it} from 'vitest';
 import {PrismaClient} from '@prisma/client';
 import {generateKeyPairSync,randomUUID,sign} from 'node:crypto';
@@ -32,9 +33,9 @@ describe.skipIf(!enabled)('Close-out round 2 E24 PostgreSQL: error handlers and 
  const pair=generateKeyPairSync('ed25519');
  const saved={key:process.env.MARKETING_DAG_TRUSTED_PUBLIC_KEY_PEM,id:process.env.MARKETING_DAG_TRUSTED_KEY_ID,
   enabled:process.env.MARKETING_DAG_OFFLINE_EXECUTION_ENABLED,model:process.env.MARKETING_AI_REASONING_ENABLED};
- const flows=new MarketingWorkflowService(db as any,new AgentService(db as any),{} as any,new WorkflowLeaseService(db as any));
- const approvals=new ApprovalService(db as any,flows);
- const studio=new WorkflowStudioService(db as any,{} as any,flows);
+ const flows=new MarketingWorkflowService(integrationRuntime,new AgentService(integrationRuntime),{} as any,new WorkflowLeaseService(integrationRuntime));
+ const approvals=new ApprovalService(integrationRuntime,flows);
+ const studio=new WorkflowStudioService(integrationRuntime,{} as any,flows);
  const manifest={draft:graph,canaryPercent:100,maxSteps:16,executionMode:'DETERMINISTIC_NO_MODEL' as const};
  const tx=(fn:(t:any)=>Promise<any>):Promise<any>=>withMarketingTenant(db,org,fn);
  const run=(id:string)=>tx(t=>t.workflowExecution.findFirstOrThrow({where:{organizationId:org,id}}));

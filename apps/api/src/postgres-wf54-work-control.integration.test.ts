@@ -1,3 +1,4 @@
+import {integrationRuntime} from './integration-runtime.test-helper.js';
 import {describe,it,expect} from 'vitest';
 import {PrismaClient} from '@prisma/client';
 import {generateKeyPairSync,randomUUID,sign} from 'node:crypto';
@@ -23,8 +24,8 @@ describe('WF54 canonical workflow operational controls',()=>{
   try{
    await db.$connect();await db.organization.create({data:{id:org,name:'WF54 fixture'}});
    await db.user.createMany({data:[{id:maker,organizationId:org,email:author.email,oidcSubject:author.subject,name:'Maker',role:'ADMIN'},{id:checker,organizationId:org,email:reviewer.email,oidcSubject:reviewer.subject,name:'Checker',role:'ADMIN'},{id:alternate.userId,organizationId:org,email:alternate.email,oidcSubject:alternate.subject,name:'Alternate',role:'ADMIN'}]});
-   const flows=new MarketingWorkflowService(db as any,new AgentService(db as any),{} as any,new WorkflowLeaseService(db as any));
-   const approvals=new ApprovalService(db as any,flows);
+   const flows=new MarketingWorkflowService(integrationRuntime,new AgentService(integrationRuntime),{} as any,new WorkflowLeaseService(integrationRuntime));
+   const approvals=new ApprovalService(integrationRuntime,flows);
    const manifest={draft:{id:'wf54-signed-fixture',version:1,nodes:[{id:'start',type:'TRIGGER'},{id:'science',type:'AGENT_TASK',agentId:'MKT-SCI-001'},{id:'review',type:'APPROVAL'},{id:'end',type:'END'}],edges:[{from:'start',to:'science'},{from:'science',to:'review'},{from:'review',to:'end'}]},canaryPercent:100,maxSteps:8,executionMode:'DETERMINISTIC_NO_MODEL'};
    const signature=sign(null,Buffer.from('medsol-r3g-dag-signature-v1\n'+offlineDagDigest(manifest)),keys.privateKey).toString('base64url');
    const proposed=await flows.dagPropose(org,author,{manifest,signature,signerKeyId:'wf54-fixture-key'});
