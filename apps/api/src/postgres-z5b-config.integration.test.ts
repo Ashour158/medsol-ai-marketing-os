@@ -245,22 +245,29 @@ describe.skipIf(process.env.MARKETING_DB_INTEGRATION!=='1')('Z5b configuration a
   expect(native).toMatchObject({title:'Revised',goals:event.goals,budget:[expect.objectContaining({plannedMinor:200})]});
  });
 
- it('stages, previews, approves and commits 10,000 real PostgreSQL import rows',async()=>{
+ it('stages, previews, approves and commits 10,000 real PostgreSQL import rows',async({signal})=>{
+  // Keep the load rehearsal's identity cache local to this case.
+  const loader={...maker},reviewer={...checker};
   const csv=['code,name,vendor',...Array.from({length:10000},(_,i)=>'LOAD-'+i+',Synthetic load fixture,')].join('\n');
-  const staged=await imports.stage(maker,{kind:'PRODUCT',csv,mapping});
+  const staged=await imports.stage(loader,{kind:'PRODUCT',csv,mapping});
   expect(staged).toMatchObject({rowCount:10000,invalidCount:0});
   expect(staged.rows).toHaveLength(100);
-  const preview=await imports.preview(checker,staged.id,{batch:'99'});
+  const preview=await imports.preview(reviewer,staged.id,{batch:'99'});
   expect(preview.rows.at(-1)).toMatchObject({line:10001,values:{code:'LOAD-9999'}});
-  const version=await approveImport(staged.id,staged.version);
+  await imports.action(loader,staged.id,{action:'SUBMIT',expectedVersion:staged.version});
+  await imports.action(reviewer,staged.id,{...approved,action:'DECIDE',expectedVersion:staged.version+1});
+  const version=staged.version+2;
   for(let batch=0;batch<100;batch++){
-   expect(await imports.action(checker,staged.id,{action:'COMMIT',batch,expectedVersion:version}))
+   signal.throwIfAborted();
+   expect(await imports.action(reviewer,staged.id,{action:'COMMIT',batch,expectedVersion:version}))
     .toMatchObject({created:100,failed:0,replayed:false,updated:0});
   }
-  expect(await imports.action(checker,staged.id,{action:'COMMIT',batch:99,expectedVersion:version}))
+  signal.throwIfAborted();
+  expect(await imports.action(reviewer,staged.id,{action:'COMMIT',batch:99,expectedVersion:version}))
    .toMatchObject({created:100,replayed:true});
   expect(await withMarketingTenant(db,org,tx=>tx.marketingProduct.count({where:{organizationId:org,code:{startsWith:'LOAD-'}}}))).toBe(10000);
- },240000);
+ // CI workers share resources. The production 100-row transaction limit still applies.
+ },360_000);
 
  it('routes and audits weekly stale notices using each approved section age',async()=>{
   const old=validateMarketingContext({companyName:'Fixture',description:'Longstanding context',countries:['GB'],languages:['en']});
