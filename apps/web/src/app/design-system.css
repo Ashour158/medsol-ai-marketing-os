@@ -1040,3 +1040,12 @@ html[dir="rtl"] :is(.sanc-page-hero,.sanc-card,.sanc-entity-row,.sanc-drawer,.sa
 .sanc-section-panel>*+*{margin-block-start:16px}
 @keyframes sanc-fade-in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.sanc-section-panel{animation:none}}
+
+/* Home: six business areas */
+.sanc-area-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;margin-top:10px}
+.sanc-area-card{border:1px solid var(--line,rgba(0,0,0,.08));border-radius:14px;padding:14px 16px;background:var(--surface,transparent);min-width:0}
+.sanc-area-card header{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.sanc-area-card header h4{margin:0;flex:1;font-size:1rem}
+.sanc-area-sub ul{list-style:none;margin:2px 0 8px;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.sanc-area-sub a{display:inline-block;padding:4px 10px;border-radius:999px;border:1px solid var(--line,rgba(0,0,0,.1));text-decoration:none;font-size:.86rem;color:inherit}
+.sanc-area-sub a:hover,.sanc-area-sub a:focus-visible{border-color:currentColor}

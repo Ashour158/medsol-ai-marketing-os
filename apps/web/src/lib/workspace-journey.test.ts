@@ -19,7 +19,7 @@ import {moveTab,setRolePins} from "./workspace-shell";
 const adminPerms=ROLE_TEMPLATES.find(r=>r.key==="org-admin")!.permissions;
 
 describe("Sanctuary workspace journey mapping",()=>{
- it("maps every single tab in WORKSPACE_TABS into exactly one of the 6 human journeys",()=>{
+ it("maps every single tab in WORKSPACE_TABS into exactly one of the six business areas",()=>{
   expect(unmappedWorkspaceTabIds()).toEqual([]);
   const allMapped=JOURNEY_STAGES.flatMap(s=>s.tabIds);
   expect(new Set(allMapped).size).toBe(allMapped.length);
@@ -28,12 +28,16 @@ describe("Sanctuary workspace journey mapping",()=>{
 
  it("places rebalanced tabs cleanly and maintains 100% sub-group bijection",()=>{
   const counts=Object.fromEntries(JOURNEY_STAGES.map(s=>[s.id,s.tabIds.length]));
-  expect(counts).toEqual({today:5,plan:10,create:10,ship:8,measure:5,govern:14});
+  expect(counts).toEqual({setup:14,brand:6,marketing:16,offline:4,online:8,studios:4});
 
-  expect(journeyForTab("journey").id).toBe("plan");
-  expect(journeyForTab("readiness").id).toBe("ship");
-  expect(journeyForTab("trends").id).toBe("measure");
-  expect(journeyForTab("knowledge").id).toBe("measure");
+  expect(journeyForTab("users").id).toBe("setup");
+  expect(journeyForTab("brand").id).toBe("brand");
+  expect(journeyForTab("budget").id).toBe("marketing");
+  expect(journeyForTab("approvals").id).toBe("marketing");
+  expect(journeyForTab("events").id).toBe("offline");
+  expect(journeyForTab("integrations").id).toBe("online");
+  expect(journeyForTab("calendar").id).toBe("online");
+  expect(journeyForTab("motion").id).toBe("studios");
 
   for(const stage of JOURNEY_STAGES){
    if(!stage.subGroups)continue;
@@ -49,17 +53,15 @@ describe("Sanctuary workspace journey mapping",()=>{
   const layout=setRolePins(defaultTabLayout(),"org-admin",["dashboards"]);
   const groups=groupTabsByJourney(visibleTabs(adminPerms,layout,"org-admin"));
   const pinnedGroup=groups.find(g=>g.id==="pinned")!;
-  const todayGroup=groups.find(g=>g.id==="today")!;
-  const planGroup=groups.find(g=>g.id==="plan")!;
+  const planGroup=groups.find(g=>g.id==="marketing")!;
   expect(subGroupsForJourney(pinnedGroup)).toEqual([]);
-  expect(subGroupsForJourney(todayGroup)).toEqual([]);
-  expect(subGroupsForJourney(planGroup).map(sg=>sg.id)).toEqual(["foundations","campaigns","live-field"]);
+  expect(subGroupsForJourney(planGroup).map(sg=>sg.id)).toEqual(["overview","strategy-budget","approvals","insights","workflows-ai"]);
 
   // Empty sub-groups are omitted for restricted tab subsets
-  const subsetPlan={...planGroup,tabs:planGroup.tabs.filter(t=>t.id==="company")};
-  expect(subGroupsForJourney(subsetPlan).map(sg=>sg.id)).toEqual(["foundations"]);
-  expect(subGroupForTab("company")?.id).toBe("foundations");
-  expect(subGroupForTab("home")).toBeNull();
+  const subsetPlan={...planGroup,tabs:planGroup.tabs.filter(t=>t.id==="budget")};
+  expect(subGroupsForJourney(subsetPlan).map(sg=>sg.id)).toEqual(["strategy-budget"]);
+  expect(subGroupForTab("company")?.id).toBe("company-people");
+  expect(subGroupForTab("unknown")).toBeNull();
  });
 
  it("groups visible tabs by journey with pinned tabs first and omits empty journeys",()=>{
@@ -68,7 +70,7 @@ describe("Sanctuary workspace journey mapping",()=>{
   const groups=groupTabsByJourney(tabs);
   expect(groups[0]?.id).toBe("pinned");
   expect(groups[0]?.tabs.map(t=>t.id)).toEqual(["dashboards"]);
-  expect(groups.slice(1).map(g=>g.id)).toEqual(["today","plan","create","ship","measure","govern"]);
+  expect(groups.slice(1).map(g=>g.id)).toEqual(["setup","brand","marketing","offline","online","studios"]);
 
   const scoped=visibleTabs(adminPerms,defaultTabLayout(),"org-admin",true);
   const scopedGroups=groupTabsByJourney(scoped);
@@ -78,22 +80,23 @@ describe("Sanctuary workspace journey mapping",()=>{
 
  it("honors custom admin tab ordering while preserving curated default order",()=>{
   const defaultTabs=visibleTabs(adminPerms,defaultTabLayout(),"org-admin");
-  const defaultPlan=groupTabsByJourney(defaultTabs).find(g=>g.id==="plan")!;
-  expect(defaultPlan.tabs.findIndex(t=>t.id==="campaigns")).toBeLessThan(defaultPlan.tabs.findIndex(t=>t.id==="strategy"));
+  const defaultPlan=groupTabsByJourney(defaultTabs).find(g=>g.id==="marketing")!;
+  expect(defaultPlan.tabs.findIndex(t=>t.id==="strategy")).toBeLessThan(defaultPlan.tabs.findIndex(t=>t.id==="campaigns"));
 
-  const customLayout=moveTab(defaultTabLayout(),"strategy",-1);
+  const customLayout=moveTab(defaultTabLayout(),"campaigns",-1);
   const customTabs=visibleTabs(adminPerms,customLayout,"org-admin");
-  const customPlan=groupTabsByJourney(customTabs).find(g=>g.id==="plan")!;
-  expect(customPlan.tabs.findIndex(t=>t.id==="strategy")).toBeLessThan(customPlan.tabs.findIndex(t=>t.id==="campaigns"));
+  const customPlan=groupTabsByJourney(customTabs).find(g=>g.id==="marketing")!;
+  expect(customPlan.tabs.findIndex(t=>t.id==="campaigns")).toBeLessThan(customPlan.tabs.findIndex(t=>t.id==="strategy"));
 
-  const campaignsSub=subGroupsForJourney(customPlan).find(sg=>sg.id==="campaigns")!;
-  expect(campaignsSub.tabs.findIndex(t=>t.id==="strategy")).toBeLessThan(campaignsSub.tabs.findIndex(t=>t.id==="campaigns"));
+  const campaignsSub=subGroupsForJourney(customPlan).find(sg=>sg.id==="strategy-budget")!;
+  expect(campaignsSub.tabs.findIndex(t=>t.id==="campaigns")).toBeLessThan(campaignsSub.tabs.findIndex(t=>t.id==="strategy"));
  });
 
  it("computes the next accessible lifecycle step without exposing forbidden workspaces",()=>{
   const all=visibleTabs(adminPerms,defaultTabLayout(),"org-admin");
-  expect(LIFECYCLE_STEPS).toHaveLength(6);
-  expect(nextLifecycleStep("company",all)?.id).toBe("campaigns");
+  expect(LIFECYCLE_STEPS).toHaveLength(7);
+  expect(nextLifecycleStep("company",all)?.id).toBe("brand");
+  expect(nextLifecycleStep("brand",all)?.id).toBe("campaigns");
   expect(nextLifecycleStep("campaigns",all)?.id).toBe("content");
   expect(nextLifecycleStep("content",all)?.id).toBe("approvals");
   expect(nextLifecycleStep("dashboards",all)).toBeNull();
@@ -120,7 +123,7 @@ describe("Sanctuary workspace journey mapping",()=>{
   const all=visibleTabs(adminPerms,defaultTabLayout(),"org-admin");
   const nextApprovals=nextContextualStep("approvals",all);
   expect(nextApprovals?.id).toBe("readiness");
-  expect(nextApprovals?.tone).toBe("coral");
+  expect(nextApprovals?.tone).toBe("ochre");
 
   // Falls back safely when handoff target is hidden/forbidden
   const withoutReadiness=all.filter(t=>t.id!=="readiness");
@@ -144,11 +147,11 @@ describe("Sanctuary workspace journey mapping",()=>{
   const all=visibleTabs(adminPerms,defaultTabLayout(),"org-admin");
   expect(searchWorkspaces(all,"budget").some(t=>t.id==="budget")).toBe(true);
   expect(searchWorkspaces(all,"الموافقات").some(t=>t.id==="approvals")).toBe(true);
-  expect(searchWorkspaces(all,"governance").some(t=>t.id==="audit")).toBe(true);
-  expect(searchWorkspaces(all,"Foundations").some(t=>t.id==="budget")).toBe(true);
-  expect(searchWorkspaces(all,"الأساسيات").some(t=>t.id==="company")).toBe(true);
+  expect(searchWorkspaces(all,"administration").some(t=>t.id==="audit")).toBe(true);
+  expect(searchWorkspaces(all,"Marketing management").some(t=>t.id==="budget")).toBe(true);
+  expect(searchWorkspaces(all,"الأدوار").some(t=>t.id==="users")).toBe(true);
   expect(searchWorkspaces(all,"x".repeat(81))).toEqual([]);
-  expect(journeyForTab("acceptance").id).toBe("govern");
+  expect(journeyForTab("acceptance").id).toBe("setup");
   expect(resolveThemeMode("dark")).toBe("dark");
   expect(resolveThemeMode("invalid")).toBe("system");
  });
