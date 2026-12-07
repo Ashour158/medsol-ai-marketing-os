@@ -16,7 +16,7 @@ export default function BrainWiring({session:_session}:{session:WorkspaceSession
   <section><h2>AI agents and brains</h2>
    <p className="alpha-subtle">The 13 AI agents and their 10 brains use these engines. Every output is a proposal for a person to review; nothing is published, sent or spent automatically.</p>
 
-   {error&&<p role="alert" aria-live="assertive" style={{color:"#9b1c1c"}}>{error}</p>}
+   {error&&<p role="alert" aria-live="assertive" style={{color:"var(--danger)"}}>{error}</p>}
    {!w&&!error&&<p role="status">Loading wiring…</p>}
    {w&&<div className="alpha-grid" style={{maxWidth:640}}>
     <div className="alpha-stat"><strong>{w.summary.hooks}</strong><span>Engine connections</span></div>

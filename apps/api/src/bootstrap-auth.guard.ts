@@ -7,6 +7,7 @@ import {verifiedRequestTenant} from './request-telemetry.js';
 import { CanActivate, ExecutionContext, Injectable, ForbiddenException, HttpException, Optional, UnauthorizedException } from '@nestjs/common';
 import {marketingTenantResolutionMode} from '@medsol/contracts';
 import { verifyBootstrapRequest } from './bootstrap-auth.js';
+import {GROWTH_PUBLIC_ROUTE_PATTERN} from './controllers/growth-leads.controller.js';
 import { verifyOidcIdentity, type VerifiedIdentity ,verifyTenantProvisioner} from './oidc-identity.js';
 import { assertMarketingPermission, creatorRoutePermission, permissionForMarketingRoute } from './marketing-permissions.js';
 import { PrismaService,withMarketingTenant } from './prisma.service.js';
@@ -41,6 +42,8 @@ export class BootstrapAuthGuard implements CanActivate {
     if (req.method === 'GET' && ['/health','/readyz','/health/ready'].includes(req.url?.split('?')[0] ?? '')) return true;
     // E31: provider delivery webhooks carry no session; the handler verifies the provider signature and maps the tenant server-side.
     if(req.method==='POST'&&/^\/webhooks\/email\/(sendgrid|mailgun)\/[A-Za-z0-9_-]{24,128}$/.test(req.url?.split('?')[0]??''))return true;
+    // WF94: public tracking-link visit and lead form; the handler derives the tenant from the unguessable link code only.
+    if((req.method==='GET'||req.method==='POST')&&GROWTH_PUBLIC_ROUTE_PATTERN.test(req.url?.split('?')[0]??''))return true;
     // Prospective users have no membership or session. The handler verifies signed provisioning authority itself.
     if(req.method==='POST'&&req.url?.split('?')[0]==='/marketing/tenancy/onboarding'){
       // Verify the signed provisioning token first, so anonymous traffic is refused without draining the shared signup

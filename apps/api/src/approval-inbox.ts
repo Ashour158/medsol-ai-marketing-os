@@ -6,13 +6,38 @@ import {openApprovalSteps,permissionDefinition,type ApprovalStep} from '@medsol/
 import type {VerifiedIdentity} from './oidc-identity.js';
 import {approvalReviewerIn,approvalVoteEligibility,isLegacyApprovalFloor,reroutedManagersFor,type CountedVote} from './c1-approval-steps.js';
 import {COMMUNITY_REVIEW_OBJECT,communityReviewMatches} from './community-review-scope.js';
+import {GOVERNED_PREFIX,inboxRule,inboxSubjects,legacyRouteFor,type InboxTypeRule,workspacePath} from './approval-inbox-types.js';
+import {hasMarketingPermission} from './marketing-permissions.js';
+import {holdsFine} from './effective-permissions.js';
 
 const pageSize=25;
 const batchSize=100;
 const scanLimit=400;
 const campaignObjects=['Campaign','PublicationPlan','EmailSend'];
-const directObjects=['Campaign','CreativeAssetRevision','PublicationPlan','EmailSend','CustomMomentPlan','SyntheticPricePromotionProposal'];
 const approverRoles=new Set(['ADMIN','SUPER_ADMIN','MARKETING_DIRECTOR','CMO']);
+/** The reviewer named by an assignment pin or trend review, when the owner restricts the decision to one person. */
+function assignedReviewer(rule:InboxTypeRule,scope:unknown){
+ if(!rule.assignedReviewer||!scope||typeof scope!=='object')return null;
+ const value=(scope as Record<string,unknown>)[rule.assignedReviewer];
+ if(typeof value==='string')return value;
+ const pinned=value&&typeof value==='object'?(value as {reviewerUserId?:unknown}).reviewerUserId:undefined;
+ return typeof pinned==='string'?pinned:null;
+}
+/**
+ * Whether the viewer passes the owning decide path's own gates for this type: its route's role gate,
+ * the fine permissions its service checks, brand scope and the assigned reviewer. Maker ≠ checker
+ * and configured steps are applied by the caller.
+ */
+export function ownerGatesAllow(rule:InboxTypeRule|null,actor:VerifiedIdentity,brandScope:'ALL'|readonly string[],scope:unknown){
+ if(!rule)return false;
+ const legacy=legacyRouteFor(rule);
+ if(legacy&&!hasMarketingPermission(actor,legacy))return false;
+ if(rule.alsoLegacy?.some(p=>!hasMarketingPermission(actor,p)))return false;
+ if(rule.permissions.some(p=>!holdsFine(actor,p)))return false;
+ if(rule.allBrands&&brandScope!=='ALL')return false;
+ const assigned=assignedReviewer(rule,scope);
+ return assigned===null||assigned===actor.userId;
+}
 const cursorFor=(r:{createdAt:Date;id:string})=>Buffer.from(JSON.stringify([r.createdAt.toISOString(),r.id])).toString('base64url');
 function parseCursor(value:string|undefined){
  if(!value)return null;
@@ -63,24 +88,31 @@ export async function approvalInboxPage(tx:Prisma.TransactionClient,actor:Verifi
    tx.user.findMany({where:{organizationId,id:{in:rows.flatMap(row=>row.requestedBy?[row.requestedBy]:[])}},select:{id:true,name:true}}),
    tx.marketingPlanLine.groupBy({where:{organizationId,campaignId:{in:campaignIds},status:'APPROVED'},by:['campaignId','currency'],_sum:{plannedMinor:true}}),
   ]);
+  const subjects=await inboxSubjects(tx,organizationId,rows);
   const referencedBrands=await tx.brand.findMany({where:{organizationId,id:{in:[...campaigns.map(c=>c.brandId),...rows.map(row=>row.creativeAssetRevision?.asset.brandId)].filter((id):id is string=>!!id)}},select:{id:true,name:true}});
   for(const row of rows){
    after=row;
    if(row.objectType===COMMUNITY_REVIEW_OBJECT&&!cases.some(c=>communityReviewMatches(c,row)))continue;
-   const campaign=campaigns.find(c=>c.id===row.objectId),creative=row.creativeAssetRevision;
+   const campaign=campaigns.find(c=>c.id===row.objectId),creative=row.creativeAssetRevision,rule=inboxRule(row.objectType);
+   const governed=row.objectType.startsWith(GOVERNED_PREFIX);
    const steps=Array.isArray(row.requiredSteps)?row.requiredSteps as unknown as ApprovalStep[]:[];
    const votes=Array.isArray(row.stepVotes)?row.stepVotes as unknown as CountedVote[]:[];
    const expired=row.scopeExpiresAt!==null&&row.scopeExpiresAt<=now;
-   const permission=row.objectType==='Campaign'?'campaign:approve':row.objectType==='CreativeAssetRevision'?'creative:approve':null;
-   const independentlyReviewable=(row.objectType!=='Campaign'||campaign?.status==='APPROVAL_PENDING')&&row.requestedBy!==actor.userId&&
-    (row.objectType!=='Campaign'||!campaignReviewerIssue(actor.userId,makers.filter(m=>m.objectId===row.objectId)))&&creative?.createdBy!==actor.userId&&creative?.asset.createdBy!==actor.userId;
-   const eligible=!expired&&directObjects.includes(row.objectType)&&approverRoles.has(actor.role.toUpperCase())&&independentlyReviewable&&
-    reviewer.permissions.some(p=>permissionDefinition(p).legacy==='DECIDE_APPROVAL');
+   // Maker ≠ checker: the requester, the record's own makers and, for campaigns and creative, their creators.
+   const makersOf=[row.requestedBy,...subjects.makers(row.objectType,row.objectId),creative?.createdBy,creative?.asset.createdBy,
+    ...cases.filter(c=>c.id===row.objectId).flatMap(c=>[c.createdBy,c.assignedTo])];
+   const independentlyReviewable=(row.objectType!=='Campaign'||campaign?.status==='APPROVAL_PENDING')&&(!governed||!!row.requestedBy)&&!makersOf.includes(actor.userId)&&
+    (row.objectType!=='Campaign'||!campaignReviewerIssue(actor.userId,makers.filter(m=>m.objectId===row.objectId)));
+   // Governed owners check fine permissions only; the shared decide path also requires a marketing approver role.
+   const eligible=!expired&&!!rule&&independentlyReviewable&&ownerGatesAllow(rule,actor,reviewer.brandScope,row.scope)&&
+    (governed||approverRoles.has(actor.role.toUpperCase())&&reviewer.permissions.some(p=>permissionDefinition(p).legacy==='DECIDE_APPROVAL'));
    const configured=steps.length>0&&!isLegacyApprovalFloor(steps);
    const rerouted=eligible&&configured?await reroutedManagersFor(tx,organizationId,steps,row.requestedBy):{};
    const vote=eligible&&configured?approvalVoteEligibility(steps,votes,row.requestedBy,reviewer,rerouted):null;
-   const canVote=eligible&&(configured?vote?.ok===true:permission!==null&&reviewer.permissions.includes(permission));
-   if(q.view==='mine'&&!canVote)continue;
+   const decidable=eligible&&(configured?vote?.ok===true:governed||rule!.permissions.every(p=>reviewer.permissions.includes(p)));
+   const canVote=decidable&&rule!.decideIn==='INBOX';
+   const canDecideInWorkspace=decidable&&rule!.decideIn==='WORKSPACE';
+   if(q.view==='mine'&&!decidable)continue;
    const votesFor=(ruleId:string)=>votes.filter(v=>v.ruleId===ruleId).length;
    const open=openApprovalSteps(steps,votesFor);
    const scope=row.scope as {contract?:{label?:string};budgetMinor?:unknown;budgetCurrency?:unknown}|null;
@@ -89,10 +121,10 @@ export async function approvalInboxPage(tx:Prisma.TransactionClient,actor:Verifi
     ?[{amountMinor:scope.budgetMinor,currency:scope.budgetCurrency}]
     :row.objectType==='Campaign'?planAmounts.filter(a=>a.campaignId===campaign?.id&&a._sum.plannedMinor!==null).map(a=>({amountMinor:a._sum.plannedMinor!,currency:a.currency})):[];
    items.push({id:row.id,objectType:row.objectType,objectId:row.objectId,riskLevel:row.riskLevel,
-    title:campaign?.name??creative?.asset.title??scope?.contract?.label??null,requestedBy:row.requestedBy,
+    title:campaign?.name??creative?.asset.title??subjects.title(row.objectType,row.objectId)??scope?.contract?.label??null,requestedBy:row.requestedBy,
     requesterName:requesters.find(u=>u.id===row.requestedBy)?.name??null,campaignName:campaign?.name??null,
     brandId,brandName:referencedBrands.find(b=>b.id===brandId)?.name??null,amounts,createdAt:row.createdAt,scopeExpiresAt:row.scopeExpiresAt,
-    expired,canVote,actingFor:vote?.ok?vote.onBehalfOf??null:null,openLevel:open[0]?(open[0].level??1):null,
+    expired,canVote,canDecideInWorkspace,decideIn:rule?.decideIn??'WORKSPACE',workspacePath:workspacePath(row.objectType),actingFor:vote?.ok?vote.onBehalfOf??null:null,openLevel:open[0]?(open[0].level??1):null,
     steps:steps.map(s=>({name:s.name,level:s.level??1,votes:votesFor(s.ruleId),required:s.approvals}))});
    if(items.length===pageSize)return{items,brands,objectTypes:kinds.map(k=>k.objectType),nextCursor:cursorFor(row)};
   }

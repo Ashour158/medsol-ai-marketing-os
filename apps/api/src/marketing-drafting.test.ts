@@ -61,3 +61,45 @@ describe('K3 drafting logic',()=>{
   expect(briefHeadline([{id:'attention',title:'',count:1,items:[]}])).toBe('1 item needs attention.');
  });
 });
+
+// ── Blueprint v2.8 Part XIV: approved campaign context drives drafting ──
+import {campaignTemplateInput,unapprovedClaimFlags} from './marketing-drafting.js';
+import type {ApprovedCampaignContext} from './campaign-context.js';
+const campaignCtx:ApprovedCampaignContext={organizationId:'o',campaignId:'c1',campaignName:'Spring launch',strategyApproved:true,
+ strategy:{objectives:['Grow same-day bookings'],audience:'Busy parents (want fast appointments)',messages:['Same-day visits at every branch'],
+  tactics:[{name:'Social push',channel:'SOCIAL',budgetMinor:1000}],budgetCapMinor:1000,currency:'EGP'},
+ brand:{masterVersion:2,voice:'Calm',rules:[]},approvedClaims:['Open 7 days a week'],missing:[]};
+describe('Part XIV campaign drafting',()=>{
+ it('accepts a campaignId and rejects a malformed one',()=>{
+  expect(validateDraftInput({kind:'EMAIL',brief:'Spring checkup reminder',campaignId:'c1'}).campaignId).toBe('c1');
+  expect(validateDraftInput({kind:'EMAIL',brief:'Spring checkup reminder'})).not.toHaveProperty('campaignId');
+  expect(()=>validateDraftInput({kind:'EMAIL',brief:'Spring checkup reminder',campaignId:'bad id'})).toThrow('Invalid campaignId');
+ });
+ it('injects the approved context and approved claims into the prompt',()=>{
+  const input=validateDraftInput({kind:'EMAIL',brief:'Spring checkup reminder',campaignId:'c1'});
+  const p=buildDraftPrompt(input,null,null,[],campaignCtx);
+  expect(p).toContain('APPROVED CAMPAIGN CONTEXT');
+  expect(p).toContain('Key messages: Same-day visits at every branch');
+  expect(p).toContain('"approvedClaims":["Open 7 days a week"]');
+  expect(buildDraftPrompt(input,null)).not.toContain('APPROVED CAMPAIGN CONTEXT');
+ });
+ it('template fallback fills objective, audience and key message',()=>{
+  const input=validateDraftInput({kind:'BLOG_OUTLINE',brief:'Spring checkup reminder',campaignId:'c1'});
+  const filled=campaignTemplateInput(input,campaignCtx);
+  expect(filled.brief).toContain('Same-day visits at every branch.');
+  expect(filled.brief).toContain('Objective: Grow same-day bookings');
+  expect(filled.audience).toBe('Busy parents (want fast appointments)');
+  const d=templateDraft(input,null,undefined,campaignCtx) as {title:string;sections:{points:string[]}[]};
+  expect(d.title).toContain('Same-day visits');
+  expect(d.sections[1]!.points[0]).toContain('Busy parents');
+ });
+ it('flags claims that are not in the approved list',()=>{
+  expect(unapprovedClaimFlags('We are open 7 days a week. Our care reduces waiting by 40%.',['Open 7 days a week']).map(f=>f.code)).toEqual(['CLAIM_NOT_APPROVED']);
+  expect(unapprovedClaimFlags('Hello there. Visit us soon.',[])).toEqual([]);
+  const input=validateDraftInput({kind:'EMAIL',brief:'Spring checkup reminder',campaignId:'c1'});
+  const flags=evaluateDraft(input,{subject:'Hi',preheader:'x',body:'Clinically proven to heal faster.',cta:'Book'},null,campaignCtx);
+  expect(flags.some(f=>f.code==='CLAIM_NOT_APPROVED'&&f.severity==='BLOCKER')).toBe(true);
+  const ok=evaluateDraft(input,templateDraft(input,null,undefined,campaignCtx),null,campaignCtx);
+  expect(ok.filter(f=>f.code==='CLAIM_NOT_APPROVED')).toEqual([]);
+ });
+});
