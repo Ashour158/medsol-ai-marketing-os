@@ -1,3 +1,4 @@
+// Blueprint: S01/AG-DIRECTOR
 "use client";
 import {useState} from "react";
 type Campaign={id:string;status:string;name:string;code:string};

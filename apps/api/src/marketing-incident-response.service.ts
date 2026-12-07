@@ -1,3 +1,4 @@
+// Blueprint: E26/S13/AG-GOVERNANCE
 import {X4AdminOperations} from './x4-admin-operations.js';
 import {BadRequestException,ConflictException,Injectable,NotFoundException} from '@nestjs/common';
 import {createHash} from 'node:crypto';

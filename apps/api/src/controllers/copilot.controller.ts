@@ -1,3 +1,4 @@
+// Blueprint: WF96
 import type {MarketingHttpBody,MarketingHttpRequest} from '../marketing-http.js';
 import {Body,Controller,Get,Param,Post,Query,Req} from '@nestjs/common';
 import {CopilotService} from '../copilot.service.js';

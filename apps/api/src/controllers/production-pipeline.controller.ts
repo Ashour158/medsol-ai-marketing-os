@@ -1,3 +1,4 @@
+// Blueprint: E24/WF96/WF97
 import type {MarketingHttpRequest} from '../marketing-http.js';
 import {Body,Controller,Get,Param,Post,Req} from '@nestjs/common';
 import {ProductionPipelineService} from '../production-pipeline.service.js';

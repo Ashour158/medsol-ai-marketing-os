@@ -1,3 +1,4 @@
+// Blueprint: E26/E50/WF90/S13
 "use client";
 import {useCallback,useState} from "react";
 import PerformanceConsole from "./performance-console";

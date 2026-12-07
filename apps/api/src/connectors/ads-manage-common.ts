@@ -1,3 +1,4 @@
+// Blueprint: WF92
 import type {ConnectorCallContext,ConnectorResponse} from './live-connector-transport.js';
 import {ConnectorBlockedError} from './live-connector-transport.js';
 

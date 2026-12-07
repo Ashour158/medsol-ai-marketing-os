@@ -1,3 +1,4 @@
+// Blueprint: WF06/S04/AG-CREATIVE
 import {X3CreativeOperations} from './x3-creative-operations.js';
 import {snapshotApprovalSteps,approvalMetadataContext} from './c1-approval-steps.js';
 import {renderOfflineLayeredSpec,resolveLayeredImages,layeredImageRefs} from './offline-layered-design.js';

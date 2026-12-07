@@ -1,3 +1,4 @@
+// Blueprint: WF94
 import {headers} from "next/headers";
 import {notFound,redirect} from "next/navigation";
 import {pilotMessage} from "@medsol/contracts";

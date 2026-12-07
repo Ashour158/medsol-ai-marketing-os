@@ -1,3 +1,4 @@
+// Blueprint: WF97
 import {spendLines,type RevenueRow,type SpendFigure} from './revenue-brief.js';
 
 /** v2.8 Part XIV WF97 CMO command dashboard: pure aggregation. Currencies are never converted or summed across. */

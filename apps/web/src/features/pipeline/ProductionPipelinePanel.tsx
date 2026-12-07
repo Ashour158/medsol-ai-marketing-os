@@ -1,3 +1,4 @@
+// Blueprint: E24/WF96/WF97
 "use client";
 import {useCallback,useEffect,useState} from "react";
 import {apiJson,can,type WorkspaceSession} from "../../lib/workspace-session";

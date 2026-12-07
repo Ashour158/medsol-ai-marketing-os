@@ -1,3 +1,4 @@
+// Blueprint: E21/WF11
 "use client";
 import {useState} from "react";
 import {formatMoney,humanize} from "../lib/ui-format";

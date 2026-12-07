@@ -1,3 +1,4 @@
+// Blueprint: E50/WF90
 import {Injectable,ServiceUnavailableException} from '@nestjs/common';
 import {ensureRuntimeReady,type RuntimeRole} from './deployment-readiness.js';
 import {MarketingWorkerHealthService,type WorkerKind} from './marketing-worker-health.service.js';

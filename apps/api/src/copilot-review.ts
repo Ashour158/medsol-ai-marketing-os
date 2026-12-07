@@ -1,3 +1,4 @@
+// Blueprint: WF96
 import type {CopilotDraft,CopilotObjectType} from './copilot-skills.js';
 
 /**

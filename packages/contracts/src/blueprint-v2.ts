@@ -244,7 +244,7 @@ export const TARGET_ENGINES = [
     "release": "R0",
     "owner": "MarketingIncidentResponseService",
     "state": "PARTIAL",
-    "blocker": "Internal worker health and incidents; full SRE drills absent Close-out Z8 (29 Nov 2026): delivered SRE drills as repeatable PostgreSQL tests: lease takeover after a crashed worker (stale fencing token refused), outbox redelivery with exactly-once effect through the inbox, a crashed render reclaimed and fenced, and a full backup restored into a fresh database with every FORCE RLS table and migration intact. Remaining: production on-call rota, monitoring integration and independent acceptance. R8 (7 Dec 2026): an operator with operations:manage can replay one acknowledged dead-lettered hand-off with a reason, audited and once only."
+    "blocker": "Internal worker health and incidents; full SRE drills absent Close-out Z8 (29 Nov 2026): delivered SRE drills as repeatable PostgreSQL tests: lease takeover after a crashed worker (stale fencing token refused), outbox redelivery with exactly-once effect through the inbox, a crashed render reclaimed and fenced, and a full backup restored into a fresh database with every FORCE RLS table and migration intact. Remaining: production on-call rota, monitoring integration and independent acceptance. R8 (7 Dec 2026): an operator with operations:manage can replay one acknowledged dead-lettered hand-off with a reason, audited and once only. Round 7d checks registry identifiers against implementation sources for traceability. Round 8 includes the Part XIII and XIV owners (WF92–WF97). Independent acceptance still requires execution evidence."
   },
   {
     "id": "E27",

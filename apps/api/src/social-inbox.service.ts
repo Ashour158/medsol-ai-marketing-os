@@ -1,3 +1,4 @@
+// Blueprint: WF93
 import {BadRequestException,ConflictException,ForbiddenException,Injectable,NotFoundException} from '@nestjs/common';
 import {Prisma,type SocialInboxThread,type SocialInboxMessage,type SocialReplyTemplate} from '@prisma/client';
 import {createHash,randomUUID} from 'node:crypto';

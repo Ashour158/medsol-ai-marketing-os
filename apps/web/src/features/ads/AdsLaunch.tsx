@@ -1,3 +1,4 @@
+// Blueprint: WF92
 "use client";
 import {usePilotMessages} from "../../lib/pilot-messages";
 import {formatMoney} from "../../lib/ui-format";

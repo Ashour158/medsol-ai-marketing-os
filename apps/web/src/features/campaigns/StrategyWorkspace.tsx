@@ -1,3 +1,4 @@
+// Blueprint: WF04
 "use client";
 import {friendlyError} from "../../lib/k6";
 import {usePilotMessages} from "../../lib/pilot-messages";

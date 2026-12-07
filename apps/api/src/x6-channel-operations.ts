@@ -1,3 +1,4 @@
+// Blueprint: AG-ADS
 import {holdsFine} from './effective-permissions.js';
 import {currency} from './x2-events-field-domain.js';
 import {BadRequestException,ConflictException,ForbiddenException,NotFoundException} from '@nestjs/common';

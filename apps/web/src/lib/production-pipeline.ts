@@ -1,3 +1,4 @@
+// Blueprint: E24/WF96/WF97
 /** Blueprint v2.8 Part XIV brain pipeline: pure view helpers for the per-campaign production pipeline panel. */
 export type PipelineStage="strategy"|"brief"|"copy"|"creative"|"approval"|"publication";
 export type StageState="NOT_STARTED"|"BLOCKED"|"DRAFT"|"IN_REVIEW"|"REJECTED"|"APPROVED"|"PREPARED";

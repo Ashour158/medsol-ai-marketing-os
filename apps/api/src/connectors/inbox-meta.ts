@@ -1,3 +1,4 @@
+// Blueprint: WF93
 import {BadRequestException} from '@nestjs/common';
 import {metaGraphBase} from './social-meta.js';
 import {obj} from './social-common.js';

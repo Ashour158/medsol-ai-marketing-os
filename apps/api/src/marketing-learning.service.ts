@@ -1,3 +1,4 @@
+// Blueprint: E03/E33/WF20/WF21/WF37/WF38/S02/AG-MARKET
 import {X5WorkforceOperations} from './x5-workforce-operations.js';
 import {X6ChannelOperations} from './x6-channel-operations.js';
 import type {MarketingResearchWatch} from '@prisma/client';

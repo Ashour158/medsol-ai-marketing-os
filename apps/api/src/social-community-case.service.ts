@@ -1,3 +1,4 @@
+// Blueprint: E18/E19/WF09/WF10/S05/AG-COMMUNITY
 import {BadRequestException,ConflictException,ForbiddenException,Injectable,NotFoundException} from '@nestjs/common';
 import {Prisma,type SocialCommunityCase} from '@prisma/client';
 import {createHash,randomUUID} from 'node:crypto';

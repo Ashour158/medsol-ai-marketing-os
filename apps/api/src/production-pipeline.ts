@@ -1,3 +1,4 @@
+// Blueprint: E24/WF96/WF97
 import {BadRequestException} from '@nestjs/common';
 
 /**
