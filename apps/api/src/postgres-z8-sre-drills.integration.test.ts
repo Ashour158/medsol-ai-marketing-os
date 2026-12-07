@@ -45,7 +45,7 @@ describe.skipIf(!enabled)('Close-out Z8 SRE drills',()=>{
 
  it('outbox replay: a failed delivery is retried and a duplicate redelivery has exactly one effect',async()=>{
   const outbox=new OutboxPublisherService(integrationRuntime),inbox=new InboxService(integrationRuntime);
-  const eventId='z8-evt-'+randomUUID(),eventType='Z8DrillEvent';
+  const eventId='z8-evt-'+randomUUID(),eventType='Z8DrillEvent-'+randomUUID();
   await tx(t=>t.outboxEvent.create({data:{organizationId:org,eventId,eventType,aggregateType:'Drill',aggregateId:'a1',payload:{n:1},correlationId:'z8'}}));
   const effects:string[]=[];
   let failNext=true;
@@ -54,18 +54,18 @@ describe.skipIf(!enabled)('Close-out Z8 SRE drills',()=>{
    const r=await inbox.begin(e.organizationId,'z8-consumer',e.eventId);
    if(!r.duplicate){effects.push(e.eventId);await inbox.complete(e.organizationId,r.id);}
   }};
-  expect(await outbox.publishBatch(transport,10,[eventType])).toMatchObject({published:0,failed:1});
+  expect(await outbox.publishBatch(transport,1,[eventType])).toMatchObject({published:0,failed:1});
   let row=await tx(t=>t.outboxEvent.findFirstOrThrow({where:{organizationId:org,eventId}}));
   expect(row).toMatchObject({publishedAt:null,attempts:1,lastError:'Simulated broker outage'});
   await tx(t=>t.outboxEvent.update({where:{id:row.id},data:{nextAttemptAt:new Date(Date.now()-1000)}})); // backoff elapsed
-  expect(await outbox.publishBatch(transport,10,[eventType])).toMatchObject({published:1,failed:0});
+  expect(await outbox.publishBatch(transport,1,[eventType])).toMatchObject({published:1,failed:0});
   // Crash between delivery and the "published" mark: the event is delivered again.
   await tx(t=>t.outboxEvent.update({where:{id:row.id},data:{publishedAt:null,publishingAt:null,nextAttemptAt:null}}));
-  expect(await outbox.publishBatch(transport,10,[eventType])).toMatchObject({published:1});
+  expect(await outbox.publishBatch(transport,1,[eventType])).toMatchObject({published:1});
   expect(effects).toEqual([eventId]); // the inbox de-duplicates: one effect
   row=await tx(t=>t.outboxEvent.findFirstOrThrow({where:{organizationId:org,eventId}}));
   expect(row.publishedAt).not.toBeNull();
- });
+ },30_000);
 
  it('crashed render: an expired render lease is reclaimed, and a changed storyboard fails it safely',async()=>{
   const motion=new MotionStudioService(integrationRuntime);

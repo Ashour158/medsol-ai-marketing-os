@@ -1,3 +1,4 @@
+import {integrationRuntime} from './integration-runtime.test-helper.js';
 import {randomUUID} from 'node:crypto';
 import {PrismaClient} from '@prisma/client';
 import {describe,expect,it} from 'vitest';
@@ -16,7 +17,7 @@ describe.skipIf(process.env.MARKETING_DB_INTEGRATION!=='1')('PostgreSQL WF96 mar
   const prior=process.env.MARKETING_MODEL_PROVIDER;process.env.MARKETING_MODEL_PROVIDER='disabled';
   process.env.MARKETING_COPILOT_MESSAGES_PER_MINUTE='12';
   const db=new PrismaClient(),org='wf96-'+randomUUID(),other='wf96-other-'+randomUUID();
-  const p=db as unknown as PrismaService,profiles=new GovernedProfileService(p);
+  const p=integrationRuntime,profiles=new GovernedProfileService(p);
   const models={complete:async()=>{throw new Error('model must not be called in guided mode');}} as unknown as GovernedModelService;
   const svc=new CopilotService(p,models,new CampaignStrategyService(p,profiles),new MotionStudioService(p),new ComplianceService(p,profiles));
   try{
@@ -50,7 +51,7 @@ describe.skipIf(process.env.MARKETING_DB_INTEGRATION!=='1')('PostgreSQL WF96 mar
    await expect(svc.saveDraft(peer,cid,{messageId:draftMsg.id})).rejects.toThrow(/not found/);
    await expect(svc.get(foreign,cid)).rejects.toThrow(/not found|permission denied/);
    // Part XV: the save is one transaction. If the co-pilot's own record fails, the owner's draft is rolled back too.
-   const failing=db.$extends({query:{copilotMessage:{async create({args,query}){if((args.data as {role?:string}).role==='SYSTEM')throw new Error('injected co-pilot write failure');return query(args);}}}}) as unknown as PrismaService;
+   const failing=integrationRuntime.$extends({query:{copilotMessage:{async create({args,query}){if((args.data as {role?:string}).role==='SYSTEM')throw new Error('injected co-pilot write failure');return query(args);}}}}) as unknown as PrismaService;
    const failingSvc=new CopilotService(failing,models,new CampaignStrategyService(failing,new GovernedProfileService(failing)),new MotionStudioService(failing),new ComplianceService(failing,new GovernedProfileService(failing)));
    const plans=()=>withMarketingTenant(db,org,tx=>tx.governedProfile.count({where:{organizationId:org,kind:'CAMPAIGN_STRATEGY',scopeKey:f.campaign.id}}));
    const before=await plans();
@@ -71,12 +72,10 @@ describe.skipIf(process.env.MARKETING_DB_INTEGRATION!=='1')('PostgreSQL WF96 mar
    for(let i=0;i<3;i++)await svc.post(me,cid,{text:'budget: '+(2000+i)});
    await expect(svc.post(me,cid,{text:'budget: 9'})).rejects.toThrow(/Too many/);
    // RLS: another tenant context sees nothing; messages are append-only.
-   const bypass=(await db.$queryRaw<{bypass:boolean}[]>`SELECT (rolsuper OR rolbypassrls) AS bypass FROM pg_roles WHERE rolname=current_user`)[0]?.bypass??false;
-   // A superuser bypasses RLS even with FORCE, so the cross-tenant check only proves isolation under the non-owner runtime role (as in CI).
-   if(!bypass)expect(await withMarketingTenant(db,other,tx=>tx.copilotMessage.count())).toBe(0);
-   expect(await withMarketingTenant(db,other,tx=>tx.copilotMessage.count({where:{organizationId:other}}))).toBe(0);
-   // No UPDATE policy (runtime role changes 0 rows) and an append-only trigger (owner role is refused).
-   expect(await withMarketingTenant(db,org,tx=>tx.copilotMessage.updateMany({where:{organizationId:org},data:{content:'x'}})).then(r=>r.count,()=>0)).toBe(0);
+   expect(await withMarketingTenant(integrationRuntime,other,tx=>tx.copilotMessage.count())).toBe(0);
+   expect(await integrationRuntime.copilotMessage.count({where:{organizationId:org}})).toBe(0);
+   // The service runtime has no policy allowing UPDATE on the append-only message table.
+   expect(await withMarketingTenant(integrationRuntime,org,tx=>tx.copilotMessage.updateMany({where:{organizationId:org},data:{content:'x'}})).then(r=>r.count)).toBe(0);
   }finally{
    if(prior===undefined)delete process.env.MARKETING_MODEL_PROVIDER;else process.env.MARKETING_MODEL_PROVIDER=prior;
    delete process.env.MARKETING_COPILOT_MESSAGES_PER_MINUTE;

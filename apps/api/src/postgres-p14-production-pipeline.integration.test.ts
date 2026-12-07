@@ -1,3 +1,4 @@
+import {integrationRuntime} from './integration-runtime.test-helper.js';
 import {describe,expect,it} from 'vitest';
 import {PrismaClient} from '@prisma/client';
 import {randomUUID} from 'node:crypto';
@@ -34,11 +35,11 @@ describe.skipIf(!enabled)('Part XIV PostgreSQL: production pipeline and brain ha
    const campaignId=await withMarketingTenant(db,org,async tx=>{
     const o=await tx.marketingObjective.create({data:{id:randomUUID(),organizationId:org,name:'Grow bookings',description:'Quarterly growth'}});
     return (await tx.campaign.create({data:{id:randomUUID(),organizationId:org,code:'SPRING',name:'Spring launch',objectiveId:o.id}})).id;});
-   const pipeline=new ProductionPipelineService(db as any),consumer=new BrainHandoffConsumer(db as any);
+   const pipeline=new ProductionPipelineService(integrationRuntime),consumer=new BrainHandoffConsumer(integrationRuntime);
    const newRun=(stage:string)=>withMarketingTenant(db,org,tx=>tx.brainRun.create({data:{organizationId:org,commandKey:'k-'+randomUUID(),correlationId:randomUUID(),
     input:{campaignId,pipelineStage:stage,requestedOutcome:'Draft copy'}}}));
    const ledger:any={get:async(o:string,id:string)=>({...(await withMarketingTenant(db,o,tx=>tx.brainRun.findFirstOrThrow({where:{organizationId:o,id}}))),steps:[]})};
-   const executor=new BrainRunExecutorService(db as any,{} as any,ledger);
+   const executor=new BrainRunExecutorService(integrationRuntime,{} as any,ledger);
 
    // No approved strategy: AI production is refused before the run is claimed, and the refusal is audited.
    const r0=await newRun('copy');
@@ -49,7 +50,7 @@ describe.skipIf(!enabled)('Part XIV PostgreSQL: production pipeline and brain ha
    await expect(pipeline.handoff(planner,campaignId,{stage:'strategy'})).rejects.toThrow('not approved yet');
 
    // Strategy approved by an independent approver through the existing governed-profile owner.
-   const strategy=new CampaignStrategyService(db as any,new GovernedProfileService(db as any));
+   const strategy=new CampaignStrategyService(integrationRuntime,new GovernedProfileService(integrationRuntime));
    const saved=await strategy.save(planner,campaignId,{expectedVersion:0,strategy:plan});
    await strategy.submit(planner,campaignId,saved.id);
    await expect(strategy.decide(planner,campaignId,saved.id,{decision:'APPROVED',rationale:'Looks right to me'})).rejects.toThrow();

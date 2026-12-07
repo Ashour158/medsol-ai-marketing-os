@@ -1,4 +1,5 @@
 // Blueprint: WF69 (Part XV) — approval reminder and escalation through the existing notification sweep.
+import {integrationRuntime} from './integration-runtime.test-helper.js';
 import {describe,expect,it} from 'vitest';
 import {PrismaClient} from '@prisma/client';
 import {randomUUID} from 'node:crypto';
@@ -19,7 +20,7 @@ describe.skipIf(!enabled)('R8 WF69 PostgreSQL approval deadlines',()=>{
    const recent=await db.approval.create({data:{organizationId:a,objectType:'CAMPAIGN',objectId:'c-recent',requiredAuthority:'campaign:approve',riskLevel:'R2',requestedBy:maker.userId,createdAt:new Date(now.getTime()-2*3_600_000)}});
    const late=await db.approval.create({data:{organizationId:a,objectType:'CAMPAIGN',objectId:'c-late',requiredAuthority:'campaign:approve',riskLevel:'R2',requestedBy:maker.userId,createdAt:new Date(now.getTime()-30*3_600_000)}});
    const stuck=await db.approval.create({data:{organizationId:a,objectType:'CAMPAIGN',objectId:'c-stuck',requiredAuthority:'campaign:approve',riskLevel:'R2',requestedBy:maker.userId,createdAt:new Date(now.getTime()-80*3_600_000)}});
-   const notes=new NotificationService(db as any);
+   const notes=new NotificationService(integrationRuntime);
    await notes.sweep(a,now,true);
    const of=async(u:{userId:string},type:string)=>(await db.notification.findMany({where:{organizationId:u===foreign?b:a,userId:u.userId,type}})).map(n=>n.sourceId).sort();
    expect(await of(checker,'approval.overdue')).toEqual([late.id,stuck.id].sort());
