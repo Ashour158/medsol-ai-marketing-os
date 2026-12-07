@@ -1,3 +1,4 @@
+// Blueprint: WF96
 import {BadRequestException,ConflictException,ForbiddenException,HttpException,HttpStatus,Injectable,Logger,NotFoundException} from '@nestjs/common';
 import {Prisma} from '@prisma/client';
 import {randomUUID} from 'node:crypto';

@@ -1,3 +1,4 @@
+// Blueprint: WF93
 /**
  * WF93: deterministic, advisory buyer-intent classifier (English and Arabic).
  * Pure: no I/O, no model call. A person can always override the tag.

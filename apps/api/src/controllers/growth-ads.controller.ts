@@ -1,3 +1,4 @@
+// Blueprint: WF92
 import type {MarketingHttpRequest} from '../marketing-http.js';
 import {BadRequestException,Body,Controller,Get,Module,Param,Post,Query,Req} from '@nestjs/common';
 import {AdsLaunchService} from '../ads-launch.service.js';

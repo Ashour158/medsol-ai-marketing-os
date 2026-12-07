@@ -1,3 +1,4 @@
+// Blueprint: WF94
 import {NextRequest,NextResponse} from "next/server";
 import {sameOrigin} from "../../../../lib/marketing-auth";
 import {clientKey,isTrackingCode} from "../../../../lib/tracking-links";

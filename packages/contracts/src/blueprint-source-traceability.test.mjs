@@ -13,6 +13,20 @@ const implementationRoots=[
 const identifier=/(?<![A-Za-z0-9-])(?:(?:E|WF|S|B)\d{2}|AG-[A-Z]+)(?![A-Za-z0-9-])/g;
 
 describe('Blueprint source traceability',()=>{
+ it.each([
+  ['WF92','apps/api/src/ads-launch.service.ts','apps/web/src/features/ads/AdsLaunch.tsx'],
+  ['WF93','apps/api/src/social-inbox.service.ts','apps/web/src/features/social-inbox/SocialInbox.tsx'],
+  ['WF94','apps/api/src/tracking-links.service.ts','apps/api/src/lead-capture.service.ts','apps/web/src/features/growth/LeadForm.tsx'],
+  ['WF95','apps/api/src/revenue-brief.service.ts','apps/web/src/features/growth/RevenueBriefCard.tsx'],
+  ['WF96','apps/api/src/copilot.service.ts','apps/api/src/campaign-context.ts','apps/web/src/features/copilot/CopilotPanel.tsx'],
+  ['WF97','apps/api/src/cmo-dashboard.service.ts','apps/api/src/production-pipeline.service.ts','apps/web/src/features/cmo/CmoDashboard.tsx'],
+ ])('links %s to its primary API and workspace owners',(id,...paths)=>{
+  for(const path of paths){
+   const header=readFileSync(join(root,path),'utf8').split('\n',1)[0];
+   expect(header.startsWith('// Blueprint: '),path).toBe(true);
+   expect(header.match(identifier),path).toContain(id);
+  }
+ });
  it('references every registry identifier in application or runtime implementation source',()=>{
   const registry=getBlueprintV2Inventory();
   const expected=[...registry.engines,...registry.workflows,...registry.studios,...registry.brains,...registry.personas];
