@@ -100,6 +100,7 @@ export const PERMISSION_CATALOG:readonly PermissionDefinition[]=[
  perm('leads:manage','Qualify leads and record sales handoffs','MEDIUM','MANAGE_CAMPAIGN'),
  perm('ads:view','View advertising accounts and paid-media performance (read-only)','LOW','READ_PORTFOLIO'),
  perm('ads:manage','Prepare paid-media recommendations (never spends)','HIGH','MANAGE_CAMPAIGN'),
+ perm('ads:launch','Launch an approved ad (behind the live connector gate)','HIGH','MANAGE_CAMPAIGN'),
  perm('web:view','View website pages and optimization findings','LOW','READ_PORTFOLIO'),
  perm('web:manage','Prepare website maintenance and optimization changes','MEDIUM','MANAGE_CAMPAIGN')
 ];
@@ -125,7 +126,7 @@ export const ROLE_TEMPLATES:readonly RoleTemplate[]=[
  {key:'marketing-director',name:'Marketing director',description:'Owns plans, budgets and final campaign approval.',baseRole:'MARKETING_DIRECTOR',
   permissions:[...VIEW,'dashboard:manage','calendar:manage','campaign:edit','campaign:approve','creative:edit','creative:approve','social:schedule',
    'email:manage','email:release','reports:manage','agents:run','tasks:manage','knowledge:manage','budget:view','budget:manage','audit:view','operations:view',
-   ...PLAN_MANAGE,'brand:manage','compliance:view','engagements:view','engagements:manage','quality:view','workforce:manage','ads:manage','approvals:decide']},
+   ...PLAN_MANAGE,'brand:manage','compliance:view','engagements:view','engagements:manage','quality:view','workforce:manage','ads:manage','ads:launch','approvals:decide']},
  {key:'marketing-manager',name:'Marketing manager',description:'Plans and runs campaigns, assigns work, prepares releases.',baseRole:'MARKETING_MANAGER',
   permissions:[...VIEW,'calendar:manage','campaign:edit','creative:edit','social:schedule','email:manage','reports:manage','agents:run','tasks:manage','knowledge:manage','budget:view',
    ...PLAN_MANAGE,'compliance:view','engagements:view','quality:view','ads:manage']},

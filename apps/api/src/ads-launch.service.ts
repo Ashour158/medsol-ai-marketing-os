@@ -27,7 +27,7 @@ import {digestOf} from './k6-context.js';
  * - Budget moves come only from an approved rule; they never cross currencies, respect the hard cap, record previous
  *   budgets and can be reversed. Auto-apply only when the rule is approved, within cap, the gate allows and all inputs are reviewed.
  */
-const PERM_VIEW='ads:view',PERM_MANAGE='ads:manage',PERM_BUDGET='budget:manage';
+const PERM_VIEW='ads:view',PERM_MANAGE='ads:manage',PERM_LAUNCH='ads:launch',PERM_BUDGET='budget:manage';
 const SIM='SIMULATION',LIVE='LIVE';
 type Tx=Prisma.TransactionClient;
 async function audit(tx:Tx,a:VerifiedIdentity,action:string,objectType:string,objectId:string,after:unknown,before?:unknown){
@@ -134,7 +134,7 @@ export class AdsLaunchService{
   const b=exact(raw,['expectedVersion','requestKey']),org=a.organizationId,launchId=identifier(id),requestKey=identifier(b.requestKey);
   if(requestKey.length<8)throw new BadRequestException('requestKey must be at least 8 characters');
   const phase1=await withMarketingTenant(this.db,org,async tx=>{
-   await authorize(tx,a,PERM_MANAGE);await authorize(tx,a,PERM_BUDGET);
+   await authorize(tx,a,PERM_MANAGE);await authorize(tx,a,PERM_LAUNCH);await authorize(tx,a,PERM_BUDGET);
    const l=await this.lockLaunch(tx,org,launchId);
    if(l.requestKey){
     if(l.requestKey===requestKey)return{done:labelled(l,l.mode),replayed:true};
