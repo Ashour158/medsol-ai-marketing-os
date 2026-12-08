@@ -880,8 +880,11 @@ export class MarketingWorkflowService {
           };
           const settled=await Promise.allSettled(action.tasks.map(runOne));
           let firstError:unknown=null;
-          for(const [i,task] of action.tasks.entries()){
-           const outcome=settled[i]!;
+          // Successful branches are checkpointed before any failure blocks the run, so a sibling's
+          // completed result is never left RUNNING behind a quarantined branch.
+          const order=action.tasks.map((task,i)=>({task,outcome:settled[i]!}))
+           .sort((a,b)=>Number(a.outcome.status==='rejected')-Number(b.outcome.status==='rejected'));
+          for(const {task,outcome} of order){
            try{
             if(outcome.status==='rejected')throw outcome.reason;
             await this.leases.assertActive(lease);
