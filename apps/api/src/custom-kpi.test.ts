@@ -36,3 +36,23 @@ describe('Close-out K10 custom KPIs (WF75)',()=>{
   expect(w.lt.toISOString()).toBe('2026-11-30T00:00:00.000Z');
  });
 });
+
+import {kpiPermissions as wf75Perms,parseKpiDefinition as wf75Parse,ratioValue as wf75Ratio} from './custom-kpi.js';
+describe('Part XV WF75 user-authored ratio metrics',()=>{
+ const base={name:'Win rate',description:'',metricId:'leads.won',filters:{},windowDays:30,direction:'INCREASE',target:0.2,warnAt:null};
+ it('parses a ratio of two catalog metrics and needs both permissions',()=>{
+  const d=wf75Parse({...base,per:{metricId:'leads.created',filters:{}}});
+  expect(d.per).toEqual({metricId:'leads.created',filters:{}});
+  expect(wf75Perms({metricId:'tasks.completed',per:{metricId:'approvals.decided',filters:{}}})).toEqual(['tasks:view','approvals:view']);
+  expect(wf75Parse(base)).not.toHaveProperty('per');
+ });
+ it('refuses unknown, self and cross-currency ratios',()=>{
+  expect(()=>wf75Parse({...base,per:{metricId:'nope'}})).toThrow(/per.metricId/);
+  expect(()=>wf75Parse({...base,per:{metricId:'leads.won'}})).toThrow(/itself/);
+  expect(()=>wf75Parse({...base,metricId:'budget.actual_spend',filters:{currency:'USD'},per:{metricId:'budget.actual_spend',filters:{currency:'EUR'}}})).toThrow(/currencies/);
+  expect(()=>wf75Parse({...base,per:{metricId:'leads.created',sql:'x'}})).toThrow(/per:/);
+ });
+ it('never turns a zero or missing denominator into a number',()=>{
+  expect(wf75Ratio(3,0)).toBeNull();expect(wf75Ratio(null,4)).toBeNull();expect(wf75Ratio(1,3)).toBe(0.3333);expect(wf75Ratio(0,5)).toBe(0);
+ });
+});

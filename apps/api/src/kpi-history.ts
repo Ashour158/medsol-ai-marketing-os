@@ -1,13 +1,13 @@
 import type {PermissionId} from '@medsol/contracts';
 import {PrismaService,withMarketingTenant} from './prisma.service.js';
-import {evaluateKpi,metricById,type KpiDefinitionInput} from './custom-kpi.js';
+import {evaluateKpi,kpiPermissions,type KpiDefinitionInput} from './custom-kpi.js';
 import {json} from './x1-work-planning-domain.js';
 
 export function canReceiveKpi(
  kpi:{definition:unknown;recipientIds:readonly string[]},userId:string,permissions:readonly PermissionId[],
 ){
- const metric=metricById((kpi.definition as KpiDefinitionInput).metricId);
- return !!metric&&permissions.includes('reports:view')&&permissions.includes(metric.permission)&&
+ const needed=kpiPermissions(kpi.definition as KpiDefinitionInput);
+ return !!needed&&permissions.includes('reports:view')&&needed.every(p=>permissions.includes(p))&&
   (!kpi.recipientIds.length||kpi.recipientIds.includes(userId));
 }
 
@@ -23,7 +23,7 @@ export async function recordDueKpiSnapshots(db:PrismaService,organizationId:stri
   }});
   if(!kpi)return;
   const definition=kpi.definition as KpiDefinitionInput;
-  if(!metricById(definition.metricId))return;
+  if(!kpiPermissions(definition))return;
   const result=await evaluateKpi(tx,organizationId,definition,now);
   const recorded=await tx.customKpiSnapshot.createManyAndReturn({
    data:[{organizationId,kpiId:id,definitionVersion:kpi.version,day,result:json(result)}],

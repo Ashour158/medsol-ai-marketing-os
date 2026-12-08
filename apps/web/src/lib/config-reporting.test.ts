@@ -49,3 +49,12 @@ it('orders configured sections and fields with compatible defaults for older def
   ['Review',['early','later']],['Additional details',['legacy']],
  ]);
 });
+
+describe("Part XV WF75 ratio KPIs",()=>{
+ const m=(id:string,unit:"count"|"minor_currency",filters:string[]=[])=>({id,label:id,unit,source:"s",permission:"p",filters,simulated:false,description:""});
+ it("adds the divisor and keeps the target as a plain ratio",()=>{
+  const r=kpiDefinition({name:"Cost per lead",description:"",metricId:"budget.actual_spend",windowDays:"30",direction:"DECREASE",target:"12.5",warnAt:"",currency:"USD"},
+   m("budget.actual_spend","minor_currency",["currency"]),m("leads.created","count"));
+  expect(r).toMatchObject({ok:true,value:{target:1250,filters:{currency:"USD"},per:{metricId:"leads.created",filters:{}}}});
+ });
+});

@@ -13,7 +13,7 @@ import {validateCustomValues} from './x4-admin-operations.js';
 import {authorize,hash,identifier,list,WORK_TYPE} from './x1-work-planning-domain.js';
 import {applyCatalogState,assertServicePlans,type ServiceApplication,type ServiceChange} from './config-release-catalog.js';
 import {canReceiveKpi} from './kpi-history.js';
-import {METRIC_CATALOG,evaluateKpi,metricById,parseKpiDefinition,type KpiDefinitionInput} from './custom-kpi.js';
+import {METRIC_CATALOG,evaluateKpi,kpiPermissions,metricById,parseKpiDefinition,type KpiDefinitionInput} from './custom-kpi.js';
 
 const offline={externalEffectsAuthorized:false as const};
 const json=(v:unknown)=>v as Prisma.InputJsonValue;
@@ -310,7 +310,7 @@ export class ConfigReportingService{
     const visible=canReceiveKpi(r,identity.userId,permissions);
     if(!manage&&(!visible||r.status!=='APPROVED'))continue;
     out.push({...r,metric:metric?{id:metric.id,label:metric.label,unit:metric.unit,source:metric.source,simulated:metric.simulated}:null,
-     result:r.status==='APPROVED'?(visible?await evaluateKpi(tx,org,d,now):{status:'PERMISSION_REQUIRED',permission:metric?.permission??null}):null});
+     result:r.status==='APPROVED'?(visible?await evaluateKpi(tx,org,d,now):{status:'PERMISSION_REQUIRED',permission:metric?.permission??null,permissions:kpiPermissions(d)}):null});
    }
    const recipients=manage?await tx.user.findMany({
     where:{organizationId:org,disabledAt:null,brandIds:{equals:Prisma.DbNull}},
@@ -333,9 +333,9 @@ export class ConfigReportingService{
    await authorize(tx,identity,'reports:view');
    const kpi=await tx.customKpiDefinition.findFirst({where:{organizationId,id:identifier(id)}});
    if(!kpi)throw new NotFoundException('KPI not found');
-   const metric=metricById((kpi.definition as KpiDefinitionInput).metricId);
-   if(!metric)throw new NotFoundException('KPI source not found');
-   await authorize(tx,identity,metric.permission);
+   const needed=kpiPermissions(kpi.definition as KpiDefinitionInput);
+   if(!needed)throw new NotFoundException('KPI source not found');
+   for(const p of needed)await authorize(tx,identity,p);
    if(!canReceiveKpi(kpi,identity.userId,fallbackFinePermissions(identity)))throw new ForbiddenException('KPI recipient access required');
    const history=await tx.customKpiSnapshot.findMany({
     where:{organizationId,kpiId:kpi.id},orderBy:[{day:'desc'},{definitionVersion:'desc'}],take:181,
@@ -346,11 +346,11 @@ export class ConfigReportingService{
  async saveKpi(identity:VerifiedIdentity,raw:unknown){
   const b=exact(raw,['expectedVersion','definition'],['id','recipientIds']),org=identity.organizationId,expected=ver(b.expectedVersion);
   const d=parseKpiDefinition(b.definition);
-  const metric=metricById(d.metricId)!;
+  const needed=kpiPermissions(d)!;
   const recipientIds=b.recipientIds===undefined?undefined:[...new Set(list(b.recipientIds,identifier,50))].sort();
   return withMarketingTenant(this.db,org,async tx=>{
    await authorize(tx,identity,'reports:manage');
-   await authorize(tx,identity,metric.permission);
+   for(const p of needed)await authorize(tx,identity,p);
    if(recipientIds?.length){
     const recipients=await tx.user.findMany({
      where:{organizationId:org,id:{in:recipientIds},disabledAt:null,brandIds:{equals:Prisma.DbNull}},
@@ -358,7 +358,7 @@ export class ConfigReportingService{
     });
     if(recipients.length!==recipientIds.length||recipients.some(user=>
      !canReceiveKpi({definition:d,recipientIds},user.id,fallbackFinePermissions(user))))
-     throw new BadRequestException('KPI recipients must be active organization members with reports:view and '+metric.permission);
+     throw new BadRequestException('KPI recipients must be active organization members with reports:view and '+needed.join(', '));
    }
    const recipientData=recipientIds===undefined?{}:{recipientIds};
    let row;
@@ -386,9 +386,9 @@ export class ConfigReportingService{
    const k=await tx.customKpiDefinition.findFirst({where:{organizationId:org,id:kid}});
    if(!k)throw new NotFoundException('KPI not found');
    if(k.version!==expected)throw new ConflictException('KPI changed since you opened it; reload');
-   const metric=metricById((k.definition as KpiDefinitionInput).metricId);
-   if(!metric)throw new ConflictException('KPI source no longer exists');
-   await authorize(tx,identity,metric.permission);
+   const needed=kpiPermissions(k.definition as KpiDefinitionInput);
+   if(!needed)throw new ConflictException('KPI source no longer exists');
+   for(const p of needed)await authorize(tx,identity,p);
    const scopeDigest=digest(['custom-kpi',k.id,k.version+(action==='submit'?1:0),k.definition,
     ...(k.recipientIds.length?[k.recipientIds]:[])]);
    let data:Prisma.CustomKpiDefinitionUpdateManyMutationInput,after:Record<string,unknown>;
