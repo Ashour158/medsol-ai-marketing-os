@@ -1,5 +1,5 @@
 import {integrationRuntime} from './integration-runtime.test-helper.js';
-import {afterAll,beforeAll,describe,expect,it} from 'vitest';
+import {afterAll,beforeAll,describe,expect,it,vi} from 'vitest';
 import {PrismaClient} from '@prisma/client';
 import {generateKeyPairSync,randomUUID,sign} from 'node:crypto';
 import {MarketingWorkflowService} from './marketing-workflow.service.js';
@@ -108,6 +108,18 @@ describe.skipIf(!enabled)('Close-out round 2 WF28 PostgreSQL: runtime handover v
   const run=await tx(t=>t.workflowExecution.findFirstOrThrow({where:{organizationId:org,id:bad}}));
   expect(run.currentStep).toBe('HANDOVER_TYPE_MISMATCH');
   expect((await step(bad,'plan')).status).toBe('PENDING');
+  // Part XV C9a: one concurrent branch fails. The other branch's result is still checkpointed,
+  // the failed branch is quarantined, the run blocks for a person, and the joined member never runs.
+  const agents=(flows as any).agents,real=agents.execute.bind(agents);
+  const spy=vi.spyOn(agents,'execute').mockImplementation(async(...a:any[])=>{if(a[0]==='MKT-CONT-001')throw new Error('concept agent failed');return real(...a);});
+  try{
+   const split=await go();
+   await expect(flows.dagTick(org,author,split)).rejects.toThrow('concept agent failed');
+   expect((await step(split,'research')).status).toBe('COMPLETED');
+   expect((await step(split,'concept')).status).toBe('OUTCOME_UNKNOWN');
+   expect((await step(split,'plan')).status).toBe('PENDING');
+   expect(await tx(t=>t.workflowExecution.findFirstOrThrow({where:{organizationId:org,id:split}}))).toMatchObject({status:'BLOCKED',currentStep:'UNCERTAIN_AGENT_STEP'});
+  }finally{spy.mockRestore();}
  });
 
  it('S09: saves canvas positions with a workflow draft without changing what is compiled or signed',async()=>{

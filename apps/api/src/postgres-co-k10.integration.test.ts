@@ -8,6 +8,7 @@ import {X4AdminOperations} from './x4-admin-operations.js';
 import {ReportingService} from './reporting.service.js';
 import {withMarketingTenant} from './prisma.service.js';
 import {hydrateIdentityForTest} from './test-helpers/hydrate-identity.js';
+import {evaluateKpi,parseKpiDefinition} from './custom-kpi.js';
 
 const enabled=process.env.MARKETING_DB_INTEGRATION==='1';
 
@@ -124,5 +125,24 @@ describe.skipIf(!enabled)('Close-out K10 PostgreSQL: configuration release, cust
   const r=await svc.kpiAction(maker,k.id,'retire',{expectedVersion:d.version,reason:'Replaced by a quarterly KPI'});
   expect(r.status).toBe('RETIRED');
   expect(await audits('CUSTOM_KPI_RETIRE')).toBe(1);
+ });
+
+ it('Part XV WF75: a ratio KPI divides two governed metrics and a zero denominator is NO_DATA, never zero or infinity',async()=>{
+  const def=parseKpiDefinition({name:'Decisions per completed event',description:'',metricId:'approvals.decided',windowDays:30,direction:'INCREASE',target:1,
+   per:{metricId:'events.completed'}});
+  const at=new Date();
+  const ev=(outcome:unknown)=>withMarketingTenant(db,a,tx=>tx.marketingEvent.create({data:{organizationId:a,title:'Ratio event',eventType:'CONFERENCE',purpose:'p',audience:'HCP',venue:'Cairo',
+   virtual:false,startsAt:new Date(at.getTime()-2*86400000),endsAt:new Date(at.getTime()-86400000),timeZone:'Africa/Cairo',capacity:10,goals:{},budget:{},checklist:[],
+   runOfShow:[],currency:'USD',status:'DRAFT',createdBy:maker.userId,...(outcome===undefined?{}:{outcome:outcome as never})}}));
+  const decided=await withMarketingTenant(db,a,tx=>tx.approval.count({where:{organizationId:a,decision:{not:'PENDING'},decidedAt:{gte:new Date(at.getTime()-31*86400000)}}}));
+  expect(decided).toBeGreaterThan(0);
+  await ev(undefined);
+  const none=await withMarketingTenant(db,a,tx=>evaluateKpi(tx,a,def,at));
+  expect(none).toMatchObject({value:null,status:'NO_DATA',unit:'ratio',lineage:{per:{metricId:'events.completed',denominator:0}}});
+  await ev({attendees:40});await ev({attendees:20});
+  const two=await withMarketingTenant(db,a,tx=>evaluateKpi(tx,a,def,at));
+  expect(two).toMatchObject({value:Math.round(decided/2*10000)/10000,unit:'ratio',lineage:{metricId:'approvals.decided',per:{numerator:decided,denominator:2}}});
+  // Another tenant's events never reach this tenant's denominator.
+  expect(await withMarketingTenant(db,b,tx=>evaluateKpi(tx,b,def,at))).toMatchObject({value:null,status:'NO_DATA'});
  });
 });
