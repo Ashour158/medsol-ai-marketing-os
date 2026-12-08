@@ -11,6 +11,7 @@ import {aiQuality,cmoSummaryRows} from './cmo-dashboard.js';
 import {QUALIFIED_STAGES,attributionLabel,attributionRule,isSimulatedSource} from './revenue-brief.js';
 import {effectiveSettingsInTransaction} from './settings.service.js';
 import {authorize} from './x1-work-planning-domain.js';
+import {marketWatchRows} from './wf21-market-watch-report.js';
 import {evaluateKpi,metricById,type KpiDefinitionInput} from './custom-kpi.js';
 import type {VerifiedIdentity} from './oidc-identity.js';
 
@@ -96,6 +97,15 @@ export class ReportingService{
     return{...base,columns:[{key:'action',label:'Action'},{key:'actorType',label:'Actor type'},{key:'count',label:'Events'}],
      rows:rows.map(r=>({action:r.action,actorType:r.actorType,count:r._count._all})),
      summary:{events:rows.reduce((s,r)=>s+r._count._all,0),distinctActions:rows.length,mostActiveActor:actors[0]?.actorId??'n/a'},notes:[],truncated:rows.length>=500};
+   }
+   case 'market-watches':{
+    const rows=await tx.marketingResearchWatch.findMany({where:{organizationId,lastEvaluatedAt:range(p)},orderBy:{lastEvaluatedAt:'desc'},take:MAX_ROWS+1,
+     select:{topic:true,sector:true,status:true,lastEvaluatedAt:true,lastEvaluation:true}});
+    const out=marketWatchRows(rows.slice(0,MAX_ROWS));
+    return{...base,columns:[{key:'topic',label:'Topic'},{key:'sector',label:'Sector'},{key:'watch',label:'Watch'},{key:'result',label:'Result'},{key:'evidence',label:'Evidence'},
+     {key:'added',label:'Added'},{key:'removed',label:'Removed'},{key:'sources',label:'Source hosts'},{key:'freshness',label:'Freshness'},{key:'evaluatedAt',label:'Evaluated'}],
+     rows:out,summary:{watches:out.length,changed:out.filter(r=>r.result==='EVIDENCE_CHANGED').length,independentlyVerified:0},
+     notes:['Watches use reviewed internal evidence only. Nothing is independently verified, and no market share or market size is claimed.'],truncated:rows.length>MAX_ROWS};
    }
    case 'custom-kpis':{
     // Close-out Z5b

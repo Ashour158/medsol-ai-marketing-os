@@ -227,7 +227,7 @@ export class NotificationService implements OnModuleInit,OnModuleDestroy{
    const allowed=(s.recipients as string[]).filter(id=>{
     const member=members.find(row=>row.id===id);
     // Part XV (WF97): the CMO summary is tenant-wide, so brand-scoped members are left out.
-    if(!member||(kpis||s.reportId==='cmo-summary')&&member.brandIds!=null)return false;
+    if(!member||(kpis||s.reportId==='cmo-summary'||s.reportId==='market-watches')&&member.brandIds!=null)return false;
     const permissions=fallbackFinePermissions(member);
     return permissions.includes(def.permission)&&(!kpis||kpis.some(kpi=>canReceiveKpi(kpi,id,permissions)));
    });

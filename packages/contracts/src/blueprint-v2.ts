@@ -650,7 +650,7 @@ export const TARGET_WORKFLOWS = [
     "owner": "MarketingLearningService",
     "state": "PARTIAL",
     "goal": "Reviewed market diagnostics, source references, freshness and approved report; v2.5: research templates, comparison evidence and reviewed response",
-    "blocker": "Reviewed market intelligence, persistent watches and opt-in due evaluation exist; independent corroboration and report delivery remain"
+    "blocker": "Reviewed market intelligence, persistent watches and opt-in due evaluation exist; independent corroboration and report delivery remain Part XV A3: reviewed market watches are now a catalogued in-app report (market-watches, audit:view, brand-scoped members excluded) that existing schedules deliver; external acquisition and independent verification remain blocked."
   },
   {
     "id": "WF22",
