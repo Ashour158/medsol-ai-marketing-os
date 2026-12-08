@@ -82,6 +82,18 @@ export async function operationsSignals(tx:Prisma.TransactionClient,organization
    dedupeKey:'task.due_soon:'+t.id,hookId:H.tasks});
   if(due<now)out.push(managerEscalation({...base,permission:'tasks:manage',due,owner:input.assignee,label:'Work task'}));
  }
+ const utcDay=new Date(now.toISOString().slice(0,10)+'T00:00:00.000Z');
+ for(const request of await tx.marketingWorkRequest.findMany({
+  where:{organizationId:org,status:{in:['NEW','TRIAGED']},dueBy:{lt:utcDay}},
+  select:{id:true,title:true,dueBy:true,requestedBy:true},
+  orderBy:[{dueBy:'desc'},{id:'asc'}],take:200,
+ })){
+  const deadline=iso(request.dueBy!);
+  out.push({type:'request.overdue',section:'work',permission:'tasks:view',severity:'WARNING',
+   title:'Request overdue: '+request.title,detail:'Requested by '+deadline,
+   link:'/app/tasks?section=requests',sourceType:'MarketingWorkRequest',sourceId:request.id,
+   dedupeKey:'request.overdue:'+request.id+':'+deadline,userIds:[request.requestedBy],hookId:H.tasks});
+ }
  // E38 / WF56: plan lines whose committed or forecast spend reaches 90 % of plan.
  const lines=await tx.marketingPlanLine.findMany({where:{organizationId:org,status:{in:['APPROVED','ACTIVE']}},
   select:{id:true,program:true,tactic:true,plannedMinor:true,currency:true,year:true,quarter:true},take:500});

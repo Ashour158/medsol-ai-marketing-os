@@ -105,6 +105,7 @@ export const NOTIFICATION_EVENT_TYPES:readonly NotificationEventType[]=[
  n('approval.overdue','Approval waiting longer than the reminder time','WARNING','approvals:view',['IN_APP','EMAIL']),
  n('support.ticket_updated','Support ticket updated','ACTION','support:view',['IN_APP']),
  n('task.assigned','Task assigned to you','ACTION','tasks:view',['IN_APP','EMAIL']),
+ n('request.overdue','Marketing request overdue','WARNING','tasks:view',['IN_APP']),
  n('task.overdue','Task overdue','WARNING','tasks:view',['IN_APP']),
  // Close-out Z4b
  n('sla.escalated','SLA breach escalated to the responsible queue','WARNING','notifications:view',['IN_APP']),

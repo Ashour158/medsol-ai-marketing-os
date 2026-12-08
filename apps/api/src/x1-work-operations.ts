@@ -1,3 +1,4 @@
+import {requestWindow} from './wf54-work-control.js';
 import {BadRequestException,ConflictException,ForbiddenException,NotFoundException} from '@nestjs/common';
 import {Prisma,type WorkflowExecution} from '@prisma/client';
 import {randomUUID} from 'node:crypto';
@@ -49,10 +50,30 @@ export async function createStandaloneTask(
  await lock(tx,org,'task-graph');
  const input=await parseTask(tx,actor,raw,options),id=randomUUID();
  const existing=await graph(tx,org);if(existing.size>=500)throw new ConflictException('Initial tenant task inventory limit reached');assertDependencies(id,input.dependencies,existing);
+ const schedule=options.requestId?await tx.marketingWorkRequest.findFirst({
+  where:{id:options.requestId,organizationId:org},select:{notBefore:true,dueBy:true},
+ }):null;
+ let capacityWarning=null;
+ if(schedule&&(schedule.notBefore||schedule.dueBy)){
+  const taskDue=new Date(input.dueAt);
+  const planningDate=taskDue<(schedule.notBefore??taskDue)?schedule.notBefore!:
+   taskDue>(schedule.dueBy??taskDue)?schedule.dueBy!:taskDue;
+  input.requestPlanDate=planningDate.toISOString();
+  const limit=await tx.marketingWorkCapacity.findUnique({where:{organizationId_userId:{organizationId:org,userId:input.assignee}}});
+  if(limit){
+   const week=workWeek(planningDate);
+   const existingTasks=await queryTasks(tx,org);
+   const allotted=existingTasks.filter(task=>active(task.currentStep)).map(task=>taskInput(task.input))
+    .filter(task=>task.assignee===input.assignee&&workWeek(new Date(task.requestPlanDate??task.dueAt))===week)
+    .reduce((total,task)=>total+task.estimateMinutes,0);
+   const projected=capacity(allotted+input.estimateMinutes,limit.weeklyMinutes);
+   if(projected.overAllocated)capacityWarning={week,...projected};
+  }
+ }
  const row=await tx.workflowExecution.create({data:{id,organizationId:org,workflowType:WORK_TYPE,currentStep:'TODO',status:'RUNNING',correlationId:id,input:json({...input,...offline})}});
  await tx.workflowStepExecution.create({data:{organizationId:org,workflowExecutionId:id,stepKey:'HUMAN_TASK',status:'PENDING',input:json({type:'HUMAN_TASK',...offline})}});
- await audit(tx,actor,'TASK_CREATED','WorkflowExecution',id,{title:input.title,assignee:input.assignee,requestId:input.requestId,dueAt:input.dueAt});
- return view(row);
+ await audit(tx,actor,'TASK_CREATED','WorkflowExecution',id,{title:input.title,assignee:input.assignee,requestId:input.requestId,dueAt:input.dueAt,...(capacityWarning?{capacityWarning}:{})});
+ return {...view(row),...(capacityWarning?{capacityWarning}:{})};
 }
 /**
  * Close-out round 2 (E24): a workflow compensation cancels a task it created, unless someone already finished it or sent it
@@ -133,7 +154,8 @@ export class X1WorkOperations{
   return withMarketingTenant(this.db,actor.organizationId,tx=>saveServiceCatalogIn(tx,actor,raw));
  }
  async request(actor:VerifiedIdentity,raw:unknown){
-  const b=exact(raw,['serviceId','title','details'],['attachmentIds']),org=actor.organizationId;
+  const b=exact(raw,['serviceId','title','details'],['attachmentIds','notBefore','dueBy']),org=actor.organizationId;
+  const window=requestWindow(b.notBefore,b.dueBy);
   // Close-out round 2 (E32): files staged by this requester through the multimodal intake travel with the request.
   const attachmentIds=b.attachmentIds===undefined?[]:list(b.attachmentIds,identifier,BRIEF_LIMITS.files);
   return withMarketingTenant(this.db,org,async tx=>{await authorize(tx,actor,'tasks:view');const service=await tx.workServiceCatalog.findFirst({where:{organizationId:org,id:identifier(b.serviceId),enabled:true}});if(!service)throw new NotFoundException('Service not found');
@@ -146,13 +168,13 @@ export class X1WorkOperations{
     status:{in:['NEW','TRIAGED','DELIVERY_ACCEPTED']}}});
    if(duplicate)throw new ConflictException('Similar request already exists within the last 24 hours');
 
-   const row=await tx.marketingWorkRequest.create({data:{organizationId:org,serviceId:service.id,title,details:json(data),requestedBy:actor.userId}});
+   const row=await tx.marketingWorkRequest.create({data:{organizationId:org,serviceId:service.id,title,details:json(data),requestedBy:actor.userId,...window}});
    if(attachmentIds.length){
     const linked=await tx.workRequestAttachment.updateMany({where:{organizationId:org,id:{in:attachmentIds},uploadedBy:actor.userId,requestId:null,
      createdAt:{gte:new Date(Date.now()-86400000)}},data:{requestId:row.id}});
     if(linked.count!==new Set(attachmentIds).size)throw new ConflictException('Attach only your own files staged in the last 24 hours, once');
    }
-   await audit(tx,actor,'REQUEST_RAISED','MarketingWorkRequest',row.id,{serviceId:service.id,title:row.title,attachments:attachmentIds.length});return{...row,attachments:attachmentIds.length,...offline};
+   await audit(tx,actor,'REQUEST_RAISED','MarketingWorkRequest',row.id,{serviceId:service.id,title:row.title,attachments:attachmentIds.length,notBefore:window.notBefore?.toISOString()??null,dueBy:window.dueBy?.toISOString()??null});return{...row,attachments:attachmentIds.length,...offline};
   });
  }
  /**
