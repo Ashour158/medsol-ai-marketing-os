@@ -5,6 +5,7 @@ import {usePilotMessages} from "../../lib/pilot-messages";
 import OwnerRecordFields from "../configuration-k10/OwnerRecordFields";
 import {useState} from "react";
 import {MediaFlightSummary} from "./MediaFlights";
+import ResultsProposal from "./ResultsProposal";
 import StrategyForm,{normalizePlan} from "./StrategyForm";
 import {formatMoney} from "../../lib/ui-format";
 import {apiJson,can,type WorkspaceSession} from "../../lib/workspace-session";
@@ -46,6 +47,7 @@ export default function CampaignStrategy({session,campaigns}:{session:WorkspaceS
  {msg&&<p role={msg.ok?"status":"alert"} className={msg.ok?"ui-feedback":"ui-feedback ui-feedback-error"}>{msg.text}</p>}
   {state&&<>
    {state.approved&&state.approvedSummary&&<details open><summary>{tr("Approved plan · version")} {state.approved.version}</summary><Summary s={state.approvedSummary}/></details>}
+   {state.approved&&state.approvedSummary&&can(session,"analytics:view")&&<ResultsProposal campaignId={campaignId} currency={state.approvedSummary.currency} canEdit={state.canEdit} onSaved={()=>void load()}/>}
    {w&&state.workingSummary&&<details open><summary>{w.status==="IN_REVIEW"?tr("Waiting for approval"):tr("Draft")} {tr("· version")} {w.version}</summary><Summary s={state.workingSummary}/>
     {w.status==="DRAFT"&&state.canEdit&&<button type="button" disabled={busy||!state.workingSummary.readyForReview} onClick={()=>void act(()=>apiJson(base+"/"+w.id+"/submit",{method:"POST"}),tr("Sent for approval."))}>{tr("Submit for approval")}</button>}
     {w.status==="IN_REVIEW"&&state.canDecide&&(w.submittedBy===session.userId?<p className="alpha-subtle">{tr("Another approver must decide your plan.")}</p>:<>
