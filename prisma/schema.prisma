@@ -46,6 +46,8 @@ enum AuditActorType {
   SYSTEM
 }
 model Organization {
+  // Part XV E36 earned media
+  earnedCoverage MarketingEarnedCoverage[]
   // v2.8 Part XIV WF96
   copilotConversations CopilotConversation[]
   copilotMessages CopilotMessage[]
@@ -3833,4 +3835,31 @@ model SocialCommunityListeningEvidence {
  @@unique([organizationId,id])
  @@unique([organizationId,caseId])
  @@index([organizationId,expiresAt],map:"SocialCommunityListeningEvidence_expiry_idx")
+}
+
+// Part XV E36: earned-media coverage recorded by people from permitted sources (no scraping), reviewed by a second person.
+model MarketingEarnedCoverage {
+ id String @id @default(cuid())
+ organizationId String
+ subject String
+ competitorName String?
+ outlet String
+ headline String
+ url String?
+ publishedAt DateTime
+ tone String
+ reach Int?
+ campaignId String?
+ sourceReference String
+ status String @default("SUBMITTED")
+ submittedBy String
+ reviewedBy String?
+ reviewedAt DateTime?
+ reviewNote String?
+ version Int @default(1)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ @@unique([organizationId,id])
+ @@index([organizationId,publishedAt])
 }

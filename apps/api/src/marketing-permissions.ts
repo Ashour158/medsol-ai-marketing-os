@@ -374,6 +374,9 @@ export function permissionForMarketingRoute(method: string, path: string): Marke
   if(method==='POST'&&/^\/marketing\/internal-comms\/[A-Za-z0-9_-]+\/submit$/.test(path))return 'MANAGE_CAMPAIGN';
   if(method==='POST'&&/^\/marketing\/internal-comms\/[A-Za-z0-9_-]+\/decide$/.test(path))return 'MANAGE_CAMPAIGN';
   if(method==='POST'&&/^\/marketing\/internal-comms\/[A-Za-z0-9_-]+\/feedback$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='GET'&&/^\/marketing\/earned-media$/.test(path))return 'READ_PORTFOLIO';
+  if(method==='POST'&&/^\/marketing\/earned-media$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/earned-media\/[A-Za-z0-9_-]+\/review$/.test(path))return 'MANAGE_CAMPAIGN';
   if(method==='POST'&&/^\/marketing\/field\/cofund$/.test(path))return 'MANAGE_CAMPAIGN';
   if(method==='POST'&&/^\/marketing\/field\/cofund\/[A-Za-z0-9_-]+\/submit$/.test(path))return 'MANAGE_CAMPAIGN';
   if(method==='POST'&&/^\/marketing\/field\/cofund\/[A-Za-z0-9_-]+\/decide$/.test(path))return 'MANAGE_CAMPAIGN';

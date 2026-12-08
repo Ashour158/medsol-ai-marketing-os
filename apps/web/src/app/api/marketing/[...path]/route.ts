@@ -3,7 +3,7 @@ import {isStepUpDenial,STEP_UP_HEADER} from "../../../../lib/step-up";
 import { NextRequest, NextResponse } from "next/server";
 import { SESSION_COOKIE, sameOrigin, unseal, type Session } from "../../../../lib/marketing-auth";
 
-const routes = new Set(["motion", "renders", "custom-fields", "kpis", "studio", "collateral", "ugc", "work", "plans", "goals", "launches", "company", "brand-voice", "compliance", "trends", "competitors", "quality", "dashboards", "admin", "agents", "requests", "workflows", "approvals", "overview", "campaigns", "objectives", "products", "me", "brain", "operations", "learning", "brand", "command-center", "performance", "architecture", "tenancy", "assets", "publications", "integrations", "media", "audience", "email", "tools", "journeys", "social", "calendar", "workspace", "notifications", "reports", "ai", "brief", "drafts", "events", "field", "engagements", "creators", "internal-comms", "support", "workforce", "knowledge", "connections", "ai-providers", "leads", "web", "ads", "education", "repurposing", "localization", "templates", "copy-variants", "loyalty", "growth", "copilot", "production"]);
+const routes = new Set(["motion", "renders", "custom-fields", "kpis", "studio", "collateral", "ugc", "work", "plans", "goals", "launches", "company", "brand-voice", "compliance", "trends", "competitors", "quality", "dashboards", "admin", "agents", "requests", "workflows", "approvals", "overview", "campaigns", "objectives", "products", "me", "brain", "operations", "learning", "brand", "command-center", "performance", "architecture", "tenancy", "assets", "publications", "integrations", "media", "audience", "email", "tools", "journeys", "social", "calendar", "workspace", "notifications", "reports", "ai", "brief", "drafts", "events", "field", "engagements", "creators", "internal-comms", "earned-media", "support", "workforce", "knowledge", "connections", "ai-providers", "leads", "web", "ads", "education", "repurposing", "localization", "templates", "copy-variants", "loyalty", "growth", "copilot", "production"]);
 /** Build-24 K6 resources: exact method and path shapes only (ids are pre-validated segments). */
 const K6_RESOURCES=new Set(["company","brand-voice","compliance","trends","competitors","quality"]);
 function k6RouteAllowed(method:string,path:readonly string[]):boolean{
@@ -91,7 +91,7 @@ function x1RouteAllowed(method:string,path:readonly string[]){return (
  (method==="POST"&&path.length===4&&path[0]==="plans"&&path[1]==="closeouts"&&!!path[2]&&path[3]==="submit")||
  (method==="POST"&&path.length===4&&path[0]==="plans"&&path[1]==="closeouts"&&!!path[2]&&path[3]==="decide")
 );}
-const X2_RESOURCES=new Set(['events','field','engagements','creators','internal-comms']);
+const X2_RESOURCES=new Set(['events','field','engagements','creators','internal-comms','earned-media']);
 function x2RouteAllowed(method:string,path:readonly string[]){return (
  (method==="GET"&&path.length===2&&path[0]==="events"&&path[1]==="handoffs")||
  (method==="POST"&&path.length===2&&path[0]==="events"&&path[1]==="handoffs")||
@@ -135,6 +135,9 @@ function x2RouteAllowed(method:string,path:readonly string[]){return (
  (method==="POST"&&path.length===3&&path[0]==="creators"&&!!path[1]&&path[2]==="submit")||
  (method==="POST"&&path.length===3&&path[0]==="creators"&&!!path[1]&&path[2]==="decide")||
  (method==="POST"&&path.length===3&&path[0]==="creators"&&!!path[1]&&path[2]==="content")||
+ (method==="GET"&&path.length===1&&path[0]==="earned-media")||
+ (method==="POST"&&path.length===1&&path[0]==="earned-media")||
+ (method==="POST"&&path.length===3&&path[0]==="earned-media"&&!!path[1]&&path[2]==="review")||
  (method==="POST"&&path.length===1&&path[0]==="internal-comms")||
  (method==="POST"&&path.length===3&&path[0]==="internal-comms"&&!!path[1]&&path[2]==="submit")||
  (method==="POST"&&path.length===3&&path[0]==="internal-comms"&&!!path[1]&&path[2]==="decide")||

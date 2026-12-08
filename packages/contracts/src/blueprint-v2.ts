@@ -334,7 +334,7 @@ export const TARGET_ENGINES = [
     "release": "R2",
     "owner": "CampaignService",
     "state": "PARTIAL",
-    "blocker": "Persistent exact-scope internal communication plans and mock distribution; earned-media monitoring, professional claim verification and public statement authority remain."
+    "blocker": "Persistent exact-scope internal communication plans and mock distribution; earned-media monitoring, professional claim verification and public statement authority remain. Part XV (8 Dec 2026): earned-media coverage recorded by people from permitted sources (own brand or a named competitor, outlet, headline, https link, tone, reach, source), reviewed by a second person (database-enforced), audited, tenant-isolated; share of voice over reviewed items only, labelled as not a media census. No scraping, monitoring feeds or outreach. Remaining: licensed monitoring feed, professional claim verification, public statement authority and independent acceptance."
   },
   {
     "id": "E37",
@@ -811,7 +811,7 @@ export const TARGET_WORKFLOWS = [
     "owner": "CampaignService",
     "state": "PARTIAL",
     "goal": "PR, earned media risk assessment, approval and authorized monitoring; v2.4: internal classified communications WF62, public corrections and response handoff",
-    "blocker": "Persistent internal communications plan, reviewed evidence, exact brand/campaign approval and mock execution; professional/legal verification, earned-media monitoring and distribution remain."
+    "blocker": "Persistent internal communications plan, reviewed evidence, exact brand/campaign approval and mock execution; professional/legal verification, earned-media monitoring and distribution remain. Part XV (8 Dec 2026): earned-media coverage is recorded from permitted sources and reviewed by a second person (E36, Events → Earned media), with share of voice over reviewed items only; a licensed monitoring feed and distribution remain."
   },
   {
     "id": "WF40",
