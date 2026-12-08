@@ -1817,7 +1817,6 @@ const AR:Readonly<Record<string,string>>={
  "General":"عام",
  "Business calendar":"تقويم العمل",
  "Seats":"المقاعد",
- "Brains":"العقول",
  "Teams":"الفرق",
  "SLA":"مستوى الخدمة",
  "People":"الأشخاص",
