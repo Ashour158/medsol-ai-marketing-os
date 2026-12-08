@@ -366,7 +366,7 @@ describe.skipIf(process.env.MARKETING_DB_INTEGRATION!=='1')('Z5b configuration a
 
  it.each([
   {mediaType:'text/csv',text:'Topic,Summary\nIntake,Documented guidance'},
-  {mediaType:'text/html',text:'<h1>Intake</h1><p>Documented guidance</p>'},
+  {mediaType:'text/html',text:'<h1>Intake</h1><p>Documented guidance for approved service requests.</p>'},
  ])('quarantines and independently reviews $mediaType',async({mediaType,text})=>{
   const created=await learning.ingestKnowledge(org,maker,{
    sourceKey:'wf71-document-'+randomUUID(),title:'Intake guidance',text,mediaType,
