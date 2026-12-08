@@ -1,3 +1,4 @@
+import type {PermissionId} from '@medsol/contracts';
 import {BadRequestException} from '@nestjs/common';
 // Close-out Z5b
 import {exact,integer,str} from './x1-work-planning-domain.js';
@@ -24,13 +25,32 @@ export const WIDGET_CATALOG=[
  // Close-out K10
  {source:'custom-kpis',field:'kpis',type:'table',title:'Custom KPIs'}
 ] as const;
-export type DashboardWidget={id:string;type:string;source:DashboardSource;field:string;title:string};
+const sourcePermissions:Record<string,PermissionId>={
+ 'campaigns':'campaign:view','approvals':'approvals:view','workload':'approvals:view',
+ 'ai-usage':'budget:view','custom-kpis':'reports:view',
+};
+const executivePermissions:Record<string,PermissionId>={
+ campaigns:'campaign:view',approvals:'approvals:view',publications:'social:view',runs:'agents:view',
+ cost:'budget:view',incidents:'operations:view',notifications:'notifications:view',moments:'calendar:view',
+};
+export const widgetPermission=(source:string,field:string):PermissionId=>
+ (source==='executive'?executivePermissions[field]:sourcePermissions[source])??'dashboard:view';
+export const CUSTOM_KPI_FIELD=/^kpi-[A-Za-z0-9_-]{1,128}$/;
+export const WIDGET_SIZES=['standard','wide'] as const;
+export type DashboardWidget={id:string;type:string;source:DashboardSource;field:string;title:string;size?:typeof WIDGET_SIZES[number]};
 export function validateWidgets(raw:unknown):DashboardWidget[]{
  if(!Array.isArray(raw)||raw.length>24)throw new BadRequestException('At most 24 dashboard widgets');
  const seen=new Set<string>();
- return raw.map(v=>{
-  if(!v||typeof v!=='object'||Array.isArray(v)||Object.keys(v).sort().join(',')!=='field,id,source,title,type'||typeof v.id!=='string'||! /^[A-Za-z0-9_-]{1,64}$/.test(v.id)||seen.has(v.id)||typeof v.title!=='string'||!v.title.trim()||v.title.length>100||!WIDGET_CATALOG.some(w=>w.source===v.source&&w.field===v.field&&w.type===v.type))throw new BadRequestException('Invalid or duplicate dashboard widget');
-  seen.add(v.id);return{id:v.id,type:v.type,source:v.source,field:v.field,title:v.title.trim()};
+ return raw.map(value=>{
+  const v=exact(value,['field','id','source','title','type'],['size']);
+  const id=str(v.id,64),title=str(v.title,100),field=str(v.field,132),type=str(v.type,20);
+  const dynamic=v.source==='custom-kpis'&&type==='kpi'&&CUSTOM_KPI_FIELD.test(field);
+  if(!/^[A-Za-z0-9_-]+$/.test(id)||seen.has(id)||
+     !dynamic&&!WIDGET_CATALOG.some(w=>w.source===v.source&&w.field===field&&w.type===type))
+   throw new BadRequestException('Invalid or duplicate dashboard widget');
+  if(v.size!==undefined&&v.size!=='standard'&&v.size!=='wide')throw new BadRequestException('Invalid dashboard widget size');
+  seen.add(id);
+  return {id,type,source:v.source as DashboardSource,field,title,...(v.size?{size:v.size}:{})};
  });
 }
 export function parseLayout(raw:unknown){

@@ -12,7 +12,8 @@ import {connectorState,STATE_LABEL,type LiveConnectorsResponse} from "../../lib/
 import {formatDuration,onTimeLabel,type AgentSlaRow} from "../../lib/organization";
 import {BarChart,LineChart,RingGauge,Sparkline,StackedBudgetBar} from "./charts";
 
-type Layout={dashboardId:string;title:string|null;shared:boolean;version:number;widgets:Widget[]};
+type HiddenWidget={id:string;hidden:true;size?:Widget["size"]};
+type Layout={dashboardId:string;title:string|null;shared:boolean;version:number;widgets:(Widget|HiddenWidget)[]};
 type Payload={organizationId:string;asOf:string;widgets:Record<string,DashboardValue>;tasksSource?:string};
 type CurrencyBudget={currency:string;plannedMinor:number;committedMinor:number;actualMinor:number};
 type CurrencyResults={currency:string;spendMicros:string|null;revenueMicros:string|null;returnOnSpend:number|null};
@@ -32,12 +33,12 @@ function Table({value}:{value:unknown}){
 
 function WidgetCard({w,d}:{w:Widget;d:DashboardValue|undefined}){
  const tr=usePilotMessages(),title=tr(w.title);
- return <article className="alpha-card" style={{margin:0}}>
+ return <article className="alpha-card" style={{margin:0,...(w.size==="wide"?{gridColumn:"1 / -1"}:{})}}>
   <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,marginBlockEnd:10}}>
    <h3 style={{margin:0,fontSize:"1rem"}}>{title}</h3>
    {d?.simulated&&<span className="sanc-step-tag sanc-pill-slate">{tr("Simulated")}</span>}
   </div>
-  {!d?<p className="alpha-subtle">{tr("Unavailable")}</p>:<>
+  {!d?<p className="alpha-subtle">{tr(w.field.startsWith("kpi-")?"You lack access to this source":"Unavailable")}</p>:<>
    {w.type==="bar"?<BarChart title={title} rows={chartRows(d.value)}/>
     :w.type==="line"?<LineChart title={title} rows={chartRows(d.value)}/>
     :w.type==="table"||w.type==="list"?<Table value={d.value}/>
@@ -51,6 +52,8 @@ export default function DashboardsHome({session}:{session:WorkspaceSession}){
  const tr=usePilotMessages(),ar=usePilotLanguage()==="ar";
  const [tab,setTab]=useState("executive"),[from,setFrom]=useState(""),[to,setTo]=useState(""),[brand,setBrand]=useState("");
  const [catalog,setCatalog]=useState<Omit<Widget,"id">[]>([]),[layouts,setLayouts]=useState<Layout[]>([]),[widgets,setWidgets]=useState<Widget[]>([]);
+ const storedLayout=layouts.find(l=>l.dashboardId===tab&&!l.shared)??layouts.find(l=>l.dashboardId===tab&&l.shared);
+ const hasHidden=storedLayout?.widgets.some(w=>"hidden" in w)??false;
  const [data,setData]=useState<Record<string,Payload>>({}),[error,setError]=useState(""),[busy,setBusy]=useState(false);
  const [custom,setCustom]=useState(false),[add,setAdd]=useState(""),[revision,setRevision]=useState(0),[title,setTitle]=useState("");
  const [brands,setBrands]=useState<{id:string;name:string}[]>([]);
@@ -95,8 +98,8 @@ export default function DashboardsHome({session}:{session:WorkspaceSession}){
   setTitle(own?.title??shared?.title??"");
   const view=DASHBOARD_VIEWS.find(v=>v.id===tab);
   const src=view?.apiSource??tab;
-  const fallback=src?catalog.filter(w=>w.source===src).map((w,i)=>({...w,id:"default-"+i})):[];
-  setWidgets((own?.widgets??shared?.widgets??fallback).filter(w=>budget||w.source!=="ai-usage"&&w.field!=="cost"));
+  const fallback=src?catalog.filter(w=>w.source===src&&!(src==="custom-kpis"&&w.field.startsWith("kpi-"))).map((w,i)=>({...w,id:"default-"+i})):[];
+  setWidgets((own?.widgets??shared?.widgets??fallback).filter((w):w is Widget=>!("hidden" in w)));
  },[tab,catalog,layouts,budget]);
 
  useEffect(()=>{
@@ -118,7 +121,7 @@ export default function DashboardsHome({session}:{session:WorkspaceSession}){
  async function save(shared:boolean){
   setError("");
   try{
-   if(!validLayout(widgets,catalog))throw Error("Invalid layout");
+   if(hasHidden||!validLayout(widgets,catalog))throw Error("Invalid layout");
    const layout=layouts.find(row=>row.dashboardId===tab&&row.shared===shared);
    await apiJson("dashboards/layouts"+(shared?"/shared":""),{method:"POST",body:{
     dashboardId:tab,widgets,expectedVersion:layout?.version??0,...(tab.startsWith("custom-")?{title}:{}),
@@ -146,8 +149,8 @@ export default function DashboardsHome({session}:{session:WorkspaceSession}){
    tone="emerald"
    actions={<>
     <button type="button" className="ui-btn" onClick={()=>setRevision(r=>r+1)}>{tr("Refresh")}</button>
-    <button type="button" className="ui-btn" aria-expanded={custom} onClick={()=>setCustom(v=>!v)}>{tr("Customize")}</button>
-    <button type="button" className="ui-btn ui-btn-primary" onClick={()=>{setTab("custom-"+crypto.randomUUID());setCustom(true);}}>{tr("New dashboard")}</button>
+    <button type="button" className="ui-btn" aria-expanded={custom} disabled={hasHidden||tab.startsWith("custom-")&&!manage} onClick={()=>setCustom(v=>!v)}>{tr("Customize")}</button>
+    {manage&&<button type="button" className="ui-btn ui-btn-primary" onClick={()=>{setTab("custom-"+crypto.randomUUID());setCustom(true);}}>{tr("New dashboard")}</button>}
    </>}
   />
 
@@ -179,7 +182,7 @@ export default function DashboardsHome({session}:{session:WorkspaceSession}){
     {tab.startsWith("custom-")&&<label>{tr("Dashboard name")}<input value={title} maxLength={100} onChange={e=>setTitle(e.target.value)}/></label>}
     <label>{tr("Add widget")}<select aria-label={tr("Add widget")} value={add} onChange={e=>setAdd(e.target.value)}>
      <option value="">{tr("Select widget")}</option>
-     {catalog.filter(w=>budget||w.source!=="ai-usage"&&w.field!=="cost").map(w=><option key={w.source+":"+w.field} value={w.source+":"+w.field}>{w.title}</option>)}
+     {catalog.filter(w=>budget||w.source!=="ai-usage"&&w.field!=="cost").map(w=><option key={w.source+":"+w.field} value={w.source+":"+w.field}>{tr(w.title)}</option>)}
     </select></label>
     <div className="ui-form-end">
      <button type="button" className="ui-btn" disabled={!add||widgets.length>=24} onClick={()=>{const w=catalog.find(x=>x.source+":"+x.field===add);if(w)setWidgets(old=>[...old,{...w,id:crypto.randomUUID()}]);}}>{tr("Add")}</button>
@@ -188,8 +191,15 @@ export default function DashboardsHome({session}:{session:WorkspaceSession}){
     </div>
    </div>
    <ol className="sanc-entity-list">{widgets.map((w,i)=><li key={w.id} className="sanc-entity-row">
-    <span style={{flex:1}}>{w.title}</span>
+    <span style={{flex:1}}>{tr(w.title)}</span>
     <div style={{display:"flex",alignItems:"center",gap:6,flexWrap:"wrap"}}>
+     <label>{tr("Widget size")}<select value={w.size??"standard"} onChange={e=>{
+      const size=e.target.value==="wide"?"wide":"standard";
+      setWidgets(old=>old.map(widget=>widget.id===w.id?{...widget,size}:widget));
+     }}>
+      <option value="standard">{tr("Standard width")}</option>
+      <option value="wide">{tr("Full width")}</option>
+     </select></label>
      <button type="button" className="ui-btn" onClick={()=>setWidgets(old=>reorder(old,i,-1))} disabled={i===0}>{tr("Up")}</button>
      <button type="button" className="ui-btn" onClick={()=>setWidgets(old=>reorder(old,i,1))} disabled={i===widgets.length-1}>{tr("Down")}</button>
      <button type="button" className="ui-btn ui-btn-danger" onClick={()=>setWidgets(old=>old.filter(v=>v.id!==w.id))}>{tr("Remove")}</button>
@@ -203,8 +213,13 @@ export default function DashboardsHome({session}:{session:WorkspaceSession}){
   {tab==="ai-usage"&&sla&&<AgentSlaPanel sla={sla}/>}
   {tab==="channels"&&<ChannelsConnectorsPanel connectors={connectors} publications={data.executive?.widgets.publications}/>}
 
-  {visibleWidgets.length>0&&<div className="sanc-split-equal">{visibleWidgets.map(w=><WidgetCard key={w.id} w={w} d={data[w.source]?.widgets[w.field]}/>)}</div>}
-  {!visibleWidgets.length&&tab!=="budget"&&tab!=="channels"&&!busy&&<EmptyState title={tr("No widgets yet")} tone="emerald"/>}
+  {(visibleWidgets.length>0||hasHidden)&&<div className="sanc-split-equal">
+   {(hasHidden?storedLayout!.widgets:visibleWidgets).map(w=>"hidden" in w?
+    <article key={w.id} className="alpha-card" style={w.size==="wide"?{gridColumn:"1 / -1"}:undefined}>
+     <p>{tr("You lack access to this source")}</p>
+    </article>:<WidgetCard key={w.id} w={w} d={data[w.source]?.widgets[w.field]}/>)}
+  </div>}
+  {!visibleWidgets.length&&!hasHidden&&tab!=="budget"&&tab!=="channels"&&!busy&&<EmptyState title={tr("No widgets yet")} tone="emerald"/>}
  </div>;
 }
 

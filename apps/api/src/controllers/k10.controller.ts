@@ -48,6 +48,10 @@ export class K10Controller{
    return{KPI:v.name,Value:res?.value??null,Status:res?.status??'NO_DATA',Window:res?.period?res.period.from+' to '+res.period.to:'',
     Source:v.metric?v.metric.source+(v.metric.simulated?' (synthetic)':''):''};});
   return{organizationId:r.identity.organizationId,asOf:new Date().toISOString(),source:'custom-kpis',
-   widgets:{kpis:{source:'CustomKpiService',value:rows,scope:'Approved custom KPIs you are permitted to see'}}};
+   widgets:{kpis:{source:'CustomKpiService',value:rows,scope:'Approved custom KPIs you are permitted to see'},
+    ...Object.fromEntries(values.map((v,i)=>['kpi-'+v.id,{
+     source:'CustomKpiService',value:{Value:rows[i]!.Value,Status:rows[i]!.Status,Window:rows[i]!.Window},
+     simulated:(v.result as {lineage?:{simulatedSource:boolean}}|null)?.lineage?.simulatedSource??v.metric?.simulated??false,
+    }]))}};
  }
 }
