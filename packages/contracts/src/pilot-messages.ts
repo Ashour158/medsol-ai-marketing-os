@@ -2000,6 +2000,8 @@ const AR:Readonly<Record<string,string>>={
  "Hide production pipeline":"إخفاء مسار الإنتاج",
  // Part XV: co-pilot depth
  "Suggested fix":"الإصلاح المقترح",
+ "Leads are credited by the attribution rule:":"يُنسب كل عميل محتمل وفق قاعدة الإسناد:",
+ "change it in Settings → Growth":"يمكن تغييرها من الإعدادات ← النمو",
  // Part XV: AI quality (E26/WF63)
  "AI quality":"جودة الذكاء الاصطناعي",
  "No drafts in this period.":"لا توجد مسودات في هذه الفترة.",

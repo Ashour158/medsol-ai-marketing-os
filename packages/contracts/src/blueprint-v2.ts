@@ -199,7 +199,7 @@ export const TARGET_ENGINES = [
     "release": "R4",
     "owner": "MarketingPerformanceService",
     "state": "PARTIAL",
-    "blocker": "Reported metrics, synthetic CRM and independent qualification; no causal or actual financial reconciliation. Next step: owner names sources of record for CRM and finance (EXTERNAL_EFFECTS, deferred), then independent acceptance. Audit (6 Dec 2026): there is no attribution model; commercial metric calculation reconciles reported figures only."
+    "blocker": "Reported metrics, synthetic CRM and independent qualification; no causal or actual financial reconciliation. Next step: owner names sources of record for CRM and finance (EXTERNAL_EFFECTS, deferred), then independent acceptance. Audit (6 Dec 2026): there is no attribution model; commercial metric calculation reconciles reported figures only. Part XV: attribution rule (last touch, first touch or linear, with a 1-365 day window) chosen in Settings → Growth and shown on every revenue figure; credits per lead sum to one."
   },
   {
     "id": "E22",
