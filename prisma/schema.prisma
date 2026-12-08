@@ -1749,6 +1749,8 @@ model MarketingWorkRequest {
  details Json
  status String @default("NEW")
  taskId String?
+ notBefore DateTime? @db.Date
+ dueBy DateTime? @db.Date
  requestedBy String
  version Int @default(1)
  createdAt DateTime @default(now())
@@ -1756,6 +1758,7 @@ model MarketingWorkRequest {
  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
  @@unique([organizationId,id])
  @@index([organizationId,updatedAt])
+ @@index([organizationId,status,dueBy])
 }
 model MarketingWorkCapacity {
  id String @id @default(cuid())

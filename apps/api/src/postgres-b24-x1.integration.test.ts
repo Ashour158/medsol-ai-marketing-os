@@ -1,3 +1,4 @@
+import {NotificationService} from './notification.service.js';
 import {integrationRuntime} from './integration-runtime.test-helper.js';
 import {describe,it,expect} from 'vitest';
 import {PrismaClient} from '@prisma/client';
@@ -19,12 +20,27 @@ describe.skipIf(!enabled)('X1 work and commercial operating ledger',()=>{
    const maker=await actor(org),reviewer=await actor(org),delivery=await actor(org),viewer=await actor(org,'VIEWER'),foreign=await actor(other);
    const w=new X1WorkOperations(integrationRuntime),c=new X1CommercialOperations(integrationRuntime);
    const service=await w.catalog(maker,{name:'Creative request',policy:{id:'elapsed',version:1,mode:'ELAPSED',targetMinutes:60,warningMinutes:15,calendar:null,pauseReasons:[]},requiredFields:['brief'],defaultAssigneeRole:'ADMIN',enabled:true,expectedVersion:0});
-   const request=await w.request(viewer,{serviceId:service.id,title:'Product review',details:{brief:'Review approved product material'}});
+   await w.setCapacity(maker,{userId:maker.userId,weeklyMinutes:90,expectedVersion:0});
+   const request=await w.request(viewer,{serviceId:service.id,title:'Product review',
+    details:{brief:'Review approved product material'},notBefore:'2026-01-01',dueBy:'2026-01-02'});
+   expect(request.dueBy).toEqual(new Date('2026-01-02'));
    await expect(w.request(foreign,{serviceId:service.id,title:'Other',details:{brief:'No access'}})).rejects.toThrow();
    const taskBody={title:'Prepare material',description:'Prepare a draft for review',type:'STANDARD',priority:'HIGH',assignee:maker.userId,estimateMinutes:60,checklist:['Draft complete']};
    await expect(w.create(viewer,taskBody)).rejects.toThrow('permission denied');
    await expect(w.create(maker,{...taskBody,organizationId:other})).rejects.toThrow();
    const t=await w.triage(maker,request.id,{expectedVersion:1,task:taskBody});
+   const second=await w.request(viewer,{serviceId:service.id,title:'Another product review',
+    details:{brief:'Check the next product'},notBefore:'2026-01-02',dueBy:'2026-01-02'});
+   const assigned=await w.triage(maker,second.id,{expectedVersion:1,task:taskBody});
+   expect(assigned.capacityWarning).toMatchObject({week:'2025-12-29',estimateMinutes:120,weeklyMinutes:90});
+   const notifications=new NotificationService(integrationRuntime);
+   const afterDeadline=new Date('2026-01-03T00:00:00Z');
+   await notifications.sweep(org,afterDeadline,true);
+   await notifications.sweep(org,afterDeadline,true);
+   const overdue=await withMarketingTenant(db,org,tx=>tx.notification.findMany({
+    where:{organizationId:org,sourceId:request.id,type:'request.overdue'},
+   }));
+   expect(overdue).toMatchObject([{userId:viewer.userId}]);
    await expect(w.triage(maker,request.id,{expectedVersion:1,task:taskBody})).rejects.toThrow();
    await expect(w.edit(foreign,t.id,{expectedVersion:1,estimateMinutes:90})).rejects.toThrow('not found');
    const running=await w.transition(maker,t.id,{expectedVersion:1,to:'IN_PROGRESS',reason:''});

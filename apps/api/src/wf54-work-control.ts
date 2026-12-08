@@ -2,6 +2,7 @@
  * This module owns no queue, persistence, worker or authorization.
  * A start window is one manually authorized run, not a recurring grant.
  */
+import {BadRequestException} from '@nestjs/common';
 import type {PlannedDagStep} from './r3g-offline-dag.js';
 const DAY=86400000;
 const record=(raw:unknown):Record<string,unknown>=>{
@@ -122,4 +123,20 @@ export function projectWorkControl(control:WorkControl|null,plan:readonly Planne
  });
  return{scheduleState:state,workflowStatus,startWindow:control?.startWindow??null,triggeredAt:startAt?.toISOString()??null,
   tasks,readOnly:true as const,recurrenceAuthorized:false as const,externalEffectsAuthorized:false as const};
+}
+
+function requestDay(value:unknown){
+ if(value===undefined||value===null)return null;
+ if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(value))
+  throw new BadRequestException('Request dates must use YYYY-MM-DD');
+ const parsed=new Date(value+'T00:00:00.000Z');
+ if(!Number.isFinite(parsed.getTime())||parsed.toISOString().slice(0,10)!==value||value.startsWith('0000-'))
+  throw new BadRequestException('Request window requires a valid calendar date');
+ return parsed;
+}
+
+export function requestWindow(notBeforeInput:unknown,dueByInput:unknown){
+ const notBefore=requestDay(notBeforeInput),dueBy=requestDay(dueByInput);
+ if(notBefore&&dueBy&&notBefore>dueBy)throw new BadRequestException('Request start must be on or before the requested due date');
+ return {notBefore,dueBy};
 }

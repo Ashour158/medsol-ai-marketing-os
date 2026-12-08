@@ -34,7 +34,7 @@ export const WORK_TYPE='MARKETING_WORK_TASK';
 export const taskStates=['TODO','IN_PROGRESS','IN_REVIEW','DONE','BLOCKED','CANCELLED'] as const;
 export type TaskState=typeof taskStates[number];
 export const priorities=['LOW','NORMAL','HIGH','URGENT'] as const;
-export type TaskInput={title:string;description:string;type:string;priority:typeof priorities[number];assignee:string;estimateMinutes:number;dependencies:string[];watchers:string[];checklist:{label:string;done:boolean}[];campaignId:string|null;brandId:string|null;agency:{supplier:string;deliverables:string;rating:number|null}|null;dueAt:string;warningAt:string;policy:SlaPolicy;requestedBy:string;serviceId:string|null;requestId:string|null};
+export type TaskInput={title:string;description:string;type:string;priority:typeof priorities[number];assignee:string;estimateMinutes:number;dependencies:string[];watchers:string[];checklist:{label:string;done:boolean}[];campaignId:string|null;brandId:string|null;agency:{supplier:string;deliverables:string;rating:number|null}|null;dueAt:string;warningAt:string;policy:SlaPolicy;requestedBy:string;serviceId:string|null;requestId:string|null;requestPlanDate?:string};
 // Close-out Z4b
 export type PlannedTaskInput=TaskInput&{rollover?:{week:string;automatic:boolean}};
 export const taskInput=(v:unknown)=>v as PlannedTaskInput;
