@@ -1,6 +1,27 @@
 /** Operator copy shared by the pilot workspace UI. Data and unknown messages retain their original text. */
 export type PilotLanguage="en"|"ar";
 const AR:Readonly<Record<string,string>>={
+ "Email management access required.":"يلزم إذن إدارة البريد الإلكتروني.",
+ "Could not load education journeys.":"تعذّر تحميل رحلات التثقيف.",
+ "Journey saved.":"تم حفظ الرحلة.",
+ "Could not save the journey.":"تعذّر حفظ الرحلة.",
+ "Saved education journeys":"رحلات التثقيف المحفوظة",
+ "Simulated: nothing is sent":"محاكاة: لا تُرسل أي رسائل",
+ "Create journey":"إنشاء رحلة",
+ "Journey name":"اسم الرحلة",
+ "Audience segment":"شريحة الجمهور",
+ "Journey step":"خطوة في الرحلة",
+ "Delay in days":"التأخير بالأيام",
+ "Remove step":"حذف الخطوة",
+ "Add journey step":"إضافة خطوة إلى الرحلة",
+ "No saved education journeys.":"لا توجد رحلات تثقيف محفوظة.",
+ "Journey reviewer":"مراجع الرحلة",
+ "Awaiting a review":"بانتظار المراجعة",
+ "Step due":"خطوة مستحقة",
+ "Due steps":"الخطوات المستحقة",
+ "ACTIVE":"نشطة",
+ "PAUSED":"متوقفة مؤقتًا",
+ "PAUSE":"إيقاف مؤقت",
  // Part XV C9c (WF75) report templates
  "Report templates":"قوالب التقارير",
  "A template keeps chosen columns of one report and approved custom KPIs. A second person approves it before it can run or be scheduled.":"يحتفظ القالب بأعمدة مختارة من تقرير واحد ومؤشرات أداء مخصصة معتمدة. يعتمده شخص ثانٍ قبل أن يمكن تشغيله أو جدولته.",

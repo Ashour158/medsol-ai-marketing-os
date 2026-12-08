@@ -205,3 +205,27 @@ test('K5-6 every workspace tab an admin can see opens without a server error or 
  expect(blank,'tabs without any visible heading').toEqual([]);
  expect(problems,'server errors or page crashes across '+paths.length+' tabs').toEqual([]);
 });
+
+test('K5 education journey: a second user approves a simulated schedule',async({page,request})=>{
+ const problems=watch(page);
+ const name='K5 education '+Date.now();
+ await signIn(page,request,'admin');
+ await page.goto('/app/email?section=journeys');
+ await page.getByLabel('Journey name').fill(name);
+ await page.getByLabel('Audience segment',{exact:true}).last().fill('New customers');
+ await page.getByLabel('Start date',{exact:true}).fill('2026-01-01');
+ await page.getByLabel('Content reference',{exact:true}).fill('welcome-guide');
+ await page.getByRole('button',{name:'Create journey',exact:true}).click();
+ const journey=page.getByRole('article',{name,exact:true});
+ await journey.getByRole('button',{name:'SUBMIT',exact:true}).click();
+ await expect(journey.getByText('IN_REVIEW',{exact:true})).toBeVisible();
+ await expect(journey.getByRole('button',{name:'APPROVE',exact:true})).toHaveCount(0);
+ await signIn(page,request,'reviewer');
+ await page.goto('/app/email?section=journeys');
+ await journey.getByRole('button',{name:'APPROVE',exact:true}).click();
+ await expect(journey.getByText('ACTIVE',{exact:true})).toBeVisible();
+ await expect(journey.getByText('Step due',{exact:true})).toBeVisible();
+ await expect(journey.getByText(/Simulated: nothing is sent/)).toBeVisible();
+ await expect(journey.getByText(/Journey reviewer r3y-stage-reviewer/)).toBeVisible();
+ expect(problems).toEqual([]);
+});
