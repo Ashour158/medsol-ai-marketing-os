@@ -1,7 +1,8 @@
 import {BadRequestException,ConflictException} from '@nestjs/common';
 import {lintBlueprintDraft,simulateBlueprintDraft,type BlueprintIssue} from '@medsol/contracts';
 import {AGENT_ROSTER} from '@medsol/agent-runtime';
-import {offlineDagDigest,parseOfflineDagManifest,type OfflineDagManifest} from './r3g-offline-dag.js';
+import {offlineDagDigest,parseOfflineDagManifest,handoverInputValid,type OfflineDagManifest} from './r3g-offline-dag.js';
+export {handoverInputValid};
 
 /**
  * Close-out K9: the Workflow/Blueprint Studio compile pipeline (blueprint Part II §13.3).
@@ -40,6 +41,23 @@ const SETTING_NODE_TYPES=new Set(['AGENT_TASK','HUMAN_TASK','APPROVAL']);
 
 /** Typed step contract (label, SLA, acceptance criteria) for agent, human and approval steps. */
 const TYPE_NAME=/^[A-Z][A-Za-z0-9]{2,40}(\.v[0-9]{1,3})?$/;
+/** Part XV (WF28): checks the handovers of the nearest upstream agents against the expected input.
+ * One type: every upstream agent hands on that type. Several types (a join): the parallel branches together hand on
+ * exactly that set, one type each, so no branch is missing, duplicated or of an unexpected type. */
+export function handoverInputSatisfied(expected:string,received:readonly {stepKey:string;type:string|null;digest:string|null}[]):{ok:true}|{ok:false;stepKey:string|null;reason:string}{
+ const missing=received.find(r=>!r.type||!r.digest);
+ if(missing)return{ok:false,stepKey:missing.stepKey,reason:'Handover from '+missing.stepKey+' is missing'};
+ const types=expected.split('+');
+ if(types.length===1){
+  const wrong=received.find(r=>r.type!==expected);
+  // The first member receives the run's own brief (no upstream agent), as before.
+  return wrong?{ok:false,stepKey:wrong.stepKey,reason:'Handover from '+wrong.stepKey+' is '+wrong.type+' but '+expected+' is expected'}:{ok:true};
+ }
+ const want=[...types].sort(),got=received.map(r=>r.type!).sort();
+ if(want.length===got.length&&want.every((t,i)=>t===got[i]))return{ok:true};
+ const extra=received.find(r=>!types.includes(r.type!));
+ return{ok:false,stepKey:extra?.stepKey??null,reason:'Parallel handovers '+(got.join('+')||'none')+' do not match the expected '+want.join('+')+' (one type per branch)'};
+}
 export function parseStepSettings(raw:unknown,nodes:readonly {id:string;type:string}[]):Record<string,StepSetting>{
  if(raw===undefined||raw===null)return{};
  if(typeof raw!=='object'||Array.isArray(raw))throw new BadRequestException('stepSettings must be an object keyed by node id');
@@ -64,8 +82,8 @@ export function parseStepSettings(raw:unknown,nodes:readonly {id:string;type:str
   if(!Array.isArray(acc)||acc.length>10||acc.some(a=>typeof a!=='string'||a.trim().length<3||a.length>200))
    throw new BadRequestException('stepSettings.'+id+'.acceptance: up to 10 criteria of 3-200 characters');
   const h=v.handover as {input?:unknown;output?:unknown}|undefined;
-  if(h!==undefined&&(!h||typeof h.input!=='string'||typeof h.output!=='string'||!TYPE_NAME.test(h.input)||!TYPE_NAME.test(h.output)))
-   throw new BadRequestException('stepSettings.'+id+'.handover: input and output type names such as MarketResearchPack.v1');
+  if(h!==undefined&&(!h||typeof h.input!=='string'||typeof h.output!=='string'||!handoverInputValid(h.input)||!TYPE_NAME.test(h.output)))
+   throw new BadRequestException('stepSettings.'+id+'.handover: input and output type names such as MarketResearchPack.v1 (after a join, the input may list one type per branch joined with +, e.g. MarketResearchPack.v1+CreativeConcept.v1)');
   out[id]={label,slaHours:sla as number|null,acceptance:(acc as string[]).map(a=>a.trim()),...(h?{handover:{input:h.input as string,output:h.output as string}}:{})};
  }
  return out;

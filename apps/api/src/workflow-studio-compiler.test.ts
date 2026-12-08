@@ -89,3 +89,26 @@ describe('Close-out K9 run supervision (WF83)',()=>{
   expect(()=>supervisionTransition('CANCELLED',null,'GUIDANCE')).toThrow('finished');
  });
 });
+
+describe('Part XV WF28 parallel handovers',()=>{
+ const r=(stepKey:string,type:string|null)=>({stepKey,type,digest:type?'sha256:x':null});
+ it('accepts up to four distinct joined input types only',async()=>{
+  const {handoverInputValid}=await import('./workflow-studio-compiler.js');
+  expect(handoverInputValid('MarketResearchPack.v1')).toBe(true);
+  expect(handoverInputValid('MarketResearchPack.v1+CreativeConcept.v1')).toBe(true);
+  expect(handoverInputValid('A1a.v1+A1a.v1')).toBe(false);
+  expect(handoverInputValid('Aaa+Bbb+Ccc+Ddd+Eee')).toBe(false);
+  expect(handoverInputValid('lower.v1+Bbb')).toBe(false);
+ });
+ it('needs exactly one handover of each joined type, and keeps the single-type rule',async()=>{
+  const {handoverInputSatisfied}=await import('./workflow-studio-compiler.js');
+  const join='MarketResearchPack.v1+CreativeConcept.v1';
+  expect(handoverInputSatisfied(join,[r('a','CreativeConcept.v1'),r('b','MarketResearchPack.v1')])).toEqual({ok:true});
+  expect(handoverInputSatisfied(join,[r('a','MarketResearchPack.v1')])).toMatchObject({ok:false,reason:expect.stringContaining('one type per branch')});
+  expect(handoverInputSatisfied(join,[r('a','MarketResearchPack.v1'),r('b','MarketResearchPack.v1')])).toMatchObject({ok:false});
+  expect(handoverInputSatisfied(join,[r('a','MarketResearchPack.v1'),r('b','Other.v1')])).toMatchObject({ok:false,stepKey:'b'});
+  expect(handoverInputSatisfied(join,[r('a','MarketResearchPack.v1'),r('b',null)])).toMatchObject({ok:false,stepKey:'b',reason:expect.stringContaining('missing')});
+  expect(handoverInputSatisfied('MarketResearchPack.v1',[])).toEqual({ok:true});
+  expect(handoverInputSatisfied('MarketResearchPack.v1',[r('a','Other.v1')])).toMatchObject({ok:false,stepKey:'a'});
+ });
+});

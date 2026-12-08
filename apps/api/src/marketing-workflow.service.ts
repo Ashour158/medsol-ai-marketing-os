@@ -1,4 +1,5 @@
 // Blueprint: WF04
+import {handoverInputSatisfied} from './workflow-studio-compiler.js';
 import {X1WorkOperations} from './x1-work-operations.js';
 import {WORK_TYPE} from './x1-work-planning-domain.js';
 import {AGENT_ROSTER} from '@medsol/agent-runtime';
@@ -736,14 +737,15 @@ export class MarketingWorkflowService {
            // nearest upstream agent(s), including results carried over by a run migration.
            const expectsType=signed.stepContracts?.[ready.id]?.handover?.input;
            if(expectsType){
-            const mismatch=upstreamAgentSteps(plan,ready.id).map(u=>({stepKey:u,handover:handoverOf(ledger.get(u)?.output)}))
-             .find(u=>u.handover?.type!==expectsType||!u.handover?.payloadDigest);
-            if(mismatch){
+            // Part XV (WF28): after a join, the parallel branches must hand on exactly the expected set of types, one each.
+            const received=upstreamAgentSteps(plan,ready.id).map(u=>{const h=handoverOf(ledger.get(u)?.output);return{stepKey:u,type:h?.type??null,digest:h?.payloadDigest??null};});
+            const check=handoverInputSatisfied(expectsType,received);
+            if(!check.ok){const mismatch={stepKey:check.stepKey??'none',handover:{type:received.map(r=>r.type??'missing').join('+')||'missing'}};
              await tx.workflowExecution.updateMany({where:{id,organizationId,leaseOwner:lease.owner,leaseGeneration:lease.generation,status:'RUNNING'},data:{status:'BLOCKED',
-              currentStep:'HANDOVER_TYPE_MISMATCH',error:{reason:'Handover from '+mismatch.stepKey+' is '+(mismatch.handover?.type??'missing')+' but '+ready.id+' expects '+expectsType,
+              currentStep:'HANDOVER_TYPE_MISMATCH',error:{reason:check.reason+' ('+ready.id+' expects '+expectsType+')',
                stepKey:ready.id,automaticReplayAllowed:false,externalEffectsAuthorized:false},completedAt:new Date(),version:{increment:1}}});
              await tx.auditEvent.create({data:{organizationId,actorType:'SYSTEM',actorId:'wf28-handover-check',action:'DAG_HANDOVER_REJECTED',objectType:'WorkflowExecution',
-              objectId:id,correlationId:wf.correlationId,after:{stepKey:ready.id,from:mismatch.stepKey,expected:expectsType,received:mismatch.handover?.type??null,externalEffectsAuthorized:false}}});
+              objectId:id,correlationId:wf.correlationId,after:{stepKey:ready.id,from:mismatch.stepKey,expected:expectsType,received:mismatch.handover.type,externalEffectsAuthorized:false}}});
              return{kind:'BLOCKED' as const};
             }
            }
