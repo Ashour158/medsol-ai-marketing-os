@@ -235,6 +235,17 @@ jobs:
             apps/web/k5-pilot-report/
             apps/web/k5-pilot-test-results/
           if-no-files-found: ignore
+      - name: Check all workspaces at mobile and desktop widths in English and Arabic
+        env:
+          MARKETING_R7_ACCESSIBILITY: '1'
+        run: pnpm --filter @medsol/web exec playwright test --config playwright.k5-launch.config.ts
+      - name: Preserve Round 7 workspace screenshots and accessibility snapshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: medsol-r7-accessibility-${{ github.run_id }}
+          retention-days: 14
+          path: apps/web/test-results/r7-accessibility/
       - name: Preserve T1D synthetic OIDC login traces (not independently certified)
         if: always()
         uses: actions/upload-artifact@v4

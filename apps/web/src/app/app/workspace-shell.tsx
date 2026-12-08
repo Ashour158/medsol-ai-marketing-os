@@ -210,8 +210,8 @@ export default function WorkspaceShell({tabId}:{tabId:string}){
      <IconSearch/><span>{ar?"بحث":"Jump"}</span><kbd className="sanc-kbd">⌘K</kbd>
     </button>
     {can(session,"agents:view")&&<PilotMessageProvider language={preferences.language}><CopilotSlideOver session={session}/></PilotMessageProvider>}
-    <a href="/app/inbox" className="sanc-icon-btn" aria-label={"Open inbox"+(unread?", "+unread+" unread":"")}>
-     {words.inbox}{unread?<span className="ui-inbox-dot">{unread>99?"99+":unread}</span>:null}
+    <a href="/app/inbox" className="sanc-icon-btn" aria-label={words.inbox} aria-describedby={unread?"workspace-inbox-unread":undefined}>
+     {words.inbox}{unread?<span id="workspace-inbox-unread" className="ui-inbox-dot">{unread>99?"99+":new Intl.NumberFormat(ar?"ar":"en").format(unread)}</span>:null}
     </a>
     <button type="button" className="sanc-icon-btn" onClick={toggleTheme} title={ar?"تبديل المظهر":"Toggle daylight / dark theme"} aria-label="Toggle theme">
      {theme==="dark"?<IconSun/>:<IconMoon/>}
@@ -225,7 +225,7 @@ export default function WorkspaceShell({tabId}:{tabId:string}){
    </div>
   </header>
 
-  <nav id="ws-nav" aria-label="Workspaces" className={"alpha-sidebar ws-nav ws-no-print"+(navOpen?" ws-nav-open":"")}>
+  <nav id="ws-nav" aria-label={ar?"مساحات العمل":"Workspaces"} className={"alpha-sidebar ws-nav ws-no-print"+(navOpen?" ws-nav-open":"")}>
    <div className="sanc-nav-tools">
     <input className="ui-nav-filter ui-search" type="search" placeholder={words.find} aria-label={words.find} value={navFilter} onChange={e=>setNavFilter(e.target.value)}/>
     {journeyGroups.length>1&&!filtering&&<button

@@ -451,7 +451,7 @@ export const TARGET_ENGINES = [
     "release": "R1",
     "owner": "Marketing Workspace",
     "state": "PARTIAL",
-    "blocker": "Approved Part XII (v2.6) design-system amendment. Delivered: shared UI classes and native Campaigns, Approvals, Strategy, Calendar and Community tabs (55ebf3b); R3a ISO-correct money inputs, R3b structured forms and pickers, R3c shared field kit (merged 30 Nov 2026, PR #227); R4a ISO 4217 currency exponents for every money field. R4b adds native journey and activity links, named options, guided email inputs, shared decisions and currency-specific totals. Remaining: independent usability acceptance (Part XII was ratified on 30 Nov 2026; K5 browser verification runs in CI). R6f adds readable role and rule labels and named agent reporting."
+    "blocker": "Approved Part XII (v2.6) design-system amendment. Delivered: shared UI classes and native Campaigns, Approvals, Strategy, Calendar and Community tabs (55ebf3b); R3a ISO-correct money inputs, R3b structured forms and pickers, R3c shared field kit (merged 30 Nov 2026, PR #227); R4a ISO 4217 currency exponents for every money field. R4b adds native journey and activity links, named options, guided email inputs, shared decisions and currency-specific totals. Remaining: independent usability acceptance (Part XII was ratified on 30 Nov 2026; K5 browser verification runs in CI). R6f adds readable role and rule labels and named agent reporting. R7e adds a bilingual viewport and color-scheme accessibility matrix with browser snapshots. Independent accessibility and usability acceptance remains."
   },
   {
     "id": "E50",

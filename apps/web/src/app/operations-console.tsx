@@ -1,4 +1,3 @@
-// Blueprint: E26/E50/WF90/S13
 "use client";
 import {useCallback,useState} from "react";
 import PerformanceConsole from "./performance-console";
@@ -51,9 +50,9 @@ export default function OperationsConsole({identity,onRunSelected}:{identity:Ide
  const [selectedRevision,setSelectedRevision]=useState("");
  const [brandDecisionReason,setBrandDecisionReason]=useState("");
  const manageable=!!identity&&["SUPER_ADMIN","ADMIN","MARKETING_DIRECTOR","CMO"].includes(identity.role.toUpperCase());
- const button={padding:"9px 13px",border:0,borderRadius:7,background:"var(--brand)",color:"#fff",fontWeight:700 as const,cursor:"pointer"};
+ const button={padding:"9px 13px",border:0,borderRadius:7,background:"var(--brand-50)",color:"var(--brand-600)",fontWeight:700 as const,cursor:"pointer"};
  const field={padding:10,border:"1px solid var(--line-2)",borderRadius:7,width:"100%",boxSizing:"border-box" as const,marginTop:6,background:"var(--surface)"};
- const surface={border:"1px solid var(--line-2)",borderRadius:12,padding:16,background:"var(--surface-2)"};
+ const surface={border:"1px solid var(--line)",borderRadius:12,padding:16,background:"var(--surface-2)"};
  const call=async(path:string,data?:unknown)=>{
   const response=await fetch("/api/marketing/"+path,{method:data===undefined?"GET":"POST",
    headers:data===undefined?{}:{"content-type":"application/json"},
@@ -96,26 +95,26 @@ export default function OperationsConsole({identity,onRunSelected}:{identity:Ide
     <p style={{color:"var(--muted)",margin:0,fontSize:13}}>Live tenant-scoped controls · approval and publishing remain separate authorities</p></div>
    <button style={button} disabled={busy||!manageable} onClick={()=>act(load)}>Refresh operational snapshot</button>
   </div>
-  {!manageable&&<p style={{color:"var(--warn)"}}>Manager-level audit permission required for this console.</p>}
+  {!manageable&&<p style={{color:"var(--warn-ink)"}}>Manager-level audit permission required for this console.</p>}
   {snapshot&&<div style={{marginTop:18}}>
-   <div style={{...surface,borderLeft:"4px solid "+(snapshot.health==="ACTION_REQUIRED"?"#b91c1c":snapshot.health==="ATTENTION"?"#b45309":"#15803d")}}>
+   <div style={{...surface,borderInlineStart:"4px solid "+(snapshot.health==="ACTION_REQUIRED"?"var(--danger)":snapshot.health==="ATTENTION"?"var(--warn)":"var(--ok)")}}>
     <strong>Operational status: {snapshot.health.replaceAll("_"," ")}</strong>
     <div style={{fontSize:12,color:"var(--muted)",marginTop:4}}>Observed {new Date(snapshot.asOf).toLocaleString()} · monitoring is not an uptime SLA</div>
    </div>
-   <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(155px,1fr))",gap:10,marginTop:12}}>
+   <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,155px),1fr))",gap:10,marginTop:12}}>
     {Object.entries(snapshot.totals).filter(([k])=>["brainRuns","pendingApprovals","pendingSkillDecisions","failedAgentExecutions","interventionBrainRuns","staleBrainRuns"].includes(k))
-     .map(([k,v])=><div key={k} style={surface}><strong style={{fontSize:24,color:"var(--brand)"}}>{v}</strong><div style={{fontSize:12,color:"var(--muted)"}}>{k.replace(/([A-Z])/g," $1")}</div></div>)}
+     .map(([k,v])=><div key={k} style={surface}><strong style={{fontSize:24,color:"var(--brand-600)"}}>{v}</strong><div style={{fontSize:12,color:"var(--ink-2)"}}>{k.replace(/([A-Z])/g," $1")}</div></div>)}
    </div>
    <div style={{...surface,marginTop:12}}>
      <h3 style={{marginTop:0}}>Brain worker liveness</h3>
      {snapshot.workerFleet?<div style={{fontSize:13}}>
       <strong>{snapshot.workerFleet.health.replaceAll("_"," ")}</strong>
-      <span style={{marginLeft:10}}>Healthy: {snapshot.workerFleet.active} · Stale: {snapshot.workerFleet.stale} · Stopped in 24h: {snapshot.workerFleet.stopped}</span>
+      <span style={{marginInlineStart:10}}>Healthy: {snapshot.workerFleet.active} · Stale: {snapshot.workerFleet.stale} · Stopped in 24h: {snapshot.workerFleet.stopped}</span>
       <div style={{color:"var(--muted)",marginTop:5}}>Last heartbeat: {snapshot.workerFleet.lastHeartbeatAt?new Date(snapshot.workerFleet.lastHeartbeatAt).toLocaleString():"None"} · stale after {snapshot.workerFleet.thresholdSeconds}s. No active heartbeat is not healthy.</div>
-     </div>:<p style={{fontSize:13,color:"var(--warn)"}}>Worker liveness data unavailable.</p>}
+     </div>:<p style={{fontSize:13,color:"var(--warn-ink)"}}>Worker liveness data unavailable.</p>}
     </div>
     <h3>Incidents requiring investigation ({snapshot.incidentCoverage?.total??snapshot.incidents.length} total)</h3>
-   {snapshot.incidentCoverage?.truncated&&<p style={{fontSize:13,color:"var(--warn)"}}>Showing {snapshot.incidentCoverage.shown} sampled incidents. Use the full inventory below to investigate all records.</p>}
+   {snapshot.incidentCoverage?.truncated&&<p style={{fontSize:13,color:"var(--warn-ink)"}}>Showing {snapshot.incidentCoverage.shown} sampled incidents. Use the full inventory below to investigate all records.</p>}
    {snapshot.incidents.length===0?<p style={{color:"var(--muted)"}}>No incidents detected by the current checks.</p>:
     <div style={{display:"grid",gap:8}}>{snapshot.incidents.map(issue=><div key={issue.id} style={{...surface,background:issue.severity==="CRITICAL"?"#fff8f8":"#fffcf4"}}>
       <strong>{issue.severity} · {issue.kind.replaceAll("_"," ")}</strong>
@@ -132,29 +131,21 @@ export default function OperationsConsole({identity,onRunSelected}:{identity:Ide
     </select></label>
     <button style={{...button,marginLeft:8}} disabled={busy}
      onClick={()=>act(()=>loadIncidentPage(incidentKind))}>Load inventory</button>
-    {incidentTotal!==null&&<p style={{fontSize:13}}>Loaded {incidentRows.length} of {incidentTotal} incident records. Acknowledgement does not resolve or replay an incident. An acknowledged dead-lettered hand-off can be replayed by an operator after the cause is fixed.</p>}
+    {incidentTotal!==null&&<p style={{fontSize:13}}>Loaded {incidentRows.length} of {incidentTotal} incident records. Acknowledgement does not resolve or replay an incident.</p>}
     <label style={{display:"block",marginTop:12,fontSize:13}}>Investigation acknowledgement rationale (12–500 characters)
      <textarea style={{...field,minHeight:65}} value={ackReason} maxLength={500} onChange={e=>setAckReason(e.target.value)}
       placeholder="Describe the investigation owner and evidence checked"/></label>
-    {incidentRows.map(issue=><div key={issue.id} style={{borderTop:"1px solid var(--line-2)",padding:"10px 0",fontSize:13}}>
+    {incidentRows.map(issue=><div key={issue.id} style={{borderTop:"1px solid #cbd5e1",padding:"10px 0",fontSize:13}}>
      <strong>{issue.severity} · {issue.kind}</strong> — {issue.message}
      {issue.runId&&<button style={{marginLeft:8}} onClick={()=>onRunSelected(issue.runId!)}>Investigate run</button>}
       {issue.response?.acknowledgedAt?
-       <span style={{marginLeft:10,color:"var(--ok)"}}>Acknowledged {new Date(issue.response.acknowledgedAt).toLocaleString()}</span>:
+       <span style={{marginInlineStart:10,color:"var(--ok-ink)"}}>Acknowledged {new Date(issue.response.acknowledgedAt).toLocaleString()}</span>:
        <button style={{...button,marginLeft:8}} disabled={busy||!manageable||ackReason.trim().length<12||!issue.sourceId}
         onClick={()=>act(async()=>{
          await call("command-center/incidents/"+issue.kind+"/"+encodeURIComponent(issue.sourceId!)+"/acknowledge",{reason:ackReason.trim()});
          setAckReason("");
          await loadIncidentPage(incidentKind);
         })}>Acknowledge for investigation</button>}
-      {issue.kind==="OUTBOX_DEAD_LETTER"&&issue.response?.acknowledgedAt&&issue.sourceId&&
-       <button style={{...button,marginLeft:8}} disabled={busy||!manageable||ackReason.trim().length<12}
-        title="Re-queue this hand-off once the cause is fixed. Consumers ignore duplicates, so a step never runs twice."
-        onClick={()=>act(async()=>{
-         await call("command-center/incidents/OUTBOX_DEAD_LETTER/"+encodeURIComponent(issue.sourceId!)+"/replay",{reason:ackReason.trim()});
-         setAckReason("");
-         await loadIncidentPage(incidentKind);
-        })}>Replay after fix</button>}
     </div>)}
     {incidentCursor&&<button style={button} disabled={busy}
      onClick={()=>act(()=>loadIncidentPage(incidentKind,incidentCursor))}>Load next 25</button>}
@@ -162,7 +153,7 @@ export default function OperationsConsole({identity,onRunSelected}:{identity:Ide
    <h3>Recent Brain runs</h3>
    {snapshot.brainRuns.length===0?<p style={{color:"var(--muted)"}}>No recorded Brain runs.</p>:<div style={{overflowX:"auto"}}>
     <table style={{width:"100%",borderCollapse:"collapse",fontSize:13,textAlign:"left"}}><thead><tr><th>Run</th><th>State</th><th>Current agent</th><th>Inspect</th></tr></thead>
-    <tbody>{snapshot.brainRuns.map(r=><tr key={r.id} style={{borderTop:"1px solid var(--line-2)"}}>
+    <tbody>{snapshot.brainRuns.map(r=><tr key={r.id} style={{borderTop:"1px solid #e2e8f0"}}>
      <td style={{padding:9}}>{r.id.slice(0,12)}</td><td>{r.status}</td><td>{r.currentAgentId??"—"}</td>
      <td><button disabled={busy} onClick={()=>onRunSelected(r.id)}>Open</button></td>
     </tr>)}</tbody></table></div>}
@@ -247,7 +238,7 @@ export default function OperationsConsole({identity,onRunSelected}:{identity:Ide
    </div>
   </div>}
   <PerformanceConsole enabled={manageable}/>
-  {error&&<p role="alert" style={{color:"var(--danger)",background:"var(--danger-50)",padding:12,borderRadius:8}}>{error}</p>}
-  {notice&&<p role="status" style={{color:"#115e43",padding:12}}>{notice}</p>}
+  {error&&<p role="alert" style={{color:"var(--danger-ink)",background:"var(--danger-50)",padding:12,borderRadius:8}}>{error}</p>}
+  {notice&&<p role="status" style={{color:"var(--ok-ink)",padding:12}}>{notice}</p>}
  </section>;
 }
