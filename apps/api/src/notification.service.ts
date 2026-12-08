@@ -1,3 +1,4 @@
+import {purgeCommunityListeningEvidence} from './social-community-case.service.js';
 import {brandWhere,brandedApprovalsWhere} from './brand-access.js';
 import {ModelBudgetService} from './model-budget.service.js';
 import {NEXT_ACTION,statusLabel} from './campaign-phase.js';
@@ -75,6 +76,7 @@ export class NotificationService implements OnModuleInit,OnModuleDestroy{
    await this.maintain(o.id,now).catch(e=>this.log.warn('maintenance '+o.id+': '+(e instanceof Error?e.message:e)));
    // Close-out Z5b
    await recordDueKpiSnapshots(this.db,o.id,now).catch(e=>this.log.warn('KPI snapshot '+o.id+': '+(e instanceof Error?e.message:e)));
+   await purgeCommunityListeningEvidence(this.db,o.id,now).catch(()=>this.log.warn('Could not purge expired listening references for tenant '+o.id));
    await this.sweep(o.id,now,true).catch(e=>this.log.warn('sweep '+o.id+': '+(e instanceof Error?e.message:e)));
   }
  }

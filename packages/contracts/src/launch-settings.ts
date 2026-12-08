@@ -41,6 +41,8 @@ export const SETTINGS_SCHEMA:readonly SettingDefinition[]=[
   editPermission:'settings:manage',section:'Workspace'}),
  s({key:'features.killSwitchExternalEffects',label:'Global stop for all external effects',scope:'ORGANIZATION',type:'boolean',default:true,editPermission:'operations:manage',section:'Safety'}),
  s({key:'integrations.liveConnectors',label:'Live connectors this company allows',scope:'ORGANIZATION',type:'string[]',default:[],editPermission:'operations:manage',section:'Safety',help:'Connector ids from the live connector catalog. A connector only calls its provider when the server operator has also enabled it, its credential is configured on the server, and the global stop is off.'}),
+ s({key:'community.listeningRetentionDays',label:'Listening reference retention (days)',scope:'ORGANIZATION',
+  type:'integer',default:30,min:1,max:365,editPermission:'settings:manage',section:'Data'}),
  // Part XIII growth loop (v2.7)
  s({key:'growth.allowedLinkDomains',label:'Approved destination domains for tracking links',scope:'ORGANIZATION',type:'string[]',default:[],editPermission:'settings:manage',section:'Growth',help:'Tracking links may only send visitors to these domains (and their subdomains), over HTTPS.'}),
  s({key:'growth.leadConsentText',label:'Consent text on the lead form',scope:'ORGANIZATION',type:'string',default:'',editPermission:'settings:manage',section:'Growth',max:1000,help:'Shown next to the unticked consent box. The lead form stays closed until this is set.'}),

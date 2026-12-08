@@ -1,10 +1,10 @@
 import {createHash} from 'node:crypto';
 import type {SocialCommunityCase} from '@prisma/client';
 export const COMMUNITY_REVIEW_OBJECT='SocialCommunityCaseSpecialist';
-export function communityReviewScope(row:Pick<SocialCommunityCase,'id'|'organizationId'|'brandId'|'discussionDigest'|'reviewRound'|'escalations'>,escalation:string){
+export function communityReviewScope(row:Pick<SocialCommunityCase,'id'|'organizationId'|'brandId'|'discussionId'|'discussionDigest'|'reviewRound'|'escalations'>,escalation:string){
  if(!row.reviewRound||!row.escalations.includes(escalation))throw Error('Current community review scope required');
  const scope={caseId:row.id,brandId:row.brandId,reviewRound:row.reviewRound,escalation,
-  discussionDigest:row.discussionDigest,syntheticOnly:true,externalEffectsAuthorized:false};
+  discussionDigest:row.discussionDigest,syntheticOnly:row.discussionId.startsWith('fixture-'),externalEffectsAuthorized:false};
  const scopeDigest='sha256:'+createHash('sha256').update(JSON.stringify([
   'medsol-community-review-v1',row.organizationId,row.id,row.brandId,row.discussionDigest,row.reviewRound,escalation
  ])).digest('hex');

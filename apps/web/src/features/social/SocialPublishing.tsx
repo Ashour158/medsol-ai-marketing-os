@@ -25,6 +25,7 @@ type SimulationReport=SocialTrialExport&{
 };
 
 type Campaign={id:string;code:string;name:string;status:string;brandId:string|null};
+const publicationStatus=(status:string)=>status==="PUBLISHED_VERIFIED"?"Published (verified)":humanize(status);
 type Publication={id:string;campaignId:string;approvalId:string;status:string;
  version:number;creativeAssetRevisionId?:string};
 type Gate={internalReady:boolean;externalReady:false;reasons:string[];
@@ -166,11 +167,11 @@ export function CampaignPublicationStudio({identity,session}:{identity:Identity|
      })}>
       <option value="">Select existing publication intent</option>
       {publications.map(p=><option key={p.id} value={p.id}>
-       {campaigns.find(c=>c.id===p.campaignId)?.name??tr("Campaign")} · {humanize(p.status)} · v{p.version}</option>)}
+       {campaigns.find(c=>c.id===p.campaignId)?.name??tr("Campaign")} · {publicationStatus(p.status)} · v{p.version}</option>)}
      </select>
     </label>
     {detail&&<>
-     <p><strong>{detail.status}</strong> · Version {detail.version} · {campaigns.find(c=>c.id===detail.campaignId)?.name??tr("Campaign")}</p>
+     <p><strong>{publicationStatus(detail.status)}</strong> · Version {detail.version} · {campaigns.find(c=>c.id===detail.campaignId)?.name??tr("Campaign")}</p>
      <p className="ui-hint">Immutable SHA-256 scope: {detail.scopeDigest}</p>
      <div role="status" className={detail.preflight.internalReady?"ui-feedback":"ui-feedback ui-feedback-error"}>
       <strong>{tr("Preflight result")}</strong>
