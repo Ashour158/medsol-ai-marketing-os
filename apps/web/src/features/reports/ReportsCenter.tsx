@@ -1,6 +1,7 @@
 "use client";
 import {usePilotMessages} from "../../lib/pilot-messages";
 import WorkspaceUsageReport from "./WorkspaceUsageReport";
+import ReportTemplates from "./ReportTemplates";
 import {useCallback,useEffect,useState} from "react";
 import {apiJson,can,type WorkspaceSession} from "../../lib/workspace-session";
 import {reportApiPath,reportQueryFromSearch,type ReportQuery} from "../../lib/notifications-reports";
@@ -97,6 +98,8 @@ export default function ReportsCenter({session}:{session:WorkspaceSession}){
    <ul className="alpha-status-list">{schedules.map(s=><li key={s.id}><span>{catalog.find(d=>d.id===s.reportId)?.title??s.reportId} · {s.cadence.toLowerCase()} · {s.enabled?"next "+new Date(s.nextRunAt).toLocaleString():"disabled"}</span>
     {s.enabled&&can(session,"reports:manage")&&<button type="button" onClick={()=>void disable(s.id)}>Disable</button>}</li>)}</ul>
   </div>}
+  <ReportTemplates session={session} reportId={q.report} columns={result&&result.reportId===q.report?result.columns:[]} from={q.from} to={q.to}
+   onResult={r=>setResult(r as unknown as Result)}/>
   <WorkspaceUsageReport session={session}/>
  </section>;
 }

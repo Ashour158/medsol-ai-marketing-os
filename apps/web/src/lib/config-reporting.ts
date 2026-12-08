@@ -6,11 +6,11 @@ export type ConfigPackage={
  changes:{baseVersion:number;before:Record<string,unknown>;patch:Record<string,unknown>;serviceChanges?:ServiceReleaseChange[]};
 };
 export type FieldDefinition={id:string;key:string;label:string;fieldType:"TEXT"|"NUMBER"|"DATE"|"ENUM"|"BOOLEAN";required:boolean;options:string[];sectionLabel?:string;position?:number};
-export type Metric={id:string;label:string;unit:"count"|"minor_currency"|"hours";source:string;permission:string;filters:string[];simulated:boolean;description:string};
+export type Metric={id:string;label:string;unit:"count"|"minor_currency"|"hours"|"ratio";source:string;permission:string;filters:string[];simulated:boolean;description:string};
 export type KpiResult={value:number|null;status:"ON_TRACK"|"AT_RISK"|"OFF_TRACK"|"NO_DATA";unit:string;period:{from:string;to:string};lineage:{source:string;computedAt:string;simulatedSource:boolean}}
  |{status:"PERMISSION_REQUIRED";permission:string|null};
 export type Kpi={id:string;name:string;status:string;version:number;createdBy:string;
- definition:{name:string;description:string;metricId:string;filters:Record<string,string>;windowDays:number;direction:"INCREASE"|"DECREASE";target:number;warnAt:number|null};
+ definition:{name:string;description:string;metricId:string;filters:Record<string,string>;windowDays:number;direction:"INCREASE"|"DECREASE";target:number;warnAt:number|null;per?:{metricId:string;filters:Record<string,string>}};
  metric:Pick<Metric,"id"|"label"|"unit"|"source"|"simulated">|null;result:KpiResult|null};
 
 export function releaseStatusLabel(s:string){
@@ -45,8 +45,14 @@ export function formatKpiValue(value:number|null,unit:string,currency?:string){
  if(unit==="hours")return value+" h";
  return value.toLocaleString("en-US");
 }
+/** Display unit of a KPI: money ÷ count stays money, any other ratio is unitless. */
+export function kpiUnit(metric:Metric|undefined,per:Metric|undefined){
+ if(!per)return metric?.unit??"count";
+ return metric?.unit==="minor_currency"&&per.unit!=="minor_currency"?"minor_currency":"ratio";
+}
 /** Builds the KPI definition body from form values; returns an error message instead of throwing. */
-export function kpiDefinition(f:{name:string;description:string;metricId:string;windowDays:string;direction:string;target:string;warnAt:string;currency:string},metric:Metric|undefined)
+/** Part XV WF75: `per` makes the KPI a ratio of two catalog metrics (shares the currency; target is a plain ratio). */
+export function kpiDefinition(f:{name:string;description:string;metricId:string;windowDays:string;direction:string;target:string;warnAt:string;currency:string},metric:Metric|undefined,per?:Metric)
  :{ok:true;value:Record<string,unknown>}|{ok:false;error:string}{
  if(!metric)return{ok:false,error:"Choose a metric"};
  const target=Number(f.target),windowDays=Number(f.windowDays);
@@ -57,8 +63,11 @@ export function kpiDefinition(f:{name:string;description:string;metricId:string;
  if(warnAt!==null&&!Number.isFinite(warnAt))return{ok:false,error:"Warning level must be a number"};
  const filters:Record<string,string>={};
  if(metric.filters.includes("currency")){if(!/^[A-Z]{3}$/.test(f.currency))return{ok:false,error:"This metric needs a currency such as USD"};filters.currency=f.currency;}
+ const perFilters:Record<string,string>={};
+ if(per?.filters.includes("currency")){if(!/^[A-Z]{3}$/.test(f.currency))return{ok:false,error:"This metric needs a currency such as USD"};perFilters.currency=f.currency;}
+ const money=metric.unit==="minor_currency"&&per?.unit!=="minor_currency";
  return{ok:true,value:{name:f.name.trim(),description:f.description.trim(),metricId:metric.id,filters,windowDays,direction:f.direction==="DECREASE"?"DECREASE":"INCREASE",
-  target:metric.unit==="minor_currency"?Math.round(target*100):target,warnAt:warnAt===null?null:metric.unit==="minor_currency"?Math.round(warnAt*100):warnAt}};
+  target:money?Math.round(target*100):target,warnAt:warnAt===null?null:money?Math.round(warnAt*100):warnAt,...(per?{per:{metricId:per.id,filters:perFilters}}:{})}};
 }
 /** Converts form strings to typed custom field values; empty optional fields are omitted. */
 export function fieldValues(defs:readonly FieldDefinition[],form:Record<string,string>){

@@ -1,12 +1,12 @@
 "use client";
 import {useEffect,useState} from "react";
 import {apiJson,can,type WorkspaceSession} from "../../lib/workspace-session";
-import {formatKpiValue,kpiDefinition,kpiStatusLabel,type Kpi,type Metric,type KpiResult} from "../../lib/config-reporting";
+import {formatKpiValue,kpiDefinition,kpiUnit,kpiStatusLabel,type Kpi,type Metric,type KpiResult} from "../../lib/config-reporting";
 
 type Recipient={id:string;name:string};
 type Snapshot={id:string;day:string;definitionVersion:number;result:KpiResult};
 type KpiData={kpis:Kpi[];catalog:Metric[];recipients:Recipient[]};
-const blank={name:"",description:"",metricId:"",windowDays:"30",direction:"INCREASE",target:"",warnAt:"",currency:""};
+const blank={name:"",description:"",metricId:"",windowDays:"30",direction:"INCREASE",target:"",warnAt:"",currency:"",perMetricId:""};
 
 /** Close-out K10 / WF75: custom KPIs from the governed metric catalog, reviewed by a second person. */
 export default function CustomKpis({session}:{session:WorkspaceSession}){
@@ -19,8 +19,8 @@ export default function CustomKpis({session}:{session:WorkspaceSession}){
  useEffect(()=>{if(view)void load();},[view]);
  if(!view)return <section className="alpha-card"><h2>Custom KPIs</h2><p role="alert">You need reports:view to see custom KPIs.</p></section>;
  const run=async(fn:()=>Promise<unknown>,ok:string)=>{try{await fn();setMsg({ok:true,text:ok});await load();}catch(e){setMsg({ok:false,text:(e as Error).message});}};
- const metric=data?.catalog.find(m=>m.id===form.metricId);
- const create=()=>{const d=kpiDefinition(form,metric);if(!d.ok){setMsg({ok:false,text:d.error});return;}
+ const metric=data?.catalog.find(m=>m.id===form.metricId),per=data?.catalog.find(m=>m.id===form.perMetricId);
+ const create=()=>{const d=kpiDefinition(form,metric,per);if(!d.ok){setMsg({ok:false,text:d.error});return;}
   void run(()=>apiJson("kpis/custom",{method:"POST",body:{expectedVersion:0,definition:d.value,recipientIds:recipients}}),"KPI saved as a draft. Submit it for review.");setForm(blank);setRecipients([]);};
  const seeHistory=(k:Kpi)=>void run(async()=>{
   const data=await apiJson<{history:Snapshot[]}>("kpis/custom/"+encodeURIComponent(k.id)+"/history");
@@ -37,7 +37,7 @@ export default function CustomKpis({session}:{session:WorkspaceSession}){
    {!data.kpis.length?<p>No custom KPIs yet.</p>:<table className="alpha-table"><thead><tr><th>KPI</th><th>Value</th><th>Target</th><th>Status</th><th>Source</th><th></th></tr></thead><tbody>
     {data.kpis.map(k=>{const r=k.result,cur=k.definition.filters.currency;return <tr key={k.id}>
      <td>{k.name}<div className="alpha-subtle">{k.status.toLowerCase().replace(/_/g," ")} · {k.definition.windowDays}-day window</div></td>
-     <td>{r&&"value" in r?formatKpiValue(r.value,r.unit,cur):"—"}</td><td>{formatKpiValue(k.definition.target,k.metric?.unit??"count",cur)}</td>
+     <td>{r&&"value" in r?formatKpiValue(r.value,r.unit,cur):"—"}</td><td>{formatKpiValue(k.definition.target,kpiUnit(data.catalog.find(m=>m.id===k.definition.metricId),data.catalog.find(m=>m.id===k.definition.per?.metricId)),cur)}</td>
      <td>{r?kpiStatusLabel(r.status):"Not approved yet"}</td><td>{k.metric?k.metric.source+(k.metric.simulated?" (synthetic)":""):"—"}</td>
      <td>{(k.status==="APPROVED"&&r?.status!=="PERMISSION_REQUIRED"||k.status==="RETIRED")&&
       <button type="button" onClick={()=>seeHistory(k)}>History</button>}
@@ -58,7 +58,10 @@ export default function CustomKpis({session}:{session:WorkspaceSession}){
     <label>Metric<select value={form.metricId} onChange={e=>setForm({...form,metricId:e.target.value})}><option value="">Choose…</option>
      {data.catalog.map(m=><option key={m.id} value={m.id}>{m.label}{m.simulated?" (synthetic)":""}</option>)}</select></label>
     {metric&&<p className="alpha-subtle">{metric.description} Source: {metric.source}.</p>}
-    {metric?.filters.includes("currency")&&<label>Currency<input value={form.currency} onChange={e=>setForm({...form,currency:e.target.value.toUpperCase()})}/></label>}
+    <label>Divide by (optional)<select value={form.perMetricId} onChange={e=>setForm({...form,perMetricId:e.target.value})}><option value="">Nothing — use the metric as is</option>
+     {data.catalog.map(m=><option key={m.id} value={m.id}>{m.label}{m.simulated?" (synthetic)":""}</option>)}</select></label>
+    {per&&<p className="alpha-subtle">The KPI is a ratio. When the divisor has no data or is zero, it shows no data, never zero.</p>}
+    {(metric?.filters.includes("currency")||per?.filters.includes("currency"))&&<label>Currency<input value={form.currency} onChange={e=>setForm({...form,currency:e.target.value.toUpperCase()})}/></label>}
     <label>Window (days)<input type="number" min={1} max={366} value={form.windowDays} onChange={e=>setForm({...form,windowDays:e.target.value})}/></label>
     <label>Better when<select value={form.direction} onChange={e=>setForm({...form,direction:e.target.value})}><option value="INCREASE">Higher</option><option value="DECREASE">Lower</option></select></label>
     <label>Target<input value={form.target} onChange={e=>setForm({...form,target:e.target.value})}/></label>

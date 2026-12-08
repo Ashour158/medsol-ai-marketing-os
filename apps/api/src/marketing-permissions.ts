@@ -307,6 +307,9 @@ export function permissionForMarketingRoute(method: string, path: string): Marke
   if(method==='POST'&&/^\/marketing\/ads\/proposals$/.test(path))return 'MANAGE_CAMPAIGN';
   if(method==='POST'&&/^\/marketing\/ads\/proposals\/[A-Za-z0-9_-]+\/decide$/.test(path))return 'MANAGE_CAMPAIGN';
   if(method==='POST'&&/^\/marketing\/education\/preview$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='GET'&&/^\/marketing\/education\/journeys$/.test(path))return 'READ_PORTFOLIO';
+  if(method==='POST'&&/^\/marketing\/education\/journeys$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/education\/journeys\/[A-Za-z0-9_-]+\/action$/.test(path))return 'MANAGE_CAMPAIGN';
  // Build-24 X1 — work and planning
   if(method==='GET'&&/^\/marketing\/work$/.test(path))return 'READ_PORTFOLIO';
   if(method==='POST'&&/^\/marketing\/work\/catalog$/.test(path))return 'MANAGE_CAMPAIGN';
@@ -374,6 +377,9 @@ export function permissionForMarketingRoute(method: string, path: string): Marke
   if(method==='POST'&&/^\/marketing\/internal-comms\/[A-Za-z0-9_-]+\/submit$/.test(path))return 'MANAGE_CAMPAIGN';
   if(method==='POST'&&/^\/marketing\/internal-comms\/[A-Za-z0-9_-]+\/decide$/.test(path))return 'MANAGE_CAMPAIGN';
   if(method==='POST'&&/^\/marketing\/internal-comms\/[A-Za-z0-9_-]+\/feedback$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='GET'&&/^\/marketing\/earned-media$/.test(path))return 'READ_PORTFOLIO';
+  if(method==='POST'&&/^\/marketing\/earned-media$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/earned-media\/[A-Za-z0-9_-]+\/review$/.test(path))return 'MANAGE_CAMPAIGN';
   if(method==='POST'&&/^\/marketing\/field\/cofund$/.test(path))return 'MANAGE_CAMPAIGN';
   if(method==='POST'&&/^\/marketing\/field\/cofund\/[A-Za-z0-9_-]+\/submit$/.test(path))return 'MANAGE_CAMPAIGN';
   if(method==='POST'&&/^\/marketing\/field\/cofund\/[A-Za-z0-9_-]+\/decide$/.test(path))return 'MANAGE_CAMPAIGN';
@@ -495,6 +501,9 @@ export function permissionForMarketingRoute(method: string, path: string): Marke
   // K2: personal inbox and read-only reports; fine permissions are re-checked per report in ReportingService.
   if(/^\/marketing\/notifications(\/unread-count|\/preferences)?$/.test(path)&&method==='GET')return 'READ_PORTFOLIO';
   if(/^\/marketing\/notifications\/(read|preferences)$/.test(path)&&method==='POST')return 'READ_PORTFOLIO';
+  // Part XV C9c (WF75): report templates; reports:view/manage and source permissions are re-checked in ReportingService.
+  if(method==='GET'&&/^\/marketing\/reports\/templates\/[A-Za-z0-9_-]{1,128}\/run$/.test(path))return 'READ_PORTFOLIO';
+  if(method==='POST'&&/^\/marketing\/reports\/templates(\/[A-Za-z0-9_-]{1,128}\/action)?$/.test(path))return 'MANAGE_CAMPAIGN';
   if(method==='GET'&&/^\/marketing\/reports(\/schedules|\/[a-z0-9-]{3,64}(\/csv)?)?$/.test(path))return 'READ_PORTFOLIO';
   if(method==='POST'&&/^\/marketing\/reports\/schedules(\/[A-Za-z0-9_-]{1,128}\/disable)?$/.test(path))return 'MANAGE_CAMPAIGN';
   // K3: drafting runs an agent (EXECUTE_WORKFLOW); reading drafts, AI status and the brief is portfolio-level. Fine checks in services.

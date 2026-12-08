@@ -19,7 +19,7 @@ export const TARGET_ENGINES = [
     "release": "R1",
     "owner": "Business & Brand Knowledge",
     "state": "PARTIAL",
-    "blocker": "Merged structured reviewed manual-source business-profile intake; authorized website/document extraction, authoritative revision selection and independent acceptance remain. Close-out Y5 (30 Nov 2026): delivered authorized pasted text or reviewed knowledge-document context proposal with provenance. Remaining: authorized website extraction and source authority verification."
+    "blocker": "Merged structured reviewed manual-source business-profile intake; authorized website/document extraction, authoritative revision selection and independent acceptance remain. Close-out Y5 (30 Nov 2026): delivered authorized pasted text or reviewed knowledge-document context proposal with provenance. Remaining: authorized website extraction and source authority verification. Part XV A4: authoritative revision selection — the most recently independently reviewed, unexpired business-profile revision is marked current; older reviewed revisions are marked superseded and no longer reach agents. Source authority stays unverified (profileAuthoritative:false). Remaining: authorized website extraction, source authority verification and independent acceptance."
   },
   {
     "id": "E02",
@@ -217,7 +217,7 @@ export const TARGET_ENGINES = [
     "release": "R3",
     "owner": "MarketingLearningService",
     "state": "PARTIAL",
-    "blocker": "Close-out R3H (30 Nov 2026): delivered fixed regression tests on reviewed proposals, tenant canaries for existing canonical capabilities and independent promotion after passing local runtime evaluations. A safety failure can remove the rollout pin and restore a still-current predecessor. Promotion records an evidence and dispatch-policy change for the same built-in implementation. Part XV R8 (7 Dec 2026): results → strategy proposal: real (non-simulated) leads per channel from the revenue brief propose a budget rebalance inside the same total, saved only as a governed CAMPAIGN_STRATEGY draft that another person approves; never applied automatically. Remaining: new executable skill or prompt releases, model training, quality benchmarking and independent acceptance."
+    "blocker": "Close-out R3H (30 Nov 2026): delivered fixed regression tests on reviewed proposals, tenant canaries for existing canonical capabilities and independent promotion after passing local runtime evaluations. A safety failure can remove the rollout pin and restore a still-current predecessor. Promotion records an evidence and dispatch-policy change for the same built-in implementation. Part XV R8 (7 Dec 2026): results → strategy proposal: real (non-simulated) leads per channel from the revenue brief propose a budget rebalance inside the same total, saved only as a governed CAMPAIGN_STRATEGY draft that another person approves; never applied automatically. Remaining: new executable skill or prompt releases, model training, quality benchmarking and independent acceptance. Part XV C9b (8 Dec 2026): fixed output-quality benchmark OUTPUT_QUALITY_V1 (three briefs, five deterministic checks) runs at evaluation; release approval requires a passed benchmark that does not regress against the last approved release of the same agent skill; modelQualityEvaluated stays false. Remaining: new executable skill or prompt releases, model training and independent acceptance."
   },
   {
     "id": "E24",
@@ -334,7 +334,7 @@ export const TARGET_ENGINES = [
     "release": "R2",
     "owner": "CampaignService",
     "state": "PARTIAL",
-    "blocker": "Persistent exact-scope internal communication plans and mock distribution; earned-media monitoring, professional claim verification and public statement authority remain."
+    "blocker": "Persistent exact-scope internal communication plans and mock distribution; earned-media monitoring, professional claim verification and public statement authority remain. Part XV (8 Dec 2026): earned-media coverage recorded by people from permitted sources (own brand or a named competitor, outlet, headline, https link, tone, reach, source), reviewed by a second person (database-enforced), audited, tenant-isolated; share of voice over reviewed items only, labelled as not a media census. No scraping, monitoring feeds or outreach. Remaining: licensed monitoring feed, professional claim verification, public statement authority and independent acceptance."
   },
   {
     "id": "E37",
@@ -650,7 +650,7 @@ export const TARGET_WORKFLOWS = [
     "owner": "MarketingLearningService",
     "state": "PARTIAL",
     "goal": "Reviewed market diagnostics, source references, freshness and approved report; v2.5: research templates, comparison evidence and reviewed response",
-    "blocker": "Reviewed market intelligence, persistent watches and opt-in due evaluation exist; independent corroboration and report delivery remain"
+    "blocker": "Reviewed market intelligence, persistent watches and opt-in due evaluation exist; independent corroboration and report delivery remain Part XV A3: reviewed market watches are now a catalogued in-app report (market-watches, audit:view, brand-scoped members excluded) that existing schedules deliver; external acquisition and independent verification remain blocked."
   },
   {
     "id": "WF22",
@@ -711,7 +711,7 @@ export const TARGET_WORKFLOWS = [
     "release": "R3",
     "owner": "BrainRunLedgerService",
     "state": "PARTIAL",
-    "blocker": "Close-out K9 (30 Nov 2026): delivered persistent agent teams of up to eight canonical agents with typed handovers (each member receives what the previous one hands on), compiled through the existing agent-release owner (exact, trusted, active releases and safe capabilities) into a reviewed offline workflow; teams reference agents and create none. Remaining: permissioned parallel collaboration, chat-to-team assembly from WF79 conversations, runtime handover payload validation and independent acceptance.",
+    "blocker": "Close-out K9 (30 Nov 2026): delivered persistent agent teams of up to eight canonical agents with typed handovers (each member receives what the previous one hands on), compiled through the existing agent-release owner (exact, trusted, active releases and safe capabilities) into a reviewed offline workflow; teams reference agents and create none. Remaining: permissioned parallel collaboration, chat-to-team assembly from WF79 conversations, runtime handover payload validation and independent acceptance. Part XV (8 Dec 2026): typed parallel collaboration. After a PARALLEL/JOIN, a member can expect one typed handover per branch (for example MarketResearchPack.v1+CreativeConcept.v1, up to four distinct types), signed into its step contract; it starts only when the branches hand on exactly that set, one each, otherwise the run blocks with an audited HANDOVER_TYPE_MISMATCH. Remaining: concurrent execution of branches and independent acceptance. Part XV C9a (8 Dec 2026): agent steps that become ready together on parallel branches are claimed in one fenced transaction and run concurrently (at most 4 per run), each result checkpointed separately under the lease; a failed branch is quarantined without discarding the others, and the start is audited (DAG_PARALLEL_AGENTS_STARTED). Remaining: independent acceptance.",
     "goal": "Multi-agent team assembly; v2.5: permissioned collaboration, typed handover and chat-to-task assembly Close-out round 2 (30 Nov 2026, in-house): delivered runtime handover validation. Each member's input and output types are signed into its release step contract. A finished member's result is sealed as a typed handover envelope (type, producer, payload digest; a missing or malformed payload is refused). The next member starts only when the nearest upstream agent's envelope has exactly the type it expects (results carried over by a run migration included); otherwise the run blocks with an audited HANDOVER_TYPE_MISMATCH. Delivered chat-to-team assembly: a conversation owner or member turns a WF79 conversation into a TEAM draft. The conversation's agent comes first, then canonical agents named in it, in order of first mention, with chained handover types. The draft goes through the normal compile, review and release path, and no agent is created. Remaining: permissioned parallel collaboration and independent acceptance."
   },
   {
@@ -811,7 +811,7 @@ export const TARGET_WORKFLOWS = [
     "owner": "CampaignService",
     "state": "PARTIAL",
     "goal": "PR, earned media risk assessment, approval and authorized monitoring; v2.4: internal classified communications WF62, public corrections and response handoff",
-    "blocker": "Persistent internal communications plan, reviewed evidence, exact brand/campaign approval and mock execution; professional/legal verification, earned-media monitoring and distribution remain."
+    "blocker": "Persistent internal communications plan, reviewed evidence, exact brand/campaign approval and mock execution; professional/legal verification, earned-media monitoring and distribution remain. Part XV (8 Dec 2026): earned-media coverage is recorded from permitted sources and reviewed by a second person (E36, Events → Earned media), with share of voice over reviewed items only; a licensed monitoring feed and distribution remain."
   },
   {
     "id": "WF40",
@@ -1071,7 +1071,7 @@ export const TARGET_WORKFLOWS = [
     "owner": "Email & Messaging",
     "state": "PARTIAL",
     "goal": "E29/E30/E09/E35/WF26/WF17/WF35: permissioned post-sale education, adoption, customer journey, expansion/retention feedback and handoff",
-    "blocker": "Product-owner-requested v2.4 target. Customer lifecycle authority, purpose/frequency/suppression, support/CRM routing and independent acceptance remain; no send until existing channel gates. Build-24 X6 (29 Nov 2026): delivered consent-aware education sequence preview. Remaining: persisted journeys, scheduling and delivery; independent acceptance."
+    "blocker": "Product-owner-requested v2.4 target. Customer lifecycle authority, purpose/frequency/suppression, support/CRM routing and independent acceptance remain; no send until existing channel gates. Build-24 X6 (29 Nov 2026): delivered consent-aware education sequence preview. Remaining: persisted journeys, scheduling and delivery; independent acceptance. Part XV A4: education journeys are now persisted (name, segment, start date, steps) with a computed calendar schedule; a second person with email:release must approve before a journey is active, and pause/retire are audited. Delivery is simulated only: the list shows due steps and consented synthetic recipients, never sends. Remaining: real lifecycle authority, suppression, channel delivery and independent acceptance."
   },
   {
     "id": "WF69",
@@ -1134,7 +1134,7 @@ export const TARGET_WORKFLOWS = [
     "owner": "MarketingPerformanceService",
     "state": "PARTIAL",
     "goal": "E20/E21: metric definitions, approved dimensions, target and report layouts, scheduling, snapshot/export and access recheck",
-    "blocker": "Product-owner-requested v2.5 target. Close-out R3H (30 Nov 2026): delivered independently reviewed KPI definitions for nine approved owner metrics with bounded filters, source lineage, recipient and source permission checks, and daily internal history. Named dashboard layouts assemble catalogued widgets. Reports use separately defined report types and schedules. Remaining: user-authored metrics, widgets and report templates outside the existing catalogs, and independent acceptance. Part XV: scheduled internal CMO summary report (cmo-summary) on the existing report schedules; recipients are active users of the organization, brand-scoped members are left out, and each viewer sees only figures their role allows."
+    "blocker": "Product-owner-requested v2.5 target. Close-out R3H (30 Nov 2026): delivered independently reviewed KPI definitions for nine approved owner metrics with bounded filters, source lineage, recipient and source permission checks, and daily internal history. Named dashboard layouts assemble catalogued widgets. Reports use separately defined report types and schedules. Remaining: user-authored metrics, widgets and report templates outside the existing catalogs, and independent acceptance. Part XV: scheduled internal CMO summary report (cmo-summary) on the existing report schedules; recipients are active users of the organization, brand-scoped members are left out, and each viewer sees only figures their role allows. Part XV A3: users can now author ratio KPIs (one catalog metric divided by another, with filters); authors and viewers need every source permission, currencies are never mixed, money divided by a count stays money, and a zero or missing divisor shows no data. Free-form widgets and report templates outside the catalogs remain; independent acceptance remains. Part XV C9c (8 Dec 2026): user-authored report templates (MarketingReportTemplate, FORCE RLS) choose and order columns of one catalogued report plus approved custom KPIs; a second person approves; the report owner still builds every figure under the viewer's permissions, hidden KPIs are noted and missing data reads No data; approved templates can be scheduled to the in-app inbox and stop delivering once retired. Remaining: dashboard widget authoring (Codex R9d) and independent acceptance."
   },
   {
     "id": "WF76",

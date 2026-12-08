@@ -87,12 +87,32 @@ export const METRIC_CATALOG:readonly MetricDefinition[]=[
 ];
 export const metricById=(id:string)=>METRIC_CATALOG.find(m=>m.id===id);
 
+/** Part XV WF75: optional user-authored ratio — the KPI value is metric ÷ per.metric, both from the governed catalog. */
+export type KpiRatio={metricId:string;filters:MetricFilters};
 export type KpiDefinitionInput={name:string;description:string;metricId:string;filters:MetricFilters;windowDays:number;direction:'INCREASE'|'DECREASE';
- target:number;warnAt:number|null};
+ target:number;warnAt:number|null;per?:KpiRatio};
+/** Every catalog permission a KPI reads; viewers and authors need all of them. Empty when a metric left the catalog. */
+export function kpiPermissions(d:Pick<KpiDefinitionInput,'metricId'|'per'>):PermissionId[]|null{
+ const ms=[metricById(d.metricId),...(d.per?[metricById(d.per.metricId)]:[])];
+ if(ms.some(m=>!m))return null;
+ return [...new Set(ms.map(m=>m!.permission))];
+}
+function parseFilters(metric:MetricDefinition,raw:unknown,at:string):MetricFilters{
+ const f=(raw??{}) as Record<string,unknown>;
+ if(typeof f!=='object'||Array.isArray(f))throw new BadRequestException(at+' must be an object');
+ const filters:MetricFilters={};
+ for(const [k,val] of Object.entries(f)){
+  if(!(metric.filters as readonly string[]).includes(k))throw new BadRequestException(at+'.'+k+' is not available for '+metric.id);
+  if(k==='currency'){if(typeof val!=='string'||!/^[A-Z]{3}$/.test(val))throw new BadRequestException(at+'.currency: ISO code such as USD');filters.currency=val;}
+  else{if(typeof val!=='string'||!/^[A-Za-z0-9_-]{1,128}$/.test(val))throw new BadRequestException(at+'.'+k+': id');(filters as Record<string,string>)[k]=val;}
+ }
+ if(metric.filters.includes('currency')&&!filters.currency)throw new BadRequestException(metric.id+' needs '+at+'.currency');
+ return filters;
+}
 export function parseKpiDefinition(raw:unknown):KpiDefinitionInput{
  if(!raw||typeof raw!=='object'||Array.isArray(raw))throw new BadRequestException('definition must be an object');
  const v=raw as Record<string,unknown>;
- const allowed=['name','description','metricId','filters','windowDays','direction','target','warnAt'];
+ const allowed=['name','description','metricId','filters','windowDays','direction','target','warnAt','per'];
  const bad=Object.keys(v).filter(k=>!allowed.includes(k));
  if(bad.length)throw new BadRequestException('definition: unknown field(s) '+bad.join(', '));
  const name=typeof v.name==='string'?v.name.trim():'';
@@ -101,15 +121,18 @@ export function parseKpiDefinition(raw:unknown):KpiDefinitionInput{
  if(description.length>1000)throw new BadRequestException('description: at most 1000 characters');
  const metric=typeof v.metricId==='string'?metricById(v.metricId):undefined;
  if(!metric)throw new BadRequestException('metricId must be one of '+METRIC_CATALOG.map(m=>m.id).join(', '));
- const f=(v.filters??{}) as Record<string,unknown>;
- if(typeof f!=='object'||Array.isArray(f))throw new BadRequestException('filters must be an object');
- const filters:MetricFilters={};
- for(const [k,val] of Object.entries(f)){
-  if(!(metric.filters as readonly string[]).includes(k))throw new BadRequestException('filters.'+k+' is not available for '+metric.id);
-  if(k==='currency'){if(typeof val!=='string'||!/^[A-Z]{3}$/.test(val))throw new BadRequestException('filters.currency: ISO code such as USD');filters.currency=val;}
-  else{if(typeof val!=='string'||!/^[A-Za-z0-9_-]{1,128}$/.test(val))throw new BadRequestException('filters.'+k+': id');(filters as Record<string,string>)[k]=val;}
+ const filters=parseFilters(metric,v.filters,'filters');
+ let per:KpiRatio|undefined;
+ if(v.per!==undefined&&v.per!==null){
+  const r=v.per as Record<string,unknown>;
+  if(typeof r!=='object'||Array.isArray(r)||Object.keys(r).some(k=>k!=='metricId'&&k!=='filters'))throw new BadRequestException('per: {metricId, filters}');
+  const pm=typeof r.metricId==='string'?metricById(r.metricId):undefined;
+  if(!pm)throw new BadRequestException('per.metricId must be one of '+METRIC_CATALOG.map(m=>m.id).join(', '));
+  const pf=parseFilters(pm,r.filters,'per.filters');
+  if(pm.id===metric.id&&JSON.stringify(pf)===JSON.stringify(filters))throw new BadRequestException('per: a metric divided by itself is always 1');
+  if(metric.unit==='minor_currency'&&pm.unit==='minor_currency'&&pf.currency!==filters.currency)throw new BadRequestException('per: currencies must match; amounts are never converted');
+  per={metricId:pm.id,filters:pf};
  }
- if(metric.filters.includes('currency')&&!filters.currency)throw new BadRequestException(metric.id+' needs filters.currency');
  const windowDays=v.windowDays;
  if(!Number.isInteger(windowDays)||(windowDays as number)<1||(windowDays as number)>366)throw new BadRequestException('windowDays: 1-366');
  if(v.direction!=='INCREASE'&&v.direction!=='DECREASE')throw new BadRequestException('direction: INCREASE or DECREASE');
@@ -117,7 +140,7 @@ export function parseKpiDefinition(raw:unknown):KpiDefinitionInput{
  const target=num(v.target,'target');
  const warnAt=v.warnAt===undefined||v.warnAt===null?null:num(v.warnAt,'warnAt');
  if(warnAt!==null&&(v.direction==='INCREASE'?warnAt>target:warnAt<target))throw new BadRequestException('warnAt must sit before the target in the KPI direction');
- return{name,description,metricId:metric.id,filters,windowDays:windowDays as number,direction:v.direction,target,warnAt};
+ return{name,description,metricId:metric.id,filters,windowDays:windowDays as number,direction:v.direction,target,warnAt,...(per?{per}:{})};
 }
 
 export type KpiStatus='ON_TRACK'|'AT_RISK'|'OFF_TRACK'|'NO_DATA';
@@ -138,8 +161,20 @@ export function kpiWindow(windowDays:number,now:Date):Range&{from:string;to:stri
 export async function evaluateKpi(tx:Prisma.TransactionClient,org:string,d:KpiDefinitionInput,now=new Date()){
  const metric=metricById(d.metricId)!;
  const w=kpiWindow(d.windowDays,now);
- const value=await metric.measure(tx,org,d.filters,{gte:w.gte,lt:w.lt});
- return{value,status:kpiStatus(d,value),unit:metric.unit,period:{from:w.from,to:w.to},
-  lineage:{metricId:metric.id,source:metric.source,filters:d.filters,computedAt:now.toISOString(),simulatedSource:metric.simulated},
+ const r={gte:w.gte,lt:w.lt};
+ const top=await metric.measure(tx,org,d.filters,r);
+ const pm=d.per?metricById(d.per.metricId)!:null;
+ const bottom=pm?await pm.measure(tx,org,d.per!.filters,r):null;
+ // A zero or missing denominator is NO_DATA, never zero or infinity.
+ // Money ÷ count stays money (minor units per item); every other ratio is unitless.
+ const money=!!pm&&metric.unit==='minor_currency'&&pm.unit!=='minor_currency';
+ const raw=pm?ratioValue(top,bottom):top;
+ const value=money&&raw!==null?Math.round(raw):raw;
+ return{value,status:kpiStatus(d,value),unit:pm?(money?'minor_currency' as const:'ratio' as const):metric.unit,period:{from:w.from,to:w.to},
+  lineage:{metricId:metric.id,source:metric.source,filters:d.filters,computedAt:now.toISOString(),simulatedSource:metric.simulated||!!pm?.simulated,
+   ...(pm?{per:{metricId:pm.id,source:pm.source,filters:d.per!.filters,numerator:top,denominator:bottom}}:{})},
   missingIsNotZero:true as const};
+}
+export function ratioValue(top:number|null,bottom:number|null){
+ return top===null||bottom===null||bottom===0?null:Math.round(top/bottom*10000)/10000;
 }

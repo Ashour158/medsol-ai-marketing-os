@@ -74,6 +74,42 @@ describe.skipIf(!enabled)('Close-out round 2 WF28 PostgreSQL: runtime handover v
   expect(await tx(t=>t.auditEvent.count({where:{organizationId:org,objectId:id,action:'DAG_HANDOVER_REJECTED'}}))).toBe(1);
  });
 
+ it('Part XV: a member after a join starts only when the parallel branches hand on exactly the expected set of types',async()=>{
+  const graph={id:'wf28-parallel',version:1,nodes:[{id:'start',type:'TRIGGER'},{id:'split',type:'PARALLEL'},
+   {id:'research',type:'AGENT_TASK',agentId:'MKT-STR-001'},{id:'concept',type:'AGENT_TASK',agentId:'MKT-CONT-001'},{id:'join',type:'JOIN'},
+   {id:'plan',type:'AGENT_TASK',agentId:'MKT-STR-001'},{id:'review',type:'HUMAN_TASK'},{id:'end',type:'END'}],
+   edges:[{from:'start',to:'split'},{from:'split',to:'research'},{from:'split',to:'concept'},{from:'research',to:'join'},{from:'concept',to:'join'},
+    {from:'join',to:'plan'},{from:'plan',to:'review'},{from:'review',to:'end'}]};
+  const settings={research:{label:'Research',handover:{input:'LaunchBrief.v1',output:'MarketResearchPack.v1'}},
+   concept:{label:'Concept',handover:{input:'LaunchBrief.v1',output:'CreativeConcept.v1'}},
+   plan:{label:'Plan',handover:{input:'MarketResearchPack.v1+CreativeConcept.v1',output:'LaunchPlan.v1'}},review:{label:'Review',acceptance:['Plan is coherent']}};
+  const d=await studio.saveDraft(author,{expectedVersion:0,kind:'WORKFLOW',blueprintId:'wf28-parallel',definitionVersion:1,title:'Parallel team',graph,stepSettings:settings});
+  const compiled=await studio.compileDraft(author,d.id,{expectedVersion:d.version});
+  expect(compiled.report.ok,JSON.stringify(compiled.report.stages.filter((s:any)=>s.status==='FAIL'))).toBe(true);
+  expect((compiled.report.manifest as any).stepContracts.plan.handover.input).toBe('MarketResearchPack.v1+CreativeConcept.v1');
+  const m=compiled.report.manifest!,signature=sign(null,Buffer.from('medsol-r3g-dag-signature-v1\n'+offlineDagDigest(m)),pair.privateKey).toString('base64url');
+  const r=await flows.dagPropose(org,author,{manifest:m,signature,signerKeyId:'wf28-signer'});
+  await flows.dagApprove(org,checker,r.id,1);await flows.dagActivate(org,checker,r.id,0);
+  const go=async()=>(await flows.dagLaunch(org,author,{blueprintId:'wf28-parallel',requestKey:'wf28p-'+randomUUID(),objective:'Plan the launch',market:'EG'})).workflowExecutionId!;
+  // Both branches hand on their declared types, so the joined member runs and the run waits for the human review.
+  const ok=await go();
+  expect(await flows.dagTick(org,author,ok)).toMatchObject({status:'WAITING_APPROVAL'});
+  expect(((await step(ok,'plan')).output as any).handover).toMatchObject({type:'LaunchPlan.v1'});
+  // Part XV C9a: the two branch agents were claimed together and run concurrently, recorded once in the audit.
+  const parallel=await tx(t=>t.auditEvent.findMany({where:{organizationId:org,objectId:ok,action:'DAG_PARALLEL_AGENTS_STARTED'}}));
+  expect(parallel).toHaveLength(1);
+  expect((parallel[0]!.after as any).stepKeys.sort()).toEqual(['concept','research']);
+  expect((await step(ok,'research')).status).toBe('COMPLETED');expect((await step(ok,'concept')).status).toBe('COMPLETED');
+  // One branch carried over without a handover: the joined member is refused, audited, and does not run.
+  const bad=await go();
+  await tx(t=>t.workflowStepExecution.updateMany({where:{organizationId:org,workflowExecutionId:bad,stepKey:{in:['start','split','concept']}},
+   data:{status:'COMPLETED',completedAt:new Date(),output:{migratedFrom:'older-run',previousOutput:{action:'DRAFT'},externalEffectsAuthorized:false}}}));
+  expect(await flows.dagTick(org,author,bad)).toMatchObject({status:'BLOCKED'});
+  const run=await tx(t=>t.workflowExecution.findFirstOrThrow({where:{organizationId:org,id:bad}}));
+  expect(run.currentStep).toBe('HANDOVER_TYPE_MISMATCH');
+  expect((await step(bad,'plan')).status).toBe('PENDING');
+ });
+
  it('S09: saves canvas positions with a workflow draft without changing what is compiled or signed',async()=>{
   const graph={id:'s09-layout',version:1,nodes:[{id:'start',type:'TRIGGER'},{id:'ask',type:'HUMAN_TASK'},{id:'end',type:'END'}],edges:[{from:'start',to:'ask'},{from:'ask',to:'end'}]};
   const settings={ask:{label:'Check',acceptance:['Looks right']}};

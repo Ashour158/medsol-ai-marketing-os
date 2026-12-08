@@ -7,6 +7,7 @@ import {X1CommercialOperations} from './x1-commercial-operations.js';
 import {X2EventOperations} from './x2-event-operations.js';
 import {X2FieldOperations} from './x2-field-operations.js';
 import {X2EngagementOperations,X2AgreementOperations} from './x2-engagement-agreements.js';
+import {EarnedMediaOperations} from './e36-earned-media.js';
 import {snapshotApprovalSteps,approvalMetadataContext} from './c1-approval-steps.js';
 import {BadRequestException,ConflictException,ForbiddenException,Injectable,NotFoundException} from '@nestjs/common';
 import {Prisma} from '@prisma/client';
@@ -46,6 +47,7 @@ export class CampaignService{
  fieldOperations(){return new X2FieldOperations(this.db);}
  engagementOperations(){return new X2EngagementOperations(this.db);}
  agreementOperations(){return new X2AgreementOperations(this.db);}
+ earnedMediaOperations(){return new EarnedMediaOperations(this.db);}
  constructor(private readonly db:PrismaService,private readonly outbox:OutboxService){}
  async proposeChannelPlan(org:string,identity:VerifiedIdentity,campaignId:string,raw:unknown){
   if(!identity||identity.organizationId!==org||!identity.subject)throw new ForbiddenException('Verified tenant channel operator required');

@@ -33,6 +33,8 @@ export type StepContract={label:string;slaHours:number|null;acceptance:string[];
  /** Close-out round 2 (WF28): typed team handover of an agent step (what it receives and hands on), checked at run time. */
  handover?:{input:string;output:string}};
 export const HANDOVER_TYPE=/^[A-Z][A-Za-z0-9]{2,40}(\.v[0-9]{1,3})?$/;
+/** Part XV (WF28): after a JOIN, an agent may expect one typed handover per parallel branch, e.g. A.v1+B.v1 (up to 4 distinct types). */
+export function handoverInputValid(input:string){const t=input.split('+');return t.length<=4&&t.every(x=>HANDOVER_TYPE.test(x))&&new Set(t).size===t.length;}
 export type OfflineDagManifest={draft:BlueprintDraft;canaryPercent:number;
  maxSteps:number;executionMode:'DETERMINISTIC_NO_MODEL';stepContracts?:Record<string,StepContract>};
 export type PlannedDagStep={id:string;type:BlueprintNode['type'];
@@ -139,7 +141,7 @@ function parseStepContracts(raw:unknown,nodes:readonly {id:string;type:string}[]
   if(c.handover!==undefined){
    const h=c.handover as Record<string,unknown>|null;
    if(node.type!=='AGENT_TASK'||!h||typeof h!=='object'||Array.isArray(h)||Object.keys(h).some(k=>!['input','output'].includes(k))||
-    typeof h.input!=='string'||typeof h.output!=='string'||!HANDOVER_TYPE.test(h.input)||!HANDOVER_TYPE.test(h.output))
+    typeof h.input!=='string'||typeof h.output!=='string'||!handoverInputValid(h.input)||!HANDOVER_TYPE.test(h.output))
     throw new BadRequestException('stepContracts.'+id+'.handover: an agent step with input and output type names such as MarketResearchPack.v1');
    handover={input:h.input,output:h.output};
   }

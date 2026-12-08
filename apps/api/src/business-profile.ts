@@ -30,3 +30,10 @@ export function decodeBusinessProfile(text:string):BusinessProfile|null{
   return serializeBusinessProfile(profile)===text?profile:null;
  }catch{return null;}
 }
+/** E01 (Part XV): of the independently reviewed, unexpired profile revisions, the most recently
+ * reviewed one is the current revision; the rest are superseded. Source authority stays unverified. */
+export function currentProfileRevision(docs:readonly {id:string;status:string;reviewedAt:Date|null;expiresAt:Date|null}[],now:Date):string|null{
+ const live=docs.filter(d=>d.status==='REVIEWED'&&d.reviewedAt&&(!d.expiresAt||d.expiresAt>now));
+ live.sort((a,b)=>b.reviewedAt!.getTime()-a.reviewedAt!.getTime()||(a.id<b.id?1:-1));
+ return live[0]?.id??null;
+}
