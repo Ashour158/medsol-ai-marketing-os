@@ -1,12 +1,16 @@
 # Acceptance checklists — Workflows
 
-Generated from the registry on 2026-11-30 (91 items). Do not edit by hand; regenerate with `node scripts/closeout/acceptance-pack.mjs`.
+Generated from the registry on 2026-12-08 (97 items). Do not edit by hand; regenerate with `node scripts/closeout/acceptance-pack.mjs`.
 
 Accept an item only when every box is ticked by someone other than its builder. An item can be marked COMPLETE in the registry only when it is accepted here, nothing is listed under "Not built yet", and every owner decision it needs has been made and verified.
 
 ### WF01 — Tenant and agency onboarding
 
 **Goal:** Tenant and agency onboarding; v2.5: organization teams/branches, delegated access, guided setup and recertification
+
+**Delivered — verify each:**
+- [ ] departments, teams, branches and regions with heads and reporting lines; agency renewal after revocation or expiry; an agency-side client list _(R5b)_
+- [ ] two-sided agency relationship (the agency accepts a grant before it can be used). R5e enforces restricted brand membership on daily campaign, content, calendar and approval reads and writes. Independent two-brand acceptance remains. R6d adds read-only campaign navigation for accepted client-brand grants. Independent acceptance remains. R7a verifies accepted agency campaign reads and rejects reads after revocation with the restricted runtime role _(R5c)_
 
 **Standard checks:**
 - [ ] Sign in as a user who holds the permission for this capability and open its tab; it loads without an error.
@@ -107,9 +111,6 @@ Accept an item only when every box is ticked by someone other than its builder. 
 
 **Goal:** Creative production with editable source, verified raster and rendition lineage; v2.4: versioned proofing, links/QR, print and localization checks; v2.5: licensed templates/examples and exact revision acceptance
 
-**Delivered — verify each:**
-- [ ] multimedia production: storyboard to reviewed, rendered video with licensed music and QA _(Close-out M1)_
-
 **Standard checks:**
 - [ ] Sign in as a user who holds the permission for this capability and open its tab; it loads without an error.
 - [ ] Do the main task once with realistic (non-production) data and confirm the result is saved and shown.
@@ -208,6 +209,9 @@ Accept an item only when every box is ticked by someone other than its builder. 
 
 **Goal:** Reviewed evidence, funnel and currency-separated monetary reconciliation, optimization; v2.4: measurement dictionary, data freshness, outcome closeout and reviewed lessons; v2.5: governed metric/report definitions, workforce review and experiment library
 
+**Delivered — verify each:**
+- [ ] results flow back to the strategy as a human-approved draft proposal (E23). Verified revenue, causality (lead counts are correlation, not attribution) and independent acceptance remain _(Part XV R8)_
+
 **Standard checks:**
 - [ ] Sign in as a user who holds the permission for this capability and open its tab; it loads without an error.
 - [ ] Do the main task once with realistic (non-production) data and confirm the result is saved and shown.
@@ -230,6 +234,9 @@ Accept an item only when every box is ticked by someone other than its builder. 
 
 **Delivered — verify each:**
 - [ ] read-only active-seat and canonical model-budget usage projection _(Build-24 X4)_
+- [ ] Delivered internal entitlement and seat gate on invite/enable, bounded export and independently scheduled deletion _(Close-out Y2)_
+- [ ] governed tenant erasure as the final offboarding step: a platform-operator command (no HTTP route) that refuses unless the request is READY_FOR_HANDOFF, independently approved, past its waiting period and exported (or the export was declined), then removes every tenant row in one RLS-scoped transaction and the tenant files, and issues a SHA-256 erasure certificate; runbook docs/operations/TENANT_OFFBOARDING.md _(R4)_
+- [ ] erasure removes agency grants both ways and purges the tenant's S3 media versions (object-locked versions reported for a re-run). Audit (6 Dec 2026): S3 media purge runs through the tenant-erasure CLI (--media-only), not the in-app erasure request _(R5c)_
 
 **Standard checks:**
 - [ ] Sign in as a user who holds the permission for this capability and open its tab; it loads without an error.
@@ -377,9 +384,6 @@ Accept an item only when every box is ticked by someone other than its builder. 
 
 **Goal:** Brief to layered editable design, verified render and independent rights review; v2.4: service brief intake, review rounds and exact derivative evidence; v2.5: typed forms, editable templates, inspiration and annotated feedback
 
-**Delivered — verify each:**
-- [ ] brief-to-video: a storyboard drafted from approved images and copy, compiled against house rules, independently reviewed, and rendered offline to verified video revisions _(Close-out M1)_
-
 **Standard checks:**
 - [ ] Sign in as a user who holds the permission for this capability and open its tab; it loads without an error.
 - [ ] Do the main task once with realistic (non-production) data and confirm the result is saved and shown.
@@ -437,6 +441,10 @@ Accept an item only when every box is ticked by someone other than its builder. 
 ### WF22 — Settings and privilege change
 
 **Goal:** Settings and privilege change; v2.5: organization/access scopes and fields, delegation, recertification, reauth, user settings and owner-controlled rules
+
+**Delivered — verify each:**
+- [ ] company setting to require multi-factor sign-in (amr evidence), self-service session list and sign-out, administrator sign-out everywhere, invitation renew/withdraw with a validity window, and approval delegation _(R5b)_
+- [ ] step-up re-authentication for every administrative change (security.stepUpMinutes, default 30 minutes). R5d makes pending level, vote counts, active approval cover and expiry visible in the approval inbox. Independent acceptance remains. R5e limits daily routes and notifications to verified brand assignments and preserves the default deny for other routes. Independent acceptance remains. R5h shows the fresh sign-in requirement in the workspace and returns to the same tab after successful authentication. Hosted step-up journey verification remains. R6e exposes and audits brand restrictions, revokes affected sessions and skips layout for restricted users. R6i narrows creator write gates to their route permissions and focuses the step-up sign-in link. R7a exercises service integration with a restricted PostgreSQL role. Hosted independent access acceptance remains. R7b uses the canonical built-in and custom role assignment control and displays saved claims-review requirements _(R5c)_
 
 **Standard checks:**
 - [ ] Sign in as a user who holds the permission for this capability and open its tab; it loads without an error.
@@ -560,6 +568,7 @@ Accept an item only when every box is ticked by someone other than its builder. 
 
 **Delivered — verify each:**
 - [ ] persistent agent teams of up to eight canonical agents with typed handovers (each member receives what the previous one hands on), compiled through the existing agent-release owner (exact, trusted, active releases and safe capabilities) into a reviewed offline workflow; teams reference agents and create none _(Close-out K9)_
+- [ ] agent steps that become ready together on parallel branches are claimed in one fenced transaction and run concurrently (at most 4 per run), each result checkpointed separately under the lease; a failed branch is quarantined without discarding the others, and the start is audited (DAG_PARALLEL_AGENTS_STARTED) _(Part XV C9a)_
 
 **Standard checks:**
 - [ ] Sign in as a user who holds the permission for this capability and open its tab; it loads without an error.
@@ -681,6 +690,9 @@ Accept an item only when every box is ticked by someone other than its builder. 
 ### WF34 — Paid advertising
 
 **Goal:** Paid advertising; v2.4: WF59 read-only analysis before R5; no spend or targeting changes before existing gates; v2.5: dedicated advertising department AG-ADS: account hierarchy, audience/keyword, media budget, creative, tracking, approved live release/reconciliation R5
+
+**Delivered — verify each:**
+- [ ] The approved strategy document owns planned flight and placement budgets. E16 live connectors (2 Dec 2026): read-only GA4, HubSpot, Google Ads and Meta Ads measurement sync matched by campaign code, recorded quarantined for independent review, no currency conversion; ad spend writes stay off _(Round 3g)_
 
 **Standard checks:**
 - [ ] Sign in as a user who holds the permission for this capability and open its tab; it loads without an error.
@@ -869,6 +881,7 @@ Accept an item only when every box is ticked by someone other than its builder. 
 
 **Delivered — verify each:**
 - [ ] Creator draft, rights and disclosure validation, independent decision and content reference _(Build-24 X2)_
+- [ ] Current creator rights and disclosure checklist handoff _(Close-out Y4)_
 
 **Standard checks:**
 - [ ] Sign in as a user who holds the permission for this capability and open its tab; it loads without an error.
@@ -1010,6 +1023,8 @@ Accept an item only when every box is ticked by someone other than its builder. 
 
 **Delivered — verify each:**
 - [ ] Date-relative checklist, run-of-show, vendor scoring, budget-capped review and ROI _(Build-24 X2)_
+- [ ] Event checklist generation with independent acceptance and consent-gated lead conversion _(Close-out Y4)_
+- [ ] Event budgets, pipeline, vendor quotes and recorded costs use the event currency in the web forms _(Round 3a)_
 
 **Standard checks:**
 - [ ] Sign in as a user who holds the permission for this capability and open its tab; it loads without an error.
@@ -1056,6 +1071,7 @@ Accept an item only when every box is ticked by someone other than its builder. 
 
 **Delivered — verify each:**
 - [ ] goal-linked monthly KPI targets, manual evidence, on/off-track evaluation and accepted corrective tasks _(Build-24 X1)_
+- [ ] KPI history, bounded rollups and monthly reviews _(Close-out Y3)_
 
 **Standard checks:**
 - [ ] Sign in as a user who holds the permission for this capability and open its tab; it loads without an error.
@@ -1079,6 +1095,8 @@ Accept an item only when every box is ticked by someone other than its builder. 
 
 **Delivered — verify each:**
 - [ ] Professional engagement eligibility, compensation evidence, contract and delivery records, disclosure CSV _(Build-24 X2)_
+- [ ] Draft professional transfer-of-value grouping and independent acceptance _(Close-out Y4)_
+- [ ] The compensation form uses the organization currency and displays the recorded engagement currency _(Round 3a)_
 
 **Standard checks:**
 - [ ] Sign in as a user who holds the permission for this capability and open its tab; it loads without an error.
@@ -1102,6 +1120,8 @@ Accept an item only when every box is ticked by someone other than its builder. 
 
 **Delivered — verify each:**
 - [ ] Placement evidence, immutable stock movement ledger, distribution gate and holder recall acknowledgement _(Build-24 X2)_
+- [ ] Approved material and observed field evidence linked to native tasks _(Close-out Y4)_
+- [ ] Planned placements and co-funding use currency amounts in the field forms _(Round 3a)_
 
 **Standard checks:**
 - [ ] Sign in as a user who holds the permission for this capability and open its tab; it loads without an error.
@@ -1124,9 +1144,11 @@ Accept an item only when every box is ticked by someone other than its builder. 
 **Goal:** E37/E24/E25: internal service catalog, request triage, capacity/dependencies, accepted task graph, independent review, delivery acceptance and SLA/coverage; v2.5: custom service forms, versioned SLA, scoped workflow and acceptance
 
 **Delivered — verify each:**
+- [ ] scoped service intake and delivery _(Close-out Y3)_
 - [ ] internal request deduplication, linked human work, delivery review and versioned SLA. Independently reviewed reassignment applies to a pending signed workflow gate within the tenant. Opt-in recurring offline signed workflows have a finite series of two to seven runs, with an admin view and cancellation _(Close-out R3H)_
+- [ ] internal requests accept an optional date window, assignment reports weekly capacity warnings, and the existing notification sweep flags overdue requests _(R9c)_
 
-**Scope limits:** general scheduling, independently accepted operator workflows and end-to-end service coverage.
+**Scope limits:** general scheduling, independently accepted operator workflows and end-to-end service coverage. R7a gives the runtime role a cancellation-only path for active recurring series receipts. R9c (8 Dec 2026): internal requests accept an optional date window, assignment reports weekly capacity warnings, and the existing notification sweep flags overdue requests.
 
 **Standard checks:**
 - [ ] Sign in as a user who holds the permission for this capability and open its tab; it loads without an error.
@@ -1148,6 +1170,7 @@ Accept an item only when every box is ticked by someone other than its builder. 
 
 **Delivered — verify each:**
 - [ ] product/market readiness checklist, active human ownership and governed internal go/hold review with material approval validity recheck _(Build-24 X1)_
+- [ ] Version-pinned territorial price and stock evidence with withdrawal and review _(Close-out Y3)_
 
 **Standard checks:**
 - [ ] Sign in as a user who holds the permission for this capability and open its tab; it loads without an error.
@@ -1169,6 +1192,8 @@ Accept an item only when every box is ticked by someone other than its builder. 
 
 **Delivered — verify each:**
 - [ ] purchase requests, 1–3 quotations, selected scope, independent approval within allocation, PO reference, independent delivery and invoice reconciliation _(Build-24 X1)_
+- [ ] Partial delivery, invoice and credit evidence with three-way variance _(Close-out Y3)_
+- [ ] Purchase quotes, amendments, receipts and reconciliation use the associated allocation currency in the workspace _(Round 3a)_
 
 **Standard checks:**
 - [ ] Sign in as a user who holds the permission for this capability and open its tab; it loads without an error.
@@ -1239,6 +1264,7 @@ Accept an item only when every box is ticked by someone other than its builder. 
 
 **Delivered — verify each:**
 - [ ] fixture advertising monitor and independently reviewed advisory proposals _(Build-24 X6)_
+- [ ] The strategy report shows expected-to-date budgets, simulated variances and scoped cost per KPI _(Round 3g)_
 
 **Standard checks:**
 - [ ] Sign in as a user who holds the permission for this capability and open its tab; it loads without an error.
@@ -1284,6 +1310,8 @@ Accept an item only when every box is ticked by someone other than its builder. 
 
 **Delivered — verify each:**
 - [ ] Product-linked supplier funding draft, claim cap, duplicate expense check, independent decision and settlement reference _(Build-24 X2)_
+- [ ] Approved supplier co-funding handoff linked to allocation evidence _(Close-out Y4)_
+- [ ] The supplier co-funding screen displays eligible invoices and allocations in the claim currency _(Round 3a)_
 
 **Standard checks:**
 - [ ] Sign in as a user who holds the permission for this capability and open its tab; it loads without an error.
@@ -1307,6 +1335,7 @@ Accept an item only when every box is ticked by someone other than its builder. 
 
 **Delivered — verify each:**
 - [ ] Classified communication draft, independent review and manual feedback _(Build-24 X2)_
+- [ ] Approved internal communication handoff and acceptance _(Close-out Y4)_
 
 **Standard checks:**
 - [ ] Sign in as a user who holds the permission for this capability and open its tab; it loads without an error.
@@ -1330,7 +1359,9 @@ Accept an item only when every box is ticked by someone other than its builder. 
 
 **Delivered — verify each:**
 - [ ] corrective and preventive action cases with a state machine, audit trail and independent closure _(Build-24 K6)_
-- [ ] native CAPA root-cause template evidence, linked incident and independent timed effectiveness review. Close-out Z4 (29 Nov 2026): added audited reopening, scheduled corrective follow-up and due effectiveness alerts in the existing cadence _(Close-out Y5)_
+- [ ] native CAPA root-cause template evidence, linked incident and independent timed effectiveness review _(Close-out Y5)_
+- [ ] added audited reopening, scheduled corrective follow-up and due effectiveness alerts in the existing cadence _(Close-out Z4)_
+- [ ] AI quality on the CMO dashboard — drafts kept as written, edited (VoiceEditEvidence), discarded and acceptance rate per source (template and simulated labelled as not AI), plus brain-run completed vs needed-a-person; recorded figures, no auto-action _(Part XV R8)_
 
 **Standard checks:**
 - [ ] Sign in as a user who holds the permission for this capability and open its tab; it loads without an error.
@@ -1374,6 +1405,8 @@ Accept an item only when every box is ticked by someone other than its builder. 
 
 **Delivered — verify each:**
 - [ ] snapshot-bound campaign closeout of linked tasks, commercial allocations, KPI observations, assets and publication references, tagged lessons, retained obligations and independent review _(Build-24 X1)_
+- [ ] Bounded closeout obligations, archive preview and quarantined learning submission _(Close-out Y3)_
+- [ ] The settlement form uses the currency of the matched purchase allocation. R5f offers accepted close-out lessons for independently reviewed knowledge intake with explicit drafting-agent access. Independent acceptance remains. E16 live connectors (2 Dec 2026): read-only GA4, HubSpot, Google Ads and Meta Ads measurement sync matched by campaign code, recorded quarantined for independent review, no currency conversion; ad spend writes stay off _(Round 3a)_
 
 **Standard checks:**
 - [ ] Sign in as a user who holds the permission for this capability and open its tab; it loads without an error.
@@ -1422,6 +1455,7 @@ Accept an item only when every box is ticked by someone other than its builder. 
 **Delivered — verify each:**
 - [ ] source-pinned locale variants, separate translation and regional review and reused E40 checks _(Close-out Y1)_
 - [ ] rendered localization acceptance for motion: every language version must be complete, pass reading-time checks and fit the frame before it renders _(Close-out Z1)_
+- [ ] Market entitlement prices display and accept amounts in the selected currency _(Round 3a)_
 
 **Standard checks:**
 - [ ] Sign in as a user who holds the permission for this capability and open its tab; it loads without an error.
@@ -1443,6 +1477,8 @@ Accept an item only when every box is ticked by someone other than its builder. 
 
 **Delivered — verify each:**
 - [ ] consent-aware education sequence preview _(Build-24 X6)_
+- [ ] education journeys are now persisted (name, segment, start date, steps) with a computed calendar schedule; a second person with email:release must approve before a journey is active, and pause/retire are audited. Delivery is simulated only: the list shows due steps and consented synthetic recipients, never sends _(Part XV A4)_
+- [ ] the Email workspace now creates, submits and reviews persisted education journeys and displays their simulated calendar _(R9a)_
 
 **Standard checks:**
 - [ ] Sign in as a user who holds the permission for this capability and open its tab; it loads without an error.
@@ -1465,7 +1501,9 @@ Accept an item only when every box is ticked by someone other than its builder. 
 **Goal:** E37/E24/E26: versioned policy/calendar, reproducible clocks, warning, pause, breach, escalation and reporting
 
 **Delivered — verify each:**
+- [ ] Delivered immutable calendar revisions, support deadline pins and audited pause/resume/extension _(Close-out Y2)_
 - [ ] pause-aware support escalation through the existing notification sweep _(Close-out Z4)_
+- [ ] pending approvals remind approvers once after approvals.reminderHours (default 24) and escalate once to managers after approvals.escalationHours (default 72), never to the requester _(R8)_
 
 **Standard checks:**
 - [ ] Sign in as a user who holds the permission for this capability and open its tab; it loads without an error.
@@ -1487,6 +1525,7 @@ Accept an item only when every box is ticked by someone other than its builder. 
 
 **Delivered — verify each:**
 - [ ] ten functional and all 22 industry starter kit suggestions with settings dry-run _(Build-24 X4)_
+- [ ] Delivered atomic reviewed install of native task templates/settings and drift-preserving uninstall _(Close-out Y2)_
 
 **Standard checks:**
 - [ ] Sign in as a user who holds the permission for this capability and open its tab; it loads without an error.
@@ -1508,7 +1547,9 @@ Accept an item only when every box is ticked by someone other than its builder. 
 
 **Delivered — verify each:**
 - [ ] tenant-scoped text ingestion, review and revocation through the existing knowledge owner _(Build-24 X5)_
+- [ ] Delivered encrypted bounded local file vault, authenticated download and text intake _(Close-out Y2)_
 - [ ] PDF (pdfjs-dist, at most 200 pages) and DOCX (mammoth) text extraction for stored vault documents into the existing reviewed knowledge intake; scanned PDFs are refused (no OCR) _(Close-out Y6 render)_
+- [ ] Markdown, bounded CSV and HTML use deterministic plain-text extraction before the existing quarantine and independent review _(R9b)_
 
 **Standard checks:**
 - [ ] Sign in as a user who holds the permission for this capability and open its tab; it loads without an error.
@@ -1577,6 +1618,7 @@ Accept an item only when every box is ticked by someone other than its builder. 
 
 **Delivered — verify each:**
 - [ ] bounded prepared-row import preview, normalized deduplication and explicit consent evidence validation _(Build-24 X4)_
+- [ ] Delivered mapped CSV staging, independent review, native synthetic contact/product/event batch commits with owner validation errors isolated by row and idempotent reconciliation _(Close-out Y2)_
 
 **Standard checks:**
 - [ ] Sign in as a user who holds the permission for this capability and open its tab; it loads without an error.
@@ -1598,8 +1640,11 @@ Accept an item only when every box is ticked by someone other than its builder. 
 
 **Delivered — verify each:**
 - [ ] independently reviewed KPI definitions for nine approved owner metrics with bounded filters, source lineage, recipient and source permission checks, and daily internal history. Named dashboard layouts assemble catalogued widgets. Reports use separately defined report types and schedules _(Close-out R3H)_
+- [ ] users can now author ratio KPIs (one catalog metric divided by another, with filters); authors and viewers need every source permission, currencies are never mixed, money divided by a count stays money, and a zero or missing divisor shows no data. Free-form widgets and report templates outside the catalogs remain; independent acceptance remains _(Part XV A3)_
+- [ ] user-authored report templates (MarketingReportTemplate, FORCE RLS) choose and order columns of one catalogued report plus approved custom KPIs; a second person approves; the report owner still builds every figure under the viewer's permissions, hidden KPIs are noted and missing data reads No data; approved templates can be scheduled to the in-app inbox and stop delivering once retired _(Part XV C9c)_
+- [ ] dashboard authors can order and size catalogued widgets and approved custom KPIs. Viewers receive access placeholders for restricted sources _(R9d)_
 
-**Scope limits:** user-authored metrics, widgets and report templates outside the existing catalogs, and independent acceptance.
+**Scope limits:** dashboard widget authoring (Codex R9d) and independent acceptance. R9d (8 Dec 2026): dashboard authors can order and size catalogued widgets and approved custom KPIs. Viewers receive access placeholders for restricted sources.
 
 **Standard checks:**
 - [ ] Sign in as a user who holds the permission for this capability and open its tab; it loads without an error.
@@ -1622,6 +1667,7 @@ Accept an item only when every box is ticked by someone other than its builder. 
 **Delivered — verify each:**
 - [ ] requester-scoped support tickets, WF69 deadline, assignment, resolution, acknowledgment and reopen _(Build-24 X4)_
 - [ ] overdue support notifications to the assignee (or support managers when unassigned) and resolution notices to the requester _(Close-out K8)_
+- [ ] Delivered support clock history and privacy-safe worker diagnostics _(Close-out Y2)_
 - [ ] pause-aware cadence on the native support clock _(Close-out Z4)_
 
 **Standard checks:**
@@ -1828,6 +1874,7 @@ Accept an item only when every box is ticked by someone other than its builder. 
 **Delivered — verify each:**
 - [ ] simulation preview and acceptance counts _(Build-24 X5)_
 - [ ] execution telemetry and permissioned estimated and verified costs from the existing ledgers _(Close-out Z7)_
+- [ ] per-agent turnaround against a company target (on-time rate, median and slowest-5% duration, stuck and failed runs) with estimated spend, and automatic release of stale AI budget reservations _(R5b)_
 
 **Standard checks:**
 - [ ] Sign in as a user who holds the permission for this capability and open its tab; it loads without an error.
@@ -1946,6 +1993,9 @@ Accept an item only when every box is ticked by someone other than its builder. 
 
 **Goal:** Apply the tenant's plan, seats and campaign quota, and record manual invoices without making payments.
 
+**Delivered — verify each:**
+- [ ] optional monthly allowance of AI agent calls on the plan, enforced at reservation. Round 8 extends the restricted PostgreSQL runtime integration checks to co-pilot, CMO dashboard, production pipeline and growth services. The co-pilot tenant isolation assertion runs unconditionally in the database suite _(R5c)_
+
 **Standard checks:**
 - [ ] Sign in as a user who holds the permission for this capability and open its tab; it loads without an error.
 - [ ] Do the main task once with realistic (non-production) data and confirm the result is saved and shown.
@@ -1957,6 +2007,134 @@ Accept an item only when every box is ticked by someone other than its builder. 
 - [ ] Confirm nothing was sent, posted, charged or published outside the system (simulated features are labelled as such).
 
 **Needs an owner decision first (out of scope for this acceptance):** Set up commercial entitlements and billing.
+
+**Evidence to attach:** screenshots of the main task and the refusals, the audit export filtered to the test records, and the test data used.
+
+**Sign-off:** Accepted ☐ Rejected ☐  Reviewer (not the builder): ____________  Role: ____________  Date: ________  Notes: ____________
+
+### WF92 — Paid ads launch and budget rules
+
+**Goal:** Launch independently approved ads to Meta and Google ad accounts and move budget toward winners only within an owner-approved spend cap and rule.
+
+**Delivered — verify each:**
+- [ ] launching an approved ad now needs the separate HIGH permission ads:launch (administrators and marketing directors). Round 8 verifies both ad launch adapters stop before transport when any of the five live connector conditions fails _(R8)_
+
+**Standard checks:**
+- [ ] Sign in as a user who holds the permission for this capability and open its tab; it loads without an error.
+- [ ] Do the main task once with realistic (non-production) data and confirm the result is saved and shown.
+- [ ] Sign in as a user without the permission: the action is refused (not only hidden).
+- [ ] Sign in as a user of another company: the record cannot be seen or changed.
+- [ ] Edit the same record in two windows: the second save is refused with "changed since you opened it".
+- [ ] Where an approval applies, confirm the author cannot approve their own item and a second person can.
+- [ ] Open Settings → Audit and confirm each change above was recorded with who, what and when.
+- [ ] Confirm nothing was sent, posted, charged or published outside the system (simulated features are labelled as such).
+
+**Needs an owner decision first (out of scope for this acceptance):** Choose first live channels (social, email, ads, messaging, web) and connect their accounts.
+
+**Evidence to attach:** screenshots of the main task and the refusals, the audit export filtered to the test records, and the test data used.
+
+**Sign-off:** Accepted ☐ Rejected ☐  Reviewer (not the builder): ____________  Role: ____________  Date: ________  Notes: ____________
+
+### WF93 — Unified social inbox and buyer tagging
+
+**Goal:** Read comments and direct messages across Instagram, Facebook and TikTok, suggest replies, tag likely buyers and send an approved lead link.
+
+**Standard checks:**
+- [ ] Sign in as a user who holds the permission for this capability and open its tab; it loads without an error.
+- [ ] Do the main task once with realistic (non-production) data and confirm the result is saved and shown.
+- [ ] Sign in as a user without the permission: the action is refused (not only hidden).
+- [ ] Sign in as a user of another company: the record cannot be seen or changed.
+- [ ] Edit the same record in two windows: the second save is refused with "changed since you opened it".
+- [ ] Where an approval applies, confirm the author cannot approve their own item and a second person can.
+- [ ] Open Settings → Audit and confirm each change above was recorded with who, what and when.
+- [ ] Confirm nothing was sent, posted, charged or published outside the system (simulated features are labelled as such).
+
+**Needs an owner decision first (out of scope for this acceptance):** Choose first live channels (social, email, ads, messaging, web) and connect their accounts; Approve the legal consent model and import real contacts.
+
+**Evidence to attach:** screenshots of the main task and the refusals, the audit export filtered to the test records, and the test data used.
+
+**Sign-off:** Accepted ☐ Rejected ☐  Reviewer (not the builder): ____________  Role: ____________  Date: ________  Notes: ____________
+
+### WF94 — Lead capture page and tracking links
+
+**Goal:** Give every publication and ad a tracking link and a hosted lead page that records consent and the post or ad the lead came from.
+
+**Standard checks:**
+- [ ] Sign in as a user who holds the permission for this capability and open its tab; it loads without an error.
+- [ ] Do the main task once with realistic (non-production) data and confirm the result is saved and shown.
+- [ ] Sign in as a user without the permission: the action is refused (not only hidden).
+- [ ] Sign in as a user of another company: the record cannot be seen or changed.
+- [ ] Edit the same record in two windows: the second save is refused with "changed since you opened it".
+- [ ] Where an approval applies, confirm the author cannot approve their own item and a second person can.
+- [ ] Open Settings → Audit and confirm each change above was recorded with who, what and when.
+- [ ] Confirm nothing was sent, posted, charged or published outside the system (simulated features are labelled as such).
+
+**Needs an owner decision first (out of scope for this acceptance):** Approve the legal consent model and import real contacts.
+
+**Evidence to attach:** screenshots of the main task and the refusals, the audit export filtered to the test records, and the test data used.
+
+**Sign-off:** Accepted ☐ Rejected ☐  Reviewer (not the builder): ____________  Role: ____________  Date: ________  Notes: ____________
+
+### WF95 — Daily revenue brief
+
+**Goal:** Each morning show which ad or post produced which lead, booked call and customer, and what to spend next, from reviewed figures only.
+
+**Standard checks:**
+- [ ] Sign in as a user who holds the permission for this capability and open its tab; it loads without an error.
+- [ ] Do the main task once with realistic (non-production) data and confirm the result is saved and shown.
+- [ ] Sign in as a user without the permission: the action is refused (not only hidden).
+- [ ] Sign in as a user of another company: the record cannot be seen or changed.
+- [ ] Edit the same record in two windows: the second save is refused with "changed since you opened it".
+- [ ] Where an approval applies, confirm the author cannot approve their own item and a second person can.
+- [ ] Open Settings → Audit and confirm each change above was recorded with who, what and when.
+- [ ] Confirm nothing was sent, posted, charged or published outside the system (simulated features are labelled as such).
+
+**Needs an owner decision first (out of scope for this acceptance):** Connect CRM, analytics and finance sources of record.
+
+**Evidence to attach:** screenshots of the main task and the refusals, the audit export filtered to the test records, and the test data used.
+
+**Sign-off:** Accepted ☐ Rejected ☐  Reviewer (not the builder): ____________  Role: ____________  Date: ________  Notes: ____________
+
+### WF96 — Marketing co-pilot conversation
+
+**Goal:** Let a user talk to an internal assistant that drafts the strategy, brief, storyboard and copy with them from approved context, saves them as drafts in their owning workspaces, and reviews any draft or campaign for mistakes.
+
+**Delivered — verify each:**
+- [ ] grounded citations — every claim-like sentence in a campaign draft is cited to the approved claim, strategy message or objective it uses (claims first), with a grounding summary; uncited claims stay BLOCKERs. Approved Part XIV (v2.8) amendment (7 Dec 2026). Built (P3): a per-user conversation (strategy, brief, storyboard, copy) that drafts from the approved campaign context, runs in labelled guided mode without a provider, saves only DRAFTs through each owning service, and reviews drafts with rule checks plus capped AI comments; append-only messages, FORCE RLS, audit and a per-user rate limit. It never approves, publishes or spends _(Part XV R8)_
+- [ ] saving a draft is now one transaction with the owner service, proven by a rollback test _(R8)_
+- [ ] co-pilot depth — each rule comment carries a suggested fix (closest approved claim, https link, CTA, banned phrase), and regulated-topic wording is checked against the approved company context industry packs (BLOCKER for regulated packs, routed to the named reviewer) _(Part XV R8)_
+
+**Standard checks:**
+- [ ] Sign in as a user who holds the permission for this capability and open its tab; it loads without an error.
+- [ ] Do the main task once with realistic (non-production) data and confirm the result is saved and shown.
+- [ ] Sign in as a user without the permission: the action is refused (not only hidden).
+- [ ] Sign in as a user of another company: the record cannot be seen or changed.
+- [ ] Edit the same record in two windows: the second save is refused with "changed since you opened it".
+- [ ] Where an approval applies, confirm the author cannot approve their own item and a second person can.
+- [ ] Open Settings → Audit and confirm each change above was recorded with who, what and when.
+- [ ] Confirm nothing was sent, posted, charged or published outside the system (simulated features are labelled as such).
+
+**Needs an owner decision first (out of scope for this acceptance):** Choose an AI provider and supply its key.
+
+**Evidence to attach:** screenshots of the main task and the refusals, the audit export filtered to the test records, and the test data used.
+
+**Sign-off:** Accepted ☐ Rejected ☐  Reviewer (not the builder): ____________  Role: ____________  Date: ________  Notes: ____________
+
+### WF97 — CMO command dashboard
+
+**Goal:** One CMO view of budget against approved plan and actual spend, results by channel, leads and pipeline, approvals waiting, production status and AI cost, with every figure's source and review state shown.
+
+**Standard checks:**
+- [ ] Sign in as a user who holds the permission for this capability and open its tab; it loads without an error.
+- [ ] Do the main task once with realistic (non-production) data and confirm the result is saved and shown.
+- [ ] Sign in as a user without the permission: the action is refused (not only hidden).
+- [ ] Sign in as a user of another company: the record cannot be seen or changed.
+- [ ] Edit the same record in two windows: the second save is refused with "changed since you opened it".
+- [ ] Where an approval applies, confirm the author cannot approve their own item and a second person can.
+- [ ] Open Settings → Audit and confirm each change above was recorded with who, what and when.
+- [ ] Confirm nothing was sent, posted, charged or published outside the system (simulated features are labelled as such).
+
+**Needs an owner decision first (out of scope for this acceptance):** Connect CRM, analytics and finance sources of record.
 
 **Evidence to attach:** screenshots of the main task and the refusals, the audit export filtered to the test records, and the test data used.
 
