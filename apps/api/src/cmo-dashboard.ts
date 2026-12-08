@@ -90,3 +90,54 @@ export function approvalAging(items:readonly {objectType:string;createdAt:Date|s
  }
  return [...m.values()].sort((a,b)=>b.oldestHours-a.oldestHours||a.objectType.localeCompare(b.objectType));
 }
+// Blueprint: E26/WF63 (Part XV) brain quality — how people received AI output.
+export interface DraftOutcomeInput{source:string;status:string;edited:boolean}
+export interface AiQuality{drafts:{source:string;total:number;keptAsWritten:number;edited:number;discarded:number;inProgress:number;acceptanceRate:number|null}[];
+ runs:{completed:number;needsPerson:number;failed:number;other:number;successRate:number|null}}
+/** Accepted = kept as written or edited and not discarded; rate over finished items only. Pure. */
+export function aiQuality(drafts:readonly DraftOutcomeInput[],runs:readonly {status:string;count:number}[]):AiQuality{
+ const by=new Map<string,AiQuality['drafts'][number]>();
+ for(const d of drafts){
+  const r=by.get(d.source)??{source:d.source,total:0,keptAsWritten:0,edited:0,discarded:0,inProgress:0,acceptanceRate:null};
+  r.total++;
+  if(d.status==='ARCHIVED')r.discarded++;else if(d.edited)r.edited++;else if(d.status==='DRAFT')r.inProgress++;else r.keptAsWritten++;
+  by.set(d.source,r);
+ }
+ const rows=[...by.values()].map(r=>{const done=r.keptAsWritten+r.edited+r.discarded;return{...r,acceptanceRate:done?Math.round((r.keptAsWritten+r.edited)/done*100):null};})
+  .sort((a,b)=>a.source.localeCompare(b.source));
+ const n=(s:string[])=>runs.filter(r=>s.includes(r.status)).reduce((t,r)=>t+r.count,0);
+ const completed=n(['COMPLETED']),needsPerson=n(['REVIEW_REQUIRED','NEEDS_INTERVENTION']),failed=n(['FAILED','CANCELLED']);
+ const other=runs.reduce((t,r)=>t+r.count,0)-completed-needsPerson-failed;
+ return{drafts:rows,runs:{completed,needsPerson,failed,other,successRate:completed+needsPerson+failed?Math.round(completed/(completed+needsPerson+failed)*100):null}};
+}
+
+/** Part XV (WF75/WF97): compact rows for the scheduled internal CMO summary report. Pure; currencies never summed. */
+export interface CmoSummaryInput{plan:{currency:string;plannedMinor:number}[]|null;spend:{currency:string;micros:bigint;reviewed:boolean;simulated:boolean}[]|null;
+ leads:{real:number;simulated:number;qualified:number}|null;approvals:{pending:number;oldestDays:number|null};campaigns:{status:string;count:number}[];
+ drafts:{total:number;keptAsWritten:number;edited:number;discarded:number};attributionLabel:string|null}
+type SummaryRow={area:string;figure:string;value:string;source:string;state:string};
+const minorText=(m:number,c:string)=>minorToMajor(m,c).toFixed(currencyExponent(c)),microText=(m:bigint,c:string)=>microsToMajor(m).toFixed(currencyExponent(c));
+export function cmoSummaryRows(i:CmoSummaryInput):SummaryRow[]{
+ const rows:SummaryRow[]=[];
+ if(i.plan&&i.spend){
+  const cur=[...new Set([...i.plan.map(p=>p.currency),...i.spend.map(s=>s.currency)])].sort();
+  for(const c of cur){
+   rows.push({area:'Budget',figure:'Approved plan ('+c+')',value:minorText(i.plan.filter(p=>p.currency===c).reduce((t,p)=>t+p.plannedMinor,0),c),source:'MarketingPlanLine (APPROVED)',state:'APPROVED'});
+   const sum=(f:(s:NonNullable<CmoSummaryInput['spend']>[number])=>boolean)=>i.spend!.filter(s=>s.currency===c&&f(s)).reduce((t,s)=>t+s.micros,0n);
+   rows.push({area:'Budget',figure:'Reviewed spend ('+c+')',value:microText(sum(s=>s.reviewed&&!s.simulated),c),source:'spend_micros observations',state:'REVIEWED'});
+   const unrev=sum(s=>!s.reviewed||s.simulated);
+   if(unrev>0n)rows.push({area:'Budget',figure:'Unreviewed or simulated spend ('+c+')',value:microText(unrev,c),source:'spend_micros observations',state:'NOT_REVIEWED'});
+  }
+ }
+ if(i.leads){
+  const st=i.attributionLabel?'RECORDED ('+i.attributionLabel+')':'RECORDED';
+  rows.push({area:'Leads',figure:'Real leads',value:String(i.leads.real),source:'MarketingLeadCapture',state:st},
+   {area:'Leads',figure:'Qualified leads',value:String(i.leads.qualified),source:'MarketingLeadRecord stage',state:st});
+  if(i.leads.simulated)rows.push({area:'Leads',figure:'Simulated leads (not real)',value:String(i.leads.simulated),source:'MarketingLeadCapture',state:'SIMULATED'});
+ }
+ rows.push({area:'Approvals',figure:'Waiting for a decision',value:String(i.approvals.pending),source:'ApprovalService',state:'PENDING'});
+ if(i.approvals.oldestDays!==null)rows.push({area:'Approvals',figure:'Oldest waiting (days)',value:String(i.approvals.oldestDays),source:'ApprovalService',state:'PENDING'});
+ for(const c of [...i.campaigns].sort((a,b)=>a.status.localeCompare(b.status)))rows.push({area:'Campaigns',figure:'Campaigns '+c.status.toLowerCase().replace(/_/g,' '),value:String(c.count),source:'CampaignService',state:'RECORDED'});
+ rows.push({area:'AI quality',figure:'AI drafts kept as written / edited / discarded',value:i.drafts.keptAsWritten+' / '+i.drafts.edited+' / '+i.drafts.discarded+' of '+i.drafts.total,source:'ContentDraft + VoiceEditEvidence',state:'RECORDED'});
+ return rows;
+}

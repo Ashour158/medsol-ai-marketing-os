@@ -18,6 +18,8 @@ export interface CmoDashboard{organizationId:string;asOf:string;filters:{from:st
  production:{campaignsByPhase:Figure<{status:string;count:number}[]>;awaitingReview:ReviewItem[];href:string};
  ai:{estimatedUsd:Figure<number>;verifiedBilledUsd:Figure<number>;monthlyBudget:Figure<{limitMicros:string;spentMicros:string;reservedMicros:string}|null>;href:string}|Unavailable;
  incidents:Figure<{open:number;shown:number}>&{href:string};
+ /** Part XV (E26/WF63): how people received AI output. Optional so older API responses still render. */
+ aiQuality?:Figure<AiQuality>&{truncated:boolean;href:string};
  externalEffectsAuthorized:false}
 
 export const isAvailable=<T extends object>(s:T|Unavailable):s is T=>!("available" in s&&s.available===false);
@@ -53,3 +55,7 @@ export function formatMicros(micros:string,currency:string,locale="en-GB"){
  try{return new Intl.NumberFormat(locale,{style:"currency",currency}).format(microsToMajor(micros));}catch{return microsToMajor(micros).toFixed(2)+" "+currency;}
 }
 export const AGE=["Under 24h","1–3 days","Over 3 days"] as const;
+export type AiQuality={drafts:{source:string;total:number;keptAsWritten:number;edited:number;discarded:number;inProgress:number;acceptanceRate:number|null}[];
+ runs:{completed:number;needsPerson:number;failed:number;other:number;successRate:number|null}};
+export const DRAFT_SOURCE_LABELS:Record<string,string>={AI_MODEL:"AI-written",TEMPLATE:"Template (not AI)",SIMULATED_MODEL:"Simulated AI (not AI)"};
+export const pctLabel=(n:number|null)=>n===null?"—":n+"%";

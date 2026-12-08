@@ -156,3 +156,23 @@ describe('WF96 co-pilot review checks',()=>{
   expect(reviewSummary([{code:'A',severity:'BLOCKER',field:'f',message:'m',source:'RULE'}])).toMatch(/1 blocker/);
  });
 });
+
+describe('Part XV co-pilot depth: suggested fixes and regulated wording',()=>{
+ const ctx={budgetCapMinor:null,currency:null,approvedClaims:['Median wait for a physio is 3 days'],bannedPhrases:['cheap'],strategyApproved:true,campaignSelected:false,today:'2026-12-07',
+  regulatedTopics:[{topic:'back pain',industry:'Healthcare',reviewer:'Medical reviewer',regulated:true}]};
+ const subject=(text:string)=>({objectType:'COPY' as const,locale:'en',required:[],texts:[{field:'body',text}],window:null,deadline:null,budget:null,
+  cta:{field:'cta',value:''},link:{field:'link',value:'http://example.com/x'},consent:null});
+ it('suggests the closest approved claim, flags regulated topics and proposes fixes',async()=>{
+  const {closestApprovedClaim}=await import('./copilot-review.js');
+  expect(closestApprovedClaim('Our physio wait is only 2 days, the fastest.',ctx.approvedClaims)).toBe('Median wait for a physio is 3 days');
+  expect(closestApprovedClaim('We are the best.',ctx.approvedClaims)).toBeNull();
+  const c=deterministicReview(subject('Cheap care for back pain. Our physio wait is only 2 days, the fastest.'),ctx);
+  const by=(code:string)=>c.find(x=>x.code===code);
+  expect(by('UNAPPROVED_CLAIM')?.fix).toContain('Median wait for a physio is 3 days');
+  expect(by('REGULATED_TOPIC')).toMatchObject({severity:'BLOCKER',fix:expect.stringContaining('Medical reviewer')});
+  expect(by('OFF_BRAND_PHRASE')?.fix).toContain('cheap');
+  expect(by('MISSING_CTA')?.fix).toBeTruthy();
+  expect(by('INVALID_LINK')?.fix).toBe('Use https://example.com/x');
+  expect(deterministicReview(subject('Hello.'),{...ctx,regulatedTopics:[]}).some(x=>x.code==='REGULATED_TOPIC')).toBe(false);
+ });
+});

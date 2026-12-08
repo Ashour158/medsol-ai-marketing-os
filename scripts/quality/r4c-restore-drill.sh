@@ -56,15 +56,24 @@ BEGIN
  RAISE NOTICE 'FORCE RLS census verified on % tenant tables', tenant_tables;
 END $$;
 SELECT 'Restored organizations: '||count(*) FROM "Organization";
+-- R8: self-contained tenant smoke read. Pick the restored tenant with the most users, read as the
+-- non-bypass runtime role inside that tenant, and require its users visible and no other tenant's.
+SELECT "organizationId" AS smoke_tenant, count(*) AS smoke_users FROM "User"
+ GROUP BY "organizationId" ORDER BY count(*) DESC, "organizationId" LIMIT 1 \gset
+SELECT count(*) AS total_users FROM "User" \gset
 BEGIN;
 SET LOCAL ROLE marketing_r3y_runtime;
-SELECT set_config('app.marketing_tenant_id','r3y-tenant-a',true);
-DO $$
-BEGIN
- IF NOT EXISTS(SELECT 1 FROM "User" WHERE id='r3y-stage-admin') OR
-    EXISTS(SELECT 1 FROM "User" WHERE id='r3y-stage-foreign')
- THEN RAISE EXCEPTION 'Restored tenant role smoke read failed'; END IF;
-END $$;
+SELECT set_config('app.marketing_tenant_id',:'smoke_tenant',true) IS NOT NULL AS tenant_set \gset
+SELECT count(*) AS seen_users, count(*) FILTER (WHERE "organizationId"<>:'smoke_tenant') AS foreign_users FROM "User" \gset
+\if :foreign_users
+ DO $$BEGIN RAISE EXCEPTION 'Restored tenant role smoke read failed: another tenant''s users are visible'; END$$;
+\endif
+SELECT (:seen_users=:smoke_users AND :seen_users>0) AS smoke_ok \gset
+\if :smoke_ok
+ \echo 'Tenant smoke read: ' :seen_users ' of ' :total_users ' restored users visible to one tenant through the runtime role'
+\else
+ DO $$BEGIN RAISE EXCEPTION 'Restored tenant role smoke read failed: tenant users missing'; END$$;
+\endif
 ROLLBACK;
 SQL
 printf 'Restore drill passed with matching table counts and tenant smoke reads.\n'

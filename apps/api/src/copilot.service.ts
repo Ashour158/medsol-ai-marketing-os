@@ -1,4 +1,5 @@
 // Blueprint: WF96
+import {INDUSTRY_PACKS} from '@medsol/contracts';
 import {BadRequestException,ConflictException,ForbiddenException,HttpException,HttpStatus,Injectable,Logger,NotFoundException} from '@nestjs/common';
 import {Prisma} from '@prisma/client';
 import {randomUUID} from 'node:crypto';
@@ -223,11 +224,15 @@ export class CopilotService{
    const brandKey=s.brandId??ctx?.brand?.brandId??'org';
    const voice=await GovernedProfileService.approvedIn(tx,org,'BRAND_VOICE',brandKey);
    const banned=bannedPhrasesFrom(ctx?.brand?.rules??[],((voice?.content as {bannedWords?:unknown}|undefined)?.bannedWords as string[]|undefined)??[]);
-   return{...s,ctx,banned};
+   // Part XV (E13/WF96): regulated wording checks come from the approved company context's industry packs.
+   const company=await GovernedProfileService.approvedIn(tx,org,'MARKETING_CONTEXT','org');
+   const industries=((company?.content as {industries?:unknown}|undefined)?.industries as string[]|undefined)??[];
+   const regulatedTopics=INDUSTRY_PACKS.filter(p=>industries.includes(p.id)).flatMap(p=>p.sensitiveClaimTopics.map(topic=>({topic,industry:p.label,reviewer:p.claimsReviewerRole,regulated:p.claimsReview==='REGULATED'})));
+   return{...s,ctx,banned,regulatedTopics};
   });
   const comments=deterministicReview(loaded.subject,{budgetCapMinor:loaded.ctx?.strategy?.budgetCapMinor??null,currency:loaded.ctx?.strategy?.currency??null,
    approvedClaims:loaded.ctx?.approvedClaims??[],bannedPhrases:loaded.banned,strategyApproved:loaded.ctx?.strategyApproved??false,
-   campaignSelected:!!loaded.ctx,today:new Date().toISOString().slice(0,10)});
+   campaignSelected:!!loaded.ctx,today:new Date().toISOString().slice(0,10),regulatedTopics:loaded.regulatedTopics});
   if(!realModel())return{comments,source:'RULES' as const,requestId:null};
   const requestId='copilot-review:'+randomUUID();
   try{

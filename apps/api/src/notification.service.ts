@@ -1,5 +1,6 @@
 import {purgeCommunityListeningEvidence} from './social-community-case.service.js';
 import {brandWhere,brandedApprovalsWhere} from './brand-access.js';
+import {DATA_CHECK_SYSTEM_ACTOR,runDataChecksIn} from './k6.service.js';
 import {ModelBudgetService} from './model-budget.service.js';
 import {NEXT_ACTION,statusLabel} from './campaign-phase.js';
 import {effectiveSettingsInTransaction} from './settings.service.js';
@@ -46,6 +47,7 @@ export class NotificationService implements OnModuleInit,OnModuleDestroy{
  private readonly log=new Logger('NotificationService');
  private readonly lastSweep=new Map<string,number>();
  private timer:NodeJS.Timeout|null=null;
+ private readonly lastDataCheck=new Map<string,string>();
  constructor(private readonly db:PrismaService){}
  onModuleInit(){
   const ms=Number(process.env.MARKETING_NOTIFICATION_SWEEP_MS??0);
@@ -74,6 +76,11 @@ export class NotificationService implements OnModuleInit,OnModuleDestroy{
     .catch(()=>this.log.warn('Could not enumerate reconciliation schedules for tenant '+o.id));
    // Close-out Z3 (E43, WF60): scheduled maintenance before notifying, so the same pass reports what it found.
    await this.maintain(o.id,now).catch(e=>this.log.warn('maintenance '+o.id+': '+(e instanceof Error?e.message:e)));
+   // Part XV (WF66): daily figure and data checks, once per tenant per UTC day, before notifying.
+   if(this.lastDataCheck.get(o.id)!==now.toISOString().slice(0,10)){
+    await runDataChecksIn(this.db,o.id,DATA_CHECK_SYSTEM_ACTOR,now).then(()=>this.lastDataCheck.set(o.id,now.toISOString().slice(0,10)))
+     .catch(e=>this.log.warn('data checks '+o.id+': '+(e instanceof Error?e.message:e)));
+   }
    // Close-out Z5b
    await recordDueKpiSnapshots(this.db,o.id,now).catch(e=>this.log.warn('KPI snapshot '+o.id+': '+(e instanceof Error?e.message:e)));
    await purgeCommunityListeningEvidence(this.db,o.id,now).catch(()=>this.log.warn('Could not purge expired listening references for tenant '+o.id));
@@ -219,7 +226,8 @@ export class NotificationService implements OnModuleInit,OnModuleDestroy{
    }):null;
    const allowed=(s.recipients as string[]).filter(id=>{
     const member=members.find(row=>row.id===id);
-    if(!member||kpis&&member.brandIds!=null)return false;
+    // Part XV (WF97): the CMO summary is tenant-wide, so brand-scoped members are left out.
+    if(!member||(kpis||s.reportId==='cmo-summary')&&member.brandIds!=null)return false;
     const permissions=fallbackFinePermissions(member);
     return permissions.includes(def.permission)&&(!kpis||kpis.some(kpi=>canReceiveKpi(kpi,id,permissions)));
    });

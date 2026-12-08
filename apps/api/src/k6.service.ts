@@ -27,8 +27,10 @@ const id=(v:unknown,label='id')=>{if(typeof v!=='string'||!ID.test(v))throw new 
 const obj=(v:unknown):Record<string,unknown>=>{if(!v||typeof v!=='object'||Array.isArray(v))throw new BadRequestException('Request body must be an object');
  if(Object.hasOwn(v,'organizationId'))throw new BadRequestException('organizationId comes from your sign-in, not the request');return v as Record<string,unknown>;};
 const ver=(v:unknown)=>{if(!Number.isSafeInteger(v)||(v as number)<0)throw new BadRequestException('expectedVersion required');return v as number;};
+/** Part XV (WF66): actor id used when the scheduled sweep runs the data checks. */
+export const DATA_CHECK_SYSTEM_ACTOR='wf66-daily-data-checks';
 const audit=(tx:Prisma.TransactionClient,org:string,actor:string,action:string,objectType:string,objectId:string,after:Record<string,unknown>,before?:Record<string,unknown>)=>
- tx.auditEvent.create({data:{organizationId:org,actorType:'HUMAN',actorId:actor,action,objectType,objectId,correlationId:randomUUID(),
+ tx.auditEvent.create({data:{organizationId:org,actorType:actor===DATA_CHECK_SYSTEM_ACTOR?'SYSTEM':'HUMAN',actorId:actor,action,objectType,objectId,correlationId:randomUUID(),
   after:after as Prisma.InputJsonValue,...(before?{before:before as Prisma.InputJsonValue}:{})}});
 
 /** Approved marketing context for agents, inside an existing tenant transaction. */
@@ -561,8 +563,13 @@ export class QualityService{
  }
  /** WF66: runs data-quality rules and opens or refreshes one DATA_QUALITY case per finding (deduped by source). */
  async runDataChecks(identity:VerifiedIdentity,now=new Date()){
-  need(identity,'quality:manage');const org=identity.organizationId;
-  return withMarketingTenant(this.db,org,async tx=>{
+  need(identity,'quality:manage');
+  return runDataChecksIn(this.db,identity.organizationId,identity.userId,now);
+ }
+}
+/** WF66 core, shared by the button and the scheduled sweep (Part XV). The actor is the person, or SYSTEM for the sweep. */
+export async function runDataChecksIn(db:PrismaService,org:string,actorId:string,now=new Date()){
+  return withMarketingTenant(db,org,async tx=>{
    const DAY=86400000;
    const findings=dataQualityFindings({
     staleReservations:await tx.modelUsage.findMany({where:{organizationId:org,status:'RESERVED',createdAt:{lt:new Date(now.getTime()-DAY)}},select:{id:true,agentId:true,createdAt:true},take:100}),
@@ -572,17 +579,21 @@ export class QualityService{
     expiredApprovedMaterials:(await tx.regulatedMaterial.findMany({where:{organizationId:org,status:'APPROVED',expiresAt:{lt:now}},select:{id:true,title:true,expiresAt:true},take:100}))
      .map(r=>({...r,expiresAt:r.expiresAt!})),
     futureObservations:await tx.marketObservation.findMany({where:{organizationId:org,observedAt:{gt:new Date(now.getTime()+DAY)}},select:{id:true,subject:true,observedAt:true},take:100}),
+    // Part XV (WF66): figure checks over the last 14 days of metric observations.
+    figures:await tx.marketingMetricObservation.findMany({where:{organizationId:org,observedAt:{gte:new Date(now.getTime()-14*DAY),lte:now},status:{in:['REVIEWED','QUARANTINED']}},
+     select:{id:true,campaignId:true,sourceSystem:true,sourceRecordId:true,metricKey:true,currency:true,observedAt:true},orderBy:{observedAt:'asc'},take:20000}),
+    strategyCurrencies:new Map((await tx.governedProfile.findMany({where:{organizationId:org,kind:'CAMPAIGN_STRATEGY',status:'APPROVED'},orderBy:{version:'asc'},select:{scopeKey:true,content:true},take:2000}))
+     .flatMap(p=>{const c=(p.content as {currency?:unknown}|null)?.currency;return typeof c==='string'?[[p.scopeKey,c] as [string,string]]:[];})),
    });
    let opened=0,existing=0;
    for(const f of findings){
     const open=await tx.qualityCase.findFirst({where:{organizationId:org,kind:'DATA_QUALITY',sourceRef:f.sourceRef,status:{in:['OPEN','FIXING']}}});
     if(open){existing++;continue;}
     const row=await tx.qualityCase.create({data:{organizationId:org,kind:'DATA_QUALITY',title:f.title,description:f.description,severity:f.severity,status:'OPEN',
-     sourceRef:f.sourceRef,dueAt:new Date(now.getTime()+7*DAY),actions:[] as Prisma.InputJsonValue,createdBy:identity.userId}});
-    await audit(tx,org,identity.userId,'QUALITY_CASE_OPENED','QualityCase',row.id,{kind:'DATA_QUALITY',sourceRef:f.sourceRef});
+     sourceRef:f.sourceRef,dueAt:new Date(now.getTime()+7*DAY),actions:[] as Prisma.InputJsonValue,createdBy:actorId}});
+    await audit(tx,org,actorId,'QUALITY_CASE_OPENED','QualityCase',row.id,{kind:'DATA_QUALITY',sourceRef:f.sourceRef});
     opened++;
    }
    return{organizationId:org,findings:findings.length,opened,alreadyOpen:existing,ranAt:now.toISOString()};
   });
- }
 }

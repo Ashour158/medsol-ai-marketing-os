@@ -3,7 +3,7 @@
 export type CopilotSkill="STRATEGY"|"BRIEF"|"STORYBOARD"|"COPY"|"REVIEW";
 export type CopilotObjectType="STRATEGY"|"BRIEF"|"STORYBOARD"|"COPY"|"CAMPAIGN"|"AD_LAUNCH";
 export type Severity="BLOCKER"|"WARNING"|"INFO";
-export type ReviewComment={code:string;severity:Severity;field:string;message:string;source:"RULE"|"AI_MODEL"};
+export type ReviewComment={code:string;severity:Severity;field:string;message:string;source:"RULE"|"AI_MODEL";fix?:string};
 export type CopilotDraft=
  |{kind:"STRATEGY";objectives:string[];audience:string;messages:string[];currency:string;budgetMinor:number;startDate:string;endDate:string;
    tactics:{name:string;channel:string;objective:string;budgetMinor:number}[];budgetSplit:{channel:string;percent:number;amountMinor:number}[]}

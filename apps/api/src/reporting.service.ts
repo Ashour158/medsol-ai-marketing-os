@@ -7,6 +7,9 @@ import {fallbackFinePermissions,holdsFine} from './effective-permissions.js';
 import {REPORT_CATALOG,nextRunAt,parseReportParams,reportDefinition,type Cadence,type ReportParams,type ReportResult} from './report-catalog.js';
 // Close-out Z5b
 import {canReceiveKpi} from './kpi-history.js';
+import {aiQuality,cmoSummaryRows} from './cmo-dashboard.js';
+import {QUALIFIED_STAGES,attributionLabel,attributionRule,isSimulatedSource} from './revenue-brief.js';
+import {effectiveSettingsInTransaction} from './settings.service.js';
 import {authorize} from './x1-work-planning-domain.js';
 import {evaluateKpi,metricById,type KpiDefinitionInput} from './custom-kpi.js';
 import type {VerifiedIdentity} from './oidc-identity.js';
@@ -32,6 +35,7 @@ export class ReportingService{
   const p=parseReportParams(def,query);
   return withMarketingTenant(this.db,identity.organizationId,async tx=>{
    if(def.id==='custom-kpis')await authorize(tx,identity,'reports:view');
+   if(def.id==='cmo-summary')await authorize(tx,identity,'dashboard:view');
    return this.build(tx,identity.organizationId,def.id,p,identity);
   });
  }
@@ -108,6 +112,35 @@ export class ReportingService{
     return{...base,columns:[{key:'kpi',label:'KPI'},{key:'metric',label:'Metric'},{key:'value',label:'Value'},{key:'target',label:'Target'},{key:'status',label:'Status'},
      {key:'window',label:'Window'},{key:'source',label:'Source'}],rows,summary:{kpis:rows.length,onTrack:rows.filter(r=>r.status==='ON_TRACK').length,
      noData:rows.filter(r=>r.status==='NO_DATA').length},notes:['Each KPI uses its own approved rolling window.','No data means the source has no records yet; it is never shown as zero.'],truncated:kpis.length>=200};
+   }
+   case 'cmo-summary':{
+    // Part XV (WF75/WF97): figures follow the viewer's own permissions, as on the CMO dashboard.
+    const can=(x:'budget:view'|'analytics:view')=>!!actor&&holdsFine(actor,x),r=range(p);
+    const plan=can('budget:view')?await tx.marketingPlanLine.findMany({where:{organizationId,status:'APPROVED'},select:{currency:true,plannedMinor:true},take:5000}):null;
+    const spend=can('budget:view')?(await tx.marketingMetricObservation.findMany({where:{organizationId,metricKey:'spend_micros',observedAt:r,status:{in:['REVIEWED','QUARANTINED']},currency:{not:null}},
+     select:{currency:true,value:true,status:true,sourceSystem:true},take:50000})).map(o=>({currency:o.currency!,micros:o.value,reviewed:o.status==='REVIEWED',simulated:isSimulatedSource(o.sourceSystem)})):null;
+    let leads=null,label=null;
+    if(can('analytics:view')){
+     const caps=await tx.marketingLeadCapture.findMany({where:{organizationId,createdAt:r},select:{leadRecordId:true,origin:true},take:50000});
+     const real=[...new Set(caps.filter(c=>c.origin==='REAL').map(c=>c.leadRecordId))];
+     const qualified=await tx.marketingLeadRecord.count({where:{organizationId,id:{in:real},stage:{in:[...QUALIFIED_STAGES]}}});
+     leads={real:real.length,simulated:new Set(caps.filter(c=>c.origin!=='REAL').map(c=>c.leadRecordId)).size,qualified};
+     label=attributionLabel(attributionRule(await effectiveSettingsInTransaction(tx,organizationId)));
+    }
+    const pending=await tx.approval.findMany({where:{organizationId,decision:'PENDING'},select:{createdAt:true},orderBy:{createdAt:'asc'},take:1});
+    const pendingCount=await tx.approval.count({where:{organizationId,decision:'PENDING'}});
+    const campaigns=await tx.campaign.groupBy({by:['status'],where:{organizationId},_count:{_all:true}});
+    const draftRows=await tx.contentDraft.findMany({where:{organizationId,createdAt:r,source:'AI_MODEL'},select:{id:true,source:true,status:true},take:5000});
+    const edited=new Set((await tx.voiceEditEvidence.findMany({where:{organizationId,draftId:{in:draftRows.map(d=>d.id)}},select:{draftId:true}})).map(e=>e.draftId));
+    const q=aiQuality(draftRows.map(d=>({source:d.source,status:d.status,edited:edited.has(d.id)})),[]).drafts[0];
+    const rows=cmoSummaryRows({plan,spend,leads,attributionLabel:label,
+     approvals:{pending:pendingCount,oldestDays:pending[0]?Math.floor((Date.now()-pending[0].createdAt.getTime())/86400000):null},
+     campaigns:campaigns.map(c=>({status:c.status,count:c._count._all})),
+     drafts:{total:q?.total??0,keptAsWritten:q?.keptAsWritten??0,edited:q?.edited??0,discarded:q?.discarded??0}});
+    return{...base,columns:[{key:'area',label:'Area'},{key:'figure',label:'Figure'},{key:'value',label:'Value'},{key:'source',label:'Source'},{key:'state',label:'Review state'}],
+     rows,summary:{figures:rows.length,approvalsWaiting:pendingCount},
+     notes:['Each currency is shown separately; amounts are never converted or summed.','Figures you lack permission for are left out. Open the CMO dashboard for the full view.',
+      'Scheduled copies go only to active users inside your organization, and each person sees what their own role allows.'],truncated:false};
    }
    case 'publication-simulations':{
     const rows=await tx.campaignPublication.groupBy({by:['status'],where:{organizationId,createdAt:range(p)},_count:{_all:true}});

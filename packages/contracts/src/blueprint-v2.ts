@@ -127,7 +127,7 @@ export const TARGET_ENGINES = [
     "release": "R2",
     "owner": "BrandMasterService",
     "state": "PARTIAL",
-    "blocker": "Stored revision-bound brand-policy advisory checks phrases, disclaimers, accents and contrast; independent factual, accessibility, translation and rights validation remain Close-out Y1 (30 Nov 2026): delivered stored advisory factual, contrast, alt text, link and source-rights checks. Remaining: asset-wide attachment guard and qualified independent acceptance; independent acceptance. Close-out Z3 (29 Nov 2026, in-house): delivered the asset-wide attachment guard: an expired, withdrawn or review-flagged right blocks every revision of the asset at every release path. Remaining: qualified independent acceptance."
+    "blocker": "Part XV R8 (7 Dec 2026): grounded citations — every claim-like sentence in a campaign draft is cited to the approved claim, strategy message or objective it uses (claims first), with a grounding summary; uncited claims stay BLOCKERs. Stored revision-bound brand-policy advisory checks phrases, disclaimers, accents and contrast; independent factual, accessibility, translation and rights validation remain Close-out Y1 (30 Nov 2026): delivered stored advisory factual, contrast, alt text, link and source-rights checks. Remaining: asset-wide attachment guard and qualified independent acceptance; independent acceptance. Close-out Z3 (29 Nov 2026, in-house): delivered the asset-wide attachment guard: an expired, withdrawn or review-flagged right blocks every revision of the asset at every release path. Remaining: qualified independent acceptance."
   },
   {
     "id": "E14",
@@ -199,7 +199,7 @@ export const TARGET_ENGINES = [
     "release": "R4",
     "owner": "MarketingPerformanceService",
     "state": "PARTIAL",
-    "blocker": "Reported metrics, synthetic CRM and independent qualification; no causal or actual financial reconciliation. Next step: owner names sources of record for CRM and finance (EXTERNAL_EFFECTS, deferred), then independent acceptance. Audit (6 Dec 2026): there is no attribution model; commercial metric calculation reconciles reported figures only."
+    "blocker": "Reported metrics, synthetic CRM and independent qualification; no causal or actual financial reconciliation. Next step: owner names sources of record for CRM and finance (EXTERNAL_EFFECTS, deferred), then independent acceptance. Audit (6 Dec 2026): there is no attribution model; commercial metric calculation reconciles reported figures only. Part XV: attribution rule (last touch, first touch or linear, with a 1-365 day window) chosen in Settings → Growth and shown on every revenue figure; credits per lead sum to one."
   },
   {
     "id": "E22",
@@ -244,7 +244,7 @@ export const TARGET_ENGINES = [
     "release": "R0",
     "owner": "MarketingIncidentResponseService",
     "state": "PARTIAL",
-    "blocker": "Internal worker health and incidents; full SRE drills absent Close-out Z8 (29 Nov 2026): delivered SRE drills as repeatable PostgreSQL tests: lease takeover after a crashed worker (stale fencing token refused), outbox redelivery with exactly-once effect through the inbox, a crashed render reclaimed and fenced, and a full backup restored into a fresh database with every FORCE RLS table and migration intact. Remaining: production on-call rota, monitoring integration and independent acceptance. R8 (7 Dec 2026): an operator with operations:manage can replay one acknowledged dead-lettered hand-off with a reason, audited and once only. Round 7d checks registry identifiers against implementation sources for traceability. Round 8 includes the Part XIII and XIV owners (WF92–WF97). Independent acceptance still requires execution evidence."
+    "blocker": "Internal worker health and incidents; full SRE drills absent Close-out Z8 (29 Nov 2026): delivered SRE drills as repeatable PostgreSQL tests: lease takeover after a crashed worker (stale fencing token refused), outbox redelivery with exactly-once effect through the inbox, a crashed render reclaimed and fenced, and a full backup restored into a fresh database with every FORCE RLS table and migration intact. Remaining: production on-call rota, monitoring integration and independent acceptance. R8 (7 Dec 2026): an operator with operations:manage can replay one acknowledged dead-lettered hand-off with a reason, audited and once only. Round 7d checks registry identifiers against implementation sources for traceability. Round 8 includes the Part XIII and XIV owners (WF92–WF97). Independent acceptance still requires execution evidence. Part XV R8 (7 Dec 2026): AI quality on the CMO dashboard — drafts kept as written, edited (VoiceEditEvidence), discarded and acceptance rate per source (template and simulated labelled as not AI), plus brain-run completed vs needed-a-person; recorded figures, no auto-action."
   },
   {
     "id": "E27",
@@ -1026,7 +1026,7 @@ export const TARGET_WORKFLOWS = [
     "owner": "MarketingIncidentResponseService",
     "state": "PARTIAL",
     "goal": "E26/E23/E37/E19: defect containment, root cause, corrective/preventive tasks, effectiveness verification and reopen/close; v2.5: support, agent diagnostics and corrective action",
-    "blocker": "Product-owner-requested v2.4 target. Build-24 K6 (29 Nov 2026): delivered corrective and preventive action cases with a state machine, audit trail and independent closure. Close-out Y5 (30 Nov 2026): delivered native CAPA root-cause template evidence, linked incident and independent timed effectiveness review. Close-out Z4 (29 Nov 2026): added audited reopening, scheduled corrective follow-up and due effectiveness alerts in the existing cadence. Remaining: independent operational acceptance."
+    "blocker": "Product-owner-requested v2.4 target. Build-24 K6 (29 Nov 2026): delivered corrective and preventive action cases with a state machine, audit trail and independent closure. Close-out Y5 (30 Nov 2026): delivered native CAPA root-cause template evidence, linked incident and independent timed effectiveness review. Close-out Z4 (29 Nov 2026): added audited reopening, scheduled corrective follow-up and due effectiveness alerts in the existing cadence. Remaining: independent operational acceptance. Part XV R8 (7 Dec 2026): AI quality on the CMO dashboard — drafts kept as written, edited (VoiceEditEvidence), discarded and acceptance rate per source (template and simulated labelled as not AI), plus brain-run completed vs needed-a-person; recorded figures, no auto-action."
   },
   {
     "id": "WF64",
@@ -1053,7 +1053,7 @@ export const TARGET_WORKFLOWS = [
     "owner": "MarketingPerformanceService",
     "state": "PARTIAL",
     "goal": "E20/E21/E16/E26/WF11: versioned taxonomy, UTM/QR, source mappings, deduplication, freshness, metric lineage and audited corrections; v2.5: governed metric/report definition and source lineage",
-    "blocker": "Product-owner-requested v2.4 target. Build-24 K6 (29 Nov 2026): delivered data-quality rules (stale AI reservations, old pending approvals, expired claim references and materials, future-dated observations) opening deduplicated cases. Remaining: scheduled runs (K7) and metric-level reconciliation against provider data. Earlier note: Source authorization, metric/currency/window semantics, missing vs zero, data quality and independent reconciliation acceptance remain. Close-out Y5 (30 Nov 2026): delivered reviewed stored-source comparison with missing-versus-zero distinction and native discrepancy case. Remaining: scheduled reconciliation and verified provider mappings. Close-out Z4b (30 Nov 2026): delivered daily UTC reconciliation of reviewed internal observations, with an audit and native discrepancy case. Remaining: external source mappings and independent acceptance."
+    "blocker": "Product-owner-requested v2.4 target. Build-24 K6 (29 Nov 2026): delivered data-quality rules (stale AI reservations, old pending approvals, expired claim references and materials, future-dated observations) opening deduplicated cases. Remaining: scheduled runs (K7) and metric-level reconciliation against provider data. Earlier note: Source authorization, metric/currency/window semantics, missing vs zero, data quality and independent reconciliation acceptance remain. Close-out Y5 (30 Nov 2026): delivered reviewed stored-source comparison with missing-versus-zero distinction and native discrepancy case. Remaining: scheduled reconciliation and verified provider mappings. Close-out Z4b (30 Nov 2026): delivered daily UTC reconciliation of reviewed internal observations, with an audit and native discrepancy case. Remaining: external source mappings and independent acceptance. Part XV: daily figure checks (missing days, double imports, currency mismatch) run once per tenant per UTC day from the notification sweep, audited as SYSTEM."
   },
   {
     "id": "WF67",
@@ -1134,7 +1134,7 @@ export const TARGET_WORKFLOWS = [
     "owner": "MarketingPerformanceService",
     "state": "PARTIAL",
     "goal": "E20/E21: metric definitions, approved dimensions, target and report layouts, scheduling, snapshot/export and access recheck",
-    "blocker": "Product-owner-requested v2.5 target. Close-out R3H (30 Nov 2026): delivered independently reviewed KPI definitions for nine approved owner metrics with bounded filters, source lineage, recipient and source permission checks, and daily internal history. Named dashboard layouts assemble catalogued widgets. Reports use separately defined report types and schedules. Remaining: user-authored metrics, widgets and report templates outside the existing catalogs, and independent acceptance."
+    "blocker": "Product-owner-requested v2.5 target. Close-out R3H (30 Nov 2026): delivered independently reviewed KPI definitions for nine approved owner metrics with bounded filters, source lineage, recipient and source permission checks, and daily internal history. Named dashboard layouts assemble catalogued widgets. Reports use separately defined report types and schedules. Remaining: user-authored metrics, widgets and report templates outside the existing catalogs, and independent acceptance. Part XV: scheduled internal CMO summary report (cmo-summary) on the existing report schedules; recipients are active users of the organization, brand-scoped members are left out, and each viewer sees only figures their role allows."
   },
   {
     "id": "WF76",
@@ -1323,7 +1323,7 @@ export const TARGET_WORKFLOWS = [
     "release": "R2",
     "owner": "AI Operations",
     "state": "PARTIAL",
-    "blocker": "Approved Part XIV (v2.8) amendment (7 Dec 2026). Built (P3): a per-user conversation (strategy, brief, storyboard, copy) that drafts from the approved campaign context, runs in labelled guided mode without a provider, saves only DRAFTs through each owning service, and reviews drafts with rule checks plus capped AI comments; append-only messages, FORCE RLS, audit and a per-user rate limit. It never approves, publishes or spends. Remaining: real model provider configured by the owner, and independent acceptance. R8 (7 Dec 2026): saving a draft is now one transaction with the owner service, proven by a rollback test."
+    "blocker": "Part XV R8 (7 Dec 2026): grounded citations — every claim-like sentence in a campaign draft is cited to the approved claim, strategy message or objective it uses (claims first), with a grounding summary; uncited claims stay BLOCKERs. Approved Part XIV (v2.8) amendment (7 Dec 2026). Built (P3): a per-user conversation (strategy, brief, storyboard, copy) that drafts from the approved campaign context, runs in labelled guided mode without a provider, saves only DRAFTs through each owning service, and reviews drafts with rule checks plus capped AI comments; append-only messages, FORCE RLS, audit and a per-user rate limit. It never approves, publishes or spends. Remaining: real model provider configured by the owner, and independent acceptance. R8 (7 Dec 2026): saving a draft is now one transaction with the owner service, proven by a rollback test. Part XV R8: co-pilot depth — each rule comment carries a suggested fix (closest approved claim, https link, CTA, banned phrase), and regulated-topic wording is checked against the approved company context industry packs (BLOCKER for regulated packs, routed to the named reviewer)."
   },
   {
     "id": "WF97",
@@ -1332,7 +1332,7 @@ export const TARGET_WORKFLOWS = [
     "release": "R2",
     "owner": "Measurement",
     "state": "PARTIAL",
-    "blocker": "Approved Part XIV (v2.8) amendment (7 Dec 2026). Built (P4): one CMO view of budget against approved plan and actual spend, results by channel, leads and pipeline, approvals waiting with age, production status and AI cost, each figure showing its source and review state. Production now follows approved context (P1: strategy, budget caps and claims gate drafting, ads and motion) and approved stages hand off to the next brain through the audited outbox (P2). Remaining: live analytics and ad connectors switched on, and independent acceptance."
+    "blocker": "Approved Part XIV (v2.8) amendment (7 Dec 2026). Built (P4): one CMO view of budget against approved plan and actual spend, results by channel, leads and pipeline, approvals waiting with age, production status and AI cost, each figure showing its source and review state. Production now follows approved context (P1: strategy, budget caps and claims gate drafting, ads and motion) and approved stages hand off to the next brain through the audited outbox (P2). Remaining: live analytics and ad connectors switched on, and independent acceptance. Part XV: scheduled internal CMO summary report (cmo-summary) on the existing report schedules; recipients are active users of the organization, brand-scoped members are left out, and each viewer sees only figures their role allows."
   }
 ] as const satisfies readonly TargetDomain[];
 export const TARGET_STUDIOS = [
