@@ -1,3 +1,4 @@
+import {integrationRuntime} from './integration-runtime.test-helper.js';
 import {afterAll,beforeAll,describe,expect,it} from 'vitest';
 import {PrismaClient} from '@prisma/client';
 import {randomBytes,randomUUID} from 'node:crypto';
@@ -20,7 +21,7 @@ describe.skipIf(!enabled)('Close-out Z1 PostgreSQL: captions, language versions,
  const a='z1-a-'+randomUUID(),b='z1-b-'+randomUUID();
  const mk=(role:string,org=a)=>{const id=role.toLowerCase()+'-'+randomUUID();return{userId:id,organizationId:org,role,email:id+'@example.invalid',subject:'oidc-'+id};};
  const author=mk('ADMIN'),reviewer=mk('ADMIN'),viewer=mk('VIEWER'),foreign=mk('ADMIN',b);
- const svc=new MotionStudioService(db as any),worker=new MotionRenderWorker(db as any,svc);
+ const svc=new MotionStudioService(integrationRuntime),worker=new MotionRenderWorker(integrationRuntime,svc);
  const dir=mkdtempSync(join(tmpdir(),'z1-store-'));
  const prev={dir:process.env.MARKETING_DOC_STORAGE_DIR,key:process.env.MARKETING_DOC_STORAGE_KEY,inline:process.env.MARKETING_MOTION_INLINE_RENDER,worker:process.env.MARKETING_MOTION_WORKER_ENABLED};
  const style={background:'#0b1530',surface:'#14224a',text:'#ffffff',accent:'#3cc8b4'};
@@ -39,6 +40,9 @@ describe.skipIf(!enabled)('Close-out Z1 PostgreSQL: captions, language versions,
   rasterDigest=sha256(png);
   await withMarketingTenant(db,a,async tx=>{
    brandId=(await tx.brand.create({data:{organizationId:a,slug:'z1-'+randomUUID().slice(0,6),name:'Z1 brand',createdBy:author.userId}})).id;
+   // Part XIV: motion rendering requires the current approved Brand Master.
+   await tx.brandMasterRevision.create({data:{organizationId:a,version:1,status:'APPROVED',sourceReference:'test',
+    rules:{voice:'Calm',primaryColor:'#123456',prohibitedClaims:[],requiredDisclaimers:[]},proposedBy:author.userId,approvedBy:reviewer.userId,approvedAt:new Date()}});
    assetId=(await tx.creativeAsset.create({data:{organizationId:a,brandId,title:'Layered poster',status:'ACTIVE',version:2,createdBy:author.userId}})).id;
    rasterId=(await tx.creativeAssetRevision.create({data:{organizationId:a,assetId,version:1,sourceKind:'FLATTENED_EXPORT',sourceRef:'internal:creative-source/offline/'+randomUUID(),
     renditionDigest:rasterDigest,offlineRasterBase64:png.toString('base64'),offlineEditableCopy:'Poster photo copy',rightsExpiresAt:new Date(Date.now()+30*DAY),createdBy:author.userId}})).id;
@@ -88,7 +92,7 @@ describe.skipIf(!enabled)('Close-out Z1 PostgreSQL: captions, language versions,
  },300_000);
 
  it('pins an image layer by digest, resolves it from the tenant DAM and rasterises it; tampering is refused',async()=>{
-  const assets=new CreativeAssetService(db as any);
+  const assets=new CreativeAssetService(integrationRuntime);
   const spec={format:'PORTRAIT',title:'Spring launch',body:'A short line of copy.',accent:'#3cc8b4',image:{revisionId:rasterId,digest:rasterDigest}};
   const design=renderOfflineLayeredSpec(spec);
   const layeredId=randomUUID();

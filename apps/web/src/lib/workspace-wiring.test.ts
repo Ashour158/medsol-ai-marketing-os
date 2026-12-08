@@ -13,15 +13,15 @@ const cases=[...tabContent.matchAll(/case "([a-z0-9-]+)":/g)].map(m=>m[1]!);
 describe("workspace tab wiring",()=>{
  it("mounts the acceptance tab through FEATURE_TABS",()=>{
   expect(WORKSPACE_TABS.some(t=>t.id==="acceptance")).toBe(true);
-  expect(featureKeys).toContain("acceptance");
-  expect(featureTabs).toMatch(/import R3AcceptanceStudio from "\.\.\/r3-release-acceptance-studio"/);
+  // Mounted either as a feature tab or as a tab-content case (the redesigned shell uses ReleaseAcceptanceView).
+  expect(featureKeys.includes("acceptance")||cases.includes("acceptance")).toBe(true);
  });
  it("has no unreachable tab-content case shadowed by FEATURE_TABS",()=>{
   expect(cases.filter(c=>featureKeys.includes(c))).toEqual([]);
   expect(cases).not.toContain("calendar");
  });
  it("mounts the new governed screens beside their owners",()=>{
-  expect(featureTabs).toMatch(/<AgencyGrants session=\{session\}\/>/);
+  expect(read("features/company/CompanyWorkspace.tsx")).toMatch(/<AgencyGrants session=\{session\}\/>/);
   expect(read("features/integrations/ConnectionsCenter.tsx")).toMatch(/<MeasurementSyncCard session=\{session\}\/>/);
   expect(read("features/planning/PlansAndBudget.tsx")).toMatch(/<CloseoutArchiveLessons session=\{session\} closeout=\{c\}/);
   const conflicts=read("features/knowledge-docs/KnowledgeConflicts.tsx");

@@ -22,7 +22,7 @@ export default function OfflineRevenueScenarioStudio({summary}:{
  const ready=summary.status==="REVIEWED_SOURCE_EVIDENCE"&&
   typeof qualified==="string";
  const field={width:"100%",padding:8,boxSizing:"border-box" as const,
-  background:"#fff",border:"1px solid #cbd5e1",borderRadius:7,marginTop:5};
+  background:"var(--surface)",border:"1px solid var(--line-2)",borderRadius:7,marginTop:5};
  const change=(setter:(s:string)=>void)=>(s:string)=>{
   setter(s);setResult(null);setExportInput(null);setError("");
  };
@@ -50,16 +50,16 @@ export default function OfflineRevenueScenarioStudio({summary}:{
    setError(e instanceof Error?e.message:"Scenario invalid");}
  }
  return <section aria-label="Offline revenue scenario workbench" style={{
-  marginTop:18,border:"1px solid #cbd5e1",padding:14,borderRadius:10,
-  background:"#fff"}}>
+  marginTop:18,border:"1px solid var(--line-2)",padding:14,borderRadius:10,
+  background:"var(--surface)"}}>
   <h4 style={{margin:"0 0 8px"}}>Conversion & Revenue · Offline scenario workbench</h4>
-  <p style={{fontSize:12,color:"#475569"}}>
+  <p style={{fontSize:12,color:"var(--muted)"}}>
    Input baseline: <strong>{ready?qualified:"No reviewed qualified leads"}</strong> source-reviewed
    qualified leads for {summary.campaign.name}.
    Model hypothetical close rates, contract values and margin without contacting
    a model, CRM, finance system or publishing provider.
   </p>
-  <p style={{fontSize:12,color:"#92400e"}}>
+  <p style={{fontSize:12,color:"var(--warn)"}}>
    Neither campaign revenue, deal closure, currency consistency, ROI nor causal
    attribution has been independently verified. No spend-based ROI is calculated.
   </p>
@@ -78,10 +78,10 @@ export default function OfflineRevenueScenarioStudio({summary}:{
     <input aria-label="Scenario margin" style={field} value={marginPercent}
      inputMode="numeric" onChange={e=>change(setMarginPercent)(e.target.value)}/></label>
   </div>
-  <button style={{background:"#124d83",color:"#fff",border:0,borderRadius:7,
+  <button style={{background:"var(--brand)",color:"#fff",border:0,borderRadius:7,
    padding:"9px 13px",marginTop:12,cursor:"pointer"}} disabled={!ready}
    onClick={run}>Calculate illustrative scenarios (no writes)</button>
-  {error&&<p role="alert" style={{color:"#b91c1c"}}>{error}</p>}
+  {error&&<p role="alert" style={{color:"var(--danger)"}}>{error}</p>}
   {result&&<div style={{overflowX:"auto",marginTop:12}}>
    <table aria-label="Hypothetical conversion scenarios" style={{
     borderCollapse:"collapse",width:"100%",fontSize:12}}>
@@ -89,14 +89,14 @@ export default function OfflineRevenueScenarioStudio({summary}:{
      <th>Modeled wins</th><th>Illustrative gross revenue ({result.currency})</th>
      <th>Illustrative gross contribution ({result.currency})</th></tr></thead>
     <tbody>{result.scenarios.map(x=><tr key={x.name}>
-     <td style={{borderTop:"1px solid #e2e8f0",padding:7}}>{x.name}</td>
-     <td style={{borderTop:"1px solid #e2e8f0",padding:7,textAlign:"right"}}>
+     <td style={{borderTop:"1px solid var(--line-2)",padding:7}}>{x.name}</td>
+     <td style={{borderTop:"1px solid var(--line-2)",padding:7,textAlign:"right"}}>
       {(x.closeRateBasisPoints/100).toFixed(2)}%</td>
-     <td style={{borderTop:"1px solid #e2e8f0",padding:7,textAlign:"right"}}>
+     <td style={{borderTop:"1px solid var(--line-2)",padding:7,textAlign:"right"}}>
       {formatDeals(x.expectedWinsHundredths)}</td>
-     <td style={{borderTop:"1px solid #e2e8f0",padding:7,textAlign:"right"}}>
+     <td style={{borderTop:"1px solid var(--line-2)",padding:7,textAlign:"right"}}>
       {formatMoney(x.illustrativeGrossRevenueMajor)}</td>
-     <td style={{borderTop:"1px solid #e2e8f0",padding:7,textAlign:"right"}}>
+     <td style={{borderTop:"1px solid var(--line-2)",padding:7,textAlign:"right"}}>
       {formatMoney(x.illustrativeGrossContributionMajor)}</td>
     </tr>)}</tbody>
    </table>
@@ -109,7 +109,7 @@ export default function OfflineRevenueScenarioStudio({summary}:{
       "medsol-hypothetical-revenue-scenarios.csv");setError("");}
      catch(e){setError(e instanceof Error?e.message:"Scenario export blocked");}
     }}>Export hypothetical scenarios (unsigned CSV)</button>
-   <p style={{fontSize:12,color:"#475569"}}>
+   <p style={{fontSize:12,color:"var(--muted)"}}>
     Downside = half the assumed base close rate; upside = 1.5× (capped at 100%).
     Figures are transparent deterministic arithmetic, not audited predictions.
    </p>

@@ -1,3 +1,4 @@
+import {integrationRuntime} from './integration-runtime.test-helper.js';
 import {afterAll,beforeAll,describe,expect,it} from 'vitest';
 import {PrismaClient} from '@prisma/client';
 import {randomUUID} from 'node:crypto';
@@ -15,7 +16,7 @@ describe.skipIf(!enabled)('Close-out K10 PostgreSQL: configuration release, cust
  const a='k10-a-'+randomUUID(),b='k10-b-'+randomUUID();
  const mk=(role:string,org=a)=>{const id=role.toLowerCase()+'-'+randomUUID();return{userId:id,organizationId:org,role,email:id+'@example.invalid',subject:'oidc-'+id};};
  const maker=mk('ADMIN'),checker=mk('ADMIN'),viewer=mk('VIEWER'),foreign=mk('ADMIN',b);
- const settings=new SettingsService(db as any),svc=new ConfigReportingService(db as any,settings),x4=new X4AdminOperations(db as any);
+ const settings=new SettingsService(integrationRuntime),svc=new ConfigReportingService(integrationRuntime,settings),x4=new X4AdminOperations(integrationRuntime);
  const displayName=()=>withMarketingTenant(db,a,async tx=>(await effectiveSettingsInTransaction(tx,a))['org.displayName']);
  const audits=(action:string)=>withMarketingTenant(db,a,tx=>tx.auditEvent.count({where:{organizationId:a,action}}));
  const approvedPackage=async(name:string)=>{
@@ -117,7 +118,7 @@ describe.skipIf(!enabled)('Close-out K10 PostgreSQL: configuration release, cust
   await expect(svc.saveKpi(viewer,{expectedVersion:0,definition:{name:'Nope',metricId:'approvals.decided',windowDays:7,direction:'INCREASE',target:1}}))
    .rejects.toThrow('Marketing permission denied: reports:manage');
   expect((await svc.kpis(foreign)).kpis).toEqual([]);
-  const report=await new ReportingService(db as any).run(maker,'custom-kpis',{from:'2026-11-01',to:'2026-11-29'});
+  const report=await new ReportingService(integrationRuntime).run(maker,'custom-kpis',{from:'2026-11-01',to:'2026-11-29'});
   expect(report.rows.map(r=>r.kpi)).toEqual(expect.arrayContaining(['Decisions this month','Leads this month']));
   expect(report.rows.find(r=>r.kpi==='Leads this month')).toMatchObject({value:null,status:'NO_DATA'});
   const r=await svc.kpiAction(maker,k.id,'retire',{expectedVersion:d.version,reason:'Replaced by a quarterly KPI'});

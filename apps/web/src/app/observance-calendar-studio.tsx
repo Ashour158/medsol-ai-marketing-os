@@ -9,11 +9,11 @@ import {occurrencesCsv} from "../lib/observance-calendar-export";
  * planning evidence; it never creates a schedule, brief or post. */
 type Identity={userId:string;organizationId:string;email:string;role:string};
 type Result=ObservanceSearchResult&{organizationId:string};
-const field={padding:8,border:"1px solid #cbd5e1",borderRadius:6,width:"100%",boxSizing:"border-box" as const};
-const button={background:"#124d83",color:"white",border:0,borderRadius:7,padding:"9px 12px",cursor:"pointer"};
-const ghost={...button,background:"white",color:"#124d83",border:"1px solid #124d83"};
+const field={padding:8,border:"1px solid var(--line-2)",borderRadius:6,width:"100%",boxSizing:"border-box" as const};
+const button={background:"var(--brand)",color:"white",border:0,borderRadius:7,padding:"9px 12px",cursor:"pointer"};
+const ghost={...button,background:"white",color:"var(--brand)",border:"1px solid var(--brand)"};
 const CATEGORIES=["NATIONAL","RELIGIOUS","CULTURAL","COMMERCIAL","AWARENESS","PROFESSIONAL"] as const;
-const SENSITIVITY_COLOR:Record<string,string>={CELEBRATORY:"#15803d",AWARENESS:"#1d4ed8",RESPECTFUL:"#7c3aed",SOMBER:"#b91c1c"};
+const SENSITIVITY_COLOR:Record<string,string>={CELEBRATORY:"var(--ok)",AWARENESS:"#1d4ed8",RESPECTFUL:"#7c3aed",SOMBER:"var(--danger)"};
 const iso=(d:Date)=>d.toISOString().slice(0,10);
 const addDays=(n:number)=>iso(new Date(Date.now()+n*86400000));
 const monthLabel=(s:string)=>new Intl.DateTimeFormat("en-GB",{month:"long",year:"numeric",timeZone:"UTC"}).format(new Date(s+"T00:00:00Z"));
@@ -64,8 +64,8 @@ export default function ObservanceCalendarStudio({identity}:{identity:Identity|n
   return [...groups.entries()];
  },[result]);
  const toggle=(list:string[],set:(v:string[])=>void,v:string)=>set(list.includes(v)?list.filter(x=>x!==v):[...list,v]);
- if(!identity)return <section style={{padding:12,border:"1px solid #cbd5e1",borderRadius:8}}><h3>{tr("Marketing moments calendar")}</h3><p>{tr("Sign in to search observances.")}</p></section>;
- return <section aria-label={tr("Marketing moments calendar")} style={{padding:12,border:"1px solid #cbd5e1",borderRadius:8}}>
+ if(!identity)return <section style={{padding:12,border:"1px solid var(--line-2)",borderRadius:8}}><h3>{tr("Marketing moments calendar")}</h3><p>{tr("Sign in to search observances.")}</p></section>;
+ return <section aria-label={tr("Marketing moments calendar")} style={{padding:12,border:"1px solid var(--line-2)",borderRadius:8}}>
   <h3 style={{marginTop:0}}>{tr("Marketing moments calendar")}</h3>
   <p style={{fontSize:13}}>{tr("Search national days, religious feasts, cultural and commercial moments, and industry awareness days, weeks and months for any market and industry. Lunar feasts are computed and labelled when local moon sighting can move them. Results are planning evidence only: nothing is scheduled, drafted or posted.")}</p>
   <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(180px,1fr))",gap:8}}>
@@ -78,14 +78,14 @@ export default function ObservanceCalendarStudio({identity}:{identity:Identity|n
    {[[tr("Next 30 days"),30],[tr("Next quarter"),90],[tr("Next 6 months"),182],[tr("Next 12 months"),365]].map(([label,n])=>
     <button key={label} type="button" style={ghost} onClick={()=>{setFrom(addDays(0));setTo(addDays(n as number));}}>{label}</button>)}
   </div>
-  <fieldset style={{border:"1px solid #e2e8f0",borderRadius:6,marginTop:8}}>
+  <fieldset style={{border:"1px solid var(--line-2)",borderRadius:6,marginTop:8}}>
    <legend>{tr("Industries")} {industries.length?`(${industries.length})`:tr("(all)")}</legend>
    <div style={{display:"flex",flexWrap:"wrap",gap:"4px 12px",fontSize:12}}>
     {packs.map(p=><label key={p.id}><input type="checkbox" checked={industries.includes(p.id)} onChange={()=>toggle(industries,setIndustries,p.id)}/> {p.label}</label>)}
     {!packs.length&&<span>{tr("Industry packs unavailable")}</span>}
    </div>
   </fieldset>
-  <fieldset style={{border:"1px solid #e2e8f0",borderRadius:6,marginTop:8}}>
+  <fieldset style={{border:"1px solid var(--line-2)",borderRadius:6,marginTop:8}}>
    <legend>{tr("Types")} {categories.length?`(${categories.length})`:tr("(all)")}</legend>
    <div style={{display:"flex",flexWrap:"wrap",gap:"4px 12px",fontSize:12}}>
     {CATEGORIES.map(c=><label key={c}><input type="checkbox" checked={categories.includes(c)} onChange={()=>toggle(categories,setCategories,c)}/> {c.toLowerCase()}</label>)}
@@ -98,20 +98,20 @@ export default function ObservanceCalendarStudio({identity}:{identity:Identity|n
    <button type="button" style={ghost} disabled={!result?.occurrences.length} onClick={()=>void exportIcs()}>{tr("Export to calendar (.ics)")}</button>
    <button type="button" style={ghost} disabled={!result?.occurrences.length} onClick={()=>result&&download("marketing-moments.csv","text/csv",occurrencesCsv(result.occurrences))}>{tr("Export CSV")}</button>
   </div>
-  {error&&<p role="alert" style={{color:"#b91c1c"}}>{error}</p>}
+  {error&&<p role="alert" style={{color:"var(--danger)"}}>{error}</p>}
   {result&&<div style={{marginTop:12}}>
    <p style={{fontSize:13}}><strong>{result.totalMatched}</strong> {tr("moments between")} {result.from} {tr("and")} {result.to}{result.truncated?" (showing first "+result.occurrences.length+")":""} {tr("· catalog of")} {result.catalogSize} {tr("observances")}</p>
    {byMonth.map(([month,rows])=><div key={month}>
-    <h4 style={{margin:"14px 0 4px",borderBottom:"1px solid #e2e8f0"}}>{monthLabel(month+"-01")}</h4>
-    {rows.map(o=><article key={o.observanceId+o.startDate} style={{padding:"6px 0",borderBottom:"1px dashed #e2e8f0",fontSize:13}}>
+    <h4 style={{margin:"14px 0 4px",borderBottom:"1px solid var(--line-2)"}}>{monthLabel(month+"-01")}</h4>
+    {rows.map(o=><article key={o.observanceId+o.startDate} style={{padding:"6px 0",borderBottom:"1px dashed var(--line-2)",fontSize:13}}>
      <div style={{display:"flex",gap:8,flexWrap:"wrap",alignItems:"baseline"}}>
       <strong style={{minWidth:110}}>{dayLabel(o.startDate)}{o.durationDays>1?" – "+dayLabel(o.endDate):""}</strong>
       <span style={{fontWeight:600}}>{o.name}</span>
-      <span style={{fontSize:11,padding:"1px 6px",borderRadius:10,background:"#f1f5f9"}}>{o.category.toLowerCase()}</span>
+      <span style={{fontSize:11,padding:"1px 6px",borderRadius:10,background:"var(--surface-2)"}}>{o.category.toLowerCase()}</span>
       <span style={{fontSize:11,padding:"1px 6px",borderRadius:10,color:"white",background:SENSITIVITY_COLOR[o.sensitivity]??"#475569"}}>{o.sensitivity.toLowerCase()}</span>
-      {o.dateCertainty==="ESTIMATED"&&<span style={{fontSize:11,padding:"1px 6px",borderRadius:10,background:"#fef3c7"}}>{tr("estimated date")}</span>}
+      {o.dateCertainty==="ESTIMATED"&&<span style={{fontSize:11,padding:"1px 6px",borderRadius:10,background:"var(--warn-50)"}}>{tr("estimated date")}</span>}
      </div>
-     <div style={{color:"#475569",fontSize:12}}>{o.countries==="GLOBAL"?tr("Global"):o.countries.join(", ")} · {o.authority} {tr("· start preparing")} {o.prepStartDate} ({o.leadDays} {tr("days ahead)")}</div>
+     <div style={{color:"var(--muted)",fontSize:12}}>{o.countries==="GLOBAL"?tr("Global"):o.countries.join(", ")} · {o.authority} {tr("· start preparing")} {o.prepStartDate} ({o.leadDays} {tr("days ahead)")}</div>
      <div style={{fontSize:12}}>{o.guidance}{o.certaintyNote?" "+o.certaintyNote:""}{o.note?" "+o.note:""}</div>
      {o.sensitivity!=="SOMBER"&&<a href={"/app/content?plan="+encodeURIComponent(o.observanceId)+"&date="+o.startDate} style={{fontSize:12}}>{tr("Plan content for this moment →")}</a>}
     </article>)}

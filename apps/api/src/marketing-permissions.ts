@@ -44,6 +44,20 @@ export function permissionForMarketingRoute(method: string, path: string): Marke
   // E31: session-less signed provider webhooks; BootstrapAuthGuard exempts them and the handler verifies the signature.
   if(method==='POST'&&/^\/webhooks\/email\/(sendgrid|mailgun)\/[^/]+$/.test(path))return null;
   if(method==='GET'&&path==='/marketing/workspace/preferences')return null;
+  // Part XIV: CMO dashboard (WF97), production pipeline and co-pilot (WF96); fine permissions are re-checked in the services.
+  if(method==='GET'&&path==='/marketing/dashboards/cmo')return 'READ_PORTFOLIO';
+  if(method==='GET'&&path==='/marketing/production/coordination')return 'READ_PORTFOLIO';
+  if(method==='GET'&&/^\/marketing\/campaigns\/[A-Za-z0-9_-]+\/production-pipeline$/.test(path))return 'READ_PORTFOLIO';
+  if(method==='POST'&&/^\/marketing\/campaigns\/[A-Za-z0-9_-]+\/production-pipeline\/handoffs$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='GET'&&(path==='/marketing/copilot/status'||path==='/marketing/copilot/conversations'||/^\/marketing\/copilot\/conversations\/[A-Za-z0-9_-]+$/.test(path)))return 'READ_PORTFOLIO';
+  if(method==='POST'&&(path==='/marketing/copilot/conversations'||path==='/marketing/copilot/review'||/^\/marketing\/copilot\/conversations\/[A-Za-z0-9_-]+\/(messages|save-draft)$/.test(path)))return 'READ_PORTFOLIO';
+  // Part XIII growth loop (WF92-WF95); fine permissions (ads:*, budget:manage, social:*, leads:*, analytics:view) are checked in the services.
+  if(/^\/public\/links\/[^/]+\/(visit|form|lead)$/.test(path)&&((method==='GET'&&path.endsWith('/form'))||(method==='POST'&&!path.endsWith('/form'))))return null;
+  if(method==='GET'&&['/marketing/growth/ads','/marketing/growth/inbox/threads','/marketing/growth/links','/marketing/growth/leads','/marketing/growth/revenue-brief'].includes(path))return 'READ_PORTFOLIO';
+  if(method==='POST'&&/^\/marketing\/growth\/(ads\/(launches|rules|moves)|inbox\/templates)\/[A-Za-z0-9_-]+\/decide$/.test(path))return 'DECIDE_APPROVAL';
+  if(method==='POST'&&/^\/marketing\/growth\/ads\/(rules|rules\/[A-Za-z0-9_-]+\/evaluate|moves\/[A-Za-z0-9_-]+\/reverse)$/.test(path))return 'MANAGE_OBJECTIVE';
+  if(method==='POST'&&(['/marketing/growth/ads/launches','/marketing/growth/inbox/sync','/marketing/growth/inbox/templates','/marketing/growth/links'].includes(path)||
+   /^\/marketing\/growth\/(ads\/launches\/[A-Za-z0-9_-]+\/launch|inbox\/threads\/[A-Za-z0-9_-]+\/(tag|reply)|inbox\/templates\/[A-Za-z0-9_-]+\/(submit|retire)|links\/[A-Za-z0-9_-]+\/disable|leads\/[A-Za-z0-9_-]+\/erase)$/.test(path)))return 'MANAGE_CAMPAIGN';
   if(path==='/marketing/workspace/usage'&&(method==='GET'||method==='POST'))return 'READ_PORTFOLIO';
  // Close-out M1 Motion Studio (fine creative:view/edit/approve and claims:review checked in MotionStudioService)
   if(method==='GET'&&(path==='/marketing/motion'||/^\/marketing\/motion\/jobs\/[A-Za-z0-9_-]+$/.test(path)))return 'READ_PORTFOLIO';
@@ -544,6 +558,7 @@ export function permissionForMarketingRoute(method: string, path: string): Marke
   if(method==='POST'&&path==='/marketing/performance/review')return 'DECIDE_APPROVAL';
   if(method==='GET'&&(path==='/marketing/command-center'||/^\/marketing\/command-center\/incidents\/(BRAIN_NEEDS_INTERVENTION|BRAIN_STALE|OUTBOX_DEAD_LETTER)$/.test(path)))return 'READ_AUDIT';
   if(method==='POST'&&/^\/marketing\/command-center\/incidents\/(BRAIN_STALE|BRAIN_NEEDS_INTERVENTION|OUTBOX_DEAD_LETTER)\/[^/]+\/acknowledge$/.test(path))return 'DECIDE_APPROVAL';
+  if(method==='POST'&&/^\/marketing\/command-center\/incidents\/OUTBOX_DEAD_LETTER\/[A-Za-z0-9_-]+\/replay$/.test(path))return 'MANAGE_TENANT';
   if(method==='GET'&&(path==='/marketing/brand/active'||path==='/marketing/brand/revisions'))return 'READ_AUDIT';
   if(method==='POST'&&(path==='/marketing/brand/propose'||path==='/marketing/brand/decide'))return 'DECIDE_APPROVAL';
   if (method === 'GET' && ['/marketing/me','/marketing/me/permissions'].includes(path)) return null;
@@ -618,6 +633,9 @@ export function permissionForMarketingRoute(method: string, path: string): Marke
   if (method === 'POST' && path === '/marketing/campaigns/transition') return 'MANAGE_CAMPAIGN';
   // Close-out round 2 (E06): campaign strategy plans (fine permissions campaign:view / campaign:edit / campaign:approve in the service).
   if (method === 'GET' && /^\/marketing\/campaigns\/[A-Za-z0-9_-]+\/strategy$/.test(path)) return 'READ_PORTFOLIO';
+  // Part XV (E23/WF11): results → strategy proposal (preview; save as a governed DRAFT).
+  if (method === 'GET' && /^\/marketing\/campaigns\/[A-Za-z0-9_-]+\/strategy\/results-proposal$/.test(path)) return 'READ_PORTFOLIO';
+  if (method === 'POST' && /^\/marketing\/campaigns\/[A-Za-z0-9_-]+\/strategy\/results-proposal$/.test(path)) return 'MANAGE_CAMPAIGN';
   // Campaign lifecycle wiring: phase, next action and gate status.
   if (method === 'GET' && /^\/marketing\/campaigns\/[A-Za-z0-9_-]+\/phase$/.test(path)) return 'READ_PORTFOLIO';
   if (method === 'GET' && path === '/marketing/campaigns/portfolio') return 'READ_PORTFOLIO';

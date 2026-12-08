@@ -18,6 +18,7 @@ import {contextBriefForAgents,scoreVoice,type MarketingContext,type VoiceProfile
 import {createGovernedApproval} from './approval.service.js';
 import {voiceEditScopeDigest} from './y5-intelligence-domain.js';
 // Close-out Z6
+import {assertStrategyApproved,loadApprovedCampaignContext,type ApprovedCampaignContext} from './campaign-context.js';
 import {draftBrandId,sameBrandDraftPin,type BrandDraftPin} from './brand-draft-policy.js';
 
 /**
@@ -125,7 +126,7 @@ export class ContentDraftingService{
   return m;
  }
  /** One governed model call; returns parsed content or a reason it could not be used. */
- private async aiDraft(identity:VerifiedIdentity,input:DraftInput,moment:ObservanceOccurrence|null,correlationId:string):Promise<{content:DraftContent|null;source:Source;requestId:string|null;flag?:QualityFlag}>{
+ private async aiDraft(identity:VerifiedIdentity,input:DraftInput,moment:ObservanceOccurrence|null,correlationId:string,campaign:ApprovedCampaignContext|null=null):Promise<{content:DraftContent|null;source:Source;requestId:string|null;flag?:QualityFlag}>{
   if(aiMode()==='disabled')return{content:null,source:'TEMPLATE',requestId:null};
   const requestId='draft:'+randomUUID();
   const company=await withMarketingTenant(this.db,identity.organizationId,async tx=>{
@@ -141,7 +142,7 @@ export class ContentDraftingService{
    const context=topic.length>=3?await new MarketingLearningService(this.db).contextForAgent(identity.organizationId,CONTENT_AGENT,topic).catch(()=>null):null;
    const lessons=(context?.results??[]).filter(source=>source.sourceKey.startsWith('closeout-lesson-')).map(source=>({citation:source.citationRef,text:source.snippet}));
    const result=await this.models.complete(requestId,{organizationId:identity.organizationId,correlationId,agentId:CONTENT_AGENT,
-    purpose:'INTERNAL_MARKETING_DRAFT',input:buildDraftPrompt(input,moment,company,lessons),maxOutputTokens:1200,timeoutMs:25000,estimatedCostMicros:reserveMicros()});
+    purpose:'INTERNAL_MARKETING_DRAFT',input:buildDraftPrompt(input,moment,company,lessons,campaign),maxOutputTokens:1200,timeoutMs:25000,estimatedCostMicros:reserveMicros()});
    if(result.text.startsWith('[SYNTHETIC'))return{content:null,source:'SIMULATED_MODEL',requestId};
    const parsed=parseModelDraft(input.kind,result.text);
    if(!parsed)return{content:null,source:'TEMPLATE',requestId,flag:{code:'MODEL_OUTPUT_UNPARSEABLE',severity:'WARNING',message:'The AI reply did not match the expected format; a template draft is shown instead.'}};
@@ -160,9 +161,12 @@ export class ContentDraftingService{
   const input=validateDraftInput(raw);
   if(brand)input.brandName=brand.pin.brandName;
   const moment=this.moment(input);
+  // Part XIV: a campaign draft is driven by the APPROVED strategy, brand and claims; no approved strategy, no draft.
+  const campaign=input.campaignId?await loadApprovedCampaignContext(this.db,identity,input.campaignId):null;
+  if(campaign)assertStrategyApproved(campaign,'AI drafting');
   const draft=async(subject:DraftInput,correlationId:string)=>{
    if(brand||options?.templateOnly)return {content:null,source:'TEMPLATE' as const,requestId:null,flag:undefined};
-   return this.aiDraft(identity,subject,moment,correlationId);
+   return this.aiDraft(identity,subject,moment,correlationId,campaign);
   };
   const correlationId=randomUUID();
   let content:DraftContent,source:Source='TEMPLATE',requestId:string|null=null;const extra:QualityFlag[]=[];
@@ -174,7 +178,7 @@ export class ContentDraftingService{
     if(ai.flag)extra.push(ai.flag);
     if(ai.content&&ai.source==='AI_MODEL')source='AI_MODEL';else if(ai.source==='SIMULATED_MODEL'&&source==='TEMPLATE')source='SIMULATED_MODEL';
     requestId??=ai.requestId;
-    posts.push({channel,...((ai.content as SocialContent|null)??templateDraft(one,moment,channel) as SocialContent)});
+    posts.push({channel,...((ai.content as SocialContent|null)??templateDraft(one,moment,channel,campaign) as SocialContent)});
    }
    content={moment:{id:moment!.observanceId,name:moment!.name,startDate:moment!.startDate,endDate:moment!.endDate,sensitivity:moment!.sensitivity,dateCertainty:moment!.dateCertainty},
     guidance:moment!.guidance+(moment!.note?' '+moment!.note:''),timeline:momentTimeline(moment!,input.language),posts};
@@ -182,9 +186,9 @@ export class ContentDraftingService{
    const ai=await draft(input,correlationId);
    if(ai.flag)extra.push(ai.flag);
    source=ai.content?'AI_MODEL':ai.source;requestId=ai.requestId;
-   content=ai.content??templateDraft(input,moment);
+   content=ai.content??templateDraft(input,moment,undefined,campaign);
   }
-  const flags=[...extra,...evaluateDraft(input,content,moment)];
+  const flags=[...extra,...evaluateDraft(input,content,moment,campaign)];
   if(source!=='AI_MODEL'){
    // Honest status: a template draft is always labelled as not AI-written.
    const message=brand?'This brand draft uses a local template and the approved voice score; it is not AI-written text.':
@@ -213,7 +217,7 @@ export class ContentDraftingService{
    await tx.auditEvent.create({data:{
     organizationId:identity.organizationId,actorType:'HUMAN',actorId:identity.userId,action:'CONTENT_DRAFT_GENERATED',
     objectType:'ContentDraft',objectId:d.id,correlationId,
-    after:{kind:input.kind,source,flags:flags.map(f=>f.code),modelRequestId:requestId,brandId,brandPolicyPin:brand?.pin??null,
+    after:{kind:input.kind,source,campaignId:campaign?.campaignId??null,campaignContextMissing:campaign?.missing??null,flags:flags.map(f=>f.code),modelRequestId:requestId,brandId,brandPolicyPin:brand?.pin??null,
      ...(options?.trendReviewEnd?{trendReviewEnd:options.trendReviewEnd}:{})},
    }});
    const approvalId=input.kind==='MOMENT_PLAN'?await requestConfiguredGate(tx,{organizationId:identity.organizationId,requestedBy:identity.userId,

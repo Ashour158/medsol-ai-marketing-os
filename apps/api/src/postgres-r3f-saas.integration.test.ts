@@ -1,3 +1,4 @@
+import {integrationRuntime} from './integration-runtime.test-helper.js';
 import {describe,expect,it} from 'vitest';
 import {randomUUID} from 'node:crypto';
 import {PrismaClient} from '@prisma/client';
@@ -11,7 +12,7 @@ import {hydrateIdentityForTest} from './test-helpers/hydrate-identity.js';
 describe.skipIf(process.env.MARKETING_DB_INTEGRATION!=='1')('R3f tenant provisioning and usage',()=>{
  it('provisions one administrator, resolves preferences and records only opted-in tenant counts',async()=>{
   const db=new PrismaClient(),prisma=db as PrismaService;
-  const tenants=new TenantBrandService(prisma,new TenantRolePolicyService(prisma)),settings=new SettingsService(prisma),usage=new WorkspaceUsageService(prisma);
+  const tenants=new TenantBrandService(integrationRuntime,new TenantRolePolicyService(integrationRuntime)),settings=new SettingsService(integrationRuntime),usage=new WorkspaceUsageService(integrationRuntime);
   const authority=(prefix:string)=>({organizationId:prefix+'-'+randomUUID(),subject:prefix+'-subject',email:prefix+'@example.invalid'});
   try{
    const owner=authority('first');

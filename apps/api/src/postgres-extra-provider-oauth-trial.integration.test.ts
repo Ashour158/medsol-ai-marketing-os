@@ -1,3 +1,4 @@
+import {integrationRuntime} from './integration-runtime.test-helper.js';
 import {describe,expect,it} from 'vitest';
 import {PrismaClient} from '@prisma/client';
 import {randomBytes,randomUUID,createHash} from 'node:crypto';
@@ -16,8 +17,8 @@ describe('New provider OAuth PKCE trials with actual PostgreSQL but no provider 
    const db=new PrismaClient(),org='extra-oauth-trial-'+randomUUID(),
     actor='extra-actor-'+randomUUID(),brandId=randomUUID();
    const vault=new ProviderSecretEnvelope(randomBytes(32));
-   const hub=new PlatformIntegrationHubService(db as any);
-   const oauth=new IntegrationOAuthLifecycleService(db as any,vault);
+   const hub=new PlatformIntegrationHubService(integrationRuntime);
+   const oauth=new IntegrationOAuthLifecycleService(integrationRuntime,vault);
    try{
     await db.$connect();
     await db.organization.create({data:{id:org,name:'Extra provider trials'}});

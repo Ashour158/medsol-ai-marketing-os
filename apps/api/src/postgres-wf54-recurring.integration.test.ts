@@ -1,3 +1,4 @@
+import {integrationRuntime} from './integration-runtime.test-helper.js';
 import {describe,it,expect,vi} from 'vitest';
 import {PrismaClient} from '@prisma/client';
 import {generateKeyPairSync,randomUUID,sign} from 'node:crypto';
@@ -42,8 +43,8 @@ describe('WF54 recurring dispatch real PostgreSQL acceptance',()=>{
     }}));
     await hydrateIdentityForTest(db as PrismaService,user);
    }
-   const flows=new MarketingWorkflowService(db as any,new AgentService(db as any),{} as any,new WorkflowLeaseService(db as any));
-   const approvals=new ApprovalService(db as any,flows);
+   const flows=new MarketingWorkflowService(integrationRuntime,new AgentService(integrationRuntime),{} as any,new WorkflowLeaseService(integrationRuntime));
+   const approvals=new ApprovalService(integrationRuntime,flows);
    const manifest={draft:{id:'wf54-rec-fixture',version:1,nodes:[{id:'start',type:'TRIGGER'},{id:'science',type:'AGENT_TASK',agentId:'MKT-SCI-001'},{id:'review',type:'APPROVAL'},{id:'end',type:'END'}],edges:[{from:'start',to:'science'},{from:'science',to:'review'},{from:'review',to:'end'}]},canaryPercent:100,maxSteps:8,executionMode:'DETERMINISTIC_NO_MODEL'};
    const signature=sign(null,Buffer.from('medsol-r3g-dag-signature-v1\n'+offlineDagDigest(manifest)),keys.privateKey).toString('base64url');
    const proposed=await flows.dagPropose(org,author,{manifest,signature,signerKeyId:'wf54-rec-key'});
@@ -73,7 +74,7 @@ describe('WF54 recurring dispatch real PostgreSQL acceptance',()=>{
    expect(gate.scope).toMatchObject({assignmentPin:{reviewerUserId:reviewer.userId}});
    const run=await db.workflowExecution.findFirstOrThrow({where:{organizationId:org,id:first}});
    const reassignment={expectedVersion:run.version,approvalId:gate.id,reviewerUserId:replacement.userId,reason:'Cover assigned leave'};
-   const reassign=(by:typeof manager,input=reassignment)=>reassignPendingGate(db as PrismaService,by,first,input);
+   const reassign=(by:typeof manager,input=reassignment)=>reassignPendingGate(integrationRuntime,by,first,input);
    await expect(reassign(foreign)).rejects.toMatchObject({status:404});
    await expect(reassign(author)).rejects.toMatchObject({status:403});
    await expect(reassign(manager,{...reassignment,expectedVersion:run.version+1})).rejects.toMatchObject({status:409});

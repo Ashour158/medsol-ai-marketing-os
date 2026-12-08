@@ -64,7 +64,7 @@ export const TARGET_ENGINES = [
     "release": "R2",
     "owner": "CampaignService",
     "state": "PARTIAL",
-    "blocker": "Basic campaign status and objective exist, not full strategy plan Close-out round 2 (30 Nov 2026, in-house): delivered the full campaign strategy plan, one per campaign, stored and approved by the governed-profile owner (kind CAMPAIGN_STRATEGY). Versioned drafts with optimistic locking; a newer draft supersedes an unapproved one, and the approved plan stays in force until a newer version is approved. Edit needs campaign:edit; approval needs campaign:approve and someone other than the author. The plan holds a program, positioning, audiences with insights, key messages with proof points, a tactic hierarchy (channel, objective, dates, planned budget, KPI target), BASE/UPSIDE/DOWNSIDE scenarios with assumptions and probabilities, a decision register (options, choice, rationale) and risks. The media plan per channel, the planning window and the KPI list are derived, never stored, so they cannot drift. Readiness checks (budget within cap, proof points, downside scenario, recorded decisions) must pass before review. Planned amounts only; no spend. Shown in Plans and budget. Remaining: independent acceptance. Lifecycle wiring (30 Nov 2026): every campaign phase has entry gates enforced by CampaignService.transition (an approved budget line and a KPI target before production, copy before review, a scheduled post that is not cancelled, blocked, failed or unresolved before live, a reviewed result before analysis, an accepted close-out before learned; approved strategy plan advisory before approval), a next action per status, GET campaigns/:id/phase, a stage board showing the checklist with fix links, and campaign.status_changed inbox notifications naming the next step. Gates check that records exist, not their approval, except close-out. Portfolio (30 Nov 2026): GET campaigns/portfolio returns the whole board in one read: each campaign phase and gated moves, approved budget against committed and invoiced spend (single currency, never converted), reported leads, spend per lead and reported revenue per spend from reviewed observations only (NO_DATA never shown as zero; not attribution), board totals, and lessons from accepted close-outs shown on the Strategy page. Approvers see a warning when a campaign has no approved strategy plan. Gate source rows are held FOR SHARE until the transition commits; AuditEvent(organizationId, action, occurredAt) index serves phase-change notifications. Round 3g: Campaign strategy includes planned flights and placements, a dated spending schedule, and simulated cost per KPI. R6g validates close-out evidence independently of the campaign phase. E16 live connectors (2 Dec 2026): Meta and LinkedIn publishing adapters with intent-before-dispatch, single-use OUTCOME_UNKNOWN dispatch and readback verification, behind approval, maker ≠ checker, approved copy and the five-condition live connector gate; off by default. Remaining: provider app review, real-account verification and independent acceptance."
+    "blocker": "Basic campaign status and objective exist, not full strategy plan Close-out round 2 (30 Nov 2026, in-house): delivered the full campaign strategy plan, one per campaign, stored and approved by the governed-profile owner (kind CAMPAIGN_STRATEGY). Versioned drafts with optimistic locking; a newer draft supersedes an unapproved one, and the approved plan stays in force until a newer version is approved. Edit needs campaign:edit; approval needs campaign:approve and someone other than the author. The plan holds a program, positioning, audiences with insights, key messages with proof points, a tactic hierarchy (channel, objective, dates, planned budget, KPI target), BASE/UPSIDE/DOWNSIDE scenarios with assumptions and probabilities, a decision register (options, choice, rationale) and risks. The media plan per channel, the planning window and the KPI list are derived, never stored, so they cannot drift. Readiness checks (budget within cap, proof points, downside scenario, recorded decisions) must pass before review. Planned amounts only; no spend. Shown in Plans and budget. Remaining: independent acceptance. Lifecycle wiring (30 Nov 2026): every campaign phase has entry gates enforced by CampaignService.transition (an approved budget line and a KPI target before production, copy before review, a scheduled post that is not cancelled, blocked, failed or unresolved before live, a reviewed result before analysis, an accepted close-out before learned; approved strategy plan advisory before approval), a next action per status, GET campaigns/:id/phase, a stage board showing the checklist with fix links, and campaign.status_changed inbox notifications naming the next step. Gates check that records exist, not their approval, except close-out. Portfolio (30 Nov 2026): GET campaigns/portfolio returns the whole board in one read: each campaign phase and gated moves, approved budget against committed and invoiced spend (single currency, never converted), reported leads, spend per lead and reported revenue per spend from reviewed observations only (NO_DATA never shown as zero; not attribution), board totals, and lessons from accepted close-outs shown on the Strategy page. Approvers see a warning when a campaign has no approved strategy plan. Gate source rows are held FOR SHARE until the transition commits; AuditEvent(organizationId, action, occurredAt) index serves phase-change notifications. Round 3g: Campaign strategy includes planned flights and placements, a dated spending schedule, and simulated cost per KPI. R6g validates close-out evidence independently of the campaign phase. E16 live connectors (2 Dec 2026): Meta and LinkedIn publishing adapters with intent-before-dispatch, single-use OUTCOME_UNKNOWN dispatch and readback verification, behind approval, maker ≠ checker, approved copy and the five-condition live connector gate; off by default. Remaining: provider app review, real-account verification and independent acceptance. R7c leaves signed creative hosting blocked while the provider delivery and approved-byte readback are pending."
   },
   {
     "id": "E07",
@@ -145,7 +145,7 @@ export const TARGET_ENGINES = [
     "release": "R2",
     "owner": "Social & Community",
     "state": "PARTIAL",
-    "blocker": "Canonical publication intent, governed sandbox and 12 mock provider scenarios exist; no live delivery Next step: owner names approved live channels (EXTERNAL_EFFECTS, deferred), then independent acceptance. R6g binds sandbox publications to the approved campaign copy and checks its version during preflight. E16 live connectors (2 Dec 2026): Meta and LinkedIn publishing adapters with intent-before-dispatch, single-use OUTCOME_UNKNOWN dispatch and readback verification, behind approval, maker ≠ checker, approved copy and the five-condition live connector gate; off by default. Remaining: provider app review, real-account verification and independent acceptance."
+    "blocker": "Canonical publication intent, governed sandbox and 12 mock provider scenarios exist; no live delivery Next step: owner names approved live channels (EXTERNAL_EFFECTS, deferred), then independent acceptance. R6g binds sandbox publications to the approved campaign copy and checks its version during preflight. E16 live connectors (2 Dec 2026): Meta and LinkedIn publishing adapters with intent-before-dispatch, single-use OUTCOME_UNKNOWN dispatch and readback verification, behind approval, maker ≠ checker, approved copy and the five-condition live connector gate; off by default. Remaining: provider app review, real-account verification and independent acceptance. R7c persists Published (verified) only after a matching provider post and account readback. Signed media and byte digest verification remain open. R7b displays the publication preflight response on publication detail. Provider execution remains disabled in the pilot."
   },
   {
     "id": "E16",
@@ -163,7 +163,7 @@ export const TARGET_ENGINES = [
     "release": "R2",
     "owner": "Social & Community",
     "state": "PARTIAL",
-    "blocker": "Synthetic discussion triage and durable case intake exist; authorized provider inbox/listening acquisition and verified receipts remain E16 live connectors (2 Dec 2026): read-only Meta page comments and mentions reader feeding discussion triage; off by default. Remaining: case retention decision, provider app review and real-account verification."
+    "blocker": "Synthetic discussion triage and durable case intake exist; authorized provider inbox/listening acquisition and verified receipts remain E16 live connectors (2 Dec 2026): read-only Meta page comments and mentions reader feeding discussion triage; off by default. Remaining: case retention decision, provider app review and real-account verification. R7c accepts Meta discussions only from observed brand accounts and expires the provider reference on the existing sweep. Provider account approval and hosted verification remain."
   },
   {
     "id": "E18",
@@ -217,7 +217,7 @@ export const TARGET_ENGINES = [
     "release": "R3",
     "owner": "MarketingLearningService",
     "state": "PARTIAL",
-    "blocker": "Close-out R3H (30 Nov 2026): delivered fixed regression tests on reviewed proposals, tenant canaries for existing canonical capabilities and independent promotion after passing local runtime evaluations. A safety failure can remove the rollout pin and restore a still-current predecessor. Promotion records an evidence and dispatch-policy change for the same built-in implementation. Remaining: new executable skill or prompt releases, model training, quality benchmarking and independent acceptance."
+    "blocker": "Close-out R3H (30 Nov 2026): delivered fixed regression tests on reviewed proposals, tenant canaries for existing canonical capabilities and independent promotion after passing local runtime evaluations. A safety failure can remove the rollout pin and restore a still-current predecessor. Promotion records an evidence and dispatch-policy change for the same built-in implementation. Part XV R8 (7 Dec 2026): results → strategy proposal: real (non-simulated) leads per channel from the revenue brief propose a budget rebalance inside the same total, saved only as a governed CAMPAIGN_STRATEGY draft that another person approves; never applied automatically. Remaining: new executable skill or prompt releases, model training, quality benchmarking and independent acceptance."
   },
   {
     "id": "E24",
@@ -226,7 +226,7 @@ export const TARGET_ENGINES = [
     "release": "R3",
     "owner": "MarketingWorkflowService",
     "state": "PARTIAL",
-    "blocker": "Bounded authored signed offline DAG with persisted execution, human gates; general executable orchestration remains. Close-out K9 (30 Nov 2026): delivered Workflow Studio, Blueprint Studio, agent teams and supervised run controls on the signed offline DAG. Remaining: effectful node types and general orchestration behind release gates. Close-out Z2 (29 Nov 2026, in-house): delivered internal runtime node types in signed releases: SCHEDULE (durable wait, resumed by the opted-in DAG worker), DOMAIN_COMMAND (allowlisted internal commands CREATE_TASK by E37 and NOTIFY_REQUESTER by E24, run atomically in the fenced run transaction on behalf of a requester who must still hold EXECUTE_WORKFLOW) and LOOP_BOUNDED (one internal command over a signed list of at most 20 items). Remaining: MCP/A2A execution (bucket B), compensation/error-handler nodes and independent acceptance. Close-out round 2 (30 Nov 2026, in-house): delivered error-handler and compensation nodes in signed releases. They are attached to the step they guard (by target, never wired into the flow). ERROR_HANDLER runs one allowlisted internal command when a command fails or is refused (the refused command is rolled back to a savepoint) or a review gate is rejected. COMPENSATE undoes a completed internal command when the run fails, is rejected or is terminated: it cancels created tasks unless someone already finished them, and sends a correction for notices. Compensations run in reverse completion order (saga), exactly once per run, audited, inside the tenant only. Authors set these nodes in Workflow Studio. Remaining: MCP/A2A execution (bucket B) and independent acceptance."
+    "blocker": "Bounded authored signed offline DAG with persisted execution, human gates; general executable orchestration remains. Close-out K9 (30 Nov 2026): delivered Workflow Studio, Blueprint Studio, agent teams and supervised run controls on the signed offline DAG. Remaining: effectful node types and general orchestration behind release gates. Close-out Z2 (29 Nov 2026, in-house): delivered internal runtime node types in signed releases: SCHEDULE (durable wait, resumed by the opted-in DAG worker), DOMAIN_COMMAND (allowlisted internal commands CREATE_TASK by E37 and NOTIFY_REQUESTER by E24, run atomically in the fenced run transaction on behalf of a requester who must still hold EXECUTE_WORKFLOW) and LOOP_BOUNDED (one internal command over a signed list of at most 20 items). Remaining: MCP/A2A execution (bucket B), compensation/error-handler nodes and independent acceptance. Close-out round 2 (30 Nov 2026, in-house): delivered error-handler and compensation nodes in signed releases. They are attached to the step they guard (by target, never wired into the flow). ERROR_HANDLER runs one allowlisted internal command when a command fails or is refused (the refused command is rolled back to a savepoint) or a review gate is rejected. COMPENSATE undoes a completed internal command when the run fails, is rejected or is terminated: it cancels created tasks unless someone already finished them, and sends a correction for notices. Compensations run in reverse completion order (saga), exactly once per run, audited, inside the tenant only. Authors set these nodes in Workflow Studio. Remaining: MCP/A2A execution (bucket B) and independent acceptance. R8 (7 Dec 2026): campaign run coordinator — per-stage health (stuck, hand-off delayed or failed) with the next action, a portfolio view on the CMO dashboard and stuck-stage notifications to brand-scoped campaign editors (production.stuckAfterHours, default 48); shared campaign memory of approved outputs fed to every pipeline brain run as data. Nothing acts automatically."
   },
   {
     "id": "E25",
@@ -244,7 +244,7 @@ export const TARGET_ENGINES = [
     "release": "R0",
     "owner": "MarketingIncidentResponseService",
     "state": "PARTIAL",
-    "blocker": "Internal worker health and incidents; full SRE drills absent Close-out Z8 (29 Nov 2026): delivered SRE drills as repeatable PostgreSQL tests: lease takeover after a crashed worker (stale fencing token refused), outbox redelivery with exactly-once effect through the inbox, a crashed render reclaimed and fenced, and a full backup restored into a fresh database with every FORCE RLS table and migration intact. Remaining: production on-call rota, monitoring integration and independent acceptance."
+    "blocker": "Internal worker health and incidents; full SRE drills absent Close-out Z8 (29 Nov 2026): delivered SRE drills as repeatable PostgreSQL tests: lease takeover after a crashed worker (stale fencing token refused), outbox redelivery with exactly-once effect through the inbox, a crashed render reclaimed and fenced, and a full backup restored into a fresh database with every FORCE RLS table and migration intact. Remaining: production on-call rota, monitoring integration and independent acceptance. R8 (7 Dec 2026): an operator with operations:manage can replay one acknowledged dead-lettered hand-off with a reason, audited and once only. Round 7d checks registry identifiers against implementation sources for traceability. Round 8 includes the Part XIII and XIV owners (WF92–WF97). Independent acceptance still requires execution evidence."
   },
   {
     "id": "E27",
@@ -280,7 +280,7 @@ export const TARGET_ENGINES = [
     "release": "R2",
     "owner": "Email & Messaging",
     "state": "PARTIAL",
-    "blocker": "Synthetic no-send journeys and strict mock sender-authentication preflight exist; verified ESP delivery, real DNS and legal consent remain E16 live connectors (2 Dec 2026): SendGrid and Mailgun sending behind approval, consent, suppression and sender preflight, with signed delivery webhooks (ECDSA/HMAC, replay window) feeding suppression; off by default. Remaining: a real recipient and approved-content source, domain authentication, provider webhook setup and real-account verification."
+    "blocker": "Synthetic no-send journeys and strict mock sender-authentication preflight exist; verified ESP delivery, real DNS and legal consent remain E16 live connectors (2 Dec 2026): SendGrid and Mailgun sending behind approval, consent, suppression and sender preflight, with signed delivery webhooks (ECDSA/HMAC, replay window) feeding suppression; off by default. Remaining: a real recipient and approved-content source, domain authentication, provider webhook setup and real-account verification. R7c prevents synthetic contacts from entering provider dispatch even when live email is enabled. A purpose-bound, non-synthetic address and consent source remains required to enable live sends."
   },
   {
     "id": "E31",
@@ -379,7 +379,7 @@ export const TARGET_ENGINES = [
     "release": "R2",
     "owner": "CreativeProduction",
     "state": "PARTIAL",
-    "blocker": "Approved in v2.3 (28 Nov 2026). Extends E11/E32/E14 representations; exports are derivatives of a versioned source; regulated packs must pass E40 before release. Build-24 X3 (29 Nov 2026): delivered brand-pinned structured collateral drafts, eight format definitions and RTL previews. Remaining: PDF/PPTX exports, print proof and regulated release; independent acceptance. Close-out Y6 render (30 Nov 2026, approved packages pdf-lib, pptxgenjs, sharp, pdfjs-dist, mammoth, system ffmpeg; Noto fonts OFL): delivered PDF and PPTX export from structured collateral with embedded Noto fonts and right-aligned RTL text, proof watermark plus trim, bleed and safe-area marks on drafts, clean export only for approved collateral, regulated rulebook re-check at export, encrypted internal file store with digest and lineage. Remaining: complex Arabic bidi layout verification, licensed brand fonts, vendor print proof and independent acceptance. Close-out Z1 (29 Nov 2026, in-house, no new packages): delivered mixed Arabic/Latin collateral layout: directional runs with per-script fonts (Latin names, numbers and units stay intact inside Arabic lines, spaces placed correctly), verified by text extraction and visual check. Remaining: full Unicode bidi algorithm for nested embeddings, licensed brand fonts, vendor print proof and independent acceptance. Close-out round 2 (30 Nov 2026, in-house): delivered the full Unicode Bidirectional Algorithm (UAX #9) for collateral layout. It covers paragraph direction (P2-P3); explicit embeddings, overrides and isolates with the 125-level stack and overflow handling (X1-X10, isolating run sequences); weak types (W1-W7); bracket pairs (N0); neutrals (N1-N2); implicit levels (I1-I2); line rules (L1-L2); and mirroring (L4). Bidi classes come from a compact table of the scripts and symbols we render. The PDF renderer draws pieces in the resolved visual order: Arabic keeps logical text for the font shaper, other right-to-left text is reversed with mirrored brackets, and controls are never drawn. A higher-level rule keeps Latin dosages such as (10 mg) left to right in Arabic lines; Arabic-context percentages follow Arabic convention (%25). Verified by conformance cases (nested RLO/LRO, RLI/FSI isolates, numbers, brackets, deep nesting), text extraction and a visual check. Remaining: licensed brand fonts, vendor print proof and independent acceptance."
+    "blocker": "Approved in v2.3 (28 Nov 2026). Extends E11/E32/E14 representations; exports are derivatives of a versioned source; regulated packs must pass E40 before release. Build-24 X3 (29 Nov 2026): delivered brand-pinned structured collateral drafts, eight format definitions and RTL previews. Remaining: PDF/PPTX exports, print proof and regulated release; independent acceptance. Close-out Y6 render (30 Nov 2026, approved packages pdf-lib, pptxgenjs, sharp, pdfjs-dist, mammoth, system ffmpeg; Noto fonts OFL): delivered PDF and PPTX export from structured collateral with embedded Noto fonts and right-aligned RTL text, proof watermark plus trim, bleed and safe-area marks on drafts, clean export only for approved collateral, regulated rulebook re-check at export, encrypted internal file store with digest and lineage. Remaining: complex Arabic bidi layout verification, licensed brand fonts, vendor print proof and independent acceptance. Close-out Z1 (29 Nov 2026, in-house, no new packages): delivered mixed Arabic/Latin collateral layout: directional runs with per-script fonts (Latin names, numbers and units stay intact inside Arabic lines, spaces placed correctly), verified by text extraction and visual check. Remaining: full Unicode bidi algorithm for nested embeddings, licensed brand fonts, vendor print proof and independent acceptance. Close-out round 2 (30 Nov 2026, in-house): delivered the full Unicode Bidirectional Algorithm (UAX #9) for collateral layout. It covers paragraph direction (P2-P3); explicit embeddings, overrides and isolates with the 125-level stack and overflow handling (X1-X10, isolating run sequences); weak types (W1-W7); bracket pairs (N0); neutrals (N1-N2); implicit levels (I1-I2); line rules (L1-L2); and mirroring (L4). Bidi classes come from a compact table of the scripts and symbols we render. The PDF renderer draws pieces in the resolved visual order: Arabic keeps logical text for the font shaper, other right-to-left text is reversed with mirrored brackets, and controls are never drawn. A higher-level rule keeps Latin dosages such as (10 mg) left to right in Arabic lines; Arabic-context percentages follow Arabic convention (%25). Verified by conformance cases (nested RLO/LRO, RLI/FSI isolates, numbers, brackets, deep nesting), text extraction and a visual check. Remaining: licensed brand fonts, vendor print proof and independent acceptance. R7b displays the saved structured preview from the collateral service with its draft watermark and direction."
   },
   {
     "id": "E42",
@@ -470,7 +470,7 @@ export const TARGET_WORKFLOWS = [
     "release": "R1",
     "owner": "Tenancy & Commercial",
     "state": "PARTIAL",
-    "blocker": "Tenant/brand/agency grant foundation; full customer onboarding and commercial entitlement remain. R5b (1 Dec 2026): departments, teams, branches and regions with heads and reporting lines; agency renewal after revocation or expiry; an agency-side client list. Remaining: two-sided agency acceptance handshake and independent acceptance. R5c: two-sided agency relationship (the agency accepts a grant before it can be used). R5e enforces restricted brand membership on daily campaign, content, calendar and approval reads and writes. Independent two-brand acceptance remains. R6d adds read-only campaign navigation for accepted client-brand grants. Independent acceptance remains.",
+    "blocker": "Tenant/brand/agency grant foundation; full customer onboarding and commercial entitlement remain. R5b (1 Dec 2026): departments, teams, branches and regions with heads and reporting lines; agency renewal after revocation or expiry; an agency-side client list. Remaining: two-sided agency acceptance handshake and independent acceptance. R5c: two-sided agency relationship (the agency accepts a grant before it can be used). R5e enforces restricted brand membership on daily campaign, content, calendar and approval reads and writes. Independent two-brand acceptance remains. R6d adds read-only campaign navigation for accepted client-brand grants. Independent acceptance remains. R7a verifies accepted agency campaign reads and rejects reads after revocation with the restricted runtime role.",
     "goal": "Tenant and agency onboarding; v2.5: organization teams/branches, delegated access, guided setup and recertification"
   },
   {
@@ -506,7 +506,7 @@ export const TARGET_WORKFLOWS = [
     "owner": "CampaignService",
     "state": "PARTIAL",
     "goal": "Approved campaign editorial coordination, timing constraints and version-bound publication schedule; v2.4: tactics, shared calendar and channel collision/frequency checks; launch dependencies; v2.5: advertising media plan and department kit coordination",
-    "blocker": "Canonical approved schedule calendar and conflict-aware advisory suggestions exist; changing exact schedule requires new approval Next step: independent acceptance."
+    "blocker": "Canonical approved schedule calendar and conflict-aware advisory suggestions exist; changing exact schedule requires new approval Next step: independent acceptance. R7b verified the campaign board already presents the phase, required checks and next action using the scoped portfolio response."
   },
   {
     "id": "WF06",
@@ -533,7 +533,7 @@ export const TARGET_WORKFLOWS = [
     "owner": "Social & Community",
     "state": "PARTIAL",
     "goal": "Approved exact social publication intent, mock transport and reconciliation; v2.4: release preflight and evidence of actual publication, not export",
-    "blocker": "Governed sandbox exists; verified provider entitlement and real receipts remain E16 live connectors (2 Dec 2026): Meta and LinkedIn publishing adapters with intent-before-dispatch, single-use OUTCOME_UNKNOWN dispatch and readback verification, behind approval, maker ≠ checker, approved copy and the five-condition live connector gate; off by default. Remaining: provider app review, real-account verification and independent acceptance."
+    "blocker": "Governed sandbox exists; verified provider entitlement and real receipts remain E16 live connectors (2 Dec 2026): Meta and LinkedIn publishing adapters with intent-before-dispatch, single-use OUTCOME_UNKNOWN dispatch and readback verification, behind approval, maker ≠ checker, approved copy and the five-condition live connector gate; off by default. Remaining: provider app review, real-account verification and independent acceptance. R7c persists successful readback as Published (verified). Signed creative delivery and provider media digest verification remain open."
   },
   {
     "id": "WF09",
@@ -560,7 +560,7 @@ export const TARGET_WORKFLOWS = [
     "owner": "MarketingPerformanceService",
     "state": "PARTIAL",
     "goal": "Reviewed evidence, funnel and currency-separated monetary reconciliation, optimization; v2.4: measurement dictionary, data freshness, outcome closeout and reviewed lessons; v2.5: governed metric/report definitions, workforce review and experiment library",
-    "blocker": "Source-record funnel/currency evidence and exports; verified revenue, causality and independent acceptance remain."
+    "blocker": "Source-record funnel/currency evidence and exports; Part XV R8: results flow back to the strategy as a human-approved draft proposal (E23). Verified revenue, causality (lead counts are correlation, not attribution) and independent acceptance remain."
   },
   {
     "id": "WF12",
@@ -658,7 +658,7 @@ export const TARGET_WORKFLOWS = [
     "release": "R1",
     "owner": "Identity & Governance",
     "state": "PARTIAL",
-    "blocker": "Tenant role create/assign/disable controls; full settings and privilege change acceptance remain. R5b (1 Dec 2026): company setting to require multi-factor sign-in (amr evidence), self-service session list and sign-out, administrator sign-out everywhere, invitation renew/withdraw with a validity window, and approval delegation. Remaining: SSO/SCIM (owner decision) and independent acceptance. R5c: step-up re-authentication for every administrative change (security.stepUpMinutes, default 30 minutes). R5d makes pending level, vote counts, active approval cover and expiry visible in the approval inbox. Independent acceptance remains. R5e limits daily routes and notifications to verified brand assignments and preserves the default deny for other routes. Independent acceptance remains. R5h shows the fresh sign-in requirement in the workspace and returns to the same tab after successful authentication. Hosted step-up journey verification remains. R6e exposes and audits brand restrictions, revokes affected sessions and skips layout for restricted users. R6i narrows creator write gates to their route permissions and focuses the step-up sign-in link.",
+    "blocker": "Tenant role create/assign/disable controls; full settings and privilege change acceptance remain. R5b (1 Dec 2026): company setting to require multi-factor sign-in (amr evidence), self-service session list and sign-out, administrator sign-out everywhere, invitation renew/withdraw with a validity window, and approval delegation. Remaining: SSO/SCIM (owner decision) and independent acceptance. R5c: step-up re-authentication for every administrative change (security.stepUpMinutes, default 30 minutes). R5d makes pending level, vote counts, active approval cover and expiry visible in the approval inbox. Independent acceptance remains. R5e limits daily routes and notifications to verified brand assignments and preserves the default deny for other routes. Independent acceptance remains. R5h shows the fresh sign-in requirement in the workspace and returns to the same tab after successful authentication. Hosted step-up journey verification remains. R6e exposes and audits brand restrictions, revokes affected sessions and skips layout for restricted users. R6i narrows creator write gates to their route permissions and focuses the step-up sign-in link. R7a exercises service integration with a restricted PostgreSQL role. Hosted independent access acceptance remains. R7b uses the canonical built-in and custom role assignment control and displays saved claims-review requirements.",
     "goal": "Settings and privilege change; v2.5: organization/access scopes and fields, delegation, recertification, reauth, user settings and owner-controlled rules"
   },
   {
@@ -784,7 +784,7 @@ export const TARGET_WORKFLOWS = [
     "owner": "MarketingLearningService",
     "state": "PARTIAL",
     "goal": "Persistent exact-topic watch, due evaluation, scheduling, evidence-change notification and lawful acquisition; v2.4: governed watch health, freshness and escalation; v2.5: competitor profile watch, provenance and deduplicated alert",
-    "blocker": "Persistent watches, pause/resume and opt-in due evaluation through existing worker exist; lawful automatic acquisition and external notifications remain E16 live connectors (2 Dec 2026): read-only Meta page comments and mentions reader feeding discussion triage; off by default. Remaining: case retention decision, provider app review and real-account verification."
+    "blocker": "Persistent watches, pause/resume and opt-in due evaluation through existing worker exist; lawful automatic acquisition and external notifications remain E16 live connectors (2 Dec 2026): read-only Meta page comments and mentions reader feeding discussion triage; off by default. Remaining: case retention decision, provider app review and real-account verification. R7c records Meta case references in a tenant-scoped retention store. Real-account verification remains."
   },
   {
     "id": "WF37",
@@ -864,7 +864,7 @@ export const TARGET_WORKFLOWS = [
     "owner": "ApprovalService",
     "state": "PARTIAL",
     "goal": "Claim referencing, rulebook checks, reviewer routing, approval code, expiry, periodic re-review and withdrawal/recall of regulated materials under E40; v2.4: region/locale and source change, withdrawal and restricted safety routing",
-    "blocker": "Approved in v2.3 (28 Nov 2026). Build-24 K6 (29 Nov 2026): delivered regulated material lifecycle: checks bound to the exact content digest, independent claims review, approval code, validity limited by reference expiry, re-review dates, expiry sweep, withdrawal and automatic re-open when a claim reference is retired. Close-out K8 (29 Nov 2026): delivered printed-copy recall notifications until each holder acknowledges (with K7 re-review notices). Remaining: linking a withdrawn regulated material to its field stock automatically; independent acceptance. Earlier note: Advisory and human-approved; no external effect until its release gate. Close-out Z3 (29 Nov 2026, in-house): delivered automatic linking of a withdrawn regulated material to its field stock: active stock moves to RECALL_REQUIRED in the same transaction (distribution blocked) and a critical recall signal is raised until the recall is recorded. Remaining: independent acceptance."
+    "blocker": "Approved in v2.3 (28 Nov 2026). Build-24 K6 (29 Nov 2026): delivered regulated material lifecycle: checks bound to the exact content digest, independent claims review, approval code, validity limited by reference expiry, re-review dates, expiry sweep, withdrawal and automatic re-open when a claim reference is retired. Close-out K8 (29 Nov 2026): delivered printed-copy recall notifications until each holder acknowledges (with K7 re-review notices). Remaining: linking a withdrawn regulated material to its field stock automatically; independent acceptance. Earlier note: Advisory and human-approved; no external effect until its release gate. Close-out Z3 (29 Nov 2026, in-house): delivered automatic linking of a withdrawn regulated material to its field stock: active stock moves to RECALL_REQUIRED in the same transaction (distribution blocked) and a critical recall signal is raised until the recall is recorded. Remaining: independent acceptance. R7b connects the regulated workspace to approved and working rulebook versions and a read-only draft check."
   },
   {
     "id": "WF46",
@@ -945,7 +945,7 @@ export const TARGET_WORKFLOWS = [
     "owner": "MarketingWorkflowService",
     "state": "PARTIAL",
     "goal": "E37/E24/E25: internal service catalog, request triage, capacity/dependencies, accepted task graph, independent review, delivery acceptance and SLA/coverage; v2.5: custom service forms, versioned SLA, scoped workflow and acceptance",
-    "blocker": "Product-owner-requested v2.4 target. Close-out Y3: scoped service intake and delivery. Close-out R3H (30 Nov 2026): delivered internal request deduplication, linked human work, delivery review and versioned SLA. Independently reviewed reassignment applies to a pending signed workflow gate within the tenant. Opt-in recurring offline signed workflows have a finite series of two to seven runs, with an admin view and cancellation. Remaining: general scheduling, independently accepted operator workflows and end-to-end service coverage."
+    "blocker": "Product-owner-requested v2.4 target. Close-out Y3: scoped service intake and delivery. Close-out R3H (30 Nov 2026): delivered internal request deduplication, linked human work, delivery review and versioned SLA. Independently reviewed reassignment applies to a pending signed workflow gate within the tenant. Opt-in recurring offline signed workflows have a finite series of two to seven runs, with an admin view and cancellation. Remaining: general scheduling, independently accepted operator workflows and end-to-end service coverage. R7a gives the runtime role a cancellation-only path for active recurring series receipts."
   },
   {
     "id": "WF55",
@@ -1080,7 +1080,7 @@ export const TARGET_WORKFLOWS = [
     "owner": "MarketingWorkflowService",
     "state": "PARTIAL",
     "goal": "E37/E24/E26: versioned policy/calendar, reproducible clocks, warning, pause, breach, escalation and reporting",
-    "blocker": "Product-owner-requested v2.5 target. Delivered 29 Nov 2026 (PARTIAL): pure business-hours SLA clock with warning/breach candidate keys, applied to community case deadlines; no escalation dispatch or exception workflow yet. Remaining: Working-time/DST, historical deadlines, authorized exceptions, idempotent escalation and independent acceptance remain. Close-out Y2 (30 Nov 2026): Delivered immutable calendar revisions, support deadline pins and audited pause/resume/extension. Remaining: automatic observance selection, K8 pause-aware cadence, full cross-owner escalation and acceptance. Close-out Z4 (29 Nov 2026): delivered pause-aware support escalation through the existing notification sweep. Remaining: observance selection and cross-owner escalation. Close-out Z4b (30 Nov 2026): delivered market-specific support calendar pins with exact national observances and cross-owner work, support and lead escalation. Remaining: independent operator acceptance."
+    "blocker": "Product-owner-requested v2.5 target. Delivered 29 Nov 2026 (PARTIAL): pure business-hours SLA clock with warning/breach candidate keys, applied to community case deadlines; no escalation dispatch or exception workflow yet. Remaining: Working-time/DST, historical deadlines, authorized exceptions, idempotent escalation and independent acceptance remain. Close-out Y2 (30 Nov 2026): Delivered immutable calendar revisions, support deadline pins and audited pause/resume/extension. Remaining: automatic observance selection, K8 pause-aware cadence, full cross-owner escalation and acceptance. Close-out Z4 (29 Nov 2026): delivered pause-aware support escalation through the existing notification sweep. Remaining: observance selection and cross-owner escalation. Close-out Z4b (30 Nov 2026): delivered market-specific support calendar pins with exact national observances and cross-owner work, support and lead escalation. Remaining: independent operator acceptance. R8 (7 Dec 2026): pending approvals remind approvers once after approvals.reminderHours (default 24) and escalate once to managers after approvals.escalationHours (default 72), never to the requester."
   },
   {
     "id": "WF70",
@@ -1125,7 +1125,7 @@ export const TARGET_WORKFLOWS = [
     "owner": "Integration Hub",
     "state": "PARTIAL",
     "goal": "E16/E33/WF44: authorized staged imports, mapping, preview, dedupe, conflict and reconciliation with authoritative systems",
-    "blocker": "Product-owner-requested v2.5 target. Source authority, row permissions, idempotency, secret-free export and independent acceptance remain; no unauthorized ERP/CRM writes. Build-24 X4 (29 Nov 2026): delivered bounded prepared-row import preview, normalized deduplication and explicit consent evidence validation. Remaining: CSV upload/mapping, authoritative batched commit and reconciliation; independent acceptance. Close-out Y2 (30 Nov 2026): Delivered mapped CSV staging, independent review, native synthetic contact/product/event batch commits with owner validation errors isolated by row and idempotent reconciliation. Remaining: approved updates, full import and load acceptance. Close-out Z5b (30 Nov 2026): delivered approved version-pinned native product and event updates, synthetic contact consent updates, bounded previews and a 10,000-row rehearsal. Remaining: independent acceptance."
+    "blocker": "Product-owner-requested v2.5 target. Source authority, row permissions, idempotency, secret-free export and independent acceptance remain; no unauthorized ERP/CRM writes. Build-24 X4 (29 Nov 2026): delivered bounded prepared-row import preview, normalized deduplication and explicit consent evidence validation. Remaining: CSV upload/mapping, authoritative batched commit and reconciliation; independent acceptance. Close-out Y2 (30 Nov 2026): Delivered mapped CSV staging, independent review, native synthetic contact/product/event batch commits with owner validation errors isolated by row and idempotent reconciliation. Remaining: approved updates, full import and load acceptance. Close-out Z5b (30 Nov 2026): delivered approved version-pinned native product and event updates, synthetic contact consent updates, bounded previews and a 10,000-row rehearsal. Remaining: independent acceptance. R7a bounds the transaction window for audited 100-row import commits under the restricted runtime role."
   },
   {
     "id": "WF75",
@@ -1170,7 +1170,7 @@ export const TARGET_WORKFLOWS = [
     "owner": "BrainRunLedgerService",
     "state": "PARTIAL",
     "goal": "S08/E24/E27/WF28: individual and group chat, scoped evidence, ASK/DISCUSS/PREPARE/EXECUTE modes, typed task preview and durable run linkage",
-    "blocker": "Product-owner-requested v2.5 target. No chat-based authority escalation; participant ACL, cost/limits, exact approval, interruption recovery and independent acceptance remain. Build-24 X5 (29 Nov 2026): delivered owned simulation conversations and explicitly confirmed canonical human tasks. Remaining: group threads and actual governed model responses; independent acceptance. Close-out Z2 (29 Nov 2026, in-house): delivered group threads: the owner adds members (may post) and viewers (read only), audited and version-fenced; membership never grants other authority (task confirmation stays with the owner). Remaining: actual governed model responses (bucket B) and independent acceptance."
+    "blocker": "Product-owner-requested v2.5 target. No chat-based authority escalation; participant ACL, cost/limits, exact approval, interruption recovery and independent acceptance remain. Build-24 X5 (29 Nov 2026): delivered owned simulation conversations and explicitly confirmed canonical human tasks. Remaining: group threads and actual governed model responses; independent acceptance. Close-out Z2 (29 Nov 2026, in-house): delivered group threads: the owner adds members (may post) and viewers (read only), audited and version-fenced; membership never grants other authority (task confirmation stays with the owner). Remaining: actual governed model responses (bucket B) and independent acceptance. R7b lets the conversation owner add or remove colleagues using the existing versioned participant workflow."
   },
   {
     "id": "WF80",
@@ -1269,7 +1269,7 @@ export const TARGET_WORKFLOWS = [
     "release": "R1",
     "owner": "Platform Operations",
     "state": "PARTIAL",
-    "blocker": "Approved Part XII (v2.6) operations amendment. Delivered readiness, request metrics, redacted structured logs, rate limits and worker process mode (R3e and R4a, PR #227). R4c adds supervision for separate workers, an advisory gate and a disposable database backup and restore drill with tenant smoke reads. Remaining: independent deployment acceptance."
+    "blocker": "Approved Part XII (v2.6) operations amendment. Delivered readiness, request metrics, redacted structured logs, rate limits and worker process mode (R3e and R4a, PR #227). R4c adds supervision for separate workers, an advisory gate and a disposable database backup and restore drill with tenant smoke reads. Remaining: independent deployment acceptance. R7b keeps raw metrics, delivery and worker diagnostics in the private operator API. Readiness remains available through the authenticated workspace."
     },
   {
     "id": "WF91",
@@ -1278,7 +1278,61 @@ export const TARGET_WORKFLOWS = [
     "release": "R1",
     "owner": "Tenancy & Commercial",
     "state": "PARTIAL",
-    "blocker": "Approved Part XII (v2.6) pilot amendment. Delivered optional campaign quota on the existing seat entitlement and audited manual invoice records. Remaining: owner plan and pricing decisions and independent pilot acceptance. R5c: optional monthly allowance of AI agent calls on the plan, enforced at reservation."
+    "blocker": "Approved Part XII (v2.6) pilot amendment. Delivered optional campaign quota on the existing seat entitlement and audited manual invoice records. Remaining: owner plan and pricing decisions and independent pilot acceptance. R5c: optional monthly allowance of AI agent calls on the plan, enforced at reservation. Round 8 extends the restricted PostgreSQL runtime integration checks to co-pilot, CMO dashboard, production pipeline and growth services. The co-pilot tenant isolation assertion runs unconditionally in the database suite."
+  },
+  {
+    "id": "WF92",
+    "name": "Paid ads launch and budget rules",
+    "goal": "Launch independently approved ads to Meta and Google ad accounts and move budget toward winners only within an owner-approved spend cap and rule.",
+    "release": "R2",
+    "owner": "Paid Media",
+    "state": "PARTIAL",
+    "blocker": "Approved Part XIII (v2.7) growth-loop amendment (6 Dec 2026). Built (G1): approved ad launch with digest-bound single-use dispatch, owner-approved budget rules with a pure evaluator (hard cap, max share moved, same currency only), proposed/auto moves, reversal, audit and FORCE RLS; SIMULATION when the ads.*.manage gate is blocked. Remaining: Meta and Google app review and real-account verification, provider-reported period spend for the cap, and independent acceptance. R8 (7 Dec 2026): launching an approved ad now needs the separate HIGH permission ads:launch (administrators and marketing directors). Round 8 verifies both ad launch adapters stop before transport when any of the five live connector conditions fails."
+  },
+  {
+    "id": "WF93",
+    "name": "Unified social inbox and buyer tagging",
+    "goal": "Read comments and direct messages across Instagram, Facebook and TikTok, suggest replies, tag likely buyers and send an approved lead link.",
+    "release": "R2",
+    "owner": "Social & Community",
+    "state": "PARTIAL",
+    "blocker": "Approved Part XIII (v2.7) growth-loop amendment (6 Dec 2026). Built (G2): inbox.meta and inbox.tiktok ingestion (idempotent, retention-bounded), English/Arabic buyer tagging with human override, lead candidates, suggested replies, human send via reply.meta, independently approved templates with opt-in auto-send (inbox.autoReplyTemplates, off); SIMULATION feed and sends when gated. Remaining: Meta and TikTok app review, live DM replies (no recipient ids stored), a TikTok reply connector, and independent acceptance."
+  },
+  {
+    "id": "WF94",
+    "name": "Lead capture page and tracking links",
+    "goal": "Give every publication and ad a tracking link and a hosted lead page that records consent and the post or ad the lead came from.",
+    "release": "R2",
+    "owner": "Demand & Leads",
+    "state": "PARTIAL",
+    "blocker": "Approved Part XIII (v2.7) growth-loop amendment (6 Dec 2026). Built (G3): unguessable first-party tracking links with UTM tags and bot-filtered daily visit counts, a hosted consented lead page (tenant from the link code only, rate limits, honeypot, consent digest) writing real leads with source attribution, and erasure. Remaining: production domain and consent text set by the owner, and independent acceptance."
+  },
+  {
+    "id": "WF95",
+    "name": "Daily revenue brief",
+    "goal": "Each morning show which ad or post produced which lead, booked call and customer, and what to spend next, from reviewed figures only.",
+    "release": "R2",
+    "owner": "Measurement",
+    "state": "PARTIAL",
+    "blocker": "Approved Part XIII (v2.7) growth-loop amendment (6 Dec 2026). Built (G3): revenue brief per campaign, channel and post or ad (visits, leads, qualified, opportunities, customers, spend and cost per lead) from reviewed figures, never converting currencies, with simulated figures labelled. Remaining: booking status and CRM-synced customers, WF92 next-spend source wiring, and independent acceptance."
+  },
+  {
+    "id": "WF96",
+    "name": "Marketing co-pilot conversation",
+    "goal": "Let a user talk to an internal assistant that drafts the strategy, brief, storyboard and copy with them from approved context, saves them as drafts in their owning workspaces, and reviews any draft or campaign for mistakes.",
+    "release": "R2",
+    "owner": "AI Operations",
+    "state": "PARTIAL",
+    "blocker": "Approved Part XIV (v2.8) amendment (7 Dec 2026). Built (P3): a per-user conversation (strategy, brief, storyboard, copy) that drafts from the approved campaign context, runs in labelled guided mode without a provider, saves only DRAFTs through each owning service, and reviews drafts with rule checks plus capped AI comments; append-only messages, FORCE RLS, audit and a per-user rate limit. It never approves, publishes or spends. Remaining: real model provider configured by the owner, and independent acceptance. R8 (7 Dec 2026): saving a draft is now one transaction with the owner service, proven by a rollback test."
+  },
+  {
+    "id": "WF97",
+    "name": "CMO command dashboard",
+    "goal": "One CMO view of budget against approved plan and actual spend, results by channel, leads and pipeline, approvals waiting, production status and AI cost, with every figure's source and review state shown.",
+    "release": "R2",
+    "owner": "Measurement",
+    "state": "PARTIAL",
+    "blocker": "Approved Part XIV (v2.8) amendment (7 Dec 2026). Built (P4): one CMO view of budget against approved plan and actual spend, results by channel, leads and pipeline, approvals waiting with age, production status and AI cost, each figure showing its source and review state. Production now follows approved context (P1: strategy, budget caps and claims gate drafting, ads and motion) and approved stages hand off to the next brain through the audited outbox (P2). Remaining: live analytics and ad connectors switched on, and independent acceptance."
   }
 ] as const satisfies readonly TargetDomain[];
 export const TARGET_STUDIOS = [
@@ -1540,8 +1594,8 @@ export const TARGET_PERSONAS = [
     "state": "PERSONA_ALIAS_TARGET"
   }
 ] as const satisfies readonly TargetAlias[];
-export const TARGET_BLUEPRINT_VERSION='2.6' as const;
-export const TARGET_COUNTS = {engines:50,workflows:91,studios:13,brains:10,personas:13} as const;
+export const TARGET_BLUEPRINT_VERSION='2.9' as const;
+export const TARGET_COUNTS = {engines:50,workflows:97,studios:13,brains:10,personas:13} as const;
 export const RELEASE_GATES = {
  R0:['Migration dry-run on existing data','Multi-process staging fault injection','Provider billing discrepancy governance','High vulnerability review','Restore drill'],
  R1:['Two tenants and agency grant isolation','PostgreSQL RLS on tenant tables','Scoped IAM/ABAC and entitlement checks','Exact content/audience approval binding','Versioned asset rights'],

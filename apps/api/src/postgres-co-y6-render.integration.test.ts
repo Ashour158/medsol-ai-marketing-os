@@ -1,3 +1,4 @@
+import {integrationRuntime} from './integration-runtime.test-helper.js';
 import {afterAll,beforeAll,describe,expect,it} from 'vitest';
 import {PrismaClient} from '@prisma/client';
 import {randomBytes,randomUUID} from 'node:crypto';
@@ -18,7 +19,7 @@ describe.skipIf(!enabled)('Close-out Y6 PostgreSQL: rendering, media and rights 
  const a='y6r-a-'+randomUUID(),b='y6r-b-'+randomUUID();
  const mk=(role:string,org=a)=>{const id=role.toLowerCase()+'-'+randomUUID();return{userId:id,organizationId:org,role,email:id+'@example.invalid',subject:'oidc-'+id};};
  const admin=mk('ADMIN'),viewer=mk('VIEWER'),foreign=mk('ADMIN',b);
- const svc=new Y6RenderingService(db as any);
+ const svc=new Y6RenderingService(integrationRuntime);
  const storeDir=mkdtempSync(join(tmpdir(),'y6-store-'));
  const prev={dir:process.env.MARKETING_DOC_STORAGE_DIR,key:process.env.MARKETING_DOC_STORAGE_KEY};
  const audits=(action:string)=>withMarketingTenant(db,a,tx=>tx.auditEvent.count({where:{organizationId:a,action}}));
@@ -65,7 +66,7 @@ describe.skipIf(!enabled)('Close-out Y6 PostgreSQL: rendering, media and rights 
  });
 
  it('re-checks the regulated rulebook at final export',async()=>{
-  await new SettingsService(db as any).update(admin,{scope:'ORGANIZATION',ref:'',expectedVersion:0,patch:{'org.industryPacks':['LIFE_SCIENCES']}});
+  await new SettingsService(integrationRuntime).update(admin,{scope:'ORGANIZATION',ref:'',expectedVersion:0,patch:{'org.industryPacks':['LIFE_SCIENCES']}});
   const ok=await collateral('INTERNAL_REVIEW_ACCEPTED','Regulated leaflet');
   await expect(svc.renderCollateral(admin,ok.id,{expectedVersion:1,format:'PDF',proof:false,regulatory:{jurisdiction:'US',productType:'RX_DRUG',audience:'PROFESSIONAL'}}))
    .rejects.toThrow('Regulated review blocked');

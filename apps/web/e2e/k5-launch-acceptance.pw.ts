@@ -51,6 +51,9 @@ test('K5-1 admin: navigation, dashboards, settings with version conflict, audit 
  const layouts=await bff(page,'dashboards/layouts');
  expect(layouts.status).toBe(200);
  await openTab(page,'settings',/Settings center/);
+ await expect(page.getByRole('heading',{name:'Required claims review'})).toBeVisible();
+ await expect(page.getByText('standard',{exact:true})).toBeVisible();
+ await test.info().attach('Claims review settings',{body:await page.locator('.alpha-content').screenshot(),contentType:'image/png'});
  const before=await bff(page,'admin/settings?scope=ORGANIZATION');
  expect(before.status).toBe(200);
  const v=before.result.version as number;
@@ -159,6 +162,12 @@ test('K5-5 Build-24 K6 screens: company setup, brand voice, regulated review, tr
  const check=await bff(page,'compliance/check',{jurisdiction:'EU',productType:'RX_DRUG',audience:'PATIENT_CONSUMER',content:{headline:'Ask your doctor'}});
  expect(check.status).toBe(201);
  expect(check.result.certifiesCompliance).toBe(false);
+ await page.getByLabel('Headline').fill('Offline draft about booking');
+ await page.getByLabel('Body',{exact:true}).fill('Contact your local office for appointments.');
+ await page.getByRole('button',{name:'Check draft without saving'}).click();
+ await expect(page.getByRole('heading',{name:'Draft check results'})).toBeVisible();
+ await test.info().attach('Regulated draft check',{body:await page.locator('.alpha-content').screenshot(),contentType:'image/png'});
+ if(process.env.K5_SCREENSHOT_DIR)await page.screenshot({path:process.env.K5_SCREENSHOT_DIR+'/r7b-regulated-draft-check.png',fullPage:true});
  await openTab(page,'trends',/Trends & competitors/);
  await openTab(page,'quality',/Quality & safety/);
  await openTab(page,'agents',/AI agents and brains/);
@@ -190,6 +199,8 @@ test('K5-6 every workspace tab an admin can see opens without a server error or 
   await expect(page.locator('.alpha-content')).toBeVisible();
   // Each tab renders its own heading or the shared "being prepared" card; never a blank panel.
   try{await expect(page.locator('.alpha-content :is(h2,h3)').first()).toBeVisible({timeout:8000});}catch{blank.push(path);}
+  if(['/app/collateral','/app/social','/app/workforce'].includes(path))
+   await test.info().attach(path,{body:await page.locator('.alpha-content').screenshot(),contentType:'image/png'});
  }
  expect(blank,'tabs without any visible heading').toEqual([]);
  expect(problems,'server errors or page crashes across '+paths.length+' tabs').toEqual([]);

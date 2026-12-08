@@ -1,7 +1,7 @@
 # AGENTIC MARKETING & COMMUNICATIONS OPERATING SYSTEM
-## Enterprise Master Blueprint v2.6 — the single consolidated reference
+## Enterprise Master Blueprint v2.9 — the single consolidated reference
 
-**Version:** 2.6 (approved by the product owner, 30 November 2026): the 2.5 baseline (approved 29 November 2026) plus Part XII, the Round 3 foundations amendment. This is the **only** blueprint document. Earlier versioned files (v2.1 consolidated, v2.1 amendment, and the v2.2, v2.3, v2.4 and v2.5 amendments plus the v2.5 annex) were merged here verbatim and deleted; their history stays in git.
+**Version:** 2.9 (Part XV approved by the product owner, 7 December 2026): the 2.5 baseline (approved 29 November 2026) plus Parts XII–XV. This is the **only** blueprint document. Earlier versioned files (v2.1 consolidated, v2.1 amendment, and the v2.2, v2.3, v2.4 and v2.5 amendments plus the v2.5 annex) were merged here verbatim and deleted; their history stays in git.
 
 **How to read it:** Parts I–VI are the v2.1 base. Parts VII–XI add each later approved version in order. **Where a later Part differs from an earlier one, the later Part governs.** Counts and states are governed by the typed registry `packages/contracts/src/blueprint-v2.ts`, which tests pin: **50 engines, 91 workflow families (WF01–WF91), 13 studios, 10 brains, 13 persona aliases, 13 canonical executing agents.** Earlier counts quoted inside Parts I–VI (for example "33 logical engines" or "36 workflow families") are historical.
 
@@ -2403,3 +2403,61 @@ English and Arabic shell labels use the signed-in user's language preference. Th
 Usage reports contain only tenant totals by UTC day and allowed workspace event. They do not contain person-level identifiers, URLs, campaign contents, IP addresses or provider data. Feature flags control optional collection. An operator can verify ingestion and inspection using a fixture tenant. Billing and SSO/SCIM implementation require owner decisions.
 
 WF91 extends tenant entitlement with an optional campaign quota and idempotent manual invoice records, in currency minor units. Invoice recording has no payment, sending or accounting-provider authority. Pilot plans and prices are configured by the tenant operator.
+
+# Part XIII — v2.7 governed growth loop amendment (approved 6 December 2026)
+
+**Status:** approved by the owner on 6 December 2026. This adds WF92–WF95, and the blueprint is now v2.7. Later Parts govern earlier ones.
+
+**Purpose.** This Part closes the loop from approved content to revenue: ads, then inbox, then lead, then customer. It does so without weakening any governance rule. AI voice call-back to leads was explicitly **excluded** by the owner.
+
+| ID | Workflow | Owners extended (no new parallel owners) | Rule |
+|---|---|---|---|
+| WF92 | Paid ads launch and budget rules | E15 channel execution, E16 connectors, E20 analytics, WF34 paid advertising | An ad goes live only after independent approval of its exact copy, creative, audience and budget. Budget moves happen only through an owner-approved **budget rule**: metric, evaluation window, maximum share moved and a hard spend cap per period. Every move is audited and can be reversed. Spend writes pass the five-condition live connector gate. |
+| WF93 | Unified social inbox and buyer tagging | E17 listening, E18 community, E09 commercial opportunity | Comments and DMs from Instagram, Facebook and TikTok are read into one inbox. AI **suggests** replies; a person sends them. The only exception is replies from an independently approved **reply template** that the company has switched on for auto-send. Buyer-intent tagging is advisory and can be overridden. Lead links are sent only from approved templates. |
+| WF94 | Lead capture page and tracking links | WF32 forms, E20 analytics, E04 audience/consent | Every publication and ad gets a first-party tracking link (campaign, channel, publication or ad, variant). A hosted lead page records purpose-bound consent and the source. Leads are tenant-scoped, deduplicated and erasable. |
+| WF95 | Daily revenue brief | WF42 daily brief, E20 analytics, E21 attribution | A morning page shows ad or post → lead → booked call → customer, with spend and next-spend suggestions. It uses reviewed figures only, never converts currencies, and labels simulated or unreviewed data. |
+
+**Invariants that still apply:**
+- tenant isolation (FORCE RLS);
+- maker ≠ checker;
+- audit in the same transaction;
+- **no external effect** unless the deployment, operator, credential, company stop and company allow-list conditions all hold (Part E16 connectors);
+- secrets never stored in settings or the database;
+- simulated features labelled;
+- consent required before any outreach.
+
+**Out of scope:** automated phone or voice outreach, and buying third-party contact data.
+
+# Part XIV — v2.8 connected production and co-pilot amendment (approved 7 December 2026)
+
+**Approved context drives production.** The approved strategy (objectives, audience, messages, tactics and budgets), the approved brand master and voice, and approved claims are the context of every AI draft and brain run for a campaign. A campaign without an approved strategy cannot start AI production; media, motion and collateral production check the current approved brand version. Ad launches and budget moves are refused when they exceed the approved campaign or tactic budget (same currency only).
+
+**Brain pipeline.** An approved output of one workflow step becomes the declared input of the next (strategy → brief → copy → creative/storyboard → approval → publication preparation). A person still decides every approval gate; nothing is approved, published or spent automatically.
+
+**WF96 Marketing co-pilot conversation.** An internal assistant the user talks to. It drafts the strategy, brief, storyboard and copy with the user from approved context, saves results only as drafts in the owning workspace, and reviews any draft or campaign, commenting on mistakes: missing or contradicting fields, budget over plan, unapproved claims, off-brand wording, missing consent or dates. It cannot approve, publish, send or spend, every conversation is tenant-scoped and audited, and without a configured model provider it runs deterministic rule-based review and templates, labelled as such.
+
+**WF97 CMO command dashboard.** One view of budget against approved plan and actual spend, results by channel, leads and pipeline, approvals waiting, production status and AI cost; every figure shows its source and review state, and simulated figures are labelled.
+
+All earlier invariants are retained.
+
+# Part XV — v2.9 R8 hardening and brain depth amendment (approved 7 December 2026)
+
+**No new engines or workflows.** Every item below extends an existing registry ID, so it gets one owner and nothing is duplicated. Codex Round 7 (R7a–R7e) stays as written and is merged into the same R8 release.
+
+| Scope added | Owner ID |
+|---|---|
+| Campaign run coordinator: one view of each campaign's stages, retry of failed hand-offs, stuck-stage alerts; shared campaign memory that every brain reads and writes back to | E24 Workflow Orchestration (with the Part XIV brain pipeline) |
+| Results flow back to the strategy brain, which proposes changes for a person to approve; nothing changes automatically | E23 Learning & Optimization, WF11 |
+| AI drafts cite the approved items they used; anything uncited is flagged for review | E13 Content Quality, WF96 |
+| Co-pilot depth: save in one transaction, email/social/event/vendor/ad-set skills, matching against the approved claims list, regulatory wording checks, suggested fixes (still drafts only) | WF96 |
+| Brain quality scores (accepted, edited, rejected), brain health (queue, failures, time to finish), stuck outbox events with audited replay | E26 Quality & Reliability, WF63 |
+| Approval deadlines, escalation and cover, reusing the existing SLA engine | WF69 |
+| Launching ads needs the separate fine permission `ads:launch` | WF92 |
+| Undo of reversible actions by each owning service, audited | each owner (no shared undo engine) |
+| Daily figure checks (missing days, duplicates, currency mismatches) before figures reach dashboards | WF66 |
+| Attribution rules chosen in settings and shown on every revenue figure | E21 Attribution, WF95, WF97 |
+| Scheduled internal CMO report (internal recipients only) | WF75, WF97 |
+
+**R8 release gates (added):** the Postgres integration suite runs as a non-bypass runtime role (R7a); every registry ID is traced in code (R7d); a browser journey for each of the six workspace areas; an accessibility, Arabic and mobile pass over every tab, including the CMO dashboard, co-pilot, growth and social inbox tabs (R7e); a load test of the dashboard and co-pilot; and a backup restore drill.
+
+All earlier invariants are retained: maker ≠ checker, tenant isolation, audited mutations, no external effects without the five-condition gate, honest labels for simulated figures.

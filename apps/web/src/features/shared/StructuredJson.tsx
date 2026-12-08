@@ -77,9 +77,9 @@ export default function StructuredJson({label,name,value,initial=null,schema={},
      update(next);
     }catch(e){setError(e instanceof Error?e.message:"Unable to read the package.");}
    }}/></label>
-    {source&&<p role="status">Package loaded.</p>}</>
+    {source&&<p role="status" className="sanc-notice sanc-notice-ok">Package loaded.</p>}</>
     :<Editor label={schema.label??label} value={parsed} schema={schema} onChange={next=>update(JSON.stringify(next,null,2))}/>}
-  <button type="button" className="ui-btn" onClick={onToggle}>{advanced?"Return to guided form":"Advanced: edit as JSON"}</button>
+  <button type="button" className="ui-btn ui-btn-ghost" onClick={onToggle}>{advanced?"Return to guided form":"Advanced: edit as JSON"}</button>
   {error&&<p role="alert">{error}</p>}
  </fieldset>;
 }

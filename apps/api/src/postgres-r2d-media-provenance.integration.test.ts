@@ -1,3 +1,4 @@
+import {integrationRuntime} from './integration-runtime.test-helper.js';
 import {describe,expect,it} from 'vitest';
 import {PrismaClient} from '@prisma/client';
 import {randomUUID,createHash} from 'node:crypto';
@@ -19,7 +20,7 @@ describe.skipIf(!enabled)('R2D immutable scanned media evidence with real Postgr
   const legacyAssetId=randomUUID(),legacyRevisionId=randomUUID();
   const sourceRef='internal:creative-source/'+randomUUID();
   const legacySourceRef='internal:creative-source/'+randomUUID();
-  const evidence=new VerifiedMediaEvidenceService(db as any);
+  const evidence=new VerifiedMediaEvidenceService(integrationRuntime);
   try{
    await db.$connect();
    await db.organization.createMany({data:[{id:org,name:'Scanned media evidence'},

@@ -1,3 +1,4 @@
+import {integrationRuntime} from './integration-runtime.test-helper.js';
 import {describe,expect,it} from 'vitest';
 import {PrismaClient} from '@prisma/client';
 import {randomUUID} from 'node:crypto';
@@ -38,7 +39,7 @@ describe('R3 virtual Blueprint Studio uses canonical workflow ledger',()=>{
    await db.user.create({data:{id:actorId,organizationId:org,
     email:actorId+'@example.invalid',name:'R3 Reviewer',role:'ADMIN',
     oidcSubject:subject}});
-   const workflows=new MarketingWorkflowService(db as any,{} as any,
+   const workflows=new MarketingWorkflowService(integrationRuntime,{} as any,
     {} as any,{} as any);
    const identity={userId:actorId,organizationId:org,role:'ADMIN',
     subject,email:actorId+'@example.invalid'};

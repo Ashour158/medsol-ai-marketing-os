@@ -1,3 +1,4 @@
+import {integrationRuntime} from './integration-runtime.test-helper.js';
 import {describe,expect,it} from 'vitest';
 import {PrismaClient} from '@prisma/client';
 import {randomUUID} from 'node:crypto';
@@ -14,7 +15,7 @@ describe.skipIf(!enabled)('PostgreSQL Brain crash-window/fencing acceptance',()=
    await db.$connect();
    await db.organization.create({data:{id:organizationId,name:'Crash-window test tenant'}});
    await db.agent.create({data:{id:agentId,organizationId,name:'CMO',capabilities:['ASSESS_OBJECTIVE']}});
-   const ledger=new BrainRunLedgerService(db as any);
+   const ledger=new BrainRunLedgerService(integrationRuntime);
    const input={organizationId,correlationId,requestedOutcome:'Internal governed draft'};
    const current=await ledger.create(organizationId,input,'run-a-'+randomUUID());
    const other=await ledger.create(organizationId,input,'run-b-'+randomUUID());
@@ -79,7 +80,7 @@ describe.skipIf(!enabled)('PostgreSQL Brain crash-window/fencing acceptance',()=
    await db.$connect();
    await db.organization.create({data:{id:organizationId,name:'Atomic checkpoint tenant'}});
    await db.agent.create({data:{id:agentId,organizationId,name:'CMO',capabilities:['ASSESS_OBJECTIVE']}});
-   const ledger=new BrainRunLedgerService(db as any);
+   const ledger=new BrainRunLedgerService(integrationRuntime);
    const run=await ledger.create(organizationId,{organizationId,correlationId,
     requestedOutcome:'Internal campaign evidence'},'checkpoint-'+randomUUID());
    await db.brainRun.update({where:{id:run.id},data:{status:'RUNNING'}});

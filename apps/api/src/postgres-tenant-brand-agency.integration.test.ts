@@ -1,3 +1,4 @@
+import {integrationRuntime} from './integration-runtime.test-helper.js';
 import {describe,expect,it} from 'vitest';
 import {PrismaClient} from '@prisma/client';
 import {randomUUID} from 'node:crypto';
@@ -22,7 +23,7 @@ describe.skipIf(!enabled)('PostgreSQL R1 tenant, brand and agency grant authorit
    await db.user.create({data:{id:agencyUser,organizationId:agencyId,
     email:agencyIdentity.email,name:'Agency Admin',role:'ADMIN',
     oidcSubject:agencyIdentity.subject}});
-   const svc=new TenantBrandService(db as any,new TenantRolePolicyService(db as any));
+   const svc=new TenantBrandService(integrationRuntime,new TenantRolePolicyService(integrationRuntime));
    const clientBrand=await svc.createBrand(clientId,clientAdmin,{slug:'medical-products',name:'Medical Products'});
    const agencyBrand=await svc.createBrand(agencyId,agencyUser,{slug:'agency-brand',name:'Agency brand'});
    expect((await svc.listBrands(clientId)).map(x=>x.id)).toEqual([clientBrand.id]);

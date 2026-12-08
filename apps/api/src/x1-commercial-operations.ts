@@ -167,7 +167,7 @@ export class X1CommercialOperations{
    const row=await tx.marketingPurchase.update({where:{id:p.id},data});await audit(tx,actor,'PURCHASE_'+kind.toUpperCase(),'MarketingPurchase',row.id,{status:row.status,version:row.version,committedMinor:row.committedMinor,actualMinor:row.actualMinor},{status:p.status,version:p.version});return{...row,...offline};
   });
  }
- async goals(actor:VerifiedIdentity){return withMarketingTenant(this.db,actor.organizationId,async tx=>{await authorize(tx,actor,'budget:view');const org=actor.organizationId;return{goals:await tx.marketingObjective.findMany({where:{organizationId:org},take:200,select:{id:true,name:true}}),kpis:(await tx.marketingKpiTarget.findMany({where:{organizationId:org},take:500,orderBy:{period:'desc'}})).map(kpiView),...offline};});}
+ async goals(actor:VerifiedIdentity){return withMarketingTenant(this.db,actor.organizationId,async tx=>{await authorize(tx,actor,'budget:view');const org=actor.organizationId;return{goals:await tx.marketingObjective.findMany({where:{organizationId:org},take:200,select:{id:true,name:true,status:true}}),kpis:(await tx.marketingKpiTarget.findMany({where:{organizationId:org},take:500,orderBy:{period:'desc'}})).map(kpiView),...offline};});}
  async saveKpi(actor:VerifiedIdentity,raw:unknown){
   const b=exact(raw,['objectiveId','name','unit','direction','baseline','target','period','expectedVersion'],['id','planLineId','campaignId']),org=actor.organizationId;
   const data={objectiveId:identifier(b.objectiveId),name:str(b.name,120),unit:str(b.unit,30),direction:choice(b.direction,['INCREASE','DECREASE'] as const),baseline:finite(b.baseline),target:finite(b.target),period:period(b.period),planLineId:optionalId(b.planLineId),campaignId:optionalId(b.campaignId)};

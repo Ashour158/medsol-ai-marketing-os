@@ -36,4 +36,4 @@ export type Launch={id:string;version:number;productId:string;markets:string[];l
 export type Closeout={id:string;version:number;campaignId:string;status:string;lessons:{text:string;tags:string[]}[];obligations:string};
 export type PlanningData={lines:PlanLine[];purchases:Purchase[];currency:string;campaigns:Ref[];brands:Ref[];products:Ref[];users:Ref[];launches:Launch[];closeouts:Closeout[];allocations:{currency:string;quarter:number;channel:string;productId:string|null;plannedMinor:number;committedMinor:number;actualMinor:number}[]};
 export type Kpi={id:string;version:number;objectiveId:string;name:string;unit:string;direction:string;baseline:number;target:number;actual:number|null;period:string;state:string;source:string|null;corrective:{title:string;description:string}|null;correctiveTaskId:string|null};
-export type GoalsData={goals:Ref[];kpis:Kpi[]};
+export type GoalsData={goals:(Ref&{status?:string})[];kpis:Kpi[]};

@@ -1,3 +1,4 @@
+import {integrationRuntime} from './integration-runtime.test-helper.js';
 import {afterAll,beforeAll,describe,expect,it} from 'vitest';
 import {PrismaClient} from '@prisma/client';
 import {randomUUID} from 'node:crypto';
@@ -19,9 +20,9 @@ describe.skipIf(!enabled)('Close-out K9 PostgreSQL: studio drafts, agent teams a
  const a='k9-a-'+randomUUID(),b='k9-b-'+randomUUID();
  const mk=(role:string,org=a)=>{const id=role.toLowerCase()+'-'+randomUUID();return{userId:id,organizationId:org,role,email:id+'@example.invalid',subject:'oidc-'+id};};
  const admin=mk('ADMIN'),viewer=mk('VIEWER'),foreign=mk('ADMIN',b);
- const leases=new WorkflowLeaseService(db as any);
- const studio=new WorkflowStudioService(db as any,new AgentManifestReleaseService(db as any),
-  new MarketingWorkflowService(db as any,new AgentService(db as any),{} as any,leases));
+ const leases=new WorkflowLeaseService(integrationRuntime);
+ const studio=new WorkflowStudioService(integrationRuntime,new AgentManifestReleaseService(integrationRuntime),
+  new MarketingWorkflowService(integrationRuntime,new AgentService(integrationRuntime),{} as any,leases));
  const audits=(action:string)=>withMarketingTenant(db,a,tx=>tx.auditEvent.count({where:{organizationId:a,action}}));
  beforeAll(async()=>{
   await db.organization.createMany({data:[{id:a,name:'K9 A'},{id:b,name:'K9 B'}]});

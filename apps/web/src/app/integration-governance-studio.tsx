@@ -9,8 +9,8 @@ type Connection={id:string;brandId:string;providerKey:string;destinationLabel:st
 type Proof={id:string;creativeAssetRevisionId:string;sha256Digest:string;
  detectedMime:string;objectVersion:string;sizeBytes:number;status:string};
 const field={width:"100%",boxSizing:"border-box" as const,padding:"9px 11px",
- border:"1px solid #cbd5e1",borderRadius:8,background:"white",color:"#0f172a"};
-const button={background:"#145287",color:"white",border:0,borderRadius:8,
+ border:"1px solid var(--line-2)",borderRadius:8,background:"white",color:"var(--ink)"};
+const button={background:"var(--brand)",color:"white",border:0,borderRadius:8,
  padding:"10px 14px",fontWeight:650 as const,cursor:"pointer"};
 const adminRoles=new Set(["ADMIN","SUPER_ADMIN"]);
 /** Registration UI only; intentionally contains no token, OAuth or publish input. */
@@ -59,20 +59,20 @@ export default function IntegrationGovernanceStudio({identity}:{identity:Identit
  };
  const chosen=connections.find(x=>x.id===selectedId);
  return <details style={{marginTop:20,padding:22,borderRadius:14,
-  background:"#fff",border:"1px solid #dbe4ed"}} aria-label="Provider integration governance">
-  <summary style={{fontSize:21,fontWeight:750,color:"#145287",cursor:"pointer"}}>
+  background:"var(--surface)",border:"1px solid var(--line-2)"}} aria-label="Provider integration governance">
+  <summary style={{fontSize:21,fontWeight:750,color:"var(--brand)",cursor:"pointer"}}>
    R2B · Integration Hub & Verified Media Evidence
   </summary>
-  <p style={{color:"#64748b",fontSize:13}}>
+  <p style={{color:"var(--muted)",fontSize:13}}>
    Register intended social destinations by tenant and brand, inspect server-verified
    media evidence, or permanently revoke access metadata. No live OAuth tokens,
    active provider scopes, outbound publishing or email delivery are available.
   </p>
   {!authorized?<p>Verified tenant-admin OIDC access is required to view integration registrations.</p>:<>
-   {error&&<p role="alert" style={{color:"#b91c1c"}}>{error}</p>}
-   {notice&&<p role="status" style={{color:"#166534"}}>{notice}</p>}
+   {error&&<p role="alert" style={{color:"var(--danger)"}}>{error}</p>}
+   {notice&&<p role="status" style={{color:"var(--ok)"}}>{notice}</p>}
    <button style={button} disabled={busy} onClick={()=>void run(load)}>Refresh integration evidence</button>
-   <fieldset style={{marginTop:15,padding:16,border:"1px solid #e2e8f0",borderRadius:10}}>
+   <fieldset style={{marginTop:15,padding:16,border:"1px solid var(--line-2)",borderRadius:10}}>
     <legend style={{fontWeight:700}}>Register intended brand destination</legend>
     <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(200px,1fr))",gap:12}}>
      <label>Brand<select value={brandId} onChange={event=>setBrandId(event.target.value)}>
@@ -97,7 +97,7 @@ export default function IntegrationGovernanceStudio({identity}:{identity:Identit
       setNotice("Destination metadata registered. Provider credentials and permissions remain UNVERIFIED.");
      })}>Register destination metadata</button>
    </fieldset>
-   <fieldset style={{marginTop:16,padding:16,border:"1px solid #e2e8f0",borderRadius:10}}>
+   <fieldset style={{marginTop:16,padding:16,border:"1px solid var(--line-2)",borderRadius:10}}>
     <legend style={{fontWeight:700}}>Govern connection lifecycle</legend>
     <label>Registered destination
      <select style={field} value={selectedId} onChange={e=>{setSelectedId(e.target.value);setConnectionHealth(null);}}>
@@ -143,9 +143,9 @@ export default function IntegrationGovernanceStudio({identity}:{identity:Identit
      </div>
     </>}
    </fieldset>
-   <fieldset style={{marginTop:16,padding:16,border:"1px solid #e2e8f0",borderRadius:10}}>
+   <fieldset style={{marginTop:16,padding:16,border:"1px solid var(--line-2)",borderRadius:10}}>
     <legend style={{fontWeight:700}}>Verified media readback evidence</legend>
-    <p style={{fontSize:12,color:"#64748b"}}>
+    <p style={{fontSize:12,color:"var(--muted)"}}>
      Only a trusted backend object reader can create a verified media record after
      reading actual immutable object-version bytes and checking SHA-256. The UI
      cannot assert a hash or submit arbitrary URLs as verification.
@@ -155,7 +155,7 @@ export default function IntegrationGovernanceStudio({identity}:{identity:Identit
       Revision {p.creativeAssetRevisionId} · {p.status} · {p.detectedMime} ·
       {p.sizeBytes} bytes · object version {p.objectVersion}
       <code style={{display:"block",overflowWrap:"anywhere"}}>{p.sha256Digest}</code>
-      {p.status!=="REVOKED"&&<button style={{...button,background:"#a11b30",marginTop:6}}
+      {p.status!=="REVOKED"&&<button style={{...button,background:"var(--danger)",marginTop:6}}
        disabled={busy||reason.trim().length<12}
        onClick={()=>void run(async()=>{
         await call("media/evidence/"+encodeURIComponent(p.creativeAssetRevisionId)+"/revoke",{

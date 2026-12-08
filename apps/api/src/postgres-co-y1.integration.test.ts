@@ -1,3 +1,4 @@
+import {integrationRuntime} from './integration-runtime.test-helper.js';
 import {beforeAll,afterAll,describe,it,expect} from 'vitest';
 import {PrismaClient} from '@prisma/client';
 import {randomUUID} from 'node:crypto';
@@ -17,7 +18,7 @@ describe.skipIf(!enabled)('Y1 separate database acceptance cases',()=>{
  };
  const maker=actor('ADMIN'),reviewer=actor('ADMIN'),viewer=actor('VIEWER'),foreign=actor('ADMIN',other);
  const regionalReviewer=actor('ADMIN'),translationReviewerToDisable=actor('ADMIN');
- const service=new ContentLifecycleOperations(db as any,new ComplianceService(db as any,new GovernedProfileService(db as any)));
+ const service=new ContentLifecycleOperations(integrationRuntime,new ComplianceService(integrationRuntime,new GovernedProfileService(integrationRuntime)));
  let campaignId:string,assetId:string,revisionId:string,rightsId:string;
  beforeAll(async()=>{
   await db.organization.createMany({data:[{id:org,name:'Y1'},{id:other,name:'Foreign'}]});

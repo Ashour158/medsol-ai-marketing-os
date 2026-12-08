@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { BadRequestException, ConflictException } from '@nestjs/common';
+import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
 import { CampaignService } from './campaign.service.js';
 
 const command = {
@@ -79,3 +79,24 @@ describe('campaign command idempotency is bound to the command type',()=>{
   });
 });
 
+
+describe('campaign creation needs an active objective',()=>{
+  const create={commandId:'cmd-new',organizationId:'tenant-a',correlationId:'c',code:'X',name:'Name',objectiveId:'o-1',riskLevel:'R1'} as never;
+  const withObjective=(objective:unknown)=>{const f=fixture('IDEA');(f.tx as any).marketingObjective={findFirst:vi.fn().mockResolvedValue(objective)};return f;};
+  it('a draft or in-review objective is a 409 that says what to do next',async()=>{
+    for(const status of ['DRAFT','IN_REVIEW']){
+      const {service,tx}=withObjective({id:'o-1',status});
+      const error=await service.create(create).catch(e=>e);
+      expect(error).toBeInstanceOf(ConflictException);
+      expect(error.message).toBe('Objective is not active yet: submit it for approval and have a second person approve it');
+      expect((tx as any).marketingObjective.findFirst).toHaveBeenCalledWith({where:{id:'o-1',organizationId:'tenant-a'},select:{id:true,status:true}});
+      expect(tx.campaign.findFirst).not.toHaveBeenCalled();
+    }
+  });
+  it('an unknown objective stays a 404',async()=>{
+    const {service}=withObjective(null);
+    const error=await service.create(create).catch(e=>e);
+    expect(error).toBeInstanceOf(NotFoundException);
+    expect(error.message).toBe('Objective not found in tenant');
+  });
+});

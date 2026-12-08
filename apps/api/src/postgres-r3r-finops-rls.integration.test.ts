@@ -1,3 +1,4 @@
+import {integrationRuntime} from './integration-runtime.test-helper.js';
 import {describe,expect,it} from 'vitest';
 import {PrismaClient} from '@prisma/client';
 import {randomUUID} from 'node:crypto';
@@ -84,8 +85,8 @@ describe.skipIf(!enabled)('R3-R real PostgreSQL tenant model budget / usage isol
   const db=new PrismaClient(),a=org('owner'),b=org('other');
   try{
    await db.$connect();await tenantSeed(db,a);await tenantSeed(db,b);
-   const model=new ModelBudgetService(db as any);
-   const billing=new ModelReconciliationService(db as any);
+   const model=new ModelBudgetService(integrationRuntime);
+   const billing=new ModelReconciliationService(integrationRuntime);
    const requestId='r3r-reserve-'+randomUUID();
    const receipt=await model.reserve({organizationId:a,requestId,agentId:'MKT-CMO-001',costMicros:1000});
    expect(receipt.replay).toBe(false);
@@ -123,7 +124,7 @@ describe.skipIf(!enabled)('Phase 6B canonical offline specialist capacity rehear
   const db=new PrismaClient(),a=org('specialist'),b=org('foreign');
   try{
    await db.$connect();await tenantSeed(db,a);await tenantSeed(db,b);
-   const budget=new ModelBudgetService(db as any),models=new GovernedModelService(budget);
+   const budget=new ModelBudgetService(integrationRuntime),models=new GovernedModelService(budget);
    const digest='sha256:'+'a'.repeat(64);
    const pin={query:'review evidence',references:[{kind:'SOURCE' as const,documentId:'offline-doc',recordId:'offline-chunk',citationRef:'kb:offline-doc:0:aaaaaaaaaaaa',digest,sourceDigest:digest}]};
    const plan=specialistMissionPlan({mission:'Review marketing evidence carefully',objective:'Review marketing evidence for draft',market:'Egypt',capability:'INTERNAL_REVIEW',references:pin.references.map(x=>x.citationRef)});

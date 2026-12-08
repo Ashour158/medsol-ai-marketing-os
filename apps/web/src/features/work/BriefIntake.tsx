@@ -35,11 +35,11 @@ export default function BriefIntake({service,onRaised}:{service:{id:string;requi
   <input type="file" multiple accept=".pdf,.docx,.txt,.md,image/png,image/jpeg,image/webp" onChange={e=>setFiles([...(e.target.files??[])])}/>
   <label>Notes (optional)<textarea value={note} onChange={e=>setNote(e.target.value)}/></label>
   <button type="button" disabled={busy||(!files.length)} onClick={()=>void read()}>Read brief files</button>
-  {msg&&<p role={msg.ok?"status":"alert"} style={msg.ok?{}:{color:"#9b1c1c"}}>{msg.text}</p>}
+  {msg&&<p role={msg.ok?"status":"alert"} style={msg.ok?{}:{color:"var(--danger)"}}>{msg.text}</p>}
   {intake&&<div className="ws-form">
    <ul>{intake.attachments.map(a=><li key={a.id}>{a.name} · {a.kind.toLowerCase()} · {Math.ceil(a.size/1024)} KB
     {a.textChars?" · "+a.textChars+" characters read":""}
-    {a.imageMeta&&<> · {a.imageMeta.width}×{a.imageMeta.height} {a.imageMeta.palette.map(c=><span key={c} title={c} style={{display:"inline-block",width:14,height:14,background:c,border:"1px solid #cbd5e1",marginLeft:4,verticalAlign:"middle"}}/>)}</>}</li>)}</ul>
+    {a.imageMeta&&<> · {a.imageMeta.width}×{a.imageMeta.height} {a.imageMeta.palette.map(c=><span key={c} title={c} style={{display:"inline-block",width:14,height:14,background:c,border:"1px solid var(--line-2)",marginLeft:4,verticalAlign:"middle"}}/>)}</>}</li>)}</ul>
    <label>Request title<input value={title} onChange={e=>setTitle(e.target.value)}/></label>
    {service.requiredFields.map(k=><label key={k}>{label(k)}{intake.proposals[k]&&<span className="alpha-subtle"> — from {intake.proposals[k]!.source}, line {intake.proposals[k]!.line}</span>}
     <textarea value={values[k]??""} onChange={e=>setValues({...values,[k]:e.target.value})}/></label>)}

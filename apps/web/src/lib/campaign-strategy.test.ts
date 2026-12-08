@@ -1,5 +1,5 @@
 import {describe,expect,it} from "vitest";
-import {formatMinor,parseStrategyText,strategyTemplate} from "./campaign-strategy";
+import {canDraftProposal,formatMinor,parseStrategyText,resultsProposalPath,RESULTS_STATUS_LABELS,strategyTemplate,type ResultsProposal} from "./campaign-strategy";
 describe("Close-out round 2 E06 strategy editor helpers",()=>{
  it("starts from a complete plan for next quarter",()=>{
   const t=strategyTemplate(new Date("2026-11-30T00:00:00Z"));
@@ -14,5 +14,20 @@ describe("Close-out round 2 E06 strategy editor helpers",()=>{
   expect(parseStrategyText("{").ok).toBe(false);
   expect(parseStrategyText("[]")).toEqual({ok:false,error:"The plan must be a JSON object"});
   expect(parseStrategyText('{"program":"x"}')).toEqual({ok:true,value:{program:"x"}});
+ });
+});
+
+describe("results → strategy proposal (E23/WF11)",()=>{
+ const p=(over:Partial<ResultsProposal>={}):ResultsProposal=>({status:"PROPOSED",reason:"r",evidence:[],changes:[],basedOnVersion:1,workingDraftExists:false,autoApplied:false,requiresHumanApproval:true,...over});
+ it("only an editor can save a real proposal, and never over an open draft",()=>{
+  expect(canDraftProposal(p(),true)).toBe(true);
+  expect(canDraftProposal(p(),false)).toBe(false);
+  expect(canDraftProposal(p({workingDraftExists:true}),true)).toBe(false);
+  expect(canDraftProposal(p({status:"NO_CHANGE"}),true)).toBe(false);
+  expect(canDraftProposal(null,true)).toBe(false);
+ });
+ it("builds the path and labels every status",()=>{
+  expect(resultsProposalPath("c 1")).toBe("campaigns/c%201/strategy/results-proposal");
+  expect(Object.keys(RESULTS_STATUS_LABELS).sort()).toEqual(["INSUFFICIENT_EVIDENCE","NO_APPROVED_STRATEGY","NO_CHANGE","PROPOSED"]);
  });
 });

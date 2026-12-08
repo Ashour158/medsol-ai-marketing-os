@@ -1,3 +1,4 @@
+import {integrationRuntime} from './integration-runtime.test-helper.js';
 import {describe,expect,it} from 'vitest';
 import {PrismaClient} from '@prisma/client';
 import {generateKeyPairSync,randomUUID,sign} from 'node:crypto';
@@ -51,9 +52,9 @@ describe('R3-G signed offline DAG and canonical PostgreSQL workflow acceptance',
      name:'Maker',role:'ADMIN',oidcSubject:subA},
     {id:reviewer,organizationId:org,email:checker.email,
      name:'Reviewer',role:'ADMIN',oidcSubject:subB}]});
-   const flows=new MarketingWorkflowService(db as any,
-    new AgentService(db as any),{} as any,new WorkflowLeaseService(db as any));
-   const approvals=new ApprovalService(db as any,flows);
+   const flows=new MarketingWorkflowService(integrationRuntime,
+    new AgentService(integrationRuntime),{} as any,new WorkflowLeaseService(integrationRuntime));
+   const approvals=new ApprovalService(integrationRuntime,flows);
    const m1=manifest();
    const r1=await flows.dagPropose(org,author,{
     manifest:m1,signature:signer(m1),signerKeyId:'r3g-release-signer'});

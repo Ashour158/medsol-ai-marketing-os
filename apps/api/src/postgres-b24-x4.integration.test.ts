@@ -1,3 +1,4 @@
+import {integrationRuntime} from './integration-runtime.test-helper.js';
 import {describe,it,expect} from 'vitest';
 import {PrismaClient} from '@prisma/client';
 import {randomUUID} from 'node:crypto';
@@ -8,7 +9,7 @@ describe.skipIf(process.env.MARKETING_DB_INTEGRATION!=='1')('X4 real tenant conf
  it('reviews exact config without applying and preserves requester support scope',async()=>{const db=new PrismaClient(),org='x4-'+randomUUID(),other='x4-other-'+randomUUID();try{
  await db.organization.createMany({data:[{id:org,name:'X4 fixture'},{id:other,name:'Other'}]});
  async function actor(organizationId:string,role='ADMIN'){const u=await withMarketingTenant(db,organizationId,tx=>tx.user.create({data:{organizationId,email:randomUUID()+'@example.invalid',name:role,role,oidcSubject:randomUUID()}}));const i={organizationId,userId:u.id,subject:u.oidcSubject!,email:u.email,role:u.role};await hydrateIdentityForTest(db,i);return i;}
- const maker=await actor(org),reviewer=await actor(org),foreign=await actor(other),viewer=await actor(org,'VIEWER'),s=new X4AdminOperations(db as any);
+ const maker=await actor(org),reviewer=await actor(org),foreign=await actor(other),viewer=await actor(org,'VIEWER'),s=new X4AdminOperations(integrationRuntime);
  const def={definition:{objectType:'TASK',key:'region',label:'Region',fieldType:'ENUM',required:true,options:['EG']},expectedVersion:0};
  await expect(s.saveField(viewer,def)).rejects.toThrow();const f=await s.saveField(maker,def);await expect(s.saveField(foreign,{...def,id:f.id,expectedVersion:f.version})).rejects.toThrow('not found');
  expect((await s.formPreview(maker,{objectType:'TASK',values:{region:'EG'}})).values).toEqual({region:'EG'});

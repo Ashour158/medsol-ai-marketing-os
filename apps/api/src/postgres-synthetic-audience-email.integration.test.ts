@@ -1,4 +1,5 @@
-import {describe,expect,it} from 'vitest';
+import {integrationRuntime} from './integration-runtime.test-helper.js';
+import {describe,expect,it,vi} from 'vitest';
 import {PrismaClient} from '@prisma/client';
 import {randomUUID} from 'node:crypto';
 import {SyntheticAudienceEmailService} from './synthetic-audience-email.service.js';
@@ -37,8 +38,8 @@ describe('R2H synthetic-only consent, suppression, audience and email pipeline',
     id:randomUUID(),organizationId:org,name:'Synthetic email compliance test',
     description:'Demonstrate safe synthetic suppression and consent'
    }});
-   const campaigns=new CampaignService(db as any,new OutboxService(db as any));
-   const approvals=new ApprovalService(db as any,{
+   const campaigns=new CampaignService(integrationRuntime,new OutboxService(integrationRuntime));
+   const approvals=new ApprovalService(integrationRuntime,{
     completeAfterApproval:async()=>{},blockAfterApprovalRejection:async()=>{}
    } as any);
    const campaign=await campaigns.create({
@@ -58,7 +59,7 @@ describe('R2H synthetic-only consent, suppression, audience and email pipeline',
    }
    const identity={organizationId:org,userId:reviewer,subject,
     email:reviewer+'@example.invalid',role:'ADMIN'};
-   const synthetic=new SyntheticAudienceEmailService(db as any);
+   const synthetic=new SyntheticAudienceEmailService(integrationRuntime);
    await expect(synthetic.createSyntheticContact(org,identity,{
     brandId,email:'cannot@store.example'
    })).rejects.toThrow('never submit email or PII');
@@ -103,7 +104,14 @@ describe('R2H synthetic-only consent, suppression, audience and email pipeline',
    expect(listed).toHaveLength(4);
    expect(listed.some(x=>x.contactId===withdrawn&&
     x.latestSimulatedConsent==='SIMULATED_WITHDRAWAL')).toBe(true);
-   const simulated=await synthetic.simulateEmailJourney(org,identity,audience);
+   let simulated;
+   vi.stubEnv('MARKETING_EXTERNAL_EFFECTS_ENABLED','true');
+   vi.stubEnv('MARKETING_LIVE_CONNECTORS','email.sendgrid');
+   try{
+    simulated=await synthetic.simulateEmailJourney(org,identity,audience);
+    expect(simulated).toMatchObject({liveDispatch:{status:'LIVE_BLOCKED',
+     blocks:['SYNTHETIC_AUDIENCE_ONLY'],actualMessagesSent:0,externalEffectsAuthorized:false}});
+   }finally{vi.unstubAllEnvs();}
    if(!simulated.simulationId)throw new Error('Expected a completed fixture record with no configured approval rules');
    expect(simulated).toMatchObject({status:'SIMULATED',replayed:false,
     externalEffectsAuthorized:false,

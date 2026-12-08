@@ -1,3 +1,4 @@
+import {integrationRuntime} from './integration-runtime.test-helper.js';
 import {describe,expect,it} from 'vitest';
 import {PrismaClient} from '@prisma/client';
 import {randomUUID} from 'node:crypto';
@@ -31,7 +32,7 @@ describe.skipIf(!enabled)('Close-out round 2 E06 PostgreSQL: campaign strategy p
    const campaignId=await withMarketingTenant(db,org,async tx=>{
     const o=await tx.marketingObjective.create({data:{id:randomUUID(),organizationId:org,name:'Grow bookings',description:'Quarterly growth'}});
     return (await tx.campaign.create({data:{id:randomUUID(),organizationId:org,code:'SPRING',name:'Spring launch',objectiveId:o.id}})).id;});
-   const svc=new CampaignStrategyService(db as any,new GovernedProfileService(db as any));
+   const svc=new CampaignStrategyService(integrationRuntime,new GovernedProfileService(integrationRuntime));
    expect(await svc.state(viewer,campaignId)).toMatchObject({approved:null,working:null,canEdit:false});
    await expect(svc.state(foreign,campaignId)).rejects.toThrow('Campaign not found');
    await expect(svc.save(viewer,campaignId,{expectedVersion:0,strategy:plan()})).rejects.toThrow('campaign:edit');

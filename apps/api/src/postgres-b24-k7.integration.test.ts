@@ -1,3 +1,4 @@
+import {integrationRuntime} from './integration-runtime.test-helper.js';
 import {describe,expect,it} from 'vitest';
 import {PrismaClient} from '@prisma/client';
 import {randomUUID} from 'node:crypto';
@@ -20,8 +21,8 @@ describe.skipIf(!enabled)('Build-24 K7 PostgreSQL cadence: one signal source for
    await db.organization.createMany({data:[{id:a,name:'K7 A'},{id:b,name:'K7 B'}]});
    await db.user.createMany({data:[admin,admin2,viewer,director,foreign].map(u=>({id:u.userId,organizationId:u.organizationId,email:u.email,name:u.userId,role:u.role,oidcSubject:u.subject}))});
    for(const u of [admin,admin2,viewer,director,foreign])await hydrateIdentityForTest(db,u);
-   const profiles=new GovernedProfileService(db as any);
-   const company=new CompanyBrandService(db as any,profiles),quality=new QualityService(db as any),intel=new MarketIntelService(db as any,{} as any);
+   const profiles=new GovernedProfileService(integrationRuntime);
+   const company=new CompanyBrandService(integrationRuntime,profiles),quality=new QualityService(integrationRuntime),intel=new MarketIntelService(integrationRuntime,{} as any);
    const signals=()=>withMarketingTenant(db,a,tx=>cadenceSignals(tx,a));
    expect((await signals()).map(s=>s.dedupeKey)).toContain('setup.missing');
    // A context submitted for approval notifies company:manage holders (not the submitter, not campaign approvers only).
@@ -32,7 +33,7 @@ describe.skipIf(!enabled)('Build-24 K7 PostgreSQL cadence: one signal source for
     observedAt:new Date(Date.now()-day*86400000).toISOString().slice(0,10),metrics:{mentions:n}});
    const sig=await signals();
    expect(sig.map(s=>s.type)).toEqual(expect.arrayContaining(['safety.signal','trend.window_open']));
-   const notes=new NotificationService(db as any);
+   const notes=new NotificationService(integrationRuntime);
    expect((await notes.sweep(a,new Date(),true)).created).toBeGreaterThan(0);
    const byUser=async(u:{userId:string})=>(await db.notification.findMany({where:{organizationId:a,userId:u.userId}})).map(n=>n.type);
    expect(await byUser(admin2)).toEqual(expect.arrayContaining(['approval.requested','safety.signal','trend.window_open']));
@@ -42,7 +43,7 @@ describe.skipIf(!enabled)('Build-24 K7 PostgreSQL cadence: one signal source for
    // Idempotent: a second sweep creates nothing new.
    expect((await notes.sweep(a,new Date(),true)).created).toBe(0);
    // The daily brief shows the same signals, permission-gated.
-   const brief=new DailyBriefService(db as any);
+   const brief=new DailyBriefService(integrationRuntime);
    const adminBrief=await brief.daily(admin2,{});
    expect(adminBrief.sections.map(s=>s.id)).toEqual(expect.arrayContaining(['approvals-for-you','safety-quality','trends','setup']));
    expect((await brief.daily(viewer,{})).sections.map(s=>s.id)).not.toContain('safety-quality');

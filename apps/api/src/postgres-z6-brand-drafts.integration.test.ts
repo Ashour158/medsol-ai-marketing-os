@@ -1,3 +1,4 @@
+import {integrationRuntime} from './integration-runtime.test-helper.js';
 import {afterAll,beforeAll,describe,expect,it,vi} from 'vitest';
 import {randomUUID} from 'node:crypto';
 import {PrismaClient} from '@prisma/client';
@@ -21,7 +22,7 @@ describe.skipIf(process.env.MARKETING_DB_INTEGRATION!=='1')('Z6 brand drafting o
  const foreign=actor('ADMIN',other);
  const complete=vi.fn(async()=>{throw new Error('Branded drafting never invokes the gateway');});
  const models={complete} as unknown as GovernedModelService;
- const drafts=new ContentDraftingService(db,models,new ModelBudgetService(db));
+ const drafts=new ContentDraftingService(integrationRuntime,models,new ModelBudgetService(integrationRuntime));
  const brief='An internal draft describing the fictional event schedule.';
  let brandId:string;
  const policy=(version:number,bannedWords:string[])=>withMarketingTenant(db,org,tx=>tx.governedProfile.create({data:{

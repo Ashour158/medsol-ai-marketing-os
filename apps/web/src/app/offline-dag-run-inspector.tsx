@@ -5,7 +5,7 @@ type Identity={userId:string;organizationId:string;email:string;role:string};
 type Approval={id:string;objectType:string;objectId:string;workflowExecutionId:string|null;outputPin?:unknown;assignmentPin?:unknown;
  /** Close-out Z2 / round 2 (WF80): signed acceptance criteria and recorded reviewer uncertainty. */
  contract?:{label?:string;acceptance?:string[];dueAt?:string|null};uncertainty?:{reviewerId:string;unsure:string[];note:string;at:string}[]};
-const button={padding:"8px 12px",background:"#124d83",border:0,borderRadius:8,
+const button={padding:"8px 12px",background:"var(--brand)",border:0,borderRadius:8,
  color:"#fff",cursor:"pointer",fontWeight:650} as const;
 export default function OfflineDagRunInspector({runId,identity,refreshKey}:{
  runId:string;identity:Identity;refreshKey:number
@@ -93,10 +93,10 @@ export default function OfflineDagRunInspector({runId,identity,refreshKey}:{
   (!run?.assignmentPin||run.assignmentPin.reviewerUserId===identity.userId)&&
   pending.some(a=>a.id===run?.awaitingApprovalId&&a.objectId===run?.currentStep));
  return <section aria-label="Canonical offline workflow run inspector" style={{
-  background:"#f8fafc",border:"1px solid #cbd5e1",padding:14,
+  background:"var(--surface-2)",border:"1px solid var(--line-2)",padding:14,
   borderRadius:10,marginTop:16}}>
   <h4 style={{marginTop:0}}>Run timeline and review</h4>
-  <p style={{fontSize:12,color:"#475569"}}>Read-only step evidence from the tenant-scoped
+  <p style={{fontSize:12,color:"var(--muted)"}}>Read-only step evidence from the tenant-scoped
    WorkflowExecution ledger. Approval is submitted only to the existing independent
    ApprovalService. No step is completed directly by this console.</p>
   <button style={{...button,background:"#64748b"}} disabled={busy}
@@ -117,12 +117,12 @@ export default function OfflineDagRunInspector({runId,identity,refreshKey}:{
      <thead><tr><th align="left">Step</th><th align="left">Type</th>
       <th align="left">Status</th><th align="left">Prerequisites</th></tr></thead>
      <tbody>{run.steps.map(s=><tr key={s.key}>
-      <td style={{padding:7,borderTop:"1px solid #cbd5e1"}}>{s.key}</td>
-      <td style={{padding:7,borderTop:"1px solid #cbd5e1"}}>{s.kind}
+      <td style={{padding:7,borderTop:"1px solid var(--line-2)"}}>{s.key}</td>
+      <td style={{padding:7,borderTop:"1px solid var(--line-2)"}}>{s.kind}
        {s.agentId?" · "+s.agentId:""}</td>
-      <td style={{padding:7,borderTop:"1px solid #cbd5e1"}}>
+      <td style={{padding:7,borderTop:"1px solid var(--line-2)"}}>
        <strong>{s.status}</strong></td>
-      <td style={{padding:7,borderTop:"1px solid #cbd5e1"}}>
+      <td style={{padding:7,borderTop:"1px solid var(--line-2)"}}>
        {s.predecessors.join(", ")||"—"}</td>
      </tr>)}</tbody>
     </table>
@@ -138,12 +138,12 @@ export default function OfflineDagRunInspector({runId,identity,refreshKey}:{
      {run.requestedBy===identity.userId?
       " The requesting operator cannot approve their own workflow.":
       " Only an independent authorized reviewer may decide."}</p>
-    {acceptance.length>0&&<fieldset style={{fontSize:12,border:"1px solid #cbd5e1",borderRadius:8,marginBottom:8}}>
+    {acceptance.length>0&&<fieldset style={{fontSize:12,border:"1px solid var(--line-2)",borderRadius:8,marginBottom:8}}>
      <legend>Acceptance criteria{gate?.contract?.label?" — "+gate.contract.label:""} (tick each one you checked)</legend>
      {acceptance.map(c=><label key={c} style={{display:"block"}}><input type="checkbox" checked={confirmed.includes(c)}
       onChange={e=>setConfirmed(e.target.checked?[...confirmed,c]:confirmed.filter(x=>x!==c))}/> {c}</label>)}
     </fieldset>}
-    {!!gate?.uncertainty?.length&&<div role="note" style={{fontSize:12,background:"#fff7ed",border:"1px solid #fdba74",borderRadius:8,padding:8,marginBottom:8}}>
+    {!!gate?.uncertainty?.length&&<div role="note" style={{fontSize:12,background:"var(--warn-50)",border:"1px solid #fdba74",borderRadius:8,padding:8,marginBottom:8}}>
      <strong>A reviewer was unsure.</strong>{gate.uncertainty.map((u,i)=><div key={i}>{u.reviewerId===identity.userId?"You":u.reviewerId}: {u.unsure.join("; ")} — {u.note}</div>)}
      {iAmUnsure?<div>You cannot approve this step now; a different reviewer must, or you can reject it.</div>:
       <label style={{display:"block",marginTop:6}}>How was this resolved? (required to approve)<textarea aria-label="Uncertainty resolution" value={resolution}
@@ -154,21 +154,21 @@ export default function OfflineDagRunInspector({runId,identity,refreshKey}:{
      <textarea aria-label="Offline workflow decision rationale"
       value={reason} onChange={e=>setReason(e.target.value)}
       style={{display:"block",width:"100%",boxSizing:"border-box",
-       minHeight:70,padding:9,border:"1px solid #cbd5e1",borderRadius:8}}/>
+       minHeight:70,padding:9,border:"1px solid var(--line-2)",borderRadius:8}}/>
     </label>
     <div style={{display:"flex",gap:8,marginTop:9}}>
      <button disabled={busy||!canDecide||reason.trim().length<12||iAmUnsure||confirmed.length<acceptance.length||(!!gate?.uncertainty?.length&&resolution.trim().length<10)}
       style={button} onClick={()=>void decide("APPROVED")}>Approve step</button>
      <button disabled={busy||!canDecide||reason.trim().length<12}
-      style={{...button,background:"#b91c1c"}}
+      style={{...button,background:"var(--danger)"}}
       onClick={()=>void decide("REJECTED")}>Reject step</button>
      <button disabled={busy||!canDecide||reason.trim().length<10}
-      style={{...button,background:"#b45309"}} title="Leave unticked what you are unsure about; your note goes to the requester"
+      style={{...button,background:"var(--warn)"}} title="Leave unticked what you are unsure about; your note goes to the requester"
       onClick={()=>void unsure()}>I'm unsure — ask another reviewer</button>
     </div>
    </div>}
   </>}
   {notice&&<p role="status">{notice}</p>}
-  {error&&<p role="alert" style={{fontSize:12,color:"#b91c1c"}}>{error}</p>}
+  {error&&<p role="alert" style={{fontSize:12,color:"var(--danger)"}}>{error}</p>}
  </section>;
 }

@@ -1,3 +1,4 @@
+import {integrationRuntime} from './integration-runtime.test-helper.js';
 import type {PrismaService} from './prisma.service.js';
 import {describe,expect,it} from 'vitest';
 import {PrismaClient,type Prisma} from '@prisma/client';
@@ -74,7 +75,7 @@ describe.skipIf(!enabled)('Close-out K8 PostgreSQL: operations cadence and the r
    const other=await withMarketingTenant(db,b,tx=>cadenceSignals(tx,b,now));
    expect(other.filter(s=>['work','budget','events-field','rights','service'].includes(s.section))).toEqual([]);
    // Sweep: assignee- and owner-scoped signals reach only that person; repeat sweep is idempotent.
-   const notes=new NotificationService(db as PrismaService);
+   const notes=new NotificationService(integrationRuntime);
    expect((await notes.sweep(a,now,true)).created).toBeGreaterThan(0);
    const types=async(u:{userId:string})=>(await db.notification.findMany({where:{organizationId:a,userId:u.userId}})).map(n=>n.type);
    expect(await types(director)).toEqual(expect.arrayContaining(['task.overdue','lead.sla_breached']));
@@ -86,7 +87,7 @@ describe.skipIf(!enabled)('Close-out K8 PostgreSQL: operations cadence and the r
    expect((await notes.sweep(a,now,true)).created).toBe(0);
    expect(await db.notification.count({where:{organizationId:b}})).toBe(0);
    // Daily brief: the director sees their task; another admin does not see it.
-   const brief=new DailyBriefService(db as PrismaService);
+   const brief=new DailyBriefService(integrationRuntime);
    const directorBrief=await brief.daily(director,{},now);
    expect(directorBrief.sections.find(s=>s.id==='work')?.items.map(i=>i.label)).toEqual(expect.arrayContaining([expect.stringContaining('Overdue:')]));
    const adminBrief=await brief.daily(admin,{},now);
@@ -107,8 +108,8 @@ describe.skipIf(!enabled)('Close-out K8 PostgreSQL: regulated collateral needs a
    await db.organization.createMany({data:[{id:a,name:'K8G A'},{id:b,name:'K8G B'}]});
    await db.user.createMany({data:[maker,checker,viewer,foreign].map(u=>({id:u.userId,organizationId:u.organizationId,email:u.email,name:u.userId,role:u.role,oidcSubject:u.subject}))});
    for(const u of [maker,checker,viewer,foreign])await hydrateIdentityForTest(db,u);
-   await new SettingsService(db as PrismaService).update(maker,{scope:'ORGANIZATION',ref:'',expectedVersion:0,patch:{'org.industryPacks':['LIFE_SCIENCES']}});
-   const ops=new X3CreativeOperations(db as PrismaService);
+   await new SettingsService(integrationRuntime).update(maker,{scope:'ORGANIZATION',ref:'',expectedVersion:0,patch:{'org.industryPacks':['LIFE_SCIENCES']}});
+   const ops=new X3CreativeOperations(integrationRuntime);
    const doc=async(content:Prisma.InputJsonObject)=>withMarketingTenant(db,a,tx=>tx.collateralDocument.create({data:{organizationId:a,brandId:'brand-1',title:'Detail aid',
     format:'A4',locale:'en',market:'US',audience:'Physicians',content,brandRevisionId:'rev-1',createdBy:maker.userId}}));
    const rx={jurisdiction:'US',productType:'RX_DRUG',audience:'PROFESSIONAL'};
@@ -116,7 +117,7 @@ describe.skipIf(!enabled)('Close-out K8 PostgreSQL: regulated collateral needs a
    const before=await ops.collateralCompliance(maker,bare.id,rx);
    expect(before).toMatchObject({regulatedTenant:true,verdict:'NO_APPROVED_RULEBOOK',releasable:false,certifiesCompliance:false});
    // A qualified rulebook, approved by a second administrator (maker ≠ checker).
-   const profiles=new GovernedProfileService(db as PrismaService),compliance=new ComplianceService(db as PrismaService,profiles);
+   const profiles=new GovernedProfileService(integrationRuntime),compliance=new ComplianceService(integrationRuntime,profiles);
    const draft=await compliance.saveRulebook(maker,{expectedVersion:0,rulebook:{...STARTER_RULEBOOKS[0],validatedBy:'Dr Reviewer, regulatory affairs'}});
    await compliance.submitRulebook(maker,draft.id);
    await expect(compliance.decideRulebook(maker,draft.id,{decision:'APPROVED'})).rejects.toThrow();

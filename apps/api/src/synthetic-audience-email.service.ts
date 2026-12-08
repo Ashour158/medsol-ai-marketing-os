@@ -1,3 +1,4 @@
+// Blueprint: E04/E29/WF16/WF18/WF35/S06/AG-EMAIL
 import {campaignApprovalBudget,requestConfiguredGate} from './configured-approval-gates.js';
 import {X6ChannelOperations} from './x6-channel-operations.js';
 import {CAMPAIGN_EXECUTABLE_STATUSES} from '@medsol/domain';
@@ -11,8 +12,7 @@ import {assertSyntheticEmailScenario,simulateSyntheticEmailTransport} from './sy
 import {parseSyntheticJourney,syntheticJourneyDigest,simulateSyntheticJourney} from './synthetic-email-journey.js';
 import {normalizeSyntheticProviderFeedback,type SyntheticProviderFeedback} from './synthetic-provider-feedback.js';
 import {senderDomainFixture} from './synthetic-sender-domain.js';
-import {LiveEmailSender} from './connectors/email-live-send.js';
-import {effectiveSettingsInTransaction} from './settings.service.js';
+import {envMayAllowLiveEmail} from './connectors/email-live-send.js';
 import {LOYALTY,normalizeLoyalty,loyaltyId,readLoyalty,buildLoyalty,loyaltyBalance} from './synthetic-loyalty.js';
 
 /** R2H: first bounded synthetic-only Audience/Consent & Email simulation
@@ -52,8 +52,6 @@ const source=(a:unknown[])=>createHash('sha256')
 @Injectable()
 export class SyntheticAudienceEmailService{
  channelOperations(){return new X6ChannelOperations(this.db);}
- /** E30 live branch (default OFF: needs the E16 decision, a verified sender and a recipient/content source). */
- liveEmail=new LiveEmailSender();
  constructor(private readonly db:PrismaService){}
  private scoped<T>(organizationId:string,fn:(tx:Tx)=>Promise<T>):Promise<T>{
   refId(organizationId,'tenant');
@@ -223,7 +221,7 @@ export class SyntheticAudienceEmailService{
   if(new Set(ids).size!==ids.length)
    throw new BadRequestException('Duplicate synthetic recipient cannot enter audience snapshot');
   const sorted=[...ids].sort();
-  const outcome=await this.scoped(organizationId,async tx=>{
+  return this.scoped(organizationId,async tx=>{
    await this.administrator(tx,organizationId,identity);
    const campaign=await tx.campaign.findFirst({where:{
     organizationId,id:campaignId,status:{in:[...CAMPAIGN_EXECUTABLE_STATUSES]},brandId
@@ -265,15 +263,15 @@ export class SyntheticAudienceEmailService{
        (previous.syntheticJourneyDigest??null)!==journeyDigest||
        (previous.senderDomainScenario??null)!==(domainPreflight?.scenario??null))
      throw new ConflictException('Email simulation key reused for changed audience, consent or creative');
-    return{response:{simulationId:existing.id,status:existing.status,
+    return{simulationId:existing.id,status:existing.status,
      audienceDigest,results:existing.result,replayed:true,
-     externalEffectsAuthorized:false},live:null};
+     externalEffectsAuthorized:false};
    }
    const pendingApprovalId=await requestConfiguredGate(tx,{organizationId,requestedBy:identity.userId,objectType:'EmailSend',objectId:campaignId,
     key:requestKey,context:{objectType:'EMAIL_SEND',risk:'R2',channel:'EMAIL',...await campaignApprovalBudget(tx,organizationId,campaignId)},
     resume:{campaignId,brandId,contactIds:sorted,contentDigest,requestKey,scenario,...(journey?{journey:JSON.parse(JSON.stringify(journey))}:{}),...(domainPreflight?{senderDomainScenario:domainPreflight.scenario}:{})},
     evidence:[brandId,audienceDigest,contentDigest,scenario,journeyDigest,domainPreflight?.scenario??null]});
-   if(pendingApprovalId)return{response:{simulationId:null,status:'APPROVAL_PENDING' as const,approvalId:pendingApprovalId,audienceDigest,results:null,replayed:false,externalEffectsAuthorized:false},live:null};
+   if(pendingApprovalId)return{simulationId:null,status:'APPROVAL_PENDING' as const,approvalId:pendingApprovalId,audienceDigest,results:null,replayed:false,externalEffectsAuthorized:false};
    const syntheticTransport=simulateSyntheticEmailTransport({
     organizationId,brandId,campaignId,contentDigest,audienceDigest,
     eligibleCount:domainBlocked?0:syntheticEligible,scenario
@@ -312,21 +310,11 @@ export class SyntheticAudienceEmailService{
      verifiedProviderReceipts:0,externalEffectsAuthorized:false}}});
    const response={simulationId:row.id,status,audienceDigest,
     results,replayed:false,externalEffectsAuthorized:false};
-   // E30 live branch: only after every gate above passed; default OFF leaves the response unchanged.
-   if(status!=='SIMULATED'||!this.liveEmail.envAllows())return{response,live:null};
-   const companySettings=await effectiveSettingsInTransaction(tx,organizationId);
-   const planned=await this.liveEmail.plan(tx,{organizationId,actorId:identity.userId,simulationId:row.id,brandId,campaignId,contentDigest,
-    eligibleContactIds:snapshot.filter(x=>x[3]==='SYNTHETIC_ELIGIBLE').map(x=>x[0]),
-    senderPreflightPassed:domainPreflight?.fixtureEligible===true,companySettings});
-   return{response,live:{...planned,simulationId:row.id,companySettings}};
+   // Synthetic consent and fixture preflight never authorize a real message.
+   if(status!=='SIMULATED'||!envMayAllowLiveEmail(process.env))return response;
+   return{...response,liveDispatch:{status:'LIVE_BLOCKED' as const,connectorId:null,
+    blocks:['SYNTHETIC_AUDIENCE_ONLY'],actualMessagesSent:0,externalEffectsAuthorized:false}};
   });
-  const {response,live}=outcome;
-  if(!live)return response;
-  if(!live.plan)return{...response,liveDispatch:{status:'LIVE_BLOCKED' as const,connectorId:live.connectorId,blocks:live.blocks,actualMessagesSent:0,externalEffectsAuthorized:false}};
-  const sent=await this.liveEmail.dispatch(live.plan,live.companySettings);
-  const recorded=await this.scoped(organizationId,tx=>this.liveEmail.record(tx,organizationId,live.simulationId,sent));
-  return{...response,liveDispatch:{status:'PROVIDER_SUBMITTED' as const,connectorId:live.plan.connectorId,...recorded,
-   verifiedDelivery:false,automaticRetryAllowed:false,externalEffectsAuthorized:true}};
  }
  async rehearseMessage(organizationId:string,identity:VerifiedIdentity,raw:unknown){
   if(!raw||typeof raw!=='object'||Array.isArray(raw))throw new BadRequestException('Exact synthetic messaging fixture required');

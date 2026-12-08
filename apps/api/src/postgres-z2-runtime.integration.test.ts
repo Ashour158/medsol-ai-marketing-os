@@ -1,3 +1,4 @@
+import {integrationRuntime} from './integration-runtime.test-helper.js';
 import {afterAll,beforeAll,describe,expect,it} from 'vitest';
 import {PrismaClient} from '@prisma/client';
 import {generateKeyPairSync,randomUUID,sign} from 'node:crypto';
@@ -30,9 +31,9 @@ describe.skipIf(!enabled)('Close-out Z2 PostgreSQL: internal command nodes, sche
  const pair=generateKeyPairSync('ed25519');
  const saved={key:process.env.MARKETING_DAG_TRUSTED_PUBLIC_KEY_PEM,id:process.env.MARKETING_DAG_TRUSTED_KEY_ID,
   enabled:process.env.MARKETING_DAG_OFFLINE_EXECUTION_ENABLED,model:process.env.MARKETING_AI_REASONING_ENABLED};
- const flows=new MarketingWorkflowService(db as any,new AgentService(db as any),{} as any,new WorkflowLeaseService(db as any));
- const approvals=new ApprovalService(db as any,flows);
- const studio=new WorkflowStudioService(db as any,{} as any,flows);
+ const flows=new MarketingWorkflowService(integrationRuntime,new AgentService(integrationRuntime),{} as any,new WorkflowLeaseService(integrationRuntime));
+ const approvals=new ApprovalService(integrationRuntime,flows);
+ const studio=new WorkflowStudioService(integrationRuntime,{} as any,flows);
  const manifest=(version=1)=>({draft:graph(version),canaryPercent:100,maxSteps:16,executionMode:'DETERMINISTIC_NO_MODEL' as const,stepContracts:contracts});
  const signer=(m:unknown)=>sign(null,Buffer.from('medsol-r3g-dag-signature-v1\n'+offlineDagDigest(m)),pair.privateKey).toString('base64url');
  let releaseId='';
@@ -148,7 +149,7 @@ describe.skipIf(!enabled)('Close-out Z2 PostgreSQL: internal command nodes, sche
   expect(await withMarketingTenant(db,org,tx=>tx.auditEvent.count({where:{organizationId:org,action:'WORKFLOW_RUN_MIGRATED',objectId:id}}))).toBe(1);
  });
  it('shares a conversation with members and viewers; only the owner manages the group and only members post',async()=>{
-  const x5=new X5WorkforceOperations(db as any);
+  const x5=new X5WorkforceOperations(integrationRuntime);
   const viewer=mk(org);
   await db.user.create({data:{id:viewer.userId,organizationId:org,email:viewer.email,name:viewer.userId,role:'ADMIN',oidcSubject:viewer.subject}});
   await hydrateIdentityForTest(db,viewer);

@@ -1,3 +1,4 @@
+import {integrationRuntime} from './integration-runtime.test-helper.js';
 import {describe,expect,it,vi,afterEach} from 'vitest';
 import {PrismaClient} from '@prisma/client';
 import {randomUUID,createHmac} from 'node:crypto';
@@ -5,6 +6,7 @@ import {MarketingIncidentResponseService,INCIDENT_ALERT_EVENT} from './marketing
 import {MarketingWorkerHealthService} from './marketing-worker-health.service.js';
 import {MarketingIncidentWebhookTransport} from './marketing-incident-webhook.transport.js';
 import {permissionForMarketingRoute,hasMarketingPermission} from './marketing-permissions.js';
+import {holdsFine} from './effective-permissions.js';
 import {OutboxPublisherService} from './outbox-publisher.service.js';
 import {BrainDispatchWorker} from './brain-dispatch.worker.js';
 afterEach(()=>vi.unstubAllGlobals());
@@ -64,12 +66,16 @@ describe('authenticated incident response and worker dispatch boundaries',()=>{
   expect(hasMarketingPermission({role:'VIEWER'} as any,'DECIDE_APPROVAL')).toBe(false);
   expect(hasMarketingPermission({role:'CMO'} as any,'DECIDE_APPROVAL')).toBe(true);
   expect(()=>permissionForMarketingRoute('POST','/marketing/command-center/incidents/FORGED/run-1/acknowledge')).toThrow();
+  expect(permissionForMarketingRoute('POST','/marketing/command-center/incidents/OUTBOX_DEAD_LETTER/e-1/replay')).toBe('MANAGE_TENANT');
+  expect(()=>permissionForMarketingRoute('POST','/marketing/command-center/incidents/BRAIN_STALE/run-1/replay')).toThrow();
+  expect(holdsFine({role:'ADMIN'} as any,'operations:manage')).toBe(true);
+  expect(holdsFine({role:'CMO'} as any,'operations:manage')).toBe(false);
  });
  it('does not dispatch alerts unless a valid transport was explicitly configured',async()=>{
   const db:any={};
   const outbox:any={publishBatch:vi.fn()};
   const responses:any={scan:vi.fn().mockResolvedValue({queued:1})};
-  const worker=new BrainDispatchWorker(db,{} as any,outbox,undefined,undefined,responses);
+  const worker=new BrainDispatchWorker(integrationRuntime,{} as any,outbox,undefined,undefined,responses);
   expect(await worker.pulseIncidents()).toMatchObject({status:'OBSERVED',externalAlertsEnabled:false});
   expect(responses.scan).toHaveBeenCalledWith(25);
   expect(outbox.publishBatch).not.toHaveBeenCalled();
@@ -87,7 +93,7 @@ describe.skipIf(!enabled)('PostgreSQL tenant-fenced incident acknowledgement and
    await db.organization.create({data:{id:org,name:'Ops integration tenant'}});
    await db.brainRun.create({data:{id:runId,organizationId:org,commandKey:'ops-'+randomUUID(),
     correlationId:'corr-'+randomUUID(),input:{test:'incident'},status:'NEEDS_INTERVENTION'}});
-   const service=new MarketingIncidentResponseService(db as any);
+   const service=new MarketingIncidentResponseService(integrationRuntime);
    await service.scan(100,org);
    const events=()=>db.outboxEvent.findMany({where:{organizationId:org,eventType:INCIDENT_ALERT_EVENT},orderBy:{occurredAt:'asc'}});
    expect((await events())).toHaveLength(1);
@@ -139,7 +145,7 @@ describe.skipIf(!enabled)('PostgreSQL tenant-fenced incident acknowledgement and
   const db=new PrismaClient(),id=randomUUID();
   try{
    await db.$connect();
-   const health=new MarketingWorkerHealthService(db as any);
+   const health=new MarketingWorkerHealthService(integrationRuntime);
    await health.heartbeat(id,'STARTING');
    expect((await health.summary()).active).toBeGreaterThanOrEqual(1);
    await db.marketingWorkerHeartbeat.update({where:{id},
@@ -162,13 +168,35 @@ describe.skipIf(!enabled)('PostgreSQL tenant-fenced incident acknowledgement and
    await db.outboxEvent.create({data:{organizationId:org,eventId:'dead-alert-'+randomUUID(),
     eventType:INCIDENT_ALERT_EVENT,aggregateType:'IncidentResponse',aggregateId:'not-a-source',
     correlationId:'corr',payload:{},attempts:8,deadLetteredAt:new Date()}});
-   const service=new MarketingIncidentResponseService(db as any);
+   const service=new MarketingIncidentResponseService(integrationRuntime);
    await service.scan(100,org);
    expect(await db.incidentResponse.count({where:{organizationId:org}})).toBe(0);
   }finally{
    await db.outboxEvent.deleteMany({where:{organizationId:org}});
    await db.incidentResponse.deleteMany({where:{organizationId:org}});
    await db.organization.deleteMany({where:{id:org}});
+   await db.$disconnect();
+  }
+ },30000);
+ it('Part XV: an operator replays one dead-lettered hand-off with a reason, audited, once, inside its own tenant',async()=>{
+  const db=new PrismaClient(),org='replay-'+randomUUID(),other='replay-other-'+randomUUID();
+  try{
+   await db.$connect();
+   await db.organization.createMany({data:[{id:org,name:'Replay tenant'},{id:other,name:'Other tenant'}]});
+   const dead=new Date(Date.now()-60_000);
+   const e=await db.outboxEvent.create({data:{organizationId:org,eventId:'handoff-'+randomUUID(),
+    eventType:'PRODUCTION_PIPELINE_HANDOFF',aggregateType:'Campaign',aggregateId:'c1',
+    correlationId:'corr-replay',payload:{},attempts:8,lastError:'consumer timeout',deadLetteredAt:dead}});
+   const service=new MarketingIncidentResponseService(db as any);
+   await expect(service.replayDeadLetter(org,e.id,'operator-1','short')).rejects.toThrow(/rationale/);
+   await expect(service.replayDeadLetter(other,e.id,'operator-1','Consumer fixed in release 42')).rejects.toThrow(/no longer active/);
+   const r=await service.replayDeadLetter(org,e.id,'operator-1','Consumer fixed in release 42');
+   expect(r).toMatchObject({kind:'OUTBOX_DEAD_LETTER',sourceId:e.id});
+   expect(await db.outboxEvent.findUnique({where:{id:e.id}})).toMatchObject({deadLetteredAt:null,attempts:0,lastError:null,publishedAt:null});
+   expect(await db.auditEvent.count({where:{organizationId:org,action:'MARKETING_OUTBOX_EVENT_REPLAYED',objectId:e.id}})).toBe(1);
+   await expect(service.replayDeadLetter(org,e.id,'operator-1','Consumer fixed in release 42')).rejects.toThrow(/no longer active/);
+  }finally{
+   await db.outboxEvent.deleteMany({where:{organizationId:{in:[org,other]}}});
    await db.$disconnect();
   }
  },30000);

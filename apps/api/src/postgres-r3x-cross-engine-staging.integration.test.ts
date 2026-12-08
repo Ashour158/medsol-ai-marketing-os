@@ -1,3 +1,4 @@
+import {integrationRuntime} from './integration-runtime.test-helper.js';
 import type {PrismaService} from './prisma.service.js';
 import {beforeAll,afterAll,describe,it,expect} from 'vitest';
 import {PrismaClient} from '@prisma/client';
@@ -101,13 +102,13 @@ describe.skipIf(!enabled)('R3-X two-tenant cross-owner PostgreSQL staging accept
      prohibitedClaims:['guaranteed diagnosis'],requiredDisclaimers:[]},
    proposedBy:adminId,approvedBy:reviewerId,approvedAt:new Date()
   }});
-  reads=new MarketingReadService(db as PrismaService);
-  learning=new MarketingLearningService(db as PrismaService);
-  performance=new MarketingPerformanceService(db as PrismaService);
-  brand=new BrandMasterService(db as PrismaService);
-  pub=new CampaignPublicationService(db as PrismaService);
-  email=new SyntheticAudienceEmailService(db as PrismaService);
-  budgets=new ModelBudgetService(db as PrismaService);
+  reads=new MarketingReadService(integrationRuntime);
+  learning=new MarketingLearningService(integrationRuntime);
+  performance=new MarketingPerformanceService(integrationRuntime);
+  brand=new BrandMasterService(integrationRuntime);
+  pub=new CampaignPublicationService(integrationRuntime);
+  email=new SyntheticAudienceEmailService(integrationRuntime);
+  budgets=new ModelBudgetService(integrationRuntime);
  },60000);
  afterAll(async()=>{await db.$disconnect();});
 

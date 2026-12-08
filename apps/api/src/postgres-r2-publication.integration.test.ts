@@ -1,3 +1,4 @@
+import {integrationRuntime} from './integration-runtime.test-helper.js';
 import type {PrismaService} from './prisma.service.js';
 import {describe,expect,it} from 'vitest';
 import {PrismaClient} from '@prisma/client';
@@ -40,14 +41,14 @@ describe('R2 governed sandbox publication from real approved campaign and creati
     id:randomUUID(),organizationId:org,name:'Approved campaign proof',
     description:'Controlled sandbox publication validation'
    }});
-   const campaigns=new CampaignService(db as PrismaService,new OutboxService(db as PrismaService));
-   const approvals=new ApprovalService(db as PrismaService,{
+   const campaigns=new CampaignService(integrationRuntime,new OutboxService(integrationRuntime));
+   const approvals=new ApprovalService(integrationRuntime,{
     completeAfterApproval:async()=>{},blockAfterApprovalRejection:async()=>{}
    } as any);
-   const creatives=new CreativeAssetService(db as PrismaService);
-   const publications=new CampaignPublicationService(db as PrismaService);
-   const hub=new PlatformIntegrationHubService(db as PrismaService);
-   const mediaVerifier=new VerifiedMediaEvidenceService(db as PrismaService);
+   const creatives=new CreativeAssetService(integrationRuntime);
+   const publications=new CampaignPublicationService(integrationRuntime);
+   const hub=new PlatformIntegrationHubService(integrationRuntime);
+   const mediaVerifier=new VerifiedMediaEvidenceService(integrationRuntime);
    const campaign=await campaigns.create({organizationId:org,commandId:randomUUID(),
     correlationId:randomUUID(),code:'R2-'+randomUUID().slice(0,8).toUpperCase(),
     name:'Authorized creative launch',objectiveId:objective.id,brandId,riskLevel:'R2'},creator) as {
@@ -149,6 +150,8 @@ describe('R2 governed sandbox publication from real approved campaign and creati
    expect(await approvals.workflowRequests(requestActor)).toEqual([]);
    if(!intent.publicationId)throw new Error('Expected a completed fixture record with no configured approval rules');
    expect(intent).toMatchObject({status:'PREPARED',replayed:false,externalEffectsAuthorized:false});
+   await expect(db.campaignPublication.updateMany({where:{organizationId:org,id:intent.publicationId},
+    data:{status:'PUBLISHED_VERIFIED',version:{increment:1}}})).rejects.toThrow('Verified publication requires matching provider readback');
    expect(await db.campaignPublication.findUniqueOrThrow({where:{id:intent.publicationId}})).toMatchObject({copyVariantId:approvedCopy.id,copyVariantVersion:approvedCopy.version});
    expect(await publications.prepare(org,creator,{
     campaignId:campaign.campaignId,approvalId:preparedCreative.approvalId,requestKey}))
@@ -217,7 +220,7 @@ describe('R2 governed sandbox publication from real approved campaign and creati
     }}]
    }]}));
    const signature='sha256='+createHmac('sha256',webhookSecret).update(postRaw).digest('hex');
-   const incoming=new ProviderWebhookEvidenceService(db as PrismaService,{
+   const incoming=new ProviderWebhookEvidenceService(integrationRuntime,{
     secretFor:async()=>webhookSecret
    });
    const signed=await incoming.ingestMeta(org,'meta_ingress',
@@ -256,7 +259,7 @@ describe('R2 governed sandbox publication from real approved campaign and creati
      signedPostAddCandidates:1,authorizedRemoteAttempts:0,
      verifiedRemoteReceipts:0,externallyPublished:false});
    expect((await publications.list(foreign)).length).toBe(0);
-   const summary=await new MarketingPerformanceService(db as PrismaService).summary(org,campaign.campaignId);
+   const summary=await new MarketingPerformanceService(integrationRuntime).summary(org,campaign.campaignId);
    expect(summary).toMatchObject({status:'INSUFFICIENT_REVIEWED_DATA',
     independentlyVerified:false,attributionValidated:false});
    expect(summary.totals).toEqual({});
@@ -660,6 +663,48 @@ describe('R2 governed sandbox publication from real approved campaign and creati
     return tx.publicationAttempt.update({where:{id:details.attempts[0]!.id},
      data:{outcome:'BLOCKED'}});
    })).rejects.toThrow();
+   // Check the publication transition with the migrated database and a disposable provider readback.
+   const readbackPublicationId=randomUUID(),readbackApprovalId=randomUUID(),providerRequestId='fixture-'+randomUUID();
+   const remotePostRef='123456_77777';
+   await db.$transaction(async tx=>{
+    await tx.$queryRaw`SELECT set_config('app.marketing_tenant_id', ${org}, true)`;
+    await tx.settingsDocument.create({data:{organizationId:org,scope:'ORGANIZATION',scopeRef:'',updatedBy:reviewer,
+     values:{'features.killSwitchExternalEffects':false,'integrations.liveConnectors':['social.meta']}}});
+    await tx.approval.create({data:{id:readbackApprovalId,organizationId:org,
+     objectType:'CreativeAssetRevision',objectId:version.revisionId,creativeAssetRevisionId:version.revisionId,
+     requestedBy:creator,requiredAuthority:'HUMAN_CREATIVE_RELEASE',riskLevel:'R2',decision:'APPROVED',
+     decidedBy:reviewer,decidedAt:new Date(),scope:originalApproval.scope!,scopeDigest:originalApproval.scopeDigest!,
+     scopeExpiresAt:originalApproval.scopeExpiresAt}});
+    await tx.campaignPublication.create({data:{id:readbackPublicationId,organizationId:org,
+     campaignId:campaign.campaignId,copyVariantId:approvedCopy.id,copyVariantVersion:approvedCopy.version,
+     creativeAssetRevisionId:version.revisionId,approvalId:readbackApprovalId,scopeDigest:originalApproval.scopeDigest!,
+     requestKey:randomUUID(),createdBy:creator,status:'OUTCOME_UNKNOWN',version:2}});
+    const receipt={organizationId:org,actorType:'SYSTEM' as const,actorId:'fixture-transport',
+     objectType:'CampaignPublication',objectId:readbackPublicationId,correlationId:readbackPublicationId};
+    await tx.auditEvent.createMany({data:[
+     {...receipt,action:'CAMPAIGN_PROVIDER_LIVE_DISPATCH_INTENT',after:{providerRequestId,providerKey:'META_GRAPH',
+      connectionId:destination.id,expectedProviderAccountRef:'123456'}},
+     {...receipt,action:'CAMPAIGN_PROVIDER_LIVE_DISPATCH_OUTCOME',after:{providerRequestId,remotePostRef}},
+    ]});
+   });
+   publications.connectorEnv={MARKETING_EXTERNAL_EFFECTS_ENABLED:'true',MARKETING_LIVE_CONNECTORS:'social.meta',
+    MARKETING_CONNECTOR_META_TOKEN:'local-disposable-token'};
+   let responseAccount='999999',readCalls=0;
+   publications.connectorTransport=async(_url,init)=>{
+    expect(init.method).toBe('GET');
+    readCalls++;
+    return Response.json({id:remotePostRef,from:{id:responseAccount}});
+   };
+   await expect(publications.verifyLiveDispatch(org,identity,readbackPublicationId))
+    .resolves.toMatchObject({status:'OUTCOME_UNKNOWN',remoteDeliveryVerified:false});
+   responseAccount='123456';
+   await expect(publications.verifyLiveDispatch(org,identity,readbackPublicationId))
+    .resolves.toMatchObject({status:'PUBLISHED_VERIFIED',remoteDeliveryVerified:true,mediaDigestVerified:false});
+   expect(await db.campaignPublication.findUniqueOrThrow({where:{id:readbackPublicationId}}))
+    .toMatchObject({status:'PUBLISHED_VERIFIED',version:3});
+   await expect(publications.verifyLiveDispatch(org,identity,readbackPublicationId))
+    .resolves.toMatchObject({status:'PUBLISHED_VERIFIED',replayed:true});
+   expect(readCalls).toBe(2);
   }finally{
    // CI runs a throwaway postgres service; preserve append-only ledger and
    // RLS contract rather than adding a deletion backdoor to fixture records.

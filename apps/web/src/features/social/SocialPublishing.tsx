@@ -25,6 +25,7 @@ type SimulationReport=SocialTrialExport&{
 };
 
 type Campaign={id:string;code:string;name:string;status:string;brandId:string|null};
+const publicationStatus=(status:string)=>status==="PUBLISHED_VERIFIED"?"Published (verified)":humanize(status);
 type Publication={id:string;campaignId:string;approvalId:string;status:string;
  version:number;creativeAssetRevisionId?:string};
 type Gate={internalReady:boolean;externalReady:false;reasons:string[];
@@ -82,17 +83,18 @@ export function CampaignPublicationStudio({identity,session}:{identity:Identity|
   setCampaigns(c as Campaign[]);setPublications(p as Publication[]);
  }
  async function detailFor(id:string){
-  const [d,recon,releaseGate,authorization]=await Promise.all([
+  const [d,recon,releaseGate,authorization,checks]=await Promise.all([
    call("publications/"+encodeURIComponent(id)) as Promise<Detail>,
    call("publications/"+encodeURIComponent(id)+"/reconciliation") as Promise<Reconciliation>,
    call("publications/"+encodeURIComponent(id)+"/release-readiness") as Promise<ReleaseReadiness>,
-   call("publications/"+encodeURIComponent(id)+"/dispatch-reservation") as Promise<PreauthorizationStatus>
+   call("publications/"+encodeURIComponent(id)+"/dispatch-reservation") as Promise<PreauthorizationStatus>,
+   call<Gate>("publications/"+encodeURIComponent(id)+"/preflight")
   ]);
   if(selectedId!==id){
    setHoldReason("");setHoldKey("");setPreauthReason("");setPreauthKey("");
    setSimulationKey("");setSimulationReport(null);
   }
-  setSelectedId(id);setDetail(d);setReconciliation(recon);setRelease(releaseGate);
+  setSelectedId(id);setDetail({...d,preflight:checks});setReconciliation(recon);setRelease(releaseGate);
   setPreauth(authorization);setReport(null);
  }
  async function run(fn:()=>Promise<void>){
@@ -113,7 +115,7 @@ export function CampaignPublicationStudio({identity,session}:{identity:Identity|
  const creatives=useWorkspaceOptions("publications/creative-choices?campaignId="+encodeURIComponent(campaignId),canPlan&&!!campaignId);
  return <details className="ui-card" open={session?true:undefined} aria-label="R2 publication sandbox and reconciliation">
   <summary>Social publishing · Campaign-to-Publication Sandbox</summary>
-  <p className="ui-lead"><span className="ui-badge ui-badge-sim">Simulation</span> Prepare and check approved publication plans. No provider receives posts or requests.</p>
+  <p className="ui-lead"><span className="ui-badge ui-badge-sim">Simulation</span> Approved publication queue — nothing sent externally.</p>
   {!identity?<p>Sign in to inspect publication evidence.</p>:<>
    {error&&<p role="alert" className="ui-feedback ui-feedback-error">{error}</p>}
    {notice&&<p role="status" className="ui-feedback">{notice}</p>}
@@ -165,11 +167,11 @@ export function CampaignPublicationStudio({identity,session}:{identity:Identity|
      })}>
       <option value="">Select existing publication intent</option>
       {publications.map(p=><option key={p.id} value={p.id}>
-       {campaigns.find(c=>c.id===p.campaignId)?.name??tr("Campaign")} · {humanize(p.status)} · v{p.version}</option>)}
+       {campaigns.find(c=>c.id===p.campaignId)?.name??tr("Campaign")} · {publicationStatus(p.status)} · v{p.version}</option>)}
      </select>
     </label>
     {detail&&<>
-     <p><strong>{detail.status}</strong> · Version {detail.version} · {campaigns.find(c=>c.id===detail.campaignId)?.name??tr("Campaign")}</p>
+     <p><strong>{publicationStatus(detail.status)}</strong> · Version {detail.version} · {campaigns.find(c=>c.id===detail.campaignId)?.name??tr("Campaign")}</p>
      <p className="ui-hint">Immutable SHA-256 scope: {detail.scopeDigest}</p>
      <div role="status" className={detail.preflight.internalReady?"ui-feedback":"ui-feedback ui-feedback-error"}>
       <strong>{tr("Preflight result")}</strong>

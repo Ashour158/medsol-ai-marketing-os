@@ -1,3 +1,4 @@
+import {integrationRuntime} from './integration-runtime.test-helper.js';
 import {describe,expect,it} from 'vitest';
 import {PrismaClient} from '@prisma/client';
 import {generateKeyPairSync,randomUUID,sign} from 'node:crypto';
@@ -39,7 +40,7 @@ describe('R3-E signed MCP/A2A registration with PostgreSQL tenant security',()=>
     {id:reviewer,organizationId:org,email:checker.email,name:'Checker',
      role:'ADMIN',oidcSubject:subjectB}
    ]});
-   const registry=new GovernedToolRegistryService(db as any);
+   const registry=new GovernedToolRegistryService(integrationRuntime);
    const draft=await registry.register(org,actor,{
     manifest,signature,signerKeyId:'trusted-release-key'
    });

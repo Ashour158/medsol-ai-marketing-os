@@ -26,8 +26,14 @@ export function friendlyError(e:unknown){
 export const splitList=(v:string,max=100)=>[...new Set(v.split(/[\n,]/).map(x=>x.trim()).filter(Boolean))].slice(0,max);
 export const VERDICT_LABEL:Record<string,string>={BLOCKED:"Blocked — fix the failed checks",CHECKS_PASSED_HUMAN_SIGNOFF_REQUIRED:"Checks passed — human sign-off required",
  NO_APPROVED_RULEBOOK:"No approved rulebook for this market and audience"};
-export const OUTCOME_STYLE:Record<string,{bg:string;fg:string;text:string}>={PASS:{bg:"#e6f4ea",fg:"#1e6b34",text:"Pass"},FAIL:{bg:"#fdecea",fg:"#9b1c1c",text:"Fail"},
- NEEDS_HUMAN:{bg:"#fff4e5",fg:"#8a4b00",text:"Reviewer must check"}};
+export const OUTCOME_STYLE:Record<string,{bg:string;fg:string;text:string;tone:"ok"|"danger"|"warn"}>={
+ PASS:{bg:"var(--ok-50)",fg:"var(--ok-ink)",text:"Pass",tone:"ok"},
+ FAIL:{bg:"var(--danger-50)",fg:"var(--danger-ink)",text:"Fail",tone:"danger"},
+ NEEDS_HUMAN:{bg:"var(--warn-50)",fg:"var(--warn-ink)",text:"Reviewer must check",tone:"warn"},
+};
+export function outcomeTone(outcome:string):"ok"|"danger"|"warn"{
+ return OUTCOME_STYLE[outcome]?.tone??"danger";
+}
 export const VOICE_BAND:Record<string,string>={ON_VOICE:"On voice",NEEDS_EDIT:"Needs edits",OFF_VOICE:"Off voice"};
 export const TRAITS=[{id:"formality",low:"Casual",high:"Formal"},{id:"warmth",low:"Reserved",high:"Warm"},{id:"energy",low:"Calm",high:"Energetic"},
  {id:"technicality",low:"Plain language",high:"Technical"},{id:"humor",low:"Serious",high:"Playful"}] as const;

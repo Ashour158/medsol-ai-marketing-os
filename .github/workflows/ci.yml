@@ -52,6 +52,7 @@ jobs:
     env:
       DATABASE_URL: postgresql://marketing_test:marketing_test_password@localhost:5432/marketing_test?schema=public
       MARKETING_DB_INTEGRATION: '1'
+      MARKETING_INTEGRATION_RUNTIME_DATABASE_URL: postgresql://marketing_integration_runtime:marketing_integration_runtime_password@localhost:5432/marketing_test?schema=public
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -106,6 +107,19 @@ jobs:
           test "$(psql -h localhost -p 5432 -U marketing_test -d marketing_upgrade_test -Atc "SELECT count(*) FROM \"Organization\" WHERE \"id\"='upgrade-tenant' AND \"name\"='Historical tenant';")" = "1"
       - name: Install pinned Chromium for the motion renderer tests (independent of the runner's preinstalled Chrome)
         run: pnpm --filter @medsol/web exec playwright install --with-deps chromium
+      - name: Create restricted PostgreSQL service integration login
+        env:
+          PGPASSWORD: marketing_test_password
+        run: |
+          psql -X -v ON_ERROR_STOP=1 -h localhost -U marketing_test -d marketing_test <<'SQL'
+          CREATE ROLE marketing_integration_runtime LOGIN PASSWORD 'marketing_integration_runtime_password'
+            NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE NOINHERIT;
+          GRANT CONNECT ON DATABASE marketing_test TO marketing_integration_runtime;
+          GRANT USAGE ON SCHEMA public TO marketing_integration_runtime;
+          GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO marketing_integration_runtime;
+          GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO marketing_integration_runtime;
+          REVOKE ALL ON TABLE "_prisma_migrations" FROM marketing_integration_runtime;
+          SQL
       - name: Test
         run: pnpm test
       - name: Audit all tenant-owned PostgreSQL tables (50-table floor) for FORCE RLS (zero uncovered allowed)
@@ -208,6 +222,8 @@ jobs:
         env:
           MARKETING_K5_PILOT: '1'
         run: pnpm --filter @medsol/web exec playwright test --config playwright.k5-launch.config.ts
+      - name: Run golden journey (marketer and independent approver through the real screens)
+        run: pnpm --filter @medsol/web exec playwright test --config playwright.golden.config.ts
       - name: Preserve K5 launch and pilot browser evidence
         if: always()
         uses: actions/upload-artifact@v4

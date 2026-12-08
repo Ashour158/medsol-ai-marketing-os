@@ -1,5 +1,5 @@
 /**
- * Read-only export of the canonical Blueprint v2.6 target inventory.
+ * Read-only export of the canonical Blueprint v2.9 target inventory.
  * The registry is planning evidence, NOT live feature detection or certification.
  * No new engine, workflow, approval or tenant data authority is created.
  */

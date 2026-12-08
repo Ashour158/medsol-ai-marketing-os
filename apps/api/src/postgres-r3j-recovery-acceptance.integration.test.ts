@@ -1,3 +1,4 @@
+import {integrationRuntime} from './integration-runtime.test-helper.js';
 import type {PrismaService} from './prisma.service.js';
 import {describe,it,expect} from 'vitest';
 import {PrismaClient} from '@prisma/client';
@@ -51,14 +52,14 @@ describe('R3-J cross-engine offline recovery and release acceptance',()=>{
     {id:checker,organizationId:org,email:reviewer.email,
      name:'R3J independent reviewer',role:'ADMIN',oidcSubject:s2}
    ]});
-   const baseAgent=new AgentService(db as PrismaService);
+   const baseAgent=new AgentService(integrationRuntime);
    const signer=(value:ReturnType<typeof manifest>)=>sign(null,
     Buffer.from('medsol-r3g-dag-signature-v1\n'+offlineDagDigest(value)),
     keys.privateKey).toString('base64url');
-   const leases=new WorkflowLeaseService(db as PrismaService);
-   const flow=new MarketingWorkflowService(db as PrismaService,baseAgent,
+   const leases=new WorkflowLeaseService(integrationRuntime);
+   const flow=new MarketingWorkflowService(integrationRuntime,baseAgent,
     {} as any,leases);
-   const approval=new ApprovalService(db as PrismaService,flow);
+   const approval=new ApprovalService(integrationRuntime,flow);
    const m=manifest(),release=await flow.dagPropose(org,author,{
     manifest:m,signature:signer(m),signerKeyId:'r3j-offline-trust'});
    await flow.dagApprove(org,reviewer,release.id,1);
@@ -69,7 +70,7 @@ describe('R3-J cross-engine offline recovery and release acceptance',()=>{
    expect(run1.status).toBe('RUNNING');
    if(!run1.workflowExecutionId)throw Error('Run must persist');
    let injected=false,armAfterExecution=false;
-   const proxyLeases=new WorkflowLeaseService(db as PrismaService);
+   const proxyLeases=new WorkflowLeaseService(integrationRuntime);
    const originalAssert=proxyLeases.assertActive.bind(proxyLeases);
    proxyLeases.assertActive=async lease=>{
     await originalAssert(lease);
@@ -91,7 +92,7 @@ describe('R3-J cross-engine offline recovery and release acceptance',()=>{
      return result;
     }
    };
-   const competing=new MarketingWorkflowService(db as PrismaService,
+   const competing=new MarketingWorkflowService(integrationRuntime,
     proxyAgent as AgentService,{} as any,proxyLeases);
    await expect(competing.dagTick(org,author,run1.workflowExecutionId))
     .rejects.toThrow(/lease|superseded|expired|fenc/i);
@@ -214,7 +215,7 @@ describe('R3-J cross-engine offline recovery and release acceptance',()=>{
    }});
    const [a,b]=await Promise.allSettled([
     leases.claim(org,leaseWf.id,30000),
-    new WorkflowLeaseService(db as PrismaService).claim(org,leaseWf.id,30000)
+    new WorkflowLeaseService(integrationRuntime).claim(org,leaseWf.id,30000)
    ]);
    expect([a,b].filter(x=>x.status==='fulfilled')).toHaveLength(1);
    const winner=([a,b].find(x=>x.status==='fulfilled') as
@@ -225,7 +226,7 @@ describe('R3-J cross-engine offline recovery and release acceptance',()=>{
    await expect(leases.assertActive(winner)).rejects.toThrow('stale');
 
    const report=new MarketingCommandCenterService(
-    db as PrismaService,{} as any,{} as any,{} as any,
+    integrationRuntime,{} as any,{} as any,{} as any,
     {} as any,{} as any);
    const observed=await report.r3ReleaseReadiness(org);
    expect(observed).toMatchObject({

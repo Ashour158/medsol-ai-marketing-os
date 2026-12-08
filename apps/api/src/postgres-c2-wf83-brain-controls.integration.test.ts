@@ -1,3 +1,4 @@
+import {integrationRuntime} from './integration-runtime.test-helper.js';
 import {describe,expect,it} from 'vitest';
 import {PrismaClient} from '@prisma/client';
 import {randomUUID} from 'node:crypto';
@@ -13,7 +14,7 @@ describe.skipIf(!enabled)('Close-out round 2 WF83 PostgreSQL: brain-run supervis
   const org='wf83-'+randomUUID(),correlationId='wf83-corr-'+randomUUID();
   const a={organizationId:org,userId:'wf83-a-'+randomUUID()},b={organizationId:org,userId:'wf83-b-'+randomUUID()};
   const tx=(fn:(t:any)=>Promise<any>):Promise<any>=>withMarketingTenant(db,org,fn);
-  const ledger=new BrainRunLedgerService(db as any);
+  const ledger=new BrainRunLedgerService(integrationRuntime);
   const at=async(id:string)=>(await ledger.get(org,id)).updatedAt.toISOString();
   const ctl=async(who:typeof a,id:string,action:string,extra:Record<string,unknown>={})=>ledger.control(who,id,{action,reason:'Supervisor action for '+action,expectedUpdatedAt:await at(id),...extra});
   const exec=(runId:string,agentId:string,causationId:string|null)=>tx(t=>t.agentExecution.create({data:{id:'wf83-x-'+randomUUID(),organizationId:org,agentId,correlationId,

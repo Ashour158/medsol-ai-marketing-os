@@ -1,3 +1,4 @@
+// Blueprint: WF24/AG-PRICE
 import {nextQuarterDraft,quarterBounds,quarterlyView,reviewQuarterObjective} from './quarterly-planning.js';
 import {comparableBudget} from './configured-approval-gates.js';
 import {snapshotApprovalSteps} from './c1-approval-steps.js';

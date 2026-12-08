@@ -9,4 +9,6 @@ coverage
 *.tsbuildinfo
 apps/web/*-playwright-report/
 apps/web/*-test-results/
+apps/web/test-results/
+apps/web/playwright-report/
 apps/web/test-results/r7-accessibility/
