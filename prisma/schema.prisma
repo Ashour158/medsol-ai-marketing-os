@@ -1359,6 +1359,7 @@ model SocialCommunityCase {
  updatedAt DateTime @updatedAt
  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
  brand Brand @relation(fields:[organizationId,brandId],references:[organizationId,id],onDelete:Restrict)
+ listeningEvidence SocialCommunityListeningEvidence?
  @@unique([organizationId,id])
  @@unique([organizationId,brandId,discussionId])
  @@index([organizationId,brandId,status,updatedAt],map:"SocialCommunityCase_queue_idx")
@@ -3819,4 +3820,17 @@ model CopilotMessage {
  @@unique([organizationId, id])
  @@index([organizationId, conversationId, createdAt])
  @@index([organizationId, userId, createdAt])
+}
+
+// R7c E17/WF36: provider identifiers are kept apart from the immutable case audit.
+model SocialCommunityListeningEvidence {
+ id String @id @default(cuid())
+ organizationId String
+ caseId String
+ providerDiscussionRef String
+ expiresAt DateTime
+ communityCase SocialCommunityCase @relation(fields:[organizationId,caseId],references:[organizationId,id],onDelete:Cascade)
+ @@unique([organizationId,id])
+ @@unique([organizationId,caseId])
+ @@index([organizationId,expiresAt],map:"SocialCommunityListeningEvidence_expiry_idx")
 }

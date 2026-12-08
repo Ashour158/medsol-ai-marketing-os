@@ -66,7 +66,12 @@ describe('E16 live social dispatch in CampaignPublicationService',()=>{
   expect(again.replayed).toBe(true);expect(calls).toHaveLength(1);
   await expect(w.svc.dispatchLive('org1',identity,'pub1',1,'other-key-00002')).rejects.toThrow(/different request key/);
   const v=await w.svc.verifyLiveDispatch('org1',identity,'pub1');
-  expect(v).toMatchObject({remoteDeliveryVerified:true,observedAccountRef:'123456'});
+  expect(v).toMatchObject({remoteDeliveryVerified:true,observedAccountRef:'123456',status:'PUBLISHED_VERIFIED'});
+  expect(w.pub.status).toBe('PUBLISHED_VERIFIED');
+  expect((await w.svc.verifyLiveDispatch('org1',identity,'pub1')).replayed).toBe(true);
+  expect(await w.svc.dispatchLive('org1',identity,'pub1',1,'request-key-0001'))
+   .toMatchObject({replayed:true,remoteDeliveryVerified:true,status:'PUBLISHED_VERIFIED'});
+  expect(calls).toHaveLength(2);
   expect(w.audits.at(-1)!.action).toBe('CAMPAIGN_PROVIDER_LIVE_READBACK_VERIFIED');
   expect(JSON.stringify(w.audits)).not.toContain('t'.repeat(32));
  });
@@ -76,6 +81,7 @@ describe('E16 live social dispatch in CampaignPublicationService',()=>{
   await w.svc.dispatchLive('org1',identity,'pub1',1,'request-key-0001');
   expect((await w.svc.verifyLiveDispatch('org1',identity,'pub1')).remoteDeliveryVerified).toBe(false);
   expect(w.audits.at(-1)!.action).toBe('CAMPAIGN_PROVIDER_LIVE_READBACK_MISMATCH');
+  expect(w.pub.status).toBe('OUTCOME_UNKNOWN');
  });
  it('refuses before the approved schedule time and after expiry, writing nothing',async()=>{
   const at=(ms:number)=>new Date(Date.now()+ms).toISOString();

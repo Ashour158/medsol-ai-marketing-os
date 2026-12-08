@@ -1,3 +1,4 @@
+import {purgeCommunityListeningEvidence} from './social-community-case.service.js';
 import {brandWhere,brandedApprovalsWhere} from './brand-access.js';
 import {DATA_CHECK_SYSTEM_ACTOR,runDataChecksIn} from './k6.service.js';
 import {ModelBudgetService} from './model-budget.service.js';
@@ -82,6 +83,7 @@ export class NotificationService implements OnModuleInit,OnModuleDestroy{
    }
    // Close-out Z5b
    await recordDueKpiSnapshots(this.db,o.id,now).catch(e=>this.log.warn('KPI snapshot '+o.id+': '+(e instanceof Error?e.message:e)));
+   await purgeCommunityListeningEvidence(this.db,o.id,now).catch(()=>this.log.warn('Could not purge expired listening references for tenant '+o.id));
    await this.sweep(o.id,now,true).catch(e=>this.log.warn('sweep '+o.id+': '+(e instanceof Error?e.message:e)));
   }
  }
