@@ -64,7 +64,7 @@ export class EducationJourneyOperations{
   const note=b.note===undefined?null:str(b.note,500);
   return withMarketingTenant(this.db,org,async tx=>{
    await authorize(tx,a,'email:manage');
-   if(action==='APPROVE')await authorize(tx,a,'email:release');
+   if(action==='APPROVE'||action==='REJECT')await authorize(tx,a,'email:release');
    await lock(tx,org,'education-journey');
    const j=await tx.marketingEducationJourney.findFirst({where:{organizationId:org,id:identifier(id)}});
    if(!j)throw new NotFoundException('Journey not found');
@@ -73,8 +73,8 @@ export class EducationJourneyOperations{
    const decided=action==='APPROVE'||action==='REJECT';
    const row=await tx.marketingEducationJourney.update({where:{id:j.id},data:{status,version:{increment:1},
     ...(action==='SUBMIT'?{submittedBy:a.userId,reviewedBy:null,reviewedAt:null,reviewNote:null}:{}),
-    ...(action==='APPROVE'?{reviewedBy:a.userId,reviewedAt:new Date(),reviewNote:note}:{}),
-    ...(action==='REJECT'?{submittedBy:null,reviewNote:note}:{})}});
+    ...(decided?{reviewedBy:a.userId,reviewedAt:new Date(),reviewNote:note}:{}),
+    ...(action==='REJECT'?{submittedBy:null}:{})}});
    await audit(tx,a,'EDUCATION_JOURNEY_'+action,'MarketingEducationJourney',j.id,{status,note:decided?note:undefined,simulated:true},{status:j.status});
    return{...row,simulated:true,...offline};
   });
