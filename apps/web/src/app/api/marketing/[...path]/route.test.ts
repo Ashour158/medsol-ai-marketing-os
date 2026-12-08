@@ -15,9 +15,10 @@ const controllerFile=fileURLToPath(new URL(
 const controllerDir=fileURLToPath(new URL("../../../../../../api/src/controllers/",import.meta.url));
 const controllerSources=[readFileSync(controllerFile,"utf8"),...(existsSync(controllerDir)?readdirSync(controllerDir)
  .filter(f=>f.endsWith(".controller.ts")).sort().map(f=>readFileSync(controllerDir+f,"utf8")):[])].join("\n");
+const operatorOnlyRoutes=["marketing/operations/metrics","marketing/operations/delivery","marketing/operations/workers"];
 const endpoints=[...controllerSources
  .matchAll(/@(Get|Post)\('([^']+)'\)/g)]
- .filter(x=>!["health","readyz","health/ready","health/metrics"].includes(x[2]??"")&&!x[2]?.startsWith("marketing/sessions")&&x[2]!=="marketing/tenancy/onboarding"&&!x[2]?.startsWith("webhooks/")&&!x[2]?.startsWith("public/"))
+ .filter(x=>!["health","readyz","health/ready","health/metrics"].includes(x[2]??"")&&!x[2]?.startsWith("marketing/sessions")&&x[2]!=="marketing/tenancy/onboarding"&&!x[2]?.startsWith("webhooks/")&&!x[2]?.startsWith("public/")&&!operatorOnlyRoutes.includes(x[2]??""))
  .map(x=>({method:x[1]==="Get"?"GET":"POST",
   template:"/"+x[2]!,path:"/"+x[2]!.replace(/:([A-Za-z]+)/g,(_,key:string)=>
    key==="kind"?"BRAIN_STALE":key==="file"?"en.vtt":"id-acceptance")}));
@@ -68,6 +69,11 @@ beforeAll(async()=>{
 afterEach(()=>vi.unstubAllGlobals());
 afterAll(()=>{process.env={...initial};});
 describe("R3-U authenticated web boundary contract across actual API inventory",()=>{
+ it("keeps raw operations diagnostics behind the private API",async()=>{
+  const upstream=mockUpstream();
+  for(const route of operatorOnlyRoutes)expect((await call("/"+route)).status).toBe(404);
+  expect(upstream).not.toHaveBeenCalled();
+ });
  it("T16-001 forwards every approved API campaign/agent/creative/consent route through one authenticated BFF",async()=>{
   // The single added T5B audited context-preview route extends the original
   // 145-route authenticated inventory. All routes must stay BFF-allowlisted.
@@ -75,7 +81,7 @@ describe("R3-U authenticated web boundary contract across actual API inventory",
   // The marketing-moments calendar adds exactly three read-only GET routes.
   // +2 K1 workspace layout routes, +11 K2 notification and report routes.
   // +8 K3 drafting, daily brief and moment plan routes.
-  expect(endpoints).toHaveLength(671); // +2 Part XV results proposal; +1 Part XV production coordination; +1 Part XV dead-letter replay; +10 Part XIV (CMO dashboard, production pipeline, co-pilot); +23 Part XIII growth loop (public link routes never pass the BFF); +4 E16 live connectors (status, measurement sync, live dispatch/readback); signed provider webhooks never pass the BFF; +1 R6e user brands and +1 R6i workflow requests combined; +3 R5f quarterly objectives; +1 R5c agency acceptance; +14 R5b organization structure, approval cover, invitations, sessions, agent SLA, agency clients; +2 R4d manual invoice routes; +1 R4b creative approval picker; -1 onboarding moved to /api/auth only; +4 R3f SaaS; +2 R3e operations; +1 campaign portfolio; +1 campaign phase; +10 Close-out Z7b; +31 Close-out Z6b; +3 Close-out Z5b; +5 Close-out Z4b; +1 Close-out round 2 E32; +4 Close-out round 2 E06; +3 Close-out round 2 E07/E08; +1 Close-out round 2 WF28; +1 Close-out round 2 WF83; +1 Close-out round 2 WF80; +6 Close-out round 2 E40; +1 Close-out Z7 runtime; +3 Close-out Z6 exchange rates; +2 Close-out Z3 conflicts; +1 Close-out Z3; +1 Close-out Z2 threads; +2 Close-out Z2; +1 Close-out Z1 captions; +8 Close-out M1 motion; +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +11 Close-out K10; Close-out Y4; +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +20 Close-out Y2; Close-out Y5 +23; +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +1 Close-out Y6; +7 Close-out Y6 render
+  expect(endpoints).toHaveLength(668); // R7b excludes 3 operator diagnostics; +2 Part XV results proposal; +1 Part XV production coordination; +1 Part XV dead-letter replay; +10 Part XIV (CMO dashboard, production pipeline, co-pilot); +23 Part XIII growth loop (public link routes never pass the BFF); +4 E16 live connectors (status, measurement sync, live dispatch/readback); signed provider webhooks never pass the BFF; +1 R6e user brands and +1 R6i workflow requests combined; +3 R5f quarterly objectives; +1 R5c agency acceptance; +14 R5b organization structure, approval cover, invitations, sessions, agent SLA, agency clients; +2 R4d manual invoice routes; +1 R4b creative approval picker; -1 onboarding moved to /api/auth only; +4 R3f SaaS; +2 R3e operations; +1 campaign portfolio; +1 campaign phase; +10 Close-out Z7b; +31 Close-out Z6b; +3 Close-out Z5b; +5 Close-out Z4b; +1 Close-out round 2 E32; +4 Close-out round 2 E06; +3 Close-out round 2 E07/E08; +1 Close-out round 2 WF28; +1 Close-out round 2 WF83; +1 Close-out round 2 WF80; +6 Close-out round 2 E40; +1 Close-out Z7 runtime; +3 Close-out Z6 exchange rates; +2 Close-out Z3 conflicts; +1 Close-out Z3; +1 Close-out Z2 threads; +2 Close-out Z2; +1 Close-out Z1 captions; +8 Close-out M1 motion; +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +11 Close-out K10; Close-out Y4; +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +20 Close-out Y2; Close-out Y5 +23; +12 Build-24 X3; +11 Build-24 X4; +16 Build-24 X5; +16 Build-24 X6; +1 Close-out K8; +6 Close-out K9; +1 Close-out Y6; +7 Close-out Y6 render
   expect(endpoints).toContainEqual({method:'POST',template:'/marketing/command-center/incidents/OUTBOX_DEAD_LETTER/:id/replay',path:'/marketing/command-center/incidents/OUTBOX_DEAD_LETTER/id-acceptance/replay'});
   expect(endpoints).toContainEqual({method:'GET',template:'/marketing/production/coordination',path:'/marketing/production/coordination'});
   expect(endpoints).toContainEqual({method:'GET',template:'/marketing/dashboards/cmo',path:'/marketing/dashboards/cmo'});
@@ -120,7 +126,6 @@ describe("R3-U authenticated web boundary contract across actual API inventory",
   expect(endpoints).toContainEqual({method:'GET',template:'/marketing/admin/subscription/invoices',path:'/marketing/admin/subscription/invoices'});
   expect(endpoints).toContainEqual({method:'POST',template:'/marketing/admin/subscription/invoices',path:'/marketing/admin/subscription/invoices'});
   expect(endpoints).toContainEqual({method:'GET',template:'/marketing/publications/editorial-calendar/brands',path:'/marketing/publications/editorial-calendar/brands'});
-  expect(endpoints).toContainEqual({method:'GET',template:'/marketing/operations/metrics',path:'/marketing/operations/metrics'});
   expect(endpoints.find(endpoint=>endpoint.path==='/health/metrics')).toBeUndefined();
   expect(endpoints).toContainEqual({method:'GET',template:'/marketing/operations/readiness',path:'/marketing/operations/readiness'});
   expect(endpoints.find(endpoint=>endpoint.path==='/health/ready')).toBeUndefined();
