@@ -316,11 +316,12 @@ export class Y2AdminOperations{
    return found;
   });
   const bytes=await loadVaultBytes(row);
-  const text=(await extractDocumentText(bytes,row.mime)).text;
+  const isText=row.mime.startsWith('text/');
+  const text=isText?bytes.toString('utf8'):(await extractDocumentText(bytes,row.mime)).text;
   if(!text.trim())throw new BadRequestException('No extractable text (scanned documents need OCR, which is not enabled)');
   if(text.length>24000)throw new BadRequestException('Text exceeds knowledge intake limit; split into reviewed documents');
   const doc=await this.learning.ingestKnowledge(a.organizationId,a,{sourceKey:'vault-'+row.id,title:row.name,text,
-   accessMode:agentScope.length?'AGENT_SCOPED':'REVIEWERS_ONLY',agentScope,expiresAt:expiresAt?.toISOString()});
+   ...(isText?{mediaType:row.mime}:{}),accessMode:agentScope.length?'AGENT_SCOPED':'REVIEWERS_ONLY',agentScope,expiresAt:expiresAt?.toISOString()});
   return this.tx(a,async tx=>{
    await authorize(tx,a,'knowledge:manage');
    const result=await tx.knowledgeVaultFile.updateMany({where:{organizationId:a.organizationId,id,version:row.version,
