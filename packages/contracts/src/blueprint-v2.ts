@@ -1287,7 +1287,7 @@ export const TARGET_WORKFLOWS = [
     "release": "R2",
     "owner": "Paid Media",
     "state": "PARTIAL",
-    "blocker": "Approved Part XIII (v2.7) growth-loop amendment (6 Dec 2026). Built (G1): approved ad launch with digest-bound single-use dispatch, owner-approved budget rules with a pure evaluator (hard cap, max share moved, same currency only), proposed/auto moves, reversal, audit and FORCE RLS; SIMULATION when the ads.*.manage gate is blocked. Remaining: Meta and Google app review and real-account verification, provider-reported period spend for the cap, and independent acceptance. R8 (7 Dec 2026): launching an approved ad now needs the separate HIGH permission ads:launch (administrators and marketing directors)."
+    "blocker": "Approved Part XIII (v2.7) growth-loop amendment (6 Dec 2026). Built (G1): approved ad launch with digest-bound single-use dispatch, owner-approved budget rules with a pure evaluator (hard cap, max share moved, same currency only), proposed/auto moves, reversal, audit and FORCE RLS; SIMULATION when the ads.*.manage gate is blocked. Remaining: Meta and Google app review and real-account verification, provider-reported period spend for the cap, and independent acceptance. R8 (7 Dec 2026): launching an approved ad now needs the separate HIGH permission ads:launch (administrators and marketing directors). Round 8 verifies both ad launch adapters stop before transport when any of the five live connector conditions fails."
   },
   {
     "id": "WF93",

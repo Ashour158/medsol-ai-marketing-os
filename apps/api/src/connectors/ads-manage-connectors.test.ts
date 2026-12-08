@@ -10,6 +10,24 @@ const payload={accountRef:'123456',identityRef:'1234567',name:'WF92 Test',headli
  endsAt:new Date('2026-12-30T00:00:00Z'),destinationUrl:'https://clinic.example/book',requestKey:'req-12345678'};
 const res=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{'x-fb-trace-id':'trace'}});
 
+describe.each([
+ {id:'ads.meta.manage',credential:'MARKETING_CONNECTOR_META_ADS_MANAGE_TOKEN',Adapter:MetaAdsManageAdapter,accountRef:'123456'},
+ {id:'ads.google.manage',credential:'MARKETING_CONNECTOR_GOOGLE_ADS_MANAGE_TOKEN',Adapter:GoogleAdsManageAdapter,accountRef:'1234567890'},
+])('WF92 live launch gate for $id',({id,credential,Adapter,accountRef})=>{
+ it.each([
+  {block:'DEPLOYMENT_EFFECTS_OFF',env:{MARKETING_EXTERNAL_EFFECTS_ENABLED:'false'},settings:{}},
+  {block:'OPERATOR_NOT_ENABLED',env:{MARKETING_LIVE_CONNECTORS:''},settings:{}},
+  {block:'CREDENTIAL_MISSING',env:{[credential]:''},settings:{}},
+  {block:'COMPANY_GLOBAL_STOP_ON',env:{},settings:{'features.killSwitchExternalEffects':true}},
+  {block:'COMPANY_NOT_ALLOWED',env:{},settings:{'integrations.liveConnectors':[]}},
+ ])('denies the launch before transport when $block',async({block,env,settings})=>{
+  const ready=on(id,credential),transport=vi.fn();
+  const adapter=new Adapter({env:{...ready.env,...env},companySettings:{...ready.companySettings,...settings},transport});
+  await expect(adapter.launch({...payload,accountRef})).rejects.toMatchObject({blocks:[block]});
+  expect(transport).not.toHaveBeenCalled();
+ });
+});
+
 describe('ads.*.manage adapters',()=>{
  it('blocked gate never calls the transport',async()=>{
   const transport=vi.fn();
