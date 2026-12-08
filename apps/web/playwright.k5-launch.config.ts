@@ -6,7 +6,7 @@ const pilot=process.env.MARKETING_K5_PILOT==='1';
 const servers=Array.isArray(realStack.webServer)?realStack.webServer:[];
 export default defineConfig({
  ...realStack,
-  testMatch:pilot?'**/k5-pilot-onboarding.pw.ts':'**/k5-launch-acceptance.pw.ts',
+  testMatch:pilot?'**/k5-pilot-onboarding.pw.ts':['**/k5-launch-acceptance.pw.ts','**/r8-area-journeys.pw.ts'],
  webServer:servers.map(server=>({...server,env:{...server.env,
   ...(server.command.includes('local-https-proxy.mjs')?{MARKETING_K5_PILOT_CSP:'1'}:{}),
   ...(pilot?{
