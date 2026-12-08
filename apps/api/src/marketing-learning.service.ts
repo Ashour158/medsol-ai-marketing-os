@@ -1,3 +1,4 @@
+import {extractKnowledgeText} from './knowledge-document-text.js';
 // Blueprint: E03/E33/WF20/WF21/WF37/WF38/S02/AG-MARKET
 import {X5WorkforceOperations} from './x5-workforce-operations.js';
 import {X6ChannelOperations} from './x6-channel-operations.js';
@@ -173,7 +174,7 @@ export class MarketingLearningService {
    title:'Accepted campaign close-out lesson',text:lesson,accessMode:share?'AGENT_SCOPED':'REVIEWERS_ONLY',agentScope:share?['MKT-CONT-001']:[]},true);
  }
  async ingestKnowledge(org:string,identity:VerifiedIdentity,raw:{
-   sourceKey?:unknown;title?:unknown;text?:unknown;sourceUrl?:unknown;
+   sourceKey?:unknown;title?:unknown;text?:unknown;mediaType?:unknown;sourceUrl?:unknown;
    publishedAt?:unknown;expiresAt?:unknown;accessMode?:unknown;
    agentScope?:unknown;governedImport?:unknown;businessProfile?:unknown;businessProfileAttested?:unknown;syntheticFeedback?:unknown
  },closeoutOrigin=false){
@@ -228,6 +229,10 @@ export class MarketingLearningService {
    catch(e){throw new BadRequestException(e instanceof Error?e.message:'Invalid governed source import');}
   }
   const sourceType=governed?'GOVERNED_IMPORT':'MANUAL';
+  if(raw.mediaType!==undefined){
+   if(profileMode||feedbackMode||governed||closeoutOrigin)throw new BadRequestException('Text format is only available for manual documents');
+   sourceText=extractKnowledgeText(sourceText,raw.mediaType);
+  }
   const chunks=chunkKnowledge(sourceText);
   if(feedback&&chunks.length!==1)throw new BadRequestException('Synthetic feedback must occupy exactly one immutable chunk');
   if(profile&&chunks.length!==1)throw new BadRequestException('Business profile must occupy exactly one immutable chunk');

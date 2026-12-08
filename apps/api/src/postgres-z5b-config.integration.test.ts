@@ -364,6 +364,21 @@ describe.skipIf(process.env.MARKETING_DB_INTEGRATION!=='1')('Z5b configuration a
  });
 
 
+ it.each([
+  {mediaType:'text/csv',text:'Topic,Summary\nIntake,Documented guidance'},
+  {mediaType:'text/html',text:'<h1>Intake</h1><p>Documented guidance</p>'},
+ ])('quarantines and independently reviews $mediaType',async({mediaType,text})=>{
+  const created=await learning.ingestKnowledge(org,maker,{
+   sourceKey:'wf71-document-'+randomUUID(),title:'Intake guidance',text,mediaType,
+   accessMode:'AGENT_SCOPED',agentScope:['MKT-ANA-001'],expiresAt:new Date(Date.now()+86400000).toISOString(),
+  });
+  expect(created.status).toBe('QUARANTINED');
+  await expect(learning.reviewKnowledge(org,maker,created.id,'REVIEW','Reviewed intake guidance')).rejects.toThrow('Independent');
+  await learning.reviewKnowledge(org,checker,created.id,'REVIEW','Reviewed intake guidance');
+  const result=await readKnowledgeStudio(integrationRuntime,maker,{});
+  expect(result.corpus).toContainEqual(expect.objectContaining({id:created.id}));
+ });
+
  it('stages and verifies a canary across canonical settings and service catalog owners, then rolls back',async()=>{
   const service=(name:string)=>withMarketingTenant(db,org,tx=>saveServiceCatalogIn(tx,maker,{
    name,policy:communityElapsedPolicy('NORMAL'),requiredFields:['brief'],defaultAssigneeRole:'ADMIN',enabled:true,expectedVersion:0,
