@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest';
-import {approvalAging,budgetByCurrency,channelResults,currencyExponent,flightDays,leadTrend,minorToMajor} from './cmo-dashboard.js';
+import {approvalAging,budgetByCurrency,channelResults,currencyExponent,flightDays,cmoSummaryRows,leadTrend,minorToMajor} from './cmo-dashboard.js';
 import type {RevenueRow} from './revenue-brief.js';
 const d=(s:string)=>new Date(s+'T00:00:00Z');
 describe('WF97 budget aggregation',()=>{
@@ -68,5 +68,21 @@ describe('E26/WF63 AI quality',()=>{
    {source:'TEMPLATE',total:1,keptAsWritten:0,edited:0,discarded:1,inProgress:0,acceptanceRate:0}]);
   expect(q.runs).toEqual({completed:6,needsPerson:2,failed:0,other:3,successRate:75});
   expect(aiQuality([],[])).toEqual({drafts:[],runs:{completed:0,needsPerson:0,failed:0,other:0,successRate:null}});
+ });
+});
+describe('WF97 scheduled CMO summary rows',()=>{
+ it('keeps currencies apart, labels unreviewed spend and simulated leads, and leaves out figures the viewer cannot see',()=>{
+  const rows=cmoSummaryRows({plan:[{currency:'USD',plannedMinor:500000},{currency:'EGP',plannedMinor:100}],
+   spend:[{currency:'USD',micros:1_250_000_000n,reviewed:true,simulated:false},{currency:'USD',micros:10_000_000n,reviewed:false,simulated:false}],
+   leads:{real:4,simulated:2,qualified:1},approvals:{pending:3,oldestDays:5},campaigns:[{status:'IN_PROGRESS',count:2}],
+   drafts:{total:5,keptAsWritten:2,edited:1,discarded:1},attributionLabel:'Last touch, 30-day window'});
+  expect(rows).toContainEqual({area:'Budget',figure:'Approved plan (USD)',value:'5000.00',source:'MarketingPlanLine (APPROVED)',state:'APPROVED'});
+  expect(rows).toContainEqual(expect.objectContaining({figure:'Reviewed spend (USD)',value:'1250.00'}));
+  expect(rows).toContainEqual(expect.objectContaining({figure:'Unreviewed or simulated spend (USD)',value:'10.00',state:'NOT_REVIEWED'}));
+  expect(rows).toContainEqual(expect.objectContaining({figure:'Reviewed spend (EGP)',value:'0.00'}));
+  expect(rows).toContainEqual(expect.objectContaining({figure:'Real leads',value:'4',state:'RECORDED (Last touch, 30-day window)'}));
+  expect(rows).toContainEqual(expect.objectContaining({figure:'Simulated leads (not real)',state:'SIMULATED'}));
+  const limited=cmoSummaryRows({plan:null,spend:null,leads:null,approvals:{pending:0,oldestDays:null},campaigns:[],drafts:{total:0,keptAsWritten:0,edited:0,discarded:0},attributionLabel:null});
+  expect(limited.map(r=>r.area)).toEqual(['Approvals','AI quality']);
  });
 });

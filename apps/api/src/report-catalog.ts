@@ -13,6 +13,7 @@ export const REPORT_CATALOG:readonly ReportDefinition[]=[
  {id:'audit-activity',title:'Audit activity',description:'Audited actions in the period by type and actor.',permission:'audit:view',maxDays:92,params:[],simulated:false},
  {id:'publication-simulations',title:'Publication simulations',description:'Sandbox publication intents by status. No real posts are made at launch.',permission:'social:view',maxDays:366,params:[],simulated:true},
  // Close-out K10 (WF75): approved custom KPIs over the governed metric catalog.
+ {id:'cmo-summary',title:'CMO summary',description:'Plan against reviewed spend per currency, leads, approvals waiting, campaigns by phase and how AI drafts were received. Internal recipients only.',permission:'dashboard:view',maxDays:92,params:[],simulated:false},
  {id:'custom-kpis',title:'Custom KPIs',description:'Approved custom KPIs with value, target, status and source lineage. No data is never shown as zero.',permission:'reports:view',maxDays:366,params:[],simulated:false}
 ];
 export function reportDefinition(id:string):ReportDefinition{

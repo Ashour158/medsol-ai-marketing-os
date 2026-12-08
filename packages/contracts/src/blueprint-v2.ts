@@ -1134,7 +1134,7 @@ export const TARGET_WORKFLOWS = [
     "owner": "MarketingPerformanceService",
     "state": "PARTIAL",
     "goal": "E20/E21: metric definitions, approved dimensions, target and report layouts, scheduling, snapshot/export and access recheck",
-    "blocker": "Product-owner-requested v2.5 target. Close-out R3H (30 Nov 2026): delivered independently reviewed KPI definitions for nine approved owner metrics with bounded filters, source lineage, recipient and source permission checks, and daily internal history. Named dashboard layouts assemble catalogued widgets. Reports use separately defined report types and schedules. Remaining: user-authored metrics, widgets and report templates outside the existing catalogs, and independent acceptance."
+    "blocker": "Product-owner-requested v2.5 target. Close-out R3H (30 Nov 2026): delivered independently reviewed KPI definitions for nine approved owner metrics with bounded filters, source lineage, recipient and source permission checks, and daily internal history. Named dashboard layouts assemble catalogued widgets. Reports use separately defined report types and schedules. Remaining: user-authored metrics, widgets and report templates outside the existing catalogs, and independent acceptance. Part XV: scheduled internal CMO summary report (cmo-summary) on the existing report schedules; recipients are active users of the organization, brand-scoped members are left out, and each viewer sees only figures their role allows."
   },
   {
     "id": "WF76",
@@ -1332,7 +1332,7 @@ export const TARGET_WORKFLOWS = [
     "release": "R2",
     "owner": "Measurement",
     "state": "PARTIAL",
-    "blocker": "Approved Part XIV (v2.8) amendment (7 Dec 2026). Built (P4): one CMO view of budget against approved plan and actual spend, results by channel, leads and pipeline, approvals waiting with age, production status and AI cost, each figure showing its source and review state. Production now follows approved context (P1: strategy, budget caps and claims gate drafting, ads and motion) and approved stages hand off to the next brain through the audited outbox (P2). Remaining: live analytics and ad connectors switched on, and independent acceptance."
+    "blocker": "Approved Part XIV (v2.8) amendment (7 Dec 2026). Built (P4): one CMO view of budget against approved plan and actual spend, results by channel, leads and pipeline, approvals waiting with age, production status and AI cost, each figure showing its source and review state. Production now follows approved context (P1: strategy, budget caps and claims gate drafting, ads and motion) and approved stages hand off to the next brain through the audited outbox (P2). Remaining: live analytics and ad connectors switched on, and independent acceptance. Part XV: scheduled internal CMO summary report (cmo-summary) on the existing report schedules; recipients are active users of the organization, brand-scoped members are left out, and each viewer sees only figures their role allows."
   }
 ] as const satisfies readonly TargetDomain[];
 export const TARGET_STUDIOS = [
