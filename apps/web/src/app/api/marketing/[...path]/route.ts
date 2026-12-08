@@ -525,7 +525,8 @@ async function forward(request: NextRequest, context: { params: Promise<{ path: 
       )) ||
       (resource === "reports" && !(
        (request.method==="GET" && (path.length===1 || (path.length===2 && !!id && /^[a-z0-9-]{3,64}$/.test(id)) || (path.length===3 && !!id && /^[a-z0-9-]{3,64}$/.test(id) && action==="csv"))) ||
-       (request.method==="POST" && ((path.length===2 && id==="schedules") || (path.length===4 && id==="schedules" && !!action && operation==="disable")))
+       (request.method==="GET" && path.length===4 && id==="templates" && !!action && operation==="run") ||
+       (request.method==="POST" && ((path.length===2 && (id==="schedules"||id==="templates")) || (path.length===4 && id==="schedules" && !!action && operation==="disable") || (path.length===4 && id==="templates" && !!action && operation==="action")))
       )) ||
       (resource === "workspace" && !(path.length===2&&(
        (id==="layout"||id==="usage")&&(request.method==="GET"||request.method==="POST")||

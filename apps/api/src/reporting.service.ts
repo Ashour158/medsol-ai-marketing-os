@@ -14,6 +14,9 @@ import {authorize} from './x1-work-planning-domain.js';
 import {marketWatchRows} from './wf21-market-watch-report.js';
 import {evaluateKpi,metricById,type KpiDefinitionInput} from './custom-kpi.js';
 import type {VerifiedIdentity} from './oidc-identity.js';
+// Part XV C9c (WF75)
+import {applyTemplate,templateAction,templateInput,templateTransition,unknownColumns,type KpiFigure} from './wf75-report-templates.js';
+import {assertVersion,audit,exact,identifier,json,lock,offline,str} from './x1-work-planning-domain.js';
 
 /** K2 reporting owner: read-only reports over canonical owners plus audited schedules. */
 const MAX_ROWS=5000;
@@ -34,11 +37,89 @@ export class ReportingService{
   const def=reportDefinition(reportId);
   if(!holdsFine(identity,def.permission))throw new ForbiddenException('Marketing permission denied: '+def.permission);
   const p=parseReportParams(def,query);
-  return withMarketingTenant(this.db,identity.organizationId,async tx=>{
-   if(def.id==='custom-kpis')await authorize(tx,identity,'reports:view');
-   if(def.id==='cmo-summary')await authorize(tx,identity,'dashboard:view');
-   return this.build(tx,identity.organizationId,def.id,p,identity);
+  return withMarketingTenant(this.db,identity.organizationId,tx=>this.checkedBuild(tx,identity,def.id,p));
+ }
+ private async checkedBuild(tx:Prisma.TransactionClient,identity:VerifiedIdentity,reportId:string,p:ReportParams){
+  const def=reportDefinition(reportId);
+  if(!holdsFine(identity,def.permission))throw new ForbiddenException('Marketing permission denied: '+def.permission);
+  if(def.id==='custom-kpis')await authorize(tx,identity,'reports:view');
+  if(def.id==='cmo-summary')await authorize(tx,identity,'dashboard:view');
+  return this.build(tx,identity.organizationId,def.id,p,identity);
+ }
+ // ── Part XV C9c (WF75): report templates ──
+ async listTemplates(identity:VerifiedIdentity){
+  const org=identity.organizationId;
+  return withMarketingTenant(this.db,org,async tx=>{
+   await authorize(tx,identity,'reports:view');
+   const rows=await tx.marketingReportTemplate.findMany({where:{organizationId:org},orderBy:{updatedAt:'desc'},take:200});
+   const fine=fallbackFinePermissions(identity);
+   return{organizationId:org,templates:rows.filter(t=>fine.includes(reportDefinition(t.sourceReportId).permission)),...offline,mutatesState:false as const};
   });
+ }
+ async createTemplate(identity:VerifiedIdentity,raw:unknown){
+  const d=templateInput(raw),org=identity.organizationId;
+  return withMarketingTenant(this.db,org,async tx=>{
+   await authorize(tx,identity,'reports:manage');
+   const today=new Date().toISOString().slice(0,10);
+   const probe=await this.checkedBuild(tx,identity,d.sourceReportId,parseReportParams(reportDefinition(d.sourceReportId),{from:today,to:today}));
+   const missing=unknownColumns(d.columns,probe.columns);
+   if(missing.length)throw new BadRequestException('columns not in '+d.sourceReportId+': '+missing.join(', '));
+   await this.templateKpis(tx,identity,d.kpiIds,true);
+   const row=await tx.marketingReportTemplate.create({data:{organizationId:org,...d,columns:json(d.columns),kpiIds:json(d.kpiIds),createdBy:identity.userId}});
+   await audit(tx,identity,'REPORT_TEMPLATE_CREATED','MarketingReportTemplate',row.id,{name:d.name,sourceReportId:d.sourceReportId,columns:d.columns.length,kpis:d.kpiIds.length});
+   return{...row,...offline};
+  });
+ }
+ async templateAction(identity:VerifiedIdentity,id:unknown,raw:unknown){
+  const b=exact(raw,['expectedVersion','action'],['note']),action=templateAction(b.action),org=identity.organizationId;
+  const note=b.note===undefined?null:str(b.note,500);
+  return withMarketingTenant(this.db,org,async tx=>{
+   await authorize(tx,identity,'reports:manage');
+   await lock(tx,org,'report-template');
+   const t=await tx.marketingReportTemplate.findFirst({where:{organizationId:org,id:identifier(id)}});
+   if(!t)throw new NotFoundException('Report template not found');
+   assertVersion(t,b.expectedVersion);
+   const status=templateTransition(t,action,identity.userId);
+   // The reviewer must be able to see what they approve: the source report and every KPI in it.
+   if(action==='APPROVE'){
+    if(!holdsFine(identity,reportDefinition(t.sourceReportId).permission))throw new ForbiddenException('Marketing permission denied: '+reportDefinition(t.sourceReportId).permission);
+    await this.templateKpis(tx,identity,t.kpiIds as string[],true);
+   }
+   const row=await tx.marketingReportTemplate.update({where:{id:t.id},data:{status,version:{increment:1},
+    ...(action==='SUBMIT'?{submittedBy:identity.userId,reviewedBy:null,reviewedAt:null,reviewNote:null}:{}),
+    ...(action==='APPROVE'?{reviewedBy:identity.userId,reviewedAt:new Date(),reviewNote:note}:{}),
+    ...(action==='REJECT'?{submittedBy:null,reviewNote:note}:{})}});
+   await audit(tx,identity,'REPORT_TEMPLATE_'+action,'MarketingReportTemplate',t.id,{status,note:action==='APPROVE'||action==='REJECT'?note:undefined},{status:t.status});
+   return{...row,...offline};
+  });
+ }
+ async runTemplate(identity:VerifiedIdentity,id:unknown,query:Record<string,unknown>|undefined){
+  const org=identity.organizationId;
+  return withMarketingTenant(this.db,org,async tx=>{
+   await authorize(tx,identity,'reports:view');
+   const t=await tx.marketingReportTemplate.findFirst({where:{organizationId:org,id:identifier(id),status:'APPROVED'}});
+   if(!t)throw new NotFoundException('Approved report template not found');
+   const r=await this.checkedBuild(tx,identity,t.sourceReportId,parseReportParams(reportDefinition(t.sourceReportId),query));
+   return applyTemplate(r,{id:t.id,name:t.name,columns:t.columns as string[]},await this.templateKpis(tx,identity,t.kpiIds as string[],false));
+  });
+ }
+ /** Approved custom KPIs of a template. `strict` refuses ones that are missing or that the actor may not see. */
+ private async templateKpis(tx:Prisma.TransactionClient,identity:VerifiedIdentity,ids:readonly string[],strict:boolean):Promise<KpiFigure[]>{
+  if(!ids.length)return[];
+  const rows=await tx.customKpiDefinition.findMany({where:{organizationId:identity.organizationId,id:{in:[...ids]},status:'APPROVED'}});
+  const permissions=fallbackFinePermissions(identity);
+  if(strict&&rows.length!==ids.length)throw new BadRequestException('kpiIds: only approved custom KPIs can be used');
+  const out:KpiFigure[]=[];
+  for(const id of ids){
+   const k=rows.find(x=>x.id===id);
+   if(!k)continue;
+   const allowed=canReceiveKpi(k,identity.userId,permissions);
+   if(strict&&!allowed)throw new ForbiddenException('You lack access to the source of KPI '+k.name);
+   if(!allowed){out.push({kpiId:id,name:k.name,value:null,status:'HIDDEN',allowed:false});continue;}
+   const v=await evaluateKpi(tx,identity.organizationId,k.definition as KpiDefinitionInput);
+   out.push({kpiId:id,name:k.name,value:v.value,status:v.status,allowed:true});
+  }
+  return out;
  }
  /** Builds a report inside an existing tenant transaction (also used by scheduled delivery). */
  async build(tx:Prisma.TransactionClient,organizationId:string,reportId:string,p:ReportParams,actor?:VerifiedIdentity):Promise<ReportResult>{
@@ -171,7 +252,8 @@ export class ReportingService{
  }
  async createSchedule(identity:VerifiedIdentity,body:unknown){
   if(!holdsFine(identity,'reports:manage'))throw new ForbiddenException('Marketing permission denied: reports:manage');
-  const b=(body??{}) as {reportId?:unknown;cadence?:unknown;params?:unknown;recipients?:unknown};
+  const b=(body??{}) as {reportId?:unknown;cadence?:unknown;params?:unknown;recipients?:unknown;templateId?:unknown};
+  const templateId=b.templateId===undefined||b.templateId===null||b.templateId===''?null:identifier(b.templateId);
   if(typeof b.reportId!=='string')throw new BadRequestException('reportId required');
   const def=reportDefinition(b.reportId);
   if(!holdsFine(identity,def.permission))throw new ForbiddenException('Marketing permission denied: '+def.permission);
@@ -187,10 +269,13 @@ export class ReportingService{
    if(found.length!==new Set(recipients).size)throw new BadRequestException('Recipients must be active users of your organization');
    const blocked=found.filter(u=>!fallbackFinePermissions(u).includes(def.permission));
    if(blocked.length)throw new BadRequestException('Some recipients cannot view this report ('+def.permission+'); remove them or change their role');
+   // Part XV C9c (WF75): a schedule may deliver an approved template over the same report.
+   if(templateId&&!await tx.marketingReportTemplate.findFirst({where:{organizationId:identity.organizationId,id:templateId,status:'APPROVED',sourceReportId:def.id},select:{id:true}}))
+    throw new BadRequestException('templateId must be an approved template over '+def.id);
    const s=await tx.reportSchedule.create({data:{organizationId:identity.organizationId,reportId:def.id,cadence:b.cadence as Cadence,
-    params:params as Prisma.InputJsonValue,recipients:[...new Set(recipients)] as Prisma.InputJsonValue,nextRunAt:nextRunAt(b.cadence as Cadence,new Date()),createdBy:identity.userId}});
+    params:(templateId?{...params,templateId}:params) as Prisma.InputJsonValue,recipients:[...new Set(recipients)] as Prisma.InputJsonValue,nextRunAt:nextRunAt(b.cadence as Cadence,new Date()),createdBy:identity.userId}});
    await tx.auditEvent.create({data:{organizationId:identity.organizationId,actorType:'HUMAN',actorId:identity.userId,action:'REPORT_SCHEDULE_CREATED',
-    objectType:'ReportSchedule',objectId:s.id,correlationId:randomUUID(),after:{reportId:def.id,cadence:s.cadence,recipients:recipients.length}}});
+    objectType:'ReportSchedule',objectId:s.id,correlationId:randomUUID(),after:{reportId:def.id,cadence:s.cadence,recipients:recipients.length,templateId}}});
    return{id:s.id,reportId:s.reportId,cadence:s.cadence,nextRunAt:s.nextRunAt.toISOString(),enabled:true,version:1};
   });
  }

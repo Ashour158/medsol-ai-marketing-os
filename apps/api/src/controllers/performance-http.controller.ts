@@ -83,6 +83,19 @@ export class PerformanceHttpController {
  @Post('marketing/reports/schedules/:id/disable')
  disableReportSchedule(@Req() req:MarketingHttpRequest,@Param('id') id:string){return this.reporting.disableSchedule(req.identity,id)}
 
+ // Part XV C9c (WF75): report templates (declared before the :id report routes).
+ @Get('marketing/reports/templates')
+ reportTemplates(@Req() req:MarketingHttpRequest){return this.reporting.listTemplates(req.identity)}
+
+ @Post('marketing/reports/templates')
+ createReportTemplate(@Req() req:MarketingHttpRequest,@Body() b:unknown){return this.reporting.createTemplate(req.identity,b)}
+
+ @Post('marketing/reports/templates/:id/action')
+ reportTemplateAction(@Req() req:MarketingHttpRequest,@Param('id') id:string,@Body() b:unknown){return this.reporting.templateAction(req.identity,id,b)}
+
+ @Get('marketing/reports/templates/:id/run')
+ runReportTemplate(@Req() req:MarketingHttpRequest,@Param('id') id:string){return this.reporting.runTemplate(req.identity,id,req.query)}
+
  @Get('marketing/reports/:id/csv')
  async reportCsvExport(@Req() req:MarketingHttpRequest,@Param('id') id:string){
   const r=await this.reporting.run(req.identity,id,req.query);

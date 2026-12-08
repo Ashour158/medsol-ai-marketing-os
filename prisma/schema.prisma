@@ -50,6 +50,8 @@ model Organization {
   earnedCoverage MarketingEarnedCoverage[]
   // Part XV WF68 education journeys
   educationJourneys MarketingEducationJourney[]
+  // Part XV C9c WF75
+  reportTemplates MarketingReportTemplate[]
   // v2.8 Part XIV WF96
   copilotConversations CopilotConversation[]
   copilotMessages CopilotMessage[]
@@ -3874,6 +3876,29 @@ model MarketingEducationJourney {
  segment String
  steps Json
  startsOn DateTime
+ status String @default("DRAFT")
+ createdBy String
+ submittedBy String?
+ reviewedBy String?
+ reviewedAt DateTime?
+ reviewNote String?
+ version Int @default(1)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ @@unique([organizationId,id])
+ @@index([organizationId,status])
+}
+
+// ── Part XV C9c (WF75): user-authored report templates ─────────────────────
+/** Columns chosen from one catalogued report plus approved custom KPIs. Maker/checker approval; read-only when run. */
+model MarketingReportTemplate {
+ id String @id @default(cuid())
+ organizationId String
+ name String
+ sourceReportId String
+ columns Json
+ kpiIds Json
  status String @default("DRAFT")
  createdBy String
  submittedBy String?

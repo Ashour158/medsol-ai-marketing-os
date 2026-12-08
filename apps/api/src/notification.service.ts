@@ -220,6 +220,10 @@ export class NotificationService implements OnModuleInit,OnModuleDestroy{
   for(const s of await tx.reportSchedule.findMany({where:{organizationId,enabled:true,nextRunAt:{lte:now}},take:100})){
    const def=reportDefinition(s.reportId);
    const period=scheduledPeriod(s.cadence as Cadence,s.nextRunAt);
+   // Part XV C9c (WF75): a template that is no longer approved is not delivered.
+   const templateId=(s.params as {templateId?:unknown}|null)?.templateId;
+   const template=typeof templateId==='string'?await tx.marketingReportTemplate.findFirst({where:{organizationId,id:templateId,status:'APPROVED'},select:{name:true}}):undefined;
+   if(template===null){await tx.reportSchedule.update({where:{id:s.id},data:{lastRunAt:now,nextRunAt:nextRunAt(s.cadence as Cadence,now)}});continue;}
    // Close-out Z5b
    const kpis=s.reportId==='custom-kpis'?await tx.customKpiDefinition.findMany({
     where:{organizationId,status:'APPROVED'},select:{definition:true,recipientIds:true},take:200,
@@ -232,7 +236,7 @@ export class NotificationService implements OnModuleInit,OnModuleDestroy{
     return permissions.includes(def.permission)&&(!kpis||kpis.some(kpi=>canReceiveKpi(kpi,id,permissions)));
    });
    const q=new URLSearchParams({report:def.id,from:period.from,to:period.to,...Object.fromEntries(Object.entries((s.params??{}) as Record<string,unknown>).map(([k,v])=>[k,Array.isArray(v)?v.join(','):String(v)]))});
-   if(allowed.length)out.push({type:'report.ready',title:def.title+' report is ready',body:'Covers '+period.from+' to '+period.to+'. Opening it shows current data for that period.',
+   if(allowed.length)out.push({type:'report.ready',title:(template?template.name+' ('+def.title+')':def.title)+' report is ready',body:'Covers '+period.from+' to '+period.to+'. Opening it shows current data for that period.',
     link:'/app/reports?'+q.toString(),sourceType:'ReportSchedule',sourceId:s.id,dedupeKey:'report.ready:'+s.id+':'+s.nextRunAt.toISOString(),audience:{userIds:allowed}});
    await tx.reportSchedule.update({where:{id:s.id},data:{lastRunAt:now,nextRunAt:nextRunAt(s.cadence as Cadence,now)}});
   }

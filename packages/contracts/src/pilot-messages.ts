@@ -1,6 +1,25 @@
 /** Operator copy shared by the pilot workspace UI. Data and unknown messages retain their original text. */
 export type PilotLanguage="en"|"ar";
 const AR:Readonly<Record<string,string>>={
+ // Part XV C9c (WF75) report templates
+ "Report templates":"قوالب التقارير",
+ "A template keeps chosen columns of one report and approved custom KPIs. A second person approves it before it can run or be scheduled.":"يحتفظ القالب بأعمدة مختارة من تقرير واحد ومؤشرات أداء مخصصة معتمدة. يعتمده شخص ثانٍ قبل أن يمكن تشغيله أو جدولته.",
+ "New template":"قالب جديد",
+ "Run a report first, then choose its columns.":"شغّل تقريرًا أولًا، ثم اختر أعمدته.",
+ "Move earlier":"نقل للأعلى",
+ "Move later":"نقل للأسفل",
+ "Approved KPIs":"مؤشرات الأداء المعتمدة",
+ "Template saved as a draft.":"تم حفظ القالب كمسودة.",
+ "No report templates yet.":"لا توجد قوالب تقارير بعد.",
+ "Run template":"تشغيل القالب",
+ "DRAFT":"مسودة",
+ "IN_REVIEW":"قيد المراجعة",
+ "APPROVED":"معتمد",
+ "RETIRED":"متوقف نهائيًا",
+ "SUBMIT":"إرسال للمراجعة",
+ "APPROVE":"اعتماد",
+ "REJECT":"رفض",
+ "RETIRE":"إيقاف نهائي",
  "Creative studio":"استوديو الإبداع",
  "Creative assets with exact, version-bound approvals.":"أصول إبداعية بموافقات دقيقة مرتبطة بالإصدار.",
  "Calendar":"التقويم",

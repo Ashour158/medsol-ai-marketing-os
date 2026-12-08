@@ -501,6 +501,9 @@ export function permissionForMarketingRoute(method: string, path: string): Marke
   // K2: personal inbox and read-only reports; fine permissions are re-checked per report in ReportingService.
   if(/^\/marketing\/notifications(\/unread-count|\/preferences)?$/.test(path)&&method==='GET')return 'READ_PORTFOLIO';
   if(/^\/marketing\/notifications\/(read|preferences)$/.test(path)&&method==='POST')return 'READ_PORTFOLIO';
+  // Part XV C9c (WF75): report templates; reports:view/manage and source permissions are re-checked in ReportingService.
+  if(method==='GET'&&/^\/marketing\/reports\/templates\/[A-Za-z0-9_-]{1,128}\/run$/.test(path))return 'READ_PORTFOLIO';
+  if(method==='POST'&&/^\/marketing\/reports\/templates(\/[A-Za-z0-9_-]{1,128}\/action)?$/.test(path))return 'MANAGE_CAMPAIGN';
   if(method==='GET'&&/^\/marketing\/reports(\/schedules|\/[a-z0-9-]{3,64}(\/csv)?)?$/.test(path))return 'READ_PORTFOLIO';
   if(method==='POST'&&/^\/marketing\/reports\/schedules(\/[A-Za-z0-9_-]{1,128}\/disable)?$/.test(path))return 'MANAGE_CAMPAIGN';
   // K3: drafting runs an agent (EXECUTE_WORKFLOW); reading drafts, AI status and the brief is portfolio-level. Fine checks in services.
