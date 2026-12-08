@@ -95,6 +95,11 @@ describe.skipIf(!enabled)('Close-out round 2 WF28 PostgreSQL: runtime handover v
   const ok=await go();
   expect(await flows.dagTick(org,author,ok)).toMatchObject({status:'WAITING_APPROVAL'});
   expect(((await step(ok,'plan')).output as any).handover).toMatchObject({type:'LaunchPlan.v1'});
+  // Part XV C9a: the two branch agents were claimed together and run concurrently, recorded once in the audit.
+  const parallel=await tx(t=>t.auditEvent.findMany({where:{organizationId:org,objectId:ok,action:'DAG_PARALLEL_AGENTS_STARTED'}}));
+  expect(parallel).toHaveLength(1);
+  expect((parallel[0]!.after as any).stepKeys.sort()).toEqual(['concept','research']);
+  expect((await step(ok,'research')).status).toBe('COMPLETED');expect((await step(ok,'concept')).status).toBe('COMPLETED');
   // One branch carried over without a handover: the joined member is refused, audited, and does not run.
   const bad=await go();
   await tx(t=>t.workflowStepExecution.updateMany({where:{organizationId:org,workflowExecutionId:bad,stepKey:{in:['start','split','concept']}},

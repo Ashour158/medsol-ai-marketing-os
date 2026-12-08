@@ -29,6 +29,8 @@ import {createStandaloneTask} from './x1-work-operations.js';
 
 type WorkflowResult = { workflowExecutionId: string; status: string; currentStep: string; correlationId: string; output?: unknown };
 
+/** Part XV C9a (WF28): at most this many parallel branch agents run at once in one DAG run. */
+export const DAG_PARALLEL_AGENT_LIMIT=4;
 @Injectable()
 export class MarketingWorkflowService {
   workOperations(){return new X1WorkOperations(this.db);}
@@ -735,21 +737,24 @@ export class MarketingWorkflowService {
             throw new ForbiddenException('Remote model enabled; offline DAG cannot run');
            // Close-out round 2 (WF28): a team member starts only on the typed handover its signed contract expects from the
            // nearest upstream agent(s), including results carried over by a run migration.
-           const expectsType=signed.stepContracts?.[ready.id]?.handover?.input;
+           // Part XV C9a (WF28): every agent step that is ready on a parallel branch is claimed together and run concurrently.
+           const prepare=async(st:typeof ready)=>{
+           const cur=ledger.get(st.id)!;
+           const expectsType=signed.stepContracts?.[st.id]?.handover?.input;
            if(expectsType){
             // Part XV (WF28): after a join, the parallel branches must hand on exactly the expected set of types, one each.
-            const received=upstreamAgentSteps(plan,ready.id).map(u=>{const h=handoverOf(ledger.get(u)?.output);return{stepKey:u,type:h?.type??null,digest:h?.payloadDigest??null};});
+            const received=upstreamAgentSteps(plan,st.id).map(u=>{const h=handoverOf(ledger.get(u)?.output);return{stepKey:u,type:h?.type??null,digest:h?.payloadDigest??null};});
             const check=handoverInputSatisfied(expectsType,received);
             if(!check.ok){const mismatch={stepKey:check.stepKey??'none',handover:{type:received.map(r=>r.type??'missing').join('+')||'missing'}};
              await tx.workflowExecution.updateMany({where:{id,organizationId,leaseOwner:lease.owner,leaseGeneration:lease.generation,status:'RUNNING'},data:{status:'BLOCKED',
-              currentStep:'HANDOVER_TYPE_MISMATCH',error:{reason:check.reason+' ('+ready.id+' expects '+expectsType+')',
-               stepKey:ready.id,automaticReplayAllowed:false,externalEffectsAuthorized:false},completedAt:new Date(),version:{increment:1}}});
+              currentStep:'HANDOVER_TYPE_MISMATCH',error:{reason:check.reason+' ('+st.id+' expects '+expectsType+')',
+               stepKey:st.id,automaticReplayAllowed:false,externalEffectsAuthorized:false},completedAt:new Date(),version:{increment:1}}});
              await tx.auditEvent.create({data:{organizationId,actorType:'SYSTEM',actorId:'wf28-handover-check',action:'DAG_HANDOVER_REJECTED',objectType:'WorkflowExecution',
-              objectId:id,correlationId:wf.correlationId,after:{stepKey:ready.id,from:mismatch.stepKey,expected:expectsType,received:mismatch.handover.type,externalEffectsAuthorized:false}}});
+              objectId:id,correlationId:wf.correlationId,after:{stepKey:st.id,from:mismatch.stepKey,expected:expectsType,received:mismatch.handover.type,externalEffectsAuthorized:false}}});
              return{kind:'BLOCKED' as const};
             }
            }
-           const agentId=ready.agentId!;
+           const agentId=st.agentId!;
            const pin=meta.agentPins?.[agentId];
            const installed=await tx.agent.findFirst({where:{
             organizationId,id:agentId},select:{version:true,status:true}});
@@ -761,14 +766,21 @@ export class MarketingWorkflowService {
             return{kind:'BLOCKED' as const};
            }
            const claimed=await tx.workflowStepExecution.updateMany({where:{
-            id:current.id,organizationId,status:'PENDING'},data:{
+            id:cur.id,organizationId,status:'PENDING'},data:{
             status:'RUNNING',startedAt:new Date()}});
            if(claimed.count!==1)throw new ConflictException('Concurrent agent step claim');
+           return{stepId:cur.id,agentId};
+           };
+           const batch=[ready,...plan.filter(step=>step.id!==ready.id&&step.type==='AGENT_TASK'&&ledger.get(step.id)?.status==='PENDING'&&
+            step.predecessors.every(p=>ledger.get(p)?.status==='COMPLETED'))].slice(0,DAG_PARALLEL_AGENT_LIMIT);
+           const tasks:{stepId:string;agentId:string}[]=[];
+           for(const st of batch){const r=await prepare(st);if('kind' in r)return r;tasks.push(r);}
            await tx.workflowExecution.updateMany({where:{id,organizationId,
             leaseOwner:lease.owner,leaseGeneration:lease.generation,status:'RUNNING'},
-            data:{currentStep:ready.id,version:{increment:1}}});
-           return{kind:'AGENT_TASK' as const,stepId:current.id,
-            agentId,objective:meta.objective??'',market:meta.market??'',
+            data:{currentStep:batch.map(b=>b.id).join('+').slice(0,190),version:{increment:1}}});
+           if(tasks.length>1)await tx.auditEvent.create({data:{organizationId,actorType:'SYSTEM',actorId:'wf28-parallel-dispatch',action:'DAG_PARALLEL_AGENTS_STARTED',
+            objectType:'WorkflowExecution',objectId:id,correlationId:wf.correlationId,after:{stepKeys:batch.map(b=>b.id),externalEffectsAuthorized:false}}});
+           return{kind:'AGENT_TASK' as const,tasks,objective:meta.objective??'',market:meta.market??'',
             correlationId:wf.correlationId,knowledgeMode:meta.knowledgeMode??'DISABLED'};
           }
           if(ready.type==='DOMAIN_COMMAND'||ready.type==='LOOP_BOUNDED'){
@@ -843,42 +855,51 @@ export class MarketingWorkflowService {
             stepKey:action.stepKey,approvalId:action.approvalId}:{}),
            externalEffectsAuthorized:false};
         if(action.kind==='AGENT_TASK'){
-          try{
-           const capability=SAFE_DAG_CAPABILITY[action.agentId];
+          // Part XV C9a (WF28): parallel branch agents run concurrently; each result is checkpointed under the lease fence.
+          const runOne=async(task:{stepId:string;agentId:string})=>{
+           const capability=SAFE_DAG_CAPABILITY[task.agentId];
            if(!capability)throw new ForbiddenException('Agent capability not in offline allowlist');
            let evidence:ReturnType<typeof curateDagEvidence>|null=null;
            if(action.knowledgeMode==='CITATIONS_REQUIRED'){
             if(process.env.MARKETING_DAG_KNOWLEDGE_ENABLED!=='true'||!this.learning)
              throw new ForbiddenException('Signed DAG knowledge policy disabled or unavailable');
             const retrieved=await this.learning.contextForAgent(organizationId,
-             action.agentId,action.objective.slice(0,400));
-            evidence=curateDagEvidence(retrieved,action.agentId);
+             task.agentId,action.objective.slice(0,400));
+            evidence=curateDagEvidence(retrieved,task.agentId);
            }else if(action.knowledgeMode!=='DISABLED')
             throw new ForbiddenException('Unknown pinned DAG knowledge policy');
-           const result=await this.agents.execute(action.agentId,{
+           const result=await this.agents.execute(task.agentId,{
             organizationId,correlationId:action.correlationId,
             causationId:id,input:{objective:action.objective,
-             // Market is optional at DAG launch. The deterministic domain
-             // engine requires a nonempty context; an explicit unresolved
-             // marker is safer than inventing a geographic market or failing
-             // halfway through an agent task after its durable claim.
+             // Market is optional at DAG launch; an explicit unresolved marker is safer than inventing one.
              market:action.market.trim()||'Unspecified market; human review required',
              requestedOutcome:action.objective,
              ...(evidence?{knowledgeContext:evidence.context}:{})},
             capabilities:[capability]});
-           await this.leases.assertActive(lease);
-           await this.dagCheckpointAgentStep(lease,action.stepId,
-            action.agentId,result.executionId,result.decision.action,
-            result.decision.approvalRequired,evidence?.refs??[]);
-          }catch(error){
-           // Losing the lease must not corrupt a successor's state.
-           // A current owner quarantines uncertain outcomes atomically.
-           try{await this.dagQuarantineAgentStep(lease,action.stepId);}
-           catch(quarantineError){
-            if(!(quarantineError instanceof ConflictException))throw quarantineError;
+           return{result,evidence};
+          };
+          const settled=await Promise.allSettled(action.tasks.map(runOne));
+          let firstError:unknown=null;
+          for(const [i,task] of action.tasks.entries()){
+           const outcome=settled[i]!;
+           try{
+            if(outcome.status==='rejected')throw outcome.reason;
+            await this.leases.assertActive(lease);
+            const {result,evidence}=outcome.value;
+            await this.dagCheckpointAgentStep(lease,task.stepId,
+             task.agentId,result.executionId,result.decision.action,
+             result.decision.approvalRequired,evidence?.refs??[]);
+           }catch(error){
+            // Losing the lease must not corrupt a successor's state.
+            // A current owner quarantines uncertain outcomes atomically.
+            try{await this.dagQuarantineAgentStep(lease,task.stepId);}
+            catch(quarantineError){
+             if(!(quarantineError instanceof ConflictException))throw quarantineError;
+            }
+            firstError??=error;
            }
-           throw error;
           }
+          if(firstError)throw firstError;
         }
       }
       return{workflowExecutionId:id,status:'RUNNING',batchLimitReached:true,
