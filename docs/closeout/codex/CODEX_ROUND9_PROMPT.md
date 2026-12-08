@@ -17,7 +17,7 @@ Do **not** build anything in the "Claude owns" list.
 - WF68 persisted education journeys (API only).
 - E01 current profile revision.
 
-Route counts after #249: **689 API routes and 674 BFF routes**. When resolving route-count conflicts, **add** both sides' routes.
+Route counts after #249: **693 API routes and 678 BFF routes** (including Claude C9c report templates). When resolving route-count conflicts, **add** both sides' routes.
 
 ## Ownership and merge order
 | Wave | Owner | Work |
