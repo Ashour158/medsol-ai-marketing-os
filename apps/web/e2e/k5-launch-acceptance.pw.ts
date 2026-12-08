@@ -1,3 +1,4 @@
+import {workspaceDestinations} from "./fixtures/workspace-destinations";
 import {test,expect,type Page} from '@playwright/test';
 import {api,issuer,org,signIn} from './fixtures/k5-signed-session';
 
@@ -42,8 +43,15 @@ test('K5-1 admin: navigation, dashboards, settings with version conflict, audit 
  await signIn(page,request,'admin');
  await openTab(page,'home',/Home/);
  const nav=page.getByRole('navigation',{name:'Workspaces'});
- for(const label of ['Dashboards','Settings','Audit trail','Users & roles','Approval rules','Integrations'])
-  await expect(nav.getByRole('link',{name:new RegExp('^'+label)})).toBeVisible();
+ await expect(nav.getByRole('link',{name:'Settings',exact:true})).toBeVisible();
+ await expect(nav.getByRole('link',{name:'Audit trail',exact:true})).toHaveCount(0);
+ await nav.getByRole('link',{name:'Settings',exact:true}).click();
+ const settings=page.getByRole('navigation',{name:'Settings sections'});
+ for(const label of ['Company setup','Audit trail','Users & roles','Approval rules','Integrations','Rules and schedules'])
+  await expect(settings.getByRole('link',{name:label,exact:true})).toBeVisible();
+ await settings.getByRole('link',{name:'Rules and schedules',exact:true}).click();
+ await expect(page.getByRole('heading',{name:'Rules and schedules',exact:true})).toBeVisible();
+ await expect(page.getByRole('link',{name:'Approval routing',exact:true})).toHaveAttribute('href','/app/settings?panel=rules');
  await openTab(page,'dashboards',/^Dashboards$/);
  const exec=await bff(page,'dashboards/executive');
  expect(exec.status,JSON.stringify(exec.result)).toBe(200);
@@ -110,10 +118,14 @@ test('K5-3 viewer: admin workspaces hidden and refused server-side; own profile 
  const problems=watch(page);
  await signIn(page,request,'viewer');
  await openTab(page,'home',/Home/);
+ await expect(page.getByRole('heading',{name:'Marketing overview',exact:true})).toBeVisible();
  const nav=page.getByRole('navigation',{name:'Workspaces'});
- for(const label of ['Settings','Users & roles','Audit trail','Approval rules'])
+ for(const label of ['Users & roles','Audit trail','Approval rules'])
   await expect(nav.getByRole('link',{name:new RegExp('^'+label)})).toHaveCount(0);
- await page.goto('/app/settings');
+ await page.goto('/app/settings?panel=company');
+ await expect(page.getByText('You can view the setup.',{exact:false})).toBeVisible();
+ await expect(page.getByRole('button',{name:'Save draft',exact:true})).toHaveCount(0);
+ await page.goto('/app/settings?panel=rules');
  await expect(page.locator('section[role=alert]')).toContainText("You don't have access");
  const org=await bff(page,'admin/settings/update',{scope:'ORGANIZATION',ref:'',patch:{'org.displayName':'viewer takeover'},expectedVersion:1});
  expect(org.status).toBe(403);
@@ -191,7 +203,7 @@ test('K5-6 every workspace tab an admin can see opens without a server error or 
  await page.goto('/app/home');
  const nav=page.getByRole('navigation',{name:'Workspaces'});
  await expect(nav).toBeVisible();
- const paths=await nav.locator('a[href^="/app/"]').evaluateAll(as=>as.map(a=>(a as HTMLAnchorElement).getAttribute('href')!));
+ const paths=await workspaceDestinations(page);
  expect(paths.length).toBeGreaterThan(30);
  const blank:string[]=[];
  for(const path of paths){
@@ -228,4 +240,25 @@ test('K5 education journey: a second user approves a simulated schedule',async({
  await expect(journey.getByText(/Simulated: nothing is sent/)).toBeVisible();
  await expect(journey.getByText(/Journey reviewer r3y-stage-reviewer/)).toBeVisible();
  expect(problems).toEqual([]);
+});
+
+test('K5 workspace redesign: mobile settings stay inside the admin console',async({page,request},info)=>{
+ await page.setViewportSize({width:390,height:844});
+ await signIn(page,request,'admin');
+ await page.goto('/app/home');
+ await expect(page.getByRole('heading',{name:'Administration desk'})).toBeVisible();
+ await page.getByRole('link',{name:'Skip to content',exact:true}).focus();
+ await page.keyboard.press('Enter');
+ await expect(page.locator('#workspace-content')).toBeFocused();
+ await page.locator('.ws-menu-button').click();
+ const nav=page.getByRole('navigation',{name:'Workspaces'});
+ await nav.getByRole('link',{name:'Settings',exact:true}).click();
+ const settings=page.getByRole('navigation',{name:'Settings sections'});
+ await settings.getByRole('link',{name:'Company setup',exact:true}).click();
+ await expect(page).toHaveURL(/\/app\/settings\?panel=company$/);
+ await expect(settings.getByRole('link',{name:'Company setup',exact:true})).toHaveAttribute('aria-current','page');
+ await settings.getByRole('link',{name:'Rules and schedules',exact:true}).click();
+ await expect(page.getByRole('heading',{name:'Rules and schedules',exact:true})).toBeVisible();
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(391);
+ await info.attach('Mobile automation settings',{body:await page.screenshot(),contentType:'image/png'});
 });

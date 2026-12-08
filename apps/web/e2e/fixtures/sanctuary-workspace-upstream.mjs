@@ -2891,6 +2891,17 @@ if (process.argv.includes('--https-proxy')) {
       return sendJson(res, 201, created);
     }
 
+    if (is('GET', '/marketing/admin/settings/claims-review')) {
+      return sendJson(res, 200, { level: 'standard', reviewerRoles: [] });
+    }
+
+    if (is('GET', '/marketing/growth/revenue-brief')) {
+      return sendJson(res, 200, {
+        rows: [], windowDays: 30, bookedCalls: { tracked: false },
+        nextSpend: { available: false }
+      });
+    }
+
     if (is('GET', '/marketing/admin/settings/schema')) {
       return sendJson(res, 200, { schema: SETTINGS_SCHEMA });
     }

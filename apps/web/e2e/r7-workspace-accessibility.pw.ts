@@ -1,3 +1,4 @@
+import {workspaceDestinations} from "./fixtures/workspace-destinations";
 import {expect,test,type Page} from '@playwright/test';
 import {dirname} from 'node:path';
 import {WORKSPACE_TABS,type TabLayout} from '@medsol/contracts';
@@ -71,8 +72,7 @@ for(const width of [390,1280])for(const locale of ['en','ar'] as const)for(const
    await expect(shell).toHaveAttribute('lang',locale);
    if(width===390)await page.locator('.ws-menu-button').click();
    await expect(nav).toBeVisible();
-   const paths=await nav.locator('a[href^="/app/"]').evaluateAll(links=>
-    Array.from(new Set(links.map(link=>link.getAttribute('href')!).filter(Boolean))));
+   const paths=await workspaceDestinations(page,locale);
    expect([...paths].sort()).toEqual(WORKSPACE_TABS.map(tab=>tab.path).sort());
    const snapshots:Record<string,string>={};
    const overflow:{path:string;pixels:number}[]=[];
@@ -82,12 +82,15 @@ for(const width of [390,1280])for(const locale of ['en','ar'] as const)for(const
     if(new URL(response.url()).pathname.startsWith('/api/')&&response.status()>=500)
      errors.push(`${response.status()} ${new URL(response.url()).pathname}`);
    });
-   for(const path of paths){
+   for(const path of [...paths,"/app/settings?panel=automation"]){
     await page.goto(path);
     await expect(shell).toHaveAttribute('lang',locale);
     await expect(shell).toHaveAttribute('dir',locale==='ar'?'rtl':'ltr');
     await expect(page.locator('.alpha-shell > .alpha-header h1')).toBeVisible();
     await expect(content.locator(':is(h2,h3)').first()).toBeVisible();
+    if(path.endsWith("panel=automation")){
+     await expect(content.getByRole("heading",{name:locale==="ar"?"القواعد والجداول":"Rules and schedules",exact:true})).toBeVisible();
+    }
     snapshots[path]=await content.ariaSnapshot();
     if(['/app/company','/app/brand'].includes(path)){
      const ratios=await legacyFormContrast(page);
@@ -115,6 +118,34 @@ for(const width of [390,1280])for(const locale of ['en','ar'] as const)for(const
    expect(overflow).toEqual([]);
   }finally{
    await restoreLayout();
+   await setLanguage(page,'en');
+  }
+ });
+}
+
+for(const width of [390,1280])for(const locale of ['en','ar'] as const){
+ test(`Workspace console ${width}px ${locale}`,async({page,request},info)=>{
+  await page.setViewportSize({width,height:900});
+  await signIn(page,request,'admin');
+  try{
+   await setLanguage(page,locale);
+   await page.goto('/app/settings?panel=automation');
+   await expect(page.locator('html')).toHaveAttribute('dir',locale==='ar'?'rtl':'ltr');
+   const sections=page.getByRole('navigation',{name:locale==='ar'?'أقسام الإعدادات':'Settings sections',exact:true});
+   const rules=locale==='ar'?'القواعد والجداول':'Rules and schedules';
+   await expect(sections.getByRole('link',{name:rules,exact:true})).toHaveAttribute('aria-current','page');
+   await expect(page.getByRole('heading',{name:rules,exact:true})).toBeVisible();
+   const screenshot=info.outputPath('automation-settings.png');
+   await page.screenshot({path:screenshot});
+   await info.attach('Automation settings',{path:screenshot,contentType:'image/png'});
+   expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(1);
+   const company=locale==='ar'?'إعداد الشركة':'Company setup';
+   await sections.getByRole('link',{name:company,exact:true}).focus();
+   await page.keyboard.press('Enter');
+   await expect(page).toHaveURL(/\/app\/settings\?panel=company$/);
+   await expect(sections.getByRole('link',{name:company,exact:true})).toHaveAttribute('aria-current','page');
+   expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(1);
+  }finally{
    await setLanguage(page,'en');
   }
  });

@@ -1,3 +1,5 @@
+import {WORKSPACE_TABS} from "@medsol/contracts";
+import {workspaceDestinations} from "./fixtures/workspace-destinations";
 import { createHash } from 'node:crypto';
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import { seal, SESSION_COOKIE } from '../src/lib/marketing-auth';
@@ -112,10 +114,8 @@ test.describe('Sanctuary Tier 2 — Boundaries, Themes, RTL, Mobile, RBAC & CSP'
       });
       await page.waitForLoadState('networkidle').catch(() => undefined);
 
-      const badSurfaces = await page.evaluate((disallowedList) => {
+      const badSurfaces = await page.locator('.alpha-content').evaluate((root, disallowedList) => {
         const disallowed = new Set(disallowedList);
-        const root = document.querySelector('.alpha-content');
-        if (!root) return ['missing .alpha-content'];
         const found: string[] = [];
         const nodes = root.querySelectorAll(
           'section, article, table, thead, th, td, input, select, textarea, .alpha-card, .ui-card, .sanc-card, div',
@@ -238,11 +238,11 @@ test.describe('Sanctuary Tier 2 — Boundaries, Themes, RTL, Mobile, RBAC & CSP'
     const nav = page.getByRole('navigation', { name: 'Workspaces' });
     await expect(nav).toBeVisible();
 
-    for (const label of ['Settings', 'Users & roles', 'Audit trail', 'Approval rules']) {
+    for (const label of ['Users & roles', 'Audit trail', 'Approval rules']) {
       await expect(nav.getByRole('link', { name: new RegExp('^' + label) })).toHaveCount(0);
     }
 
-    await page.goto('/app/settings');
+    await page.goto('/app/settings?panel=rules');
     await expect(page.locator('section[role=alert]')).toBeVisible();
     await expect(page.locator('section[role=alert]')).toContainText("You don't have access");
 
@@ -341,7 +341,7 @@ test.describe('Sanctuary Tier 2 — Boundaries, Themes, RTL, Mobile, RBAC & CSP'
     await expect(page).toHaveURL(/\/app\/approvals/);
   });
 
-  test('T2-8: acceptance tab is disabled by default (51 nav links) and shows disabled alert', async ({
+  test('T2-8: acceptance tab is disabled by default and shows disabled alert', async ({
     page,
     request,
   }) => {
@@ -350,8 +350,9 @@ test.describe('Sanctuary Tier 2 — Boundaries, Themes, RTL, Mobile, RBAC & CSP'
 
     await page.goto('/app/home');
     const nav = page.getByRole('navigation', { name: 'Workspaces' });
-    await expect(nav.locator('a[href^="/app/"]')).toHaveCount(51);
-    await expect(nav.locator('a[href="/app/acceptance"]')).toHaveCount(0);
+    const paths=await workspaceDestinations(page);
+    expect(paths).toHaveLength(WORKSPACE_TABS.filter(tab=>tab.defaultEnabled).length);
+    expect(paths).not.toContain('/app/acceptance');
 
     await page.goto('/app/acceptance');
     const alert = page.locator('section[role=alert]');
