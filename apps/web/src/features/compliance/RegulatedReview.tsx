@@ -13,6 +13,8 @@ type Material={id:string;title:string;jurisdiction:string;productType:string;aud
 type Content={headline:string;body:string;claims:{text:string;claimRefId:string|null}[];sections:Record<string,string>};
 type Ref={id:string;claimText:string;referenceType:string;citation:string;validUntil:string|null;status:string;expired:boolean};
 type Rulebook={id:string;scopeKey:string;version:number;status:string;name:string;validatedBy:string;checks:number};
+type RulebookVersion={status:string;version:number;content:{name:string;validatedBy:string;checks:{id:string;label:string;severity:string}[]}};
+type RulebookDetail={approved:RulebookVersion|null;working:RulebookVersion|null};
 type Starter={name:string;jurisdiction:string;productType:string;audience:string;scopeKey:string;sourceNotes:string};
 const SECTIONS:[string,string][]=[["indication","Indication / intended purpose"],["safetyInformation","Safety information"],["prescribingInformationRef","Prescribing information reference"],
  ["adverseEventReporting","Side-effect reporting statement"],["references","References"],["audienceStatement","Audience statement"],["disclaimer","Disclaimer"]];
@@ -33,7 +35,22 @@ export default function RegulatedReview({session}:{session:WorkspaceSession}){
  async function act(fn:()=>Promise<unknown>,ok:string){setBusy(true);setError("");setMessage("");try{await fn();setMessage(ok);await load();}catch(e){setError(friendlyError(e));}finally{setBusy(false);}}
  const saveMaterial=()=>act(()=>apiJson("compliance/materials",{method:"POST",body:{...(edit.id?{id:edit.id,expectedVersion:edit.version}:{}),title:edit.title,
   jurisdiction:edit.jurisdiction,productType:edit.productType,audience:edit.audience,content:edit.content}}),"Saved and checked.");
+ const [preview,setPreview]=useState<Checks|null>(null),[rulebookDetail,setRulebookDetail]=useState<RulebookDetail|null>(null);
  const c=edit.content,setC=(p:Partial<Content>)=>setEdit({...edit,content:{...c,...p}});
+ useEffect(()=>{setPreview(null);},[edit]);
+ async function runPreview(){
+  setBusy(true);setPreview(null);setError("");
+  try{
+   setPreview(await apiJson<Checks>("compliance/check",{method:"POST",body:{
+    jurisdiction:edit.jurisdiction,productType:edit.productType,audience:edit.audience,content:c,
+   }}));
+  }catch(e){setError(friendlyError(e));}finally{setBusy(false);}
+ }
+ async function loadRulebook(scopeKey:string){
+  setBusy(true);setRulebookDetail(null);setError("");
+  try{setRulebookDetail(await apiJson<RulebookDetail>("compliance/rulebook?scope="+encodeURIComponent(scopeKey)));}
+  catch(e){setError(friendlyError(e));}finally{setBusy(false);}
+ }
  const canManage=can(session,"compliance:manage"),canReview=can(session,"claims:review");
  if(!materials&&!error)return <section className="alpha-card"><p role="status">Loading regulated review…</p></section>;
  return <div className="ws-form">
@@ -59,8 +76,13 @@ export default function RegulatedReview({session}:{session:WorkspaceSession}){
     <button type="button" onClick={()=>setC({claims:[...c.claims,{text:"",claimRefId:null}]})}>Add claim</button>
     <h4>Required sections</h4>
     {SECTIONS.map(([k,v])=><label key={k} style={{minWidth:"min(100%,360px)"}}>{v}<textarea rows={2} value={c.sections[k]??""} onChange={e=>setC({sections:{...c.sections,[k]:e.target.value}})}/></label>)}
-    <div><button type="button" disabled={busy||!edit.title.trim()} onClick={()=>void saveMaterial()}>Save and run checks</button>
+    <div className="ui-actions"><button type="button" className="ui-btn" disabled={busy||!c.headline.trim()||!c.body.trim()} onClick={()=>void runPreview()}>Check draft without saving</button>
+     <button type="button" disabled={busy||!edit.title.trim()} onClick={()=>void saveMaterial()}>Save and run checks</button>
      {edit.id&&<button type="button" onClick={()=>setEdit(NEW)}>New material</button>}</div>
+    {preview&&<div className="ui-card" role="status"><h4>Draft check results</h4>
+     <p>{VERDICT_LABEL[preview.verdict]??statusLabel(preview.verdict)}</p>
+     <ul>{preview.results.map(result=><li key={result.id}>{result.label} · {statusLabel(result.outcome)}
+      {result.outcome!=="PASS"&&<> · {result.detail} {result.guidance}</>}</li>)}</ul></div>}
    </section>
    <section><h3>Materials</h3>
     {!materials?.length?<p>No regulated materials yet. Create one above; checks run automatically when you save.</p>:
@@ -103,8 +125,16 @@ export default function RegulatedReview({session}:{session:WorkspaceSession}){
   {tab==="rulebooks"&&<section><h3>Rulebooks</h3>
    <p className="alpha-subtle">Start from a template, have a qualified reviewer adapt and name themselves as validator, then a second person approves. Templates are never used for checks on their own.</p>
    {!rulebooks.length?<p>No rulebooks adopted yet.</p>:<ul>{rulebooks.map(r=><li key={r.id}><strong>{r.name}</strong> — v{r.version}, {statusLabel(r.status).toLowerCase()}, {r.checks} checks{r.validatedBy?", validated by "+r.validatedBy:""}
+    <button type="button" className="ui-btn" disabled={busy} onClick={()=>void loadRulebook(r.scopeKey)}>View scope versions</button>
     {r.status==="DRAFT"&&canManage&&<button type="button" onClick={()=>void act(()=>apiJson("compliance/rulebooks/"+r.id+"/submit",{method:"POST"}),"Sent for approval.")}>Submit</button>}
     {r.status==="IN_REVIEW"&&canReview&&<button type="button" onClick={()=>void act(()=>apiJson("compliance/rulebooks/"+r.id+"/decide",{method:"POST",body:{decision:"APPROVED"}}),"Rulebook approved.")}>Approve</button>}</li>)}</ul>}
+   {rulebookDetail&&<div className="ui-card"><h4>Rulebook versions</h4>
+    <p>{rulebookDetail.approved?"Approved rules apply to checks.":"No approved rulebook for this scope."}</p>
+    {[rulebookDetail.approved,rulebookDetail.working].flatMap(version=>version?[version]:[]).map(version=><article key={version.version}>
+     <h5>{version.content.name} · {statusLabel(version.status)} · v{version.version}</h5>
+     <p>{version.content.validatedBy}</p>
+     <ul>{version.content.checks.map(check=><li key={check.id}>{check.label} · {statusLabel(check.severity)}</li>)}</ul>
+    </article>)}</div>}
    {canManage&&<div><h4>Adopt a starter template</h4>
     <label>Template<select value={adopt.scopeKey} onChange={e=>setAdopt({...adopt,scopeKey:e.target.value})}><option value="">Choose…</option>{starters.map(s=><option key={s.scopeKey} value={s.scopeKey}>{s.name}</option>)}</select></label>
     <label>Validated by (name and role)<input value={adopt.validatedBy} onChange={e=>setAdopt({...adopt,validatedBy:e.target.value})}/></label>

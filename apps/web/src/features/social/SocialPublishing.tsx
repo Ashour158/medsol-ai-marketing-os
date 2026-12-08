@@ -83,17 +83,18 @@ export function CampaignPublicationStudio({identity,session}:{identity:Identity|
   setCampaigns(c as Campaign[]);setPublications(p as Publication[]);
  }
  async function detailFor(id:string){
-  const [d,recon,releaseGate,authorization]=await Promise.all([
+  const [d,recon,releaseGate,authorization,checks]=await Promise.all([
    call("publications/"+encodeURIComponent(id)) as Promise<Detail>,
    call("publications/"+encodeURIComponent(id)+"/reconciliation") as Promise<Reconciliation>,
    call("publications/"+encodeURIComponent(id)+"/release-readiness") as Promise<ReleaseReadiness>,
-   call("publications/"+encodeURIComponent(id)+"/dispatch-reservation") as Promise<PreauthorizationStatus>
+   call("publications/"+encodeURIComponent(id)+"/dispatch-reservation") as Promise<PreauthorizationStatus>,
+   call<Gate>("publications/"+encodeURIComponent(id)+"/preflight")
   ]);
   if(selectedId!==id){
    setHoldReason("");setHoldKey("");setPreauthReason("");setPreauthKey("");
    setSimulationKey("");setSimulationReport(null);
   }
-  setSelectedId(id);setDetail(d);setReconciliation(recon);setRelease(releaseGate);
+  setSelectedId(id);setDetail({...d,preflight:checks});setReconciliation(recon);setRelease(releaseGate);
   setPreauth(authorization);setReport(null);
  }
  async function run(fn:()=>Promise<void>){
