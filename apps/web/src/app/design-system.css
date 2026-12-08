@@ -966,7 +966,7 @@ a.sanc-kpi{text-decoration:none;color:inherit}
 .sanc-pill-danger{background:var(--danger-50);color:var(--danger-ink)}
 .sanc-pill-sim{background:var(--sim-50);color:var(--sim-ink)}
 .sanc-pill-neutral{background:var(--surface-2);color:var(--ink-2)}
-.sanc-honest-badge{cursor:help;border:1px solid color-mix(in srgb,currentColor 22%,transparent)}
+.sanc-honest-badge{cursor:help;border:1px solid color-mix(in srgb,currentColor 22%,transparent);max-inline-size:100%;white-space:normal}
 .sanc-kv-list{display:grid;gap:4px;margin:0}
 .sanc-kv-list>div{
  display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;
