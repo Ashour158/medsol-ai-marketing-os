@@ -1,14 +1,15 @@
+import {canReceiveKpi} from './kpi-history.js';
 import {BadRequestException,ConflictException,ForbiddenException,Injectable} from '@nestjs/common';
 import {Prisma} from '@prisma/client';
 import {randomUUID} from 'node:crypto';
 import {isIndustryId,searchObservances} from '@medsol/contracts';
 import {PrismaService,withMarketingTenant} from './prisma.service.js';
-import {holdsFine} from './effective-permissions.js';
+import {holdsFine,resolveEffectivePermissions} from './effective-permissions.js';
 import type {VerifiedIdentity} from './oidc-identity.js';
 import {ReportingService,modelUsageEstimateMicros} from './reporting.service.js';
 import {readOfflineJourneyInTransaction} from './marketing-read.service.js';
 import {MarketingCommandCenterService} from './marketing-command-center.service.js';
-import {parseLayout,WIDGET_CATALOG,type DashboardSource} from './dashboard-widgets.js';
+import {CUSTOM_KPI_FIELD,parseLayout,WIDGET_CATALOG,widgetPermission,type DashboardSource,type DashboardWidget} from './dashboard-widgets.js';
 // Close-out Z5b
 import {authorize,offline} from './x1-work-planning-domain.js';
 import {SYNTHETIC_CAMPAIGN_PLAN} from './synthetic-campaign-channel-plan.js';
@@ -113,15 +114,34 @@ export class DashboardService{
   if(source==='executive'){const center=await this.command.snapshot(organizationId);result.widgets.incidents=widget('MarketingCommandCenterService',{open:center.incidentCoverage.total},{scope:'Tenant-wide'});}
   return result;
  }
+ private async widgetCatalog(tx:Prisma.TransactionClient,actor:VerifiedIdentity){
+  const {brandScope,permissions}=await resolveEffectivePermissions(tx,actor);
+  const allowed=(source:string,field:string)=>permissions.includes(widgetPermission(source,field))&&
+   (source!=='custom-kpis'||brandScope==='ALL');
+  const catalog:Omit<DashboardWidget,'id'>[]=WIDGET_CATALOG.filter(w=>allowed(w.source,w.field));
+  if(allowed('custom-kpis','kpis')){
+   const definitions=await tx.customKpiDefinition.findMany({where:{organizationId:actor.organizationId},
+    select:{id:true,name:true,status:true,definition:true,recipientIds:true},orderBy:{updatedAt:'desc'},take:200});
+   for(const kpi of definitions)if(kpi.status==='APPROVED'&&canReceiveKpi(kpi,actor.userId,permissions))
+    catalog.push({source:'custom-kpis',field:'kpi-'+kpi.id,type:'kpi',title:kpi.name});
+  }
+  return catalog;
+ }
+
  async layouts(actor:VerifiedIdentity){
   this.authorize(actor,'dashboard:view');
   return withMarketingTenant(this.db,actor.organizationId,async tx=>{
    const organizationId=actor.organizationId;
-   const [layouts,brands]=await Promise.all([
+   const [layouts,brands,catalog]=await Promise.all([
     tx.dashboardLayout.findMany({where:{organizationId,OR:[{userId:actor.userId,shared:false},{userId:SHARED,shared:true}]}}),
     tx.brand.findMany({where:{organizationId,status:'ACTIVE'},select:{id:true,name:true},orderBy:{name:'asc'},take:200}),
+    this.widgetCatalog(tx,actor),
    ]);
-   return {organizationId,asOf:new Date().toISOString(),source:'DashboardService',catalog:WIDGET_CATALOG,layouts,brands,...offline};
+   const accessible=new Set(catalog.map(w=>w.source+':'+w.field));
+   const projected=layouts.map(layout=>({...layout,widgets:(Array.isArray(layout.widgets)?layout.widgets as unknown as DashboardWidget[]:[]).map(widget=>
+    accessible.has(widget.source+':'+widget.field)?widget:{id:widget.id,size:widget.size,hidden:true},
+   )}));
+   return {organizationId,asOf:new Date().toISOString(),source:'DashboardService',catalog,layouts:projected,brands,...offline};
   });
  }
 
@@ -132,14 +152,19 @@ export class DashboardService{
   if(input.widgets.some(w=>w.source==='ai-usage'||w.source==='executive'&&w.field==='cost'))this.authorize(actor,'budget:view');
   return withMarketingTenant(this.db,organizationId,async tx=>{
    // Close-out Z5b
-   await authorize(tx,actor,shared?'dashboard:manage':'dashboard:view');
-   if(input.widgets.some(widget=>widget.source==='custom-kpis'))await authorize(tx,actor,'reports:view');
+   await authorize(tx,actor,shared||input.custom?'dashboard:manage':'dashboard:view');
+   const catalog=await this.widgetCatalog(tx,actor);
+   const allowed=new Set(catalog.map(w=>w.source+':'+w.field));
+   if(input.widgets.some(widget=>!allowed.has(widget.source+':'+widget.field)))
+    throw new ForbiddenException('You lack access to this source');
+   const resolvedWidgets=input.widgets.map(widget=>CUSTOM_KPI_FIELD.test(widget.field)?
+    {...widget,title:catalog.find(w=>w.source===widget.source&&w.field===widget.field)!.title}:widget);
    await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${'dashboard:'+organizationId+':'+userId}))::text`;
    const prior=await tx.dashboardLayout.findUnique({where:{organizationId_userId_dashboardId:{organizationId,userId,dashboardId:input.dashboardId}}});
    if((prior?.version??0)!==input.expectedVersion)throw new ConflictException('Dashboard layout version changed');
    if(input.custom&&!prior&&await tx.dashboardLayout.count({where:{organizationId,userId,dashboardId:{startsWith:'custom-'}}})>=30)
     throw new ConflictException('Limit of 30 named dashboards');
-   const widgets=input.widgets as unknown as Prisma.InputJsonValue;
+   const widgets=resolvedWidgets as unknown as Prisma.InputJsonValue;
    const saved=prior?await tx.dashboardLayout.update({where:{id:prior.id},data:{widgets,title:input.title,version:{increment:1}}}):await tx.dashboardLayout.create({data:{organizationId,userId,dashboardId:input.dashboardId,widgets,shared,title:input.title}});
    await tx.auditEvent.create({data:{organizationId,actorType:'HUMAN',actorId:actor.userId,action:'DASHBOARD_LAYOUT_SAVED',objectType:'DashboardLayout',objectId:saved.id,correlationId:randomUUID(),after:{dashboardId:input.dashboardId,shared,version:saved.version,title:saved.title,...offline}}});
    return {...saved,...offline};

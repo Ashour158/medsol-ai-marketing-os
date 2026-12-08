@@ -422,7 +422,7 @@ describe.skipIf(process.env.MARKETING_DB_INTEGRATION!=='1')('Z5b configuration a
  });
 
  it('pins KPI recipients in approval and rechecks history, report and dashboard access with real snapshots',async()=>{
-  const definition={name:'Private reviewed decisions',metricId:'approvals.decided',windowDays:30,direction:'INCREASE',target:2};
+  const definition={name:'Private reviewed decisions per hour',metricId:'approvals.decided',per:{metricId:'approvals.median_decision_hours'},windowDays:30,direction:'INCREASE',target:2};
   await expect(configuration.saveKpi(maker,{expectedVersion:0,definition,recipientIds:[other.userId]})).rejects.toMatchObject({status:400});
   const draft=await configuration.saveKpi(maker,{expectedVersion:0,definition,recipientIds:[checker.userId]});
   const review=await configuration.kpiAction(maker,draft.id,'submit',{expectedVersion:draft.version});
@@ -432,12 +432,27 @@ describe.skipIf(process.env.MARKETING_DB_INTEGRATION!=='1')('Z5b configuration a
    .rejects.toMatchObject({status:409});
   const live=await configuration.kpiAction(checker,draft.id,'decide',{expectedVersion:review.version,decision:'APPROVED'});
   expect(live).toMatchObject({recipientIds:[checker.userId],status:'APPROVED'});
+  const dashboardId='custom-'+randomUUID();
+  const widgets=[
+   {id:'campaigns',type:'bar',source:'executive',field:'campaigns',title:'Campaign status'},
+   {id:'private-kpi',type:'kpi',source:'custom-kpis',field:'kpi-'+live.id,title:definition.name,size:'wide'},
+  ];
+  const layout={dashboardId,title:'Team dashboard',expectedVersion:0,widgets};
+  await expect(dashboard.save(maker,layout,true)).rejects.toMatchObject({status:403});
+  await dashboard.save(checker,layout,true);
+  const managerLayout=(await dashboard.layouts(checker)).layouts.find(row=>row.dashboardId===dashboardId);
+  expect(managerLayout?.widgets).toEqual(widgets);
+  const denied=await dashboard.layouts(maker);
+  expect(denied.catalog.some(w=>w.field==='kpi-'+live.id)).toBe(false);
+  expect(denied.layouts.find(row=>row.dashboardId===dashboardId)?.widgets).toEqual([
+   widgets[0],{id:'private-kpi',size:'wide',hidden:true},
+  ]);
   await recordDueKpiSnapshots(integrationRuntime,org);
   await recordDueKpiSnapshots(integrationRuntime,org);
   const visible=await configuration.kpiHistory(checker,live.id,{});
   expect(visible.history).toHaveLength(1);
   expect(visible.history[0]).toMatchObject({definitionVersion:live.version,result:{lineage:{
-   source:'Approval',computedAt:expect.any(String),simulatedSource:false,
+   source:'Approval',computedAt:expect.any(String),simulatedSource:false,per:{metricId:'approvals.median_decision_hours'},
   }}});
   await expect(configuration.kpiHistory(maker,live.id,{})).rejects.toMatchObject({status:403,message:expect.stringContaining('recipient')});
   await expect(configuration.kpiHistory(viewer,live.id,{})).rejects.toMatchObject({

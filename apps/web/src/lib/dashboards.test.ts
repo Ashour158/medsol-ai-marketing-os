@@ -16,6 +16,7 @@ describe('dashboard presentation',()=>{
  it('rejects duplicate or invented widgets',()=>{
   const w={id:'a',source:'executive',field:'runs',type:'bar',title:'Runs'};
   expect(validLayout([w],[w])).toBe(true);
+  expect(validLayout([{...w,size:'wide'}],[w])).toBe(true);
   expect(validLayout([w,w],[w])).toBe(false);
   expect(validLayout([{...w,field:'secret'}],[w])).toBe(false);
  });
