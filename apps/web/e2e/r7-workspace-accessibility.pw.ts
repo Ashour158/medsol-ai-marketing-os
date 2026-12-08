@@ -1,3 +1,4 @@
+import {isSettingsTab} from "../src/lib/workspace-experience";
 import {workspaceDestinations} from "./fixtures/workspace-destinations";
 import {expect,test,type Page} from '@playwright/test';
 import {dirname} from 'node:path';
@@ -87,7 +88,9 @@ for(const width of [390,1280])for(const locale of ['en','ar'] as const)for(const
     await expect(shell).toHaveAttribute('lang',locale);
     await expect(shell).toHaveAttribute('dir',locale==='ar'?'rtl':'ltr');
     await expect(page.locator('.alpha-shell > .alpha-header h1')).toBeVisible();
-    await expect(content.locator(':is(h2,h3)').first()).toBeVisible();
+    const tab=path.split('?')[0]!.split('/').at(-1)!;
+    const panel=isSettingsTab(tab)?content.locator('.ws-settings-main'):content;
+    await expect(panel.locator(':is(h2,h3):visible').first()).toBeVisible();
     if(path.endsWith("panel=automation")){
      await expect(content.getByRole("heading",{name:locale==="ar"?"القواعد والجداول":"Rules and schedules",exact:true})).toBeVisible();
     }
