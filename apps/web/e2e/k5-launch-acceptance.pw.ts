@@ -254,8 +254,11 @@ test('K5 workspace redesign: mobile settings stay inside the admin console',asyn
  const nav=page.getByRole('navigation',{name:'Workspaces'});
  await nav.getByRole('link',{name:'Settings',exact:true}).click();
  const settings=page.getByRole('navigation',{name:'Settings sections'});
+ const sectionsButton=page.getByRole('button',{name:'Settings sections',exact:true});
+ await sectionsButton.click();
  await settings.getByRole('link',{name:'Company setup',exact:true}).click();
  await expect(page).toHaveURL(/\/app\/settings\?panel=company$/);
+ await sectionsButton.click();
  await expect(settings.getByRole('link',{name:'Company setup',exact:true})).toHaveAttribute('aria-current','page');
  await settings.getByRole('link',{name:'Rules and schedules',exact:true}).click();
  await expect(page.getByRole('heading',{name:'Rules and schedules',exact:true})).toBeVisible();

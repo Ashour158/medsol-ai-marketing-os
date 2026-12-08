@@ -2407,6 +2407,9 @@ if (process.argv.includes('--https-proxy')) {
         ],
       });
     }
+    if (is('GET', '/marketing/reports/templates')) {
+      return sendJson(res, 200, { templates: [] });
+    }
     if (is('GET', '/marketing/reports/schedules')) {
       return sendJson(res, 200, { schedules: [] });
     }

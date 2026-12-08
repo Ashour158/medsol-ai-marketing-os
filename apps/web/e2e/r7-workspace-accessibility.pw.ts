@@ -133,16 +133,19 @@ for(const width of [390,1280])for(const locale of ['en','ar'] as const){
    await expect(page.locator('html')).toHaveAttribute('dir',locale==='ar'?'rtl':'ltr');
    const sections=page.getByRole('navigation',{name:locale==='ar'?'أقسام الإعدادات':'Settings sections',exact:true});
    const rules=locale==='ar'?'القواعد والجداول':'Rules and schedules';
-   await expect(sections.getByRole('link',{name:rules,exact:true})).toHaveAttribute('aria-current','page');
    await expect(page.getByRole('heading',{name:rules,exact:true})).toBeVisible();
    const screenshot=info.outputPath('automation-settings.png');
    await page.screenshot({path:screenshot});
    await info.attach('Automation settings',{path:screenshot,contentType:'image/png'});
    expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(1);
+   const toggle=page.getByRole('button',{name:locale==='ar'?'أقسام الإعدادات':'Settings sections',exact:true});
+   if(width===390)await toggle.click();
+   await expect(sections.getByRole('link',{name:rules,exact:true})).toHaveAttribute('aria-current','page');
    const company=locale==='ar'?'إعداد الشركة':'Company setup';
    await sections.getByRole('link',{name:company,exact:true}).focus();
    await page.keyboard.press('Enter');
    await expect(page).toHaveURL(/\/app\/settings\?panel=company$/);
+   if(width===390)await toggle.click();
    await expect(sections.getByRole('link',{name:company,exact:true})).toHaveAttribute('aria-current','page');
    expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(1);
   }finally{

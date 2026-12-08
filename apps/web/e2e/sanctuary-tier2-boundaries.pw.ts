@@ -333,10 +333,13 @@ test.describe('Sanctuary Tier 2 — Boundaries, Themes, RTL, Mobile, RBAC & CSP'
     await expect(dialog.locator('.sanc-cmd-item')).toHaveCount(0);
     await expect(dialog).toContainText(/No matching workspace|لا توجد نتائج/);
 
-    // Keyboard ArrowDown + Enter navigation to Approvals
+    // Keyboard focus moves through matches and returns to the exact approval result.
     await input.fill('Approvals');
     await expect(dialog.locator('.sanc-cmd-item[href="/app/approvals"]')).toBeVisible();
+    await expect(dialog.locator('.sanc-cmd-item[href="/app/approvals"]')).toHaveAttribute('aria-selected','true');
     await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowUp');
+    await expect(dialog.locator('.sanc-cmd-item[href="/app/approvals"]')).toHaveAttribute('aria-selected','true');
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(/\/app\/approvals/);
   });

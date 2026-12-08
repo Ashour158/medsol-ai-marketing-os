@@ -54,7 +54,7 @@ export default function HomeTab({session,layout}:{session:ResolvedSession;layout
  const firstName=session.email.split("@")[0]??"";
 
  return <div className="ui-page">
-  <section className="sanc-hero">
+  <section className="sanc-hero ws-desk-hero">
    <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-end",gap:16,flexWrap:"wrap"}}>
     <div>
      <div className="alpha-kicker">{greeting}, {firstName}</div>
@@ -126,7 +126,6 @@ export default function HomeTab({session,layout}:{session:ResolvedSession;layout
   {lifecycle.length>0&&<section className="alpha-card" aria-labelledby="home-lifecycle">
    <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,marginBlockEnd:12,flexWrap:"wrap"}}>
     <h3 id="home-lifecycle" style={{margin:0}}>{tr("Marketing workflow")}</h3>
-    <span className="sanc-step-tag sanc-pill-emerald">{lifecycle.length} {tr("steps")}</span>
    </div>
    <ol className="sanc-stepper">
     {lifecycle.map(s=><li key={s.id}>
