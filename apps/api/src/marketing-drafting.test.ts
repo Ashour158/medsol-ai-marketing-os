@@ -103,3 +103,19 @@ describe('Part XIV campaign drafting',()=>{
   expect(ok.filter(f=>f.code==='CLAIM_NOT_APPROVED')).toEqual([]);
  });
 });
+
+describe('E13/WF96 grounded citations',()=>{
+ it('cites each claim sentence to its approved source, claims before messages, and lists the rest as uncited',async()=>{
+  const {groundDraft,citationFlags}=await import('./marketing-drafting.js');
+  const g=groundDraft('Book a physio this week. Reduces back pain by 40%. Our clinics are the fastest in Cairo. Hello there.',[
+   {kind:'MESSAGE',text:'Reduces back pain by 40%'},{kind:'CLAIM',text:'Reduces back pain by 40%'},{kind:'OBJECTIVE',text:'Grow bookings'}]);
+  expect(g.claimSentences).toBe(2);
+  expect(g.cited).toEqual([{sentence:'Reduces back pain by 40%.',source:{kind:'CLAIM',text:'Reduces back pain by 40%'}}]);
+  expect(g.uncited).toEqual(['Our clinics are the fastest in Cairo.']);
+  const f=citationFlags(g);
+  expect(f[0]).toMatchObject({code:'GROUNDING_SUMMARY',severity:'WARNING'});
+  expect(f[0]!.message).toContain('1 of 2');
+  expect(f[1]).toMatchObject({code:'CITED_SOURCE',severity:'INFO'});
+  expect(citationFlags(groundDraft('Hello there.',[]))).toEqual([]);
+ });
+});

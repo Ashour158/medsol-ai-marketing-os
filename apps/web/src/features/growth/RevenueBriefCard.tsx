@@ -30,6 +30,7 @@ export default function RevenueBriefCard({session}:{session:WorkspaceSession}){
     {key:"cpl",header:tr("Cost per lead"),render:r=>cplText(r)},
     {key:"next",header:tr("Next spend"),render:r=>r.nextSpendSuggestion??"—"},
    ]}/>
+   {brief.attribution&&<InlineNotice message={tr("Leads are credited by the attribution rule:")+" "+brief.attribution.label+" ("+tr("change it in Settings → Growth")+")."}/>}
    <InlineNotice message={tr("Booked calls are not tracked yet; opportunities are leads that reached the opportunity stage.")}/>
    <InlineNotice message={tr("Currencies are never converted. Unreviewed and simulated figures are labelled and excluded from cost per lead.")}/>
    {!brief.nextSpend.available&&<InlineNotice message={tr("No budget rule is connected, so there is no next-spend suggestion.")}/>}

@@ -50,7 +50,7 @@ export default function CopilotPanel({session,compact=false}:{session:WorkspaceS
   {notice&&<InlineNotice message={notice} tone="ok"/>}
   {busy&&!status&&<LoadingState label={tr("Loading")}/>}
   {run&&<SanctuaryCard title={tr("Start a conversation")} collapsible defaultOpen={!current}>
-   <form onSubmit={start} className="ui-form">
+   <form onSubmit={start} className="ui-form-stack">
     <label>{tr("Title")}<input name="title" maxLength={160}/></label>
     <label>{tr("What do you want to do?")}<select name="skill" defaultValue=""><option value="">{tr("Let the co-pilot detect it")}</option>
      {SKILL_OPTIONS.map(o=><option key={o.skill} value={o.skill}>{tr(o.label)}</option>)}</select></label>
@@ -79,8 +79,8 @@ function Chat({detail,busy,canRun,onSend,onSave}:{detail:Detail;busy:boolean;can
    {detail.messages.map(m=><Message key={m.id} m={m} conv={c} busy={busy} canRun={canRun} onSave={onSave}/>)}
   </div>
   {canRun&&<>
-   <p>{SKILL_OPTIONS.map(o=><button key={o.skill} type="button" className="ui-btn ui-btn-ghost" disabled={busy} onClick={()=>onSend(tr(o.label),o.skill)}>{tr(o.label)}</button>)}</p>
-   <form className="ui-form" onSubmit={e=>{e.preventDefault();onSend(text);setText("");}}>
+   <p className="ui-form-end">{SKILL_OPTIONS.map(o=><button key={o.skill} type="button" className="ui-btn ui-btn-ghost" disabled={busy} onClick={()=>onSend(tr(o.label),o.skill)}>{tr(o.label)}</button>)}</p>
+   <form className="ui-form-stack" onSubmit={e=>{e.preventDefault();onSend(text);setText("");}}>
     <label>{tr("Message")}<textarea value={text} maxLength={4000} onChange={e=>setText(e.target.value)} rows={3}/></label>
     <button type="submit" className="ui-btn" disabled={busy||!text.trim()}>{tr("Send")}</button>
    </form>
@@ -111,7 +111,7 @@ function SaveDraft({m,conv,busy,onSave}:{m:CopilotMessage;conv:CopilotConversati
  const need=saveRequirement(m.payload!.draft!,conv);
  const [value,setValue]=useState("");
  if(need==="CAMPAIGN")return <InlineNotice tone="info" message={tr("Start the conversation on a campaign to save this draft.")}/>;
- return <form className="ui-form" onSubmit={e=>{e.preventDefault();onSave(m,need==="BRAND"?{brandId:value}:need==="SERVICE"?{serviceId:value}:{});}}>
+ return <form className="ui-form-stack" onSubmit={e=>{e.preventDefault();onSave(m,need==="BRAND"?{brandId:value}:need==="SERVICE"?{serviceId:value}:{});}}>
   {need==="BRAND"&&<label>{tr("Brand id")}<input required value={value} onChange={e=>setValue(e.target.value)}/></label>}
   {need==="SERVICE"&&<label>{tr("Work service id")}<input required value={value} onChange={e=>setValue(e.target.value)}/></label>}
   <button type="submit" className="ui-btn" disabled={busy}>{tr("Save as draft")}</button>
@@ -127,7 +127,7 @@ function Comments({m,comments}:{m:CopilotMessage;comments:ReviewComment[]}){
   <p><StatusPill label={n.blockers+" "+tr("blockers")} tone="danger"/> <StatusPill label={n.warnings+" "+tr("warnings")} tone="warn"/> <HonestStatusBadge kind="ADVISORY" label={tr("Advisory review")}/></p>
   <ul>{sortComments(comments).map((c,i)=><li key={i}>
    <StatusPill label={tr(c.severity==="BLOCKER"?"Blocker":c.severity==="WARNING"?"Warning":"Info")} tone={severityTone(c.severity)}/>{" "}
-   <a href={"#"+fieldAnchor(m.id,c.field)}>{c.field}</a>: {c.message}{c.source==="AI_MODEL"&&<> <em>({tr("AI critique")})</em></>}
+   <a href={"#"+fieldAnchor(m.id,c.field)}>{c.field}</a>: {c.message}{c.source==="AI_MODEL"&&<> <em>({tr("AI critique")})</em></>}{c.fix&&<div className="ws-muted">{tr("Suggested fix")}: {c.fix}</div>}
   </li>)}</ul>
  </div>;
 }

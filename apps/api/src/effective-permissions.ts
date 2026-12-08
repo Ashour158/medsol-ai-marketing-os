@@ -29,9 +29,12 @@ export type EffectivePermissions={userId:string;organizationId:string;role:strin
 // Object identity is request-local, never a cross-request or tenant cache.
 const resolved=new WeakMap<object,EffectivePermissions>();
 export async function resolveEffectivePermissions(tx:Prisma.TransactionClient,identity:VerifiedIdentity):Promise<EffectivePermissions>{
- resolved.delete(identity);
- const user=await tx.user.findFirst({where:{id:identity.userId,organizationId:identity.organizationId,disabledAt:null,oidcSubject:identity.subject},include:{tenantRole:true}});
- if(!user||user.role.toUpperCase()!==identity.role.toUpperCase())throw new ForbiddenException('OIDC user permissions changed or disabled');
+ // Part XV (R8 load test): keep the previous projection until the new one is ready, so concurrent checks on the
+ // same identity never see an empty set mid-refresh; a failed refresh still clears it (fail closed).
+ let user;
+ try{user=await tx.user.findFirst({where:{id:identity.userId,organizationId:identity.organizationId,disabledAt:null,oidcSubject:identity.subject},include:{tenantRole:true}});}
+ catch(e){resolved.delete(identity);throw e;}
+ if(!user||user.role.toUpperCase()!==identity.role.toUpperCase()){resolved.delete(identity);throw new ForbiddenException('OIDC user permissions changed or disabled');}
  const assigned=assignedRole(user);
  const permissions=process.env.MARKETING_REQUIRE_TENANT_ROLE==='true'&&!assigned&&!['ADMIN','SUPER_ADMIN'].includes(identity.role.toUpperCase())?[]:projectFinePermissions(identity,assigned);
  const result:EffectivePermissions={userId:user.id,organizationId:user.organizationId,role:user.role,roleKey:user.tenantRole?.key??user.templateKey??null,permissions,brandScope:user.brandIds===null?'ALL':Array.isArray(user.brandIds)&&user.brandIds.every(x=>typeof x==='string')?user.brandIds as string[]:[]};
