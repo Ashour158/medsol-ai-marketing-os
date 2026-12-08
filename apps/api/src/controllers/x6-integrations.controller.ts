@@ -6,6 +6,7 @@ import {MarketingLearningService} from '../marketing-learning.service.js';
 import {MarketingPerformanceService} from '../marketing-performance.service.js';
 import {SyntheticAudienceEmailService} from '../synthetic-audience-email.service.js';
 import {PrismaService,withMarketingTenant} from '../prisma.service.js';
+import {EducationJourneyOperations} from '../wf68-education-journeys.js';
 import {authorize,exact,str,integer,identifier,choice,offline} from '../x1-work-planning-domain.js';
 function noQuery(q:Record<string,unknown>){if(Object.keys(q??{}).length)throw new BadRequestException('Unexpected query fields');}
 @Controller()
@@ -27,4 +28,8 @@ export class X6IntegrationsController{
  @Post('marketing/ads/proposals') async route14(@Req() r:MarketingHttpRequest,@Query() q:Record<string,unknown>,@Body() b:unknown){noQuery(q);return this.performance.channelOperations().adProposal(r.identity,b);}
  @Post('marketing/ads/proposals/:id/decide') async route15(@Req() r:MarketingHttpRequest,@Query() q:Record<string,unknown>,@Param('id') id:string,@Body() b:unknown){noQuery(q);return this.performance.channelOperations().adDecision(r.identity,id,b);}
  @Post('marketing/education/preview') async route16(@Req() r:MarketingHttpRequest,@Query() q:Record<string,unknown>,@Body() b:unknown){noQuery(q);return this.email.channelOperations().education(r.identity,b);}
+ // Part XV WF68 persisted education journeys (simulated delivery)
+ @Get('marketing/education/journeys') async route17(@Req() r:MarketingHttpRequest,@Query() q:Record<string,unknown>){noQuery(q);return new EducationJourneyOperations(this.db).list(r.identity);}
+ @Post('marketing/education/journeys') async route18(@Req() r:MarketingHttpRequest,@Query() q:Record<string,unknown>,@Body() b:unknown){noQuery(q);return new EducationJourneyOperations(this.db).create(r.identity,b);}
+ @Post('marketing/education/journeys/:id/action') async route19(@Req() r:MarketingHttpRequest,@Query() q:Record<string,unknown>,@Param('id') id:string,@Body() b:unknown){noQuery(q);return new EducationJourneyOperations(this.db).act(r.identity,id,b);}
 }

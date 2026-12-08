@@ -4,7 +4,7 @@ import {X6ChannelOperations} from './x6-channel-operations.js';
 import type {MarketingResearchWatch} from '@prisma/client';
 import {governedSourceImport} from './governed-source-import.js';
 import {FEEDBACK_PREFIX,buildSyntheticFeedback,encodeSyntheticFeedback,decodeSyntheticFeedback} from './synthetic-feedback.js';
-import {BUSINESS_PROFILE_PREFIX,BUSINESS_PROFILE_AGENTS,parseBusinessProfile,serializeBusinessProfile,decodeBusinessProfile} from './business-profile.js';
+import {BUSINESS_PROFILE_PREFIX,BUSINESS_PROFILE_AGENTS,parseBusinessProfile,serializeBusinessProfile,decodeBusinessProfile,currentProfileRevision} from './business-profile.js';
 import {assertActorPermissionInTenantTransaction} from './tenant-role-policy.service.js';
 function sameGovernedEvidence(a:unknown,b:unknown){
  if(a===null||a===undefined||b===null||b===undefined)return (a??null)===(b??null);
@@ -282,12 +282,13 @@ export class MarketingLearningService {
    const candidateBrandIds=[...new Set(chunks.filter(c=>feedbackRows.some(d=>d.id===c.documentId)).map(c=>decodeSyntheticFeedback(c.content)?.brandId).filter((id):id is string=>!!id))];
    const feedbackBrands=candidateBrandIds.length?await tx.brand.findMany({where:{organizationId:org,status:'ACTIVE',id:{in:candidateBrandIds}},select:{id:true},take:100}):[];
    const activeBrandIds=new Set(feedbackBrands.map(b=>b.id));
+   const currentProfile=currentProfileRevision(profiles,now);
    return rows.map(d=>{
     const list=chunks.filter(c=>c.documentId===d.id),chunk=list[0];
     const cohort=feedbackRows.some(x=>x.id===d.id)&&list.length===1&&chunk?.ordinal===0&&knowledgeSourceDigest(chunk.content)===d.contentDigest&&chunk.digest===d.contentDigest?decodeSyntheticFeedback(chunk.content):null;
     const profile=profiles.some(x=>x.id===d.id)&&list.length===1&&chunk?.ordinal===0&&
      knowledgeSourceDigest(chunk.content)===d.contentDigest&&knowledgeSourceDigest(chunk.content)===chunk.digest?decodeBusinessProfile(chunk.content):null;
-    return {...this.knowledgeMeta(d),...(profile&&d.title==='Business profile · '+profile.name?{businessProfile:profile,profileReviewStatus:d.status,profileAuthoritative:false}: {}),...(cohort&&activeBrandIds.has(cohort.brandId)&&d.title==='Synthetic customer feedback cohort'?{syntheticFeedback:cohort,feedbackReviewStatus:d.status}: {})};
+    return {...this.knowledgeMeta(d),...(profile&&d.title==='Business profile · '+profile.name?{businessProfile:profile,profileReviewStatus:d.status,profileAuthoritative:false,profileCurrentRevision:d.id===currentProfile,...(d.status==='REVIEWED'&&currentProfile&&d.id!==currentProfile?{profileSupersededBy:currentProfile}:{})}: {}),...(cohort&&activeBrandIds.has(cohort.brandId)&&d.title==='Synthetic customer feedback cohort'?{syntheticFeedback:cohort,feedbackReviewStatus:d.status}: {})};
    });
   });
  }
@@ -445,8 +446,14 @@ export class MarketingLearningService {
    throw new ForbiddenException('Unknown canonical agent or registered specialist cannot retrieve knowledge');
   const load=async(tx:Prisma.TransactionClient)=>{
    if(isSpecialistId(agentId))await assertReviewedSpecialist(tx,org,agentId);
-   const base=await this.knowledgeRetrieve(org,query,agentId,3,tx);
+   const retrieved=await this.knowledgeRetrieve(org,query,agentId,3,tx);
    const now=new Date();
+   // E01: only the current reviewed business-profile revision reaches agents; superseded revisions are dropped.
+   const profileDocs=await tx.knowledgeDocument.findMany({where:{organizationId:org,status:'REVIEWED',sourceKey:{startsWith:BUSINESS_PROFILE_PREFIX}},
+    select:{id:true,status:true,reviewedAt:true,expiresAt:true},take:200});
+   const currentProfile=currentProfileRevision(profileDocs,now);
+   const superseded=new Set(profileDocs.filter(d=>d.id!==currentProfile).map(d=>d.id));
+   const base={...retrieved,results:retrieved.results.filter(x=>!superseded.has(x.documentId))};
    // Every memory is anchored to a still-reviewed, still-allowed source.
    const memories=await tx.agentKnowledgeMemory.findMany({
     where:{organizationId:org,agentId,status:'APPROVED',expiresAt:{gt:now},

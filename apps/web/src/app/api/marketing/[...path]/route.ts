@@ -327,7 +327,10 @@ function x6RouteAllowed(method:string,path:readonly string[]){return (
  (method==="GET"&&path.length===1&&path[0]==="ads")||
  (method==="POST"&&path.length===2&&path[0]==="ads"&&path[1]==="proposals")||
  (method==="POST"&&path.length===4&&path[0]==="ads"&&path[1]==="proposals"&&!!path[2]&&path[3]==="decide")||
- (method==="POST"&&path.length===2&&path[0]==="education"&&path[1]==="preview")
+ (method==="POST"&&path.length===2&&path[0]==="education"&&path[1]==="preview")||
+ (method==="GET"&&path.length===2&&path[0]==="education"&&path[1]==="journeys")||
+ (method==="POST"&&path.length===2&&path[0]==="education"&&path[1]==="journeys")||
+ (method==="POST"&&path.length===4&&path[0]==="education"&&path[1]==="journeys"&&!!path[2]&&path[3]==="action")
 );}
 // Close-out Y3
 function y3RouteAllowed(method:string,path:readonly string[]){return (

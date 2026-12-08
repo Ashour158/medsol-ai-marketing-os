@@ -19,7 +19,7 @@ export const TARGET_ENGINES = [
     "release": "R1",
     "owner": "Business & Brand Knowledge",
     "state": "PARTIAL",
-    "blocker": "Merged structured reviewed manual-source business-profile intake; authorized website/document extraction, authoritative revision selection and independent acceptance remain. Close-out Y5 (30 Nov 2026): delivered authorized pasted text or reviewed knowledge-document context proposal with provenance. Remaining: authorized website extraction and source authority verification."
+    "blocker": "Merged structured reviewed manual-source business-profile intake; authorized website/document extraction, authoritative revision selection and independent acceptance remain. Close-out Y5 (30 Nov 2026): delivered authorized pasted text or reviewed knowledge-document context proposal with provenance. Remaining: authorized website extraction and source authority verification. Part XV A4: authoritative revision selection — the most recently independently reviewed, unexpired business-profile revision is marked current; older reviewed revisions are marked superseded and no longer reach agents. Source authority stays unverified (profileAuthoritative:false). Remaining: authorized website extraction, source authority verification and independent acceptance."
   },
   {
     "id": "E02",
@@ -1071,7 +1071,7 @@ export const TARGET_WORKFLOWS = [
     "owner": "Email & Messaging",
     "state": "PARTIAL",
     "goal": "E29/E30/E09/E35/WF26/WF17/WF35: permissioned post-sale education, adoption, customer journey, expansion/retention feedback and handoff",
-    "blocker": "Product-owner-requested v2.4 target. Customer lifecycle authority, purpose/frequency/suppression, support/CRM routing and independent acceptance remain; no send until existing channel gates. Build-24 X6 (29 Nov 2026): delivered consent-aware education sequence preview. Remaining: persisted journeys, scheduling and delivery; independent acceptance."
+    "blocker": "Product-owner-requested v2.4 target. Customer lifecycle authority, purpose/frequency/suppression, support/CRM routing and independent acceptance remain; no send until existing channel gates. Build-24 X6 (29 Nov 2026): delivered consent-aware education sequence preview. Remaining: persisted journeys, scheduling and delivery; independent acceptance. Part XV A4: education journeys are now persisted (name, segment, start date, steps) with a computed calendar schedule; a second person with email:release must approve before a journey is active, and pause/retire are audited. Delivery is simulated only: the list shows due steps and consented synthetic recipients, never sends. Remaining: real lifecycle authority, suppression, channel delivery and independent acceptance."
   },
   {
     "id": "WF69",

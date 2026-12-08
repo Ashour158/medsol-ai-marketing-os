@@ -307,6 +307,9 @@ export function permissionForMarketingRoute(method: string, path: string): Marke
   if(method==='POST'&&/^\/marketing\/ads\/proposals$/.test(path))return 'MANAGE_CAMPAIGN';
   if(method==='POST'&&/^\/marketing\/ads\/proposals\/[A-Za-z0-9_-]+\/decide$/.test(path))return 'MANAGE_CAMPAIGN';
   if(method==='POST'&&/^\/marketing\/education\/preview$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='GET'&&/^\/marketing\/education\/journeys$/.test(path))return 'READ_PORTFOLIO';
+  if(method==='POST'&&/^\/marketing\/education\/journeys$/.test(path))return 'MANAGE_CAMPAIGN';
+  if(method==='POST'&&/^\/marketing\/education\/journeys\/[A-Za-z0-9_-]+\/action$/.test(path))return 'MANAGE_CAMPAIGN';
  // Build-24 X1 — work and planning
   if(method==='GET'&&/^\/marketing\/work$/.test(path))return 'READ_PORTFOLIO';
   if(method==='POST'&&/^\/marketing\/work\/catalog$/.test(path))return 'MANAGE_CAMPAIGN';
