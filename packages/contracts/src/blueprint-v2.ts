@@ -1333,6 +1333,15 @@ export const TARGET_WORKFLOWS = [
     "owner": "Measurement",
     "state": "PARTIAL",
     "blocker": "Approved Part XIV (v2.8) amendment (7 Dec 2026). Built (P4): one CMO view of budget against approved plan and actual spend, results by channel, leads and pipeline, approvals waiting with age, production status and AI cost, each figure showing its source and review state. Production now follows approved context (P1: strategy, budget caps and claims gate drafting, ads and motion) and approved stages hand off to the next brain through the audited outbox (P2). Remaining: live analytics and ad connectors switched on, and independent acceptance. Part XV: scheduled internal CMO summary report (cmo-summary) on the existing report schedules; recipients are active users of the organization, brand-scoped members are left out, and each viewer sees only figures their role allows."
+  },
+  {
+    "id": "WF98",
+    "name": "Guided journey and first-run setup",
+    "goal": "Send every user straight into the workspace, walk an administrator through company, brand voice, people, approval routing and a first campaign, and show each campaign's progress from brief to report.",
+    "release": "R2",
+    "owner": "Experience",
+    "state": "PARTIAL",
+    "blocker": "Approved Part XVI (v3.0) amendment (9 Dec 2026). C11a (9 Dec 2026): / redirects to the workspace and the legacy offline lab moved to /lab; administrators see a resumable setup checklist (company profile, brand voice, invite people, approval routing, first campaign) computed from the existing owners, never claiming a step they cannot read. Remaining: campaign journey bar and role empty states (Codex R11c), operator-only access to /lab, and independent acceptance."
   }
 ] as const satisfies readonly TargetDomain[];
 export const TARGET_STUDIOS = [
@@ -1595,7 +1604,7 @@ export const TARGET_PERSONAS = [
   }
 ] as const satisfies readonly TargetAlias[];
 export const TARGET_BLUEPRINT_VERSION='2.9' as const;
-export const TARGET_COUNTS = {engines:50,workflows:97,studios:13,brains:10,personas:13} as const;
+export const TARGET_COUNTS = {engines:50,workflows:98,studios:13,brains:10,personas:13} as const;
 export const RELEASE_GATES = {
  R0:['Migration dry-run on existing data','Multi-process staging fault injection','Provider billing discrepancy governance','High vulnerability review','Restore drill'],
  R1:['Two tenants and agency grant isolation','PostgreSQL RLS on tenant tables','Scoped IAM/ABAC and entitlement checks','Exact content/audience approval binding','Versioned asset rights'],

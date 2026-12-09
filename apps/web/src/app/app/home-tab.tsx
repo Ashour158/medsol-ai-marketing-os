@@ -5,6 +5,7 @@ import {visibleTabs,type ObservanceOccurrence,type TabLayout} from "@medsol/cont
 import {safeAppLink} from "../../lib/notifications-reports";
 import type {ResolvedSession} from "../../lib/workspace-shell";
 import RevenueBriefCard from "../../features/growth/RevenueBriefCard";
+import SetupChecklist from "../../features/setup/SetupChecklist";
 import {LIFECYCLE_STEPS,groupTabsByJourney,journeyForTab,subGroupsForJourney} from "../../lib/workspace-journey";
 
 const iso=(d:Date)=>d.toISOString().slice(0,10);
@@ -46,6 +47,7 @@ export default function HomeTab({session,layout}:{session:ResolvedSession;layout
  const firstName=session.email.split("@")[0]??"";
 
  return <div className="ui-page">
+  <SetupChecklist session={session}/>
   <section className="sanc-hero">
    <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-end",gap:16,flexWrap:"wrap"}}>
     <div>

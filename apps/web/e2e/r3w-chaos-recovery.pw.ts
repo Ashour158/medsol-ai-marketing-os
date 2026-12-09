@@ -22,7 +22,7 @@ async function login(page:Page,role:Actor='admin',opts?:{tenant?:string;expiresA
  await page.context().addCookies([{
   name:SESSION_COOKIE,value:jwt,url:origin,httpOnly:true,secure:true,sameSite:'Lax'
  }]);
- await page.goto('/');
+ await page.goto('/lab');
  await page.getByRole('button',{name:'Load authenticated workspace'}).click();
  if((opts?.tenant??'tenant-a')==='tenant-a'&&(opts?.expiresAt??1)>Date.now())
   await expect(page.getByText('Signed in as '+role+'@simulated.invalid')).toBeVisible();
