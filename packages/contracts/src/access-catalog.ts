@@ -1,3 +1,5 @@
+import type {WorkspaceHubId} from "./workspace-tabs.js";
+
 /**
  * Launch contract L1 — fine-grained permission catalog and role templates.
  *
@@ -113,7 +115,17 @@ export function permissionDefinition(id:PermissionId):PermissionDefinition{
  return p;
 }
 
+export type HomeQueueId='setup'|'people'|'audit'|'waiting-approvals'|'cmo'|'blocked-campaigns'|
+ 'active-campaigns'|'team-tasks'|'calendar'|'my-tasks'|'returned-drafts'|'claims-review'|
+ 'dashboards'|'scheduled-reports'|'kpi-alerts'|'overview';
+
+export interface RoleWorkspace {
+ readonly hubOrder:readonly WorkspaceHubId[];
+ readonly queue:readonly HomeQueueId[];
+}
+
 export interface RoleTemplate{key:string;name:string;description:string;permissions:readonly PermissionId[];
+ workspace:RoleWorkspace;
  /** Legacy base role used for the OIDC `role` claim until fine-grained enforcement is complete. */
  baseRole:'ADMIN'|'MARKETING_DIRECTOR'|'MARKETING_MANAGER'|'MARKETING_SPECIALIST'|'ANALYST'|'VIEWER'}
 const VIEW=['dashboard:view','calendar:view','campaign:view','creative:view','social:view','email:view','analytics:view',
@@ -122,23 +134,32 @@ const VIEW=['dashboard:view','calendar:view','campaign:view','creative:view','so
 const PLAN_MANAGE=['events:manage','field:manage','collateral:edit','media:edit','ugc:manage','trends:manage','leads:view','leads:manage','web:manage'];
 export const ROLE_TEMPLATES:readonly RoleTemplate[]=[
  {key:'org-admin',name:'Organization administrator',description:'Manages users, roles, rules, settings and integrations. Cannot approve own work.',baseRole:'ADMIN',
+  workspace:{hubOrder:['home','settings','plan'],queue:['setup','people','audit']},
   permissions:PERMISSION_CATALOG.map(p=>p.id)},
  {key:'marketing-director',name:'Marketing director',description:'Owns plans, budgets and final campaign approval.',baseRole:'MARKETING_DIRECTOR',
+  workspace:{hubOrder:['home','review','insights','plan'],queue:['waiting-approvals','cmo','blocked-campaigns']},
   permissions:[...VIEW,'dashboard:manage','calendar:manage','campaign:edit','campaign:approve','creative:edit','creative:approve','social:schedule',
    'email:manage','email:release','reports:manage','agents:run','tasks:manage','knowledge:manage','budget:view','budget:manage','audit:view','operations:view',
    ...PLAN_MANAGE,'brand:manage','compliance:view','engagements:view','engagements:manage','quality:view','workforce:manage','ads:manage','ads:launch','approvals:decide']},
  {key:'marketing-manager',name:'Marketing manager',description:'Plans and runs campaigns, assigns work, prepares releases.',baseRole:'MARKETING_MANAGER',
+  workspace:{hubOrder:['home','plan','create'],queue:['active-campaigns','team-tasks','calendar']},
   permissions:[...VIEW,'calendar:manage','campaign:edit','creative:edit','social:schedule','email:manage','reports:manage','agents:run','tasks:manage','knowledge:manage','budget:view',
    ...PLAN_MANAGE,'compliance:view','engagements:view','quality:view','ads:manage']},
  {key:'content-creator',name:'Content creator / designer',description:'Drafts copy and creative; cannot approve or release.',baseRole:'MARKETING_SPECIALIST',
+  workspace:{hubOrder:['home','create','plan'],queue:['my-tasks','returned-drafts']},
   permissions:[...VIEW,'campaign:edit','creative:edit','agents:run','knowledge:manage','collateral:edit','media:edit']},
  {key:'claims-reviewer',name:'Claims & compliance reviewer',description:'Reviews claims per industry pack; approves creative only.',baseRole:'MARKETING_DIRECTOR',
+  workspace:{hubOrder:['home','review','knowledge'],queue:['claims-review']},
   permissions:[...VIEW,'claims:review','creative:approve','audit:view','compliance:view','compliance:manage','engagements:view','quality:view','quality:manage','approvals:decide']},
  {key:'analyst',name:'Analyst',description:'Analytics, reports and dashboards.',baseRole:'ANALYST',
+  workspace:{hubOrder:['home','insights','plan'],queue:['dashboards','scheduled-reports','kpi-alerts']},
   permissions:[...VIEW,'dashboard:manage','reports:manage','budget:view','leads:view','quality:view','trends:manage']},
  {key:'agency-collaborator',name:'Agency collaborator',description:'Drafts within granted brands; no approvals, settings or users.',baseRole:'MARKETING_SPECIALIST',
+  workspace:{hubOrder:['home','create','plan'],queue:['my-tasks','returned-drafts']},
   permissions:[...VIEW,'campaign:edit','creative:edit','agents:run','collateral:edit','media:edit']},
- {key:'viewer',name:'Viewer',description:'Read-only access.',baseRole:'VIEWER',permissions:VIEW}
+ {key:'viewer',name:'Viewer',description:'Read-only access.',baseRole:'VIEWER',
+  workspace:{hubOrder:['home','insights','plan'],queue:['overview']},
+  permissions:VIEW}
 ];
 
 /** Highest-impact permissions that must always remain held by at least one active user (lockout prevention). */

@@ -1,5 +1,6 @@
 import { isIndustryId } from './industry-packs.js';
 import type { PermissionId } from './access-catalog.js';
+import {WORKSPACE_HUBS,WORKSPACE_TABS} from './workspace-tabs.js';
 
 /**
  * Launch contract L3 — organization/brand/user settings schema, notification
@@ -35,6 +36,7 @@ export const SETTINGS_SCHEMA:readonly SettingDefinition[]=[
  s({key:'notifications.digestHour',label:'Daily brief hour (local)',scope:'ORGANIZATION',type:'integer',default:8,min:0,max:23,editPermission:'notifications:manage',section:'Notifications'}),
  s({key:'notifications.emailEnabled',label:'Email notifications',scope:'ORGANIZATION',type:'boolean',default:false,editPermission:'notifications:manage',section:'Notifications'}),
  s({key:'notifications.webhookChannels',label:'Slack/Teams webhook channel names',scope:'ORGANIZATION',type:'string[]',default:[],editPermission:'notifications:manage',section:'Notifications',help:'Webhook URLs are stored in the credential vault, not here'}),
+ s({key:'org.workspaceHubOrder',label:'Company workspace order',scope:'ORGANIZATION',type:'string[]',default:[],editPermission:'settings:manage',section:'Workspace'}),
  s({key:'features.usageAnalyticsEnabled',label:'Internal workspace usage counts',scope:'ORGANIZATION',type:'boolean',default:false,
   editPermission:'settings:manage',section:'Workspace'}),
  s({key:'features.contextualHelpEnabled',label:'Workspace help links',scope:'ORGANIZATION',type:'boolean',default:true,
@@ -57,6 +59,7 @@ export const SETTINGS_SCHEMA:readonly SettingDefinition[]=[
  s({key:'integrations.measurementAccounts',label:'Provider accounts this company may read for measurement',scope:'ORGANIZATION',type:'string[]',default:[],editPermission:'operations:manage',section:'Safety',help:'One entry per account, written as connector id, a colon, then the account: analytics.ga4:<property id>, ads.google:<customer id>, ads.meta:<ad account id>, crm.hubspot:<campaign property>. Measurement sync refuses any account not listed here.'}),
  s({key:'data.auditRetentionDays',label:'Audit retention (days)',scope:'ORGANIZATION',type:'integer',default:2555,min:365,max:3650,editPermission:'settings:manage',section:'Data'}),
  s({key:'user.locale',label:'My language',scope:'USER',type:'enum',default:'en',options:['en','ar','fr','de','es','pt','tr'],editPermission:'notifications:view',section:'Profile'}),
+ s({key:'user.pinnedWorkspaceSections',label:'Pinned workspace sections',scope:'USER',type:'string[]',default:[],editPermission:'notifications:view',section:'Profile'}),
  s({key:'user.timezone',label:'My time zone',scope:'USER',type:'string',default:'',editPermission:'notifications:view',section:'Profile',help:TIMEZONES_HINT}),
  s({key:'user.emailDigest',label:'Email me the daily brief',scope:'USER',type:'boolean',default:false,editPermission:'notifications:view',section:'Profile'})
 ];
@@ -77,6 +80,11 @@ export function validateSetting(key:string,value:unknown):{ok:true;value:unknown
   case 'integer':return Number.isInteger(value)&&(value as number)>=(d.min??0)&&(value as number)<=(d.max??Number.MAX_SAFE_INTEGER)?{ok:true,value}:fail('integer out of range');
   case 'enum':return typeof value==='string'&&d.options!.includes(value)?{ok:true,value}:fail('unsupported option');
   case 'string[]':
+   if(key==='org.workspaceHubOrder'||key==='user.pinnedWorkspaceSections'){
+    const ids:readonly string[]=key==='org.workspaceHubOrder'?WORKSPACE_HUBS.map(hub=>hub.id):WORKSPACE_TABS.map(tab=>tab.id);
+    return Array.isArray(value)&&value.length<=8&&new Set(value).size===value.length&&
+     value.every(v=>typeof v==='string'&&ids.includes(v))?{ok:true,value}:fail('choose up to eight distinct workspace entries');
+   }
    if(key==='integrations.measurementAccounts')return Array.isArray(value)&&value.length<=30&&value.every(v=>typeof v==='string'&&MEASUREMENT_ACCOUNT_ENTRY.test(v.trim()))?{ok:true,value:[...new Set(value.map(v=>(v as string).trim()))]}:fail('entries must look like analytics.ga4:123456');
    return Array.isArray(value)&&value.length<=30&&value.every(v=>typeof v==='string'&&v.length>0&&v.length<=60)?{ok:true,value:[...new Set(value)]}:fail('list invalid');
   case 'industry[]':return Array.isArray(value)&&value.length<=22&&value.every(isIndustryId)?{ok:true,value:[...new Set(value)]}:fail('unknown industry');

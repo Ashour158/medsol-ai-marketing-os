@@ -1,8 +1,10 @@
 export type ShellLanguage="en"|"ar";
-export type WorkspacePreferences={locale?:unknown;helpEnabled?:unknown;usageEnabled?:unknown};
+export type WorkspacePreferences={locale?:unknown;helpEnabled?:unknown;usageEnabled?:unknown;hubOrder?:unknown;pinnedSections?:unknown};
+const stringList=(value:unknown)=>Array.isArray(value)?value.filter((item):item is string=>typeof item==="string"):[];
 export function shellPreferences(value:WorkspacePreferences|null){
  return {language:value?.locale==="ar"?"ar" as const:"en" as const,
-  helpEnabled:value?.helpEnabled!==false,usageEnabled:value?.usageEnabled===true};
+  helpEnabled:value?.helpEnabled!==false,usageEnabled:value?.usageEnabled===true,
+  hubOrder:stringList(value?.hubOrder),pinnedSections:stringList(value?.pinnedSections)};
 }
 export const SHELL_MESSAGES={
  en:{workspace:"Workspace",menu:"Menu",inbox:"Inbox",signOut:"Sign out",find:"Find a workspace",

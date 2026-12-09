@@ -1075,3 +1075,12 @@ html[dir="rtl"] :is(.sanc-page-hero,.sanc-card,.sanc-entity-row,.sanc-drawer,.sa
 .ws-hub-sections{min-inline-size:0;margin-block-end:14px}
 .ws-hub-sections .sanc-subtab{min-block-size:44px;overflow-wrap:anywhere}
 .ws-hub-section-toggle[aria-expanded="true"]+div{margin-block-start:8px}
+
+.ws-hub-controls{display:flex;align-items:start;gap:8px;flex-wrap:wrap}
+.ws-hub-controls .ws-hub-sections{flex:1 1 280px}
+.ws-hub-pin{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-block-end:14px}
+.ws-home-queues{list-style:none;padding:0;margin:16px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:12px}
+.ws-home-queues .sanc-kpi{display:flex;min-block-size:100%;text-decoration:none}
+.ws-hub-order{padding-inline-start:25px}
+.ws-hub-order li{margin-block:6px}
+.ws-hub-order li .ui-actions{display:inline-flex;margin-inline-start:8px}

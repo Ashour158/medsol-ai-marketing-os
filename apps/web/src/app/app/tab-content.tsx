@@ -15,7 +15,7 @@ import HomeTab from "./home-tab";
 import TabManagement from "./tab-management";
 import {FEATURE_TABS} from "./feature-tabs";
 
-type Props={tab:VisibleTab;session:ResolvedSession;layout:TabLayout;layoutVersion:number;onLayoutSaved:()=>void};
+type Props={tab:VisibleTab;session:ResolvedSession;layout:TabLayout;layoutVersion:number;pinnedSections:readonly string[];onLayoutSaved:()=>void};
 
 function ReleaseAcceptanceView(){
  const tr=usePilotMessages();
@@ -59,11 +59,11 @@ function ReleaseAcceptanceView(){
  </div>;
 }
 
-export default function TabContent({tab,session,layout,layoutVersion,onLayoutSaved}:Props){
+export default function TabContent({tab,session,layout,layoutVersion,pinnedSections,onLayoutSaved}:Props){
  const Feature=FEATURE_TABS[tab.id];
  if(Feature)return <Feature session={session}/>;
  switch(tab.id){
-  case "home":return <HomeTab session={session} layout={layout}/>;
+  case "home":return <HomeTab session={session} layout={layout} pinnedSections={pinnedSections}/>;
   case "tab-management":return <TabManagement session={session} layout={layout} version={layoutVersion} onSaved={onLayoutSaved}/>;
   case "creative":return <CreativeWorkspace session={session}/>;
   case "email":return <EmailWorkspace session={session}/>;

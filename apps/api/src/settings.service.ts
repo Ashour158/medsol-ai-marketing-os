@@ -70,7 +70,9 @@ export class SettingsService{
     where:{organizationId_scope_scopeRef:{organizationId,scope:'USER',scopeRef:actor.userId}},select:{values:true},
    });
    const organization=await effectiveSettingsInTransaction(tx,organizationId);
-   return {locale:mergeSettings('USER',user?.values)['user.locale'],
+   const personal=mergeSettings('USER',user?.values);
+   return {locale:personal['user.locale'],pinnedSections:personal['user.pinnedWorkspaceSections'],
+    hubOrder:organization['org.workspaceHubOrder'],
     helpEnabled:organization['features.contextualHelpEnabled']===true,
     usageEnabled:organization['features.usageAnalyticsEnabled']===true,externalEffectsAuthorized:false};
   });

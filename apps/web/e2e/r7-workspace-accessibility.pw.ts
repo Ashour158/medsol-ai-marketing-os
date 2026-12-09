@@ -1,7 +1,7 @@
-import {workspaceSectionHref} from "../src/lib/workspace-hubs";
+import {orderedWorkspaceHubs,workspaceSectionHref} from "../src/lib/workspace-hubs";
 import {expect,test,type Page} from '@playwright/test';
 import {dirname} from 'node:path';
-import {WORKSPACE_HUBS,WORKSPACE_TABS,type TabLayout} from '@medsol/contracts';
+import {ROLE_TEMPLATES,WORKSPACE_TABS,type TabLayout} from '@medsol/contracts';
 import {mkdir,writeFile} from 'node:fs/promises';
 import {org,signIn} from './fixtures/k5-signed-session';
 
@@ -72,7 +72,7 @@ for(const width of [390,1280])for(const locale of ['en','ar'] as const)for(const
    await expect(shell).toHaveAttribute('lang',locale);
    if(width===390)await page.locator('.ws-menu-button').click();
    await expect(nav).toBeVisible();
-   await expect(nav.getByRole("link")).toHaveText(WORKSPACE_HUBS.map(hub=>locale==="ar"?hub.labelAr:hub.label));
+   await expect(nav.getByRole("link")).toHaveText(orderedWorkspaceHubs(ROLE_TEMPLATES.find(role=>role.key==="org-admin")!.workspace.hubOrder).map(hub=>locale==="ar"?hub.labelAr:hub.label));
    const snapshots:Record<string,string>={};
    const overflow:{path:string;pixels:number}[]=[];
    const errors:string[]=[];

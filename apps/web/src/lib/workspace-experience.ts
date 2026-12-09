@@ -1,6 +1,6 @@
-import {type VisibleTab} from "@medsol/contracts";
+import {ROLE_TEMPLATES,legacyRoleTemplate,type VisibleTab} from "@medsol/contracts";
 import type {WorkspaceSession} from "./workspace-session";
-import {hubForSection,workspaceSectionHref} from "./workspace-hubs";
+import {workspaceSectionHref} from "./workspace-hubs";
 
 export const AUTOMATION_LINKS=[
  {tab:"rules",label:"Approval routing",description:"Set who reviews work, what requires approval and how deadlines escalate."},
@@ -20,22 +20,23 @@ export function automationLinks(tabs:readonly VisibleTab[],session:WorkspaceSess
 }
 
 const HOME_FLOWS=[
- {roles:["org-admin"], title:"Administration desk", description:"Set up the company, manage access, and review how work is governed.", actions:["company","users","rules","audit"]},
- {roles:["marketing-director"], title:"Marketing leadership desk", description:"Review results, make approval decisions, and unblock campaigns.", actions:["cmo","approvals","campaigns","reports"]},
- {roles:["marketing-manager"], title:"Campaign delivery desk", description:"Plan campaigns, assign the work, and coordinate the calendar.", actions:["campaigns","strategy","tasks","calendar"]},
- {roles:["content-creator","agency-collaborator"], title:"Creative desk", description:"Find your work, create campaign assets, and check the handoff.", actions:["tasks","creative","content","calendar"]},
- {roles:["claims-reviewer"], title:"Review desk", description:"Review regulated materials and resolve items waiting for a decision.", actions:["approvals","compliance","tasks","inbox"]},
- {roles:["analyst"], title:"Analysis desk", description:"Track performance, investigate results, and share reports.", actions:["dashboards","performance","reports","market-intelligence"]},
- {roles:["viewer"], title:"Marketing overview", description:"See campaign progress, reports, and updates available to you.", actions:["dashboards","campaigns","reports","inbox"]},
+ {roles:["org-admin"], title:"Administration desk", description:"Set up the company, manage access, and review how work is governed."},
+ {roles:["marketing-director"], title:"Marketing leadership desk", description:"Review results, make approval decisions, and unblock campaigns."},
+ {roles:["marketing-manager"], title:"Campaign delivery desk", description:"Plan campaigns, assign the work, and coordinate the calendar."},
+ {roles:["content-creator","agency-collaborator"], title:"Creative desk", description:"Find your work, create campaign assets, and check the handoff."},
+ {roles:["claims-reviewer"], title:"Review desk", description:"Review regulated materials and resolve items waiting for a decision."},
+ {roles:["analyst"], title:"Analysis desk", description:"Track performance, investigate results, and share reports."},
+ {roles:["viewer"], title:"Marketing overview", description:"See campaign progress, reports, and updates available to you."},
 ] as const;
 
-export function homeFlow(roleKey:string|undefined,tabs:readonly VisibleTab[]){
+export function workspaceRole(session:{role:string;roleKey?:string|undefined}){
+ return ROLE_TEMPLATES.find(template=>template.key===session.roleKey)??legacyRoleTemplate(session.role);
+}
+
+export function homeFlow(roleKey:string){
  const flow=HOME_FLOWS.find(candidate=>candidate.roles.some(role=>role===roleKey));
- const visible=new Map(tabs.map(tab=>[tab.id,tab]));
- const actions=flow?.actions.flatMap(id=>visible.get(id)??[])??[];
  return {
   title:flow?.title??"Your work desk",
   description:flow?.description??"Start with the work and updates available to your role.",
-  actions:(actions.length?actions:tabs.filter(tab=>tab.id!=="home"&&hubForSection(tab.id)?.id!=="settings")).slice(0,4),
  };
 }

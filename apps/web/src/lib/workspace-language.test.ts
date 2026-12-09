@@ -3,7 +3,7 @@ import {WORKSPACE_TABS} from "@medsol/contracts";
 import {shellPreferences,SHELL_MESSAGES} from "./workspace-language";
 describe("workspace language",()=>{
  it("selects Arabic from the verified preference and keeps English as the fallback",()=>{
-  expect(shellPreferences({locale:"ar",helpEnabled:false,usageEnabled:true})).toEqual({language:"ar",helpEnabled:false,usageEnabled:true});
+  expect(shellPreferences({locale:"ar",helpEnabled:false,usageEnabled:true})).toEqual({language:"ar",helpEnabled:false,usageEnabled:true,hubOrder:[],pinnedSections:[]});
   expect(shellPreferences({locale:"fr"}).language).toBe("en");
   expect(SHELL_MESSAGES.ar.menu).toBe("القائمة");
  });
