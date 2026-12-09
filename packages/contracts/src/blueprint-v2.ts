@@ -1361,7 +1361,7 @@ export const TARGET_STUDIOS = [
     "owner": "CampaignService",
     "state": "PARTIAL",
     "goal": "Campaign & Journey Studio; v2.5: advertising campaign planning, approval and governed execution",
-    "blocker": "Next step: independent acceptance. Round 11a (9 Dec 2026): the Plan hub navigation opens the existing studio sections and forwards legacy workspace links."
+    "blocker": "Next step: independent acceptance. Round 11a (9 Dec 2026): the Plan hub navigation opens the existing studio sections and forwards legacy workspace links. Round 11c (9 Dec 2026): the campaign journey reads governed work, the publication intent and the closeout review from their existing owners."
   },
   {
     "id": "S04",

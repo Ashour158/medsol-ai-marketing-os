@@ -57,7 +57,7 @@ describe.skipIf(!enabled)('Part XIV PostgreSQL: production pipeline and brain ha
    await strategy.decide(approver,campaignId,saved.id,{decision:'APPROVED',rationale:'Independent review complete'});
    const v1=await pipeline.view(viewer,campaignId);
    expect(v1.stages.map(s=>s.state)).toEqual(['APPROVED','NOT_STARTED','BLOCKED','BLOCKED','BLOCKED','BLOCKED']);
-   expect(v1).toMatchObject({strategyApproved:true,autoApproval:false,externalEffectsAuthorized:false,canHandoff:false});
+   expect(v1).toMatchObject({journey:{scheduleStatus:null,reportStatus:null},strategyApproved:true,autoApproval:false,externalEffectsAuthorized:false,canHandoff:false});
 
    // Copy run still refused: its declared input (the brief) is not approved.
    const r1=await newRun('copy');
@@ -75,7 +75,11 @@ describe.skipIf(!enabled)('Part XIV PostgreSQL: production pipeline and brain ha
    expect(items[0]!.details).toMatchObject({campaignId,stage:'brief',fromStage:'strategy',humanApprovalRequired:true,externalEffectsAuthorized:false,
     declaredInput:{stage:'strategy',status:'APPROVED',approvedRef:saved.id,output:{profileId:saved.id}}});
    expect(items[0]!.status).toBe('NEW');
+   await withMarketingTenant(db,org,tx=>tx.marketingCampaignCloseout.create({data:{
+    organizationId:org,campaignId,createdBy:planner.userId,snapshot:{},lessons:[],obligations:'',status:'IN_REVIEW',
+   }}));
    const v2=await pipeline.view(viewer,campaignId);
+   expect(v2.journey).toEqual({scheduleStatus:null,reportStatus:'IN_REVIEW'});
    expect(v2.stages[0]!.handoffRecorded).toBe(true);expect(v2.stages[1]!.state).toBe('DRAFT');expect(v2.workItems).toHaveLength(1);
 
    // The brief's owner accepts delivery (simulated here); the copy run now starts with the approved brief as declared input.

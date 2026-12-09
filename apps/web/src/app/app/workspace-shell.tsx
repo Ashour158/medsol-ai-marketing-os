@@ -19,6 +19,7 @@ import {automationLinks,workspaceRole} from "../../lib/workspace-experience";
 import {defaultHubSection,hubForSection,visibleWorkspaceHubs,workspaceHubHref,workspaceSectionHref} from "../../lib/workspace-hubs";
 import HubSections,{HUB_PANEL_ID} from "./hub-sections";
 import WorkspacePin from "./workspace-pin";
+import {WorkspaceEmptyContext} from "../../components/sanctuary/FeedbackStates";
 import {apiJson,can} from "../../lib/workspace-session";
 import {CopilotSlideOver} from "../../features/copilot/CopilotPanel";
 import {shellPreferences,SHELL_MESSAGES,type WorkspacePreferences} from "../../lib/workspace-language";
@@ -194,6 +195,12 @@ export default function WorkspaceShell({hub,section}:{hub:WorkspaceHub;section?:
  const currentJourney=current?journeyForTab(current.id):null;
  const currentSubGroup=current?subGroupForTab(current.id):null;
  const nextStep=current?nextContextualStep(current.id,tabs):null;
+ const emptyTarget=tabs.find(tab=>tab.id===nextStep?.id&&tab.id!==current?.id)??tabs.find(tab=>tab.id==="home"&&tab.id!==current?.id);
+ const emptyContext=current&&emptyTarget?{
+  hint:ar?"تظهر هنا سجلات "+title(current)+" الخاصة بعملك.":"This section shows "+title(current).toLowerCase()+" records available to your role.",
+  label:ar?"افتح "+title(emptyTarget):"Open "+title(emptyTarget),
+  href:workspaceSectionHref(emptyTarget.id),
+ }:null;
  const activeCmdIdx=cmdMatches.length?Math.min(cmdIndex,cmdMatches.length-1):-1;
  const activeCmdHit=activeCmdIdx>=0?cmdMatches[activeCmdIdx]:undefined;
 
@@ -274,7 +281,7 @@ export default function WorkspaceShell({hub,section}:{hub:WorkspaceHub;section?:
      {current&&hub.id==="settings"&&current.maturity!=="LIVE"&&<p className="ws-settings-status">
       <span className={"ui-tag ui-tag-"+current.maturity.toLowerCase()} title={hint[current.maturity]}>{maturity[current.maturity]}</span>
      </p>}
-     {inAutomation?<SettingsHub tabs={tabs} session={session}/>:content}
+     {inAutomation?<SettingsHub tabs={tabs} session={session}/>:<WorkspaceEmptyContext.Provider value={emptyContext}>{content}</WorkspaceEmptyContext.Provider>}
     </div>
    </PilotMessageProvider>}
    {access.state==="FORBIDDEN"&&<section className="alpha-card" role="alert"><h2>{access.label}</h2>
