@@ -17,10 +17,13 @@ for t in _prisma_migrations Organization User Campaign Approval AuditEvent Conte
   status=OK
   if [ "$t" = _prisma_migrations ]; then [ "$live" = "$restored" ] || { status=MISMATCH; fail=1; }
   elif [ "$restored" -gt "$live" ]; then status=MORE_THAN_LIVE; fail=1
+  elif [ "$restored" = 0 ] && [ "$live" -gt 0 ]; then status=EMPTY_RESTORE; fail=1  # Review R12 (eng F5): a schema-only dump must not verify
   elif [ "$restored" -lt "$live" ]; then status="OK (live has $((live-restored)) newer rows)"; fi
   printf '%-20s live=%-8s restored=%-8s %s\n' "$t" "$live" "$restored" "$status"
 done
 rls=$(psql_live marketing_restore_check "SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relkind='r' AND c.relforcerowsecurity")
-echo "FORCE RLS tables in restored copy: $rls"
+live_rls=$(psql_live marketing_os "SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relkind='r' AND c.relforcerowsecurity")
+echo "FORCE RLS tables: restored=$rls live=$live_rls"
+[ "$rls" = "$live_rls" ] || { echo "FORCE RLS count differs from live"; fail=1; }
 ./pilot.sh exec -T postgres dropdb -U marketing_owner marketing_restore_check
 [ "$fail" = 0 ] && echo "RESTORE VERIFIED from $file" || { echo "RESTORE VERIFICATION FAILED"; exit 1; }

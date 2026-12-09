@@ -143,7 +143,13 @@ import {EXACT_APPROVAL_EXECUTION_GRACE_MS,exactCreativeScopeHash,isExactCreative
    await tx.$queryRaw`SELECT "id" FROM "Approval" WHERE "organizationId"=${cmd.organizationId} AND "id"=${cmd.approvalId} FOR UPDATE`;
    if(actor)await requireApprovalBrand(tx,cmd.organizationId,cmd.approvalId,(await resolveEffectivePermissions(tx,actor)).brandScope);
    const a=await tx.approval.findFirst({where:{id:cmd.approvalId,organizationId:cmd.organizationId}});if(!a)throw new NotFoundException('Approval not found in tenant');
-   if(a.decision!=='PENDING')throw new BadRequestException('Approval is already decided');
+   if(a.decision!=='PENDING'){
+    // Review R12 (eng F3): a concurrent retry of the same command replays the stored decision instead of failing.
+    const again=await tx.commandReceipt.findUnique({where:{organizationId_commandId:{organizationId:cmd.organizationId,commandId:cmd.commandId}}});
+    const stored=again?.response as {approvalId?:string;decision?:string;workflowExecutionId:string|null}|null|undefined;
+    if(again&&again.commandType==='ApproveObject'&&stored?.approvalId===a.id&&stored.decision===cmd.decision)return stored as {approvalId:string;decision:string;workflowExecutionId:string|null};
+    throw new BadRequestException('Approval is already decided');
+   }
    if(a.objectType.startsWith(GOVERNED_PREFIX))throw new ConflictException('Decide this approval in its own workspace so its object state changes with the decision');
    if(a.requiredAuthority==='AGENT')throw new ForbiddenException('Human authority is required for this approval');
    const reviewer=await tx.user.findFirst({where:{id:cmd.approverUserId,organizationId:cmd.organizationId,disabledAt:null}});
@@ -411,6 +417,10 @@ import {EXACT_APPROVAL_EXECUTION_GRACE_MS,exactCreativeScopeHash,isExactCreative
       return response;
      }
     }
+    }else if(reviewer.oidcSubject){
+     // Review R12 (marketing F1): the floor step still names a fine permission; a base role alone must not decide.
+     const voter=await approvalReviewerIn(tx,{organizationId:cmd.organizationId,userId:reviewer.id,email:reviewer.email,role:reviewer.role,subject:reviewer.oidcSubject});
+     if(!voter.permissions.includes(steps[0]!.permission))throw new ForbiddenException('Approver lacks the permission this approval step requires ('+steps[0]!.permission+')');
     }
    }
    const claimed=await tx.approval.updateMany({where:{id:a.id,organizationId:cmd.organizationId,decision:'PENDING'},data:{decision:cmd.decision,decidedBy:cmd.approverUserId,rationale:cmd.rationale,decidedAt:new Date()}});

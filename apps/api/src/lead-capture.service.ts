@@ -1,7 +1,7 @@
 // Blueprint: WF94
 import {BadRequestException,ConflictException,NotFoundException} from '@nestjs/common';
 import type {PrismaClient} from '@prisma/client';
-import {randomUUID} from 'node:crypto';
+import {randomBytes,randomUUID} from 'node:crypto';
 import {withMarketingTenant} from './prisma.service.js';
 import type {VerifiedIdentity} from './oidc-identity.js';
 import {authorize} from './x1-work-planning-domain.js';
@@ -67,7 +67,7 @@ export class LeadCaptureOperations{
    await authorize(tx,a,'leads:manage');
    const c=await tx.marketingLeadCapture.findFirst({where:{organizationId:org,id:captureId}});if(!c)throw new NotFoundException('Lead not found');
    if(c.erasedAt)return {id:c.id,erased:true,...offline};
-   await tx.marketingLeadCapture.update({where:{id:c.id},data:{name:null,phone:null,email:null,consentText:null,erasedAt:new Date()}});
+   await tx.marketingLeadCapture.update({where:{id:c.id},data:{name:null,phone:null,email:null,consentText:null,erasedAt:new Date(),dedupeKey:'sha256:'+randomBytes(32).toString('hex')}});
    const rec=await tx.marketingLeadRecord.findFirst({where:{organizationId:org,id:c.leadRecordId}});
    if(rec&&rec.source.startsWith('LINK:'))await tx.marketingLeadRecord.update({where:{id:rec.id},data:{name:'[erased]',email:'erased-'+rec.id.toLowerCase().replace(/[^a-z0-9]/g,'')+'@erased.invalid',consentEvidence:null,version:{increment:1}}});
    await growthAudit(tx,org,{type:'HUMAN',id:a.userId},'LEAD_ERASED','MarketingLeadCapture',c.id,{leadRecordId:c.leadRecordId});

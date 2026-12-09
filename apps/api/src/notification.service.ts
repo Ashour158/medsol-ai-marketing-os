@@ -37,7 +37,7 @@ import {automationDrafts} from './automation-rules.service.js';
  * At launch only IN_APP delivery exists; email/webhook adapters are not wired.
  */
 type Draft={type:string;title:string;body:string;link:string|null;sourceType:string;sourceId:string;dedupeKey:string;
- audience:{permission:PermissionId}|{userIds:string[]};exclude?:string[]};
+ audience:{permission:PermissionId}|{userIds:string[]};exclude?:string[];requires?:PermissionId};
 type Member={id:string;role:string;brandIds?:Prisma.JsonValue};
 const DAY=86400000;
 const SWEEP_MIN_INTERVAL_MS=60_000;
@@ -45,6 +45,7 @@ const clip=(s:string,n:number)=>s.length>n?s.slice(0,n-1)+'…':s;
 
 @Injectable()
 export class NotificationService implements OnModuleInit,OnModuleDestroy{
+ private sweeping=false; // review R12 (eng F4): never overlap passes in one process
  private readonly log=new Logger('NotificationService');
  private readonly lastSweep=new Map<string,number>();
  private timer:NodeJS.Timeout|null=null;
@@ -52,7 +53,7 @@ export class NotificationService implements OnModuleInit,OnModuleDestroy{
  constructor(private readonly db:PrismaService){}
  onModuleInit(){
   const ms=Number(process.env.MARKETING_NOTIFICATION_SWEEP_MS??0);
-  if(Number.isInteger(ms)&&ms>=60_000)this.timer=setInterval(()=>void this.sweepAll().catch(e=>this.log.warn('sweep failed: '+(e instanceof Error?e.message:e))),ms);
+  if(Number.isInteger(ms)&&ms>=60_000)this.timer=setInterval(()=>{if(this.sweeping)return;this.sweeping=true;void this.sweepAll().catch(e=>this.log.warn('sweep failed: '+(e instanceof Error?e.message:e))).finally(()=>{this.sweeping=false;});},ms);
  }
  onModuleDestroy(){if(this.timer)clearInterval(this.timer);}
 
@@ -250,7 +251,7 @@ export class NotificationService implements OnModuleInit,OnModuleDestroy{
   const rows:Prisma.NotificationCreateManyInput[]=[];
   for(const d of drafts){
    const event=notificationEventType(d.type);
-   const recipients='userIds' in d.audience?d.audience.userIds.filter(id=>perms.has(id)):members.filter(m=>perms.get(m.id)!.includes((d.audience as {permission:PermissionId}).permission)).map(m=>m.id);
+   const recipients='userIds' in d.audience?d.audience.userIds.filter(id=>perms.has(id)&&(!d.requires||perms.get(id)!.includes(d.requires))):members.filter(m=>perms.get(m.id)!.includes((d.audience as {permission:PermissionId}).permission)).map(m=>m.id);
    for(const userId of recipients){
     if(d.exclude?.includes(userId))continue;
     if(!effectiveChannels(d.type,prefs.get(userId)??{},false).includes('IN_APP'))continue;

@@ -139,7 +139,7 @@ function Releases({releases,visible,manage,activeRevision,onChange,setMsg}:{rele
 
 function Runs({runs,manage,reload,setMsg,runtimeEnabled,releases}:{runs:RunView[]|null;manage:boolean;reload:()=>Promise<void>;setMsg:(m:{ok:boolean;text:string})=>void;
  runtimeEnabled:boolean;releases:Release[]}){
- const [reason,setReason]=useState<Record<string,string>>({}),[launch,setLaunch]=useState({blueprintId:"",objective:"",market:""});
+ const [reason,setReason]=useState<Record<string,string>>({}),[launch,setLaunch]=useState({blueprintId:"",objective:"",market:""}),[starting,setStarting]=useState(false);
  const control=async(r:RunView,action:string)=>{
   try{await apiJson("studio/runs/"+encodeURIComponent(r.id)+"/control",{method:"POST",body:{expectedVersion:r.version,action,reason:reason[r.id]??""}});
    setMsg({ok:true,text:"Recorded: "+action.toLowerCase()});await reload();}catch(e){setMsg({ok:false,text:(e as Error).message});}};
@@ -150,15 +150,16 @@ function Runs({runs,manage,reload,setMsg,runtimeEnabled,releases}:{runs:RunView[
  const migrate=async(r:RunView,targetDeploymentId:string)=>{
   try{const m=await apiJson<{newRunId:string;carried:string[];rerun:string[]}>("studio/runs/"+encodeURIComponent(r.id)+"/migrate",{method:"POST",body:{expectedVersion:r.version,targetDeploymentId,reason:reason[r.id]??""}});
    setMsg({ok:true,text:"Moved to the new release. Kept: "+(m.carried.join(", ")||"none")+". Will run again: "+m.rerun.join(", ")+"."});await reload();}catch(e){setMsg({ok:false,text:(e as Error).message});}};
- const start=async()=>{try{await apiJson("architecture/runs",{method:"POST",body:{...launch,requestKey:"studio-"+Date.now().toString(36)+Math.random().toString(36).slice(2,8)}});
-  setMsg({ok:true,text:"Run started."});await reload();}catch(e){setMsg({ok:false,text:(e as Error).message});}};
+ // Review R12 (eng F8): one click starts one run; the button stays disabled until the request settles.
+ const start=async()=>{if(starting)return;setStarting(true);try{await apiJson("architecture/runs",{method:"POST",body:{...launch,requestKey:"studio-"+Date.now().toString(36)+Math.random().toString(36).slice(2,8)}});
+  setMsg({ok:true,text:"Run started."});await reload();}catch(e){setMsg({ok:false,text:(e as Error).message});}finally{setStarting(false);}};
  return <div className="alpha-card ws-form"><h3>Runs and supervision</h3>
   {manage&&runtimeEnabled&&<details><summary>Start a run</summary>
    <label>Active workflow<select value={launch.blueprintId} onChange={e=>setLaunch({...launch,blueprintId:e.target.value})}><option value="">Choose…</option>
     {releases.filter(r=>r.status==="ACTIVE").map(r=><option key={r.id} value={r.blueprintId}>{r.blueprintId} (rev {r.revision})</option>)}</select></label>
    <label>Objective<input value={launch.objective} onChange={e=>setLaunch({...launch,objective:e.target.value})}/></label>
    <label>Market<input value={launch.market} onChange={e=>setLaunch({...launch,market:e.target.value})}/></label>
-   <button type="button" disabled={!launch.blueprintId} onClick={()=>void start()}>Start run</button></details>}
+   <button type="button" disabled={!launch.blueprintId||starting} onClick={()=>void start()}>Start run</button></details>}
   {runs===null?<LoadingList label="Loading workflow runs"/>:!runs.length?<p className="ui-empty">No workflow runs yet.</p>:<table className="alpha-table"><thead><tr><th>Workflow</th><th>Status</th><th>Steps</th><th>Supervision</th></tr></thead><tbody>
    {runs.map(r=><tr key={r.id}><td>{r.blueprintId??"—"}</td><td>{runStatusLabel(r)}<div className="alpha-subtle">at {r.currentStep}</div></td>
     <td>{Object.entries(r.steps).map(([s,n])=>n+" "+s.toLowerCase()).join(", ")||"—"}</td>

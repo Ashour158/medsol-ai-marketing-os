@@ -2,7 +2,7 @@
 import {BadRequestException,Injectable,NotFoundException} from '@nestjs/common';
 import {Prisma} from '@prisma/client';
 import {randomUUID} from 'node:crypto';
-import type {PermissionId} from '@medsol/contracts';
+import {notificationEventType,type PermissionId} from '@medsol/contracts';
 import {PrismaService,withMarketingTenant} from './prisma.service.js';
 import type {VerifiedIdentity} from './oidc-identity.js';
 import {assertVersion,audit,authorize,exact,identifier,json,lock,offline,str} from './x1-work-planning-domain.js';
@@ -11,7 +11,7 @@ import {AUTOMATION_FIRED,firingKey,matches,ruleAction,ruleInput,ruleTransition,t
 export const AUTOMATION_SYSTEM_ACTOR='wf99-automation-rules';
 const HOUR=3600000;
 /** A notification draft as the sweep builds it; rules read these and add their own. */
-export type SweepDraft=RuleEvent&{audience:{permission:PermissionId}|{userIds:string[]}};
+export type SweepDraft=RuleEvent&{audience:{permission:PermissionId}|{userIds:string[]};requires?:PermissionId};
 const definitionOf=(r:RuleInput):RuleDefinition=>({when:r.when,conditions:r.conditions,then:r.then,hourlyCap:r.hourlyCap});
 
 async function checkRecipients(tx:Prisma.TransactionClient,org:string,d:RuleInput){
@@ -39,7 +39,7 @@ export async function automationDrafts(tx:Prisma.TransactionClient,org:string,ev
    if(budget<=0)break;
    const audiences:SweepDraft['audience'][]=[...(d.then.userIds.length?[{userIds:d.then.userIds}]:[]),...(d.then.permission?[{permission:d.then.permission}]:[])];
    for(const audience of audiences)out.push({type:AUTOMATION_FIRED,title:(rule.name+': '+e.title).slice(0,160),
-    body:(d.then.message?d.then.message+'\n\n':'')+e.body,link:e.link,sourceType:'AutomationRule',sourceId:rule.id,dedupeKey:'automation:'+key,audience});
+    body:(d.then.message?d.then.message+'\n\n':'')+e.body,link:e.link,sourceType:'AutomationRule',sourceId:rule.id,dedupeKey:'automation:'+key,audience,requires:notificationEventType(e.type).audiencePermission});
    await tx.automationRuleFiring.create({data:{organizationId:org,ruleId:rule.id,ruleVersion:rule.version,firingKey:key,eventType:e.type,sourceType:e.sourceType,sourceId:e.sourceId,recipients:audiences.length}});
    budget--;fired++;
   }
