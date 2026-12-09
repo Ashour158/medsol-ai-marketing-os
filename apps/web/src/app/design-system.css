@@ -1054,3 +1054,29 @@ html[dir="rtl"] :is(.sanc-page-hero,.sanc-card,.sanc-entity-row,.sanc-drawer,.sa
 .sanc-area-sub ul{list-style:none;margin:2px 0 8px;padding:0;display:flex;flex-wrap:wrap;gap:6px}
 .sanc-area-sub a{display:inline-block;padding:4px 10px;border-radius:999px;border:1px solid var(--line,rgba(0,0,0,.1));text-decoration:none;font-size:.86rem;color:inherit}
 .sanc-area-sub a:hover,.sanc-area-sub a:focus-visible{border-color:currentColor}
+
+/* Workspace desks and the settings console */
+.ws-desk-actions{display:flex;flex-wrap:wrap;gap:8px;margin-block-start:16px}
+.ws-settings-entry{margin-block-start:10px;border-block-start:1px solid var(--line-2)}
+.ws-settings-hub{display:grid;grid-template-columns:minmax(150px,215px) minmax(0,1fr);align-items:start;gap:20px}
+.ws-settings-nav{padding:12px;border:1px solid var(--line-2);border-radius:14px;background:var(--surface)}
+.ws-settings-nav h2{margin:12px 8px 4px;font-size:.8rem;color:var(--muted)}
+.ws-settings-nav h2:first-child{margin-block-start:4px}
+.ws-area-link{display:flex;align-items:center;min-block-size:44px;padding-inline:10px;border-radius:8px;color:var(--ink);text-decoration:none;overflow-wrap:anywhere}
+.ws-area-link:hover,.ws-area-link[aria-current="page"]{background:var(--hover)}
+.ws-area-link[aria-current="page"]{font-weight:750}
+.ws-area-link:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.ws-settings-main{min-inline-size:0}
+.ws-automation-grid{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px}
+.ws-automation-grid .alpha-card{margin:0;min-inline-size:0}
+@media(max-width:1000px){.ws-settings-hub{grid-template-columns:minmax(0,1fr)}.ws-settings-nav{display:flex;flex-wrap:wrap;gap:8px 14px}.ws-settings-nav>div{flex:1 1 145px;min-inline-size:0}}
+.ws-related{display:flex;flex-wrap:wrap;gap:6px;margin-block-end:12px}
+.ws-related a{min-block-size:40px}
+.ws-settings-status{margin-block:0 10px}
+.ws-desk-hero a.ui-btn,.ws-related a.ui-btn{display:inline-flex;align-items:center;justify-content:center;min-block-size:44px;padding:8px 14px;border:1px solid var(--line-2);border-radius:9px;font-weight:650;text-decoration:none}
+.ws-desk-hero a.ui-btn-primary{border-color:var(--brand)}
+.ws-desk-hero a.ui-btn:not(.ui-btn-primary):hover,.ws-related a.ui-btn:hover{background:var(--hover)}
+.ws-desk-hero a.ui-btn:focus-visible,.ws-related a.ui-btn:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+.ws-settings-nav[hidden]{display:none}
+.ws-settings-toggle{display:flex;inline-size:100%;min-block-size:44px;justify-content:flex-start;padding-inline:12px;border:1px solid var(--line-2);border-radius:10px;background:var(--surface);font-weight:700}
+@media(max-width:680px){.ws-settings-menu:has(.ws-settings-toggle[aria-expanded="true"]) .ws-settings-nav{margin-block-start:8px}}

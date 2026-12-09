@@ -2407,6 +2407,9 @@ if (process.argv.includes('--https-proxy')) {
         ],
       });
     }
+    if (is('GET', '/marketing/reports/templates')) {
+      return sendJson(res, 200, { templates: [] });
+    }
     if (is('GET', '/marketing/reports/schedules')) {
       return sendJson(res, 200, { schedules: [] });
     }
@@ -2889,6 +2892,17 @@ if (process.argv.includes('--https-proxy')) {
       };
       state.rules.push(created);
       return sendJson(res, 201, created);
+    }
+
+    if (is('GET', '/marketing/admin/settings/claims-review')) {
+      return sendJson(res, 200, { level: 'standard', reviewerRoles: [] });
+    }
+
+    if (is('GET', '/marketing/growth/revenue-brief')) {
+      return sendJson(res, 200, {
+        rows: [], windowDays: 30, bookedCalls: { tracked: false },
+        nextSpend: { available: false }
+      });
     }
 
     if (is('GET', '/marketing/admin/settings/schema')) {

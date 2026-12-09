@@ -5,7 +5,7 @@ import {defaultTabLayout,pilotMessage,visibleTabs,type TabLayout} from "@medsol/
 import {STEP_UP_EVENT,workspaceReturnPath} from "../../lib/step-up";
 import {buildSession,isMe,parseLayoutResponse,tabAccess,type ResolvedSession,firstTab} from "../../lib/workspace-shell";
 import {
- groupTabsByJourney,
+ JOURNEY_STAGES,
  journeyForTab,
  nextContextualStep,
  resolveThemeMode,
@@ -16,6 +16,8 @@ import {
 } from "../../lib/workspace-journey";
 import {PilotMessageProvider} from "../../lib/pilot-messages";
 import TabContent from "./tab-content";
+import SettingsHub from "./settings-hub";
+import {automationLinks,isSettingsTab,navigationGroups,relatedWorkspaces,settingsSections,workspaceHref} from "../../lib/workspace-experience";
 import {apiJson,can} from "../../lib/workspace-session";
 import {CopilotSlideOver} from "../../features/copilot/CopilotPanel";
 import {shellPreferences,SHELL_MESSAGES,type WorkspacePreferences} from "../../lib/workspace-language";
@@ -44,8 +46,9 @@ export default function WorkspaceShell({tabId}:{tabId:string}){
  const [cmdIndex,setCmdIndex]=useState(0);
  const [navOpen,setNavOpen]=useState(false);
  const [navFilter,setNavFilter]=useState("");
- // Empty by default so every journey <details> opens on initial load (preserves K5-1 & K5-6)
- const [collapsedIds,setCollapsedIds]=useState<ReadonlySet<string>>(()=>new Set());
+ const [collapsedIds,setCollapsedIds]=useState<ReadonlySet<string>>(()=>new Set(
+  JOURNEY_STAGES.filter(stage=>stage.id!==journeyForTab(tabId).id).map(stage=>stage.id),
+ ));
  const signInAgain=useRef<HTMLAnchorElement>(null);
  const cmdInput=useRef<HTMLInputElement>(null);
  const opened=useRef("");
@@ -58,7 +61,12 @@ export default function WorkspaceShell({tabId}:{tabId:string}){
   }catch{/* storage unavailable */}
  },[]);
  useEffect(()=>{if(stepUp)signInAgain.current?.focus();},[stepUp]);
- useEffect(()=>{if(cmdOpen)cmdInput.current?.focus();},[cmdOpen]);
+ useEffect(()=>{
+  if(!cmdOpen)return;
+  const prior=document.activeElement;
+  cmdInput.current?.focus();
+  return ()=>{if(prior instanceof HTMLElement&&prior.isConnected)prior.focus();};
+ },[cmdOpen]);
  useEffect(()=>{
   const request=()=>setStepUp(true);
   const onKey=(e:KeyboardEvent)=>{
@@ -123,7 +131,7 @@ export default function WorkspaceShell({tabId}:{tabId:string}){
  },[load,preferences.usageEnabled,tabId]);
 
  const tabs=useMemo(()=>load.state==="ready"?visibleTabs(load.session.permissions,load.layout,load.session.roleKey,load.session.brandScoped===true):[],[load]);
- const journeyGroups=useMemo(()=>groupTabsByJourney(tabs),[tabs]);
+ const journeyGroups=useMemo(()=>navigationGroups(tabs),[tabs]);
  const cmdMatches=useMemo(()=>searchWorkspaces(tabs,cmdQuery).slice(0,14),[tabs,cmdQuery]);
  useEffect(()=>{setNavOpen(false);},[tabId]);
  useEffect(()=>{
@@ -157,15 +165,26 @@ export default function WorkspaceShell({tabId}:{tabId:string}){
  </main>;
 
  const {session,layout,version}=load;
- const access=tabAccess(tabId,session,layout,session.roleKey);
+ const settingsTabs=settingsSections(tabs).flatMap(section=>section.tabs);
+ const general=settingsTabs.find(tab=>tab.id==="settings")??settingsTabs[0];
+ const automationAllowed=automationLinks(tabs,session).length>0;
+ const settingsEntry=general?workspaceHref(general):automationAllowed?"/app/settings?panel=automation":null;
+ const effectiveId=tabId==="settings"&&general?general.id:tabId;
+ const access=tabAccess(effectiveId,session,layout,session.roleKey);
+ const inAutomation=effectiveId==="automation"&&automationAllowed;
+ const inSettings=inAutomation||isSettingsTab(effectiveId)&&access.state==="OK";
  const current=access.state==="OK"?access.tab:null;
  const ar=preferences.language==="ar";
  const title=(tab:{label:string;labelAr:string})=>ar?tab.labelAr:tab.label;
+ const settingsLabel=ar?"الإعدادات":"Settings";
+ const requestedPath=inAutomation?"/app/settings?panel=automation":current?workspaceHref(current):"/app/"+tabId;
+ const content=access.state==="OK"?<TabContent tab={access.tab} session={session} layout={layout} layoutVersion={version} onLayoutSaved={()=>void refresh()}/>:null;
  const maturity={LIVE:"",BETA:words.beta,SIMULATION:words.simulation,INTERNAL:words.internal};
  const hint=MATURITY_HINT[preferences.language];
  const currentJourney=current?journeyForTab(current.id):null;
  const currentSubGroup=current?subGroupForTab(current.id):null;
  const nextStep=current?nextContextualStep(current.id,tabs):null;
+ const related=current&&!inSettings&&current.id!=="home"?relatedWorkspaces(current.id,tabs):[];
 
  const filterQuery=navFilter.trim().toLowerCase();
  const filtering=filterQuery.length>0;
@@ -200,7 +219,7 @@ export default function WorkspaceShell({tabId}:{tabId:string}){
     <span className="alpha-brand-mark" aria-hidden="true" style={{width:36,height:36}}>M</span>
     <div>
      <div className="alpha-brand" style={{fontSize:".65rem"}}>MEDSOL MARKETING OS</div>
-     <h1 style={{margin:"1px 0 0"}}>{current?title(current):words.workspace}</h1>
+     <h1 style={{margin:"1px 0 0"}}>{inSettings?settingsLabel:current?title(current):words.workspace}</h1>
     </div>
    </div>
 
@@ -210,13 +229,13 @@ export default function WorkspaceShell({tabId}:{tabId:string}){
      <IconSearch/><span>{ar?"بحث":"Jump"}</span><kbd className="sanc-kbd">⌘K</kbd>
     </button>
     {can(session,"agents:view")&&<PilotMessageProvider language={preferences.language}><CopilotSlideOver session={session}/></PilotMessageProvider>}
-    <a href="/app/inbox" className="sanc-icon-btn" aria-label={words.inbox} aria-describedby={unread?"workspace-inbox-unread":undefined}>
+    {tabs.some(tab=>tab.id==="inbox")&&<a href="/app/inbox" className="sanc-icon-btn" aria-label={words.inbox} aria-describedby={unread?"workspace-inbox-unread":undefined}>
      {words.inbox}{unread?<span id="workspace-inbox-unread" className="ui-inbox-dot">{unread>99?"99+":new Intl.NumberFormat(ar?"ar":"en").format(unread)}</span>:null}
-    </a>
+    </a>}
     <button type="button" className="sanc-icon-btn" onClick={toggleTheme} title={ar?"تبديل المظهر":"Toggle daylight / dark theme"} aria-label="Toggle theme">
      {theme==="dark"?<IconSun/>:<IconMoon/>}
     </button>
-    <a className="sanc-icon-btn" href="/app/settings" title={ar?"تغيير اللغة في الإعدادات":"Change language in Settings"} lang={ar?"ar":"en"}>{ar?"AR":"EN"}</a>
+    {tabs.some(tab=>tab.id==="settings")&&<a className="sanc-icon-btn" href="/app/settings" title={ar?"تغيير اللغة في الإعدادات":"Change language in Settings"} lang={ar?"ar":"en"}>{ar?"AR":"EN"}</a>}
     <div className="ui-user">
      <span className="ui-avatar" aria-hidden="true">{initials(session.email)}</span>
      <span><strong>{session.email.split("@")[0]}</strong><small>{(session.roleKey??session.role).toLowerCase().replace(/_/g," ")}{session.brandScoped?" · scoped":""}</small></span>
@@ -237,6 +256,8 @@ export default function WorkspaceShell({tabId}:{tabId:string}){
      {allCollapsed?(ar?"توسيع الكل":"Expand all"):(ar?"طي الكل":"Collapse all")}
     </button>}
    </div>
+   {tabs.some(t=>t.id==="home")&&!filtering&&<a className="ws-area-link" href="/app/home"
+    aria-current={tabId==="home"?"page":undefined}>{ar?"الرئيسية":"Home"}</a>}
    {journeyGroups.map(group=>{
     const items=filtering
      ?group.tabs.filter(t=>{
@@ -251,7 +272,6 @@ export default function WorkspaceShell({tabId}:{tabId:string}){
      <summary id={"ws-nav-"+group.id} onClick={e=>{e.preventDefault();toggleJourney(group.id);}}>
       <span className={"sanc-journey-dot sanc-tone-"+group.tone} aria-hidden="true"/>
       <span>{ar?group.labelAr:group.label}</span>
-      <span className="sanc-journey-count">{items.length}</span>
      </summary>
      <div className="sanc-journey-list">
       {subGroups.length>0
@@ -269,14 +289,18 @@ export default function WorkspaceShell({tabId}:{tabId:string}){
      </div>
     </details>;
    })}
+   {settingsEntry&&<a className="ws-area-link ws-settings-entry" href={settingsEntry}
+    aria-current={inSettings?"page":undefined}>{settingsLabel}</a>}
+   {filtering&&tabs.filter(t=>(t.id==="home"||isSettingsTab(t.id)&&t.id!=="settings")&&[t.label,t.labelAr,t.id].some(label=>label.toLowerCase().includes(filterQuery)))
+    .map(tab=><a key={tab.id} className="ws-area-link" href={workspaceHref(tab)}>{title(tab)}</a>)}
   </nav>
 
   <div className="alpha-content" id="workspace-content" tabIndex={-1}>
    {stepUp&&<div className="ui-feedback" role="alert"><a ref={signInAgain} className="ui-btn ui-btn-primary"
-    href={"/api/auth/login?returnTo="+encodeURIComponent(workspaceReturnPath("/app/"+tabId)??"/app")}>
+    href={"/api/auth/login?returnTo="+encodeURIComponent(workspaceReturnPath(requestedPath)??"/app")}>
     {pilotMessage(preferences.language,"Sign in again to continue")}</a></div>}
 
-   {current&&currentJourney&&current.id!=="home"&&<div className="sanc-journey-bar ws-no-print">
+   {current&&currentJourney&&!inSettings&&current.id!=="home"&&<div className="sanc-journey-bar ws-no-print">
     <div className="sanc-crumb">
      <span className={"sanc-step-tag sanc-pill-"+currentJourney.tone}>{currentJourney.step} · {ar?currentJourney.labelAr:currentJourney.label}</span>
      {currentSubGroup&&<span className="sanc-subcrumb">{ar?currentSubGroup.labelAr:currentSubGroup.label}</span>}
@@ -284,22 +308,37 @@ export default function WorkspaceShell({tabId}:{tabId:string}){
     </div>
     <div style={{display:"flex",alignItems:"center",gap:8}}>
      {preferences.helpEnabled&&session.permissions.includes("support:view")&&<a className="ui-btn ui-btn-ghost" style={{minHeight:30,padding:"3px 9px"}} href={current.helpHref}>{words.help}</a>}
-     {nextStep&&<a className="sanc-next-link" data-tone={nextStep.tone} href={"/app/"+nextStep.id}>
-      <span>{ar?"التالي:":"Next:"} {ar?nextStep.labelAr:nextStep.label}</span>
+     {nextStep&&<a className="sanc-next-link" data-tone={nextStep.tone} href={workspaceHref(tabs.find(tab=>tab.id===nextStep.id)!)}>
+      <span>{ar?"التالي":"Next"} · {ar?nextStep.labelAr:nextStep.label}</span>
       <IconArrow/>
      </a>}
     </div>
    </div>}
 
-   {access.state==="OK"&&<PilotMessageProvider language={preferences.language}><TabContent tab={access.tab} session={session} layout={layout} layoutVersion={version} onLayoutSaved={()=>void refresh()}/></PilotMessageProvider>}
+   {related.length>0&&<nav className="ws-related ws-no-print" aria-label={ar?"أدوات مرتبطة":"Related tools"}>
+    {related.map(tab=><a className="ui-btn ui-btn-ghost" key={tab.id} href={workspaceHref(tab)}>{title(tab)}</a>)}
+   </nav>}
+   {(inSettings||content)&&<PilotMessageProvider language={preferences.language}>
+    {inSettings?<SettingsHub tabs={tabs} session={session} active={effectiveId}>
+     {current&&current.maturity!=="LIVE"&&<p className="ws-settings-status"><span className={"ui-tag ui-tag-"+current.maturity.toLowerCase()}
+      title={hint[current.maturity]}>{maturity[current.maturity]}</span></p>}
+     {content}
+    </SettingsHub>:content}
+   </PilotMessageProvider>}
    {access.state==="FORBIDDEN"&&<section className="alpha-card" role="alert"><h2>{access.label}</h2>
     <p className="alpha-subtle">{ar?"ليست لديك صلاحية الوصول إلى مساحة العمل هذه.":"You don't have access to this workspace."} {ar?"يتطلب:":"Requires"} <code>{access.permission}</code>.</p></section>}
    {access.state==="DISABLED"&&<section className="alpha-card" role="alert"><h2>{access.label}</h2><p className="alpha-subtle">{ar?"معطّل من قِبل المسؤول.":"Disabled by administrator."}</p></section>}
-   {access.state==="UNKNOWN"&&<section className="alpha-card" role="alert"><h2>{ar?"غير موجود":"Not found"}</h2><p><a href="/app/home">{ar?"الرئيسية":"Home"}</a></p></section>}
+   {access.state==="UNKNOWN"&&!inAutomation&&<section className="alpha-card" role="alert"><h2>{ar?"غير موجود":"Not found"}</h2><p><a href="/app/home">{ar?"الرئيسية":"Home"}</a></p></section>}
   </div>
 
   {cmdOpen&&<div className="sanc-cmd-backdrop" role="dialog" aria-modal="true" aria-label={words.find} onClick={e=>{if(e.target===e.currentTarget)setCmdOpen(false);}}>
-   <div className="sanc-cmd-dialog">
+   <div className="sanc-cmd-dialog" onKeyDown={e=>{
+    if(e.key!=="Tab")return;
+    const items=Array.from(e.currentTarget.querySelectorAll<HTMLElement>('input,button:not([disabled]),a[href]'));
+    const first=items[0],last=items.at(-1);
+    if(e.shiftKey&&document.activeElement===first&&last){e.preventDefault();last.focus();}
+    if(!e.shiftKey&&document.activeElement===last&&first){e.preventDefault();first.focus();}
+   }}>
     <div className="sanc-cmd-head">
      <IconSearch/>
      <input
@@ -317,7 +356,7 @@ export default function WorkspaceShell({tabId}:{tabId:string}){
        }else if(e.key==="Enter"&&activeCmdHit){
         e.preventDefault();
         setCmdOpen(false);
-        window.location.assign(activeCmdHit.path);
+        window.location.assign(workspaceHref(activeCmdHit));
        }
       }}
       aria-activedescendant={activeCmdHit?"sanc-cmd-opt-"+activeCmdHit.id:undefined}
@@ -344,7 +383,7 @@ export default function WorkspaceShell({tabId}:{tabId:string}){
       return <a
        key={t.id}
        id={"sanc-cmd-opt-"+t.id}
-       href={t.path}
+       href={workspaceHref(t)}
        role="option"
        aria-selected={active}
        data-active={active?"true":undefined}
