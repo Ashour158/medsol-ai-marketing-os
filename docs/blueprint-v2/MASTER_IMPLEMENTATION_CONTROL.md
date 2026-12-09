@@ -1,7 +1,7 @@
-# Agentic Marketing & Communications OS — v2.1 implementation control
+# Agentic Marketing & Communications OS — implementation control
 
-**Baseline:** Master Blueprint v2.0 plus approved v2.1 amendment. New [v2.1 engine/workflow and depth contracts](MASTER_BLUEPRINT.md) (Part VI-B) supersede v2.0 only for amended capabilities; all prior security/owner invariants remain.  
-**Code inspected:** `main` at `b1900a7d0aba7e6d12b5a61752dfc7bf98548da5`.  
+**Baseline:** Master Blueprint v3.0 (the single document, Parts I–XVI approved; Part XVII proposed). Dated note, December 2026: the typed registry `packages/contracts/src/blueprint-v2.ts` governs counts and states; this document keeps its history below. New [v2.1 engine/workflow and depth contracts](MASTER_BLUEPRINT.md) (Part VI-B) supersede v2.0 only for amended capabilities; all prior security/owner invariants remain.  
+**Code inspected:** `main` at `aa45073b` (refreshed December 2026; the body below was inspected at `b1900a7`).  
 **Classification:** approved product **target**, not implementation or production certification.  
 **Authoritative control:** one concept, one domain write owner; no shadow agents, approval engines, workflow engines, tables, or integrators.
 
@@ -117,7 +117,7 @@ The static validator accepts valid draft graphs but always returns `deployAuthor
 
 ## v2.1 amendment (approved target and partial executable logic)
 
-[Read the Master Blueprint (v2.5, single consolidated document)](MASTER_BLUEPRINT.md), including the authoritative v2.1 capability, workflow, schema, brain and acceptance amendment.
+[Read the Master Blueprint (v3.0, single consolidated document)](MASTER_BLUEPRINT.md), including the authoritative v2.1 capability, workflow, schema, brain and acceptance amendment.
 
 E34 Search/AI Discovery, E35 Voice of Customer and E36 Corporate Communications extend **existing** Intelligence/Strategy, Social/Community and Content/Brand/Campaign ownership. They do not justify independent agent identities. The ten brains, thirteen canonical agents and thirteen workspaces are unchanged.
 

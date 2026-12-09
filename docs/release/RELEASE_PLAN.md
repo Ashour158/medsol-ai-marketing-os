@@ -12,7 +12,7 @@ The release is reached when every registry item is in one of two end states:
 1. **VERIFIED_IMPLEMENTED**: independent acceptance evidence exists, from someone other than the builder, and is recorded in the acceptance pack; or
 2. **Deferred by owner decision**: the blocker names the owner decision and the item is outside the release scope (for example real providers, billing provider or SSO).
 
-No item stays PARTIAL without a named next step. `TARGET_BLUEPRINT_VERSION` moves to the approved version once Part XII is ratified.
+No item stays PARTIAL without a named next step. `TARGET_BLUEPRINT_VERSION` moves with each approved Part, in the same commit as the document's version line.
 
 ## Release train
 

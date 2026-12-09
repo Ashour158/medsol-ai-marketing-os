@@ -1,7 +1,7 @@
 import {describe,it,expect} from 'vitest';
 import {gapInventoryCsv,gapCounts,gapClosureStatus,type GapInventory} from './blueprint-gap-register';
 const fixture=():GapInventory=>({
- version:'2.9',targetStateOnly:true,counts:{engines:50,workflows:99},
+ version:'3.0',targetStateOnly:true,counts:{engines:50,workflows:99},
  engines:Array.from({length:50},(_,i)=>({id:'E'+String(i+1).padStart(2,'0'),
   name:i===0?'=HYPERLINK("https://bad.invalid")':'Engine '+i,owner:'Canonical',
   release:'R2',state:'PARTIAL',blocker:'Requires independent acceptance'})),
