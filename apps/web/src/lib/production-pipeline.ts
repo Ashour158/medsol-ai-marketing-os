@@ -17,7 +17,7 @@ export function issueFor(view:{coordination?:StageCoordination[]},stage:Pipeline
 }
 export const COORDINATION_PATH="production/coordination";
 export interface PipelineView{campaign:{id:string;name:string};stages:PipelineStageView[];coordination?:StageCoordination[];memory?:MemoryEntry[];missingApprovals:string[];strategyApproved:boolean;
- workItems:PipelineWorkItem[];canHandoff:boolean;modelMode:"GOVERNED_MODEL"|"SIMULATED_TEMPLATE";autoApproval:false;externalEffectsAuthorized:false}
+ workItems:PipelineWorkItem[];journey?:{scheduleStatus:string|null;reportStatus?:string|null};canHandoff:boolean;modelMode:"GOVERNED_MODEL"|"SIMULATED_TEMPLATE";autoApproval:false;externalEffectsAuthorized:false}
 
 export const STAGE_LABELS:Record<PipelineStage,string>={strategy:"Strategy",brief:"Brief",copy:"Copy",creative:"Creative & storyboard",approval:"Approval",publication:"Publication preparation"};
 export const STATE_LABELS:Record<StageState,string>={NOT_STARTED:"Not started",BLOCKED:"Blocked",DRAFT:"Draft",IN_REVIEW:"In review",REJECTED:"Changes requested",APPROVED:"Approved",PREPARED:"Prepared (not published)"};

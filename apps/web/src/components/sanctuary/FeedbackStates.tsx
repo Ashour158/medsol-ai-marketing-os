@@ -1,5 +1,5 @@
 "use client";
-import type {ReactNode} from "react";
+import {createContext,useContext,type ReactNode} from "react";
 import {usePilotMessages} from "../../lib/pilot-messages";
 import type {JourneyTone} from "../../lib/workspace-journey";
 
@@ -10,11 +10,16 @@ export interface EmptyStateProps{
  tone?:JourneyTone|undefined;
 }
 
+export const WorkspaceEmptyContext=createContext<{hint:string;label:string;href:string}|null>(null);
+
 export function EmptyState({title,hint,action,tone}:EmptyStateProps){
+ const context=useContext(WorkspaceEmptyContext);
+ const support=hint??context?.hint;
+ const next=action??(context?<a className="ui-btn" href={context.href}>{context.label}</a>:null);
  return <div className="sanc-empty" data-tone={tone}>
   <h3>{title}</h3>
-  {hint&&<p>{hint}</p>}
-  {action&&<div className="sanc-empty-actions">{action}</div>}
+  {support&&<p>{support}</p>}
+  {next&&<div className="sanc-empty-actions">{next}</div>}
  </div>;
 }
 

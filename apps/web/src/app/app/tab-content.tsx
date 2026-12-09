@@ -1,6 +1,6 @@
 "use client";
 import {ACCEPTANCE_RECORDS,LAUNCH_DECISIONS,PILOT_CRITICAL,goNoGo,type TabLayout,type VisibleTab} from "@medsol/contracts";
-import {MetricStrip,PageHero,SanctuaryCard,SectionGrid,StatusPill} from "../../components/sanctuary";
+import {EmptyState,MetricStrip,PageHero,SanctuaryCard,SectionGrid,StatusPill} from "../../components/sanctuary";
 import {usePilotMessages} from "../../lib/pilot-messages";
 import type {ResolvedSession} from "../../lib/workspace-shell";
 import CreativeWorkspace from "../../features/repurposing/CreativeWorkspace";
@@ -60,6 +60,7 @@ function ReleaseAcceptanceView(){
 }
 
 export default function TabContent({tab,session,layout,layoutVersion,pinnedSections,onLayoutSaved}:Props){
+ const tr=usePilotMessages();
  const Feature=FEATURE_TABS[tab.id];
  if(Feature)return <Feature session={session}/>;
  switch(tab.id){
@@ -75,5 +76,5 @@ export default function TabContent({tab,session,layout,layoutVersion,pinnedSecti
   case "performance":return <PerformanceWorkspace session={session}/>;
   case "acceptance":return <ReleaseAcceptanceView/>;
  }
- return <section className="ui-card"><h2>{tab.label}</h2><p className="ui-empty">Unavailable.</p></section>;
+ return <section className="ui-card"><h2>{tab.label}</h2><EmptyState title={tr("Unavailable")}/></section>;
 }

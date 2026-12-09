@@ -5,6 +5,7 @@ import {usePilotLanguage,usePilotMessages} from "../../lib/pilot-messages";
 import {useCallback,useEffect,useMemo,useState} from "react";
 import {apiJson,can,type WorkspaceSession} from "../../lib/workspace-session";
 import CampaignPhase from "./CampaignPhase";
+import CampaignJourney from "../../app/app/campaign-journey";
 import ProductionPipelinePanel from "../pipeline/ProductionPipelinePanel";
 import {activeObjectives,campaignObjectiveHint,PLANNING_LINK} from "../../lib/planning-guidance";
 import {CAMPAIGN_STAGES,formatMicros,formatMoney,humanize,percentOf,relativeTime,stageOf} from "../../lib/ui-format";
@@ -81,6 +82,7 @@ export default function CampaignsBoard({session}:{session:WorkspaceSession}){
     <small>{tr("Spent")} {formatMoney(total.actualMinor,total.currency)} · {percentOf(total.actualMinor,total.plannedMinor)??0}{tr("% of budget")}</small>
    </div>)}
   </div>}
+  {!!campaigns?.length&&<CampaignJourney session={session} campaigns={campaigns}/>}
   {creating&&edit&&<form className="ui-card ui-form-grid" aria-describedby="campaign-form-hint" onSubmit={e=>{e.preventDefault();void run(()=>apiJson("campaigns",{method:"POST",body:{...ids(),name:form.name.trim(),code:campaignCode(form.name),objectiveId:form.objectiveId,riskLevel:form.riskLevel,...(form.brandId?{brandId:form.brandId}:{})}}),tr("Campaign created.")).then(saved=>{if(saved){setCreating(false);setForm({name:"",objectiveId:"",brandId:"",riskLevel:"R1"});}});}}>
    <p id="campaign-form-hint" className="ui-hint">{tr("Fields marked * are required. Budget and currency are set later in Plans & budget.")}</p>
    <label>{tr("Campaign name")}<span aria-hidden="true"> *</span><input required minLength={2} value={form.name} onChange={e=>setForm({...form,name:e.target.value})} placeholder={tr("e.g. Spring physio push")}/></label>

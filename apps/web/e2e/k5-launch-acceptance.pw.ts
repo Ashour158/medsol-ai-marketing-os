@@ -59,6 +59,10 @@ test('K5-1 admin: navigation, dashboards, settings with version conflict, audit 
  const pins=page.getByRole('navigation',{name:'Pinned sections'});
  await expect(pins.getByRole('link',{name:'Company setup'})).toHaveAttribute('href','/app/settings?section=company');
  await expect(page.getByRole('list',{name:'Work queues'}).getByRole('link')).toHaveCount(3);
+ const campaignJourney=page.getByRole('region',{name:'Campaign journey'});
+ await expect(campaignJourney.getByRole('progressbar',{name:'Stages complete'})).toBeVisible();
+ await expect(campaignJourney.getByRole('listitem')).toHaveCount(6);
+ await expect(campaignJourney.getByRole('link',{name:'Review',exact:true})).toHaveAttribute('href','/app/review?section=approvals');
  await pins.getByRole('link',{name:'Company setup'}).click();
  await page.getByRole('button',{name:'Unpin section',exact:true}).click();
  await expect(page.getByRole('button',{name:'Pin section',exact:true})).toHaveAttribute('aria-pressed','false');

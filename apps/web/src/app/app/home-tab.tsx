@@ -9,6 +9,7 @@ import {homeFlow,workspaceRole} from "../../lib/workspace-experience";
 import {workspaceSectionHref} from "../../lib/workspace-hubs";
 import HomeQueueCards from "./home-queue-cards";
 import {visibleHomeQueues} from "../../lib/workspace-queues";
+import CampaignJourney from "./campaign-journey";
 
 const iso=(d:Date)=>d.toISOString().slice(0,10);
 
@@ -112,6 +113,8 @@ export default function HomeTab({session,layout,pinnedSections}:{session:Resolve
     </li>)}</ul>}
    </section>}
   </div>
+  {visibleIds.has("campaigns")&&<CampaignJourney session={session}/>}
+
   {(visibleIds.has("growth")||visibleIds.has("cmo"))&&<RevenueBriefCard session={session}/>}
  </div>;
 }

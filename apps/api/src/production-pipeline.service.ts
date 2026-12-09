@@ -103,7 +103,17 @@ export class ProductionPipelineService{
    const {stages,coordination}=await coordinateIn(tx,org,id,facts,ids,new Date());
    const requests=await tx.marketingWorkRequest.findMany({where:{organizationId:org,serviceId:PIPELINE_SERVICE_ID,details:{path:['campaignId'],equals:id}},
     orderBy:{createdAt:'desc'},take:50,select:{id:true,title:true,status:true,details:true,createdAt:true}});
+   const permissions=(await resolveEffectivePermissions(tx,identity)).permissions;
+   const report=permissions.includes('reports:view')
+    ?await tx.marketingCampaignCloseout.findUnique({where:{organizationId_campaignId:{organizationId:org,campaignId:id}},select:{status:true,approvalId:true}})
+    :undefined;
+   const reportDecision=report?.status==='DRAFT'&&report.approvalId
+    ?await tx.approval.findUnique({where:{organizationId_id:{organizationId:org,id:report.approvalId}},select:{decision:true}})
+    :null;
+   const reportStatus=reportDecision?.decision==='REJECTED'?'CHANGES_REQUESTED':report?.status??null;
+   const schedule=facts.publication.approvedOutput?.status;
    return{campaign:{id:campaign.id,name:campaign.name},stages,coordination,memory:campaignMemory(facts),missingApprovals:ctx.missing,strategyApproved:ctx.strategyApproved,
+    journey:{scheduleStatus:typeof schedule==='string'?schedule:null,...(report===undefined?{}:{reportStatus})},
     workItems:requests.map(r=>({id:r.id,title:r.title,status:r.status,stage:obj(r.details).stage??null,fromStage:obj(r.details).fromStage??null,createdAt:r.createdAt})),
     canHandoff:holdsFine(identity,'campaign:edit'),modelMode:modelMode(),autoApproval:false as const,externalEffectsAuthorized:false as const};
   });
