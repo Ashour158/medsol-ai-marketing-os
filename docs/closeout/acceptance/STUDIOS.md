@@ -1,6 +1,6 @@
 # Acceptance checklists — Studios (surfaces)
 
-Generated from the registry on 2026-11-30 (13 items). Do not edit by hand; regenerate with `node scripts/closeout/acceptance-pack.mjs`.
+Generated from the registry on 2026-12-08 (13 items). Do not edit by hand; regenerate with `node scripts/closeout/acceptance-pack.mjs`.
 
 Accept an item only when every box is ticked by someone other than its builder. An item can be marked COMPLETE in the registry only when it is accepted here, nothing is listed under "Not built yet", and every owner decision it needs has been made and verified.
 
@@ -258,6 +258,9 @@ Accept an item only when every box is ticked by someone other than its builder. 
 ### S13 — Operations & Reliability
 
 **Goal:** Operations & Reliability; v2.5: supervision/recovery, support, incidents, security and diagnostics
+
+**Delivered — verify each:**
+- [ ] worker health, incidents, supervision and recovery exist, with SRE drills (lease takeover, outbox replay, crashed render, backup and restore) as tests _(Close-out Z8)_
 
 **Standard checks:**
 - [ ] Sign in as a user who holds the permission for this capability and open its tab; it loads without an error.

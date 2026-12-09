@@ -86,3 +86,27 @@ Before you start:
 - Raise a request from a PDF brief and an image. Check that the fields are filled with their source lines and the image colours are shown (E32).
 - Drag steps on the Workflow Studio canvas and save; the compiled digest does not change (S09).
 - Assemble a team from a conversation (WF28).
+
+## Rounds 8 and 9 additions
+All of these are simulated: no posting, sending, spend or third-party calls. Each step needs a second user wherever an approval applies.
+
+**Administrator:**
+- Raise an internal request with a requested-by date and a due date; a due date before the requested-by date is refused. Filter Work by date window (R9c).
+- Open a knowledge source with two revisions. The current revision is labelled, and the superseded one is read-only (E01).
+
+**Manager, events and press:**
+- Record earned media against an event and submit it. A second manager approves; the author's own approval is refused (E36, WF39).
+- Open the market-watch report and check that every figure says where it comes from and that synthetic sources are labelled (WF44).
+
+**Manager, reporting:**
+- Define a ratio KPI (approvals decided ÷ events completed). With no completed events it reads "No data", never zero (WF75).
+- Build a report template from a catalogued report, submit it; a second person approves; run it and schedule it. Retiring the template stops the scheduled delivery (WF75, WF21).
+- Arrange a dashboard: order and size the catalogued widgets and save; a stale version is refused (R9d).
+
+**Creator:**
+- Assemble a parallel team run. If one branch fails, the other branch's result is kept, and the run asks for a supervisor (WF28).
+- Create an education journey for email, submit it; a second user approves. Delivery stays simulated (R9a, WF68).
+- Export a knowledge pack as Markdown, CSV and HTML; the files are identical on a second export (R9b).
+
+**Reviewer:**
+- Try to release a skill change without a passed quality benchmark: it is refused. Run the evaluation, then approve as someone other than the proposer (E23).

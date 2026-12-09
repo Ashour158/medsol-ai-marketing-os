@@ -1,7 +1,7 @@
 # AGENTIC MARKETING & COMMUNICATIONS OPERATING SYSTEM
 ## Enterprise Master Blueprint v2.9 — the single consolidated reference
 
-**Version:** 2.9 (Part XV approved by the product owner, 7 December 2026): the 2.5 baseline (approved 29 November 2026) plus Parts XII–XV. This is the **only** blueprint document. Earlier versioned files (v2.1 consolidated, v2.1 amendment, and the v2.2, v2.3, v2.4 and v2.5 amendments plus the v2.5 annex) were merged here verbatim and deleted; their history stays in git.
+**Version:** 3.0 (Part XVI approved by the product owner, 9 December 2026; Part XV on 7 December 2026): the 2.5 baseline (approved 29 November 2026) plus Parts XII–XV. This is the **only** blueprint document. Earlier versioned files (v2.1 consolidated, v2.1 amendment, and the v2.2, v2.3, v2.4 and v2.5 amendments plus the v2.5 annex) were merged here verbatim and deleted; their history stays in git.
 
 **How to read it:** Parts I–VI are the v2.1 base. Parts VII–XI add each later approved version in order. **Where a later Part differs from an earlier one, the later Part governs.** Counts and states are governed by the typed registry `packages/contracts/src/blueprint-v2.ts`, which tests pin: **50 engines, 91 workflow families (WF01–WF91), 13 studios, 10 brains, 13 persona aliases, 13 canonical executing agents.** Earlier counts quoted inside Parts I–VI (for example "33 logical engines" or "36 workflow families") are historical.
 
@@ -2461,3 +2461,71 @@ All earlier invariants are retained.
 **R8 release gates (added):** the Postgres integration suite runs as a non-bypass runtime role (R7a); every registry ID is traced in code (R7d); a browser journey for each of the six workspace areas; an accessibility, Arabic and mobile pass over every tab, including the CMO dashboard, co-pilot, growth and social inbox tabs (R7e); a load test of the dashboard and co-pilot; and a backup restore drill.
 
 All earlier invariants are retained: maker ≠ checker, tenant isolation, audited mutations, no external effects without the five-condition gate, honest labels for simulated figures.
+
+# Part XVI — v3.0 workspace experience rebuild amendment (approved 9 December 2026)
+
+**Status:** requested by the owner on 8 December 2026 after reviewing the live pilot, and approved on 9 December 2026. The blueprint is now v3.0. Later Parts govern earlier ones.
+
+**Why.** Every engine and workflow is built, but the workspace shows 56 separate pages. The owner found six problems:
+1. too many pages, not combined;
+2. not organised;
+3. no role-specific pages;
+4. company setup and platform control scattered instead of in role-based Settings;
+5. no clear user journey;
+6. no automated rules.
+
+This Part rebuilds the user experience on the existing owners. It adds **no new engine**, and no second approval, workflow, notification or audit owner.
+
+## XVI.1 Information architecture: eight hubs
+The 56 workspace tabs become **sections inside eight hubs**. Each hub is one page with internal tabs, and the URL keeps the section (`/app/<hub>?section=<tab-id>`). Old `/app/<tab-id>` links redirect to their hub section.
+
+| Hub | Purpose | Sections (existing tab owners) |
+|---|---|---|
+| Home | My queue, today's brief, journey progress | home, inbox, daily brief |
+| Plan | Objectives, strategy, campaigns, calendar, budget, work | portfolio, strategy, campaigns, calendar, moments, tasks, budgets |
+| Create | Content, creative, media, motion, email, journeys | content, creative, media, motion, email, education journeys |
+| Review | Approvals, claims and compliance, rights | approvals, compliance, rights |
+| Publish | Channels, ads, social inbox, events, lead capture (simulated unless E16 conditions hold) | publishing, ads, social inbox, events, earned media, leads |
+| Insights | Dashboards, reports, KPIs, CMO view, market intelligence | dashboards, reports, templates, performance, cmo, market intelligence, trends |
+| Knowledge | Knowledge fabric, brand voice, memory, assets | knowledge, brand, memory, assets |
+| Settings | Company, people, roles, automation, integrations, audit, platform | company, users, rules, automation, integrations, configuration, audit, quality, operations, acceptance |
+
+The hub and section list is a contract in `packages/contracts/src/workspace-tabs.ts` (`WORKSPACE_HUBS`). Each tab has exactly one hub, and a test enforces it. Visibility still comes from fine-grained permissions; a hub with no visible sections is hidden. Hiding is never authorization: the server enforces every action.
+
+## XVI.2 Role workspaces
+Each role template in `access-catalog.ts` gets a **default hub order and a home queue**:
+- Administrator: setup checklist, people and access, audit.
+- Marketing director: approvals waiting, CMO view, blocked campaigns.
+- Marketing manager: campaigns in flight, team work, calendar.
+- Creator: my assigned work, drafts returned for changes.
+- Claims reviewer: review queue with deadlines.
+- Analyst: dashboards, scheduled reports, KPI alerts.
+- Viewer: read-only overview.
+
+Users can pin sections. A company may adjust the default order in Settings; that change is audited.
+
+## XVI.3 WF98 — guided journey and onboarding
+- `/` sends a signed-in user to `/app` and everyone else to sign-in. The legacy offline lab moves to `/lab`, which only platform operators can open.
+- **First-run setup** (administrator) is a resumable checklist: company profile → brand voice → markets and products → invite people and assign roles → approval routing → first campaign. Each step uses its existing owner (WF44, WF50, user admin, approval rules) and records completion per tenant.
+- **Campaign journey**: one progress bar per campaign: brief → strategy → content → review → schedule → report. Each stage links to its hub section, shows who owns the next step and what blocks it, and is computed from existing records (no parallel status store).
+- Empty states explain what the section is for and give the one next action for the user's role. They never show a blank panel.
+
+## XVI.4 WF99 — automation rules
+Settings → Automation lets an authorised user define **when / if / then** rules:
+- **When**: an event the platform already emits through `OutboxEvent` or notifications. Examples: draft submitted, approval overdue, campaign stage changed, KPI crossed a threshold, report ready, lead captured.
+- **If**: conditions on that event's fields: brand, market, channel, campaign, amount, age, KPI value.
+- **Then**, internal actions only: notify a user or role, assign or create a task, request an approval through the **existing approval engine**, add to a queue, or start an approved workflow template (E-owners unchanged).
+
+Rules:
+- A rule is a governed configuration: draft → submitted → approved by a second person (maker ≠ checker) → active. It can be paused or retired, and every version is kept.
+- Evaluation is idempotent per event and rule through the existing inbox and outbox. Every firing is audited with the rule version and the event id.
+- Loop guard: a rule's own actions cannot trigger the same rule, and each rule has a per-tenant hourly firing cap.
+- **No external effect.** A rule can never post, send to customers, spend, or call a third party. Actions that would touch a channel create an approval request or a simulated item.
+- A dry-run shows which recent events would have fired, without acting.
+- Tenant-owned tables (`AutomationRule`, `AutomationRuleFiring`) follow the RLS pattern.
+- Routes are registered in the four places named in AGENTS.md.
+
+## Registry
+WF98 and WF99 are added to `packages/contracts/src/blueprint-v2.ts` by the first tranche that delivers code for them, with state `PARTIAL`. That tranche also updates the registry counts, the traceability test and `closeout-remaining.ts`. The hub rebuild (XVI.1–XVI.2) changes the S-studio presentation only: the affected studios get a dated registry note, not a new item.
+
+**Invariants unchanged:** tenant isolation with FORCE RLS; server-side authorization; maker ≠ checker; audit in the same transaction; no external effects; simulated features labelled; Arabic text for every visible string; mobile and accessibility checks at 390 px.

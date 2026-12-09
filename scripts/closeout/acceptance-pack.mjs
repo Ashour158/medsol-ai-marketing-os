@@ -10,7 +10,8 @@ const rem=new Map(CLOSEOUT_REMAINING.map(r=>[r.id,r]));
 const clean=s=>String(s??'').replace(/\s+/g,' ').trim();
 /** Each "delivered ..." clause of the blocker history, newest last; these are what a reviewer verifies. */
 function delivered(blocker){
- const marker=/(Build-24 [A-Z0-9]+|Close-out [A-Z0-9-]+(?: [a-z]+)?)(?:\s*\([^)]*\))?:\s*delivered\s+/g;
+ // Tranche labels used across rounds: Build-24 X1, Close-out K8, Round 3a, R5c, R9a, C9c, Part XV R8 / A4.
+ const marker=/(?<=^|[.;]\s+)((?:Part X[VI]* )?(?:Build-24 [A-Z0-9]+|Close-out [A-Z0-9-]+(?: [a-z]+)?|Round \d+[a-z]?|[RC]\d+[a-z]?|[A-Z]\d+[a-z]?))(?:\s*\([^)]*\))?:\s*(?:delivered\s+)?/g;
  const text=clean(blocker),hits=[...text.matchAll(marker)];
  return hits.map((m,i)=>{
   const start=m.index+m[0].length,end=i+1<hits.length?hits[i+1].index:text.length;
