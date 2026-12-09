@@ -1,6 +1,6 @@
 # Acceptance checklists — Engines
 
-Generated from the registry on 2026-11-30 (50 items). Do not edit by hand; regenerate with `node scripts/closeout/acceptance-pack.mjs`.
+Generated from the registry on 2026-12-08 (50 items). Do not edit by hand; regenerate with `node scripts/closeout/acceptance-pack.mjs`.
 
 Accept an item only when every box is ticked by someone other than its builder. An item can be marked COMPLETE in the registry only when it is accepted here, nothing is listed under "Not built yet", and every owner decision it needs has been made and verified.
 
@@ -10,6 +10,7 @@ Accept an item only when every box is ticked by someone other than its builder. 
 
 **Delivered — verify each:**
 - [ ] authorized pasted text or reviewed knowledge-document context proposal with provenance _(Close-out Y5)_
+- [ ] authoritative revision selection — the most recently independently reviewed, unexpired business-profile revision is marked current; older reviewed revisions are marked superseded and no longer reach agents. Source authority stays unverified (profileAuthoritative:false) _(Part XV A4)_
 
 **Standard checks:**
 - [ ] Sign in as a user who holds the permission for this capability and open its tab; it loads without an error.
@@ -108,6 +109,9 @@ Accept an item only when every box is ticked by someone other than its builder. 
 ### E06 — Campaign Strategy
 
 **Goal:** Campaign lifecycle plan and strategy; v2.4: program/campaign/tactic hierarchy, launch readiness and closeout (WF55/WF65); v2.5: advertising strategy, scenario/decision register and media planning with existing finance gates
+
+**Delivered — verify each:**
+- [ ] Campaign strategy includes planned flights and placements, a dated spending schedule, and simulated cost per KPI. R6g validates close-out evidence independently of the campaign phase. E16 live connectors (2 Dec 2026): Meta and LinkedIn publishing adapters with intent-before-dispatch, single-use OUTCOME_UNKNOWN dispatch and readback verification, behind approval, maker ≠ checker, approved copy and the five-condition live connector gate; off by default _(Round 3g)_
 
 **Standard checks:**
 - [ ] Sign in as a user who holds the permission for this capability and open its tab; it loads without an error.
@@ -210,9 +214,6 @@ Accept an item only when every box is ticked by someone other than its builder. 
 
 **Goal:** Editable layered designs, deterministic renders, rendition lineage, multimedia jobs and rights; v2.5: editable template qualification, creative resource bank and renderer tests (WF81/WF82)
 
-**Delivered — verify each:**
-- [ ] multiformat motion output (16:9, 9:16, 1:1) from one approved storyboard as new DAM revisions with lineage and rights expiry carried from images, consent and music _(Close-out M1)_
-
 **Standard checks:**
 - [ ] Sign in as a user who holds the permission for this capability and open its tab; it loads without an error.
 - [ ] Do the main task once with realistic (non-production) data and confirm the result is saved and shown.
@@ -234,7 +235,6 @@ Accept an item only when every box is ticked by someone other than its builder. 
 **Goal:** Approved copy derivatives for language and locale; v2.4: translation requests, glossary, translation memory, local review and regional release (WF67); v2.5: locale/RTL templates and approved translation reference
 
 **Delivered — verify each:**
-- [ ] independent exact translation review with glossary and locale direction _(Close-out Y1)_
 - [ ] rendered localization for motion: per-language versions of one storyboard (text and captions only; scenes, timing and images shared), all reviewed in one approval, each checked for reading time and rendered with text-fit QA and RTL layout _(Close-out Z1)_
 
 **Standard checks:**
@@ -256,7 +256,7 @@ Accept an item only when every box is ticked by someone other than its builder. 
 **Goal:** Factual, accessibility, rights and brand QA; v2.3: brand-voice scoring and accessibility checks (contrast, alt text, captions); v2.4: preflight QA, link/QR/locale/accessibility and versioned proofing; v2.5: user-configurable step acceptance contracts, hard checks, proofing and revision diff (WF80)
 
 **Delivered — verify each:**
-- [ ] stored advisory factual, contrast, alt text, link and source-rights checks _(Close-out Y1)_
+- [ ] grounded citations — every claim-like sentence in a campaign draft is cited to the approved claim, strategy message or objective it uses (claims first), with a grounding summary; uncited claims stay BLOCKERs. Stored revision-bound brand-policy advisory checks phrases, disclaimers, accents and contrast; independent factual, accessibility, translation and rights validation remain Close-out Y1 (30 Nov 2026): delivered stored advisory factual, contrast, alt text, link and source-rights checks _(Part XV R8)_
 - [ ] the asset-wide attachment guard: an expired, withdrawn or review-flagged right blocks every revision of the asset at every release path _(Close-out Z3)_
 
 **Standard checks:**
@@ -457,8 +457,10 @@ Accept an item only when every box is ticked by someone other than its builder. 
 
 **Delivered — verify each:**
 - [ ] fixed regression tests on reviewed proposals, tenant canaries for existing canonical capabilities and independent promotion after passing local runtime evaluations. A safety failure can remove the rollout pin and restore a still-current predecessor. Promotion records an evidence and dispatch-policy change for the same built-in implementation _(Close-out R3H)_
+- [ ] results → strategy proposal: real (non-simulated) leads per channel from the revenue brief propose a budget rebalance inside the same total, saved only as a governed CAMPAIGN_STRATEGY draft that another person approves; never applied automatically _(Part XV R8)_
+- [ ] fixed output-quality benchmark OUTPUT_QUALITY_V1 (three briefs, five deterministic checks) runs at evaluation; release approval requires a passed benchmark that does not regress against the last approved release of the same agent skill; modelQualityEvaluated stays false _(Part XV C9b)_
 
-**Scope limits:** new executable skill or prompt releases, model training, quality benchmarking and independent acceptance.
+**Scope limits:** new executable skill or prompt releases, model training and independent acceptance.
 
 **Standard checks:**
 - [ ] Sign in as a user who holds the permission for this capability and open its tab; it loads without an error.
@@ -481,6 +483,7 @@ Accept an item only when every box is ticked by someone other than its builder. 
 **Delivered — verify each:**
 - [ ] Workflow Studio, Blueprint Studio, agent teams and supervised run controls on the signed offline DAG _(Close-out K9)_
 - [ ] internal runtime node types in signed releases: SCHEDULE (durable wait, resumed by the opted-in DAG worker), DOMAIN_COMMAND (allowlisted internal commands CREATE_TASK by E37 and NOTIFY_REQUESTER by E24, run atomically in the fenced run transaction on behalf of a requester who must still hold EXECUTE_WORKFLOW) and LOOP_BOUNDED (one internal command over a signed list of at most 20 items) _(Close-out Z2)_
+- [ ] campaign run coordinator — per-stage health (stuck, hand-off delayed or failed) with the next action, a portfolio view on the CMO dashboard and stuck-stage notifications to brand-scoped campaign editors (production.stuckAfterHours, default 48); shared campaign memory of approved outputs fed to every pipeline brain run as data. Nothing acts automatically _(R8)_
 
 **Standard checks:**
 - [ ] Sign in as a user who holds the permission for this capability and open its tab; it loads without an error.
@@ -501,6 +504,10 @@ Accept an item only when every box is ticked by someone other than its builder. 
 ### E25 — Approval & Policy
 
 **Goal:** Deterministic scope, digest, independent human decision and current version/consent checks; v2.4: independent review of exact launch/finance/translated/regulated scope, no authority expansion; v2.5: fine-grained independent approval of exact step, configuration and external effects; hard floor
+
+**Delivered — verify each:**
+- [ ] ordered approval levels (1–5), line-manager routing pinned at request time, and time-boxed approval cover inside the same engine; maker ≠ checker unchanged _(R5b)_
+- [ ] currency-aware budget thresholds (never fewer approvals across currencies); steps pinned to a disabled manager count against the requester's current line manager (audited). R5d uses shared vote eligibility for the waiting-for-me inbox and reports independent decisions per selected record. Hosted acceptance remains. R5g snapshots configured publication, email, budget, pricing and custom moment draft rules from authoritative owners. R6b adds requester, brand and available monetary context, workspace links and bulk confirmation. R6i persists the exact request inputs for simulated email and publication recovery. Independent acceptance remains _(R5c)_
 
 **Standard checks:**
 - [ ] Sign in as a user who holds the permission for this capability and open its tab; it loads without an error.
@@ -523,7 +530,8 @@ Accept an item only when every box is ticked by someone other than its builder. 
 **Goal:** Audit, incident, delivery and observability controls; v2.4: business-process defects, corrective/preventive tasks and independent effectiveness verification (WF63); v2.5: support SLA, acceptance evidence, supervision/recovery and quality diagnostics
 
 **Delivered — verify each:**
-- [ ] SRE drills as repeatable PostgreSQL tests: lease takeover after a crashed worker (stale fencing token refused), outbox redelivery with exactly-once effect through the inbox, a crashed render reclaimed and fenced, and a full backup restored into a fresh database with every FORCE RLS table and migration intact _(Close-out Z8)_
+- [ ] an operator with operations:manage can replay one acknowledged dead-lettered hand-off with a reason, audited and once only. Round 7d checks registry identifiers against implementation sources for traceability. Round 8 includes the Part XIII and XIV owners (WF92–WF97). Independent acceptance still requires execution evidence _(R8)_
+- [ ] AI quality on the CMO dashboard — drafts kept as written, edited (VoiceEditEvidence), discarded and acceptance rate per source (template and simulated labelled as not AI), plus brain-run completed vs needed-a-person; recorded figures, no auto-action _(Part XV R8)_
 
 **Standard checks:**
 - [ ] Sign in as a user who holds the permission for this capability and open its tab; it loads without an error.
@@ -542,6 +550,9 @@ Accept an item only when every box is ticked by someone other than its builder. 
 ### E27 — Multi-Model Gateway
 
 **Goal:** Policy aware AI provider routing and billing; v2.5: company-configured model policy, scoped chat/playground budgets and comparisons
+
+**Delivered — verify each:**
+- [ ] AI spend runs per calendar month (rollover audited); stale reservations are released _(R5c)_
 
 **Standard checks:**
 - [ ] Sign in as a user who holds the permission for this capability and open its tab; it loads without an error.
@@ -745,7 +756,8 @@ Accept an item only when every box is ticked by someone other than its builder. 
 
 **Delivered — verify each:**
 - [ ] request catalog and intake, canonical standalone human task ledger, dependency and checklist controls, capacity and reviewed acceptance using WF69 deadline arithmetic _(Build-24 X1)_
-- [ ] automatic task.assigned and task.overdue delivery to the assignee only, plus due-soon brief items. Close-out Y3: Recurring-work rule and occurrence receipts; independent request delivery acceptance _(Close-out K8)_
+- [ ] automatic task.assigned and task.overdue delivery to the assignee only, plus due-soon brief items _(Close-out K8)_
+- [ ] Recurring-work rule and occurrence receipts; independent request delivery acceptance _(Close-out Y3)_
 - [ ] automatic dated recurring work through the existing cadence worker and task owner _(Close-out Z4)_
 
 **Standard checks:**
@@ -768,8 +780,10 @@ Accept an item only when every box is ticked by someone other than its builder. 
 
 **Delivered — verify each:**
 - [ ] versioned annual/quarterly program allocations with currency, independently approved commitments and invoice variance, and product/channel/quarter allocation projection _(Build-24 X1)_
-- [ ] budget.threshold at 90 % of plan and over plan from committed or forecast spend. Close-out Y3: Governed allocation amendments, scenario promotion, manual rate preview and partial purchase reconciliation _(Close-out K8)_
+- [ ] budget.threshold at 90 % of plan and over plan from committed or forecast spend _(Close-out K8)_
+- [ ] Governed allocation amendments, scenario promotion, manual rate preview and partial purchase reconciliation _(Close-out Y3)_
 - [ ] dated manual exchange-rate records with independent approval and an approved-rate conversion preview _(Close-out Z6)_
+- [ ] Allocation and procurement screens accept whole-currency amounts and use records’ currencies for commitments, payments and amendments. R5f adds quarterly objective plans and reviewed plan-versus-actual reporting by currency. Independent planning acceptance remains. R6c aligns quarterly objective creation with the server and points to a single creation workflow _(Round 3a)_
 
 **Standard checks:**
 - [ ] Sign in as a user who holds the permission for this capability and open its tab; it loads without an error.
@@ -794,6 +808,7 @@ Accept an item only when every box is ticked by someone other than its builder. 
 **Delivered — verify each:**
 - [ ] Event lifecycle, readiness, vendor review, synthetic registration and manual ROI _(Build-24 X2)_
 - [ ] event follow-up notifications for events ended without an outcome and starting-soon brief items _(Close-out K8)_
+- [ ] Event-version handoff to native task, budget and consented lead records _(Close-out Y4)_
 
 **Standard checks:**
 - [ ] Sign in as a user who holds the permission for this capability and open its tab; it loads without an error.
@@ -944,6 +959,7 @@ Accept an item only when every box is ticked by someone other than its builder. 
 **Delivered — verify each:**
 - [ ] Offline proof, approved stock movements, holder recall and trade observations _(Build-24 X2)_
 - [ ] material.recalled until each holder acknowledges, and field stock expiry brief items _(Close-out K8)_
+- [ ] Observed placement, stock and trade handoffs _(Close-out Y4)_
 
 **Standard checks:**
 - [ ] Sign in as a user who holds the permission for this capability and open its tab; it loads without an error.
@@ -967,6 +983,7 @@ Accept an item only when every box is ticked by someone other than its builder. 
 
 **Delivered — verify each:**
 - [ ] Regulated-pack gated engagement, independent review, delivery evidence and draft disclosure _(Build-24 X2)_
+- [ ] Approved engagement handoff and draft professional transparency summary _(Close-out Y4)_
 
 **Standard checks:**
 - [ ] Sign in as a user who holds the permission for this capability and open its tab; it loads without an error.
@@ -990,6 +1007,7 @@ Accept an item only when every box is ticked by someone other than its builder. 
 
 **Delivered — verify each:**
 - [ ] verified tenant creation, first administrator setup and a handoff to Company Setup. R4d adds bilingual pilot task guides and a signed-tenant K5 journey for staging _(Close-out R3F)_
+- [ ] invitations bind with the Entra verified-domain claim and request the email scope; invitations expire, renew and can be withdrawn; email delivery stays simulated _(R5b)_
 
 **Standard checks:**
 - [ ] Sign in as a user who holds the permission for this capability and open its tab; it loads without an error.
