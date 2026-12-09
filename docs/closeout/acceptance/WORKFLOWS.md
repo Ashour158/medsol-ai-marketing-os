@@ -1,6 +1,6 @@
 # Acceptance checklists — Workflows
 
-Generated from the registry on 2026-12-09 (98 items). Do not edit by hand; regenerate with `node scripts/closeout/acceptance-pack.mjs`.
+Generated from the registry on 2026-12-09 (99 items). Do not edit by hand; regenerate with `node scripts/closeout/acceptance-pack.mjs`.
 
 Accept an item only when every box is ticked by someone other than its builder. An item can be marked COMPLETE in the registry only when it is accepted here, nothing is listed under "Not built yet", and every owner decision it needs has been made and verified.
 
@@ -2146,6 +2146,27 @@ Accept an item only when every box is ticked by someone other than its builder. 
 
 **Delivered — verify each:**
 - [ ] / redirects to the workspace and the legacy offline lab moved to /lab; administrators see a resumable setup checklist (company profile, brand voice, invite people, approval routing, first campaign) computed from the existing owners, never claiming a step they cannot read _(C11a)_
+
+**Standard checks:**
+- [ ] Sign in as a user who holds the permission for this capability and open its tab; it loads without an error.
+- [ ] Do the main task once with realistic (non-production) data and confirm the result is saved and shown.
+- [ ] Sign in as a user without the permission: the action is refused (not only hidden).
+- [ ] Sign in as a user of another company: the record cannot be seen or changed.
+- [ ] Edit the same record in two windows: the second save is refused with "changed since you opened it".
+- [ ] Where an approval applies, confirm the author cannot approve their own item and a second person can.
+- [ ] Open Settings → Audit and confirm each change above was recorded with who, what and when.
+- [ ] Confirm nothing was sent, posted, charged or published outside the system (simulated features are labelled as such).
+
+**Evidence to attach:** screenshots of the main task and the refusals, the audit export filtered to the test records, and the test data used.
+
+**Sign-off:** Accepted ☐ Rejected ☐  Reviewer (not the builder): ____________  Role: ____________  Date: ________  Notes: ____________
+
+### WF99 — Automation rules
+
+**Goal:** Let an authorised user define when/if/then rules that react to platform events with internal actions, approved by a second person and audited every time they fire.
+
+**Delivered — verify each:**
+- [ ] governed rules (draft, submit, second-person approval enforced in the service and the database, pause, resume, retire) over the platform's existing notification events, with conditions on severity, source and text; evaluated inside the notification sweep, idempotent per rule and event, capped per hour, never triggered by their own output, internal notifications only, audited per firing; a dry run over the last 7 days of delivered notifications _(C11b)_
 
 **Standard checks:**
 - [ ] Sign in as a user who holds the permission for this capability and open its tab; it loads without an error.

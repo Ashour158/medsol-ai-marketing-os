@@ -182,4 +182,5 @@ export const CLOSEOUT_REMAINING:readonly RemainingWork[]=[
  {id:'WF96',internal:null,external:['AI_PROVIDER']},
  {id:'WF97',internal:null,external:['CRM_ANALYTICS_FINANCE']},
  {id:'WF98',internal:null,external:[]},
+ {id:'WF99',internal:null,external:[]},
 ];

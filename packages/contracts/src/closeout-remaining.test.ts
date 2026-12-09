@@ -21,6 +21,6 @@ describe('Close-out Z8 remaining-work classification',()=>{
   const internal=CLOSEOUT_REMAINING.filter(r=>r.internal!==null).length;
   const externalOnly=CLOSEOUT_REMAINING.filter(r=>r.internal===null&&r.external.length).length;
   const acceptanceOnly=CLOSEOUT_REMAINING.filter(r=>r.internal===null&&!r.external.length).length;
-  expect({internal,externalOnly,acceptanceOnly,total:CLOSEOUT_REMAINING.length}).toEqual({internal:0,externalOnly:109,acceptanceOnly:52,total:161});
+  expect({internal,externalOnly,acceptanceOnly,total:CLOSEOUT_REMAINING.length}).toEqual({internal:0,externalOnly:109,acceptanceOnly:53,total:162});
  });
 });

@@ -12,6 +12,7 @@ import {SocialCommunityCaseService} from '../social-community-case.service.js';
 import {WorkspaceLayoutService} from '../workspace-layout.service.js';
 import {NotificationService} from '../notification.service.js';
 import {ReportingService} from '../reporting.service.js';
+import {AutomationRulesService} from '../automation-rules.service.js';
 import {ContentDraftingService} from '../content-drafting.service.js';
 import {GovernedProfileService} from '../k6-profiles.service.js';
 import {CampaignStrategyService} from '../campaign-strategy.service.js';
@@ -71,6 +72,7 @@ const services=[OperationsReadiness,WorkspaceUsageService,
  WorkspaceLayoutService,
  NotificationService,
  ReportingService,
+ AutomationRulesService,
  DashboardService,
  SettingsService,
  AppManagementService,

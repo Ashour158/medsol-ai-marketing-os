@@ -1342,6 +1342,15 @@ export const TARGET_WORKFLOWS = [
     "owner": "Experience",
     "state": "PARTIAL",
     "blocker": "Approved Part XVI (v3.0) amendment (9 Dec 2026). C11a (9 Dec 2026): / redirects to the workspace and the legacy offline lab moved to /lab; administrators see a resumable setup checklist (company profile, brand voice, invite people, approval routing, first campaign) computed from the existing owners, never claiming a step they cannot read. Remaining: campaign journey bar and role empty states (Codex R11c), operator-only access to /lab, and independent acceptance."
+  },
+  {
+    "id": "WF99",
+    "name": "Automation rules",
+    "goal": "Let an authorised user define when/if/then rules that react to platform events with internal actions, approved by a second person and audited every time they fire.",
+    "release": "R2",
+    "owner": "Experience",
+    "state": "PARTIAL",
+    "blocker": "Approved Part XVI (v3.0) amendment (9 Dec 2026). C11b (9 Dec 2026): governed rules (draft, submit, second-person approval enforced in the service and the database, pause, resume, retire) over the platform's existing notification events, with conditions on severity, source and text; evaluated inside the notification sweep, idempotent per rule and event, capped per hour, never triggered by their own output, internal notifications only, audited per firing; a dry run over the last 7 days of delivered notifications. Remaining: task, approval-request and workflow actions, the Settings rule builder UI (Codex R11d) and independent acceptance."
   }
 ] as const satisfies readonly TargetDomain[];
 export const TARGET_STUDIOS = [
@@ -1604,7 +1613,7 @@ export const TARGET_PERSONAS = [
   }
 ] as const satisfies readonly TargetAlias[];
 export const TARGET_BLUEPRINT_VERSION='2.9' as const;
-export const TARGET_COUNTS = {engines:50,workflows:98,studios:13,brains:10,personas:13} as const;
+export const TARGET_COUNTS = {engines:50,workflows:99,studios:13,brains:10,personas:13} as const;
 export const RELEASE_GATES = {
  R0:['Migration dry-run on existing data','Multi-process staging fault injection','Provider billing discrepancy governance','High vulnerability review','Restore drill'],
  R1:['Two tenants and agency grant isolation','PostgreSQL RLS on tenant tables','Scoped IAM/ABAC and entitlement checks','Exact content/audience approval binding','Versioned asset rights'],

@@ -27,6 +27,7 @@ import {dueBriefDay,parseBriefHour} from './personal-brief-schedule.js';
 // Close-out Z5b
 import {canReceiveKpi,recordDueKpiSnapshots} from './kpi-history.js';
 import {exact,lock} from './x1-work-planning-domain.js';
+import {automationDrafts} from './automation-rules.service.js';
 
 /**
  * K2 notification owner. Notifications are DERIVED from canonical owners
@@ -212,6 +213,8 @@ export class NotificationService implements OnModuleInit,OnModuleDestroy{
      audience:{userIds:[preference.userId]},
     });
    }
+   // Part XVI (WF99): approved automation rules react to this sweep's events with internal notifications only.
+   drafts.push(...await automationDrafts(tx,organizationId,drafts,now));
    return{created:await this.materialize(tx,organizationId,drafts,members,prefs)};
   });
  }

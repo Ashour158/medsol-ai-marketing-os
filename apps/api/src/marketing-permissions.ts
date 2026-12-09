@@ -586,6 +586,9 @@ export function permissionForMarketingRoute(method: string, path: string): Marke
   if(method==='POST'&&(path==='/marketing/approvals/delegations'||/^\/marketing\/approvals\/delegations\/[A-Za-z0-9_-]+\/revoke$/.test(path)))return 'DECIDE_APPROVAL';
   if(method==='GET'&&['/marketing/admin/users','/marketing/admin/roles'].includes(path))return 'READ_TENANCY';
   if(method==='GET'&&path==='/marketing/admin/rules')return 'READ_APPROVALS';
+  // Part XVI C11b (WF99)
+  if(method==='GET'&&(path==='/marketing/automation/rules'||/^\/marketing\/automation\/rules\/[A-Za-z0-9_-]{1,128}\/dry-run$/.test(path)))return 'READ_TENANCY';
+  if(method==='POST'&&(path==='/marketing/automation/rules'||/^\/marketing\/automation\/rules\/[A-Za-z0-9_-]{1,128}\/(update|action)$/.test(path)))return 'MANAGE_TENANT';
   if(method==='POST'&&(['/marketing/admin/users/invite','/marketing/admin/roles','/marketing/admin/rules'].includes(path)||/^\/marketing\/admin\/users\/[A-Za-z0-9_-]+\/(role|disable|enable|brands)$/.test(path)||/^\/marketing\/admin\/roles\/[A-Za-z0-9_-]+\/(update|disable)$/.test(path)||/^\/marketing\/admin\/rules\/[A-Za-z0-9_-]+\/update$/.test(path)))return 'MANAGE_TENANT';
   if (method === 'POST' && (path === '/marketing/sessions' || path === '/marketing/sessions/revoke')) return null;
   if(method==='GET'&&(
