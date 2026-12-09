@@ -31,8 +31,12 @@ export function visibleHubSections(hub:WorkspaceHub,tabs:readonly VisibleTab[],a
  });
 }
 
-export function visibleWorkspaceHubs(tabs:readonly VisibleTab[],automationAllowed:boolean){
- return WORKSPACE_HUBS.flatMap(hub=>{
+export function orderedWorkspaceHubs(preferred:readonly string[]){
+ return [...new Set([...preferred,...WORKSPACE_HUBS.map(hub=>hub.id)])].flatMap(id=>hubsById.get(id)??[]);
+}
+
+export function visibleWorkspaceHubs(tabs:readonly VisibleTab[],automationAllowed:boolean,preferred:readonly string[]=[]){
+ return orderedWorkspaceHubs(preferred).flatMap(hub=>{
   const sections=visibleHubSections(hub,tabs,automationAllowed);
   return sections.length?[{hub,sections}]:[];
  });

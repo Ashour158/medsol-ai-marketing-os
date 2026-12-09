@@ -15,9 +15,10 @@ import {
 import {PilotMessageProvider} from "../../lib/pilot-messages";
 import TabContent from "./tab-content";
 import SettingsHub from "./settings-hub";
-import {automationLinks} from "../../lib/workspace-experience";
+import {automationLinks,workspaceRole} from "../../lib/workspace-experience";
 import {defaultHubSection,hubForSection,visibleWorkspaceHubs,workspaceHubHref,workspaceSectionHref} from "../../lib/workspace-hubs";
 import HubSections,{HUB_PANEL_ID} from "./hub-sections";
+import WorkspacePin from "./workspace-pin";
 import {apiJson,can} from "../../lib/workspace-session";
 import {CopilotSlideOver} from "../../features/copilot/CopilotPanel";
 import {shellPreferences,SHELL_MESSAGES,type WorkspacePreferences} from "../../lib/workspace-language";
@@ -128,7 +129,10 @@ export default function WorkspaceShell({hub,section}:{hub:WorkspaceHub;section?:
  },[refresh]);
  const tabs=useMemo(()=>load.state==="ready"?visibleTabs(load.session.permissions,load.layout,load.session.roleKey,load.session.brandScoped===true):[],[load]);
  const automationAllowed=load.state==="ready"&&automationLinks(tabs,load.session).length>0;
- const hubs=useMemo(()=>visibleWorkspaceHubs(tabs,automationAllowed),[tabs,automationAllowed]);
+ const hubs=useMemo(()=>{
+  const defaults=load.state==="ready"?workspaceRole(load.session).workspace.hubOrder:[];
+  return visibleWorkspaceHubs(tabs,automationAllowed,preferences.hubOrder.length?preferences.hubOrder:defaults);
+ },[tabs,automationAllowed,load,preferences.hubOrder]);
  const sections=hubs.find(item=>item.hub.id===hub.id)?.sections??[];
  const effectiveId=section??defaultHubSection(hub,sections)??hub.id;
  const cmdMatches=useMemo(()=>{
@@ -184,7 +188,7 @@ export default function WorkspaceShell({hub,section}:{hub:WorkspaceHub;section?:
  const title=(item:{label:string;labelAr:string})=>ar?item.labelAr:item.label;
  const requestedPath=workspaceSectionHref(effectiveId);
  const content=current?<TabContent key={current.id} tab={current} session={session} layout={layout}
-  layoutVersion={version} onLayoutSaved={()=>void refresh()}/>:null;
+  layoutVersion={version} pinnedSections={preferences.pinnedSections} onLayoutSaved={()=>void refresh()}/>:null;
  const maturity={LIVE:"",BETA:words.beta,SIMULATION:words.simulation,INTERNAL:words.internal};
  const hint=MATURITY_HINT[preferences.language];
  const currentJourney=current?journeyForTab(current.id):null;
@@ -245,7 +249,11 @@ export default function WorkspaceShell({hub,section}:{hub:WorkspaceHub;section?:
     href={"/api/auth/login?returnTo="+encodeURIComponent(workspaceReturnPath(requestedPath)??"/app")}>
     {pilotMessage(preferences.language,"Sign in again to continue")}</a></div>}
 
-   <HubSections hub={hub} sections={sections} active={effectiveId} ar={ar}/>
+   <div className="ws-hub-controls">
+    <HubSections hub={hub} sections={sections} active={effectiveId} ar={ar}/>
+    {current&&!session.brandScoped&&can(session,"notifications:view")&&<WorkspacePin
+     tabId={current.id} pinnedSections={preferences.pinnedSections} session={session} ar={ar}/>}
+   </div>
    {current&&currentJourney&&hub.id!=="settings"&&current.id!=="home"&&<div className="sanc-journey-bar ws-no-print">
     <div className="sanc-crumb">
      <span className={"sanc-step-tag sanc-pill-"+currentJourney.tone}>{currentJourney.step} · {ar?currentJourney.labelAr:currentJourney.label}</span>

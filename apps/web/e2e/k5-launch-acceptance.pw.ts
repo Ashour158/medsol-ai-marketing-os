@@ -44,7 +44,7 @@ test('K5-1 admin: navigation, dashboards, settings with version conflict, audit 
  await openTab(page,'home',/Home/);
  const nav=page.getByRole('navigation',{name:'Workspaces'});
  await expect(nav.getByRole('link',{name:'Settings',exact:true})).toBeVisible();
- await expect(nav.getByRole('link')).toHaveText(['Home','Plan','Create','Review','Publish','Insights','Knowledge','Settings']);
+ await expect(nav.getByRole('link')).toHaveText(['Home','Settings','Plan','Create','Review','Publish','Insights','Knowledge']);
  await nav.getByRole('link',{name:'Settings',exact:true}).click();
  const settings=page.getByRole('navigation',{name:'Settings sections'});
  for(const label of ['Company setup','Audit trail','Users & roles','Approval rules','Integrations','Rules and schedules'])
@@ -52,6 +52,16 @@ test('K5-1 admin: navigation, dashboards, settings with version conflict, audit 
  await settings.getByRole('tab',{name:'Rules and schedules',exact:true}).click();
  await expect(page.getByRole('heading',{name:'Rules and schedules',exact:true})).toBeVisible();
  await expect(page.getByRole('link',{name:'Approval routing',exact:true})).toHaveAttribute('href','/app/settings?section=rules');
+ await settings.getByRole('tab',{name:'Company setup',exact:true}).click();
+ await page.getByRole('button',{name:'Pin section',exact:true}).click();
+ await expect(page.getByRole('button',{name:'Unpin section',exact:true})).toHaveAttribute('aria-pressed','true');
+ await openTab(page,'home',/Home/);
+ const pins=page.getByRole('navigation',{name:'Pinned sections'});
+ await expect(pins.getByRole('link',{name:'Company setup'})).toHaveAttribute('href','/app/settings?section=company');
+ await expect(page.getByRole('list',{name:'Work queues'}).getByRole('link')).toHaveCount(3);
+ await pins.getByRole('link',{name:'Company setup'}).click();
+ await page.getByRole('button',{name:'Unpin section',exact:true}).click();
+ await expect(page.getByRole('button',{name:'Pin section',exact:true})).toHaveAttribute('aria-pressed','false');
  await openTab(page,'dashboards',/^Dashboards$/);
  const exec=await bff(page,'dashboards/executive');
  expect(exec.status,JSON.stringify(exec.result)).toBe(200);
@@ -59,6 +69,14 @@ test('K5-1 admin: navigation, dashboards, settings with version conflict, audit 
  const layouts=await bff(page,'dashboards/layouts');
  expect(layouts.status).toBe(200);
  await openTab(page,'settings',/Settings center/);
+ const workspaceOrder=page.getByRole('group',{name:'Company workspace order'});
+ await workspaceOrder.getByRole('button',{name:'Move up Plan'}).click();
+ const saveSettings=page.getByRole('button',{name:'Save changes',exact:true});
+ await saveSettings.click();
+ await expect(nav.getByRole('link').first()).toHaveText('Plan');
+ await workspaceOrder.getByRole('button',{name:'Use role defaults'}).click();
+ await saveSettings.click();
+ await expect(nav.getByRole('link').first()).toHaveText('Home');
  await expect(page.getByRole('heading',{name:'Required claims review'})).toBeVisible();
  await expect(page.getByText('standard',{exact:true})).toBeVisible();
  await test.info().attach('Claims review settings',{body:await page.locator('.alpha-content').screenshot(),contentType:'image/png'});

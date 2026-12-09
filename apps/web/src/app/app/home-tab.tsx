@@ -1,16 +1,18 @@
 "use client";
 import {usePilotLanguage,usePilotMessages} from "../../lib/pilot-messages";
-import {useEffect,useState,type CSSProperties} from "react";
-import {legacyRoleTemplate,visibleTabs,type ObservanceOccurrence,type TabLayout} from "@medsol/contracts";
+import {useEffect,useMemo,useState} from "react";
+import {visibleTabs,type ObservanceOccurrence,type TabLayout} from "@medsol/contracts";
 import {safeAppLink} from "../../lib/notifications-reports";
 import type {ResolvedSession} from "../../lib/workspace-shell";
 import RevenueBriefCard from "../../features/growth/RevenueBriefCard";
-import {homeFlow} from "../../lib/workspace-experience";
+import {homeFlow,workspaceRole} from "../../lib/workspace-experience";
 import {workspaceSectionHref} from "../../lib/workspace-hubs";
+import HomeQueueCards from "./home-queue-cards";
+import {visibleHomeQueues} from "../../lib/workspace-queues";
 
 const iso=(d:Date)=>d.toISOString().slice(0,10);
 
-export default function HomeTab({session,layout}:{session:ResolvedSession;layout:TabLayout}){
+export default function HomeTab({session,layout,pinnedSections}:{session:ResolvedSession;layout:TabLayout;pinnedSections:readonly string[]}){
  const tr=usePilotMessages(),ar=usePilotLanguage()==="ar";
  const [moments,setMoments]=useState<ObservanceOccurrence[]|null>(null);
  const [error,setError]=useState("");
@@ -34,12 +36,14 @@ export default function HomeTab({session,layout}:{session:ResolvedSession;layout
    .catch(e=>setError(e instanceof Error?e.message:tr("Calendar unavailable")));
  },[canCalendar,session.organizationId]);
 
- const visible=visibleTabs(session.permissions,layout,session.roleKey,session.brandScoped===true);
- const visibleIds=new Set(visible.map(t=>t.id));
- const flow=homeFlow(session.roleKey??legacyRoleTemplate(session.role).key,visible);
+ const visible=useMemo(()=>visibleTabs(session.permissions,layout,session.roleKey,session.brandScoped===true),[session,layout]);
+ const visibleIds=useMemo(()=>new Set(visible.map(tab=>tab.id)),[visible]);
+ const role=workspaceRole(session);
+ const flow=homeFlow(role.key);
+ const queue=useMemo(()=>visibleHomeQueues(role.workspace.queue,visibleIds),[role,visibleIds]);
  const activeSections=brief?brief.sections.filter(s=>s.count>0):[];
  const shownSections=priorityFilter==="all"?activeSections:activeSections.filter(s=>s.id===priorityFilter);
- const totalAttention=activeSections.reduce((sum,s)=>sum+s.count,0);
+ const pins=pinnedSections.flatMap(id=>visible.find(tab=>tab.id===id)??[]);
  function priorityHref(link:string|null){
   const href=safeAppLink(link);
   if(!href)return null;
@@ -60,31 +64,18 @@ export default function HomeTab({session,layout}:{session:ResolvedSession;layout
      <p className="ui-lead">{tr(flow.description)}</p>
      {briefError&&<p role="alert" className="alpha-subtle" style={{marginBlockStart:8}}>{briefError}</p>}
     </div>
-    {flow.actions[0]&&<a className="ui-btn ui-btn-primary" href={workspaceSectionHref(flow.actions[0].id)}>
-     {ar?flow.actions[0].labelAr:flow.actions[0].label}
-    </a>}
    </div>
-   <div className="ws-desk-actions" aria-label={tr("Your next actions")}>
-    {flow.actions.slice(1).map(tab=><a key={tab.id} className="ui-btn" href={workspaceSectionHref(tab.id)}>{ar?tab.labelAr:tab.label}</a>)}
-   </div>
-   <div className="sanc-kpi-grid" style={{marginBlockStart:18}}>
-    {visibleIds.has("inbox")&&<a href="/app/inbox" className="sanc-kpi">
-     <span className="sanc-kpi-label">{tr("Needs attention")}</span>
-     <span className="sanc-kpi-value">{brief?totalAttention:"—"}</span>
-    </a>}
-    {canCalendar&&<a href="/app/calendar" className="sanc-kpi" style={{textDecoration:"none","--kpi-accent":"var(--tone-ochre)"} as CSSProperties}>
-     <span className="sanc-kpi-label">{tr("Upcoming moments")}</span>
-     <span className="sanc-kpi-value">{moments?moments.length:"—"}</span>
-     <span className="sanc-kpi-sub">{tr("Next 3 weeks")}</span>
-    </a>}
-   </div>
+   <HomeQueueCards ids={queue} session={session} briefSections={brief?.sections??null} briefFailed={!!briefError}/>
+   {pins.length>0&&<nav className="ws-desk-actions" aria-label={ar?"الأقسام المثبتة":"Pinned sections"}>
+    {pins.map(tab=><a className="ui-btn" key={tab.id} href={workspaceSectionHref(tab.id)}>{ar?tab.labelAr:tab.label}</a>)}
+   </nav>}
   </section>
 
   <div className="sanc-split">
    <section className="alpha-card" style={{margin:0}}>
     <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,marginBlockEnd:12,flexWrap:"wrap"}}>
      <h3 style={{margin:0}}>{tr("Today's priorities")}</h3>
-     {activeSections.length>0&&<span className="sanc-step-tag sanc-pill-coral">{totalAttention}</span>}
+     {activeSections.length>0&&<span className="sanc-step-tag sanc-pill-coral">{activeSections.reduce((total,section)=>total+section.count,0)}</span>}
     </div>
     {activeSections.length>1&&<div className="ui-chips" style={{marginBlockEnd:10}}>
      <button type="button" className={"ui-chip"+(priorityFilter==="all"?" ui-chip-on":"")} onClick={()=>setPriorityFilter("all")}>{tr("All")}</button>

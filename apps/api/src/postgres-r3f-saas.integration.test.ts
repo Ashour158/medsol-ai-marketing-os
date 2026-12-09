@@ -29,15 +29,20 @@ describe.skipIf(process.env.MARKETING_DB_INTEGRATION!=='1')('R3f tenant provisio
    await hydrateIdentityForTest(db,other);
    expect(await settings.workspacePreferences(first)).toMatchObject({locale:'en',helpEnabled:true,usageEnabled:false});
    expect(await usage.record(first,{tabId:'company'})).toMatchObject({recorded:false});
-   await settings.update(first,{scope:'USER',ref:first.userId,patch:{'user.locale':'ar'},expectedVersion:0});
-   await settings.update(first,{scope:'ORGANIZATION',ref:'',patch:{'features.usageAnalyticsEnabled':true},expectedVersion:0});
-   expect(await settings.workspacePreferences(first)).toMatchObject({locale:'ar',usageEnabled:true});
+   await settings.update(first,{scope:'USER',ref:first.userId,patch:{'user.locale':'ar','user.pinnedWorkspaceSections':['company']},expectedVersion:0});
+   await settings.update(first,{scope:'ORGANIZATION',ref:'',patch:{'features.usageAnalyticsEnabled':true,'org.workspaceHubOrder':['settings','plan']},expectedVersion:0});
+   expect(await settings.workspacePreferences(first)).toMatchObject({locale:'ar',usageEnabled:true,pinnedSections:['company'],hubOrder:['settings','plan']});
+   expect(await settings.workspacePreferences(other)).toMatchObject({pinnedSections:[],hubOrder:[]});
    await usage.record(first,{tabId:'company'});
    await usage.record(first,{tabId:'company'});
    expect(await usage.list(first,{})).toMatchObject({enabled:true,usage:[{tabId:'company',opens:2}]});
    expect(await usage.list(other,{})).toMatchObject({enabled:false,usage:[]});
    await expect(usage.record(first,{tabId:'company',organizationId:other.organizationId})).rejects.toMatchObject({status:400});
-   const actions=await withMarketingTenant(db,first.organizationId,tx=>tx.auditEvent.findMany({select:{action:true}}));
+   const actions=await withMarketingTenant(db,first.organizationId,tx=>tx.auditEvent.findMany({select:{action:true,after:true}}));
+   expect(actions.filter(item=>item.action==='SETTINGS_UPDATED').map(item=>item.after)).toEqual(expect.arrayContaining([
+    expect.objectContaining({'user.pinnedWorkspaceSections':['company']}),
+    expect.objectContaining({'org.workspaceHubOrder':['settings','plan']}),
+   ]));
    expect(actions.map(item=>item.action)).toEqual(expect.arrayContaining(['TENANT_FIRST_ADMIN_PROVISIONED','WORKSPACE_OPEN_COUNTED']));
   }finally{await db.$disconnect();}
  },60_000);

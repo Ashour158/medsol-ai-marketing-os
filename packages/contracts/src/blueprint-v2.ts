@@ -1343,7 +1343,7 @@ export const TARGET_STUDIOS = [
     "owner": "MarketingCommandCenterService",
     "state": "PARTIAL",
     "goal": "Executive Command Center; v2.5: director chat, department decisions, workforce/capacity and ad executive view",
-    "blocker": "Executive views deliver on the existing owners; next step: independent acceptance. Round 11a (9 Dec 2026): the Insights and Home hub navigation opens the existing studio sections and forwards legacy workspace links."
+    "blocker": "Executive views deliver on the existing owners; next step: independent acceptance. Round 11a (9 Dec 2026): the Insights and Home hub navigation opens the existing studio sections and forwards legacy workspace links. Round 11b (9 Dec 2026): Role Home queues use current records from the existing workspace owners."
   },
   {
     "id": "S02",
@@ -1440,7 +1440,7 @@ export const TARGET_STUDIOS = [
     "owner": "Identity & Governance",
     "state": "PARTIAL",
     "goal": "Administration & Settings; v2.5: organization/access, SLA, configuration, industry kits, forms, data, reports, support and subscription administration" ,
-    "blocker": "Build-24 X4 (29 Nov 2026): delivered configuration and support workspace components over existing settings, role and approval owners. Remaining: integrated releases, imports, KPI/report lifecycle, subscriptions and offboarding; independent acceptance. Close-out K10 (30 Nov 2026): delivered configuration release apply/rollback, custom field values and custom KPIs in the configuration and goals workspaces. Close-out Z5b (30 Nov 2026): delivered internal offboarding readiness evidence, an independent reviewer, scheduled handoff and cancellation for the existing subscription administration. Remaining: commercial billing and independent acceptance. Round 11a (9 Dec 2026): the Settings hub navigation opens the existing studio sections and forwards legacy workspace links."
+    "blocker": "Build-24 X4 (29 Nov 2026): delivered configuration and support workspace components over existing settings, role and approval owners. Remaining: integrated releases, imports, KPI/report lifecycle, subscriptions and offboarding; independent acceptance. Close-out K10 (30 Nov 2026): delivered configuration release apply/rollback, custom field values and custom KPIs in the configuration and goals workspaces. Close-out Z5b (30 Nov 2026): delivered internal offboarding readiness evidence, an independent reviewer, scheduled handoff and cancellation for the existing subscription administration. Remaining: commercial billing and independent acceptance. Round 11a (9 Dec 2026): the Settings hub navigation opens the existing studio sections and forwards legacy workspace links. Round 11b (9 Dec 2026): Company hub defaults and personal section pins use versioned and audited Settings documents."
   },
   {
     "id": "S13",
