@@ -5,8 +5,8 @@ import {legacyRoleTemplate,visibleTabs,type ObservanceOccurrence,type TabLayout}
 import {safeAppLink} from "../../lib/notifications-reports";
 import type {ResolvedSession} from "../../lib/workspace-shell";
 import RevenueBriefCard from "../../features/growth/RevenueBriefCard";
-import {LIFECYCLE_STEPS} from "../../lib/workspace-journey";
-import {homeFlow,workspaceHref} from "../../lib/workspace-experience";
+import {homeFlow} from "../../lib/workspace-experience";
+import {workspaceSectionHref} from "../../lib/workspace-hubs";
 
 const iso=(d:Date)=>d.toISOString().slice(0,10);
 
@@ -36,7 +36,6 @@ export default function HomeTab({session,layout}:{session:ResolvedSession;layout
 
  const visible=visibleTabs(session.permissions,layout,session.roleKey,session.brandScoped===true);
  const visibleIds=new Set(visible.map(t=>t.id));
- const lifecycle=LIFECYCLE_STEPS.filter(s=>visibleIds.has(s.id));
  const flow=homeFlow(session.roleKey??legacyRoleTemplate(session.role).key,visible);
  const activeSections=brief?brief.sections.filter(s=>s.count>0):[];
  const shownSections=priorityFilter==="all"?activeSections:activeSections.filter(s=>s.id===priorityFilter);
@@ -46,8 +45,7 @@ export default function HomeTab({session,layout}:{session:ResolvedSession;layout
   if(!href)return null;
   const tab=visible.find(t=>t.path===href.split(/[?#]/,1)[0]);
   if(!tab)return null;
-  const destination=workspaceHref(tab);
-  return destination===tab.path?href:destination;
+  return href;
  }
  const hour=new Date().getHours();
  const greeting=hour<12?tr("Good morning"):hour<18?tr("Good afternoon"):tr("Good evening");
@@ -62,12 +60,12 @@ export default function HomeTab({session,layout}:{session:ResolvedSession;layout
      <p className="ui-lead">{tr(flow.description)}</p>
      {briefError&&<p role="alert" className="alpha-subtle" style={{marginBlockStart:8}}>{briefError}</p>}
     </div>
-    {flow.actions[0]&&<a className="ui-btn ui-btn-primary" href={workspaceHref(flow.actions[0])}>
+    {flow.actions[0]&&<a className="ui-btn ui-btn-primary" href={workspaceSectionHref(flow.actions[0].id)}>
      {ar?flow.actions[0].labelAr:flow.actions[0].label}
     </a>}
    </div>
    <div className="ws-desk-actions" aria-label={tr("Your next actions")}>
-    {flow.actions.slice(1).map(tab=><a key={tab.id} className="ui-btn" href={workspaceHref(tab)}>{ar?tab.labelAr:tab.label}</a>)}
+    {flow.actions.slice(1).map(tab=><a key={tab.id} className="ui-btn" href={workspaceSectionHref(tab.id)}>{ar?tab.labelAr:tab.label}</a>)}
    </div>
    <div className="sanc-kpi-grid" style={{marginBlockStart:18}}>
     {visibleIds.has("inbox")&&<a href="/app/inbox" className="sanc-kpi">
@@ -123,20 +121,6 @@ export default function HomeTab({session,layout}:{session:ResolvedSession;layout
     </li>)}</ul>}
    </section>}
   </div>
-  {lifecycle.length>0&&<section className="alpha-card" aria-labelledby="home-lifecycle">
-   <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,marginBlockEnd:12,flexWrap:"wrap"}}>
-    <h3 id="home-lifecycle" style={{margin:0}}>{tr("Marketing workflow")}</h3>
-   </div>
-   <ol className="sanc-stepper">
-    {lifecycle.map(s=><li key={s.id}>
-     <a href={workspaceHref(visible.find(tab=>tab.id===s.id)!)} className="sanc-step-card">
-      <span className={"sanc-step-num sanc-pill-"+s.tone}>{s.step}</span>
-      <span className="sanc-step-title">{ar?s.labelAr:s.label}</span>
-     </a>
-    </li>)}
-   </ol>
-  </section>}
-
   {(visibleIds.has("growth")||visibleIds.has("cmo"))&&<RevenueBriefCard session={session}/>}
  </div>;
 }

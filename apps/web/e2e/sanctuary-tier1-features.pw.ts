@@ -1,5 +1,5 @@
 import {WORKSPACE_TABS} from "@medsol/contracts";
-import {isSettingsTab} from "../src/lib/workspace-experience";
+import {hubForSection} from "../src/lib/workspace-hubs";
 import {workspaceDestinations} from "./fixtures/workspace-destinations";
 import { createHash } from 'node:crypto';
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
@@ -206,7 +206,7 @@ test.describe('Sanctuary Tier 1 — Workspace Feature Coverage & K5 Contracts', 
         blankTabs.push(tabId);
       }
 
-      if (tabId !== 'home'&&!isSettingsTab(tabId)) {
+      if (tabId !== 'home'&&hubForSection(tabId)?.id!=="settings") {
         const ribbonVisible = await page.locator('.sanc-journey-bar').isVisible().catch(() => false);
         if (!ribbonVisible) {
           missingRibbon.push(tabId);

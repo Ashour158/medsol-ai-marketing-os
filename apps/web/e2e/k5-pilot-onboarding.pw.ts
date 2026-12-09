@@ -42,7 +42,7 @@ test("K5 pilot provisions its first administrator and independently schedules an
   await expect(page).toHaveURL(/\/onboarding/);
   await page.getByLabel("Company name").fill("Pilot company");
   await page.getByRole("button",{name:"Create workspace"}).click();
-  await expect(page).toHaveURL(/\/app\/company/);
+  await expect(page).toHaveURL(/\/app\/settings\?section=company$/);
   await expect(page.getByRole("heading",{name:"Company setup",exact:true,level:2})).toBeVisible();
   await page.getByLabel("Company name", {exact:true}).fill("Pilot company");
   await page.getByLabel("What you do", {exact:true}).fill("Provide education about the company's services.");

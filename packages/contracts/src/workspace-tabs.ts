@@ -80,6 +80,22 @@ export const WORKSPACE_TABS:readonly WorkspaceTab[]=[
  t('quality','Quality & safety','الجودة والسلامة','Operate','quality:view','BETA',720),
  t('acceptance','Release acceptance','قبول الإصدار','Operate','operations:view','LIVE',720,{legacyPanelId:'acceptance',defaultEnabled:false})
 ];
+export const WORKSPACE_HUBS=[
+ {id:'home',label:'Home',labelAr:'الرئيسية',icon:'home',sections:['home','inbox','copilot','support']},
+ {id:'plan',label:'Plan',labelAr:'التخطيط',icon:'calendar',sections:['campaigns','strategy','calendar','tasks','budget','readiness','journey','workflows','blueprints']},
+ {id:'create',label:'Create',labelAr:'الإنشاء',icon:'edit',sections:['content','creative','media','motion','email','collateral','localization','agents','workforce']},
+ {id:'review',label:'Review',labelAr:'المراجعة',icon:'check',sections:['approvals','compliance','ugc']},
+ {id:'publish',label:'Publish',labelAr:'النشر',icon:'send',sections:['social','ads','social-inbox','events','leads','web','community','growth','field','engagements']},
+ {id:'insights',label:'Insights',labelAr:'الرؤى',icon:'chart',sections:['dashboards','reports','templates','performance','goals','cmo','market-intelligence','trends']},
+ {id:'knowledge',label:'Knowledge',labelAr:'المعرفة',icon:'book',sections:['knowledge','brand']},
+ // Automation is a Settings view. Existing preferences and navigation controls remain section owners.
+ {id:'settings',label:'Settings',labelAr:'الإعدادات',icon:'settings',
+  sections:['company','users','settings','rules','tab-management','integrations','configuration','audit','quality','operations','acceptance'],
+  automation:{id:'automation',label:'Rules and schedules',labelAr:'القواعد والجداول',after:'rules'}},
+] as const;
+export type WorkspaceHubId=typeof WORKSPACE_HUBS[number]['id'];
+export type WorkspaceHub=typeof WORKSPACE_HUBS[number];
+
 const TAB_IDS=new Set(WORKSPACE_TABS.map(x=>x.id));
 
 /** Organization-level layout managed by `tabs:manage`; stored as a versioned settings document. */

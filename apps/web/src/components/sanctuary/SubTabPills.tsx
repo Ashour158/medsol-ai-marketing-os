@@ -15,11 +15,13 @@ export interface SubTabPillsProps{
  activeId:string;
  onChange:(id:string)=>void;
  ariaLabel:string;
+ panelId?:string|undefined;
  /** When defined (e.g. "" for `#quarterly-objectives`), syncs active pill with window.location.hash. */
  hashPrefix?:string|undefined;
 }
 
-export function SubTabPills({items,activeId,onChange,ariaLabel,hashPrefix}:SubTabPillsProps){
+export function SubTabPills({items,activeId,onChange,ariaLabel,hashPrefix,panelId}:SubTabPillsProps){
+ const hasActive=items.some(item=>item.id===activeId);
  const btnRefs=useRef<Array<HTMLButtonElement|null>>([]);
 
  useEffect(()=>{
@@ -68,10 +70,12 @@ export function SubTabPills({items,activeId,onChange,ariaLabel,hashPrefix}:SubTa
    return <button
     key={item.id}
     ref={el=>{btnRefs.current[idx]=el;}}
+    id={panelId?panelId+"-tab-"+item.id:undefined}
     type="button"
     role="tab"
     aria-selected={active}
-    tabIndex={active?0:-1}
+    aria-controls={active?panelId:undefined}
+    tabIndex={active||!hasActive&&idx===0?0:-1}
     data-tone={item.tone}
     className="sanc-subtab"
     onClick={()=>select(item.id)}

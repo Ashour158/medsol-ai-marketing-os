@@ -1,8 +1,7 @@
-import {isSettingsTab} from "../src/lib/workspace-experience";
-import {workspaceDestinations} from "./fixtures/workspace-destinations";
+import {workspaceSectionHref} from "../src/lib/workspace-hubs";
 import {expect,test,type Page} from '@playwright/test';
 import {dirname} from 'node:path';
-import {WORKSPACE_TABS,type TabLayout} from '@medsol/contracts';
+import {WORKSPACE_HUBS,WORKSPACE_TABS,type TabLayout} from '@medsol/contracts';
 import {mkdir,writeFile} from 'node:fs/promises';
 import {org,signIn} from './fixtures/k5-signed-session';
 
@@ -73,8 +72,7 @@ for(const width of [390,1280])for(const locale of ['en','ar'] as const)for(const
    await expect(shell).toHaveAttribute('lang',locale);
    if(width===390)await page.locator('.ws-menu-button').click();
    await expect(nav).toBeVisible();
-   const paths=await workspaceDestinations(page,locale);
-   expect([...paths].sort()).toEqual(WORKSPACE_TABS.map(tab=>tab.path).sort());
+   await expect(nav.getByRole("link")).toHaveText(WORKSPACE_HUBS.map(hub=>locale==="ar"?hub.labelAr:hub.label));
    const snapshots:Record<string,string>={};
    const overflow:{path:string;pixels:number}[]=[];
    const errors:string[]=[];
@@ -83,26 +81,26 @@ for(const width of [390,1280])for(const locale of ['en','ar'] as const)for(const
     if(new URL(response.url()).pathname.startsWith('/api/')&&response.status()>=500)
      errors.push(`${response.status()} ${new URL(response.url()).pathname}`);
    });
-   for(const path of [...paths,"/app/settings?panel=automation"]){
+   for(const id of [...WORKSPACE_TABS.map(tab=>tab.id),"automation"]){
+    const path=workspaceSectionHref(id);
     await page.goto(path);
     await expect(shell).toHaveAttribute('lang',locale);
     await expect(shell).toHaveAttribute('dir',locale==='ar'?'rtl':'ltr');
     await expect(page.locator('.alpha-shell > .alpha-header h1')).toBeVisible();
-    const tab=path.split('?')[0]!.split('/').at(-1)!;
-    const panel=isSettingsTab(tab)?content.locator('.ws-settings-main'):content;
-    await expect(panel.locator(':is(h2,h3):visible').first()).toBeVisible();
-    if(path.endsWith("panel=automation")){
+    const panel=page.locator("#workspace-hub-panel");
+    await expect(panel.locator(":is(h2,h3):visible").first()).toBeVisible();
+    if(id==="automation"){
      await expect(content.getByRole("heading",{name:locale==="ar"?"القواعد والجداول":"Rules and schedules",exact:true})).toBeVisible();
     }
     snapshots[path]=await content.ariaSnapshot();
-    if(['/app/company','/app/brand'].includes(path)){
+    if(['company','brand'].includes(id)){
      const ratios=await legacyFormContrast(page);
      for(const ratio of ratios)if(ratio!==null)expect(ratio,path+' input contrast').toBeGreaterThanOrEqual(4.5);
     }
     const pixels=await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth);
     if(pixels>1)overflow.push({path,pixels});
-    if(['/app/home','/app/company','/app/brand','/app/agents','/app/operations','/app/settings'].includes(path)){
-     const screenshot=info.outputPath(`${path.split('/').at(-1)}.png`);
+    if(['home','company','brand','agents','operations','settings'].includes(id)){
+     const screenshot=info.outputPath(`${id}.png`);
      await page.screenshot({path:screenshot,animations:'disabled'});
      await info.attach(path,{path:screenshot,contentType:'image/png'});
     }
@@ -143,13 +141,12 @@ for(const width of [390,1280])for(const locale of ['en','ar'] as const){
    expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(1);
    const toggle=page.getByRole('button',{name:locale==='ar'?'أقسام الإعدادات':'Settings sections',exact:true});
    if(width===390)await toggle.click();
-   await expect(sections.getByRole('link',{name:rules,exact:true})).toHaveAttribute('aria-current','page');
+   await expect(sections.getByRole('tab',{name:rules,exact:true})).toHaveAttribute('aria-selected','true');
    const company=locale==='ar'?'إعداد الشركة':'Company setup';
-   await sections.getByRole('link',{name:company,exact:true}).focus();
+   await sections.getByRole('tab',{name:company,exact:true}).focus();
    await page.keyboard.press('Enter');
-   await expect(page).toHaveURL(/\/app\/settings\?panel=company$/);
-   if(width===390)await toggle.click();
-   await expect(sections.getByRole('link',{name:company,exact:true})).toHaveAttribute('aria-current','page');
+   await expect(page).toHaveURL(/\/app\/settings\?section=company$/);
+   await expect(sections.getByRole('tab',{name:company,exact:true})).toHaveAttribute('aria-selected','true');
    expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(1);
   }finally{
    await setLanguage(page,'en');

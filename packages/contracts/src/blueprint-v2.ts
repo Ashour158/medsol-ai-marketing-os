@@ -1343,7 +1343,7 @@ export const TARGET_STUDIOS = [
     "owner": "MarketingCommandCenterService",
     "state": "PARTIAL",
     "goal": "Executive Command Center; v2.5: director chat, department decisions, workforce/capacity and ad executive view",
-    "blocker": "Executive views deliver on the existing owners; next step: independent acceptance."
+    "blocker": "Executive views deliver on the existing owners; next step: independent acceptance. Round 11a (9 Dec 2026): the Insights and Home hub navigation opens the existing studio sections and forwards legacy workspace links."
   },
   {
     "id": "S02",
@@ -1352,7 +1352,7 @@ export const TARGET_STUDIOS = [
     "owner": "MarketingLearningService",
     "state": "PARTIAL",
     "goal": "Market Intelligence Lab; v2.5: competitor center, research templates and source discrepancy queue",
-    "blocker": "Market intelligence studio delivers on existing owners with labelled synthetic sources; next step: owner names licensed data sources (EXTERNAL_EFFECTS, deferred), then independent acceptance."
+    "blocker": "Market intelligence studio delivers on existing owners with labelled synthetic sources; next step: owner names licensed data sources (EXTERNAL_EFFECTS, deferred), then independent acceptance. Round 11a (9 Dec 2026): the Insights hub navigation opens the existing studio sections and forwards legacy workspace links."
   },
   {
     "id": "S03",
@@ -1361,7 +1361,7 @@ export const TARGET_STUDIOS = [
     "owner": "CampaignService",
     "state": "PARTIAL",
     "goal": "Campaign & Journey Studio; v2.5: advertising campaign planning, approval and governed execution",
-    "blocker": "Next step: independent acceptance."
+    "blocker": "Next step: independent acceptance. Round 11a (9 Dec 2026): the Plan hub navigation opens the existing studio sections and forwards legacy workspace links."
   },
   {
     "id": "S04",
@@ -1369,7 +1369,7 @@ export const TARGET_STUDIOS = [
     "release": "R2",
     "owner": "Creative & DAM",
     "state": "PARTIAL",
-    "blocker": "Internal simulated operator surface exists; full external integration and independent acceptance remain",
+    "blocker": "Internal simulated operator surface exists; full external integration and independent acceptance remain Round 11a (9 Dec 2026): the Create hub navigation opens the existing studio sections and forwards legacy workspace links.",
     "goal": "Creative & Brief Studio; v2.5: resource bank, template library, teaching examples and collaborative proofing"
   },
   {
@@ -1378,7 +1378,7 @@ export const TARGET_STUDIOS = [
     "release": "R2",
     "owner": "Social & Community",
     "state": "PARTIAL",
-    "blocker": "Internal simulated operator surface exists; full external integration and independent acceptance remain"
+    "blocker": "Internal simulated operator surface exists; full external integration and independent acceptance remain Round 11a (9 Dec 2026): the Publish hub navigation opens the existing studio sections and forwards legacy workspace links."
   },
   {
     "id": "S06",
@@ -1386,7 +1386,7 @@ export const TARGET_STUDIOS = [
     "release": "R2",
     "owner": "Email & Messaging",
     "state": "PARTIAL",
-    "blocker": "Internal simulated operator surface exists; full external integration and independent acceptance remain"
+    "blocker": "Internal simulated operator surface exists; full external integration and independent acceptance remain Round 11a (9 Dec 2026): the Create hub navigation opens the existing studio sections and forwards legacy workspace links."
   },
   {
     "id": "S07",
@@ -1394,7 +1394,7 @@ export const TARGET_STUDIOS = [
     "release": "R4",
     "owner": "Conversion & Growth",
     "state": "PARTIAL",
-    "blocker": "Internal simulated operator surface exists; full external integration and independent acceptance remain",
+    "blocker": "Internal simulated operator surface exists; full external integration and independent acceptance remain Round 11a (9 Dec 2026): the Insights and Publish hub navigation opens the existing studio sections and forwards legacy workspace links.",
     "goal": "Conversion & Revenue Studio; v2.5: ad performance, conversion and report builder"
   },
   {
@@ -1404,7 +1404,7 @@ export const TARGET_STUDIOS = [
     "owner": "AgentRuntime",
     "state": "PARTIAL",
     "goal": "Agent Studio; v2.5: tenant agent setup, individual/group chat, playground, benchmark and supervision console" ,
-    "blocker": "Build-24 X5 (29 Nov 2026): delivered workforce profile, teaching, conversation and supervision screens. Remaining: full runtime Agent Studio and integrations; independent acceptance. Close-out K9 (30 Nov 2026): delivered agent teams in the AI agents workspace. Remaining: full runtime Agent Studio and integrations; independent acceptance. Close-out Z7b (30 Nov 2026): delivered Agent Studio access to runtime policies, reviewed canaries, live execution evaluation records and retention controls. Remaining: Independent acceptance."
+    "blocker": "Build-24 X5 (29 Nov 2026): delivered workforce profile, teaching, conversation and supervision screens. Remaining: full runtime Agent Studio and integrations; independent acceptance. Close-out K9 (30 Nov 2026): delivered agent teams in the AI agents workspace. Remaining: full runtime Agent Studio and integrations; independent acceptance. Close-out Z7b (30 Nov 2026): delivered Agent Studio access to runtime policies, reviewed canaries, live execution evaluation records and retention controls. Remaining: Independent acceptance. Round 11a (9 Dec 2026): the Create and Home hub navigation opens the existing studio sections and forwards legacy workspace links."
   },
   {
     "id": "S09",
@@ -1413,7 +1413,7 @@ export const TARGET_STUDIOS = [
     "owner": "MarketingWorkflowService",
     "state": "PARTIAL",
     "goal": "Workflow Studio; v2.5: user no-code workflow, typed step acceptance, SLA and intervention",
-    "blocker": "Close-out K9 (30 Nov 2026): delivered a product Workflow Studio over the canonical blueprint draft: step table and flow editor, typed step contracts (label, SLA hours, acceptance criteria), the staged compile pipeline (parse, type, owner, policy, graph, cost, simulate, package) with an offline-signable digest, governed release (propose signed, independent approve, activate, revoke) and run supervision. Remaining: visual canvas editing, executable SLA/acceptance enforcement in the runtime, effectful node types (domain command, MCP/A2A, schedule, loop) and independent acceptance. Close-out Z2 (29 Nov 2026, in-house): delivered a visual canvas (layered layout, click-to-connect with loop and start/end refusal, click-to-remove) editing the same graph JSON, parameter editors for wait/internal action/repeat nodes, and run controls for retry, independent skip and moving a run to the active release. Remaining: drag-to-position layouts, MCP/A2A nodes (bucket B) and independent acceptance. Close-out round 2 (30 Nov 2026, in-house): delivered drag-to-position canvas layouts. Drag a step to place it, or select it and move it with the arrow keys; positions snap to a grid and stay on the canvas. Positions are saved with the draft as presentation only (validated, pruned for removed steps): they never enter the graph, the compile report or the signed manifest, and the digest is unchanged. Auto-arrange returns to the automatic layout. Recovery nodes show their target on the canvas. Remaining: external editor hand-off (bucket B) and independent acceptance."
+    "blocker": "Close-out K9 (30 Nov 2026): delivered a product Workflow Studio over the canonical blueprint draft: step table and flow editor, typed step contracts (label, SLA hours, acceptance criteria), the staged compile pipeline (parse, type, owner, policy, graph, cost, simulate, package) with an offline-signable digest, governed release (propose signed, independent approve, activate, revoke) and run supervision. Remaining: visual canvas editing, executable SLA/acceptance enforcement in the runtime, effectful node types (domain command, MCP/A2A, schedule, loop) and independent acceptance. Close-out Z2 (29 Nov 2026, in-house): delivered a visual canvas (layered layout, click-to-connect with loop and start/end refusal, click-to-remove) editing the same graph JSON, parameter editors for wait/internal action/repeat nodes, and run controls for retry, independent skip and moving a run to the active release. Remaining: drag-to-position layouts, MCP/A2A nodes (bucket B) and independent acceptance. Close-out round 2 (30 Nov 2026, in-house): delivered drag-to-position canvas layouts. Drag a step to place it, or select it and move it with the arrow keys; positions snap to a grid and stay on the canvas. Positions are saved with the draft as presentation only (validated, pruned for removed steps): they never enter the graph, the compile report or the signed manifest, and the digest is unchanged. Auto-arrange returns to the automatic layout. Recovery nodes show their target on the canvas. Remaining: external editor hand-off (bucket B) and independent acceptance. Round 11a (9 Dec 2026): the Plan hub navigation opens the existing studio sections and forwards legacy workspace links."
   },
   {
     "id": "S10",
@@ -1422,7 +1422,7 @@ export const TARGET_STUDIOS = [
     "owner": "MarketingWorkflowService",
     "state": "PARTIAL",
     "goal": "Blueprint Studio; v2.5: functional/industry kit, forms and cross-owner configuration package management",
-    "blocker": "Close-out K9 (30 Nov 2026): delivered a Blueprint Studio for workflow and team definitions: version lineage against releases, structural diff, JSON package export and verified import that always recompiles and never inherits approval. Remaining: functional/industry kit packaging and cross-owner configuration packages (X4/Y2, K10), natural-language draft generation, signed package import with dependency scan and migration of in-flight runs; independent acceptance. Close-out Z7b (30 Nov 2026): delivered portable workflow kit manifests, trusted signed import, dependency revalidation, and an approval-free draft handoff. Remaining: Provider-gated authoring decisions and independent acceptance."
+    "blocker": "Close-out K9 (30 Nov 2026): delivered a Blueprint Studio for workflow and team definitions: version lineage against releases, structural diff, JSON package export and verified import that always recompiles and never inherits approval. Remaining: functional/industry kit packaging and cross-owner configuration packages (X4/Y2, K10), natural-language draft generation, signed package import with dependency scan and migration of in-flight runs; independent acceptance. Close-out Z7b (30 Nov 2026): delivered portable workflow kit manifests, trusted signed import, dependency revalidation, and an approval-free draft handoff. Remaining: Provider-gated authoring decisions and independent acceptance. Round 11a (9 Dec 2026): the Plan hub navigation opens the existing studio sections and forwards legacy workspace links."
   },
   {
     "id": "S11",
@@ -1431,7 +1431,7 @@ export const TARGET_STUDIOS = [
     "owner": "MarketingLearningService",
     "state": "PARTIAL",
     "goal": "Knowledge & Learning Studio; v2.5: document center, approved teaching corpora, prompt/skill library and conflict resolution",
-    "blocker": "Close-out Z5b (30 Nov 2026): delivered a Knowledge Studio library joining live document corpora, approved teaching evidence, native prompt and skill records and the conflict workflow. Remaining: independent acceptance."
+    "blocker": "Close-out Z5b (30 Nov 2026): delivered a Knowledge Studio library joining live document corpora, approved teaching evidence, native prompt and skill records and the conflict workflow. Remaining: independent acceptance. Round 11a (9 Dec 2026): the Knowledge hub navigation opens the existing studio sections and forwards legacy workspace links."
   },
   {
     "id": "S12",
@@ -1440,7 +1440,7 @@ export const TARGET_STUDIOS = [
     "owner": "Identity & Governance",
     "state": "PARTIAL",
     "goal": "Administration & Settings; v2.5: organization/access, SLA, configuration, industry kits, forms, data, reports, support and subscription administration" ,
-    "blocker": "Build-24 X4 (29 Nov 2026): delivered configuration and support workspace components over existing settings, role and approval owners. Remaining: integrated releases, imports, KPI/report lifecycle, subscriptions and offboarding; independent acceptance. Close-out K10 (30 Nov 2026): delivered configuration release apply/rollback, custom field values and custom KPIs in the configuration and goals workspaces. Close-out Z5b (30 Nov 2026): delivered internal offboarding readiness evidence, an independent reviewer, scheduled handoff and cancellation for the existing subscription administration. Remaining: commercial billing and independent acceptance."
+    "blocker": "Build-24 X4 (29 Nov 2026): delivered configuration and support workspace components over existing settings, role and approval owners. Remaining: integrated releases, imports, KPI/report lifecycle, subscriptions and offboarding; independent acceptance. Close-out K10 (30 Nov 2026): delivered configuration release apply/rollback, custom field values and custom KPIs in the configuration and goals workspaces. Close-out Z5b (30 Nov 2026): delivered internal offboarding readiness evidence, an independent reviewer, scheduled handoff and cancellation for the existing subscription administration. Remaining: commercial billing and independent acceptance. Round 11a (9 Dec 2026): the Settings hub navigation opens the existing studio sections and forwards legacy workspace links."
   },
   {
     "id": "S13",
@@ -1448,7 +1448,7 @@ export const TARGET_STUDIOS = [
     "release": "R0",
     "owner": "MarketingIncidentResponseService",
     "state": "PARTIAL",
-    "blocker": "Close-out Z8 (29 Nov 2026): worker health, incidents, supervision and recovery exist, with SRE drills (lease takeover, outbox replay, crashed render, backup and restore) as tests. Remaining: independent acceptance.",
+    "blocker": "Close-out Z8 (29 Nov 2026): worker health, incidents, supervision and recovery exist, with SRE drills (lease takeover, outbox replay, crashed render, backup and restore) as tests. Remaining: independent acceptance. Round 11a (9 Dec 2026): the Settings hub navigation opens the existing studio sections and forwards legacy workspace links.",
     "goal": "Operations & Reliability; v2.5: supervision/recovery, support, incidents, security and diagnostics"
   }
 ] as const satisfies readonly TargetDomain[];
