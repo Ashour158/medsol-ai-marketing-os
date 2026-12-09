@@ -1,3 +1,4 @@
+import {workspaceDestinations} from "./fixtures/workspace-destinations";
 import {test,expect,type Page,type APIRequestContext} from '@playwright/test';
 import {seal,SESSION_COOKIE} from '../src/lib/marketing-auth';
 import {JOURNEY_STAGES,type JourneyId} from '../src/lib/workspace-journey';
@@ -41,12 +42,10 @@ const ok=(r:{status:number;result:unknown})=>{expect(r.status,JSON.stringify(r.r
 async function walkArea(page:Page,area:JourneyId){
  const stage=JOURNEY_STAGES.find(s=>s.id===area)!;
  await page.goto('/app/home');
- const nav=page.getByRole('navigation',{name:'Workspaces'});
- await expect(nav.getByText(stage.label,{exact:true}).first()).toBeVisible();
+ const paths=await workspaceDestinations(page);
  const visited:string[]=[];
  for(const id of stage.tabIds){
-  const link=nav.locator('a[href="/app/'+id+'"]');
-  if(!await link.count())continue;// hidden by role or tab management; the server still decides access
+  if(!paths.includes('/app/'+id))continue;
   await page.goto('/app/'+id);
   await expect(page.locator('h1').first()).toBeVisible();
   await expect(page.locator('section[role=alert]').filter({hasText:"You don't have access"})).toHaveCount(0);

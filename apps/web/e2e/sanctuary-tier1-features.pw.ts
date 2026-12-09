@@ -1,3 +1,6 @@
+import {WORKSPACE_TABS} from "@medsol/contracts";
+import {hubForSection} from "../src/lib/workspace-hubs";
+import {workspaceDestinations} from "./fixtures/workspace-destinations";
 import { createHash } from 'node:crypto';
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import { seal, SESSION_COOKIE } from '../src/lib/marketing-auth';
@@ -172,8 +175,8 @@ const SIMULATION_TABS: readonly string[] = [
 
 const INTERNAL_TABS: readonly string[] = ['performance', 'reports'];
 
-test.describe('Sanctuary Tier 1 — 52-Tab Feature Coverage & K5 Contracts', () => {
-  test('T1-1: all 51 default-enabled tabs render with visible heading, journey ribbon, zero 404/5xx/pageerror/console.error', async ({
+test.describe('Sanctuary Tier 1 — Workspace Feature Coverage & K5 Contracts', () => {
+  test('T1-1: default-enabled tabs render with visible heading, journey ribbon, zero 404/5xx/pageerror/console.error', async ({
     page,
     request,
   }) => {
@@ -186,25 +189,8 @@ test.describe('Sanctuary Tier 1 — 52-Tab Feature Coverage & K5 Contracts', () 
     const nav = page.getByRole('navigation', { name: 'Workspaces' });
     await expect(nav).toBeVisible();
 
-    // K5-1 mandatory admin links immediately visible in Workspaces navigation
-    for (const label of [
-      'Dashboards',
-      'Settings',
-      'Audit trail',
-      'Users & roles',
-      'Approval rules',
-      'Integrations',
-    ]) {
-      await expect(
-        nav.getByRole('link', { name: new RegExp('^' + label) }),
-        `K5-1 admin nav link "${label}" must be immediately visible`,
-      ).toBeVisible();
-    }
-
-    const navHrefs = await nav
-      .locator('a[href^="/app/"]')
-      .evaluateAll((els) => els.map((a) => (a as HTMLAnchorElement).getAttribute('href') ?? ''));
-    expect(navHrefs.length).toBe(51);
+    await expect(nav.getByRole('link', {name:'Settings',exact:true})).toBeVisible();
+    expect(await workspaceDestinations(page)).toHaveLength(WORKSPACE_TABS.filter(tab=>tab.defaultEnabled).length);
 
     const blankTabs: string[] = [];
     const missingRibbon: string[] = [];
@@ -220,7 +206,7 @@ test.describe('Sanctuary Tier 1 — 52-Tab Feature Coverage & K5 Contracts', () 
         blankTabs.push(tabId);
       }
 
-      if (tabId !== 'home') {
+      if (tabId !== 'home'&&hubForSection(tabId)?.id!=="settings") {
         const ribbonVisible = await page.locator('.sanc-journey-bar').isVisible().catch(() => false);
         if (!ribbonVisible) {
           missingRibbon.push(tabId);
@@ -231,7 +217,7 @@ test.describe('Sanctuary Tier 1 — 52-Tab Feature Coverage & K5 Contracts', () 
     }
 
     // Verify contextual next-step chip renders on representative non-home tabs
-    await page.goto('/app/company');
+    await page.goto('/app/campaigns');
     await expect(page.locator('.sanc-journey-bar .sanc-next-link')).toBeVisible();
 
     // Verify zero unmatched mock routes in upstream
@@ -241,14 +227,14 @@ test.describe('Sanctuary Tier 1 — 52-Tab Feature Coverage & K5 Contracts', () 
 
     expect(blankTabs, 'tabs without visible h2/h3 inside .alpha-content').toEqual([]);
     expect(missingRibbon, 'non-home tabs missing .sanc-journey-bar').toEqual([]);
-    expect(log.api5xx, 'API 5xx errors across 51 tabs').toEqual([]);
-    expect(log.api404, 'API 404 errors across 51 tabs').toEqual([]);
+    expect(log.api5xx, 'API 5xx errors across the workspace').toEqual([]);
+    expect(log.api404, 'API 404 errors across the workspace').toEqual([]);
     expect(stateJson.unmatchedRoutes, 'unmatched mock upstream routes').toEqual([]);
     expect(log.pageErrors, 'uncaught pageerror events').toEqual([]);
     expect(log.consoleErrors, 'console.error messages').toEqual([]);
   });
 
-  test('T1-2: tab #52 (acceptance) loads cleanly once enabled in organization layout', async ({
+  test('T1-2: release acceptance loads cleanly once enabled in organization layout', async ({
     page,
     request,
   }) => {
@@ -259,12 +245,10 @@ test.describe('Sanctuary Tier 1 — 52-Tab Feature Coverage & K5 Contracts', () 
     await page.goto('/app/acceptance');
     await expect(page.locator('.alpha-content')).toBeVisible();
     await expect(page.locator('.alpha-content :is(h2,h3)').first()).toBeVisible({ timeout: 8_000 });
-    await expect(page.locator('.sanc-journey-bar')).toBeVisible();
-
-    const nav = page.getByRole('navigation', { name: 'Workspaces' });
-    const navCount = await nav.locator('a[href^="/app/"]').count();
-    expect(navCount).toBe(52);
-    await expect(nav.locator('a[href="/app/acceptance"]')).toBeVisible();
+    await expect(page.getByRole('navigation',{name:'Settings sections'})).toBeVisible();
+    const paths=await workspaceDestinations(page);
+    expect(paths).toHaveLength(WORKSPACE_TABS.length);
+    expect(paths).toContain('/app/acceptance');
 
     const stateRes = await request.get(`${UPSTREAM}/__state`);
     const stateJson = (await stateRes.json()) as { unmatchedRoutes: unknown[] };

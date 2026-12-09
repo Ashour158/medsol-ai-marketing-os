@@ -72,7 +72,7 @@ test.describe('Sanctuary Tier 3 — Cross-Feature Pairwise Interactions', () => 
     const errors = watchErrors(page);
 
     // 1 representative tab per Sanctuary journey (01..06)
-    const journeyStarts = ['dashboards', 'company', 'content', 'approvals', 'reports', 'users'];
+    const journeyStarts = ['tasks', 'brand', 'campaigns', 'events', 'social', 'creative'];
 
     for (const startTab of journeyStarts) {
       await page.goto(`/app/${startTab}`, { waitUntil: 'domcontentloaded' });
@@ -93,7 +93,7 @@ test.describe('Sanctuary Tier 3 — Cross-Feature Pairwise Interactions', () => 
       expect(targetHref).not.toBe(`/app/${startTab}`);
 
       await nextChip.click();
-      await expect(page).toHaveURL(new RegExp(`${targetHref}$`));
+      await expect(page).toHaveURL(new URL(targetHref!,page.url()).href);
       await expect(page.locator('.alpha-content :is(h2,h3)').first()).toBeVisible({
         timeout: 8_000,
       });
@@ -213,7 +213,7 @@ test.describe('Sanctuary Tier 3 — Cross-Feature Pairwise Interactions', () => 
     await page.reload();
     await expect(page.getByLabel('Show Release acceptance')).toBeChecked();
     await expect(
-      page.getByRole('navigation', { name: 'Workspaces' }).locator('a[href="/app/acceptance"]'),
+      page.getByRole('navigation', { name: 'Settings sections' }).locator('a[href="/app/settings?panel=acceptance"]'),
     ).toBeVisible();
 
     expect(errors).toEqual([]);

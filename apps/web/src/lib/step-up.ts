@@ -10,5 +10,5 @@ export function isStepUpDenial(status:number,body:string){
 }
 
 export function workspaceReturnPath(value:unknown){
- return typeof value==="string"&&/^\/app(?:\/[a-z][a-z0-9-]{0,40})?$/.test(value)?value:null;
+ return typeof value==="string"&&/^\/app(?:\/[a-z][a-z0-9-]{0,40}(?:\?section=[a-z][a-z0-9-]{0,40}(?:&view=[a-z][a-z0-9-]{0,40})?)?)?$|^\/app\/settings\?panel=[a-z][a-z0-9-]{0,40}$/.test(value)?value:null;
 }
