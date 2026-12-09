@@ -38,7 +38,7 @@ describe('Build-24 agent hook contract',()=>{
   trigger:'WEEKLY',reviewPermission:'budget:view',description:'Proposes next week’s plan from open tasks and budget.',mode:'ADVISORY'};
  it('accepts a valid advisory hook and rejects unsafe or unregistered ones',()=>{
   expect(validateAgentHooks([ok],isPermissionId)).toHaveLength(1);
-  for(const bad of [{...ok,agentId:'MKT-NEW-001'},{...ok,blueprintIds:['WF99']},{...ok,mode:'AUTONOMOUS'},{...ok,trigger:'EVENT'},
+  for(const bad of [{...ok,agentId:'MKT-NEW-001'},{...ok,blueprintIds:['WF00']},{...ok,mode:'AUTONOMOUS'},{...ok,trigger:'EVENT'},
    {...ok,reviewPermission:'nope:view'},{...ok,brainIds:['B11']}] as unknown as AgentHook[])
    expect(()=>validateAgentHooks([bad],isPermissionId)).toThrow('Invalid agent hooks');
   expect(()=>validateAgentHooks([ok,ok],isPermissionId)).toThrow('duplicate');

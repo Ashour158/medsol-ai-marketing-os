@@ -1,6 +1,19 @@
 /** Operator copy shared by the pilot workspace UI. Data and unknown messages retain their original text. */
 export type PilotLanguage="en"|"ar";
 const AR:Readonly<Record<string,string>>={
+ "Get started":"ابدأ",
+ "Setup progress":"تقدّم الإعداد",
+ "Continue":"متابعة",
+ "Company profile":"ملف الشركة",
+ "Describe the company, markets and products, then send it for review.":"صف الشركة والأسواق والمنتجات، ثم أرسلها للمراجعة.",
+ "Set values, tone and terms so drafts sound like you.":"حدّد القيم والنبرة والمصطلحات لتبدو المسودات بأسلوبك.",
+ "Invite people":"دعوة الأشخاص",
+ "Invite at least one colleague so someone else can review your work.":"ادعُ زميلًا واحدًا على الأقل ليتمكن شخص آخر من مراجعة عملك.",
+ "Decide who reviews what, and when overdue work escalates.":"حدّد من يراجع ماذا، ومتى يُصعَّد العمل المتأخر.",
+ "First campaign":"الحملة الأولى",
+ "Create a campaign and follow it from brief to report.":"أنشئ حملة وتابعها من الموجز حتى التقرير.",
+ "Waiting for a second person to review.":"بانتظار مراجعة شخص آخر.",
+ "You cannot see this area.":"لا يمكنك الاطلاع على هذا القسم.",
  "Company & people":"الشركة والفريق",
  "Preferences & policies":"التفضيلات والسياسات",
  "Platform controls":"إدارة المنصة",

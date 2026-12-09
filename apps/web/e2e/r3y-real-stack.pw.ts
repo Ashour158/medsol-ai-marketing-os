@@ -43,7 +43,7 @@ async function authenticate(page:Page,request:APIRequestContext,
  await page.context().clearCookies();
  await page.context().addCookies([{name:SESSION_COOKIE,value:cookie,
   url:frontend,httpOnly:true,secure:true,sameSite:'Lax'}]);
- await page.goto('/');
+ await page.goto('/lab');
  await page.getByRole('button',{name:'Load authenticated workspace'}).click();
  await expect(page.getByText('Signed in as r3y-stage-'+actor+'@example.invalid')).toBeVisible();
  return{...auth,cookie};

@@ -9,6 +9,8 @@ async function login(page:Page,who:Persona){
  const selected=await page.request.post(ctl+"/__select-persona?persona="+who);
  expect(selected.status()).toBe(200);
  await page.goto("/api/auth/login");
+ await page.waitForURL(/\/app\/home/);
+ await page.goto("/lab"); // legacy console journeys
  await page.getByRole("button",{name:"Load authenticated workspace"}).click();
  await expect(page.getByText("Signed in as t1e-stage-"+who+"@example.invalid"))
   .toBeVisible();

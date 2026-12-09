@@ -1,13 +1,13 @@
 # Acceptance and remaining work — summary
 
-Generated 2026-12-08 from `packages/contracts/src/closeout-remaining.ts`.
+Generated 2026-12-09 from `packages/contracts/src/closeout-remaining.ts`.
 
 | | Items |
 |---|---|
-| Acceptance only (built; needs independent sign-off) | 51 |
+| Acceptance only (built; needs independent sign-off) | 53 |
 | Built in-house; also needs owner decisions | 109 |
 | In-house work still to build | 0 |
-| Total PARTIAL items | 160 |
+| Total PARTIAL items | 162 |
 
 ## Owner decisions and what each unlocks
 

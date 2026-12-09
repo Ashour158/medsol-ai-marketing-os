@@ -52,6 +52,8 @@ model Organization {
   educationJourneys MarketingEducationJourney[]
   // Part XV C9c WF75
   reportTemplates MarketingReportTemplate[]
+  automationRules AutomationRule[]
+  automationRuleFirings AutomationRuleFiring[]
   // v2.8 Part XIV WF96
   copilotConversations CopilotConversation[]
   copilotMessages CopilotMessage[]
@@ -3914,4 +3916,41 @@ model MarketingReportTemplate {
  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
  @@unique([organizationId,id])
  @@index([organizationId,status])
+}
+
+// Part XVI C11b (WF99): automation rules — when an existing event fires and conditions hold, notify people.
+model AutomationRule {
+ id String @id @default(cuid())
+ organizationId String
+ name String
+ definition Json
+ status String @default("DRAFT")
+ createdBy String
+ submittedBy String?
+ reviewedBy String?
+ reviewedAt DateTime?
+ reviewNote String?
+ version Int @default(1)
+ lastFiredAt DateTime?
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ @@unique([organizationId,id])
+ @@index([organizationId,status])
+}
+model AutomationRuleFiring {
+ id String @id @default(cuid())
+ organizationId String
+ ruleId String
+ ruleVersion Int
+ firingKey String
+ eventType String
+ sourceType String
+ sourceId String
+ recipients Int
+ firedAt DateTime @default(now())
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ @@unique([organizationId,id])
+ @@unique([organizationId,firingKey])
+ @@index([organizationId,ruleId,firedAt])
 }

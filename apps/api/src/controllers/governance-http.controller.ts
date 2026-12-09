@@ -1,4 +1,5 @@
 import {SettingsService} from '../settings.service.js';
+import {AutomationRulesService} from '../automation-rules.service.js';
 import {AppManagementService} from '../app-management.service.js';
 import {WorkspaceLayoutService} from '../workspace-layout.service.js';
 import {NotificationService} from '../notification.service.js';
@@ -21,6 +22,7 @@ export class GovernanceHttpController {
   private readonly notificationsService:NotificationService,
   private readonly settings:SettingsService,
   private readonly appManagement:AppManagementService,
+  private readonly automation:AutomationRulesService,
  ){}
 
  @Post('marketing/sessions')
@@ -106,6 +108,22 @@ export class GovernanceHttpController {
 
  @Post('marketing/admin/roles/:id/disable')
  adminDisableRole(@Req() req:MarketingHttpRequest,@Param('id') id:string){return this.tenantRoles.disable(req.identity,id,'Disabled by tenant administrator')}
+
+ // Part XVI C11b (WF99): automation rules (internal notifications only; maker ≠ checker).
+ @Get('marketing/automation/rules')
+ automationRules(@Req() req:MarketingHttpRequest){return this.automation.list(req.identity)}
+
+ @Post('marketing/automation/rules')
+ createAutomationRule(@Req() req:MarketingHttpRequest,@Body() b:unknown){return this.automation.create(req.identity,b)}
+
+ @Post('marketing/automation/rules/:id/update')
+ updateAutomationRule(@Req() req:MarketingHttpRequest,@Param('id') id:string,@Body() b:unknown){return this.automation.update(req.identity,id,b)}
+
+ @Post('marketing/automation/rules/:id/action')
+ automationRuleAction(@Req() req:MarketingHttpRequest,@Param('id') id:string,@Body() b:unknown){return this.automation.action(req.identity,id,b)}
+
+ @Get('marketing/automation/rules/:id/dry-run')
+ automationRuleDryRun(@Req() req:MarketingHttpRequest,@Param('id') id:string){return this.automation.dryRun(req.identity,id)}
 
  @Get('marketing/admin/rules')
  adminRules(@Req() req:MarketingHttpRequest){return this.tenantRoles.adminRules(req.identity)}

@@ -3,7 +3,7 @@ import {isStepUpDenial,STEP_UP_HEADER} from "../../../../lib/step-up";
 import { NextRequest, NextResponse } from "next/server";
 import { SESSION_COOKIE, sameOrigin, unseal, type Session } from "../../../../lib/marketing-auth";
 
-const routes = new Set(["motion", "renders", "custom-fields", "kpis", "studio", "collateral", "ugc", "work", "plans", "goals", "launches", "company", "brand-voice", "compliance", "trends", "competitors", "quality", "dashboards", "admin", "agents", "requests", "workflows", "approvals", "overview", "campaigns", "objectives", "products", "me", "brain", "operations", "learning", "brand", "command-center", "performance", "architecture", "tenancy", "assets", "publications", "integrations", "media", "audience", "email", "tools", "journeys", "social", "calendar", "workspace", "notifications", "reports", "ai", "brief", "drafts", "events", "field", "engagements", "creators", "internal-comms", "earned-media", "support", "workforce", "knowledge", "connections", "ai-providers", "leads", "web", "ads", "education", "repurposing", "localization", "templates", "copy-variants", "loyalty", "growth", "copilot", "production"]);
+const routes = new Set(["automation", "motion", "renders", "custom-fields", "kpis", "studio", "collateral", "ugc", "work", "plans", "goals", "launches", "company", "brand-voice", "compliance", "trends", "competitors", "quality", "dashboards", "admin", "agents", "requests", "workflows", "approvals", "overview", "campaigns", "objectives", "products", "me", "brain", "operations", "learning", "brand", "command-center", "performance", "architecture", "tenancy", "assets", "publications", "integrations", "media", "audience", "email", "tools", "journeys", "social", "calendar", "workspace", "notifications", "reports", "ai", "brief", "drafts", "events", "field", "engagements", "creators", "internal-comms", "earned-media", "support", "workforce", "knowledge", "connections", "ai-providers", "leads", "web", "ads", "education", "repurposing", "localization", "templates", "copy-variants", "loyalty", "growth", "copilot", "production"]);
 /** Build-24 K6 resources: exact method and path shapes only (ids are pre-validated segments). */
 const K6_RESOURCES=new Set(["company","brand-voice","compliance","trends","competitors","quality"]);
 function k6RouteAllowed(method:string,path:readonly string[]):boolean{
@@ -207,6 +207,13 @@ function x3RouteAllowed(method:string,path:readonly string[]){return (
  // Close-out Y6
  (method==="POST"&&path.length===4&&path[0]==="media"&&path[1]==="edit-proposals"&&!!path[2]&&path[3]==="cancel")
 );}
+// Part XVI C11b (WF99): automation rules.
+function automationRouteAllowed(method:string,path:readonly string[]){
+ if(path[1]!=="rules")return false;
+ if(path.length===2)return method==="GET"||method==="POST";
+ if(path.length!==4||!/^[A-Za-z0-9_-]{1,128}$/.test(path[2]??""))return false;
+ return method==="GET"?path[3]==="dry-run":method==="POST"&&(path[3]==="update"||path[3]==="action");
+}
 // Close-out Y2
 function y2RouteAllowed(method:string,path:readonly string[]){return (
  (method==='GET'&&path.length===3&&path[0]==='admin'&&path[1]==='kits'&&path[2]==='installations') ||
@@ -460,6 +467,8 @@ async function forward(request: NextRequest, context: { params: Promise<{ path: 
 (X2_RESOURCES.has(resource)&&!x2RouteAllowed(request.method,path)&&!z6bRouteAllowed(request.method,path)) ||
 (K6_RESOURCES.has(resource) && !k6RouteAllowed(request.method,path) && !y5RouteAllowed(request.method,path)&&!z6bRouteAllowed(request.method,path)) ||
 (resource === "dashboards" && !((request.method==="GET"&&path.length===2&&["executive","campaigns","approvals","workload","ai-usage","layouts","custom-kpis","cmo"].includes(path[1]??""))||(request.method==="POST"&&path[1]==="layouts"&&(path.length===2||path.length===3&&path[2]==="shared")))) ||
+// Part XVI C11b (WF99)
+(resource === "automation" && !automationRouteAllowed(request.method,path)) ||
 (resource === "admin" && !x4RouteAllowed(request.method,path) && !y2RouteAllowed(request.method,path) && !k10RouteAllowed(request.method,path) && !((request.method==="GET"&&((path.length===2&&["settings","audit","integrations-overview"].includes(path[1]??""))||(path.length===3&&path[1]==="settings"&&["schema","claims-review"].includes(path[2]??""))||(path.length===3&&path[1]==="audit"&&path[2]==="export")))||(request.method==="POST"&&path.length===3&&path[1]==="settings"&&path[2]==="update")||(request.method==="GET"&&path.length===2&&["users","roles","rules"].includes(path[1]??""))||(request.method==="POST"&&((path.length===2&&["roles","rules"].includes(path[1]??""))||(path.length===3&&path[1]==="users"&&path[2]==="invite")||(path.length===4&&/^[A-Za-z0-9_-]{1,128}$/.test(path[2]??"")&&((path[1]==="users"&&["role","disable","enable","brands"].includes(path[3]??""))||(path[1]==="roles"&&["update","disable"].includes(path[3]??""))||(path[1]==="rules"&&path[3]==="update"))))))) ||
 (resource==='loyalty'&&!y5RouteAllowed(request.method,path)) ||
       (resource === "journeys" && !((path.length === 2 || (path.length === 3 && action === "dossier")) &&

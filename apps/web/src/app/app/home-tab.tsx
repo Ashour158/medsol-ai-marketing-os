@@ -5,6 +5,7 @@ import {legacyRoleTemplate,visibleTabs,type ObservanceOccurrence,type TabLayout}
 import {safeAppLink} from "../../lib/notifications-reports";
 import type {ResolvedSession} from "../../lib/workspace-shell";
 import RevenueBriefCard from "../../features/growth/RevenueBriefCard";
+import SetupChecklist from "../../features/setup/SetupChecklist";
 import {homeFlow} from "../../lib/workspace-experience";
 import {workspaceSectionHref} from "../../lib/workspace-hubs";
 
@@ -52,6 +53,7 @@ export default function HomeTab({session,layout}:{session:ResolvedSession;layout
  const firstName=session.email.split("@")[0]??"";
 
  return <div className="ui-page">
+  <SetupChecklist session={session}/>
   <section className="sanc-hero ws-desk-hero">
    <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-end",gap:16,flexWrap:"wrap"}}>
     <div>

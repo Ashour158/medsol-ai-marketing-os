@@ -17,7 +17,8 @@ async function login(page:Page,persona:Persona='admin'){
  expect(pick.status()).toBe(200);
  expect((await pick.json()).disposableCiOnly).toBe(true);
  await page.goto('/api/auth/login');
- await expect(page).toHaveURL(frontend+'/');
+ await expect(page).toHaveURL(frontend+'/app/home');
+ await page.goto('/lab'); // operator checks use the legacy console
  await page.getByRole('button',{name:'Load authenticated workspace'}).click();
  await expect(page.getByText('Signed in as '+actor(persona)+'@example.invalid'))
   .toBeVisible();
