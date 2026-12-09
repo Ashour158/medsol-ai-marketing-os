@@ -1,36 +1,6 @@
 import {type VisibleTab} from "@medsol/contracts";
 import type {WorkspaceSession} from "./workspace-session";
-import {groupTabsByJourney,subGroupForTab,TAB_HANDOFFS,type JourneyGroup} from "./workspace-journey";
-
-const SETTINGS_SECTIONS=[
- {label:"Company & people",ids:["company","users"]},
- {label:"Preferences & policies",ids:["settings","rules","tab-management"]},
- {label:"Platform controls",ids:["integrations","configuration","audit","quality","operations","acceptance"]},
-] as const;
-
-const settingsIds=new Set<string>(SETTINGS_SECTIONS.flatMap(section=>section.ids));
-export const isSettingsTab=(id:string)=>settingsIds.has(id);
-export function workspaceHref(tab:Pick<VisibleTab,"id"|"path">){
- return isSettingsTab(tab.id)&&tab.id!=="settings"?"/app/settings?panel="+tab.id:tab.path;
-}
-export function settingsSections(tabs:readonly VisibleTab[]){
- return SETTINGS_SECTIONS.map(section=>({
-  label:section.label,
-  tabs:section.ids.flatMap(id=>tabs.filter(tab=>tab.id===id)),
- })).filter(section=>section.tabs.length);
-}
-export function navigationGroups(tabs:readonly VisibleTab[]):JourneyGroup[]{
- return groupTabsByJourney(tabs.filter(tab=>tab.id!=="home"&&!isSettingsTab(tab.id))).map(group=>
-  group.id==="setup"?{...group,label:"My work",labelAr:"عملي"}:group,
- );
-}
-export function relatedWorkspaces(tabId:string,tabs:readonly VisibleTab[]){
- const visible=new Map(tabs.map(tab=>[tab.id,tab]));
- const handoffs=Object.hasOwn(TAB_HANDOFFS,tabId)?TAB_HANDOFFS[tabId]?.relatedTabIds:[];
- const group=subGroupForTab(tabId)?.tabIds??[];
- return [...new Set([...group,...(handoffs??[])])].filter(id=>id!==tabId&&!isSettingsTab(id))
-  .flatMap(id=>visible.get(id)??[]).slice(0,5);
-}
+import {hubForSection,workspaceSectionHref} from "./workspace-hubs";
 
 export const AUTOMATION_LINKS=[
  {tab:"rules",label:"Approval routing",description:"Set who reviews work, what requires approval and how deadlines escalate."},
@@ -45,7 +15,7 @@ export function automationLinks(tabs:readonly VisibleTab[],session:WorkspaceSess
   if(!tab||link.tab==="workflows"&&!session.permissions.includes("workflow:manage")||
     link.tab==="tasks"&&!session.permissions.includes("tasks:manage")||
     link.tab==="reports"&&!session.permissions.includes("reports:manage"))return [];
-  return [{...link,href:workspaceHref(tab)+("section" in link?"?section="+link.section:"")}];
+  return [{...link,href:workspaceSectionHref(tab.id,"section" in link?link.section:undefined)}];
  });
 }
 
@@ -66,6 +36,6 @@ export function homeFlow(roleKey:string|undefined,tabs:readonly VisibleTab[]){
  return {
   title:flow?.title??"Your work desk",
   description:flow?.description??"Start with the work and updates available to your role.",
-  actions:(actions.length?actions:tabs.filter(tab=>tab.id!=="home"&&!isSettingsTab(tab.id))).slice(0,4),
+  actions:(actions.length?actions:tabs.filter(tab=>tab.id!=="home"&&hubForSection(tab.id)?.id!=="settings")).slice(0,4),
  };
 }

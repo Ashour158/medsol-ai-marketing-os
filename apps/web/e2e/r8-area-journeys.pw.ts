@@ -42,8 +42,6 @@ const ok=(r:{status:number;result:unknown})=>{expect(r.status,JSON.stringify(r.r
 async function walkArea(page:Page,area:JourneyId){
  const stage=JOURNEY_STAGES.find(s=>s.id===area)!;
  await page.goto('/app/home');
- const nav=page.getByRole('navigation',{name:'Workspaces'});
- await expect(nav.getByText(area==='setup'?'My work':stage.label,{exact:true}).first()).toBeVisible();
  const paths=await workspaceDestinations(page);
  const visited:string[]=[];
  for(const id of stage.tabIds){

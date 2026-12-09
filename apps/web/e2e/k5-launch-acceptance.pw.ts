@@ -44,14 +44,14 @@ test('K5-1 admin: navigation, dashboards, settings with version conflict, audit 
  await openTab(page,'home',/Home/);
  const nav=page.getByRole('navigation',{name:'Workspaces'});
  await expect(nav.getByRole('link',{name:'Settings',exact:true})).toBeVisible();
- await expect(nav.getByRole('link',{name:'Audit trail',exact:true})).toHaveCount(0);
+ await expect(nav.getByRole('link')).toHaveText(['Home','Plan','Create','Review','Publish','Insights','Knowledge','Settings']);
  await nav.getByRole('link',{name:'Settings',exact:true}).click();
  const settings=page.getByRole('navigation',{name:'Settings sections'});
  for(const label of ['Company setup','Audit trail','Users & roles','Approval rules','Integrations','Rules and schedules'])
-  await expect(settings.getByRole('link',{name:label,exact:true})).toBeVisible();
- await settings.getByRole('link',{name:'Rules and schedules',exact:true}).click();
+  await expect(settings.getByRole('tab',{name:label,exact:true})).toBeVisible();
+ await settings.getByRole('tab',{name:'Rules and schedules',exact:true}).click();
  await expect(page.getByRole('heading',{name:'Rules and schedules',exact:true})).toBeVisible();
- await expect(page.getByRole('link',{name:'Approval routing',exact:true})).toHaveAttribute('href','/app/settings?panel=rules');
+ await expect(page.getByRole('link',{name:'Approval routing',exact:true})).toHaveAttribute('href','/app/settings?section=rules');
  await openTab(page,'dashboards',/^Dashboards$/);
  const exec=await bff(page,'dashboards/executive');
  expect(exec.status,JSON.stringify(exec.result)).toBe(200);
@@ -256,11 +256,10 @@ test('K5 workspace redesign: mobile settings stay inside the admin console',asyn
  const settings=page.getByRole('navigation',{name:'Settings sections'});
  const sectionsButton=page.getByRole('button',{name:'Settings sections',exact:true});
  await sectionsButton.click();
- await settings.getByRole('link',{name:'Company setup',exact:true}).click();
- await expect(page).toHaveURL(/\/app\/settings\?panel=company$/);
- await sectionsButton.click();
- await expect(settings.getByRole('link',{name:'Company setup',exact:true})).toHaveAttribute('aria-current','page');
- await settings.getByRole('link',{name:'Rules and schedules',exact:true}).click();
+ await settings.getByRole('tab',{name:'Company setup',exact:true}).click();
+ await expect(page).toHaveURL(/\/app\/settings\?section=company$/);
+ await expect(settings.getByRole('tab',{name:'Company setup',exact:true})).toHaveAttribute('aria-selected','true');
+ await settings.getByRole('tab',{name:'Rules and schedules',exact:true}).click();
  await expect(page.getByRole('heading',{name:'Rules and schedules',exact:true})).toBeVisible();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(391);
  await info.attach('Mobile automation settings',{body:await page.screenshot(),contentType:'image/png'});
