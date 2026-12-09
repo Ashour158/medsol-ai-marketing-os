@@ -1,4 +1,4 @@
-import {ArgumentsHost,BadRequestException,Catch,ConflictException,HttpException} from '@nestjs/common';
+import {ArgumentsHost,BadRequestException,Catch,ConflictException,HttpException,PayloadTooLargeException,UnsupportedMediaTypeException} from '@nestjs/common';
 import {BaseExceptionFilter} from '@nestjs/core';
 import {Prisma} from '@prisma/client';
 import {ZodError} from 'zod';
@@ -26,6 +26,13 @@ export function mapExceptionToHttp(error:unknown):HttpException|null{
  if(error instanceof Prisma.PrismaClientValidationError)return new BadRequestException('Invalid input: the request does not have the expected fields or types');
  if(error instanceof Prisma.PrismaClientUnknownRequestError&&isBadTextInput(error.message))
   return new BadRequestException('Invalid input: text contains an unsupported character');
+ // Review R12 (sec F-07): body-parser failures (bad JSON, wrong content type, oversize) are client errors, not 500s.
+ const parserStatus=(error as {status?:unknown;statusCode?:unknown;type?:unknown})?.status??(error as {statusCode?:unknown})?.statusCode;
+ if(typeof (error as {type?:unknown})?.type==='string'&&String((error as {type:string}).type).startsWith('entity.')&&typeof parserStatus==='number'&&parserStatus>=400&&parserStatus<500){
+  if(parserStatus===413)return new PayloadTooLargeException('Request body is too large');
+  if(parserStatus===415)return new UnsupportedMediaTypeException('Unsupported request content type');
+  return new BadRequestException('Request body is not valid JSON');
+ }
  return null;
 }
 @Catch()

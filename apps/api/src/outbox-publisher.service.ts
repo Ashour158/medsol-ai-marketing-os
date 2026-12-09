@@ -96,6 +96,10 @@ export class OutboxPublisherService{
     if(wrapped&&start!==null&&tenant.id>start)return null;
     this.tenantCursor=tenant.id;
     const claimed=await withMarketingTenant(this.db,tenant.id,async tx=>{
+     // Review R12 (eng F2): a worker that crashed on the final attempt leaves an exhausted, expired-lease row; dead-letter it so it can be inspected and replayed.
+     await tx.outboxEvent.updateMany({where:{organizationId:tenant.id,publishedAt:null,deadLetteredAt:null,attempts:{gte:MAX_DELIVERY_ATTEMPTS},
+      OR:[{publishingAt:null},{publishingAt:{lt:leaseCutoff}}]},
+      data:{deadLetteredAt:now,publishingAt:null,nextAttemptAt:null,lastError:'Delivery lease expired after the final attempt (worker crash)'}});
      const event=await tx.outboxEvent.findFirst({
       where:{organizationId:tenant.id,...eligible},
       orderBy:{occurredAt:'asc'}});

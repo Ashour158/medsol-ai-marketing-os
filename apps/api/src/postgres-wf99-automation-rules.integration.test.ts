@@ -55,4 +55,21 @@ describe.skipIf(process.env.MARKETING_DB_INTEGRATION!=='1')('WF99 automation rul
    expect(await integrationRuntime.automationRule.count({where:{organizationId:a}})).toBe(0);
   }finally{await db.$disconnect();}
  },60000);
+ it('never lets a rule disclose an event to someone who could not see it (review R12, security F-01)',async()=>{
+  const db=new PrismaClient(),a='wf99t-v-'+randomUUID();
+  try{
+   await db.organization.createMany({data:[{id:a,name:'A'}]});
+   const person=async(name:string,role:string)=>{const u=await withMarketingTenant(db,a,tx=>tx.user.create({data:{organizationId:a,name,email:name+'-'+a+'@example.invalid',role,oidcSubject:name+a}}));
+    const i:VerifiedIdentity={organizationId:a,userId:u.id,email:u.email,role,subject:name+a};await hydrateIdentityForTest(db,i);return i;};
+   const maker=await person('maker','ADMIN'),checker=await person('checker','ADMIN'),viewer=await person('viewer','VIEWER'),admin=await person('boss','ADMIN');
+   const svc=new AutomationRulesService(integrationRuntime),notes=new NotificationService(integrationRuntime);
+   const r=await svc.create(maker,{name:'Tell everyone',when:'approval.requested',conditions:[],then:{kind:'NOTIFY',userIds:[viewer.userId,admin.userId],message:'FYI'},hourlyCap:5});
+   await svc.action(maker,r.id,{expectedVersion:1,action:'SUBMIT'});
+   await svc.action(checker,r.id,{expectedVersion:2,action:'APPROVE',note:'ok'});
+   await withMarketingTenant(db,a,tx=>tx.approval.create({data:{organizationId:a,objectType:'Campaign',objectId:'c1',requiredAuthority:'HUMAN_MARKETING_AUTHORITY',riskLevel:'R2',requestedBy:maker.userId}}));
+   await notes.sweep(a,new Date(),true);
+   const fired=await withMarketingTenant(db,a,tx=>tx.notification.findMany({where:{organizationId:a,type:'automation.rule_fired'}}));
+   expect(fired.map(n=>n.userId)).toEqual([admin.userId]);
+  }finally{await db.$disconnect();}
+ },60000);
 });

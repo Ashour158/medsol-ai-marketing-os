@@ -23,5 +23,5 @@ export function linkRequest(f:{campaignId:string;channel:string;target:"publicat
 export function leadFormPayload(form:{name:string;phone:string;email:string;consent:boolean;website:string;consentDigest:string}){
  return {name:form.name,phone:form.phone,...(form.email.trim()?{email:form.email.trim()}:{}),consent:form.consent,website:form.website,consentDigest:form.consentDigest};
 }
-/** First client IP from x-forwarded-for, used only as an opaque rate-limit key (hashed by the API, never stored). */
-export function clientKey(forwardedFor:string|null,realIp:string|null){return (forwardedFor?.split(",")[0]??realIp??"").trim().slice(0,100);}
+/** Client IP for the rate-limit key (hashed by the API, never stored). With one trusted proxy hop the proxy appends the real address, so the LAST x-forwarded-for entry is used; earlier entries are client-controlled (review R12, eng F7). */
+export function clientKey(forwardedFor:string|null,realIp:string|null){return (forwardedFor?.split(",").map(x=>x.trim()).filter(Boolean).at(-1)??realIp??"").trim().slice(0,100);}

@@ -9,7 +9,7 @@ describe("tracking links web helpers",()=>{
  it("formats sources, share URLs and client keys",()=>{
   expect(sourceLabel({linkId:"l",campaignId:"c",channel:"facebook",publicationId:null,adRef:"AD1",variant:"A"})).toBe("facebook · ad AD1 · variant A");
   expect(shareUrl("https://app.example.com/","/l/AbCdEf123456")).toBe("https://app.example.com/l/AbCdEf123456");
-  expect(clientKey("1.2.3.4, 10.0.0.1",null)).toBe("1.2.3.4");expect(clientKey(null,"5.6.7.8")).toBe("5.6.7.8");
+  expect(clientKey("9.9.9.9, 1.2.3.4",null)).toBe("1.2.3.4");expect(clientKey(null,"5.6.7.8")).toBe("5.6.7.8");
   expect(isTrackingCode("AbCdEf123456")).toBe(true);expect(isTrackingCode("../x")).toBe(false);
  });
  it("omits empty email from the lead payload",()=>{
