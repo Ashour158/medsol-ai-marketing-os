@@ -8,14 +8,15 @@ const fake=(over:Partial<Record<'engines'|'workflows'|'studios'|'brains'|'person
 };
 
 describe('Part XVII XVII.1 structure map',()=>{
- it('places every registry ID exactly once: 50 engines, 99 workflows, 13 studios, 10 brains, 13 personas',()=>{
+ it('places every registry ID exactly once, whatever the registry size',()=>{
   const r=buildStructureMap();
   expect(r.unplaced).toEqual([]);
   expect(r.duplicated).toEqual([]);
-  expect(r.placements).toHaveLength(185);
+  const inv=getBlueprintV2Inventory(),ids=[...inv.engines,...inv.workflows,...inv.studios,...inv.brains,...inv.personas].map(x=>x.id);
+  expect(r.placements.map(p=>p.id).sort()).toEqual([...ids].sort());
   const count=(f:string)=>r.placements.filter(p=>p.family===f).length;
   expect({engines:count('ENGINE'),workflows:count('WORKFLOW'),studios:count('STUDIO'),brains:count('BRAIN'),personas:count('PERSONA')})
-   .toEqual({engines:50,workflows:99,studios:13,brains:10,personas:13});
+   .toEqual({engines:inv.engines.length,workflows:inv.workflows.length,studios:inv.studios.length,brains:inv.brains.length,personas:inv.personas.length});
   expect(()=>assertStructureMapComplete()).not.toThrow();
  });
 
