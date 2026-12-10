@@ -72,4 +72,26 @@ describe.skipIf(!enabled)('Close-out round 2 E06 PostgreSQL: campaign strategy p
    expect(audits.map(a=>a.action)).toEqual(expect.arrayContaining(['CAMPAIGN_STRATEGY_DRAFT_SAVED','CAMPAIGN_STRATEGY_SUBMITTED','CAMPAIGN_STRATEGY_APPROVED']));
   }finally{await db.$disconnect();}
  },60_000);
+
+ it('refuses a plan with a zero KPI target for review, naming KPI_TARGETS_SET (Part XVII XVII.3)',async()=>{
+  const db=new PrismaClient();
+  const org='e06-zero-'+randomUUID();
+  const mk=(role:string)=>{const id='e06-'+role.toLowerCase()+'-'+randomUUID();return{userId:id,organizationId:org,role,email:id+'@example.invalid',subject:'oidc-'+id};};
+  const planner=mk('ADMIN');
+  try{
+   await db.organization.create({data:{id:org,name:'E06 zero target'}});
+   await db.user.create({data:{id:planner.userId,organizationId:org,email:planner.email,name:planner.userId,role:planner.role,oidcSubject:planner.subject}});
+   await hydrateIdentityForTest(db,planner);
+   const campaignId=await withMarketingTenant(db,org,async tx=>{
+    const o=await tx.marketingObjective.create({data:{id:randomUUID(),organizationId:org,name:'Grow bookings',description:'Quarterly growth'}});
+    return (await tx.campaign.create({data:{id:randomUUID(),organizationId:org,code:'ZERO',name:'Zero target',objectiveId:o.id}})).id;});
+   const svc=new CampaignStrategyService(integrationRuntime,new GovernedProfileService(integrationRuntime));
+   const zero=plan({tactics:[{id:'social-launch',name:'Social launch',channel:'SOCIAL',objective:'Reach working adults in Cairo',startDate:'2027-03-01',endDate:'2027-03-31',
+    budgetMinor:2_000_000,kpi:{name:'Bookings',target:0,unit:'bookings'}}]});
+   const saved=await svc.save(planner,campaignId,{expectedVersion:0,strategy:zero});
+   expect(saved.summary.checks).toEqual(expect.arrayContaining([expect.objectContaining({id:'KPI_TARGETS_SET',ok:false})]));
+   expect(saved.summary.readyForReview).toBe(false);
+   await expect(svc.submit(planner,campaignId,saved.id)).rejects.toThrow('Fix before review: KPI_TARGETS_SET');
+  }finally{await db.$disconnect();}
+ },60_000);
 });

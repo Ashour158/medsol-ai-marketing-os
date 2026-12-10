@@ -16,7 +16,8 @@ export type StrategyVersion={id:string;version:number;status:string;content:unkn
 export type StrategyState={approved:StrategyVersion|null;working:StrategyVersion|null;approvedSummary:StrategySummary|null;workingSummary:StrategySummary|null;
  canEdit:boolean;canDecide:boolean;campaign:{id:string;name:string;status:string};history:{id:string;version:number;status:string}[]};
 export const CHECK_LABELS:Record<string,string>={BUDGET_WITHIN_CAP:"Budget within the cap",MESSAGES_HAVE_PROOF:"Every message has a proof point",
- DOWNSIDE_CONSIDERED:"A downside scenario is planned",KEY_DECISIONS_RECORDED:"Key decisions are recorded"};
+ DOWNSIDE_CONSIDERED:"A downside scenario is planned",KEY_DECISIONS_RECORDED:"Key decisions are recorded",
+ KPI_TARGETS_SET:"Every tactic has a KPI target",OBJECTIVE_MEASURABLE:"The objective names a measurable outcome"};
 /** A complete starting plan the team edits (dates are next quarter). */
 export function strategyTemplate(today=new Date()){
  const q=Math.floor(today.getUTCMonth()/3)+1,y=today.getUTCFullYear()+(q===4?1:0),m=q===4?0:q*3;
