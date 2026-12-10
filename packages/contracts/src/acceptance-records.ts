@@ -1,4 +1,4 @@
-import {TARGET_ENGINES,TARGET_WORKFLOWS,TARGET_STUDIOS} from './blueprint-v2.js';
+import {TARGET_ENGINES,TARGET_WORKFLOWS,TARGET_STUDIOS,getBlueprintV2Inventory,type BlueprintInventory} from './blueprint-v2.js';
 import {CLOSEOUT_REMAINING,EXTERNAL_DECISIONS,type ExternalDecision} from './closeout-remaining.js';
 /**
  * R4e independent acceptance. A registry item may be VERIFIED_IMPLEMENTED only with a PASS record here, signed by
@@ -6,8 +6,12 @@ import {CLOSEOUT_REMAINING,EXTERNAL_DECISIONS,type ExternalDecision} from './clo
  * docs/closeout/acceptance/*.md. Records are append-only: correct a record with a newer one, never by editing.
  */
 export const BUILDERS=['claude','codex','claude code','openai codex'] as const;
+/** Part XVII (XVII.12): the kinds of customer action that can verify an item. Internal tests never can. */
+export const CUSTOMER_ACTION_KINDS=['REAL_SEND','REAL_APPROVAL','REAL_PAYMENT','EXTERNAL_PEER_CALL'] as const;
+export type CustomerActionKind=typeof CUSTOMER_ACTION_KINDS[number];
+export type CustomerAction={kind:CustomerActionKind;reference:string;occurredOn:string;customer:string};
 export type AcceptanceRecord={id:string;verdict:'PASS'|'FAIL';reviewer:string;reviewerRole:string;date:string;
- environment:'staging'|'pilot'|'production';evidence:readonly string[];notes?:string};
+ environment:'staging'|'pilot'|'production';evidence:readonly string[];customerAction:CustomerAction;notes?:string};
 export const ACCEPTANCE_RECORDS:readonly AcceptanceRecord[]=[
  // Add signed records here, newest last.
 ];
@@ -35,13 +39,44 @@ export const LAUNCH_DECISIONS:readonly {id:string;decision:string;state:OwnerDec
 ];
 
 const norm=(s:string)=>s.trim().toLowerCase();
+/** References that point at our own machinery: a commit, a pull request, a CI run or a local test is not a customer. */
+const OWN_MACHINERY=/(^|[^a-z0-9])(github\.com|githubusercontent\.com|gitlab\.com|commits?|pull( request)?s?|pr ?#?\d+|merge request|actions\/runs|ci run|vitest|playwright|localhost)([^a-z0-9]|$)/;
+/** The platform naming itself as the customer. */
+const PLATFORM_ITSELF=/(^|[^a-z0-9])(medsol|instinct|agent)([^a-z0-9]|$)/;
+const DAY=/^\d{4}-\d{2}-\d{2}$/;
+/** True only for a real customer action: the right kind, a reference that is not our own machinery, a named customer
+ * who is not the reviewer, a builder or the platform, and a date that is not after the record. */
+export function hasCustomerAction(r:AcceptanceRecord):boolean{
+ const a=r.customerAction;
+ if(!a||!(CUSTOMER_ACTION_KINDS as readonly string[]).includes(a.kind))return false;
+ const reference=(a.reference??'').trim();
+ if(!reference)return false;
+ const low=norm(reference);
+ if(OWN_MACHINERY.test(low))return false;
+ const customer=(a.customer??'').trim();
+ if(customer.length<3)return false;
+ const c=norm(customer);
+ if(c===norm(r.reviewer)||BUILDERS.some(b=>c.includes(b))||PLATFORM_ITSELF.test(c))return false;
+ if(!DAY.test(a.occurredOn??'')||Number.isNaN(Date.parse(a.occurredOn+'T00:00:00Z')))return false;
+ return a.occurredOn<=r.date;
+}
 export function isIndependent(r:AcceptanceRecord){return r.reviewer.trim().length>=3&&!BUILDERS.some(b=>norm(r.reviewer).includes(b));}
 /** Latest record per item decides; FAIL after PASS means not verified. */
 export function latestRecord(id:string,records:readonly AcceptanceRecord[]=ACCEPTANCE_RECORDS){
  return [...records].filter(r=>r.id===id).sort((a,b)=>a.date.localeCompare(b.date)).at(-1);
 }
+/** The single place the done rule is enforced: an item is verified only by a latest PASS, from an independent
+ * reviewer, with evidence, and with a customer action. Everything else reads through this. */
 export function verifiedByRecord(id:string,records:readonly AcceptanceRecord[]=ACCEPTANCE_RECORDS){
- const r=latestRecord(id,records);return !!r&&r.verdict==='PASS'&&isIndependent(r)&&r.evidence.length>0;
+ const r=latestRecord(id,records);return !!r&&r.verdict==='PASS'&&isIndependent(r)&&r.evidence.length>0&&hasCustomerAction(r);
+}
+/** Every way the done rule is broken: registry rows claiming VERIFIED_IMPLEMENTED without a customer-backed PASS, and
+ * PASS records that carry no customer action. An empty array means the rule holds. */
+export function doneRuleViolations(records:readonly AcceptanceRecord[]=ACCEPTANCE_RECORDS,inventory:BlueprintInventory=getBlueprintV2Inventory()):string[]{
+ const items=[...inventory.engines,...inventory.workflows,...inventory.studios] as readonly {id:string;state:string}[];
+ const unbacked=items.filter(i=>i.state==='VERIFIED_IMPLEMENTED'&&!verifiedByRecord(i.id,records)).map(i=>i.id);
+ const passesWithout=records.filter(r=>r.verdict==='PASS'&&!hasCustomerAction(r)).map(r=>r.id);
+ return [...new Set([...unbacked,...passesWithout])];
 }
 export type GoNoGo={ready:boolean;checks:{id:string;ok:boolean;detail:string}[]};
 /** The automated part of the go/no-go checklist; CI health, restore drill and review findings are checked by people. */
@@ -51,11 +86,14 @@ export function goNoGo(records:readonly AcceptanceRecord[]=ACCEPTANCE_RECORDS,de
  const mismatched=items.filter(i=>(i.state==='VERIFIED_IMPLEMENTED')!==verifiedByRecord(i.id,records)).map(i=>i.id);
  const internal=CLOSEOUT_REMAINING.filter(r=>r.internal!==null).map(r=>r.id);
  const pending=decisions.filter(d=>d.state==='PENDING').map(d=>d.id);
+ const violations=doneRuleViolations(records);
  const checks=[
   {id:'pilot-critical-verified',ok:!unverifiedCritical.length,detail:unverifiedCritical.length?'Not yet independently verified: '+unverifiedCritical.join(', '):'All pilot-critical items verified'},
   {id:'registry-matches-records',ok:!mismatched.length,detail:mismatched.length?'Registry state disagrees with acceptance records: '+mismatched.join(', '):'Registry and records agree'},
   {id:'in-house-work-done',ok:!internal.length,detail:internal.length?'In-house work still open: '+internal.join(', '):'No in-house work open'},
   {id:'owner-decisions-recorded',ok:!pending.length,detail:pending.length?'Owner decisions pending: '+pending.join(', '):'Every launch decision decided or deferred'},
+  {id:'customer-action-evidence',ok:!violations.length,
+   detail:violations.length?'Verified without a customer action: '+violations.slice(0,5).join(', ')+(violations.length>5?' and '+(violations.length-5)+' more':''):'Every verified item is backed by a customer action'},
  ];
  return{ready:checks.every(c=>c.ok),checks};
 }
