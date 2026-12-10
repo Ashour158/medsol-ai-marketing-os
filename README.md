@@ -24,7 +24,7 @@ The current executable release is a **governed internal vertical slice**; it is 
 - [Master Blueprint v3.0 — the single consolidated blueprint](docs/blueprint-v2/MASTER_BLUEPRINT.md)
 - [Deep cognitive Brain and specialist persona charter](docs/blueprint-v2/AGENT_BRAINS_AND_STUDIO_CHARTERS.md)
 - [Planned 500-case acceptance matrix](docs/blueprint-v2/QUALITY_500_CASE_PROGRAM.md)
-- `packages/contracts/src/blueprint-v2.ts`: all **51 logical engines**, **101 workflow families**, **13 studios**, **10 cognitive roles**, and **13 specialist UX personas** mapped to the existing 13 canonical agents.
+- `packages/contracts/src/blueprint-v2.ts`: all **52 logical engines**, **102 workflow families**, **13 studios**, **10 cognitive roles**, and **13 specialist UX personas** mapped to the existing 13 canonical agents.
 - `packages/contracts/src/blueprint-v2-compiler.ts`: **draft-only** node/graph safety lint, not an executable workflow compiler.
 
 Authorized auditors can inspect this target-state inventory from `GET /marketing/architecture/blueprint` in the Command Center. The endpoint and catalog expose **no new external side effects**.
