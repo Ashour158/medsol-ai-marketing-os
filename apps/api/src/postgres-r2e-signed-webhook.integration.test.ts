@@ -1,3 +1,4 @@
+import {integrationRuntime} from './integration-runtime.test-helper.js';
 import {describe,expect,it} from 'vitest';
 import {PrismaClient} from '@prisma/client';
 import {randomUUID,createHmac} from 'node:crypto';
@@ -22,9 +23,9 @@ describe('R2E-A signed webhook ingress is server-only and fail closed',()=>{
   const db=new PrismaClient();
   const org='r2e-tenant-'+randomUUID(),foreign='r2e-foreign-'+randomUUID();
   const actor='admin-'+randomUUID(),brandId=randomUUID();
-  const hub=new PlatformIntegrationHubService(db as any);
+  const hub=new PlatformIntegrationHubService(integrationRuntime);
   let resolved=0;
-  const svc=new ProviderWebhookEvidenceService(db as any,{
+  const svc=new ProviderWebhookEvidenceService(integrationRuntime,{
    secretFor:async(tenant,connectionId)=>{
     resolved++;
     expect(tenant).toBe(org);
@@ -144,8 +145,8 @@ describe('R2E-A signed webhook ingress is server-only and fail closed',()=>{
   const db=new PrismaClient(),org='r2e-rls-'+randomUUID();
   const role='r2e_reader_'+randomUUID().replaceAll('-','').slice(0,16);
   const actor='admin-'+randomUUID(),brandId=randomUUID();
-  const hub=new PlatformIntegrationHubService(db as any);
-  const svc=new ProviderWebhookEvidenceService(db as any,{secretFor:async()=>secret});
+  const hub=new PlatformIntegrationHubService(integrationRuntime);
+  const svc=new ProviderWebhookEvidenceService(integrationRuntime,{secretFor:async()=>secret});
   let roleCreated=false;
   try{
    await db.$connect();

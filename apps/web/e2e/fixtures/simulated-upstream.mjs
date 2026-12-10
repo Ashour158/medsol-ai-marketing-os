@@ -120,7 +120,7 @@ const server=createServer(async(req,res)=>{
  if(is('GET','/marketing/objectives'))return json(res,200,[]);
  if(is('GET','/marketing/products'))return json(res,200,[]);
  if(is('GET','/marketing/workflows'))return json(res,200,[]);
- if(is('GET','/marketing/approvals/pending'))return json(res,200,[]);
+ if(is('GET','/marketing/approvals/pending'))return json(res,200,url.searchParams.size?{items:[],brands:[],objectTypes:[],nextCursor:null}:[]);
  if(is('GET','/marketing/brand/active'))return json(res,200,{version:1});
  if(is('GET','/marketing/tenancy/brands'))return json(res,200,[{id:'brand-e2e',name:'Medsol Offline Scientific Brand'}]);
  if(is('GET','/marketing/journeys/'+jid))return json(res,200,journey());

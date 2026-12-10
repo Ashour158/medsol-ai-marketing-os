@@ -1,3 +1,4 @@
+import {integrationRuntime} from './integration-runtime.test-helper.js';
 import {describe,it,expect} from 'vitest';
 import {PrismaClient} from '@prisma/client';
 import {randomUUID} from 'node:crypto';
@@ -37,7 +38,7 @@ describe('R3-H authoritative knowledge fabric integration',()=>{
      role:'ADMIN',oidcSubject:subA},
     {id:checker,organizationId:org,email:reviewer.email,name:'Reviewer',
      role:'ADMIN',oidcSubject:subB}]});
-   const service=new MarketingLearningService(db as any);
+   const service=new MarketingLearningService(integrationRuntime);
    const ingested=await service.ingestKnowledge(org,author,input);
    expect(ingested).toMatchObject({status:'QUARANTINED',replayed:false,
     independentlyVerified:false,accessMode:'AGENT_SCOPED'});
@@ -172,7 +173,7 @@ describe('R3-H authoritative knowledge fabric integration',()=>{
    expect((await service.contextForAgent(org,'MKT-BRAND-001','proteomics reagents')).results).toHaveLength(0);
    await expect(service.reviewKnowledge(org,author,profile.id,'REVIEW','Do not permit self-review of structured profile')).rejects.toThrow('Independent');
    await service.reviewKnowledge(org,reviewer,profile.id,'REVIEW','Independent review of the synthetic business profile source');
-   expect((await service.knowledgeDocuments(org,reviewer)).find(d=>d.id===profile.id)).toMatchObject({businessProfile,profileReviewStatus:'REVIEWED',profileAuthoritative:false});
+   expect((await service.knowledgeDocuments(org,reviewer)).find(d=>d.id===profile.id)).toMatchObject({businessProfile,profileReviewStatus:'REVIEWED',profileAuthoritative:false,profileCurrentRevision:true});
    expect((await service.contextForAgent(org,'MKT-BRAND-001','proteomics reagents')).results.some(x=>x.documentId===profile.id)).toBe(true);
    expect((await service.contextForAgent(org,'MKT-CRM-001','proteomics reagents')).results).toHaveLength(0);
    await expect(service.knowledgeDocuments(other,reviewer)).rejects.toThrow('tenant knowledge authority');

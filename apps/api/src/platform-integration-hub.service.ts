@@ -1,3 +1,4 @@
+import {X6ChannelOperations} from './x6-channel-operations.js';
 import {BadRequestException,ConflictException,Injectable,NotFoundException} from '@nestjs/common';
 import {Prisma} from '@prisma/client';
 import {randomUUID} from 'node:crypto';
@@ -48,6 +49,7 @@ function label(value:unknown):string{
 }
 @Injectable()
 export class PlatformIntegrationHubService{
+ channelOperations(){return new X6ChannelOperations(this.db);}
  constructor(private readonly db:PrismaService){}
  catalog(){return PLATFORM_CATALOG;}
  private async scoped<T>(organizationId:string,fn:(tx:Prisma.TransactionClient)=>Promise<T>):Promise<T>{

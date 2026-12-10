@@ -1,3 +1,5 @@
+import {resolveEffectivePermissions} from './effective-permissions.js';
+import type {TenantProvisioner} from './oidc-identity.js';
 import {BadRequestException,ConflictException,ForbiddenException,Injectable,NotFoundException} from '@nestjs/common';
 import {Prisma} from '@prisma/client';
 import {randomUUID} from 'node:crypto';
@@ -112,6 +114,25 @@ export class TenantBrandService{
    return{reviews:rows.slice(0,100).map(a=>({approvalId:a.id,decision:a.decision,...readActivationReview(a),expired:!!a.scopeExpiresAt&&a.scopeExpiresAt<=new Date(),historicalOnly:true})),windowCapped:rows.length>100,externalEffectsAuthorized:false};
   });
  }
+ async provisionFirstAdministrator(authority:TenantProvisioner,name:unknown){
+  if(typeof name!=='string'||name.trim().length<2||name.length>120)throw new BadRequestException('Enter a company name of 2 to 120 characters');
+  const organizationId=authority.organizationId;
+  return withMarketingTenant(this.db,organizationId,async tx=>{
+   await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${'tenant-provision:'+organizationId}))::text`;
+   if(await tx.organization.findUnique({where:{id:organizationId}}))
+    throw new ConflictException('This tenant already exists. Ask its administrator to invite you.');
+   const organization=await tx.organization.create({data:{id:organizationId,name:name.trim()}});
+   const admin=await tx.user.create({data:{
+    organizationId,email:authority.email,name:authority.email.split('@')[0]!,role:'ADMIN',oidcSubject:authority.subject,
+   }});
+   await tx.auditEvent.create({data:{
+    organizationId,actorType:'HUMAN',actorId:admin.id,action:'TENANT_FIRST_ADMIN_PROVISIONED',
+    objectType:'Organization',objectId:organizationId,correlationId:organizationId,after:{role:'ADMIN'},
+   }});
+   return {organizationId:organization.id,firstAdministratorId:admin.id,externalEffectsAuthorized:false};
+  });
+ }
+
  async createBrand(organizationId:string,actorId:string,raw:{slug?:unknown;name?:unknown}){
   id(organizationId,'tenant');id(actorId,'operator');
   const slug=str(raw?.slug,'brand slug',80).toLowerCase();
@@ -156,16 +177,25 @@ export class TenantBrandService{
     const [brand,agency,existing]=await Promise.all([
      tx.brand.findFirst({where:{id:brandId,organizationId,status:'ACTIVE'},select:{id:true}}),
      tx.organization.findUnique({where:{id:agencyOrganizationId},select:{id:true}}),
-     tx.agencyGrant.findUnique({where:{clientOrganizationId_agencyOrganizationId_brandId:{
-      clientOrganizationId:organizationId,agencyOrganizationId,brandId}}})
+     tx.agencyGrant.findFirst({where:{clientOrganizationId:organizationId,agencyOrganizationId,brandId,status:'ACTIVE'},
+      orderBy:{createdAt:'desc'}})
     ]);
     if(!brand||!agency)throw new NotFoundException('Client brand or agency organization not found');
-    if(existing)throw new ConflictException('Existing agency relationship must be reviewed; revoked grants cannot be silently restored');
+    // Renewal: an expired grant is closed (revoked, audited) and a new grant starts; revoked history is never restored.
+    if(existing&&existing.expiresAt>new Date())throw new ConflictException('An active grant already covers this agency and brand; revoke it before changing it');
+    if(existing){
+     const closed=await tx.agencyGrant.updateMany({where:{id:existing.id,clientOrganizationId:organizationId,status:'ACTIVE',version:existing.version},
+      data:{status:'REVOKED',version:{increment:1},revokedBy:actorId,revokedAt:new Date()}});
+     if(closed.count!==1)throw new ConflictException('Concurrent grant change; refresh and retry');
+     await tx.auditEvent.create({data:{organizationId,actorType:'HUMAN',actorId,action:'AGENCY_GRANT_EXPIRED_CLOSED',objectType:'AgencyGrant',
+      objectId:existing.id,correlationId:existing.id,after:{status:'REVOKED',reason:'Expired grant closed on renewal',externalEffectsAuthorized:false}}});
+    }
+    const previous=await tx.agencyGrant.findFirst({where:{clientOrganizationId:organizationId,agencyOrganizationId,brandId,status:'REVOKED'},orderBy:{createdAt:'desc'},select:{id:true}});
     const grant=await tx.agencyGrant.create({data:{id:randomUUID(),clientOrganizationId:organizationId,
      agencyOrganizationId,brandId,actions:permittedActions,expiresAt,createdBy:actorId}});
     await tx.auditEvent.create({data:{organizationId,actorType:'HUMAN',actorId,
-     action:'AGENCY_GRANT_CREATED',objectType:'AgencyGrant',objectId:grant.id,correlationId:grant.id,
-     after:{agencyOrganizationId,brandId,actions:permittedActions,expiresAt:expiresAt.toISOString(),
+     action:previous?'AGENCY_GRANT_RENEWED':'AGENCY_GRANT_CREATED',objectType:'AgencyGrant',objectId:grant.id,correlationId:grant.id,
+     after:{agencyOrganizationId,brandId,actions:permittedActions,expiresAt:expiresAt.toISOString(),...(previous?{renews:previous.id}:{}),
       externalEffectsAuthorized:false}}});
     return{id:grant.id,brandId,agencyOrganizationId,actions:permittedActions,
      expiresAt,status:'ACTIVE',externalEffectsAuthorized:false};
@@ -176,13 +206,52 @@ export class TenantBrandService{
    throw error;
   }
  }
+ /** WF01, agency side: the clients that currently grant this agency access, so staff never need a client's internal id. */
+ async agencyClients(actor:VerifiedIdentity){
+  const org=actor.organizationId;id(org,'agency tenant');
+  return this.db.$transaction(async tx=>{
+   await tx.$queryRaw`SELECT set_config('app.marketing_tenant_id', ${org}, true)`;
+   const e=await resolveEffectivePermissions(tx,actor);
+   if(e.brandScope!=='ALL'||!e.permissions.includes('campaign:view'))throw new ForbiddenException('Marketing permission denied: campaign:view');
+   const grants=await tx.agencyGrant.findMany({where:{agencyOrganizationId:org,status:'ACTIVE',expiresAt:{gt:new Date()}},
+    select:{id:true,clientOrganizationId:true,brandId:true,actions:true,expiresAt:true,acceptance:{select:{acceptedAt:true}}},orderBy:{expiresAt:'asc'},take:200});
+   const names=new Map((await tx.organization.findMany({where:{id:{in:[...new Set(grants.map(g=>g.clientOrganizationId))]}},select:{id:true,name:true}})).map(o=>[o.id,o.name]));
+   const brandNames=new Map<string,string>();
+   for(const client of names.keys()){
+    await tx.$queryRaw`SELECT set_config('app.marketing_tenant_id', ${client}, true)`;
+    const ids=grants.filter(grant=>grant.clientOrganizationId===client).map(grant=>grant.brandId);
+    const brands=await tx.brand.findMany({where:{organizationId:client,id:{in:ids}},select:{id:true,name:true}});
+    for(const brand of brands)brandNames.set(client+'/'+brand.id,brand.name);
+   }
+   return grants.map(g=>({grantId:g.id,clientOrganizationId:g.clientOrganizationId,clientName:names.get(g.clientOrganizationId)??null,brandId:g.brandId,brandName:brandNames.get(g.clientOrganizationId+'/'+g.brandId)??null,actions:g.actions,expiresAt:g.expiresAt,
+    accepted:!!g.acceptance,acceptedAt:g.acceptance?.acceptedAt??null,
+    expiresInDays:Math.max(0,Math.ceil((g.expiresAt.getTime()-Date.now())/86_400_000)),readOnly:true,externalEffectsAuthorized:false as const}));
+  },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable});
+ }
+ /** WF01, agency side: accept a client's grant. Until then the delegation cannot be used (two-sided relationship). */
+ async acceptAgencyGrant(actor:VerifiedIdentity,grantId:string){
+  const org=actor.organizationId;id(org,'agency tenant');id(grantId,'grant');
+  return this.db.$transaction(async tx=>{
+   await tx.$queryRaw`SELECT set_config('app.marketing_tenant_id', ${org}, true)`;
+   const e=await resolveEffectivePermissions(tx,actor);
+   if(e.brandScope!=='ALL'||!e.permissions.includes('users:manage'))throw new ForbiddenException('Marketing permission denied: users:manage');
+   const grant=await tx.agencyGrant.findFirst({where:{id:grantId,agencyOrganizationId:org},select:{id:true,clientOrganizationId:true,status:true,expiresAt:true,acceptance:{select:{id:true}}}});
+   if(!grant)throw new NotFoundException('Client grant not found for this agency');
+   if(grant.acceptance)return{grantId,accepted:true,replay:true};
+   if(grant.status!=='ACTIVE'||grant.expiresAt<=new Date())throw new ConflictException('This grant is no longer active');
+   await tx.agencyGrantAcceptance.create({data:{organizationId:org,clientOrganizationId:grant.clientOrganizationId,grantId,acceptedBy:actor.userId}});
+   await tx.auditEvent.create({data:{organizationId:org,actorType:'HUMAN',actorId:actor.userId,action:'AGENCY_GRANT_ACCEPTED',objectType:'AgencyGrant',objectId:grantId,correlationId:grantId,
+    after:{clientOrganizationId:grant.clientOrganizationId,externalEffectsAuthorized:false}}});
+   return{grantId,accepted:true,replay:false};
+  },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable});
+ }
  listClientGrants(organizationId:string){
   id(organizationId,'client tenant');
   return this.db.$transaction(async tx=>{
    await tx.$queryRaw`SELECT set_config('app.marketing_tenant_id', ${organizationId}, true)`;
    return tx.agencyGrant.findMany({where:{clientOrganizationId:organizationId},
     select:{id:true,brandId:true,agencyOrganizationId:true,actions:true,status:true,expiresAt:true,
-     revokedAt:true,version:true,createdAt:true},take:100,
+     revokedAt:true,version:true,createdAt:true,acceptance:{select:{acceptedAt:true}}},take:100,
     orderBy:{createdAt:'desc'}});
   },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable});
  }
@@ -209,7 +278,7 @@ export class TenantBrandService{
  /**
   * The only resource-specific agency CAMPAIGN_READ surface. The agency
   * identity/role and grant are canonical; the resource query happens IN
-  * the same serializable transaction as the locked grant check.
+  * the same serializable transaction as the grant check.
   * Returns only bounded metadata, never publication/customer/PII/finance.
   */
  async delegatedCampaigns(actor:VerifiedIdentity,clientTenantId:string,
@@ -238,9 +307,9 @@ export class TenantBrandService{
     WHERE "id"=${roleId} AND "organizationId"=${org} FOR SHARE
    `;
    await assertActorPermissionInTenantTransaction(tx,actor,'READ_PORTFOLIO');
-   // FOR SHARE freezes any revocation until the read transaction commits.
-   // A concurrent revoked-grant transaction will serialize before or after
-   // this read; no post-revocation grant can be accepted by a later read.
+   // The grant and campaign are read from one serializable snapshot.
+   // A row lock on AgencyGrant would require the client's UPDATE policy.
+   // New snapshots taken after revocation cannot use the grant.
    const grants=await tx.$queryRaw<Array<{id:string;version:number}>>`
     SELECT g."id",g."version" FROM "AgencyGrant" g
     WHERE g."agencyOrganizationId"=${org}
@@ -249,7 +318,7 @@ export class TenantBrandService{
       AND g."status"='ACTIVE'
       AND g."expiresAt">CURRENT_TIMESTAMP
       AND g."actions" ? 'CAMPAIGN_READ'
-    FOR SHARE
+      AND EXISTS (SELECT 1 FROM "AgencyGrantAcceptance" x WHERE x."grantId"=g."id" AND x."organizationId"=${org})
    `;
    const grant=grants[0];
    if(!grant)throw new ForbiddenException('No active campaign-read delegation');
@@ -298,7 +367,7 @@ export class TenantBrandService{
    await tx.$queryRaw`SELECT set_config('app.marketing_tenant_id', ${agencyTenantId}, true)`;
    const grant=await tx.agencyGrant.findFirst({where:{
     agencyOrganizationId:agencyTenantId,clientOrganizationId:clientTenantId,
-    brandId,status:'ACTIVE',expiresAt:{gt:asOf}},
+    brandId,status:'ACTIVE',expiresAt:{gt:asOf},acceptance:{is:{organizationId:agencyTenantId}}},
     select:{id:true,actions:true,expiresAt:true,version:true}});
    if(!grant||!Array.isArray(grant.actions)||!grant.actions.includes(action as string))
     return{authorized:false as const};

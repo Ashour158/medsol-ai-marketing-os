@@ -1,4 +1,5 @@
 import {BadRequestException,ConflictException,NotFoundException} from '@nestjs/common';
+import {CAMPAIGN_EXECUTABLE_STATUSES} from '@medsol/domain';
 import {type Prisma,type Approval} from '@prisma/client';
 import {createHash} from 'node:crypto';
 import {reviewLeadQualification} from '@medsol/agent-runtime';
@@ -34,9 +35,12 @@ export async function currentSyntheticLeadTarget(tx:Prisma.TransactionClient,org
  const submission=await tx.marketingConversionSubmission.findFirst({where:{organizationId:org,id:submissionId},
   include:{form:{include:{approval:true}}}});
  if(!submission)throw new NotFoundException('Synthetic conversion submission not found');
+ // Close-out Z4b
+ if(await tx.qualityCase.findFirst({where:{organizationId:org,kind:'SAFETY',sourceRef:'form:'+submissionId},select:{id:true}}))
+  throw new ConflictException('Restricted safety submissions cannot be qualified as leads');
  const form=submission.form;
  const [campaign,brand,contact,latest,suppressed]=await Promise.all([
-  tx.campaign.findFirst({where:{organizationId:org,id:form.campaignId,brandId:form.brandId,version:form.campaignVersion,status:'APPROVED'}}),
+  tx.campaign.findFirst({where:{organizationId:org,id:form.campaignId,brandId:form.brandId,version:form.campaignVersion,status:{in:[...CAMPAIGN_EXECUTABLE_STATUSES]}}}),
   tx.brand.findFirst({where:{organizationId:org,id:form.brandId,status:'ACTIVE'}}),
   tx.marketingSyntheticContact.findFirst({where:{organizationId:org,id:submission.contactId,brandId:form.brandId}}),
   tx.marketingSyntheticConsent.findFirst({where:{organizationId:org,contactId:submission.contactId,channel:'EMAIL'},orderBy:{sequence:'desc'}}),

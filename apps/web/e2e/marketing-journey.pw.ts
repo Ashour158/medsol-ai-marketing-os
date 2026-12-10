@@ -21,7 +21,7 @@ async function login(page:Page,role:Actor='admin',tenant='tenant-a'){
   name:SESSION_COOKIE,value:jwt,url:origin,httpOnly:true,secure:true,
   sameSite:'Lax'
  }]);
- await page.goto('/');
+ await page.goto('/lab');
  await page.getByRole('button',{name:'Load authenticated workspace'}).click();
  if(tenant==='tenant-a')
   await expect(page.getByText('Signed in as '+role+'@simulated.invalid', {exact:false})).toBeVisible();
@@ -47,7 +47,7 @@ async function createCampaign(page:Page){
  await expect(page.getByRole('status').filter({hasText:'Agent workflow created'})).toBeVisible();
 }
 test('T16-009 anonymous browser cannot load an authenticated marketing workspace',async({page})=>{
- await page.goto('/');
+ await page.goto('/lab');
  await expect(page.getByRole('heading',{name:'Marketing Command Center'})).toBeVisible();
  await page.getByRole('button',{name:'Load authenticated workspace'}).click();
  await expect(page.getByRole('alert').filter({hasText:'Request failed (401)'})).toBeVisible();

@@ -4,7 +4,7 @@ const outputReviewId='specialist-output-'+'a'.repeat(64),digest='sha256:'+'b'.re
 const base={action:'PREVIEW',fixtureOnly:true,outputReviewId,providerKey:'OPENAI',scenario:'SUCCESS'};
 describe('offline disclosure policy',()=>{
  it('requires exact fixture commands and recognized provider/scenario',()=>{
-  expect(disclosureInput(base)).toMatchObject(base);
+  expect(disclosureInput(base)).toMatchObject({action:'PREVIEW',outputReviewId,providerKey:'OPENAI',scenario:'SUCCESS'});
   expect(disclosureInput({...base,action:'REQUEST',expectedDigest:digest})).toMatchObject({action:'REQUEST',expectedDigest:digest});
   for(const raw of [{...base,fixtureOnly:false},{...base,providerKey:'custom'},{...base,scenario:'LIVE'},{...base,externalDisclosureAuthorized:true},{...base,action:'REQUEST'},{...base,action:'REQUEST',expectedDigest:'forged'}])expect(()=>disclosureInput(raw)).toThrow();
  });

@@ -1,4 +1,6 @@
+// Blueprint: AG-LOYAL
 import {BadRequestException,ConflictException,NotFoundException} from '@nestjs/common';
+import {CAMPAIGN_EXECUTABLE_STATUSES} from '@medsol/domain';
 import {type Approval,type Prisma} from '@prisma/client';
 import {createHash} from 'node:crypto';
 export const LOYALTY='SyntheticLoyaltyEntry';
@@ -35,7 +37,7 @@ export async function buildLoyalty(tx:Prisma.TransactionClient,org:string,actor:
  if(expiry<=now.getTime()||expiry>now.getTime()+30*86400000)throw new BadRequestException('Reward request expires within 30 days');
  const contact=await tx.marketingSyntheticContact.findFirst({where:{organizationId:org,id:i.contactId,brandId:i.brandId}});
  const brand=await tx.brand.findFirst({where:{organizationId:org,id:i.brandId,status:'ACTIVE'}});
- const campaign=await tx.campaign.findFirst({where:{organizationId:org,id:i.campaignId,brandId:i.brandId,status:'APPROVED'},select:{id:true,version:true}});
+ const campaign=await tx.campaign.findFirst({where:{organizationId:org,id:i.campaignId,brandId:i.brandId,status:{in:[...CAMPAIGN_EXECUTABLE_STATUSES]}},select:{id:true,version:true}});
  const approval=campaign&&await tx.approval.findFirst({where:{organizationId:org,objectType:'Campaign',objectId:campaign.id,decision:'APPROVED',decidedBy:{not:null}},orderBy:[{decidedAt:'desc'},{id:'asc'}]});
  if(!contact||!brand||!campaign||!approval?.decidedBy||approval.decidedBy===approval.requestedBy)throw new NotFoundException('Current approved tenant campaign and same-brand synthetic contact required');
  const scope=scopeFor(org,actor,i,campaign.version,approval.id);return{scope,scopeDigest:hash(scope)};
@@ -55,7 +57,7 @@ export async function loyaltyBalance(tx:Prisma.TransactionClient,org:string,cont
 export async function validateLoyaltyApproval(tx:Prisma.TransactionClient,a:Approval,now:Date){
  const s=readLoyalty(a);
  // Shared canonical contact lock serializes every reward decision for this account.
- await tx.$queryRaw`SELECT "id" FROM "MarketingSyntheticContact" WHERE "organizationId"=${a.organizationId} AND "id"=${a.objectId} FOR UPDATE`;
+ await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${'synthetic-loyalty:'+a.organizationId+':'+a.objectId},0))::text`;
  const current=await buildLoyalty(tx,a.organizationId,s.requestedBy,s.input,now);
  if(current.scopeDigest!==a.scopeDigest)throw new ConflictException('Reward campaign scope changed');
  const ledger=await loyaltyBalance(tx,a.organizationId,a.objectId);

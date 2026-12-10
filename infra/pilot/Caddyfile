@@ -1,0 +1,26 @@
+# Automatic HTTPS for the pilot domain. Only the web app is exposed, plus the signed email-provider webhooks
+# (/webhooks/email/sendgrid/<routeKey>, /webhooks/email/mailgun/<routeKey>) which go straight to the API.
+# Those stay inert (404 Unknown webhook route) until MARKETING_EMAIL_WEBHOOK_ROUTES and the provider signing
+# key are set for the api; see docs/launch/LIVE_CONNECTORS.md. Every other API route stays private.
+{$PILOT_DOMAIN} {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		# Next App Router emits inline hydration scripts; the pilot also uses inline styles.
+		Content-Security-Policy "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; media-src 'self' blob:; form-action 'self'; worker-src 'self' blob:"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		X-Frame-Options DENY
+		-Server
+	}
+	# The security headers above apply to both routes below.
+	handle /webhooks/email/* {
+		reverse_proxy api:3001
+	}
+	# The web app trusts only this header for per-address limits; Caddy overwrites any caller-supplied value.
+	handle {
+		reverse_proxy web:3000 {
+			header_up X-Real-IP {remote_host}
+		}
+	}
+}

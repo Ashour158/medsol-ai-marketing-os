@@ -1,3 +1,4 @@
+import {integrationRuntime} from './integration-runtime.test-helper.js';
 import {describe,it,expect} from 'vitest';
 import {PrismaClient} from '@prisma/client';
 import {randomUUID} from 'node:crypto';
@@ -12,7 +13,7 @@ describe.skipIf(!enabled)('PostgreSQL multi-tenant agent authority',()=>{
   try{
    await db.$connect();
    await db.organization.createMany({data:[{id:organizationA,name:'Tenant A'},{id:organizationB,name:'Tenant B'}]});
-   const service=new AgentService(db as any);
+   const service=new AgentService(integrationRuntime);
    const request={correlationId:'test-'+randomUUID(),input:{requestedOutcome:'Market education'},capabilities:['ASSESS_OBJECTIVE']};
    const a=await service.execute('MKT-CMO-001',{...request,organizationId:organizationA});
    const b=await service.execute('MKT-CMO-001',{...request,organizationId:organizationB});
@@ -30,6 +31,10 @@ describe.skipIf(!enabled)('PostgreSQL multi-tenant agent authority',()=>{
    await expect(service.execute('MKT-CMO-001',{...request,organizationId:organizationA})).rejects.toThrow('paused');
    await expect(service.execute('MKT-CMO-001',{...request,organizationId:organizationB})).resolves.toHaveProperty('executionId');
   }finally{
+   // Close-out Z7b: remove only the evaluation and audit rows from these disposable fixtures.
+   const tenantScope={organizationId:{in:[organizationA,organizationB]}};
+   await db.agentRuntimeEvaluation.deleteMany({where:tenantScope});
+   await db.auditEvent.deleteMany({where:{...tenantScope,action:'AGENT_RUNTIME_EVALUATED'}});
    await db.agentExecution.deleteMany({where:{organizationId:{in:[organizationA,organizationB]}}});
    await db.agent.deleteMany({where:{organizationId:{in:[organizationA,organizationB]}}});
    await db.organization.deleteMany({where:{id:{in:[organizationA,organizationB]}}});

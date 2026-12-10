@@ -6,6 +6,7 @@
 import {ConflictException,ForbiddenException} from "@nestjs/common";
 import type {Prisma} from "@prisma/client";
 import {safeForAgentEvidence} from "./agent-content-firewall.js";
+import {findReviewedKnowledgeConflict} from "./wf84-knowledge-conflict.js";
 
 const digest=(x:unknown)=>typeof x==="string"&&/^sha256:[a-f0-9]{64}$/.test(x);
 const key=(x:unknown)=>typeof x==="string"&&/^[A-Za-z0-9:_-]{8,160}$/.test(x);
@@ -112,6 +113,7 @@ export async function assertDagEvidenceCurrent(tx:Prisma.TransactionClient,
  if(!Array.isArray(refs)||refs.length<1||refs.length>11)
   throw new ConflictException("DAG evidence references malformed");
  const seen=new Set<string>();
+ const sourcesByAgent=new Map<string,Set<string>>();
  for(const untrusted of refs){
   const ref=record(untrusted);
   if(!key(ref.documentId)||!key(ref.agentId)||
@@ -131,6 +133,8 @@ export async function assertDagEvidenceCurrent(tx:Prisma.TransactionClient,
    OR:[{expiresAt:null},{expiresAt:{gt:new Date()}}]
   },select:{id:true}});
   if(!doc)throw new ConflictException("DAG cited source revoked, expired or outside agent scope");
+  const agentId=ref.agentId as string,documents=sourcesByAgent.get(agentId)??new Set<string>();
+  documents.add(ref.documentId as string);sourcesByAgent.set(agentId,documents);
   if(ref.chunkId){
    const chunk=await tx.knowledgeChunk.findFirst({where:{
     organizationId:org,id:ref.chunkId as string,
@@ -147,5 +151,11 @@ export async function assertDagEvidenceCurrent(tx:Prisma.TransactionClient,
    },select:{id:true}});
    if(!memory)throw new ConflictException("DAG cited memory revoked or expired");
   }
+ }
+ // A conflict reviewed after retrieval is checked at the same checkpoint,
+ // approval and subsequent tick boundaries as the existing source fence.
+ for(const [agentId,documents] of sourcesByAgent){
+  if(await findReviewedKnowledgeConflict(tx,org,agentId,[...documents]))
+   throw new ConflictException("DAG cited knowledge requires human conflict resolution");
  }
 }

@@ -1,0 +1,14 @@
+{
+ "entraTenantId": "00000000-0000-4000-8000-000000000000",
+ "organizations": [
+  {
+   "id": "medsol",
+   "name": "Medsol",
+   "aiMonthlyBudgetUsd": 50,
+   "users": [
+    {"email": "first.admin@medsol.example", "name": "First Admin", "role": "ADMIN", "entraObjectId": "00000000-0000-4000-8000-000000000001"},
+    {"email": "marketing.lead@medsol.example", "name": "Marketing Lead", "role": "MARKETING_DIRECTOR", "entraObjectId": "00000000-0000-4000-8000-000000000002"}
+   ]
+  }
+ ]
+}

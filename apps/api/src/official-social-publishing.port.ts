@@ -13,6 +13,9 @@ export type ProviderPublishPayload={
  organizationId:string;connectionId:string;publicationId:string;
  scopeDigest:string;mediaDigest:string;mediaObjectVersion:string;
  expectedProviderAccountRef:string;providerRequestId:string;
+ /** E16: exact approved copy text and destination surface for live adapters. */
+ message?:string;target?:'FACEBOOK_PAGE'|'INSTAGRAM'|'LINKEDIN_ORGANIZATION';
+ mediaUrl?:string;
 };
 export type ProviderTransportObservation={
  providerKey:ApprovedSocialProvider;
@@ -20,6 +23,8 @@ export type ProviderTransportObservation={
   'TIMEOUT'|'CONNECTION_RESET'|'SERVER_ERROR'|'UNKNOWN';
  remotePostRef?:string;
  providerRequestId:string;
+ /** Provider trace header (e.g. x-fb-trace-id); a receipt, never a secret. */
+ providerTraceRef?:string;
  /** Even a provider response containing a post ID is not durable readback. */
  remoteDeliveryVerified:false;
 };
@@ -39,7 +44,7 @@ export interface OfficialSocialPublishingAdapter {
  /** Must not be called without a real, durable, independently approved permit. */
  publish(input:ProviderPublishPayload):Promise<ProviderTransportObservation>;
  /** GET-only provider-confirmed receipt readback; not a webhook assertion. */
- inspectRemotePost(input:{connectionId:string;remotePostRef:string}):
+ inspectRemotePost(input:{connectionId:string;remotePostRef:string;target?:'FACEBOOK_PAGE'|'INSTAGRAM'|'LINKEDIN_ORGANIZATION'}):
   Promise<ProviderReadbackObservation>;
 }
 /** Deliberately non-instantiable by external consumers of the adapter port.

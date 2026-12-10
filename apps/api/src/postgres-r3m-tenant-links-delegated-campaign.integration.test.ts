@@ -1,3 +1,5 @@
+import {integrationRuntime} from './integration-runtime.test-helper.js';
+import type {PrismaService} from './prisma.service.js';
 import {describe,it,expect} from 'vitest';
 import {PrismaClient} from '@prisma/client';
 import {withMarketingTenant} from './prisma.service.js';
@@ -56,12 +58,13 @@ describe.skipIf(!enabled)('R3-M real Postgres tenant and agency cross-engine acc
    await db.$connect();
    await db.organization.createMany({data:[{id:client,name:'RLS Client'},
     {id:agency,name:'RLS Agency'},{id:outsider,name:'RLS Outsider'}]});
-   const svc=new TenantBrandService(db as any,new TenantRolePolicyService(db as any));
+   const svc=new TenantBrandService(integrationRuntime,new TenantRolePolicyService(integrationRuntime));
    const mine=await svc.createBrand(client,admin,{slug:'owned',name:'Client-owned brand'});
    const foreign=await svc.createBrand(outsider,admin,{slug:'foreign',name:'Other tenant brand'});
    const grant=await svc.grantAgency(client,admin,{brandId:mine.id,
     agencyOrganizationId:agency,actions:['CAMPAIGN_READ'],
     expiresAt:new Date(Date.now()+5*86400000).toISOString()});
+   await db.$transaction(async tx=>{await tx.$queryRaw`SELECT set_config('app.marketing_tenant_id', ${agency}, true)`;await tx.agencyGrantAcceptance.create({data:{organizationId:agency,clientOrganizationId:client,grantId:grant.id,acceptedBy:'agency-admin'}});});
    await db.$executeRawUnsafe('CREATE ROLE "'+role+'" NOLOGIN');roleCreated=true;
    await db.$executeRawUnsafe('GRANT SELECT,INSERT,UPDATE ON "Brand" TO "'+role+'"');
    await db.$executeRawUnsafe('GRANT SELECT ON "AgencyGrant" TO "'+role+'"');
@@ -104,8 +107,8 @@ describe.skipIf(!enabled)('R3-M real Postgres tenant and agency cross-engine acc
    await db.organization.createMany({data:[{id:client,name:'Campaign Client'},{id:agency,name:'Campaign Agency'}]});
    await db.user.create({data:{id:actorId,organizationId:agency,
     name:'OIDC agency operator',email:identity.email,role:identity.role,oidcSubject:identity.subject}});
-   const svc=new TenantBrandService(db as any,new TenantRolePolicyService(db as any));
-   const campaignSvc=new CampaignService(db as any,new OutboxService(db as any));
+   const svc=new TenantBrandService(integrationRuntime,new TenantRolePolicyService(integrationRuntime));
+   const campaignSvc=new CampaignService(integrationRuntime,new OutboxService(integrationRuntime));
    const brand=await svc.createBrand(client,admin,{slug:'approved',name:'Visible brand'});
    const hidden=await svc.createBrand(client,admin,{slug:'hidden',name:'Hidden client brand'});
    const objective=await db.marketingObjective.create({data:{organizationId:client,
@@ -121,6 +124,7 @@ describe.skipIf(!enabled)('R3-M real Postgres tenant and agency cross-engine acc
    const grant=await svc.grantAgency(client,admin,{brandId:brand.id,
     agencyOrganizationId:agency,actions:['CAMPAIGN_READ'],
     expiresAt:new Date(Date.now()+5*86400000).toISOString()});
+   await db.$transaction(async tx=>{await tx.$queryRaw`SELECT set_config('app.marketing_tenant_id', ${agency}, true)`;await tx.agencyGrantAcceptance.create({data:{organizationId:agency,clientOrganizationId:client,grantId:grant.id,acceptedBy:'agency-admin'}});});
    expect(permissionForMarketingRoute('GET',
     '/marketing/tenancy/clients/'+client+'/brands/'+brand.id+'/campaigns')).toBe('READ_PORTFOLIO');
    const response=await svc.delegatedCampaigns(identity,client,brand.id);
@@ -140,8 +144,8 @@ describe.skipIf(!enabled)('R3-M real Postgres tenant and agency cross-engine acc
    const staff={...actor(agency,staffId),role:'VIEWER'};
    await db.user.create({data:{id:staffId,organizationId:agency,name:'Scoped agency reviewer',
     email:staff.email,role:staff.role,oidcSubject:staff.subject}});
-   const roles=new TenantRolePolicyService(db as any);
-   const permitted=await roles.create(identity,{key:'reader-'+randomUUID(),name:'Campaign reader',permissions:['READ_PORTFOLIO']});
+   const roles=new TenantRolePolicyService(integrationRuntime);
+   const permitted=await roles.create(identity,{key:'reader-'+randomUUID(),name:'Campaign reader',permissions:['campaign:view']});
    await roles.assign(identity,staffId,permitted.id);
    const session=await withMarketingTenant(db,agency,tx=>tx.authSession.create({data:{id:randomUUID(),organizationId:agency,userId:staffId,expiresAt:new Date(Date.now()+600000)}}));
    expect((await svc.delegatedCampaigns(staff,client,brand.id)).records.map(x=>x.id)).toEqual([a!.campaignId]);

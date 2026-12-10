@@ -1,3 +1,10 @@
+// Blueprint: E15/AG-SOCIAL
+import {requireBrand,requireApprovalBrand,brandedApprovalsWhere} from './brand-access.js';
+import {resolveEffectivePermissions} from './effective-permissions.js';
+import {campaignApprovalBudget,requestConfiguredGate} from './configured-approval-gates.js';
+import {rightsClearance} from './rights-clearance.js';
+import {CAMPAIGN_EXECUTABLE_STATUSES,isCampaignExecutable} from '@medsol/domain';
+import {effectiveSettingsInTransaction,externalEffectsDenied} from './settings.service.js';
 import {BadRequestException,ConflictException,ForbiddenException,Injectable,NotFoundException} from '@nestjs/common';
 import {Prisma} from '@prisma/client';
 import {createHash,randomUUID} from 'node:crypto';
@@ -5,12 +12,17 @@ import {PrismaService} from './prisma.service.js';
 import {EXACT_APPROVAL_EXECUTION_GRACE_MS,exactCreativeScopeHash,isExactCreativeScope} from './exact-creative-scope.js';
 import {providerClaimDigest} from './provider-claim-digest.js';
 import {assertSocialSimulationScenario,simulateProviderTransport} from './social-provider-simulation.js';
+import {liveConnectorDecision} from '@medsol/contracts';
+import {ConnectorBlockedError,type HttpTransport} from './connectors/live-connector-transport.js';
+import {isApprovedSocialProvider,SOCIAL_CONNECTOR_FOR_PROVIDER,socialAdapterFor} from './connectors/social-adapters.js';
+import type {OfficialSocialPublishingAdapter} from './official-social-publishing.port.js';
 import {
  authorizeCommercialScope,evaluateSocialPublishingRelease
 } from '@medsol/policy';
 import {hasMarketingPermission} from './marketing-permissions.js';
 import type {VerifiedIdentity} from './oidc-identity.js';
 import {editorialCalendar,type EditorialEntry} from './editorial-calendar.js';
+import {parseRescheduleTime,requestRescheduleIn,supersededApprovalIds} from './calendar-reschedule.js';
 import {assertActorPermissionInTenantTransaction} from './tenant-role-policy.service.js';
 
 /**
@@ -30,6 +42,25 @@ const SANDBOX_LIMITATIONS=[
  'customer_tenant_identity_and_global_row_level_security_incomplete',
  'external_delivery_feature_flag_permanently_disabled_in_this_tranche'
 ] as const;
+/** Live dispatch may only run inside the approved execution window: at/after the approved
+ * scheduledAt and strictly before both the approved scope expiry and any approval scopeExpiresAt. */
+export function liveDispatchWindowBlock(scope:{scheduledAt:string;expiresAt:string},approvalExpiresAt:Date|null,now:number):string|null{
+ const scheduled=Date.parse(scope.scheduledAt),expires=Date.parse(scope.expiresAt);
+ if(!Number.isFinite(scheduled)||!Number.isFinite(expires))return 'Approved schedule window is invalid';
+ if(now<scheduled)return 'Live dispatch refused: the approved schedule time ('+scope.scheduledAt+') has not been reached';
+ const limit=Math.min(expires,approvalExpiresAt?approvalExpiresAt.getTime():Infinity);
+ if(now>=limit)return 'Live dispatch refused: the approval or publication window has expired';
+ return null;
+}
+/** The live adapters send text only (no media hosting/upload exists yet). A publication whose
+ * approved creative revision carries media (raster image, layered design or video render) would be
+ * posted WITHOUT the approved creative, so it is refused. Only reference-only (no stored media)
+ * revisions, whose approved content is the copy text, can go live. */
+export function liveDispatchMediaBlock(revision:{sourceKind:string;offlineRasterBase64:string|null;offlineLayeredSpec:unknown}):string|null{
+ const hasMedia=revision.sourceKind==='VIDEO_RENDER'||revision.offlineRasterBase64!==null||
+  (revision.offlineLayeredSpec!==null&&revision.offlineLayeredSpec!==undefined);
+ return hasMedia?'Live dispatch refused: the approved creative includes an image or video, and media upload to providers is not available yet. Only text-only publications can be sent live.':null;
+}
 export type PublicationPreflight={
  publicationId:string;internalReady:boolean;externalReady:false;
  independentlyVerified:false;externalEffectsAuthorized:false;
@@ -49,6 +80,14 @@ type Tx=Prisma.TransactionClient;
 @Injectable()
 export class CampaignPublicationService{
  constructor(private readonly db:PrismaService){}
+ /** E16 test seams only: server env and HTTP transport for live connectors. */
+ connectorEnv:Readonly<Record<string,string|undefined>>|undefined;
+ connectorTransport:HttpTransport|undefined;
+ private liveAdapter(provider:'META_GRAPH'|'LINKEDIN',settings:Record<string,unknown>,connectionId:string,accountRef:string):OfficialSocialPublishingAdapter{
+  return socialAdapterFor(provider,{ctx:{companySettings:settings,
+   ...(this.connectorEnv?{env:this.connectorEnv}:{}),...(this.connectorTransport?{transport:this.connectorTransport}:{})},
+   accountRefFor:id=>{if(id!==connectionId)throw new ConflictException('Connection mismatch');return accountRef;}});
+ }
  private scoped<T>(organizationId:string,work:(tx:Tx)=>Promise<T>):Promise<T>{
   id(organizationId,'tenant');
   // The callback is database-only and rollback-atomic: never include provider
@@ -69,22 +108,26 @@ export class CampaignPublicationService{
   })();
  }
  private async check(tx:Tx,organizationId:string,pub:{
-  id:string;campaignId:string;creativeAssetRevisionId:string;approvalId:string;scopeDigest:string
+  id:string;campaignId:string;creativeAssetRevisionId:string;approvalId:string;scopeDigest:string;copyVariantId:string|null;copyVariantVersion:number|null
  }):Promise<PublicationPreflight>{
   const reasons:string[]=[];
-  const [campaign,revision,approval,master,campaignApproval]=await Promise.all([
+  const [campaign,revision,approval,master,campaignApproval,copy]=await Promise.all([
    tx.campaign.findFirst({where:{organizationId,id:pub.campaignId}}),
    tx.creativeAssetRevision.findFirst({where:{organizationId,id:pub.creativeAssetRevisionId}}),
    tx.approval.findFirst({where:{organizationId,id:pub.approvalId}}),
    tx.brandMasterRevision.findFirst({where:{organizationId,status:'APPROVED'},
     orderBy:{version:'desc'},select:{version:true}}),
    tx.approval.findFirst({where:{organizationId,objectType:'Campaign',objectId:pub.campaignId,
-    decision:'APPROVED'},select:{id:true,decidedBy:true}})
+    decision:'APPROVED'},select:{id:true,decidedBy:true}}),
+   pub.copyVariantId?tx.copyVariant.findFirst({where:{organizationId,id:pub.copyVariantId,campaignId:pub.campaignId,channel:'SOCIAL',status:'APPROVED'},select:{version:true}}):null
   ]);
-  if(!campaign||campaign.status!=='APPROVED')reasons.push('human_approved_campaign_required');
+  if(!copy||copy.version!==pub.copyVariantVersion)reasons.push('current_approved_campaign_copy_required');
+  if(!campaign||!isCampaignExecutable(campaign.status))reasons.push('human_approved_campaign_required');
   if(!campaignApproval?.decidedBy)reasons.push('recorded_campaign_human_approval_required');
   if(!campaign?.brandId)reasons.push('campaign_must_bind_tenant_brand');
   if(!revision)reasons.push('creative_revision_missing');
+  // Close-out round 2 (E07): a slot that was moved to a new approved time can no longer be published at the old one.
+  if((await supersededApprovalIds(tx,organizationId,[pub.approvalId])).size)reasons.push('approval_superseded_by_reschedule');
   if(!approval||approval.decision!=='APPROVED'||approval.objectType!=='CreativeAssetRevision'||
       approval.objectId!==pub.creativeAssetRevisionId||
       approval.creativeAssetRevisionId!==pub.creativeAssetRevisionId)
@@ -121,6 +164,9 @@ export class CampaignPublicationService{
    if(asset&&(approval?.decidedBy===asset.createdBy||approval?.decidedBy===revision?.createdBy))
     reasons.push('independent_media_approver_required');
   }
+  // Close-out Z3: one rights owner for every release path (asset-wide attachments, flagged uses, expiry).
+  if(!(await rightsClearance(tx,organizationId,{assetRevisionIds:[pub.creativeAssetRevisionId],campaignIds:[pub.campaignId]})).clear)
+   reasons.push('rights_clearance_required');
   // Observation-only R2B preflight: the absence of verified provider
   // credentials cannot be filled by a model, client-declared capability,
   // registered destination or the synthetic sandbox receipt.
@@ -167,16 +213,17 @@ export class CampaignPublicationService{
    }};
  }
  async prepare(organizationId:string,actorId:string,raw:{
-  campaignId?:unknown;approvalId?:unknown;requestKey?:unknown
+  campaignId?:unknown;approvalId?:unknown;requestKey?:unknown;copyVariantId?:unknown
  }){
   id(actorId,'authenticated actor');
   const campaignId=id(raw?.campaignId,'campaign'),approvalId=id(raw?.approvalId,'approval');
   const requestKey=id(raw?.requestKey,'idempotency key',160);
+  const copyVariantId=raw.copyVariantId===undefined?undefined:id(raw.copyVariantId,'copy variant');
   const oneAttempt=()=>this.scoped(organizationId,async tx=>{
    const existing=await tx.campaignPublication.findUnique({where:{
     organizationId_requestKey:{organizationId,requestKey}}});
    if(existing){
-    if(existing.campaignId!==campaignId||existing.approvalId!==approvalId)
+    if(existing.campaignId!==campaignId||existing.approvalId!==approvalId||copyVariantId!==undefined&&existing.copyVariantId!==copyVariantId)
      throw new ConflictException('Idempotency key reused with different publication scope');
     return{publicationId:existing.id,status:existing.status,replayed:true,
      externalEffectsAuthorized:false};
@@ -184,18 +231,26 @@ export class CampaignPublicationService{
    const approval=await tx.approval.findFirst({where:{organizationId,id:approvalId}});
    if(!approval||!approval.creativeAssetRevisionId||!approval.scopeDigest)
     throw new NotFoundException('Exact creative approval not found in tenant');
-   const publication={id:randomUUID(),campaignId,creativeAssetRevisionId:approval.creativeAssetRevisionId,
+   const copy=await tx.copyVariant.findFirst({where:{organizationId,campaignId,channel:'SOCIAL',status:'APPROVED',...(copyVariantId?{id:copyVariantId}:{})},orderBy:[{updatedAt:'desc'},{id:'desc'}],select:{id:true,version:true}});
+   if(!copy)throw new ConflictException('Approved copy for this campaign is required');
+   const publication={id:randomUUID(),campaignId,copyVariantId:copy.id,copyVariantVersion:copy.version,creativeAssetRevisionId:approval.creativeAssetRevisionId,
     approvalId,scopeDigest:approval.scopeDigest};
    const preflight=await this.check(tx,organizationId,publication);
    if(!preflight.internalReady)
     throw new ConflictException('Creative publication preflight denied: '+preflight.reasons.join(', '));
+   const pendingApprovalId=await requestConfiguredGate(tx,{organizationId,requestedBy:actorId,objectType:'PublicationPlan',objectId:campaignId,
+    key:requestKey,context:{objectType:'PUBLICATION',risk:'R2',channel:'SOCIAL',...await campaignApprovalBudget(tx,organizationId,campaignId)},
+    resume:{campaignId,approvalId,requestKey},
+    evidence:[approvalId,approval.scopeDigest,copy.id,copy.version]});
+
+   if(pendingApprovalId)return{publicationId:null,status:'APPROVAL_PENDING' as const,approvalId:pendingApprovalId,replayed:false,externalEffectsAuthorized:false};
    try{
     const created=await tx.campaignPublication.create({data:{
      ...publication,organizationId,requestKey,createdBy:actorId,status:'PREPARED'
     }});
     await tx.auditEvent.create({data:{organizationId,actorType:'HUMAN',actorId,
      action:'CAMPAIGN_PUBLICATION_PREPARED',objectType:'CampaignPublication',objectId:created.id,
-     correlationId:created.id,after:{campaignId,approvalId,scopeDigest:approval.scopeDigest,
+     correlationId:created.id,after:{campaignId,approvalId,copyVariantId:copy.id,copyVariantVersion:copy.version,scopeDigest:approval.scopeDigest,
       status:'PREPARED',externalEffectsAuthorized:false}}});
     await tx.outboxEvent.create({data:{organizationId,eventId:randomUUID(),
      eventType:'CampaignPublicationPreparedInternal',aggregateType:'CampaignPublication',
@@ -230,8 +285,44 @@ export class CampaignPublicationService{
     creativeAssetRevisionId:true,status:true,version:true,createdAt:true,updatedAt:true}
   }));
  }
+ async creativeChoices(identity:VerifiedIdentity,raw:unknown){
+  const query=raw as Record<string,unknown>|undefined;
+  if(!query||Object.keys(query).some(key=>key!=='campaignId'))throw new BadRequestException('Choose an approved campaign');
+  const organizationId=identity.organizationId,campaignId=id(query.campaignId,'campaign'),now=new Date();
+  return this.scoped(organizationId,async tx=>{
+   await assertActorPermissionInTenantTransaction(tx,identity,'MANAGE_CAMPAIGN');
+   const campaign=await tx.campaign.findFirst({where:{organizationId,id:campaignId,status:{in:[...CAMPAIGN_EXECUTABLE_STATUSES]}},select:{brandId:true}});
+   if(!campaign?.brandId)return [];
+   const candidates=await tx.approval.findMany({where:{organizationId,objectType:'CreativeAssetRevision',decision:'APPROVED',
+    scopeExpiresAt:{gt:now},
+    creativeAssetRevision:{asset:{brandId:campaign.brandId}}},orderBy:[{decidedAt:'desc'},{id:'asc'}],take:200,
+    include:{creativeAssetRevision:{include:{asset:{select:{id:true,title:true,status:true,version:true}}}}}});
+   const superseded=await supersededApprovalIds(tx,organizationId,candidates.map(row=>row.id));
+   return candidates.flatMap(row=>{
+    const scope=row.scope,revision=row.creativeAssetRevision,asset=revision?.asset;
+    if(!isExactCreativeScope(scope)||!revision||!asset||asset.status!=='ACTIVE'||asset.version!==revision.version||
+     scope.brandId!==campaign.brandId||scope.revisionId!==revision.id||scope.revisionVersion!==revision.version||
+     exactCreativeScopeHash(scope)!==row.scopeDigest||superseded.has(row.id))return [];
+    return [{id:row.id,name:asset.title+' · v'+revision.version+' · '+scope.channel}];
+   });
+  });
+ }
  /** Derive the editorial calendar from the existing immutable approval
   * schedule, not a parallel calendar database or mutable dispatch authority. */
+ async editorialCalendarBrands(identity:VerifiedIdentity){
+  const organizationId=identity.organizationId;
+  return this.scoped(organizationId,async tx=>{
+   await assertActorPermissionInTenantTransaction(tx,identity,'READ_AUDIT');
+   const scope=(await resolveEffectivePermissions(tx,identity)).brandScope;
+   return {
+    brands:await tx.brand.findMany({
+     where:{organizationId,status:'ACTIVE',...(scope==='ALL'?{}:{id:{in:scope}})},select:{id:true,name:true},orderBy:[{name:'asc'},{id:'asc'}],take:200,
+    }),
+    externalEffectsAuthorized:false,
+   };
+  });
+ }
+
  async calendar(organizationId:string,identity:VerifiedIdentity,raw:unknown){
   if(!identity||identity.organizationId!==organizationId)throw new ForbiddenException('Verified editorial operator required');
   if(!raw||typeof raw!=='object'||Array.isArray(raw)||Object.keys(raw).some(k=>!['brandId','start','end','spacingMinutes'].includes(k)))
@@ -250,15 +341,19 @@ export class CampaignPublicationService{
    throw new BadRequestException('Calendar window maximum 31 days; 15–1440 minute spacing required');
   return this.scoped(organizationId,async tx=>{
    await assertActorPermissionInTenantTransaction(tx,identity,'READ_AUDIT');
+   requireBrand((await resolveEffectivePermissions(tx,identity)).brandScope,brandId);
    const brand=await tx.brand.findFirst({where:{organizationId,id:brandId,status:'ACTIVE'}});
    if(!brand)throw new NotFoundException('Active tenant brand not found');
    const master=await tx.brandMasterRevision.findFirst({where:{organizationId,status:'APPROVED'},orderBy:{version:'desc'},select:{version:true}});
    const approvals=await tx.approval.findMany({where:{organizationId,objectType:'CreativeAssetRevision',
     decision:{in:['PENDING','APPROVED']},scopeExpiresAt:{gt:now},creativeAssetRevision:{asset:{brandId}}},
     orderBy:{id:'asc'},take:201,include:{creativeAssetRevision:{include:{asset:true}},
-    publications:{select:{status:true,scopeDigest:true},take:2}}});
+    publications:{select:{status:true,scopeDigest:true,campaign:{select:{name:true}}},take:2}}});
    if(approvals.length>200)throw new ConflictException('Editorial approval window exceeds 200 active candidates; no incomplete schedule proposed');
-   const entries:EditorialEntry[]=approvals.flatMap(approval=>{
+   const superseded=await supersededApprovalIds(tx,organizationId,approvals.map(a=>a.id));
+   const moves=await tx.calendarReschedule.findMany({where:{organizationId,status:'PENDING',fromApprovalId:{in:approvals.map(a=>a.id)}},
+    select:{id:true,fromApprovalId:true,toApprovalId:true,toScheduledAt:true,source:true}});
+   const entries:(EditorialEntry&{assetName:string;campaignName:string|null})[]=approvals.filter(a=>!superseded.has(a.id)).flatMap(approval=>{
     const scope=approval.scope,revision=approval.creativeAssetRevision,asset=revision?.asset;
     if(!isExactCreativeScope(scope)||!revision||!asset||scope.brandId!==brandId||
      scope.assetId!==asset.id||scope.revisionId!==revision.id||scope.revisionVersion!==revision.version||
@@ -268,11 +363,75 @@ export class CampaignPublicationService{
     const current=!!master&&asset.status==='ACTIVE'&&asset.version===revision.version&&revision.rightsReviewedAt!==null&&
      revision.rightsExpiresAt.getTime()>Date.parse(scope.scheduledAt)&&scope.policyVersion==='v'+master.version&&
      Date.parse(scope.scheduledAt)>now.getTime()&&linked.length<=1&&(!linked[0]||linked[0].scopeDigest===approval.scopeDigest);
-    return[{approvalId:approval.id,assetId:asset.id,revisionId:revision.id,channel:scope.channel,destinationRef:scope.destinationRef,
+    return[{approvalId:approval.id,assetId:asset.id,assetName:asset.title,campaignName:linked[0]?.campaign.name??null,revisionId:revision.id,channel:scope.channel,destinationRef:scope.destinationRef,
      scheduledAt:scope.scheduledAt,expiresAt:scope.expiresAt,approvalDecision:approval.decision,publicationStatus:linked[0]?.status??null,current}];
    });
    return{organizationId,brandId,start,end,asOf:now.toISOString(),...editorialCalendar(entries,start,end,spacing),
+    pendingMoves:moves.map(m=>({...m,toScheduledAt:m.toScheduledAt.toISOString()})),
     source:'EXISTING_EXACT_CREATIVE_APPROVALS',providerOptimizationVerified:false};
+  });
+ }
+ /**
+  * Close-out round 2 (E07): move an approved slot. Requests a new exact approval at the new time; the calendar changes
+  * only when an independent reviewer approves it (see calendar-reschedule.ts).
+  */
+ async requestReschedule(organizationId:string,identity:VerifiedIdentity,raw:unknown){
+  if(!identity||identity.organizationId!==organizationId)throw new ForbiddenException('Verified editorial operator required');
+  if(!raw||typeof raw!=='object'||Array.isArray(raw)||Object.keys(raw).some(k=>!['approvalId','scheduledAt','reason'].includes(k)))
+   throw new BadRequestException('approvalId, scheduledAt and reason are required');
+  const r=raw as Record<string,unknown>,approvalId=id(r.approvalId,'approval');
+  const reason=typeof r.reason==='string'&&r.reason.trim().length>=5&&r.reason.length<=500?r.reason.trim():(()=>{throw new BadRequestException('reason required (5-500 characters)');})();
+  const scheduledAt=parseRescheduleTime(r.scheduledAt,new Date());
+  return this.scoped(organizationId,async tx=>{
+   await assertActorPermissionInTenantTransaction(tx,identity,'MANAGE_CAMPAIGN');
+   await requireApprovalBrand(tx,organizationId,approvalId,(await resolveEffectivePermissions(tx,identity)).brandScope);
+   return requestRescheduleIn(tx,organizationId,identity.userId,{approvalId,scheduledAt,reason,source:'MANUAL'});
+  });
+ }
+ /**
+  * Close-out round 2 (E08): automatic rescheduling. Turns every spacing conflict in the window into a move request to the
+  * first free 15-minute slot (the calendar's advisory suggestion). Each move still needs an independent approval; nothing
+  * is approved or moved automatically. Platform timing rules are not known until channels are connected.
+  */
+ async proposeRescheduleFixes(organizationId:string,identity:VerifiedIdentity,raw:unknown){
+  const view=await this.calendar(organizationId,identity,raw);
+  const approvedIds=new Set(view.entries.filter(e=>e.approvalDecision==='APPROVED').map(e=>e.approvalId));
+  const pendingFrom=new Set(view.pendingMoves.map(m=>m.fromApprovalId));
+  const results:{approvalId:string;outcome:string;toApprovalId?:string;to?:string}[]=[];
+  for(const sgn of view.suggestions){
+   if(!approvedIds.has(sgn.approvalId)){results.push({approvalId:sgn.approvalId,outcome:'SKIPPED_NOT_APPROVED'});continue;}
+   // A pending move on either side of a conflicting pair already resolves it once approved.
+   const pairs=view.conflicts.filter(c=>c.approvalId===sgn.approvalId||c.conflictingApprovalId===sgn.approvalId);
+   if(pendingFrom.has(sgn.approvalId)||(pairs.length>0&&pairs.every(c=>pendingFrom.has(c.approvalId)||pendingFrom.has(c.conflictingApprovalId)))){
+    results.push({approvalId:sgn.approvalId,outcome:'SKIPPED_MOVE_PENDING'});continue;}
+   if(!sgn.proposedScheduledAt){results.push({approvalId:sgn.approvalId,outcome:'NO_FREE_SLOT_IN_WINDOW'});continue;}
+   const other=view.conflicts.find(c=>c.approvalId===sgn.approvalId||c.conflictingApprovalId===sgn.approvalId);
+   try{
+    const moved=await this.scoped(organizationId,async tx=>{
+     await assertActorPermissionInTenantTransaction(tx,identity,'MANAGE_CAMPAIGN');
+     await requireApprovalBrand(tx,organizationId,sgn.approvalId,(await resolveEffectivePermissions(tx,identity)).brandScope);
+     return requestRescheduleIn(tx,organizationId,identity.userId,{approvalId:sgn.approvalId,scheduledAt:new Date(sgn.proposedScheduledAt!),source:'CONFLICT_SUGGESTION',
+      reason:'Keep '+view.spacingMinutes+' minutes from slot '+(other?(other.approvalId===sgn.approvalId?other.conflictingApprovalId:other.approvalId):'nearby')});
+    });
+    results.push({approvalId:sgn.approvalId,outcome:'MOVE_REQUESTED',toApprovalId:moved.toApprovalId,to:moved.to});
+    // One side of a conflicting pair is enough: once it moves, the pair is resolved.
+    if(other)pendingFrom.add(other.approvalId===sgn.approvalId?other.conflictingApprovalId:other.approvalId);
+   }catch(e){
+    if(!(e instanceof ConflictException||e instanceof BadRequestException||e instanceof NotFoundException))throw e;
+    results.push({approvalId:sgn.approvalId,outcome:'REFUSED: '+e.message});
+   }
+  }
+  return{organizationId,conflicts:view.conflicts.length,results,requiresIndependentApproval:true as const,platformTimingVerified:false as const,externalEffectsAuthorized:false as const};
+ }
+ async reschedules(organizationId:string,identity:VerifiedIdentity){
+  if(!identity||identity.organizationId!==organizationId)throw new ForbiddenException('Verified editorial operator required');
+  return this.scoped(organizationId,async tx=>{
+   await assertActorPermissionInTenantTransaction(tx,identity,'READ_PORTFOLIO');
+   const scope=(await resolveEffectivePermissions(tx,identity)).brandScope;
+   const source=scope==='ALL'?{}:{fromApprovalId:{in:(await tx.approval.findMany({where:{organizationId,...await brandedApprovalsWhere(tx,organizationId,scope)},select:{id:true}})).map(a=>a.id)}};
+   const rows=await tx.calendarReschedule.findMany({where:{organizationId,...source},orderBy:{createdAt:'desc'},take:200});
+   return{organizationId,reschedules:rows.map(r=>({...r,fromScheduledAt:r.fromScheduledAt.toISOString(),toScheduledAt:r.toScheduledAt.toISOString(),
+    decidedAt:r.decidedAt?.toISOString()??null,createdAt:r.createdAt.toISOString(),updatedAt:r.updatedAt.toISOString()})),externalEffectsAuthorized:false as const};
   });
  }
  async detail(organizationId:string,publicationIdInput:unknown){
@@ -284,7 +443,7 @@ export class CampaignPublicationService{
    const preflight=await this.check(tx,organizationId,row);
    return{id:row.id,campaignId:row.campaignId,approvalId:row.approvalId,
     creativeAssetRevisionId:row.creativeAssetRevisionId,status:row.status,
-    version:row.version,scopeDigest:row.scopeDigest,
+    version:row.version,scopeDigest:row.scopeDigest,copyVariantId:row.copyVariantId,copyVariantVersion:row.copyVariantVersion,
     createdAt:row.createdAt,updatedAt:row.updatedAt,
     preflight,attempts:row.attempts.map(a=>({
      id:a.id,sequence:a.sequence,mode:a.mode,outcome:a.outcome,
@@ -509,6 +668,8 @@ export class CampaignPublicationService{
      pub.status==='PREPARED',
     noProviderKillSwitch:false
    };
+   const settings=await effectiveSettingsInTransaction(tx,organizationId);
+   const settingsKillSwitch=externalEffectsDenied(settings,false);
    const gate=evaluateSocialPublishingRelease(evidence);
    // R1 canonical commercial policy is additional AND authorization. Its
    // subscription and provider context are deliberately absent here.
@@ -529,6 +690,7 @@ export class CampaignPublicationService{
     ...(isObserved?[]:['trusted_provider_observation_not_current']),
     ...(media?.evidenceOrigin==='OFFLINE_DB_RASTER'?
        ['synthetic_db_raster_cannot_authorize_real_provider_delivery']:[]),
+    ...(settingsKillSwitch?['organization_external_effects_kill_switch']:[]),
     'real_provider_dispatch_and_receipt_adapter_not_activated'
    ])];
    return{
@@ -538,7 +700,7 @@ export class CampaignPublicationService{
     candidateEncryptedTokenPresent:pendingProviderCredential,
     trustedAccountObservationFresh:isObserved,
     mediaReadbackClean:cleanMedia,mediaObjectVersionVerified:!!knownVersion,
-    releasePrerequisitesMet:gate.eligible,
+    releasePrerequisitesMet:gate.eligible&&!settingsKillSwitch,
     commercialPolicyEligible:commercial.allowed,
     externalReady:false as const,externalEffectsAuthorized:false as const,
     outgoingProviderCallsMade:0 as const,
@@ -1018,6 +1180,188 @@ export class CampaignPublicationService{
      externalEffectsAuthorized:false},version:row.version+1}});
    return{publicationId,status,replayed:false,sandboxReceiptOnly:true,
     receiptRef,...(synthetic?{simulation:synthetic}:{}),externalEffectsAuthorized:false};
+  });
+ }
+ /**
+  * E16 / WF08 live dispatch (OFF by default). Runs only when liveConnectorDecision
+  * allows social.meta|social.linkedin for this deployment AND company, and every
+  * existing gate passes: verified human with MANAGE_CAMPAIGN, PREPARED publication
+  * at the expected version, current exact approval, approved copy, maker≠checker,
+  * no dispatch hold/reservation, company kill switch off, VERIFIED destination with
+  * a fresh provider account observation. The intent and audit commit BEFORE the
+  * provider call; the publication moves straight to OUTCOME_UNKNOWN (dispatch cannot be retried) so
+  * it can never be dispatched twice. An accepted HTTP response is NOT delivery;
+  * only verifyLiveDispatch (GET readback) can record a verified receipt.
+  * When the connector is not allowed, nothing is written and the simulated path
+  * (simulate) remains the only path, unchanged.
+  */
+ async dispatchLive(organizationId:string,identity:VerifiedIdentity,publicationIdInput:unknown,
+  expectedVersionInput:unknown,requestKeyInput:unknown){
+  const publicationId=id(publicationIdInput,'publication');
+  const requestKey=id(requestKeyInput,'dispatch request key',160);
+  if(requestKey.length<12)throw new BadRequestException('Dispatch request key must have 12+ characters');
+  if(!Number.isSafeInteger(expectedVersionInput)||(expectedVersionInput as number)<1)
+   throw new BadRequestException('Expected publication version required');
+  if(!identity||identity.organizationId!==organizationId||!identity.userId||!identity.subject)
+   throw new ForbiddenException('Verified tenant-scoped human required');
+  const providerRequestId='medsol-'+createHash('sha256').update(JSON.stringify([
+   'medsol-live-social-dispatch-v1',organizationId,publicationId,requestKey])).digest('hex').slice(0,48);
+  const intent=await this.scoped(organizationId,async tx=>{
+   await assertActorPermissionInTenantTransaction(tx,identity,'MANAGE_CAMPAIGN');
+   const prior=await tx.auditEvent.findFirst({where:{organizationId,objectType:'CampaignPublication',
+    objectId:publicationId,action:'CAMPAIGN_PROVIDER_LIVE_DISPATCH_INTENT'}});
+   if(prior){
+    const after=(prior.after??{}) as Record<string,unknown>;
+    if(after.providerRequestId!==providerRequestId)throw new ConflictException('Publication already dispatched under a different request key');
+    const [outcome,publication]=await Promise.all([
+     tx.auditEvent.findFirst({where:{organizationId,objectType:'CampaignPublication',
+      objectId:publicationId,action:'CAMPAIGN_PROVIDER_LIVE_DISPATCH_OUTCOME'}}),
+     tx.campaignPublication.findFirst({where:{organizationId,id:publicationId},select:{status:true}})
+    ]);
+    if(!publication)throw new NotFoundException('Publication not found in tenant');
+    return{replay:true as const,status:publication.status,outcome:(outcome?.after??null) as Record<string,unknown>|null};
+   }
+   const row=await tx.campaignPublication.findFirst({where:{organizationId,id:publicationId}});
+   if(!row)throw new NotFoundException('Publication not found in tenant');
+   if(row.status!=='PREPARED'||row.version!==expectedVersionInput)
+    throw new ConflictException('Publication no longer ready for dispatch');
+   const preflight=await this.check(tx,organizationId,row);
+   if(!preflight.internalReady)throw new ConflictException('Publication preflight no longer valid: '+preflight.reasons.join(', '));
+   const approval=await tx.approval.findFirst({where:{organizationId,id:row.approvalId}});
+   if(!approval||!isExactCreativeScope(approval.scope)||approval.scopeDigest!==row.scopeDigest||
+      exactCreativeScopeHash(approval.scope)!==row.scopeDigest)
+    throw new ConflictException('Exact immutable creative approval required for dispatch');
+   if(!approval.decidedBy||!approval.requestedBy||approval.decidedBy===approval.requestedBy)
+    throw new ForbiddenException('Maker and checker must be different people');
+   const windowBlock=liveDispatchWindowBlock(approval.scope,approval.scopeExpiresAt??null,Date.now());
+   if(windowBlock)throw new ConflictException(windowBlock);
+   const revision=await tx.creativeAssetRevision.findFirst({where:{organizationId,id:row.creativeAssetRevisionId},
+    select:{sourceKind:true,offlineRasterBase64:true,offlineLayeredSpec:true}});
+   if(!revision)throw new ConflictException('Approved creative revision not found in tenant');
+   const mediaBlock=liveDispatchMediaBlock(revision);
+   if(mediaBlock)throw new ConflictException(mediaBlock);
+   const attempts=await tx.publicationAttempt.count({where:{organizationId,publicationId}});
+   if(attempts>0)throw new ConflictException('Publication already owns attempt, hold or reservation evidence');
+   const settings=await effectiveSettingsInTransaction(tx,organizationId) as Record<string,unknown>;
+   if(externalEffectsDenied(settings,false))throw new ConflictException('Company kill switch for external effects is on');
+   const scope=approval.scope;
+   const connection=await tx.integrationConnection.findFirst({where:{organizationId,
+    brandId:scope.brandId,destinationRef:scope.destinationRef}});
+   if(!connection||connection.status!=='VERIFIED'||!isApprovedSocialProvider(connection.providerKey))
+    throw new ConflictException('Verified Meta or LinkedIn destination required for live dispatch');
+   const provider=connection.providerKey;
+   const connectorId=SOCIAL_CONNECTOR_FOR_PROVIDER[provider];
+   const decision=liveConnectorDecision(connectorId,this.connectorEnv??process.env,settings);
+   if(!decision.allowed)throw new ConnectorBlockedError(connectorId,decision.blocks);
+   const observed=await tx.providerAccountObservation.findFirst({where:{organizationId,
+    integrationConnectionId:connection.id,status:'OBSERVED'},orderBy:{expiresAt:'desc'}});
+   if(!observed||observed.expiresAt.getTime()<=Date.now())
+    throw new ConflictException('Fresh provider account observation required');
+   const copy=row.copyVariantId?await tx.copyVariant.findFirst({where:{organizationId,id:row.copyVariantId,
+    status:'APPROVED',version:row.copyVariantVersion??-1}}):null;
+   const c=(copy?.content??{}) as Record<string,unknown>;
+   const message=['headline','body','cta'].map(k=>typeof c[k]==='string'?(c[k] as string).trim():'').filter(Boolean).join('\n\n');
+   if(!message)throw new ConflictException('Current approved copy text required for dispatch');
+   const changed=await tx.campaignPublication.updateMany({where:{organizationId,id:publicationId,
+    status:'PREPARED',version:row.version},data:{status:'OUTCOME_UNKNOWN',version:{increment:1}}});
+   if(changed.count!==1)throw new ConflictException('Concurrent dispatch claim');
+   const record={providerRequestId,connectorId,providerKey:provider,connectionId:connection.id,
+    scopeDigest:row.scopeDigest,copyVariantId:row.copyVariantId,copyVariantVersion:row.copyVariantVersion,
+    approvalId:approval.id,expectedProviderAccountRef:observed.providerAccountRef,
+    remoteDeliveryVerified:false,externalEffectsAuthorized:true};
+   await tx.auditEvent.create({data:{organizationId,actorType:'HUMAN',actorId:identity.userId,
+    action:'CAMPAIGN_PROVIDER_LIVE_DISPATCH_INTENT',objectType:'CampaignPublication',
+    objectId:publicationId,correlationId:publicationId,after:record}});
+   await tx.outboxEvent.create({data:{organizationId,eventId:randomUUID(),
+    eventType:'CampaignProviderLiveDispatchIntended',aggregateType:'CampaignPublication',
+    aggregateId:publicationId,correlationId:publicationId,payload:record,version:row.version+1}});
+   return{replay:false as const,settings,provider,connectionId:connection.id,
+    accountRef:observed.providerAccountRef,message,row};
+  });
+  if(intent.replay)return{publicationId,providerRequestId,replayed:true,status:intent.status,
+   outcome:intent.outcome,remoteDeliveryVerified:intent.status==='PUBLISHED_VERIFIED'};
+  const adapter=this.liveAdapter(intent.provider,intent.settings,intent.connectionId,intent.accountRef);
+  let observation;
+  try{
+   observation=await adapter.publish({organizationId,connectionId:intent.connectionId,publicationId,
+    scopeDigest:intent.row.scopeDigest,mediaDigest:intent.row.scopeDigest,mediaObjectVersion:'not-sent',
+    expectedProviderAccountRef:intent.accountRef,providerRequestId,message:intent.message,
+    target:intent.provider==='META_GRAPH'?'FACEBOOK_PAGE':'LINKEDIN_ORGANIZATION'});
+  }catch(error){
+   observation={providerKey:intent.provider,providerRequestId,remoteDeliveryVerified:false as const,
+    transportOutcome:'UNKNOWN' as const,failure:error instanceof Error?error.message.slice(0,200):'unknown'};
+  }
+  const outcome={providerRequestId,providerKey:observation.providerKey,
+   transportOutcome:observation.transportOutcome,remotePostRef:observation.remotePostRef??null,
+   providerTraceRef:observation.providerTraceRef??null,
+   ...('failure' in observation?{failure:observation.failure}:{}),
+   remoteDeliveryVerified:false,automaticRetryAllowed:false};
+  await this.scoped(organizationId,async tx=>{
+   await tx.auditEvent.create({data:{organizationId,actorType:'SYSTEM',actorId:'live-social-dispatch',
+    action:'CAMPAIGN_PROVIDER_LIVE_DISPATCH_OUTCOME',objectType:'CampaignPublication',
+    objectId:publicationId,correlationId:publicationId,after:outcome}});
+   await tx.outboxEvent.create({data:{organizationId,eventId:randomUUID(),
+    eventType:'CampaignProviderLiveDispatchObserved',aggregateType:'CampaignPublication',
+    aggregateId:publicationId,correlationId:publicationId,payload:outcome,version:intent.row.version+1}});
+  });
+  return{publicationId,providerRequestId,replayed:false,status:'OUTCOME_UNKNOWN',outcome,remoteDeliveryVerified:false};
+ }
+ /** GET-only provider readback. Records VERIFIED only when the provider returns the
+  * same post owned by the observed account; mismatches are recorded, never hidden. */
+ async verifyLiveDispatch(organizationId:string,identity:VerifiedIdentity,publicationIdInput:unknown){
+  const publicationId=id(publicationIdInput,'publication');
+  if(!identity||identity.organizationId!==organizationId||!identity.userId||!identity.subject)
+   throw new ForbiddenException('Verified tenant-scoped human required');
+  const ctx=await this.scoped(organizationId,async tx=>{
+   await assertActorPermissionInTenantTransaction(tx,identity,'MANAGE_CAMPAIGN');
+   const [intent,outcome,verified]=await Promise.all(['INTENT','OUTCOME','READBACK_VERIFIED'].map(a=>
+    tx.auditEvent.findFirst({where:{organizationId,objectType:'CampaignPublication',objectId:publicationId,
+     action:'CAMPAIGN_PROVIDER_LIVE_'+(a==='READBACK_VERIFIED'?a:'DISPATCH_'+a)}})));
+   if(!intent||!outcome)throw new ConflictException('No recorded live dispatch for this publication');
+   const i=intent.after as Record<string,unknown>,o=outcome.after as Record<string,unknown>;
+   if(verified)return{done:verified.after as Record<string,unknown>};
+   if(typeof o.remotePostRef!=='string')throw new ConflictException('Provider returned no post reference; outcome stays unknown');
+   if(!isApprovedSocialProvider(i.providerKey))throw new ConflictException('Unsupported provider');
+   const settings=await effectiveSettingsInTransaction(tx,organizationId) as Record<string,unknown>;
+   return{done:null,settings,provider:i.providerKey,connectionId:String(i.connectionId),
+    accountRef:String(i.expectedProviderAccountRef),remotePostRef:o.remotePostRef,providerRequestId:String(i.providerRequestId)};
+  });
+  let result=ctx.done;
+  if(!result){
+   const read=await this.liveAdapter(ctx.provider!,ctx.settings!,ctx.connectionId!,ctx.accountRef!)
+    .inspectRemotePost({connectionId:ctx.connectionId!,remotePostRef:ctx.remotePostRef!,
+     target:ctx.provider==='META_GRAPH'?'FACEBOOK_PAGE':'LINKEDIN_ORGANIZATION'});
+   const matches=read.verifiedCustomerAccountRef===ctx.accountRef&&
+    (read.remotePostRef===ctx.remotePostRef||read.remotePostRef.endsWith('_'+ctx.remotePostRef)||ctx.remotePostRef!.endsWith('_'+read.remotePostRef));
+   result={providerRequestId:ctx.providerRequestId,remotePostRef:read.remotePostRef,
+    observedAccountRef:read.verifiedCustomerAccountRef,observedAt:read.observedAt.toISOString(),
+    remoteDeliveryVerified:matches,mediaDigestVerified:false};
+  }
+  const readback=result;
+  return this.scoped(organizationId,async tx=>{
+   await tx.$queryRaw`SELECT "id" FROM "CampaignPublication"
+    WHERE "organizationId"=${organizationId} AND "id"=${publicationId} FOR UPDATE`;
+   const row=await tx.campaignPublication.findFirst({where:{organizationId,id:publicationId}});
+   if(!row)throw new NotFoundException('Publication not found');
+   const verified=await tx.auditEvent.findFirst({where:{
+    organizationId,objectType:'CampaignPublication',objectId:publicationId,
+    action:'CAMPAIGN_PROVIDER_LIVE_READBACK_VERIFIED',
+   }});
+   const receipt=verified?verified.after as Record<string,unknown>:readback;
+   const matches=receipt.remoteDeliveryVerified===true;
+   if(!verified){
+    await tx.auditEvent.create({data:{organizationId,actorType:'HUMAN',actorId:identity.userId,
+     action:matches?'CAMPAIGN_PROVIDER_LIVE_READBACK_VERIFIED':'CAMPAIGN_PROVIDER_LIVE_READBACK_MISMATCH',
+     objectType:'CampaignPublication',objectId:publicationId,correlationId:publicationId,after:receipt as Prisma.InputJsonValue}});
+   }
+   if(matches&&row.status==='OUTCOME_UNKNOWN'){
+    const changed=await tx.campaignPublication.updateMany({where:{
+     organizationId,id:publicationId,status:'OUTCOME_UNKNOWN',version:row.version,
+    },data:{status:'PUBLISHED_VERIFIED',version:{increment:1}}});
+    if(changed.count!==1)throw new ConflictException('Publication changed during provider readback');
+   }
+   return{publicationId,replayed:!!verified,...receipt,remoteDeliveryVerified:matches,
+    status:matches&&row.status==='OUTCOME_UNKNOWN'?'PUBLISHED_VERIFIED':row.status};
   });
  }
  async cancel(organizationId:string,actorId:string,publicationIdInput:unknown,

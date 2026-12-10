@@ -20,7 +20,8 @@ async function signIn(page:Page,who:Persona){
  expect(pick.status()).toBe(200);
  expect((await pick.json()).disposableCiOnly).toBe(true);
  await page.goto('/api/auth/login');
- await expect(page).toHaveURL(frontend+'/');
+ await expect(page).toHaveURL(frontend+'/app/home');
+ await page.goto('/lab'); // operator checks use the legacy console
  await page.getByRole('button',{name:'Load authenticated workspace'}).click();
  await expect(page.getByText('Signed in as '+operator(who))).toBeVisible();
  const me=await api(page,'me');
@@ -151,6 +152,12 @@ test('T17-001 two interactive OIDC humans finish real 13-agent, creative, social
  await page.getByRole('button',{name:'Approve exact scope as independent reviewer'}).click();
  await expect(page.getByRole('status').filter({hasText:'exact-scope creative approval recorded'}))
   .toBeVisible();
+ await switchIdentity(page,'admin');await studio(page);await load(page,campaignId);
+ const copy=await success(page,'copy-variants',{campaignId:campaignId,channel:'SOCIAL',expectedVersion:0,
+  content:{headline:'Synthetic social rehearsal',body:'Independently reviewed campaign copy.',cta:'Read the draft'}});
+ const submittedCopy=await success(page,'copy-variants/'+copy.id+'/action',{expectedVersion:copy.version,action:'SUBMIT',reason:'Review copy before publication'});
+ await switchIdentity(page,'reviewer');
+ await success(page,'copy-variants/'+copy.id+'/action',{expectedVersion:submittedCopy.version,action:'DECIDE',decision:'APPROVED',reason:'Independent review of social copy'});
  await switchIdentity(page,'admin');await studio(page);await load(page,campaignId);
  await page.getByRole('button',{name:'Prepare governed publication intent'}).click();
  await expect(page.getByRole('status').filter({hasText:'provider egress permanently blocked'}))

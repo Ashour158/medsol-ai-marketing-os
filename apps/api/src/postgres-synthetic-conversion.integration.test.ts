@@ -1,3 +1,4 @@
+import {integrationRuntime} from './integration-runtime.test-helper.js';
 import {describe,it,expect} from 'vitest';
 import {PrismaClient} from '@prisma/client';
 import {randomUUID} from 'node:crypto';
@@ -31,8 +32,8 @@ describe('T1 durable conversion form and synthetic lead handoff',()=>{
    await db.brand.createMany({data:[{id:brandId,organizationId:org,name:'Test brand',slug:'test',createdBy:author.userId},
     {id:otherBrand,organizationId:org,name:'Other brand',slug:'other',createdBy:author.userId}]});
    const objective=await db.marketingObjective.create({data:{organizationId:org,name:'Synthetic form test',description:'Offline only'}});
-   const campaigns=new CampaignService(db as any,new OutboxService(db as any));
-   const approvals=new ApprovalService(db as any,{completeAfterApproval:async()=>{},blockAfterApprovalRejection:async()=>{}} as any);
+   const campaigns=new CampaignService(integrationRuntime,new OutboxService(integrationRuntime));
+   const approvals=new ApprovalService(integrationRuntime,{completeAfterApproval:async()=>{},blockAfterApprovalRejection:async()=>{}} as any);
    const campaign=await campaigns.create({organizationId:org,commandId:randomUUID(),correlationId:randomUUID(),
     code:'FORM-'+randomUUID().slice(0,8),name:'Synthetic conversion',objectiveId:objective.id,brandId,riskLevel:'R2'},author.userId) as {campaignId:string;version:number};
    let version=campaign.version;
@@ -43,7 +44,7 @@ describe('T1 durable conversion form and synthetic lead handoff',()=>{
    const decide=(approvalId:string,approverUserId:string)=>approvals.approve({organizationId:org,commandId:randomUUID(),
     correlationId:randomUUID(),approvalId,approverUserId,decision:'APPROVED',rationale:'Independent synthetic approval'});
    const pending=await db.approval.findFirstOrThrow({where:{organizationId:org,objectType:'Campaign',objectId:campaign.campaignId,decision:'PENDING'}});
-   const service=new SyntheticConversionService(db as any),email=new SyntheticAudienceEmailService(db as any);
+   const service=new SyntheticConversionService(integrationRuntime),email=new SyntheticAudienceEmailService(integrationRuntime);
    const input={campaignId:campaign.campaignId,brandId,formKey:'fixture-'+randomUUID(),headline:'Mock scientific consultation',cta:'Request information'};
    await expect(service.create(org,author,input)).rejects.toThrow('Current approved');
    await decide(pending.id,reviewer.userId);
@@ -130,7 +131,7 @@ describe('T1 durable conversion form and synthetic lead handoff',()=>{
    }finally{await db.$executeRawUnsafe('REVOKE SELECT ON "MarketingConversionForm","MarketingConversionSubmission" FROM "'+role+'"');
     await db.$executeRawUnsafe('DROP ROLE "'+role+'"');}
    // Use the existing form/submission ledger, not generated outcome rows.
-   const experiments=new MarketingPerformanceService(db as any);
+   const experiments=new MarketingPerformanceService(integrationRuntime);
    const variant=await service.create(org,author,{...input,formKey:'fixture-'+randomUUID(),headline:'Alternative synthetic consultation'});
    await decide(variant.approvalId,reviewer.userId);
    const ids:string[]=[];
@@ -178,6 +179,19 @@ describe('T1 durable conversion form and synthetic lead handoff',()=>{
    const stale=await experiments.proposeExperiment(org,author,{...secondInput,contactIds:[ids[4]!,ids[5]!,...extra]});
    await consent(extra[0]!,'SIMULATED_WITHDRAWAL');
    await expect(decide(stale.approvalId,reviewer.userId)).rejects.toThrow('eligible same-brand');
+   // Close-out Z4b: fictional safety reports are handled by the restricted quality owner.
+   const safetyContact=await email.createSyntheticContact(org,author,{brandId});
+   await consent(safetyContact.contactId,'SIMULATED_OPT_IN');
+   const safetySubmission=await service.submit(org,author,form.formId,{
+    contactId:safetyContact.contactId,requestKey:'fixture-'+randomUUID(),formDigest:form.contentDigest,
+    mockCrmPurposeGranted:true,mockTransport:'ACCEPTED',safetyNote:'Fictional allergic reaction following a product defect.',
+   });
+   expect(safetySubmission).toMatchObject({safetyRouted:true,outcome:'MOCK_REJECTED',externalEffectsAuthorized:false});
+   const safetyCase=await withMarketingTenant(db,org,tx=>tx.qualityCase.findFirstOrThrow({where:{
+    organizationId:org,sourceRef:'form:'+safetySubmission.submissionId,kind:'SAFETY',
+   }}));
+   expect(safetyCase.description).not.toContain('Fictional');
+   await expect(service.qualify(org,author,safetySubmission.submissionId,scores)).rejects.toThrow('Restricted safety');
   }finally{await db.$disconnect();}
  },120000);
 });

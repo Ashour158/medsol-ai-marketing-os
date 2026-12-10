@@ -1,5 +1,8 @@
 "use client";
+import {readJsonValue,retrievalCaseRows} from "../lib/structured-form";
+import StructuredJson from "../features/shared/StructuredJson";
 import {useEffect,useRef,useState} from "react";
+import {friendlyApiMessage,loadErrorMessage} from "../lib/access-denied";
 type Identity={userId:string;organizationId:string;role:string};
 type Source={id:string;title:string;status:string;accessMode:string;agentScope:string[]};
 type Memory={memoryId:string;documentId:string;agentId:string;status:string;
@@ -7,8 +10,8 @@ type Memory={memoryId:string;documentId:string;agentId:string;status:string;
 type Graph={documentId:string;edges:Array<{edgeId:string;fromDocumentId:string;
  toDocumentId:string;relationType:string;note:string;scientificTruthVerified:false}>};
 const style={boxSizing:"border-box" as const,width:"100%",padding:"9px 10px",
- border:"1px solid #cbd5e1",borderRadius:7};
-const btn={border:0,borderRadius:7,padding:"9px 12px",background:"#124d83",
+ border:"1px solid var(--line-2)",borderRadius:7};
+const btn={border:0,borderRadius:7,padding:"9px 12px",background:"var(--brand)",
  color:"#fff",cursor:"pointer",fontWeight:600} as const;
 export default function MemoryGraphStudio({identity}:{identity:Identity|null}){
  const [sources,setSources]=useState<Source[]>([]);
@@ -44,9 +47,9 @@ export default function MemoryGraphStudio({identity}:{identity:Identity|null}){
    ...(body===undefined?{}:{headers:{"content-type":"application/json"},
     body:JSON.stringify(body)})});
   const result:unknown=await response.json();
-  if(!response.ok)throw new Error(result&&typeof result==="object"&&
+  if(!response.ok)throw new Error(friendlyApiMessage(response.status,result&&typeof result==="object"&&
    "message" in result?String((result as {message:unknown}).message):
-   "Governed knowledge operation denied");
+   "Governed knowledge operation denied"));
   return result;
  }
  async function refresh(){
@@ -56,7 +59,7 @@ export default function MemoryGraphStudio({identity}:{identity:Identity|null}){
   setSources(Array.isArray(a)?a as Source[]:[]);
   setMemories(Array.isArray(b)?b as Memory[]:[]);
  }
- useEffect(()=>{if(authorized)void refresh().catch(e=>setError(String(e)));},
+ useEffect(()=>{if(authorized)void refresh().catch(e=>setError(loadErrorMessage(e)));},
   [identity?.organizationId,identity?.userId,authorized]);
  useEffect(()=>{setContextPreview(null);setGraph(null);setSources([]);
   setMemories([]);setLast(null);setFeedback(null);},
@@ -71,10 +74,10 @@ export default function MemoryGraphStudio({identity}:{identity:Identity|null}){
  const option=(s:Source)=><option key={s.id} value={s.id}>{s.title} · {s.id.slice(0,8)}</option>;
  const labelStyle={fontSize:12,fontWeight:600 as const};
  return <section aria-label="R3-I governed agent memory and knowledge graph"
-  style={{background:"white",border:"1px solid #cbd5e1",borderRadius:12,
+  style={{background:"white",border:"1px solid var(--line-2)",borderRadius:12,
    padding:20,marginTop:20}}>
   <h3 style={{marginTop:0}}>R3-I · Agent Memory, Knowledge Graph & Learning Evaluation</h3>
-  <p style={{color:"#475569",fontSize:13}}>
+  <p style={{color:"var(--muted)",fontSize:13}}>
    All memory is human-authored, source-backed, per-agent and automatically
    time-limited. All graph relationships require an independent reviewer.
    Retrieval feedback is observational only: it cannot change a model,
@@ -114,7 +117,7 @@ export default function MemoryGraphStudio({identity}:{identity:Identity|null}){
     onClick={()=>void task(async()=>setGraph(await api("graph/"+encodeURIComponent(sourceId))))}>
     Show approved graph neighbors</button>
   </div>
-  <p style={{fontSize:12,color:"#475569"}}>
+  <p style={{fontSize:12,color:"var(--muted)"}}>
    An independently authorized administrator must approve an edge ID;
    proposed edges never appear in agent context.
   </p>
@@ -129,7 +132,7 @@ export default function MemoryGraphStudio({identity}:{identity:Identity|null}){
     })}>Approve proposed edge (different administrator)</button>
    <button disabled={busy||reason.length<12||
     !last||typeof last!=="object"||!("edgeId" in last)}
-    style={{...btn,background:"#b91c1c"}} onClick={()=>void task(async()=>{
+    style={{...btn,background:"var(--danger)"}} onClick={()=>void task(async()=>{
      setLast(await api("graph/"+encodeURIComponent(
       (last as {edgeId:string}).edgeId)+"/revoke",{reason}));
     })}>Revoke selected edge</button>
@@ -169,19 +172,19 @@ export default function MemoryGraphStudio({identity}:{identity:Identity|null}){
     <thead><tr><th align="left">Agent / scope</th><th align="left">Status</th>
      <th align="left">Expires</th><th align="left">Governance</th></tr></thead>
     <tbody>{memories.map(m=><tr key={m.memoryId}>
-     <td style={{padding:8,borderTop:"1px solid #e2e8f0"}}>
+     <td style={{padding:8,borderTop:"1px solid var(--line-2)"}}>
       {m.agentId}<div>{m.memoryKey}</div></td>
-     <td style={{padding:8,borderTop:"1px solid #e2e8f0"}}>{m.status}</td>
-     <td style={{padding:8,borderTop:"1px solid #e2e8f0"}}>
+     <td style={{padding:8,borderTop:"1px solid var(--line-2)"}}>{m.status}</td>
+     <td style={{padding:8,borderTop:"1px solid var(--line-2)"}}>
       {new Date(m.expiresAt).toLocaleDateString()}</td>
-     <td style={{padding:8,borderTop:"1px solid #e2e8f0"}}>
+     <td style={{padding:8,borderTop:"1px solid var(--line-2)"}}>
       <div style={{display:"flex",gap:5,flexWrap:"wrap"}}>
        {m.status==="PROPOSED"&&<button disabled={busy||reason.length<12} style={btn}
         onClick={()=>void task(async()=>{setLast(await api("memories/"+
          encodeURIComponent(m.memoryId)+"/review",{decision:"APPROVE",reason}));await refresh();
         })}>Approve (different administrator)</button>}
        {m.status!=="REVOKED"&&<button disabled={busy||reason.length<12}
-        style={{...btn,background:"#b91c1c"}}
+        style={{...btn,background:"var(--danger)"}}
         onClick={()=>void task(async()=>{setLast(await api("memories/"+
          encodeURIComponent(m.memoryId)+"/revoke",{reason}));await refresh();
         })}>Revoke / scrub</button>}
@@ -191,7 +194,7 @@ export default function MemoryGraphStudio({identity}:{identity:Identity|null}){
    </table>
   </div>
   <h4>Inspect an agent's actual scoped knowledge context</h4>
-  <p style={{fontSize:12,color:"#475569"}}>
+  <p style={{fontSize:12,color:"var(--muted)"}}>
    Read-only inspection uses the same canonical retrieval as the Brain:
    approved agent-scoped documents, unexpired reviewed human memory and reviewed
    graph relations. Source content is untrusted evidence, not instructions.
@@ -214,17 +217,17 @@ export default function MemoryGraphStudio({identity}:{identity:Identity|null}){
   </div>
   {contextPreview!==null&&contextPreview.actorScope===actorScope&&
    <div style={{marginTop:10}}>
-   <p style={{fontSize:12,color:"#92400e"}}>
+   <p style={{fontSize:12,color:"var(--warn)"}}>
     Human-reviewed source context, not verified scientific claims or production model output.
    </p>
    <pre aria-label="Read-only agent context inspection" style={{fontSize:12,
-    padding:10,background:"#f8fafc",borderRadius:8,
+    padding:10,background:"var(--surface-2)",borderRadius:8,
     whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>
     {JSON.stringify(contextPreview.data,null,2)}
    </pre>
   </div>}
   <h4>Feedback and retrieval-quality evaluation</h4>
-  <p style={{fontSize:12,color:"#64748b"}}>
+  <p style={{fontSize:12,color:"var(--muted)"}}>
    Use a real chunk ID from a reviewed search result. Evaluation accepts
    operator-labeled expected source IDs; results are metrics, not proof of truth.
   </p>
@@ -253,20 +256,21 @@ export default function MemoryGraphStudio({identity}:{identity:Identity|null}){
     onClick={()=>void task(async()=>setFeedback(await api("knowledge/feedback")))}>
     Show feedback summary</button>
   </div>
-  <label style={{display:"block",fontWeight:600,fontSize:12,marginTop:9}}>
-   Operator-labeled evaluation cases (JSON, max 12)
-   <textarea style={{...style,minHeight:72,fontFamily:"monospace"}} spellCheck={false}
-    value={evalCases} onChange={e=>setEvalCases(e.target.value)}/>
-  </label>
+  <StructuredJson label="Reviewed retrieval cases" value={evalCases} onChange={setEvalCases} schema={{item:{
+   label:"Retrieval case",sample:{query:"",relevantDocumentIds:[]},
+   fields:{query:{label:"Question"},relevantDocumentIds:{label:"Expected reviewed sources",
+    item:{label:"Source",sample:"",options:active.map(item=>({id:item.id,name:item.title}))}}},
+
+  }}}/>
   <button disabled={busy} style={btn}
    onClick={()=>void task(async()=>setLast(await api("knowledge/evaluate",{
-    k:5,cases:JSON.parse(evalCases) as unknown,...(agentId.startsWith("MKT-SPECIALIST-")?{agentId}:{})})))}>
+    k:5,cases:retrievalCaseRows(readJsonValue(evalCases,[])),...(agentId.startsWith("MKT-SPECIALIST-")?{agentId}:{})})))}>
    Run offline retrieval evaluation (no auto-learning)</button>
-  {error&&<p role="alert" style={{color:"#b91c1c"}}>{error}</p>}
-  {last!==null&&<pre style={{fontSize:12,padding:10,background:"#f8fafc",
+  {error&&<p role="alert" style={{color:"var(--danger)"}}>{error}</p>}
+  {last!==null&&<pre style={{fontSize:12,padding:10,background:"var(--surface-2)",
    borderRadius:8,whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>
    {JSON.stringify(last,null,2)}</pre>}
-  {feedback!==null&&<pre style={{fontSize:12,padding:10,background:"#f8fafc",
+  {feedback!==null&&<pre style={{fontSize:12,padding:10,background:"var(--surface-2)",
    borderRadius:8,whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>
    {JSON.stringify(feedback,null,2)}</pre>}
  </section>;

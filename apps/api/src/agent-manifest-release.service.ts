@@ -3,7 +3,7 @@ import {BadRequestException,ConflictException,ForbiddenException,Injectable,
 import {Prisma,type AgentManifestRevision} from '@prisma/client';
 import {randomUUID} from 'node:crypto';
 import {AGENT_ROSTER} from '@medsol/agent-runtime';
-import {PrismaService} from './prisma.service.js';
+import {PrismaService,withSerializableRetry} from './prisma.service.js';
 import {hasMarketingPermission} from './marketing-permissions.js';
 import type {VerifiedIdentity} from './oidc-identity.js';
 import {agentReleaseDigest,agentReleaseTrustConfig,
@@ -38,10 +38,10 @@ export class AgentManifestReleaseService{
  private transaction<T>(organizationId:string,fn:(tx:Prisma.TransactionClient)=>Promise<T>){
   if(!/^[a-zA-Z0-9_-]{3,160}$/.test(organizationId))
    throw new BadRequestException('Invalid tenant');
-  return this.db.$transaction(async tx=>{
+  return withSerializableRetry(()=>this.db.$transaction(async tx=>{
    await tx.$queryRaw`SELECT set_config('app.marketing_tenant_id', ${organizationId}, true)`;
    return fn(tx);
-  },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable});
+  },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable}));
  }
  private async authorize(tx:Prisma.TransactionClient,organizationId:string,
   identity:VerifiedIdentity){
@@ -121,7 +121,7 @@ export class AgentManifestReleaseService{
  }
  async requestSpecialistRetirement(organizationId:string,identity:VerifiedIdentity,raw:unknown){
   const input=retirementInput(raw),approvalId=retirementId(organizationId,input.requestKey);
-  return this.db.$transaction(async tx=>{
+  return withSerializableRetry(()=>this.db.$transaction(async tx=>{
    await tx.$queryRaw`SELECT set_config('app.marketing_tenant_id', ${organizationId}, true)`;
    await this.authorize(tx,organizationId,identity);
    await assertActorPermissionInTenantTransaction(tx,identity,'MANAGE_TENANT');
@@ -137,11 +137,11 @@ export class AgentManifestReleaseService{
    await tx.approval.create({data:{id:approvalId,organizationId,objectType:SPECIALIST_RETIREMENT,objectId:input.agentId,requiredAuthority:'HUMAN_MARKETING_AUTHORITY',riskLevel:'R3',requestedBy:identity.userId,scope,scopeDigest:retirementDigest(scope),scopeExpiresAt:new Date(scope.expiresAt)}});
    await tx.auditEvent.create({data:{organizationId,actorType:'HUMAN',actorId:identity.userId,action:'OFFLINE_SPECIALIST_RETIREMENT_REQUESTED',objectType:SPECIALIST_RETIREMENT,objectId:input.agentId,correlationId:approvalId,after:{scopeDigest:retirementDigest(scope),executionAuthorized:false}}});
    return{approvalId,decision:'PENDING',...scope,replayed:false};
-  },{isolationLevel:Prisma.TransactionIsolationLevel.ReadCommitted});
+  },{isolationLevel:Prisma.TransactionIsolationLevel.ReadCommitted}));
  }
  async requestSpecialistConfig(organizationId:string,identity:VerifiedIdentity,raw:unknown){
   const input=configInput(raw),approvalId=configId(organizationId,input.requestKey);
-  return this.db.$transaction(async tx=>{
+  return withSerializableRetry(()=>this.db.$transaction(async tx=>{
    await tx.$queryRaw`SELECT set_config('app.marketing_tenant_id', ${organizationId}, true)`;
    await this.authorize(tx,organizationId,identity);
    await assertActorPermissionInTenantTransaction(tx,identity,'MANAGE_TENANT');
@@ -161,7 +161,7 @@ export class AgentManifestReleaseService{
    await tx.approval.create({data:{id:approvalId,organizationId,objectType:SPECIALIST_CONFIG,objectId:input.agentId,requiredAuthority:'HUMAN_MARKETING_AUTHORITY',riskLevel:'R3',requestedBy:identity.userId,scope,scopeDigest:configDigest(scope),scopeExpiresAt:new Date(scope.expiresAt)}});
    await tx.auditEvent.create({data:{organizationId,actorType:'HUMAN',actorId:identity.userId,action:'OFFLINE_SPECIALIST_CONFIG_REQUESTED',objectType:SPECIALIST_CONFIG,objectId:input.agentId,correlationId:approvalId,after:{scopeDigest:configDigest(scope),version:scope.version,executionAuthorized:false}}});
    return{approvalId,decision:'PENDING',...scope,replayed:false};
-  },{isolationLevel:Prisma.TransactionIsolationLevel.ReadCommitted});
+  },{isolationLevel:Prisma.TransactionIsolationLevel.ReadCommitted}));
  }
  async requestSpecialist(organizationId:string,identity:VerifiedIdentity,raw:unknown){
   if(raw&&typeof raw==='object'&&!Array.isArray(raw)&&(raw as Record<string,unknown>).action==='CONFIGURE')return this.requestSpecialistConfig(organizationId,identity,raw);
@@ -169,7 +169,7 @@ export class AgentManifestReleaseService{
   const input=specialistInput(raw),approvalId=specialistApprovalId(organizationId,input.requestKey);
   // READ COMMITTED plus transaction-local advisory lock serializes proposals
   // and decisions using the same canonical tenant scope.
-  return this.db.$transaction(async tx=>{
+  return withSerializableRetry(()=>this.db.$transaction(async tx=>{
    await tx.$queryRaw`SELECT set_config('app.marketing_tenant_id', ${organizationId}, true)`;
    await this.authorize(tx,organizationId,identity);
    await assertActorPermissionInTenantTransaction(tx,identity,'MANAGE_TENANT');
@@ -190,7 +190,7 @@ export class AgentManifestReleaseService{
    await tx.auditEvent.create({data:{organizationId,actorType:'HUMAN',actorId:identity.userId,action:'OFFLINE_SPECIALIST_REVIEW_REQUESTED',
     objectType:SPECIALIST_REGISTRATION,objectId:scope.agentId,correlationId:approvalId,after:{scopeDigest:specialistDigest(scope),executionAuthorized:false}}});
    return{approvalId,decision:'PENDING',...scope,replayed:false};
-  },{isolationLevel:Prisma.TransactionIsolationLevel.ReadCommitted});
+  },{isolationLevel:Prisma.TransactionIsolationLevel.ReadCommitted}));
  }
  async teamPreview(organizationId:string,identity:VerifiedIdentity,raw:unknown){
   const input=parseTeamAssembly(raw);

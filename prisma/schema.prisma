@@ -46,6 +46,37 @@ enum AuditActorType {
   SYSTEM
 }
 model Organization {
+  // Part XV E36 earned media
+  earnedCoverage MarketingEarnedCoverage[]
+  // Part XV WF68 education journeys
+  educationJourneys MarketingEducationJourney[]
+  // Part XV C9c WF75
+  reportTemplates MarketingReportTemplate[]
+  automationRules AutomationRule[]
+  automationRuleFirings AutomationRuleFiring[]
+  // v2.8 Part XIV WF96
+  copilotConversations CopilotConversation[]
+  copilotMessages CopilotMessage[]
+  // v2.7 Part XIII WF92
+  adLaunches AdLaunch[]
+  adBudgetRules AdBudgetRule[]
+  adBudgetEvaluations AdBudgetEvaluation[]
+  adBudgetMoves AdBudgetMove[]
+  // v2.7 Part XIII WF94-WF95
+  trackingLinks MarketingTrackingLink[]
+  trackingLinkVisitDays MarketingTrackingLinkVisitDay[]
+  leadCaptures MarketingLeadCapture[]
+  // v2.7 Part XIII WF93
+  socialInboxThreads SocialInboxThread[]
+  socialInboxMessages SocialInboxMessage[]
+  socialReplyTemplates SocialReplyTemplate[]
+  // R5b
+  orgUnits OrgUnit[]
+  agencyAcceptances AgencyGrantAcceptance[]
+  approvalDelegations ApprovalDelegation[]
+  workspaceUsage TenantWorkspaceUsage[]
+  // Close-out Z4b
+  reconciliationSchedules MetricReconciliationSchedule[]
   id String @id @default(cuid())
   name String
   createdAt DateTime @default(now())
@@ -83,6 +114,7 @@ model Organization {
   marketingMetricObservations MarketingMetricObservation[]
   incidentResponses IncidentResponse[]
   tenantRoles TenantRoleDefinition[]
+  approvalRuleDefinitions ApprovalRuleDefinition[]
   creativeAssets CreativeAsset[]
   creativeAssetRevisions CreativeAssetRevision[]
   campaignPublications CampaignPublication[]
@@ -101,7 +133,113 @@ model Organization {
   brands Brand[]
   clientAgencyGrants AgencyGrant[] @relation("AgencyClientGrants")
   delegatedAgencyGrants AgencyGrant[] @relation("AgencyDelegateGrants")
+  workspaceLayouts WorkspaceLayout[]
+  notifications Notification[]
+  notificationPreferences NotificationPreference[]
+  reportSchedules ReportSchedule[]
+  contentDrafts ContentDraft[]
+  dashboardLayouts DashboardLayout[]
+  settingsDocuments SettingsDocument[]
+  governedProfiles GovernedProfile[]
+  claimReferences ClaimReference[]
+  regulatedMaterials RegulatedMaterial[]
+  marketObservations MarketObservation[]
+  qualityCases QualityCase[]
+  workServiceCatalogs WorkServiceCatalog[]
+  marketingWorkRequests MarketingWorkRequest[]
+  marketingWorkCapacities MarketingWorkCapacity[]
+  marketingPlanLines MarketingPlanLine[]
+  marketingPurchases MarketingPurchase[]
+  marketingKpiTargets MarketingKpiTarget[]
+  marketingLaunchReadiness MarketingLaunchReadiness[]
+  marketingCampaignCloseouts MarketingCampaignCloseout[]
+  marketingEvents MarketingEvent[]
+  marketingEventVendors MarketingEventVendor[]
+  marketingEventRegistrations MarketingEventRegistration[]
+  marketingOfflinePlacements MarketingOfflinePlacement[]
+  marketingMaterialStocks MarketingMaterialStock[]
+  marketingMaterialMovements MarketingMaterialMovement[]
+  marketingMaterialRecalls MarketingMaterialRecall[]
+  marketingTradeActivities MarketingTradeActivity[]
+  professionalEngagements ProfessionalEngagement[]
+  marketingCreatorAgreements MarketingCreatorAgreement[]
+  marketingCoopClaims MarketingCoopClaim[]
+  marketingInternalCommunications MarketingInternalCommunication[]
+  collateralDocuments CollateralDocument[]
+  creativeRightsRecords CreativeRightsRecord[]
+  creativeEditProposals CreativeEditProposal[]
+  marketingSupportTickets MarketingSupportTicket[]
+  marketingFieldDefinitions MarketingFieldDefinition[]
+  marketingConfigPackages MarketingConfigPackage[]
+  tenantAgentProfiles TenantAgentProfile[]
+  agentTeachingExamples AgentTeachingExample[]
+  agentConversations AgentConversation[]
+  agentConversationMessages AgentConversationMessage[]
+  marketingLeadRecords MarketingLeadRecord[]
+  marketingWebSnapshots MarketingWebSnapshot[]
+  marketingAdProposals MarketingAdProposal[]
+  workflowStudioDrafts WorkflowStudioDraft[]
+  workflowSupervisionActions WorkflowSupervisionAction[]
+  customKpiDefinitions CustomKpiDefinition[]
+  customFieldValues CustomFieldValue[]
+  configReleaseApplications ConfigReleaseApplication[]
+  recurringWorkRules RecurringWorkRule[]
+  planAmendments PlanAmendment[]
+  // Close-out Z6
+  planExchangeRates PlanExchangeRate[]
+  planScenarios PlanScenario[]
+  purchaseReconciliationEntries PurchaseReconciliationEntry[]
+  kpiObservationHistory KpiObservationHistory[]
+  kpiMonthlyReviews KpiMonthlyReview[]
+  launchTerritoryEvidence LaunchTerritoryEvidence[]
+  operationalHandoffs OperationalHandoff[]
+  // Close-out Y1
+  contentDerivatives ContentDerivative[]
+  creativeTemplates CreativeTemplate[]
+  copyVariants CopyVariant[]
+  managementKitInstallationRecords ManagementKitInstallation[]
+  masterDataImportRecords MasterDataImport[]
+  // Close-out Z7b
+  agentDispatchPolicies AgentDispatchPolicy[]
+  agentSkillRollouts AgentSkillRollout[]
+  agentRuntimeEvaluations AgentRuntimeEvaluation[]
+  blueprintKitPackages BlueprintKitPackage[]
+  // Close-out Z5b
+  customKpiSnapshots CustomKpiSnapshot[]
+  // Close-out Z6b
+  purchaseOrderAmendments PurchaseOrderAmendment[]
+  campaignSettlementEvidence CampaignSettlementEvidence[]
+  supplierInvoiceLinks SupplierInvoiceLink[]
+  portfolioRevisions ProductPortfolioRevision[]
+  marketEntitlements MarketProductEntitlement[]
+  translationMemory TranslationMemoryEntry[]
+  contentSeries ContentSeriesPlan[]
+  contentSeriesOccurrences ContentSeriesOccurrence[]
+  advocacyPrograms AdvocacyProgramme[]
+  advocacyShareRecords AdvocacyShareRecord[]
+  creativeAcquisitions CreativeResourceAcquisition[]
+  portableArchives TenantPortableArchive[]
+  tenantEntitlementRecords TenantEntitlement[]
+  tenantManualInvoices TenantManualInvoice[]
+  tenantDeletionRequestRecords TenantDeletionRequest[]
+  slaCalendarRevisionRecords SlaCalendarRevision[]
+  knowledgeVaultFileRecords KnowledgeVaultFile[]
+  voiceEditEvidence VoiceEditEvidence[]
+  safetyProcedures SafetyProcedure[]
+  syntheticRewardDefinitions SyntheticRewardDefinition[]
+  renderedArtifacts RenderedArtifact[]
+  rightsAttachments RightsAttachment[]
+  motionProjects MotionProject[]
+  motionRenderJobs MotionRenderJob[]
+  motionAudioTracks MotionAudioTrack[]
+  agentConversationParticipants AgentConversationParticipant[]
+  materialAnnotations MaterialAnnotation[]
+  regulatorSubmissions RegulatorSubmission[]
+  calendarReschedules CalendarReschedule[]
+  workRequestAttachments WorkRequestAttachment[]
 }
+
+
 model User {
   id String @id @default(cuid())
   organizationId String
@@ -110,9 +248,17 @@ model User {
   role String
   oidcSubject String?
   tenantRoleDefinitionId String?
+  templateKey String?
+  brandIds Json?
+  invitedAt DateTime?
+  // R5b (WF01/WF22): place in the organization structure and direct reporting line (validated in OrgStructureService).
+  orgUnitId String?
+  managerUserId String?
   tenantRole TenantRoleDefinition? @relation(fields:[organizationId,tenantRoleDefinitionId],references:[organizationId,id],onDelete:Restrict)
   authSessions AuthSession[]
   disabledAt DateTime?
+  // Security fix: sign-out-everywhere watermark; tokens issued at or before it cannot register a session.
+  sessionsRevokedAt DateTime?
   createdAt DateTime @default(now())
   organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
   @@unique([organizationId,id])
@@ -149,7 +295,12 @@ model AgentExecution {
   completedAt DateTime?
   agent Agent @relation(fields:[organizationId,agentId],references:[organizationId,id],onDelete:Restrict)
   organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  // Close-out Z7b
+  runtimeEvaluation AgentRuntimeEvaluation?
+  @@unique([organizationId,id])
   @@index([organizationId,correlationId])
+  // Close-out Z7
+  @@index([organizationId,startedAt])
 }
 model MarketingObjective {
   id String @id @default(cuid())
@@ -157,6 +308,12 @@ model MarketingObjective {
   name String
   description String
   metric Json?
+  period String?
+  ownerUserId String?
+  target String?
+  createdBy String?
+  approvalId String?
+  rolledFromObjectiveId String?
   status String @default("ACTIVE")
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -164,6 +321,8 @@ model MarketingObjective {
   campaigns Campaign[]
   @@unique([organizationId,id])
   @@index([organizationId,status])
+  @@index([organizationId,period])
+  @@unique([organizationId,period,rolledFromObjectiveId],map:"MarketingObjective_org_period_rollover_key")
 }
 model MarketingProduct {
   id String @id @default(cuid())
@@ -172,11 +331,16 @@ model MarketingProduct {
   name String
   vendor String?
   lifecycle String @default("ACTIVE")
+  // Close-out Z5b
+  version Int @default(1)
   marketingProfile Json?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
   campaigns Campaign[]
+  // Close-out Z6b
+  portfolioRevisions ProductPortfolioRevision[]
+  marketEntitlements MarketProductEntitlement[]
   @@unique([organizationId,id])
   @@unique([organizationId,code])
 }
@@ -223,6 +387,8 @@ model Approval {
   scopeDigest String?
   scope Json?
   scopeExpiresAt DateTime?
+  requiredSteps Json?
+  stepVotes Json?
   createdAt DateTime @default(now())
   decidedAt DateTime?
   organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
@@ -252,6 +418,8 @@ model AuditEvent {
   organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
   @@index([organizationId,occurredAt])
   @@index([organizationId,objectType,objectId])
+  // E06/WF65: phase-change notifications read status changes by action.
+  @@index([organizationId,action,occurredAt])
 }
 model CommandReceipt {
   id String @id @default(cuid())
@@ -363,6 +531,8 @@ model AuthSession {
   userId String
   expiresAt DateTime
   revokedAt DateTime?
+  // Security fix: sign-in evidence for step-up (auth_time, or iat of a token minted at registration); null = none.
+  signInAt DateTime?
   createdAt DateTime @default(now())
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   user User @relation(fields:[organizationId,userId],references:[organizationId,id],onDelete:Restrict)
@@ -374,6 +544,8 @@ model ModelBudget {
   limitMicros BigInt
   reservedMicros BigInt @default(0)
   spentMicros BigInt @default(0)
+  // R5c: spend is per calendar month (UTC); the period rolls over automatically and is audited.
+  periodStart DateTime @default(now())
   updatedAt DateTime @updatedAt
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
 }
@@ -438,7 +610,10 @@ model AgentSkillProposal {
   decidedBy String?
   decidedAt DateTime?
   createdAt DateTime @default(now())
+  // Close-out Z7b
+  rollouts AgentSkillRollout[]
   organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
   @@unique([organizationId,agentId,skillKey,version], map:"AgentSkillProposal_org_agent_skill_version_key")
   @@index([organizationId,status,createdAt], map:"AgentSkillProposal_org_status_created_idx")
 }
@@ -601,7 +776,9 @@ model AgencyGrant {
   clientOrganization Organization @relation("AgencyClientGrants",fields:[clientOrganizationId],references:[id],onDelete:Restrict)
   agencyOrganization Organization @relation("AgencyDelegateGrants",fields:[agencyOrganizationId],references:[id],onDelete:Restrict)
   brand Brand @relation(fields:[clientOrganizationId,brandId],references:[organizationId,id],onDelete:Restrict)
-  @@unique([clientOrganizationId,agencyOrganizationId,brandId],map:"AgencyGrant_scope_key")
+  acceptance AgencyGrantAcceptance?
+  // R5a: at most one ACTIVE grant per scope (partial unique index "AgencyGrant_active_scope_key" in migration r5a_agency_grant_renewal).
+  @@index([clientOrganizationId,agencyOrganizationId,brandId],map:"AgencyGrant_scope_idx")
   @@index([clientOrganizationId,status,expiresAt])
   @@index([agencyOrganizationId,status,expiresAt])
 }
@@ -756,6 +933,8 @@ model CampaignPublication {
   organizationId String
   campaignId String
   creativeAssetRevisionId String
+  copyVariantId String?
+  copyVariantVersion Int?
   approvalId String
   scopeDigest String
   requestKey String
@@ -767,6 +946,7 @@ model CampaignPublication {
   organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
   campaign Campaign @relation(fields:[organizationId,campaignId],references:[organizationId,id],onDelete:Restrict)
   creativeAssetRevision CreativeAssetRevision @relation(fields:[organizationId,creativeAssetRevisionId],references:[organizationId,id],onDelete:Restrict)
+  copyVariant CopyVariant? @relation(fields:[organizationId,copyVariantId],references:[organizationId,id],onDelete:Restrict,map:"CampaignPublication_org_copy_fk")
   approval Approval @relation(fields:[organizationId,approvalId],references:[organizationId,id],onDelete:Restrict)
   attempts PublicationAttempt[]
   @@unique([organizationId,id])
@@ -1187,6 +1367,7 @@ model SocialCommunityCase {
  updatedAt DateTime @updatedAt
  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
  brand Brand @relation(fields:[organizationId,brandId],references:[organizationId,id],onDelete:Restrict)
+ listeningEvidence SocialCommunityListeningEvidence?
  @@unique([organizationId,id])
  @@unique([organizationId,brandId,discussionId])
  @@index([organizationId,brandId,status,updatedAt],map:"SocialCommunityCase_queue_idx")
@@ -1263,4 +1444,2513 @@ model MarketingConversionSubmission {
  @@unique([organizationId,requestKey])
  @@unique([organizationId,formId,contactId],map:"ConversionSubmission_form_contact_uq")
  @@index([organizationId,formId,createdAt],map:"ConversionSubmission_form_idx")
+}
+
+// ── K1 launch: managed workspace tabs ─────────────────────────────────────
+/** One versioned, audited tab layout per tenant (validated by validateTabLayout). */
+model WorkspaceLayout {
+  id String @id @default(cuid())
+  organizationId String
+  layout Json
+  version Int @default(1)
+  updatedBy String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId])
+  @@unique([organizationId,id])
+}
+
+// ── K2 launch: notifications and reporting ────────────────────────────────
+/** In-app notification for one recipient. Derived from canonical owners; never an action authority. */
+model Notification {
+  id String @id @default(cuid())
+  organizationId String
+  userId String
+  type String
+  severity String
+  title String
+  body String
+  link String?
+  sourceType String
+  sourceId String
+  dedupeKey String
+  readAt DateTime?
+  createdAt DateTime @default(now())
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@unique([organizationId,userId,dedupeKey])
+  @@index([organizationId,userId,readAt,createdAt])
+}
+/** Per-user channel preferences (validated by effectiveChannels; critical events cannot be muted). */
+model NotificationPreference {
+  id String @id @default(cuid())
+  organizationId String
+  userId String
+  preferences Json
+  // Close-out Z4
+  briefHourUtc Int?
+  version Int @default(1)
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@unique([organizationId,userId])
+}
+/** Scheduled report delivery; each run re-checks the recipients' permission to the report. */
+model ReportSchedule {
+  id String @id @default(cuid())
+  organizationId String
+  reportId String
+  cadence String
+  params Json
+  recipients Json
+  enabled Boolean @default(true)
+  nextRunAt DateTime
+  lastRunAt DateTime?
+  version Int @default(1)
+  createdBy String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@index([organizationId,enabled,nextRunAt])
+}
+
+// ── K3 launch: governed AI/template content drafts ────────────────────────
+/** Versioned internal draft. Never published or approved by itself; source states honestly
+ *  whether text came from a real model, a simulated model or a deterministic template. */
+model ContentDraft {
+  id String @id @default(cuid())
+  organizationId String
+  kind String
+  channel String?
+  language String @default("en")
+  title String
+  status String @default("DRAFT")
+  source String
+  content Json
+  qualityFlags Json
+  brief String
+  brandId String?
+  // Close-out Z6
+  brandPolicyPin Json?
+  observanceId String?
+  observanceDate String?
+  modelRequestId String?
+  version Int @default(1)
+  createdBy String
+  updatedBy String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@index([organizationId,status,updatedAt])
+}
+
+// C1 — tenant approval rule definitions. Approval remains the decision owner.
+model ApprovalRuleDefinition {
+  id String @id @default(cuid())
+  organizationId String
+  ruleId String
+  name String
+  objectType String
+  enabled Boolean @default(true)
+  when Json
+  require Json
+  version Int @default(1)
+  createdBy String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@unique([organizationId,ruleId])
+  @@index([organizationId,objectType,enabled])
+}
+
+ // C2 — dashboard presentation preferences only.
+model DashboardLayout {
+ id String @id @default(cuid())
+ organizationId String
+ userId String
+ dashboardId String
+ // Close-out Z5b
+ title String?
+ widgets Json
+ shared Boolean @default(false)
+ version Int @default(1)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ @@unique([organizationId,id])
+ @@unique([organizationId,userId,dashboardId])
+}
+ // C3 — versioned typed settings (no credentials).
+model SettingsDocument {
+ id String @id @default(cuid())
+ organizationId String
+ scope String
+ scopeRef String
+ values Json
+ version Int @default(1)
+ updatedBy String
+ updatedAt DateTime @updatedAt
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ @@unique([organizationId,id])
+ @@unique([organizationId,scope,scopeRef])
+}
+
+// Build-24 K6 — company context, brand voice, regulated review, trends & competitors, quality & safety.
+// Versioned governed profiles: MARKETING_CONTEXT (WF44), BRAND_VOICE (WF50), RULEBOOK (E40). Each kind has one owning service.
+model GovernedProfile {
+ id String @id @default(cuid())
+ organizationId String
+ kind String
+ scopeKey String
+ version Int
+ status String
+ content Json
+ digest String
+ submittedBy String
+ approvalId String?
+ decidedBy String?
+ decidedAt DateTime?
+ createdAt DateTime @default(now())
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ @@unique([organizationId,id])
+ @@unique([organizationId,kind,scopeKey,version])
+ @@index([organizationId,kind,scopeKey,status])
+}
+// E40 claim substantiation: every regulated claim points to an approved reference.
+model ClaimReference {
+ id String @id @default(cuid())
+ organizationId String
+ claimText String
+ referenceType String
+ citation String
+ documentRef String?
+ productRef String?
+ validUntil DateTime?
+ // Close-out Z6b
+ brandId String?
+ brandPolicyId String?
+ evidenceDocumentId String?
+ evidenceDigest String?
+ priorClaimId String?
+ approvalId String?
+ status String @default("ACTIVE")
+ version Int @default(1)
+ createdBy String
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ @@unique([organizationId,id])
+ @@index([organizationId,status])
+}
+// E40/WF45 regulated material lifecycle, bound to the exact content digest it was reviewed on.
+model RegulatedMaterial {
+ id String @id @default(cuid())
+ organizationId String
+ title String
+ materialType String
+ objectRef String?
+ contentDigest String
+ content Json
+ jurisdiction String
+ productType String
+ audience String
+ rulebookProfileId String?
+ checks Json
+ claimRefIds Json
+ status String
+ approvalId String?
+ approvalCode String?
+ validFrom DateTime?
+ expiresAt DateTime?
+ reviewDueAt DateTime?
+ withdrawnReason String?
+ version Int @default(1)
+ createdBy String
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ annotations MaterialAnnotation[]
+ submissions RegulatorSubmission[]
+ @@unique([organizationId,id])
+ @@unique([organizationId,approvalCode])
+ @@index([organizationId,status])
+}
+// E44 trend and competitor observations (manual or imported; never scraped).
+model MarketObservation {
+ id String @id @default(cuid())
+ organizationId String
+ kind String
+ subject String
+ sourceLabel String
+ sourceRef String?
+ observedAt DateTime
+ metrics Json
+ notes String?
+ createdBy String
+ createdAt DateTime @default(now())
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ @@unique([organizationId,id])
+ @@index([organizationId,kind,subject,observedAt])
+}
+// WF63 corrective actions, WF64 safety/complaint escalations, WF66 data-quality issues.
+model QualityCase {
+ id String @id @default(cuid())
+ organizationId String
+ kind String
+ title String
+ severity String
+ status String
+ description String
+ sourceRef String?
+ ownerUserId String?
+ dueAt DateTime?
+ escalatedAt DateTime?
+ rootCause String?
+ actions Json
+ closure String?
+ closedBy String?
+ version Int @default(1)
+ createdBy String
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ rootCauseEvidence Json?
+ incidentRef String?
+ effectivenessDueAt DateTime?
+ effectivenessReview Json?
+ @@unique([organizationId,id])
+ @@index([organizationId,kind,status])
+}
+
+// Build-24 X1 — work intake, capacity and commercial planning (standalone tasks use WorkflowExecution).
+model WorkServiceCatalog {
+ id String @id @default(cuid())
+ organizationId String
+ name String
+ policy Json
+ requiredFields Json
+ defaultAssigneeRole String
+ enabled Boolean @default(true)
+ version Int @default(1)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ @@unique([organizationId,id])
+ @@unique([organizationId,name])
+ @@index([organizationId,updatedAt])
+}
+model MarketingWorkRequest {
+ id String @id @default(cuid())
+ organizationId String
+ serviceId String
+ title String
+ details Json
+ status String @default("NEW")
+ taskId String?
+ notBefore DateTime? @db.Date
+ dueBy DateTime? @db.Date
+ requestedBy String
+ version Int @default(1)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ @@unique([organizationId,id])
+ @@index([organizationId,updatedAt])
+ @@index([organizationId,status,dueBy])
+}
+model MarketingWorkCapacity {
+ id String @id @default(cuid())
+ organizationId String
+ userId String
+ weeklyMinutes Int
+ version Int @default(1)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ @@unique([organizationId,id])
+ @@unique([organizationId,userId])
+ @@index([organizationId,updatedAt])
+}
+model MarketingPlanLine {
+ id String @id @default(cuid())
+ organizationId String
+ year Int
+ quarter Int
+ program String
+ tactic String
+ campaignId String?
+ objectiveId String?
+ rolledFromPlanLineId String?
+ brandId String?
+ productId String?
+ market String
+ channel String
+ currency String
+ plannedMinor Int
+ status String @default("DRAFT")
+ approvalId String?
+ createdBy String
+ version Int @default(1)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ @@unique([organizationId,id])
+ @@index([organizationId,updatedAt])
+ @@index([organizationId,objectiveId])
+ @@unique([organizationId,year,quarter,rolledFromPlanLineId],map:"MarketingPlanLine_org_quarter_rollover_key")
+}
+model MarketingPurchase {
+ id String @id @default(cuid())
+ organizationId String
+ planLineId String
+ title String
+ status String @default("REQUESTED")
+ quotes Json
+ selectedQuote Int?
+ selectionReason String?
+ committedMinor Int @default(0)
+ actualMinor Int @default(0)
+ approvalId String?
+ poRef String?
+ deliveryEvidence String?
+ invoiceRef String?
+ requestedBy String
+ version Int @default(1)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ // Close-out Z6b
+ orderAmendments PurchaseOrderAmendment[]
+ settlementEvidence CampaignSettlementEvidence[]
+ @@unique([organizationId,id])
+ @@index([organizationId,updatedAt])
+}
+model MarketingKpiTarget {
+ id String @id @default(cuid())
+ organizationId String
+ objectiveId String
+ planLineId String?
+ campaignId String?
+ name String
+ unit String
+ direction String
+ baseline Float
+ target Float
+ period String
+ actual Float?
+ evidence String?
+ observedAt DateTime?
+ correctiveTaskId String?
+ version Int @default(1)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ @@unique([organizationId,id])
+ @@index([organizationId,updatedAt])
+}
+model MarketingLaunchReadiness {
+ id String @id @default(cuid())
+ organizationId String
+ productId String
+ markets Json
+ launchDate DateTime
+ checklist Json
+ status String @default("DRAFT")
+ approvalId String?
+ decisionReason String?
+ createdBy String
+ version Int @default(1)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ territoryEvidenceDigest String?
+ @@unique([organizationId,id])
+ @@index([organizationId,updatedAt])
+}
+model MarketingCampaignCloseout {
+ id String @id @default(cuid())
+ organizationId String
+ campaignId String
+ snapshot Json
+ lessons Json
+ obligations String
+ status String @default("DRAFT")
+ approvalId String?
+ createdBy String
+ version Int @default(1)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ // Close-out Z6b
+ settlementEvidence CampaignSettlementEvidence[]
+ @@unique([organizationId,id])
+ @@unique([organizationId,campaignId])
+ @@index([organizationId,updatedAt])
+}
+
+// Build-24 X2 — events, field and professional engagement.
+model MarketingEvent {
+ id String @id @default(cuid())
+ organizationId String
+ title String
+ eventType String
+ purpose String
+ audience String
+ venue String
+ virtual Boolean
+ startsAt DateTime
+ endsAt DateTime
+ timeZone String
+ capacity Int
+ goals Json
+ budget Json
+ checklist Json
+ runOfShow Json
+ currency String
+ outcome Json?
+ status String @default("IDEA")
+ createdBy String
+ version Int @default(1)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ @@unique([organizationId,id])
+ @@index([organizationId,updatedAt])
+}
+model MarketingEventVendor {
+ id String @id @default(cuid())
+ organizationId String
+ eventId String
+ category String
+ supplier String
+ quoteMinor Int
+ criteria Json
+ selectionReason String?
+ status String @default("CANDIDATE")
+ approvalId String?
+ createdBy String
+ version Int @default(1)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ @@unique([organizationId,id])
+ @@index([organizationId,updatedAt])
+}
+model MarketingEventRegistration {
+ id String @id @default(cuid())
+ organizationId String
+ eventId String
+ name String
+ email String
+ company String
+ consent Boolean
+ consentAt DateTime?
+ status String
+ checkedInAt DateTime?
+ createdBy String
+ version Int @default(1)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ @@unique([organizationId,id])
+ @@unique([organizationId,eventId,email])
+ @@index([organizationId,updatedAt])
+}
+model MarketingOfflinePlacement {
+ id String @id @default(cuid())
+ organizationId String
+ channel String
+ market String
+ startsAt DateTime
+ endsAt DateTime
+ costMinor Int
+ currency String
+ planLineId String?
+ proofRef String?
+ results Json?
+ createdBy String
+ version Int @default(1)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ @@unique([organizationId,id])
+ @@index([organizationId,updatedAt])
+}
+model MarketingMaterialStock {
+ id String @id @default(cuid())
+ organizationId String
+ name String
+ materialKind String
+ regulatedMaterialId String
+ approvalCode String
+ expiresAt DateTime
+ status String @default("ACTIVE")
+ createdBy String
+ version Int @default(1)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ @@unique([organizationId,id])
+ @@index([organizationId,updatedAt])
+}
+model MarketingMaterialMovement {
+ id String @id @default(cuid())
+ organizationId String
+ stockId String
+ kind String
+ holder String
+ quantity Int
+ sequence Int
+ receiptRef String
+ createdBy String
+ version Int @default(1)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ @@unique([organizationId,id])
+ @@unique([organizationId,stockId,receiptRef])
+ @@unique([organizationId,stockId,sequence])
+ @@index([organizationId,updatedAt])
+}
+model MarketingMaterialRecall {
+ id String @id @default(cuid())
+ organizationId String
+ stockId String
+ holder String
+ quantity Int
+ reason String
+ status String @default("PENDING")
+ acknowledgedBy String?
+ acknowledgedAt DateTime?
+ evidence String?
+ version Int @default(1)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ @@unique([organizationId,id])
+ @@unique([organizationId,stockId,holder])
+ @@index([organizationId,updatedAt])
+}
+model MarketingTradeActivity {
+ id String @id @default(cuid())
+ organizationId String
+ retailer String
+ activity String
+ market String
+ displayRef String
+ photoAuditRef String
+ outcome String
+ observedAt DateTime
+ createdBy String
+ version Int @default(1)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ @@unique([organizationId,id])
+ @@index([organizationId,updatedAt])
+}
+model ProfessionalEngagement {
+ id String @id @default(cuid())
+ organizationId String
+ engagementType String
+ professional Json
+ purpose String
+ deliverables String
+ fmvRef String
+ compensationMinor Int
+ currency String
+ plannedDate DateTime
+ status String @default("DRAFT")
+ approvalId String?
+ deliveryEvidence String?
+ deliveredAt DateTime?
+ createdBy String
+ version Int @default(1)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ @@unique([organizationId,id])
+ @@index([organizationId,updatedAt])
+}
+model MarketingCreatorAgreement {
+ id String @id @default(cuid())
+ organizationId String
+ handle String
+ platform String
+ audience String
+ safetyNotes String
+ deliverables String
+ disclosure String
+ rights Json
+ expiresAt DateTime
+ contentRef String?
+ status String @default("DRAFT")
+ approvalId String?
+ createdBy String
+ version Int @default(1)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ @@unique([organizationId,id])
+ @@index([organizationId,updatedAt])
+}
+model MarketingCoopClaim {
+ id String @id @default(cuid())
+ organizationId String
+ productId String
+ partner String
+ jointPlan String
+ eligibilityRef String
+ fundMinor Int
+ claimMinor Int
+ currency String
+ deliveryEvidence String
+ expenseRef String
+ status String @default("DRAFT")
+ approvalId String?
+ settlementRef String?
+ disputeReason String?
+ createdBy String
+ version Int @default(1)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ // Close-out Z6b
+ invoiceLinks SupplierInvoiceLink[]
+ @@unique([organizationId,id])
+ @@unique([organizationId,expenseRef])
+ @@index([organizationId,updatedAt])
+}
+model MarketingInternalCommunication {
+ id String @id @default(cuid())
+ organizationId String
+ title String
+ brief String
+ audienceClass String
+ draftRef String
+ status String @default("DRAFT")
+ approvalId String?
+ feedback String?
+ createdBy String
+ version Int @default(1)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ @@unique([organizationId,id])
+ @@index([organizationId,updatedAt])
+}
+
+// Build-24 x3-creative-rights
+model CollateralDocument {
+  id String @id @default(cuid())
+  organizationId String
+  brandId String
+  title String
+  format String
+  locale String
+  market String
+  audience String
+  content Json
+  brandRevisionId String
+  // Close-out Z6b
+  brandPolicyPin Json?
+  status String @default("DRAFT")
+  approvalId String?
+  createdBy String
+  version Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@index([organizationId,updatedAt])
+}
+model CreativeRightsRecord {
+  id String @id @default(cuid())
+  organizationId String
+  kind String
+  title String
+  sourceRef String
+  creator String
+  rights Json?
+  status String @default("DISCOVERED")
+  approvalId String?
+  expiresAt DateTime?
+  createdBy String
+  version Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ // Close-out Z6b
+ acquisitions CreativeResourceAcquisition[]
+  @@unique([organizationId,id])
+  @@index([organizationId,updatedAt])
+}
+model CreativeEditProposal {
+  id String @id @default(cuid())
+  organizationId String
+  revisionId String
+  sourceDigest String
+  recipe Json
+  status String @default("RENDER_PENDING_NO_ENGINE")
+  createdBy String
+  version Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@index([organizationId,updatedAt])
+}
+
+// Build-24 x4-admin-config
+model MarketingSupportTicket {
+  id String @id @default(cuid())
+  organizationId String
+  title String
+  category String
+  priority String
+  description String
+  diagnostics Json
+  status String @default("OPEN")
+  requestedBy String
+  assignedTo String?
+  dueAt DateTime
+  resolution String?
+  version Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  slaPolicy Json?
+  slaEvents Json?
+  slaStartAt DateTime?
+  originalDueAt DateTime?
+  pausedAt DateTime?
+  @@unique([organizationId,id])
+  @@index([organizationId,updatedAt])
+}
+model MarketingFieldDefinition {
+  id String @id @default(cuid())
+  organizationId String
+  objectType String
+  key String
+  label String
+  fieldType String
+  required Boolean
+  options Json
+  // Close-out Z5
+  requiredWhen Json?
+  // Close-out Z5b
+  sectionLabel String @default("Additional details")
+  position Int @default(100)
+  createdBy String
+  version Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@unique([organizationId,objectType,key])
+  @@index([organizationId,updatedAt])
+}
+model MarketingConfigPackage {
+  id String @id @default(cuid())
+  organizationId String
+  title String
+  changes Json
+  status String @default("DRAFT")
+  approvalId String?
+  createdBy String
+  version Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@index([organizationId,updatedAt])
+}
+
+// Build-24 x5-ai-workforce
+model TenantAgentProfile {
+  id String @id @default(cuid())
+  organizationId String
+  agentId String
+  displayName String
+  instructions String
+  status String @default("DRAFT")
+  approvalId String?
+  createdBy String
+  version Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@index([organizationId,updatedAt])
+}
+model AgentTeachingExample {
+  id String @id @default(cuid())
+  organizationId String
+  profileId String
+  label String
+  split String
+  input String
+  expected String
+  rightsNote String
+  status String @default("IN_REVIEW")
+  // Close-out Z7b
+  retentionUntil DateTime?
+  retentionState String @default("RETAINED")
+  approvalId String?
+  createdBy String
+  version Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@index([organizationId,updatedAt])
+}
+model AgentConversation {
+  id String @id @default(cuid())
+  organizationId String
+  profileId String
+  title String
+  ownerId String
+  version Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  participants AgentConversationParticipant[]
+  @@unique([organizationId,id])
+  @@index([organizationId,updatedAt])
+}
+model AgentConversationMessage {
+  id String @id @default(cuid())
+  organizationId String
+  threadId String
+  mode String
+  message String
+  response Json
+  taskId String?
+  createdBy String
+  version Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@index([organizationId,updatedAt])
+}
+
+// Build-24 x6-integrations
+model MarketingLeadRecord {
+  id String @id @default(cuid())
+  organizationId String
+  name String
+  email String
+  company String
+  source String
+  consentEvidence String?
+  stage String @default("INQUIRY")
+  ownerId String
+  dueAt DateTime
+  handoff Json?
+  feedback String?
+  createdBy String
+  version Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@unique([organizationId,email])
+  @@index([organizationId,updatedAt])
+}
+model MarketingWebSnapshot {
+  id String @id @default(cuid())
+  organizationId String
+  url String
+  html String
+  findings Json
+  taskId String?
+  createdBy String
+  version Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@index([organizationId,updatedAt])
+}
+model MarketingAdProposal {
+  id String @id @default(cuid())
+  organizationId String
+  accountRef String
+  campaignRef String
+  observation Json
+  proposal String
+  status String @default("IN_REVIEW")
+  approvalId String?
+  createdBy String
+  version Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@index([organizationId,updatedAt])
+}
+
+// Close-out K9 — Workflow Studio, Blueprint Studio, agent teams and run supervision
+model WorkflowStudioDraft {
+  id String @id @default(cuid())
+  organizationId String
+  kind String
+  blueprintId String
+  definitionVersion Int
+  title String
+  description String
+  graph Json
+  stepSettings Json
+  team Json?
+  // Close-out round 2 (S09): saved canvas positions (presentation only; not signed)
+  layout Json?
+  compileReport Json?
+  compiledDigest String?
+  status String @default("DRAFT")
+  createdBy String
+  updatedBy String
+  version Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@unique([organizationId,blueprintId,definitionVersion])
+  @@index([organizationId,updatedAt])
+}
+model WorkflowSupervisionAction {
+  id String @id @default(cuid())
+  organizationId String
+  workflowExecutionId String
+  action String
+  reason String
+  actorId String
+  fromStatus String
+  toStatus String
+  fromLeaseGeneration Int
+  createdAt DateTime @default(now())
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@index([organizationId,workflowExecutionId,createdAt])
+}
+
+// Close-out K10 — custom KPIs, custom field values and staged configuration release
+model CustomKpiDefinition {
+  id String @id @default(cuid())
+  organizationId String
+  name String
+  definition Json
+  // Close-out Z5b
+  recipientIds String[] @default([])
+  status String @default("DRAFT")
+  approvalId String?
+  createdBy String
+  version Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  snapshots CustomKpiSnapshot[]
+  @@unique([organizationId,id])
+  @@index([organizationId,status])
+}
+// Close-out Z5b
+model CustomKpiSnapshot {
+ id String @id @default(cuid())
+ organizationId String
+ kpiId String
+ definitionVersion Int
+ day String
+ result Json
+ recordedAt DateTime @default(now())
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ kpi CustomKpiDefinition @relation(fields:[organizationId,kpiId],references:[organizationId,id],onDelete:Restrict)
+ @@unique([organizationId,id])
+ @@unique([organizationId,kpiId,definitionVersion,day])
+ @@index([organizationId,kpiId,day])
+}
+model CustomFieldValue {
+  id String @id @default(cuid())
+  organizationId String
+  objectType String
+  objectId String
+  values Json
+  updatedBy String
+  version Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@unique([organizationId,objectType,objectId])
+}
+model ConfigReleaseApplication {
+  id String @id @default(cuid())
+  organizationId String
+  packageId String
+  action String
+  settingsVersionBefore Int
+  settingsVersionAfter Int
+  before Json
+  after Json
+  verification Json
+  reason String
+  actorId String
+  createdAt DateTime @default(now())
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@index([organizationId,packageId,createdAt])
+}
+
+// Close-out Y3 — Work, plans and finance evidence
+model RecurringWorkRule {
+  id String @id @default(cuid())
+  organizationId String
+  title String
+  frequency String
+  firstAt DateTime
+  endAt DateTime
+  task Json
+  enabled Boolean @default(true)
+  // Close-out Z4
+  nextRunAt DateTime?
+  createdBy String
+  version Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@index([organizationId,updatedAt])
+  @@index([organizationId,enabled,nextRunAt])
+}
+model PlanAmendment {
+  id String @id @default(cuid())
+  organizationId String
+  planLineId String
+  planVersion Int
+  beforeMinor Int
+  afterMinor Int
+  reason String
+  approvalId String?
+  status String
+  createdBy String
+  version Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@index([organizationId,updatedAt])
+}
+// Close-out Z6: manually sourced rates require independent finance approval.
+model PlanExchangeRate {
+  id String @id @default(cuid())
+  organizationId String
+  fromCurrency String
+  toCurrency String
+  effectiveOn DateTime @db.Date
+  rateNumerator BigInt
+  sourceReference String
+  approvalId String?
+  status String
+  createdBy String
+  version Int @default(1)
+  createdAt DateTime @default(now())
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@index([organizationId,toCurrency,status,fromCurrency,effectiveOn(sort: Desc)],map:"PlanExchangeRate_lookup_idx")
+}
+model PlanScenario {
+  id String @id @default(cuid())
+  organizationId String
+  title String
+  allocations Json
+  status String
+  approvalId String?
+  createdBy String
+  version Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@index([organizationId,updatedAt])
+}
+model PurchaseReconciliationEntry {
+  id String @id @default(cuid())
+  organizationId String
+  purchaseId String
+  kind String
+  reference String
+  amountMinor Int
+  evidence String
+  createdBy String
+  version Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ // Close-out Z6b
+ supplierInvoiceLinks SupplierInvoiceLink[]
+  @@unique([organizationId,id])
+  @@unique([organizationId,kind,reference])
+  @@index([organizationId,updatedAt])
+}
+model KpiObservationHistory {
+  id String @id @default(cuid())
+  organizationId String
+  kpiId String
+  targetVersion Int
+  value Float?
+  period String
+  evidence String
+  createdBy String
+  version Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@unique([organizationId,kpiId,targetVersion])
+  @@index([organizationId,updatedAt])
+}
+model KpiMonthlyReview {
+  id String @id @default(cuid())
+  organizationId String
+  objectiveId String
+  period String
+  snapshot Json
+  notes String
+  taskIds Json
+  createdBy String
+  version Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@index([organizationId,updatedAt])
+}
+model LaunchTerritoryEvidence {
+  id String @id @default(cuid())
+  organizationId String
+  launchId String
+  launchVersion Int
+  market String
+  // Close-out Z6b
+  sourcePin Json?
+  stockEvidence String
+  priceEvidence String
+  verifiedAt DateTime
+  createdBy String
+  version Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@unique([organizationId,launchId,market])
+  @@index([organizationId,updatedAt])
+}
+
+model OperationalHandoff {
+ id String @id @default(cuid())
+ organizationId String
+ sourceKind String
+ sourceId String
+ sourceVersion Int
+ sourceDigest String
+ templateId String
+ planLineId String?
+ taskIds Json
+ leadIds Json
+ requestDigest String
+ organizerId String
+ status String @default("OPEN")
+ acceptance Json?
+ createdBy String
+ version Int @default(1)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ @@unique([organizationId,id])
+ @@unique([organizationId,sourceKind,sourceId,sourceVersion],map:"operational_handoff_source_version_key")
+ @@index([organizationId,updatedAt])
+}
+
+// Close-out Y1
+model ContentDerivative {
+  id String @id @default(cuid())
+  organizationId String
+  sourceRevisionId String
+  sourceVersion Int
+  sourceDigest String
+  rightsRecordId String
+  rightsVersion Int
+  brandRevisionId String
+  kind String
+  market String
+  channel String
+  locale String
+  format String
+  content Json
+  checks Json
+  reviewDueAt DateTime
+  status String @default("DRAFT")
+  approvalId String?
+  createdBy String
+  version Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ // Close-out Z6b
+ translationMemory TranslationMemoryEntry[]
+ plannedSeries ContentSeriesPlan[]
+ advocacyPrograms AdvocacyProgramme[]
+  @@unique([organizationId,id])
+  @@index([organizationId,updatedAt])
+  @@index([organizationId,sourceRevisionId])
+}
+
+// Close-out Y1
+model CreativeTemplate {
+  id String @id @default(cuid())
+  organizationId String
+  sourceRevisionId String
+  sourceVersion Int
+  sourceDigest String
+  rightsRecordId String
+  rightsVersion Int
+  brandRevisionId String
+  title String
+  market String
+  channel String
+  slots Json
+  formats Json
+  locales Json
+  status String @default("DRAFT")
+  approvalId String?
+  createdBy String
+  version Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@index([organizationId,updatedAt])
+  @@index([organizationId,sourceRevisionId])
+}
+
+// Close-out Y1
+model CopyVariant {
+  id String @id @default(cuid())
+  organizationId String
+  campaignId String
+  channel String
+  experimentRef String?
+  content Json
+  status String @default("DRAFT")
+  approvalId String?
+  createdBy String
+  version Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  publications CampaignPublication[]
+  @@unique([organizationId,id])
+  @@index([organizationId,updatedAt])
+  @@index([organizationId,campaignId])
+}
+
+// Close-out Y2 — administration and data depth
+model ManagementKitInstallation {
+  id String @id @default(cuid())
+  organizationId String
+  kitId String
+  kitVersion Int
+  state String
+  manifest Json
+  proposal Json?
+  approvalId String?
+  requestedBy String
+  version Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@unique([organizationId,kitId])
+}
+
+model MasterDataImport {
+  id String @id @default(cuid())
+  organizationId String
+  kind String
+  rows Json
+  status String
+  approvalId String?
+  createdBy String
+  version Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
+
+}
+
+model TenantEntitlement {
+  id String @id @default(cuid())
+  organizationId String
+  plan String
+  seatLimit Int
+  campaignLimit Int?
+  // R5c (WF91/E27): optional monthly allowance of AI agent model calls for the plan.
+  agentRunMonthlyLimit Int?
+  features Json
+  version Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@unique([organizationId])
+}
+
+model TenantDeletionRequest {
+  id String @id @default(cuid())
+  organizationId String
+  status String
+  reason String
+  requestedBy String
+  approvalId String?
+  notBefore DateTime
+  // Close-out Z5b
+  readiness Json?
+  version Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
+
+}
+
+model SlaCalendarRevision {
+  id String @id @default(cuid())
+  organizationId String
+  calendar Json
+  version Int
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@unique([organizationId,version])
+}
+
+model KnowledgeVaultFile {
+  id String @id @default(cuid())
+  organizationId String
+  name String
+  mime String
+  size Int
+  digest String
+  storageKey String
+  createdBy String
+  knowledgeDocumentId String?
+  status String
+  version Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
+
+}
+
+// Close-out Y5 — reviewed voice evidence, safety procedure and synthetic reward catalogue.
+model VoiceEditEvidence {
+ id String @id @default(cuid())
+ organizationId String
+ draftId String
+ draftVersion Int
+ brandId String?
+ beforeContent Json
+ afterContent Json
+ createdBy String
+ approvalId String?
+ status String @default("PENDING")
+ version Int @default(1)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ @@unique([organizationId,id])
+ @@unique([organizationId,draftId,draftVersion])
+ @@index([organizationId,status])
+}
+model SafetyProcedure {
+ id String @id @default(cuid())
+ organizationId String
+ intakeFields Json
+ routingRole String
+ maxForwardMinutes Int
+ createdBy String
+ approvalId String?
+ status String @default("DRAFT")
+ version Int @default(1)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ @@unique([organizationId,id])
+ @@index([organizationId,status])
+}
+model SyntheticRewardDefinition {
+ id String @id @default(cuid())
+ organizationId String
+ name String
+ points Int
+ description String
+ createdBy String
+ approvalId String?
+ status String @default("IN_REVIEW")
+ version Int @default(1)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ @@unique([organizationId,id])
+ @@index([organizationId,status])
+}
+
+// Close-out Y6 — rendering, media and rights enforcement (approved packages)
+model RenderedArtifact {
+  id String @id @default(cuid())
+  organizationId String
+  kind String
+  sourceType String
+  sourceId String
+  sourceVersion Int
+  sourceDigest String
+  outputRevisionId String?
+  name String
+  mime String
+  size Int
+  digest String
+  storageKey String
+  proof Boolean
+  qa Json
+  createdBy String
+  createdAt DateTime @default(now())
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@index([organizationId,sourceType,sourceId])
+}
+model RightsAttachment {
+  id String @id @default(cuid())
+  organizationId String
+  rightsRecordId String
+  targetType String
+  targetId String
+  channel String
+  territory String
+  status String @default("ACTIVE")
+  attachedBy String
+  version Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@unique([organizationId,rightsRecordId,targetType,targetId,channel,territory])
+  @@index([organizationId,targetType,targetId])
+}
+
+// Close-out M1 — in-house Motion Studio (storyboards, render jobs, licensed music tracks)
+model MotionProject {
+  id String @id @default(cuid())
+  organizationId String
+  brandId String
+  title String
+  storyboard Json
+  storyboardDigest String
+  status String @default("DRAFT")
+  approvalId String?
+  assetId String?
+  createdBy String
+  version Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@index([organizationId,updatedAt])
+}
+model MotionRenderJob {
+  id String @id @default(cuid())
+  organizationId String
+  projectId String
+  projectVersion Int
+  storyboardDigest String
+  format String
+  proof Boolean
+  locale String?
+  status String @default("QUEUED")
+  error String?
+  artifactId String?
+  revisionId String?
+  qa Json?
+  requestedBy String
+  leaseExpiresAt DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@index([organizationId,projectId,createdAt])
+}
+model MotionAudioTrack {
+  id String @id @default(cuid())
+  organizationId String
+  rightsRecordId String
+  name String
+  mime String
+  size Int
+  digest String
+  storageKey String
+  durationSeconds Float
+  createdBy String
+  createdAt DateTime @default(now())
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
+}
+
+// Close-out Z2 — group agent conversations (WF79)
+model AgentConversationParticipant {
+  id String @id @default(cuid())
+  organizationId String
+  threadId String
+  userId String
+  role String
+  status String @default("ACTIVE")
+  addedBy String
+  version Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  thread AgentConversation @relation(fields:[organizationId,threadId],references:[organizationId,id],onDelete:Restrict,map:"AgentConversationParticipant_thread_fkey")
+  @@unique([organizationId,id])
+  @@unique([organizationId,threadId,userId])
+  @@index([organizationId,userId,status])
+}
+
+// Close-out Claude round 2 — formal MLR annotation rounds and regulator submission tracking (E40)
+model MaterialAnnotation {
+  id String @id @default(cuid())
+  organizationId String
+  materialId String
+  round Int
+  contentDigest String
+  anchor String
+  comment String
+  reviewRole String
+  severity String
+  status String @default("OPEN")
+  createdBy String
+  resolvedBy String?
+  resolution String?
+  resolvedAt DateTime?
+  version Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  material RegulatedMaterial @relation(fields:[organizationId,materialId],references:[organizationId,id],onDelete:Restrict,map:"MaterialAnnotation_material_fkey")
+  @@unique([organizationId,id])
+  @@index([organizationId,materialId,status])
+}
+model RegulatorSubmission {
+  id String @id @default(cuid())
+  organizationId String
+  materialId String
+  contentDigest String
+  approvalCode String
+  authority String
+  submissionType String
+  reference String?
+  status String @default("SUBMITTED")
+  submittedAt DateTime
+  dueAt DateTime?
+  history Json
+  createdBy String
+  version Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  material RegulatedMaterial @relation(fields:[organizationId,materialId],references:[organizationId,id],onDelete:Restrict,map:"RegulatorSubmission_material_fkey")
+  @@unique([organizationId,id])
+  @@index([organizationId,status,dueAt])
+}
+
+// Close-out round 2 — approved calendar coordination and rescheduling (E07, E08)
+model CalendarReschedule {
+  id String @id @default(cuid())
+  organizationId String
+  fromApprovalId String
+  toApprovalId String
+  fromScheduledAt DateTime
+  toScheduledAt DateTime
+  source String
+  reason String
+  status String @default("PENDING")
+  requestedBy String
+  decidedAt DateTime?
+  cancelledPublicationId String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@unique([organizationId,toApprovalId])
+  @@index([organizationId,fromApprovalId,status])
+}
+
+// Close-out round 2 — multimodal brief intake (E32)
+model WorkRequestAttachment {
+  id String @id @default(cuid())
+  organizationId String
+  requestId String?
+  uploadedBy String
+  name String
+  mime String
+  kind String
+  size Int
+  digest String
+  storageKey String
+  extractedText String?
+  imageMeta Json?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@index([organizationId,requestId])
+  @@index([organizationId,uploadedBy,createdAt])
+}
+
+// Close-out Z4b
+model MetricReconciliationSchedule {
+  id String @id @default(cuid())
+  organizationId String
+  title String
+  criteria Json
+  createdBy String
+  enabled Boolean @default(true)
+  nextRunAt DateTime
+  lastResult Json?
+  version Int @default(1)
+  createdAt DateTime @default(now())
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@index([organizationId,enabled,nextRunAt])
+}
+
+// Close-out Z6b
+model TenantPortableArchive {
+ id String @id
+ organizationId String
+ name String
+ mime String
+ size Int
+ digest String
+ storageKey String
+ manifest Json
+ createdBy String
+ createdAt DateTime @default(now())
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ @@unique([organizationId,id])
+ @@index([organizationId,createdAt])
+}
+
+// Close-out Z6b
+model PurchaseOrderAmendment {
+ id String @id @default(cuid())
+ organizationId String
+ purchaseId String
+ purchaseVersion Int
+ planVersion Int
+ beforeRef String
+ afterRef String
+ beforeMinor Int
+ afterMinor Int
+ reason String
+ status String @default("IN_REVIEW")
+ approvalId String?
+ createdBy String
+ version Int @default(1)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ purchase MarketingPurchase @relation(fields:[organizationId,purchaseId],references:[organizationId,id],onDelete:Restrict)
+ @@unique([organizationId,id])
+ @@index([organizationId,purchaseId,createdAt])
+}
+
+model CampaignSettlementEvidence {
+ id String @id @default(cuid())
+ organizationId String
+ closeoutId String
+ closeoutVersion Int
+ purchaseId String
+ purchaseVersion Int
+ amountMinor Int
+ currency String
+ reference String
+ recordedOn DateTime
+ paymentEvidence String
+ status String @default("IN_REVIEW")
+ approvalId String?
+ createdBy String
+ version Int @default(1)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ closeout MarketingCampaignCloseout @relation(fields:[organizationId,closeoutId],references:[organizationId,id],onDelete:Restrict)
+ purchase MarketingPurchase @relation(fields:[organizationId,purchaseId],references:[organizationId,id],onDelete:Restrict)
+ @@unique([organizationId,id])
+ @@unique([organizationId,reference])
+ @@index([organizationId,closeoutId,createdAt])
+}
+
+model SupplierInvoiceLink {
+ id String @id @default(cuid())
+ organizationId String
+ claimId String
+ invoiceId String
+ invoiceVersion Int
+ allocatedMinor Int
+ createdBy String
+ createdAt DateTime @default(now())
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ claim MarketingCoopClaim @relation(fields:[organizationId,claimId],references:[organizationId,id],onDelete:Restrict)
+ invoice PurchaseReconciliationEntry @relation(fields:[organizationId,invoiceId],references:[organizationId,id],onDelete:Restrict)
+ @@unique([organizationId,id])
+ @@unique([organizationId,invoiceId])
+ @@index([organizationId,claimId])
+}
+
+// Close-out Z6b
+model ProductPortfolioRevision {
+ id String @id @default(cuid())
+ organizationId String
+ productId String
+ stage String
+ investmentTier String
+ markets Json
+ rationale String
+ status String @default("IN_REVIEW")
+ approvalId String?
+ createdBy String
+ version Int @default(1)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ product MarketingProduct @relation(fields:[organizationId,productId],references:[organizationId,id],onDelete:Restrict)
+ @@unique([organizationId,id])
+ @@index([organizationId,productId,status])
+}
+
+model MarketProductEntitlement {
+ id String @id @default(cuid())
+ organizationId String
+ productId String
+ market String
+ availability String
+ currency String
+ stockUnits Int
+ priceMinor Int
+ stockSource String
+ priceSource String
+ commercialEvidence String
+ observedAt DateTime
+ validUntil DateTime
+ locale String
+ status String @default("IN_REVIEW")
+ approvalId String?
+ createdBy String
+ version Int @default(1)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ product MarketingProduct @relation(fields:[organizationId,productId],references:[organizationId,id],onDelete:Restrict)
+ @@unique([organizationId,id])
+ @@index([organizationId,productId,market,status])
+}
+
+// Close-out Z6b
+model TranslationMemoryEntry {
+ id String @id @default(cuid())
+ organizationId String
+ derivativeId String
+ derivativeVersion Int
+ brandId String
+ market String
+ sourceLocale String
+ targetLocale String
+ sourcePhrase String
+ targetPhrase String
+ sourceDigest String
+ keyDigest String
+ createdBy String
+ createdAt DateTime @default(now())
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ derivative ContentDerivative @relation(fields:[organizationId,derivativeId],references:[organizationId,id],onDelete:Restrict)
+ @@unique([organizationId,id])
+ @@unique([organizationId,derivativeId,keyDigest])
+ @@index([organizationId,brandId,market,targetLocale])
+}
+
+model ContentSeriesPlan {
+ id String @id @default(cuid())
+ organizationId String
+ derivativeId String
+ derivativeVersion Int
+ title String
+ intervalDays Int
+ nextAt DateTime?
+ endAt DateTime
+ status String @default("ACTIVE")
+ createdBy String
+ version Int @default(1)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ derivative ContentDerivative @relation(fields:[organizationId,derivativeId],references:[organizationId,id],onDelete:Restrict)
+ occurrences ContentSeriesOccurrence[]
+ @@unique([organizationId,id])
+ @@index([organizationId,status,nextAt])
+}
+
+model ContentSeriesOccurrence {
+ id String @id @default(cuid())
+ organizationId String
+ seriesId String
+ plannedAt DateTime
+ title String
+ sourceDigest String
+ status String @default("INTERNAL_PLANNED")
+ createdAt DateTime @default(now())
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ series ContentSeriesPlan @relation(fields:[organizationId,seriesId],references:[organizationId,id],onDelete:Restrict)
+ @@unique([organizationId,id])
+ @@unique([organizationId,seriesId,plannedAt])
+}
+
+model AdvocacyProgramme {
+ id String @id @default(cuid())
+ organizationId String
+ derivativeId String
+ derivativeVersion Int
+ title String
+ participantIds Json
+ rationale String
+ status String @default("ACTIVE")
+ createdBy String
+ version Int @default(1)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ derivative ContentDerivative @relation(fields:[organizationId,derivativeId],references:[organizationId,id],onDelete:Restrict)
+ records AdvocacyShareRecord[]
+ @@unique([organizationId,id])
+ @@index([organizationId,status])
+}
+
+model AdvocacyShareRecord {
+ id String @id @default(cuid())
+ organizationId String
+ programmeId String
+ participantId String
+ externalEvidenceRef String
+ recordedAt DateTime
+ createdBy String
+ createdAt DateTime @default(now())
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ programme AdvocacyProgramme @relation(fields:[organizationId,programmeId],references:[organizationId,id],onDelete:Restrict)
+ @@unique([organizationId,id])
+ @@unique([organizationId,programmeId,participantId])
+}
+
+model CreativeResourceAcquisition {
+ id String @id @default(cuid())
+ organizationId String
+ rightsRecordId String
+ rightsVersion Int
+ channel String
+ market String
+ purpose String
+ evidenceRef String
+ approvalId String?
+ status String @default("IN_REVIEW")
+ createdBy String
+ version Int @default(1)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ rightsRecord CreativeRightsRecord @relation(fields:[organizationId,rightsRecordId],references:[organizationId,id],onDelete:Restrict)
+ @@unique([organizationId,id])
+ @@index([organizationId,rightsRecordId,status])
+}
+
+// Close-out Z7b
+model AgentDispatchPolicy {
+ id String @id @default(cuid())
+ organizationId String
+ agentId String
+ active Boolean @default(true)
+ capabilities Json
+ reason String
+ version Int @default(1)
+ createdBy String
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ @@unique([organizationId,id])
+ @@unique([organizationId,agentId])
+}
+
+model AgentSkillRollout {
+ id String @id @default(cuid())
+ organizationId String
+ proposalId String
+ proposalVersion Int
+ agentId String
+ skillKey String
+ canaryPercent Int
+ status String @default("IN_REVIEW")
+ approvalId String?
+ reason String
+ previousRolloutId String?
+ createdBy String
+ version Int @default(1)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ proposal AgentSkillProposal @relation(fields:[organizationId,proposalId],references:[organizationId,id],onDelete:Restrict)
+ evaluations AgentRuntimeEvaluation[]
+ @@unique([organizationId,id])
+ @@index([organizationId,agentId,skillKey,status])
+}
+
+model AgentRuntimeEvaluation {
+ id String @id @default(cuid())
+ organizationId String
+ executionId String
+ agentId String
+ rolloutId String?
+ score Int
+ status String
+ evidence Json
+ recordedAt DateTime @default(now())
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ execution AgentExecution @relation(fields:[organizationId,executionId],references:[organizationId,id],onDelete:Restrict)
+ rollout AgentSkillRollout? @relation(fields:[organizationId,rolloutId],references:[organizationId,id],onDelete:Restrict)
+ @@unique([organizationId,id])
+ @@unique([organizationId,executionId])
+ @@index([organizationId,agentId,recordedAt])
+}
+
+model BlueprintKitPackage {
+ id String @id @default(cuid())
+ organizationId String
+ digest String
+ title String
+ manifest Json
+ signature String
+ signerKeyId String
+ status String @default("IMPORTED")
+ sandboxResult Json?
+ draftId String?
+ createdBy String
+ version Int @default(1)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ @@unique([organizationId,id])
+ @@unique([organizationId,digest])
+}
+
+// Round 3f: daily internal workspace engagement aggregates.
+model TenantWorkspaceUsage {
+ id String @id @default(cuid())
+ organizationId String
+ day String
+ tabId String
+ opens Int @default(0)
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ @@unique([organizationId,id])
+ @@unique([organizationId,day,tabId])
+}
+
+// Round 4c: transient and tenant-fenced operational counters.
+model RequestRateBucket {
+ organizationId String
+ id String
+ credits Float
+ updatedAt DateTime
+ @@id([organizationId,id])
+ @@index([organizationId,updatedAt])
+}
+
+// Round 4d, WF91: immutable internal evidence of a manual invoice.
+model TenantManualInvoice {
+ id String @id @default(cuid())
+ organizationId String
+ reference String
+ plan String
+ amountMinor Int
+ currency String
+ issuedOn String
+ createdAt DateTime @default(now())
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ @@unique([organizationId,id])
+ @@unique([organizationId,reference])
+}
+
+// ── R5b: organization structure, reporting lines and approval delegation (WF01, WF22, E25) ──
+model OrgUnit {
+  id String @id @default(cuid())
+  organizationId String
+  name String
+  kind String
+  parentId String?
+  managerUserId String?
+  status String @default("ACTIVE")
+  version Int @default(1)
+  createdBy String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@unique([organizationId,name])
+  @@index([organizationId,parentId])
+}
+model ApprovalDelegation {
+  id String @id @default(cuid())
+  organizationId String
+  delegatorUserId String
+  delegateUserId String
+  startsAt DateTime
+  endsAt DateTime
+  reason String
+  status String @default("ACTIVE")
+  createdBy String
+  revokedBy String?
+  revokedAt DateTime?
+  createdAt DateTime @default(now())
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@index([organizationId,delegateUserId,status])
+  @@index([organizationId,delegatorUserId,status])
+}
+// ── R5c: two-sided agency relationship (WF01) ──
+model AgencyGrantAcceptance {
+  id String @id @default(cuid())
+  organizationId String
+  clientOrganizationId String
+  grantId String @unique
+  acceptedBy String
+  acceptedAt DateTime @default(now())
+  grant AgencyGrant @relation(fields:[grantId],references:[id],onDelete:Cascade)
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@index([clientOrganizationId])
+}
+// v2.7 Part XIII WF93 — unified social inbox and buyer tagging (G2)
+model SocialInboxThread {
+  id String @id @default(cuid())
+  organizationId String
+  channel String
+  kind String
+  providerThreadId String
+  authorHandle String
+  lastMessageAt DateTime
+  buyerTag String @default("GENERAL")
+  buyerTagSource String @default("CLASSIFIER")
+  buyerSignals String[] @default([])
+  leadCandidate Boolean @default(false)
+  simulated Boolean @default(false)
+  retainUntil DateTime
+  version Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  messages SocialInboxMessage[]
+  @@unique([organizationId,id])
+  @@unique([organizationId,channel,providerThreadId])
+  @@index([organizationId,lastMessageAt])
+  @@index([organizationId,retainUntil])
+}
+model SocialInboxMessage {
+  id String @id @default(cuid())
+  organizationId String
+  threadId String
+  providerMessageId String
+  direction String
+  authorHandle String
+  text String
+  sentAt DateTime
+  sendMode String?
+  sendOutcome String?
+  templateId String?
+  createdBy String?
+  retainUntil DateTime
+  createdAt DateTime @default(now())
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  thread SocialInboxThread @relation(fields:[organizationId,threadId],references:[organizationId,id],onDelete:Cascade)
+  @@unique([organizationId,id])
+  @@unique([organizationId,threadId,providerMessageId])
+  @@index([organizationId,threadId,sentAt])
+}
+model SocialReplyTemplate {
+  id String @id @default(cuid())
+  organizationId String
+  name String
+  body String
+  intent String
+  autoSend Boolean @default(false)
+  status String @default("DRAFT")
+  approvalId String?
+  createdBy String
+  version Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@index([organizationId,status])
+}
+// v2.7 Part XIII WF94-WF95
+model MarketingTrackingLink {
+  id String @id @default(cuid())
+  organizationId String
+  code String @unique
+  campaignId String
+  channel String
+  publicationId String?
+  adRef String?
+  variant String?
+  destinationUrl String
+  utm Json
+  status String @default("ACTIVE")
+  createdBy String
+  version Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  visitDays MarketingTrackingLinkVisitDay[]
+  captures MarketingLeadCapture[]
+  @@unique([organizationId,id])
+  @@index([organizationId,campaignId])
+}
+model MarketingTrackingLinkVisitDay {
+  id String @id @default(cuid())
+  organizationId String
+  linkId String
+  day String
+  visits Int @default(0)
+  botVisits Int @default(0)
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  link MarketingTrackingLink @relation(fields:[organizationId,linkId],references:[organizationId,id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@unique([organizationId,linkId,day])
+}
+model MarketingLeadCapture {
+  id String @id @default(cuid())
+  organizationId String
+  linkId String
+  leadRecordId String
+  dedupeKey String
+  name String?
+  phone String?
+  email String?
+  consentPurpose String
+  consentText String?
+  consentTextDigest String
+  consentAt DateTime
+  campaignId String
+  channel String
+  publicationId String?
+  adRef String?
+  variant String?
+  origin String @default("REAL")
+  erasedAt DateTime?
+  createdAt DateTime @default(now())
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  link MarketingTrackingLink @relation(fields:[organizationId,linkId],references:[organizationId,id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@unique([organizationId,dedupeKey])
+  @@index([organizationId,linkId,createdAt])
+  @@index([organizationId,campaignId])
+}
+
+// v2.7 Part XIII WF92 — paid ads launch and budget rules (G1)
+model AdLaunch {
+  id String @id @default(cuid())
+  organizationId String
+  provider String
+  accountRef String
+  identityRef String?
+  campaignId String
+  proposalId String?
+  headline String
+  body String
+  cta String
+  creativeRef String
+  audience Json
+  dailyBudgetMinor Int
+  currentDailyBudgetMinor Int
+  currency String
+  startsAt DateTime
+  endsAt DateTime
+  destinationUrl String
+  contentDigest String
+  approvalId String?
+  status String @default("IN_REVIEW")
+  mode String?
+  requestKey String?
+  providerCampaignRef String?
+  providerBudgetRef String?
+  providerAdRef String?
+  providerRequestIds Json?
+  readback Json?
+  failure String?
+  launchedBy String?
+  launchedAt DateTime?
+  createdBy String
+  version Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@unique([organizationId,requestKey])
+  @@index([organizationId,status,updatedAt])
+}
+model AdBudgetRule {
+  id String @id @default(cuid())
+  organizationId String
+  name String
+  provider String
+  accountRef String
+  currency String
+  metric String
+  windowHours Int
+  minSpendMinor Int
+  minImpressions Int
+  maxShareBps Int
+  spendCapMinor Int
+  periodDays Int
+  minDailyBudgetMinor Int
+  launchIds Json
+  ruleDigest String
+  approvalId String?
+  status String @default("IN_REVIEW")
+  createdBy String
+  version Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  evaluations AdBudgetEvaluation[]
+  moves AdBudgetMove[]
+  @@unique([organizationId,id])
+  @@index([organizationId,status,updatedAt])
+}
+model AdBudgetEvaluation {
+  id String @id @default(cuid())
+  organizationId String
+  ruleId String
+  ruleVersion Int
+  status String
+  inputs Json
+  result Json
+  evaluatedBy String
+  createdAt DateTime @default(now())
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  rule AdBudgetRule @relation(fields:[organizationId,ruleId],references:[organizationId,id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@index([organizationId,ruleId,createdAt])
+}
+model AdBudgetMove {
+  id String @id @default(cuid())
+  organizationId String
+  ruleId String
+  evaluationId String?
+  kind String
+  currency String
+  budgets Json
+  amountMinor Int
+  status String
+  mode String?
+  approvalId String?
+  moveDigest String
+  reversesMoveId String?
+  reversedByMoveId String?
+  providerRequestIds Json?
+  failure String?
+  proposedBy String
+  appliedBy String?
+  appliedAt DateTime?
+  version Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  rule AdBudgetRule @relation(fields:[organizationId,ruleId],references:[organizationId,id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@index([organizationId,ruleId,createdAt])
+}
+
+// v2.8 Part XIV WF96 — marketing co-pilot conversation (tenant and user scoped; drafts only)
+model CopilotConversation {
+ id String @id @default(cuid())
+ organizationId String
+ userId String
+ title String
+ skill String?
+ campaignId String?
+ objectType String?
+ objectId String?
+ state Json
+ version Int @default(1)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+ messages CopilotMessage[]
+
+ @@unique([organizationId, id])
+ @@index([organizationId, userId, updatedAt])
+}
+
+model CopilotMessage {
+ id String @id @default(cuid())
+ organizationId String
+ conversationId String
+ userId String
+ role String
+ skill String?
+ content String
+ payload Json?
+ source String
+ modelRequestId String?
+ createdAt DateTime @default(now())
+ organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+ conversation CopilotConversation @relation(fields: [organizationId, conversationId], references: [organizationId, id], onDelete: Restrict)
+
+ @@unique([organizationId, id])
+ @@index([organizationId, conversationId, createdAt])
+ @@index([organizationId, userId, createdAt])
+}
+
+// R7c E17/WF36: provider identifiers are kept apart from the immutable case audit.
+model SocialCommunityListeningEvidence {
+ id String @id @default(cuid())
+ organizationId String
+ caseId String
+ providerDiscussionRef String
+ expiresAt DateTime
+ communityCase SocialCommunityCase @relation(fields:[organizationId,caseId],references:[organizationId,id],onDelete:Cascade)
+ @@unique([organizationId,id])
+ @@unique([organizationId,caseId])
+ @@index([organizationId,expiresAt],map:"SocialCommunityListeningEvidence_expiry_idx")
+}
+
+// Part XV E36: earned-media coverage recorded by people from permitted sources (no scraping), reviewed by a second person.
+model MarketingEarnedCoverage {
+ id String @id @default(cuid())
+ organizationId String
+ subject String
+ competitorName String?
+ outlet String
+ headline String
+ url String?
+ publishedAt DateTime
+ tone String
+ reach Int?
+ campaignId String?
+ sourceReference String
+ status String @default("SUBMITTED")
+ submittedBy String
+ reviewedBy String?
+ reviewedAt DateTime?
+ reviewNote String?
+ version Int @default(1)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ @@unique([organizationId,id])
+ @@index([organizationId,publishedAt])
+}
+
+// Part XV WF68: persisted education journeys. Schedule is computed; delivery is simulated only.
+model MarketingEducationJourney {
+ id String @id @default(cuid())
+ organizationId String
+ name String
+ segment String
+ steps Json
+ startsOn DateTime
+ status String @default("DRAFT")
+ createdBy String
+ submittedBy String?
+ reviewedBy String?
+ reviewedAt DateTime?
+ reviewNote String?
+ version Int @default(1)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ @@unique([organizationId,id])
+ @@index([organizationId,status])
+}
+
+// ── Part XV C9c (WF75): user-authored report templates ─────────────────────
+/** Columns chosen from one catalogued report plus approved custom KPIs. Maker/checker approval; read-only when run. */
+model MarketingReportTemplate {
+ id String @id @default(cuid())
+ organizationId String
+ name String
+ sourceReportId String
+ columns Json
+ kpiIds Json
+ status String @default("DRAFT")
+ createdBy String
+ submittedBy String?
+ reviewedBy String?
+ reviewedAt DateTime?
+ reviewNote String?
+ version Int @default(1)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ @@unique([organizationId,id])
+ @@index([organizationId,status])
+}
+
+// Part XVI C11b (WF99): automation rules — when an existing event fires and conditions hold, notify people.
+model AutomationRule {
+ id String @id @default(cuid())
+ organizationId String
+ name String
+ definition Json
+ status String @default("DRAFT")
+ createdBy String
+ submittedBy String?
+ reviewedBy String?
+ reviewedAt DateTime?
+ reviewNote String?
+ version Int @default(1)
+ lastFiredAt DateTime?
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ @@unique([organizationId,id])
+ @@index([organizationId,status])
+}
+model AutomationRuleFiring {
+ id String @id @default(cuid())
+ organizationId String
+ ruleId String
+ ruleVersion Int
+ firingKey String
+ eventType String
+ sourceType String
+ sourceId String
+ recipients Int
+ firedAt DateTime @default(now())
+ organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+ @@unique([organizationId,id])
+ @@unique([organizationId,firingKey])
+ @@index([organizationId,ruleId,firedAt])
 }

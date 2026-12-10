@@ -7,6 +7,7 @@ import {createHash} from 'node:crypto';
 import {existsSync,readFileSync,writeFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {isFullyForcedCensus} from './rls-census-baseline.mjs';
 
 const FATAL_ENV=[
  'OPENAI_API_KEY','ANTHROPIC_API_KEY','GOOGLE_API_KEY','GEMINI_API_KEY',
@@ -54,9 +55,7 @@ export function assertDisposableStaging(environment,inventory){
     inventory?.runId!==environment.GITHUB_RUN_ID||
     inventory?.releaseVerdict!=='NOT_CERTIFIED'||
     inventory?.status!=='DISPOSABLE_CI_INVENTORY_PASSED'||
-    inventory?.uncoveredTenantTableCount!==0||
-    inventory?.tenantTableCount!==50||
-    inventory?.forceRlsTenantTableCount!==50)
+    !isFullyForcedCensus(inventory))
   bad('same-run real database FORCE RLS census absent or failed');
  return{
   schema:'medsol-r3x-disposable-staging-preflight-v1',
@@ -64,7 +63,7 @@ export function assertDisposableStaging(environment,inventory){
   verdict:'OFFLINE_DISPOSABLE_TEST_ALLOWED',
   releaseVerdict:'NOT_CERTIFIED',
   scope:'GITHUB_CI_ONLY_NO_PRODUCTION_AND_NO_REAL_PROVIDER_ACCOUNTS',
-  database:{host:'localhost',name:'marketing_test',forceRlsTables:50,
+  database:{host:'localhost',name:'marketing_test',forceRlsTables:inventory.tenantTableCount,
    uncoveredTables:0,realProductionDatabaseInspected:false},
   externalProviderCredentialsPresent:false,
   actualExternalPublishAndEmailAllowed:false,

@@ -11,9 +11,30 @@ export const BLUEPRINT_NODE_TYPES=[
  'JOIN','LOOP_BOUNDED','COMPENSATE','ERROR_HANDLER','END'
 ] as const;
 export type BlueprintNodeType=typeof BLUEPRINT_NODE_TYPES[number];
+/**
+ * Close-out Z2: internal domain commands a released workflow may run. Each is owned by one engine and
+ * writes only inside the tenant (no external effect). Anything else stays design-only.
+ */
+export const INTERNAL_DOMAIN_COMMANDS={CREATE_TASK:'E37',NOTIFY_REQUESTER:'E24'} as const;
+export type InternalDomainCommand=keyof typeof INTERNAL_DOMAIN_COMMANDS;
+export const isInternalDomainCommand=(c:unknown):c is InternalDomainCommand=>typeof c==='string'&&Object.hasOwn(INTERNAL_DOMAIN_COMMANDS,c);
+/**
+ * Close-out round 2 (E24): attached recovery nodes. They sit outside the main flow (no edges) and name the step they
+ * guard with `target`. ERROR_HANDLER runs one internal command when its target fails or its review gate is rejected;
+ * COMPENSATE undoes its target's internal command (cancel created tasks, send a correction notice) when the run fails,
+ * is rejected or is terminated. Both run inside the tenant only.
+ */
+export const ATTACHED_NODE_TYPES=['COMPENSATE','ERROR_HANDLER'] as const;
+export const ERROR_HANDLER_TARGETS=['DOMAIN_COMMAND','LOOP_BOUNDED','APPROVAL','HUMAN_TASK'] as const;
+export const COMPENSATE_TARGETS=['DOMAIN_COMMAND','LOOP_BOUNDED'] as const;
+export const isAttachedNodeType=(t:unknown)=>t==='COMPENSATE'||t==='ERROR_HANDLER';
 export type BlueprintNode={id:string;type:BlueprintNodeType;engineId?:string;
  agentId?:string;workflowId?:string;sideEffect?:'NONE'|'REVERSIBLE_EXTERNAL'|'IRREVERSIBLE_EXTERNAL';
- maxIterations?:number;maxSeconds?:number};
+ maxIterations?:number;maxSeconds?:number;
+ /** Close-out Z2 runtime parameters (validated below). */
+ command?:InternalDomainCommand;title?:string;items?:string[];delayMinutes?:number;
+ /** Close-out round 2 (E24): the guarded step of an attached recovery node. */
+ target?:string};
 export type BlueprintDraft={id:string;version:number;nodes:BlueprintNode[];
  edges:{from:string;to:string}[]};
 export type BlueprintIssue={code:string;nodeId?:string;detail:string};
@@ -77,16 +98,51 @@ export function lintBlueprintDraft(raw:unknown):BlueprintLintResult{
    fail('MISSING_DOMAIN_OWNER','Domain command requires its engine owner',id);
   if(n.type==='MCP_TOOL'||n.type==='A2A_TASK')
    fail('CONNECTOR_NOT_AVAILABLE','MCP/A2A execution is not configured',id);
-  if(n.type==='DOMAIN_COMMAND')
-   fail('DOMAIN_EXECUTION_NOT_AVAILABLE','Domain commands require audited authorization and runtime adapter',id);
+  const plain=(t:unknown)=>typeof t==='string'&&t.trim().length>=3&&t.length<=160&&!/[\u0000-\u001f]/.test(t);
+  if(n.type==='ERROR_HANDLER'){
+   const ok=isInternalDomainCommand(n.command)&&n.engineId===INTERNAL_DOMAIN_COMMANDS[n.command]&&plain(n.title)&&n.items===undefined;
+   if(!ok)fail('INVALID_ERROR_HANDLER','An error handler runs one allowlisted internal command (CREATE_TASK by E37, NOTIFY_REQUESTER by E24) with a 3-160 character title',id);
+  }
+  if(n.type==='COMPENSATE'&&(!plain(n.title)||n.command!==undefined||n.items!==undefined||n.engineId!==undefined))
+   fail('INVALID_COMPENSATION','A compensation node needs only its target and a 3-160 character reason (title)',id);
+  if(n.target!==undefined&&!isAttachedNodeType(n.type))
+   fail('TARGET_OWNER_MISMATCH','Only error-handler and compensation nodes name a target',id);
+  if(n.type==='DOMAIN_COMMAND'){
+   // Close-out Z2: only allowlisted internal commands, run by their owning engine, with bounded text.
+   const ok=isInternalDomainCommand(n.command)&&n.engineId===INTERNAL_DOMAIN_COMMANDS[n.command]&&plain(n.title)&&
+    (n.sideEffect===undefined||n.sideEffect==='NONE')&&n.items===undefined;
+   if(!ok)fail('DOMAIN_EXECUTION_NOT_AVAILABLE','Domain commands run only as an allowlisted internal command (CREATE_TASK by E37, NOTIFY_REQUESTER by E24) with a 3-160 character title',id);
+  }
   if(n.type==='LOOP_BOUNDED'&&(!Number.isInteger(n.maxIterations)||
     (n.maxIterations as number)<1||(n.maxIterations as number)>20))
    fail('UNBOUNDED_ITERATION','Loop must have a maximum iteration count of 1-20',id);
+  if(n.type==='LOOP_BOUNDED'&&n.command!==undefined&&(!isInternalDomainCommand(n.command)||!Array.isArray(n.items)||n.items.length<1||
+    n.items.length>((n.maxIterations as number)||0)||!n.items.every(plain)))
+   fail('INVALID_LOOP','A bounded loop runs one internal command over 1..maxIterations items of 3-160 characters',id);
+  if(n.type==='SCHEDULE'&&n.delayMinutes!==undefined&&(!Number.isInteger(n.delayMinutes)||(n.delayMinutes as number)<1||(n.delayMinutes as number)>43200))
+   fail('INVALID_SCHEDULE','A schedule waits 1-43200 whole minutes',id);
   if(n.sideEffect&&n.sideEffect!=='NONE')
    fail('EXTERNAL_EFFECT_BLOCKED','No external effects can execute from a design draft',id);
   if(n.type==='AGENT_TASK'&&n.maxSeconds!==undefined&&
     (!Number.isInteger(n.maxSeconds)||(n.maxSeconds as number)<1||(n.maxSeconds as number)>900))
    fail('INVALID_DEADLINE','Agent task deadline must be 1-900 seconds',id);
+ }
+ // Close-out round 2 (E24): attached nodes guard an existing step of an allowed type; at most one of each kind per step.
+ const attached=new Set<string>();
+ const byId=new Map<string,Record<string,unknown>>();
+ for(const u of ns.slice(0,101))if(u&&typeof u==='object'&&!Array.isArray(u)&&typeof (u as {id?:unknown}).id==='string')byId.set((u as {id:string}).id,u as Record<string,unknown>);
+ const guarded=new Set<string>();
+ for(const [id,type] of typed){
+  if(!isAttachedNodeType(type))continue;
+  attached.add(id);
+  const n=byId.get(id)!,target=typeof n.target==='string'?n.target:'';
+  const tt=typed.get(target);
+  const allowed:readonly string[]=type==='ERROR_HANDLER'?ERROR_HANDLER_TARGETS:COMPENSATE_TARGETS;
+  if(!tt||!allowed.includes(tt))fail('INVALID_TARGET',(type==='ERROR_HANDLER'?'An error handler guards a command, loop, human task or approval':'A compensation undoes a command or loop')+' in this blueprint',id);
+  if(guarded.has(type+':'+target))fail('DUPLICATE_RECOVERY','Only one '+(type==='ERROR_HANDLER'?'error handler':'compensation')+' per step',id);
+  guarded.add(type+':'+target);
+  if(es.some(e=>e&&typeof e==='object'&&((e as {from?:unknown}).from===id||(e as {to?:unknown}).to===id)))
+   fail('ATTACHED_NODE_WIRED','Error-handler and compensation nodes are attached by target, not wired with edges',id);
  }
  if(![...typed.values()].includes('TRIGGER'))fail('NO_TRIGGER','Start trigger required');
  if(![...typed.values()].includes('END'))fail('NO_END','Terminal node required');
@@ -136,7 +192,7 @@ export function lintBlueprintDraft(raw:unknown):BlueprintLintResult{
    seen.add(next);
    for(const child of graph.get(next)??[])if(!seen.has(child))queue.push(child);
   }
-  for(const nodeId of ids)if(!seen.has(nodeId))
+  for(const nodeId of ids)if(!seen.has(nodeId)&&!attached.has(nodeId))
    fail('UNREACHABLE_NODE','Node is not reachable from the only trigger',nodeId);
  }
  const reverse=new Map([...ids].map(nodeId=>[nodeId,[] as string[]]));
@@ -151,7 +207,7 @@ export function lintBlueprintDraft(raw:unknown):BlueprintLintResult{
   for(const parent of reverse.get(nodeId)??[])
    if(!reachesEnd.has(parent))backward.push(parent);
  }
- for(const nodeId of ids)if(!reachesEnd.has(nodeId))
+ for(const nodeId of ids)if(!reachesEnd.has(nodeId)&&!attached.has(nodeId))
   fail('NO_TERMINAL_PATH','Every branch must eventually reach an END node',nodeId);
  // Node configuration must not smuggle effectful commands into a simulated
  // task. Runtime authorization will be a separate signed deployment contract.
@@ -161,7 +217,7 @@ export function lintBlueprintDraft(raw:unknown):BlueprintLintResult{
   const nodeId=typeof node.id==='string'?node.id:undefined;
   for(const key of Object.keys(node)){
    if(!['id','type','engineId','agentId','workflowId','sideEffect',
-     'maxIterations','maxSeconds'].includes(key))
+     'maxIterations','maxSeconds','command','title','items','delayMinutes','target'].includes(key))
     fail('UNRECOGNIZED_NODE_FIELD','Unknown node configuration is not permitted',nodeId);
   }
   if(node.sideEffect!==undefined&&node.sideEffect!=='NONE')

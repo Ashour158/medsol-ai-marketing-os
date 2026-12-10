@@ -17,7 +17,8 @@ async function login(page:Page,persona:Persona='admin'){
  expect(pick.status()).toBe(200);
  expect((await pick.json()).disposableCiOnly).toBe(true);
  await page.goto('/api/auth/login');
- await expect(page).toHaveURL(frontend+'/');
+ await expect(page).toHaveURL(frontend+'/app/home');
+ await page.goto('/lab'); // operator checks use the legacy console
  await page.getByRole('button',{name:'Load authenticated workspace'}).click();
  await expect(page.getByText('Signed in as '+actor(persona)+'@example.invalid'))
   .toBeVisible();
@@ -95,14 +96,16 @@ test('T1E-001 real browser self-hosted staging OIDC login binds signed subject a
  await expect(bp.getByRole('img',{name:'Directed offline workflow graph'})).toBeVisible();
  await bp.getByRole('textbox',{name:'New node ID'}).fill('extra-review');
  await bp.getByRole('button',{name:'Add bounded node'}).click();
- expect(JSON.parse(await bp.getByRole('textbox',{name:'Versioned workflow JSON'}).inputValue()).nodes.some((n:{id:string})=>n.id==='extra-review')).toBe(true);
+ await bp.getByRole('button',{name:'Advanced: edit as JSON'}).click();
+ expect(JSON.parse(await bp.getByRole('textbox',{name:'JSON',exact:true}).inputValue()).nodes.some((n:{id:string})=>n.id==='extra-review')).toBe(true);
+ await bp.getByRole('button',{name:'Return to guided form'}).click();
  await bp.getByRole('button',{name:'Remove extra-review',exact:true}).click();
  await bp.getByRole('button',{name:'Simulate blueprint · No execution'}).click();
  await expect(bp.getByRole('status').filter({hasText:'SIMULATED'})).toBeVisible();
  await bp.getByRole('button',{name:'Prepare for signed offline Workflow Studio'}).click();
- const dag=page.getByRole('region',{name:'R3-G governed offline DAG console'});
+ const dag=page.getByRole('region',{name:'Signed offline workflow console'});
  await expect(dag.getByRole('status').filter({hasText:'Unsigned draft imported'})).toBeVisible();
- await expect(dag.getByRole('textbox',{name:'Ed25519 signature (base64url)'})).toHaveValue('');
+ await expect(dag.getByRole('textbox',{name:'Ed25519 signature (base64url)',includeHidden:true})).toHaveValue('');
  await expect(dag.getByRole('textbox',{name:'Blueprint ID'})).toHaveValue('offline-science-review');
  await expect(page.locator('#workflow-studio')).toBeFocused();
  await page.getByRole('button',{name:'Account & session'}).click();
@@ -122,7 +125,7 @@ test('T1E-001 real browser self-hosted staging OIDC login binds signed subject a
  await expect(team.getByRole('status')).toContainText('2 members');
  await team.getByRole('button',{name:'Open unsigned team in Workflow Studio'}).click();
  await expect(dag.getByRole('status').filter({hasText:'Unsigned draft imported'})).toBeVisible();
- await expect(dag.getByRole('textbox',{name:'Ed25519 signature (base64url)'})).toHaveValue('');
+ await expect(dag.getByRole('textbox',{name:'Ed25519 signature (base64url)',includeHidden:true})).toHaveValue('');
 });
 test('T1E-002 independent reviewer uses actual interactive signed OIDC session',async({page})=>{
  await login(page,'reviewer');
@@ -672,8 +675,11 @@ test('T1E-007 signed staging operator drives real offline campaign workflow, no 
  await brain.getByRole('button',{name:'Load persisted brain runs'}).click();
  await brain.getByRole('combobox',{name:'Select brain run'}).selectOption(runId);
  await brain.getByRole('textbox',{name:'Cancel queued run rationale'}).fill('Obsolete internal rehearsal, never dispatched');
- page.once('dialog',dialog=>dialog.accept());
  await brain.getByRole('button',{name:'Cancel queued Brain run'}).click();
+ // R4b: confirmation is an accessible in-page dialog, not window.confirm.
+ const confirmDialog=page.getByRole('dialog',{name:'Cancel this unclaimed run? Already running work cannot be cancelled here.'});
+ await expect(confirmDialog).toBeVisible();
+ await confirmDialog.getByRole('button',{name:'Confirm',exact:true}).click();
  await expect(brain.getByRole('button',{name:'Cancel queued Brain run'})).toHaveCount(0);
  const cancelled=await bff(page,'brain/runs/'+runId);
  expect(cancelled.status).toBe(200);

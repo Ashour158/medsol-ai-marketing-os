@@ -1,4 +1,5 @@
 import {BadRequestException,ConflictException,NotFoundException} from '@nestjs/common';
+import {isCampaignExecutable} from '@medsol/domain';
 import type {Approval,Prisma} from '@prisma/client';
 import {createHash} from 'node:crypto';
 import {OFFLINE_CAMPAIGN_STAGE_KEYS} from '@medsol/contracts';
@@ -53,7 +54,7 @@ export async function buildActivationReview(tx:Prisma.TransactionClient,org:stri
  const user=await tx.user.findFirst({where:{organizationId:org,id:requester,disabledAt:null,oidcSubject:{not:null}},select:{id:true,role:true,tenantRoleDefinitionId:true}});
  if(!user)throw new ConflictException('Current provisioned activation operator required');
  const currentApproval=journey.campaignApprovals.find(a=>a.decision==='APPROVED'&&a.decidedBy&&a.decidedBy!==a.requestedBy);
- const stages=OFFLINE_CAMPAIGN_STAGE_KEYS.map(key=>({key,met:key==='campaignIndependentlyApproved'?journey.campaign.status==='APPROVED'&&!!currentApproval:journey.stages[key]===true}));
+ const stages=OFFLINE_CAMPAIGN_STAGE_KEYS.map(key=>({key,met:key==='campaignIndependentlyApproved'?isCampaignExecutable(journey.campaign.status)&&!!currentApproval:journey.stages[key]===true}));
  // The timeline windows are bounded observations, not a complete population.
  const reviewed=journey.observations.filter(o=>o.status==='REVIEWED').map(o=>({id:o.id,key:o.metricKey,value:o.value,reviewedAt:o.reviewedAt?.toISOString()??null})).sort((a,b)=>a.id.localeCompare(b.id));
  const social=journey.publications.filter(p=>p.status==='SIMULATED'&&p.attempts.some(a=>a.mode==='SANDBOX')).map(p=>({id:p.id,scopeDigest:p.scopeDigest,version:p.version})).sort((a,b)=>a.id.localeCompare(b.id));

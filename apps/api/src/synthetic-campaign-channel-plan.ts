@@ -1,3 +1,5 @@
+import {assertRightsClear} from './rights-clearance.js';
+import {CAMPAIGN_EXECUTABLE_STATUSES} from '@medsol/domain';
 import {BadRequestException,ConflictException,NotFoundException} from '@nestjs/common';
 import type {Approval,Prisma} from '@prisma/client';
 import {createHash} from 'node:crypto';
@@ -50,7 +52,7 @@ export async function buildChannelPlan(tx:Prisma.TransactionClient,org:string,ac
  const expiry=new Date(input.expiresAt);
  if(expiry<=now||expiry.getTime()>now.getTime()+30*86400000)throw new BadRequestException('Channel plan expiry must be within 30 days');
  if(lock)await tx.$queryRaw`SELECT "id" FROM "Campaign" WHERE "organizationId"=${org} AND "id"=${campaignId} FOR UPDATE`;
- const campaign=await tx.campaign.findFirst({where:{organizationId:org,id:campaignId,status:'APPROVED'},select:{id:true,version:true,brandId:true,productId:true}});
+ const campaign=await tx.campaign.findFirst({where:{organizationId:org,id:campaignId,status:{in:[...CAMPAIGN_EXECUTABLE_STATUSES]}},select:{id:true,version:true,brandId:true,productId:true}});
  if(!campaign?.brandId)throw new NotFoundException('Current approved tenant brand campaign required');
  if(lock)await tx.$queryRaw`SELECT "id" FROM "Brand" WHERE "organizationId"=${org} AND "id"=${campaign.brandId} FOR UPDATE`;
  const brand=await tx.brand.findFirst({where:{organizationId:org,id:campaign.brandId,status:'ACTIVE'},select:{id:true}});
@@ -78,7 +80,8 @@ export async function buildChannelPlan(tx:Prisma.TransactionClient,org:string,ac
   }
   const product=await tx.marketingProduct.findFirst({where:{organizationId:org,id:p.productId,lifecycle:'ACTIVE'},select:{id:true,code:true,name:true,vendor:true,marketingProfile:true,updatedAt:true}});
   if(!product||campaign.productId&&campaign.productId!==product.id)throw new ConflictException('Current tenant product required for partner rehearsal');
-  const grant=await tx.agencyGrant.findFirst({where:{id:p.agencyGrantId,clientOrganizationId:org,brandId:brand.id,status:'ACTIVE',expiresAt:{gt:expiry}},select:{id:true,version:true,agencyOrganizationId:true,actions:true,expiresAt:true}});
+  // R6c (WF01): only a grant the agency has accepted is a usable delegation.
+  const grant=await tx.agencyGrant.findFirst({where:{id:p.agencyGrantId,clientOrganizationId:org,brandId:brand.id,status:'ACTIVE',expiresAt:{gt:expiry},acceptance:{is:{clientOrganizationId:org}}},select:{id:true,version:true,agencyOrganizationId:true,actions:true,expiresAt:true}});
   if(!grant||!Array.isArray(grant.actions)||!grant.actions.includes('CAMPAIGN_READ'))throw new ConflictException('Current same-brand read delegation required for partner rehearsal');
   const a=await tx.approval.findFirst({where:{id:p.creativeApprovalId,organizationId:org,objectType:'CreativeAssetRevision',decision:'APPROVED'}});
   const q=a?.scope;
@@ -93,6 +96,8 @@ export async function buildChannelPlan(tx:Prisma.TransactionClient,org:string,ac
    q.revisionVersion!==v.version||q.renditionDigest!==v.renditionDigest||q.sourceRef!==v.sourceRef||
    !v.rightsReviewedAt||!v.rightsReviewedBy||v.rightsReviewedBy===v.createdBy||v.rightsExpiresAt<=expiry)
    throw new ConflictException('Current rights-reviewed collateral revision required for partner rehearsal');
+  // Close-out Z3: partner distribution must be inside the attached rights' territory.
+  await assertRightsClear(tx,org,{assetRevisionIds:[v.id],campaignIds:[campaignId]},{territory:p.territory},expiry);
   const productDigest=hash({...product,updatedAt:product.updatedAt.toISOString()});
   const review=reviewPartnerEnablement(org,{organizationId:org,productId:product.id,territory:p.territory,
    partnerGrantVerified:false,productSourceVerified:true,productSourceVersion:productDigest,claimEvidenceReviewed:true});

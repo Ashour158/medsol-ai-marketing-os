@@ -1,4 +1,6 @@
 "use client";
+import {useConfirmDialog} from "../features/shared/ConfirmDialog";
+import StructuredJson from "../features/shared/StructuredJson";
 import {useState} from "react";
 import {releasePermissions} from "../lib/agent-release-ui";
 
@@ -13,11 +15,12 @@ type Preview={manifest:Record<string,unknown>;digest:string;signaturePayload:str
 type Baseline={manifest:Record<string,unknown>;activeVersion:number;installed:boolean;
  agentStatus:string;signatureRequired:true;externalEffectsAuthorized:false};
 const field={display:"block",boxSizing:"border-box" as const,width:"100%",
- padding:10,border:"1px solid #ccd8e5",borderRadius:8,marginTop:6};
+ padding:10,border:"1px solid var(--line-2)",borderRadius:8,marginTop:6};
 const button={padding:"9px 13px",borderRadius:8,border:0,
- background:"#124d83",color:"#fff",cursor:"pointer",fontWeight:700 as const};
+ background:"var(--brand)",color:"#fff",cursor:"pointer",fontWeight:700 as const};
 
 export default function AgentReleaseStudio({identity}:{identity:Identity}){
+ const {confirm}=useConfirmDialog();
  const [roster,setRoster]=useState<Agent[]>([]);
  const [rows,setRows]=useState<ManifestRow[]>([]);
  const [agentId,setAgentId]=useState("");
@@ -60,9 +63,9 @@ export default function AgentReleaseStudio({identity}:{identity:Identity}){
  }
  if(!admin)return null;
  return <section id="agent-release-studio" style={{
-  background:"#fff",borderRadius:14,padding:24,marginTop:20}}>
+  background:"var(--surface)",borderRadius:14,padding:24,marginTop:20}}>
   <h2 style={{margin:"0 0 6px"}}>Agent Studio — signed release governance</h2>
-  <p style={{fontSize:13,color:"#64748b"}}>
+  <p style={{fontSize:13,color:"var(--muted)"}}>
    Configure only existing canonical agents. Every proposed release requires an
    externally trusted Ed25519 signature and approval by a different human.
    Activation changes the tenant's offline agent configuration,
@@ -78,12 +81,12 @@ export default function AgentReleaseStudio({identity}:{identity:Identity}){
     </select>
    </label>
   </div>}
-  {agentId&&baseline&&<div style={{marginTop:14,padding:15,border:"1px solid #dbe4ed",
-   borderRadius:10,background:"#f8fafc"}}>
+  {agentId&&baseline&&<div style={{marginTop:14,padding:15,border:"1px solid var(--line-2)",
+   borderRadius:10,background:"var(--surface-2)"}}>
    <strong>Active tenant release: v{baseline.activeVersion}</strong>
-   <span style={{fontSize:12,color:"#64748b"}}> · {baseline.agentStatus} ·
+   <span style={{fontSize:12,color:"var(--muted)"}}> · {baseline.agentStatus} ·
     {baseline.installed?" installed":" baseline not yet installed"}</span>
-   <p style={{fontSize:12,color:"#64748b"}}>
+   <p style={{fontSize:12,color:"var(--muted)"}}>
     The canonical identity, risk, permissions and safety boundaries cannot be expanded.
     Edit only allowed restriction fields, then sign the canonical digest externally.
    </p>
@@ -94,12 +97,8 @@ export default function AgentReleaseStudio({identity}:{identity:Identity}){
     {([["capabilities","Canonical capabilities"],["knowledgeKeys","Knowledge scopes"],["skillKeys","Skill scopes"],["toolKeys","Allowed tool keys"]] as const).map(([key,label])=>{const v=baseline.manifest[key];const values=Array.isArray(v)?v.filter(x=>typeof x==="string") as string[]:[];return <div key={key} className="alpha-stage"><strong>{label}</strong>{values.length?<ul>{values.map(x=><li key={x}>{x}</li>)}</ul>:<p className="alpha-subtle">None in baseline</p>}</div>})}
    </div>
    <p className="alpha-subtle">Policy cards describe the canonical baseline, not the unsigned draft or installed release configuration. Signed revisions below remain authoritative.</p>
-   <label>Proposed signed manifest (strict JSON)
-    <textarea style={{...field,minHeight:210,fontFamily:"monospace",fontSize:12}}
-     value={draft} onChange={e=>{
-      setDraft(e.target.value);setPreview(null);setPreviewDraft("");setSignature("");
-     }}/>
-   </label>
+   <StructuredJson label="Agent manifest package" value={draft} disabled={busy} file
+    onChange={value=>{setDraft(value);setPreview(null);setPreviewDraft("");setSignature("");}}/>
    <button style={{...button,marginTop:12}} disabled={busy||!draft.trim()}
     onClick={()=>act(async()=>{
      const source=draft;
@@ -108,14 +107,14 @@ export default function AgentReleaseStudio({identity}:{identity:Identity}){
      setNotice("Server canonicalized this draft. Sign the exact bytes below with your trusted offline key.");
     })}>Validate draft and prepare offline signing packet</button>
    {preview&&previewDraft===draft&&<div style={{marginTop:12,padding:12,
-    border:"1px solid #b8d4e8",borderRadius:8}}>
+    border:"1px solid var(--line-2)",borderRadius:8}}>
     <strong>Validated canonical SHA-256 digest</strong>
     <p style={{overflowWrap:"anywhere",fontSize:12}}>{preview.digest}</p>
     <label>Exact UTF-8 Ed25519 signing payload (read-only)
      <textarea readOnly style={{...field,minHeight:75,fontFamily:"monospace",fontSize:12}}
       value={preview.signaturePayload}/>
     </label>
-    <p style={{fontSize:12,color:"#475569"}}>Sign these bytes outside the application; paste only the detached
+    <p style={{fontSize:12,color:"var(--muted)"}}>Sign these bytes outside the application; paste only the detached
      base64url signature and configured signer key ID. Never paste or upload a private key.
      A different administrator must still approve the signed release.</p>
    </div>}
@@ -139,16 +138,16 @@ export default function AgentReleaseStudio({identity}:{identity:Identity}){
     })}>Propose signed offline agent release</button>
   </div>}
   <h3 style={{margin:"20px 0 10px"}}>Tenant release history ({rows.length})</h3>
-  {rows.length===0&&<p style={{color:"#64748b",fontSize:13}}>
+  {rows.length===0&&<p style={{color:"var(--muted)",fontSize:13}}>
    No releases loaded. Select a canonical agent or refresh the registry.
   </p>}
   {rows.map(row=>{
    const controls=releasePermissions(row,identity);
    const matching=agentId===row.agentId&&baseline;
-   return <article key={row.id} style={{border:"1px solid #dbe4ed",
+   return <article key={row.id} style={{border:"1px solid var(--line-2)",
     borderRadius:10,padding:15,marginTop:10}}>
     <strong>{row.manifest.name}</strong> · v{row.revision} · {row.status}
-    <div style={{fontSize:12,color:"#475569",marginTop:5}}>
+    <div style={{fontSize:12,color:"var(--muted)",marginTop:5}}>
      Signature: {row.signatureTrusted?"verified":"untrusted"} ·
      Created by {row.createdBy===identity?.userId?"you":"another administrator"} ·
      External effects: disabled
@@ -176,10 +175,10 @@ export default function AgentReleaseStudio({identity}:{identity:Identity}){
        await selectAgent(row.agentId);await refresh();
        setNotice("Activated signed offline release; no external permissions granted.");
       })}>Activate reviewed release</button>}
-     {controls.revoke&&<button style={{...button,background:"#9b2525"}}
+     {controls.revoke&&<button style={{...button,background:"var(--danger)"}}
       disabled={busy||reason.trim().length<12}
       onClick={()=>act(async()=>{
-       if(!window.confirm("Revoke this signed agent revision and roll back if active?"))return;
+       if(!await confirm("Revoke this signed agent revision and roll back if active?"))return;
        await api("manifests/"+encodeURIComponent(row.id)+"/revoke",{reason:reason.trim()});
        if(agentId===row.agentId)await selectAgent(row.agentId);
        await refresh();setReason("");setNotice("Revision revoked.");
@@ -188,13 +187,13 @@ export default function AgentReleaseStudio({identity}:{identity:Identity}){
    </article>;
   })}
   {baseline&&baseline.activeVersion>1&&<div style={{marginTop:12,
-   border:"1px solid #f2c6c6",padding:14,borderRadius:10}}>
+   border:"1px solid var(--danger)",padding:14,borderRadius:10}}>
    <strong>Emergency agent rollback</strong>
    <p style={{fontSize:12}}>Returns the selected canonical agent to baseline version 1.
     This does not erase audit history.</p>
-   <button style={{...button,background:"#9b2525"}} disabled={busy||reason.trim().length<12}
+   <button style={{...button,background:"var(--danger)"}} disabled={busy||reason.trim().length<12}
     onClick={()=>act(async()=>{
-     if(!window.confirm("Roll back "+agentId+" to signed baseline version 1?"))return;
+     if(!await confirm("Roll back "+agentId+" to signed baseline version 1?"))return;
      await api("manifests/"+encodeURIComponent(agentId)+"/rollback",
       {expectedAgentVersion:baseline.activeVersion,reason:reason.trim()});
      await selectAgent(agentId);await refresh();setReason("");
@@ -205,7 +204,7 @@ export default function AgentReleaseStudio({identity}:{identity:Identity}){
    <textarea style={{...field,minHeight:70}} value={reason}
     onChange={e=>setReason(e.target.value)}/>
   </label>}
-  {error&&<p role="alert" style={{background:"#fff1f1",color:"#9f3030",padding:12}}>{error}</p>}
-  {notice&&<p role="status" style={{background:"#eff8f4",padding:12,color:"#126b4b"}}>{notice}</p>}
+  {error&&<p role="alert" style={{background:"var(--danger-50)",color:"var(--danger)",padding:12}}>{error}</p>}
+  {notice&&<p role="status" style={{background:"var(--ok-50)",padding:12,color:"#126b4b"}}>{notice}</p>}
  </section>;
 }

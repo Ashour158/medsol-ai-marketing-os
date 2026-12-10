@@ -34,7 +34,7 @@ jobs:
     name: verify
     needs: alpha-lock
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     services:
       postgres:
         image: postgres:16
@@ -52,6 +52,7 @@ jobs:
     env:
       DATABASE_URL: postgresql://marketing_test:marketing_test_password@localhost:5432/marketing_test?schema=public
       MARKETING_DB_INTEGRATION: '1'
+      MARKETING_INTEGRATION_RUNTIME_DATABASE_URL: postgresql://marketing_integration_runtime:marketing_integration_runtime_password@localhost:5432/marketing_test?schema=public
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -73,8 +74,16 @@ jobs:
         run: sha256sum -c alpha-lockfile.sha256
       - name: Install
         run: pnpm install --frozen-lockfile
+      - name: Install ffmpeg for the Y6 video trim engine tests
+        run: command -v ffmpeg || (sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends ffmpeg)
       - name: Check free GitHub Codespaces offline port and manual CI policies
         run: node --test scripts/quality/t7c-free-github.nodecheck.mjs
+      - name: Reject committed private key blocks
+        run: |
+          if git grep --name-only -I -E '^-----BEGIN ([A-Z0-9]+ )*PRIVATE KEY-----$' -- .; then
+            echo 'Private key block found in a tracked file.'
+            exit 1
+          fi
       - name: Generate Prisma client
         run: pnpm exec prisma generate --schema prisma/schema.prisma
       - name: Build workspace libraries
@@ -96,9 +105,24 @@ jobs:
           pnpm exec prisma migrate deploy --schema prisma/schema.prisma
           pnpm exec prisma migrate diff --from-url "$DATABASE_URL" --to-schema-datamodel prisma/schema.prisma --exit-code
           test "$(psql -h localhost -p 5432 -U marketing_test -d marketing_upgrade_test -Atc "SELECT count(*) FROM \"Organization\" WHERE \"id\"='upgrade-tenant' AND \"name\"='Historical tenant';")" = "1"
+      - name: Install pinned Chromium for the motion renderer tests (independent of the runner's preinstalled Chrome)
+        run: pnpm --filter @medsol/web exec playwright install --with-deps chromium
+      - name: Create restricted PostgreSQL service integration login
+        env:
+          PGPASSWORD: marketing_test_password
+        run: |
+          psql -X -v ON_ERROR_STOP=1 -h localhost -U marketing_test -d marketing_test <<'SQL'
+          CREATE ROLE marketing_integration_runtime LOGIN PASSWORD 'marketing_integration_runtime_password'
+            NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE NOINHERIT;
+          GRANT CONNECT ON DATABASE marketing_test TO marketing_integration_runtime;
+          GRANT USAGE ON SCHEMA public TO marketing_integration_runtime;
+          GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO marketing_integration_runtime;
+          GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO marketing_integration_runtime;
+          REVOKE ALL ON TABLE "_prisma_migrations" FROM marketing_integration_runtime;
+          SQL
       - name: Test
         run: pnpm test
-      - name: Audit all 50 tenant-owned PostgreSQL tables for FORCE RLS (zero uncovered allowed)
+      - name: Audit all tenant-owned PostgreSQL tables (50-table floor) for FORCE RLS (zero uncovered allowed)
         env:
           MARKETING_R3N_RLS_CI_ONLY: '1'
         run: node scripts/quality/r3n-tenant-rls-inventory.mjs --output r3n-rls-inventory.json
@@ -172,6 +196,17 @@ jobs:
           GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO marketing_r3y_runtime;
           SQL
           node apps/api/e2e/fixtures/r3y-seed.mjs
+      - name: Rehearse PostgreSQL backup and restore with tenant authority checks
+        run: |
+          set -o pipefail
+          bash scripts/quality/r4c-restore-drill.sh 2>&1 | tee r4c-restore-evidence.log
+      - name: Preserve the disposable PostgreSQL restore drill report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: medsol-r4c-postgres-restore-${{ github.run_id }}
+          path: r4c-restore-evidence.log
+          if-no-files-found: ignore
       - name: Prove runtime PostgreSQL application user has no bypass role and real per-tenant RLS
         env:
           MARKETING_R3Y_STAGING_CI_ONLY: '1'
@@ -181,6 +216,36 @@ jobs:
         run: pnpm --filter @medsol/web exec playwright test --config playwright.staging.config.ts
       - name: Run T1D interactive signed-OIDC browser login with real Nest and PostgreSQL (disposable only)
         run: pnpm --filter @medsol/web exec playwright test --config playwright.disposable-oidc.config.ts
+      - name: Run K5 launch acceptance journeys (admin, manager, viewer, cross-tenant) on the integrated real stack
+        run: pnpm --filter @medsol/web exec playwright test --config playwright.k5-launch.config.ts
+      - name: Run K5 signed-tenant pilot onboarding through the first scheduled post
+        env:
+          MARKETING_K5_PILOT: '1'
+        run: pnpm --filter @medsol/web exec playwright test --config playwright.k5-launch.config.ts
+      - name: Run golden journey (marketer and independent approver through the real screens)
+        run: pnpm --filter @medsol/web exec playwright test --config playwright.golden.config.ts
+      - name: Preserve K5 launch and pilot browser evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: medsol-k5-pilot-evidence-${{ github.run_id }}
+          path: |
+            apps/web/k5-playwright-report/
+            apps/web/k5-test-results/
+            apps/web/k5-pilot-report/
+            apps/web/k5-pilot-test-results/
+          if-no-files-found: ignore
+      - name: Check all workspaces at mobile and desktop widths in English and Arabic
+        env:
+          MARKETING_R7_ACCESSIBILITY: '1'
+        run: pnpm --filter @medsol/web exec playwright test --config playwright.k5-launch.config.ts
+      - name: Preserve Round 7 workspace screenshots and accessibility snapshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: medsol-r7-accessibility-${{ github.run_id }}
+          retention-days: 14
+          path: apps/web/test-results/r7-accessibility/
       - name: Preserve T1D synthetic OIDC login traces (not independently certified)
         if: always()
         uses: actions/upload-artifact@v4
