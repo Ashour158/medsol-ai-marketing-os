@@ -1,3 +1,6 @@
+// Blueprint: WF32/S07
+import {X6ChannelOperations} from './x6-channel-operations.js';
+import {CAMPAIGN_EXECUTABLE_STATUSES} from '@medsol/domain';
 import {BadRequestException,ConflictException,ForbiddenException,Injectable,NotFoundException} from '@nestjs/common';
 import {Prisma,type MarketingConversionForm,type MarketingConversionSubmission} from '@prisma/client';
 import {createHash,randomUUID} from 'node:crypto';
@@ -7,6 +10,9 @@ import type {VerifiedIdentity} from './oidc-identity.js';
 import {SYNTHETIC_LEAD_REVIEW,currentSyntheticLeadTarget,syntheticQualificationScope,matchSyntheticQualification} from './synthetic-lead-qualification.js';
 import {parseCrmFixtureScenario,rehearseSyntheticCrmProtocol} from './synthetic-crm-protocol.js';
 import {retryAbortedSyntheticConversion} from './synthetic-submission-transaction.js';
+// Close-out Z4b: any safety fixture stays in the quality owner.
+import {captureSafetyCase} from './safety-intake-routing.js';
+import {detectSafetySignals} from './k6-quality.js';
 const digest=(v:unknown[])=>'sha256:'+createHash('sha256').update(JSON.stringify(v)).digest('hex');
 function object(v:unknown,keys:readonly string[]){
  if(!v||typeof v!=='object'||Array.isArray(v)||Object.keys(v).some(k=>!keys.includes(k)))
@@ -40,6 +46,7 @@ const submissionView=(r:MarketingConversionSubmission)=>({
 type Tx=Prisma.TransactionClient;
 @Injectable()
 export class SyntheticConversionService{
+ channelOperations(){return new X6ChannelOperations(this.db);}
  constructor(private readonly db:PrismaService){}
  private transaction<T>(org:string,identity:VerifiedIdentity,permission:'READ_AUDIT'|'MANAGE_CAMPAIGN'|'SUBMIT_EVIDENCE',work:(tx:Tx)=>Promise<T>){
   if(!identity||identity.organizationId!==org)throw new ForbiddenException('Verified conversion actor required');
@@ -49,7 +56,7 @@ export class SyntheticConversionService{
   },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable}));
  }
  private async campaign(tx:Tx,org:string,campaignId:string,brandId:string,version?:number){
-  const c=await tx.campaign.findFirst({where:{organizationId:org,id:campaignId,brandId,status:'APPROVED',
+  const c=await tx.campaign.findFirst({where:{organizationId:org,id:campaignId,brandId,status:{in:[...CAMPAIGN_EXECUTABLE_STATUSES]},
    ...(version===undefined?{}:{version})},select:{id:true,version:true}});
   const b=await tx.brand.findFirst({where:{organizationId:org,id:brandId,status:'ACTIVE'},select:{id:true}});
   const approval=await tx.approval.findFirst({where:{organizationId:org,objectType:'Campaign',objectId:campaignId,
@@ -135,17 +142,19 @@ export class SyntheticConversionService{
    throw new ConflictException('Concurrent qualification; refresh before retry');throw e;}
  }
  async submit(org:string,identity:VerifiedIdentity,formIdInput:unknown,raw:unknown){
-  const formId=id(formIdInput,'form'),r=object(raw,['contactId','requestKey','formDigest','mockCrmPurposeGranted','mockTransport']);
+  const formId=id(formIdInput,'form'),r=object(raw,['contactId','requestKey','formDigest','mockCrmPurposeGranted','mockTransport','safetyNote']);
+  const safetyNote=r.safetyNote===undefined?null:plain(r.safetyNote,500);
+  const safety=safetyNote!==null&&detectSafetySignals(safetyNote).escalate;
   const contactId=id(r.contactId,'synthetic contact'),requestKey=fixture(r.requestKey);
   if(typeof r.formDigest!=='string'||!/^sha256:[a-f0-9]{64}$/.test(r.formDigest)||r.mockCrmPurposeGranted!==true)
    throw new BadRequestException('Exact form digest, explicit mock CRM purpose and known mock transport required');
   let scenario;try{scenario=parseCrmFixtureScenario(r.mockTransport);}catch{throw new BadRequestException('Known mock CRM transport required');}
-  const payloadDigest=digest(['medsol-synthetic-submission-v1',org,formId,contactId,r.formDigest,scenario]);
+  const payloadDigest=digest(['medsol-synthetic-submission-v1',org,formId,contactId,r.formDigest,scenario,...(safetyNote?[safetyNote]:[])]);
   try{return await this.transaction(org,identity,'SUBMIT_EVIDENCE',async tx=>{
    const prior=await tx.marketingConversionSubmission.findUnique({where:{organizationId_requestKey:{organizationId:org,requestKey}}});
    if(prior){
     if(prior.payloadDigest!==payloadDigest)throw new ConflictException('Submission key reused with changed evidence');
-    return{...submissionView(prior),replayed:true};
+    return{...submissionView(prior),replayed:true,safetyRouted:safety};
    }
    const form=await tx.marketingConversionForm.findFirst({where:{organizationId:org,id:formId},include:{approval:true}});
    if(!form)throw new NotFoundException('Synthetic form not found');
@@ -163,14 +172,17 @@ export class SyntheticConversionService{
    const suppressed=await tx.marketingSyntheticConsent.findFirst({where:{organizationId:org,contactId,channel:'EMAIL',action:{in:['SIMULATED_HARD_BOUNCE','SIMULATED_COMPLAINT']}}});
    if(latest?.action!=='SIMULATED_OPT_IN'||suppressed)throw new ConflictException('Current synthetic opt-in and no suppression required');
    const protocolEvidence=rehearseSyntheticCrmProtocol({organizationId:org,brandId:form.brandId,campaignId:form.campaignId,
-    formId,contactId,consentEventId:latest.id,payloadDigest,scenario});
+    formId,contactId,consentEventId:latest.id,payloadDigest,scenario:safety?'REJECTED':scenario});
    const outcome=protocolEvidence.outcome;
    const row=await tx.marketingConversionSubmission.create({data:{id:randomUUID(),organizationId:org,formId,contactId,
     requestKey,consentEventId:latest.id,payloadDigest,outcome,protocolEvidence,createdBy:identity.userId}});
+   if(safety&&safetyNote)await captureSafetyCase(tx,{
+    organizationId:org,actorId:identity.userId,sourceRef:'form:'+row.id,text:safetyNote,keepText:false,
+   });
    await tx.auditEvent.create({data:{organizationId:org,actorType:'HUMAN',actorId:identity.userId,
     action:'SYNTHETIC_CONVERSION_RECORDED',objectType:'MarketingConversionSubmission',objectId:row.id,
     correlationId:row.id,after:{formId,outcome,protocolEvidence,syntheticOnly:true,externalEffectsAuthorized:false,automaticRetryAuthorized:false}}});
-   return{...submissionView(row),replayed:false};
+   return{...submissionView(row),replayed:false,safetyRouted:safety};
   });}catch(e){if(e instanceof Prisma.PrismaClientKnownRequestError&&['P2002','P2034'].includes(e.code))
    throw new ConflictException('Concurrent submission; refresh before retry');throw e;}
  }

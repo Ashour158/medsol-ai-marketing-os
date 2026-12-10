@@ -1,14 +1,21 @@
+// Blueprint: S03/WF05
 "use client";
 import {useEffect,useState} from "react";
 import PersistentLayeredDesignStudio from "./persistent-layered-design-studio";
 import SyntheticChannelPlanStudio from "./synthetic-channel-plan-studio";
 import {selectedCreativeIsCurrent} from "../lib/journey-creative-current";
+import {CAMPAIGN_STAGE_ORDER} from "../lib/campaign-readiness";
 import {validateOfflineCreativeDownload,deriveOfflineEditableSvgDraft} from "../lib/offline-creative-export";
+import {useWorkspaceOptions} from "../lib/workspace-options";
+import {friendlyApiMessage,isAccessDenied} from "../lib/access-denied";
+import {AccessDeniedNote} from "../features/shared/AccessDenied";
 
 type Identity={organizationId:string;userId:string;email:string;role:string};
-type Brand={id:string;name:string};
+type Brand={id:string;name:string;status?:string};
+export type ProductChoice={id:string;name:string;code:string;lifecycle?:string};
+export type CampaignChoice={id:string;name:string;code:string;status:string};
 type Journey={
- campaign:{id:string;name:string;brandId:string;status:string;code:string};
+ campaign:{id:string;name:string;brandId:string;status:string;code:string;objectiveId?:string|null;productId?:string|null};
  workflow:{id:string;status:string;currentStep:string}|null;
  campaignApprovals:Array<{id:string;decision:string;decidedBy:string|null}>;
  brainRuns:Array<{id:string;status:string;steps:Array<{stage:string;agentId:string;status:string}>}>;
@@ -34,11 +41,11 @@ type CreativeDetail={id:string;brandId:string;version:number;
   rightsReviewedAt:string|null}>};
 type Contact={contactId:string;latestSimulatedConsent:string};
 const button={padding:"10px 14px",border:0,borderRadius:8,cursor:"pointer",
- background:"#124d83",fontWeight:650 as const,color:"white"};
+ background:"var(--brand)",fontWeight:650 as const,color:"white"};
 const secondary={...button,background:"#475569"};
-const input={padding:"9px 11px",border:"1px solid #cbd5e1",borderRadius:8,
- width:"100%",boxSizing:"border-box" as const,background:"#fff"};
-const section={border:"1px solid #e2e8f0",padding:16,borderRadius:10,marginTop:12};
+const input={padding:"9px 11px",border:"1px solid var(--line-2)",borderRadius:8,
+ width:"100%",boxSizing:"border-box" as const,background:"var(--surface)"};
+const section={border:"1px solid var(--line-2)",padding:16,borderRadius:10,marginTop:12};
 const label={display:"block",fontSize:13,fontWeight:600 as const,margin:"7px 0"};
 const uuid=()=>crypto.randomUUID();
 async function api(path:string,body?:unknown):Promise<any>{
@@ -53,7 +60,7 @@ async function api(path:string,body?:unknown):Promise<any>{
  if(!response.ok){
   const error=out&&typeof out==="object"?(out as Record<string,unknown>):null;
   const detail=error?.message??error?.error;
-  throw new Error(typeof detail==="string"?detail:"Request was rejected ("+response.status+")");
+  throw new Error(typeof detail==="string"?friendlyApiMessage(response.status,detail):"Request was rejected ("+response.status+")");
  }
  return out;
 }
@@ -65,7 +72,7 @@ function localPng(title:string,copy:string,color:string){
  const context=c.getContext("2d");
  if(!context)throw new Error("Browser Canvas is required for offline raster preview");
  context.fillStyle="#f8fafc";context.fillRect(0,0,900,506);
- context.fillStyle=/^#[0-9a-fA-F]{6}$/.test(color)?color:"#124d83";
+ context.fillStyle=/^#[0-9a-fA-F]{6}$/.test(color)?color:"var(--brand)";
  context.fillRect(0,0,20,506);
  context.fillRect(55,70,78,6);
  context.font="bold 38px Arial";context.fillText(title.slice(0,42),55,150,780);
@@ -91,10 +98,14 @@ async function shaText(value:string){
 }
 const dateAt=(days:number)=>new Date(Date.now()+days*86400_000).toISOString();
 
-export default function OfflineCampaignJourneyStudio({identity}:{identity:Identity|null}){
+export default function OfflineCampaignJourneyStudio({identity,campaigns=[],products=[],campaignHandoff,managed=false}:{identity:Identity|null;campaigns?:readonly CampaignChoice[];products?:readonly ProductChoice[];campaignHandoff?:{organizationId:string;userId:string;campaignId:string;revision:number}|null;managed?:boolean}){
+ const objectives=useWorkspaceOptions("objectives",managed&&!!identity);
  const [brands,setBrands]=useState<Brand[]>([]);
  const [brandId,setBrandId]=useState("");
+ const [newBrandName,setNewBrandName]=useState("");
+ const [newBrandSlug,setNewBrandSlug]=useState("");
  const [objectiveId,setObjectiveId]=useState("");
+ const [productId,setProductId]=useState("");
  const [objectiveName,setObjectiveName]=useState("Offline scientific campaign objective");
  const [brief,setBrief]=useState("Present an evidence-led, compliance-conscious biotechnology innovation campaign to qualified research laboratories, with no unsupported claims.");
  const [sector,setSector]=useState("biotechnology");
@@ -113,7 +124,7 @@ export default function OfflineCampaignJourneyStudio({identity}:{identity:Identi
  const [color,setColor]=useState("#124d83");
  const [rightsReason,setRightsReason]=useState("Independently checked authorship and mock rights for this offline-only raster.");
  const [destinationRef,setDestinationRef]=useState("");
- const [brandPolicyVersion,setBrandPolicyVersion]=useState("");
+ const [brandPolicyVersion,setBrandPolicyVersion]=useState(""),[brandPolicyDenied,setBrandPolicyDenied]=useState(false);
  const [creativeApprovalId,setCreativeApprovalId]=useState("");
  const [publicationId,setPublicationId]=useState("");
  const [syntheticContacts,setSyntheticContacts]=useState<Contact[]>([]);
@@ -131,6 +142,8 @@ export default function OfflineCampaignJourneyStudio({identity}:{identity:Identi
  async function refresh(forId=campaignId){
   if(!forId.trim())throw new Error("Select an existing campaign first");
   const r=await api("journeys/"+encodeURIComponent(forId)) as Journey;
+  if(r.campaign.id!==forId||r.offlineSimulationOnly!==true||r.externalEffectsAuthorized!==false)
+   throw new Error("Unexpected campaign timeline scope");
   // A typed lookup is not authoritative until the API has confirmed it.
   // Never mix the previous campaign's approval/creative with a new campaign.
   const switching=r.campaign.id!==campaignId;
@@ -141,8 +154,9 @@ export default function OfflineCampaignJourneyStudio({identity}:{identity:Identi
   }
   setJourney(r);setCampaignId(r.campaign.id);setLookupCampaignId(r.campaign.id);
   setBrandId(r.campaign.brandId);
-  if(r.workflow)setWorkflowId(r.workflow.id);
-  if(r.brainRuns[0])setBrainRunId(r.brainRuns[0].id);
+  setWorkflowId(r.workflow?.id??"");
+  setBrainRunId(r.brainRuns[0]?.id??"");
+  if(switching){setObjectiveId(r.campaign.objectiveId??"");setProductId(r.campaign.productId??"");}
   if(r.creativeAssets[0]&&(switching||!creative)) {
    const chosen=r.creativeAssets.find(x=>x.publicationLinked)??r.creativeAssets[0];
    // Campaign timeline is authoritative for linked metadata, but does not
@@ -161,7 +175,8 @@ export default function OfflineCampaignJourneyStudio({identity}:{identity:Identi
   try{
    const master=await api("brand/active") as {version:number}|null;
    if(master?.version)setBrandPolicyVersion("v"+master.version);
-  }catch{}
+   setBrandPolicyDenied(false);
+  }catch(e){setBrandPolicyDenied(isAccessDenied(e));}
  }
  useEffect(()=>{
   setBrands([]);setJourney(null);setCampaignId("");setLookupCampaignId("");setWorkflowId("");
@@ -169,12 +184,28 @@ export default function OfflineCampaignJourneyStudio({identity}:{identity:Identi
   setVersionHistory([]);setHistoryId("");setHistoricalPreview(null);
   setDestinationRef("");
   setCreativeApprovalId("");setSyntheticContacts([]);setPublicationId("");
-  setBrandPolicyVersion("");
+  setBrandPolicyVersion("");setObjectiveId("");setBrandId("");setProductId("");setNewBrandName("");setNewBrandSlug("");
   if(!identity)return;
   void load().catch(e=>setError(e instanceof Error?e.message:"Unable to load brand context"));
  // eslint-disable-next-line react-hooks/exhaustive-deps
  },[identity?.organizationId,identity?.userId]);
 
+ // Prefill only. A selected campaign does not become the loaded campaign
+ // until the existing explicit, tenant-authorized refresh succeeds.
+ useEffect(()=>{
+  if(!identity||!campaignHandoff||campaignHandoff.organizationId!==identity.organizationId||
+   campaignHandoff.userId!==identity.userId||! /^[A-Za-z0-9_-]{1,128}$/.test(campaignHandoff.campaignId))return;
+  setLookupCampaignId(campaignHandoff.campaignId);
+  // Drop all prior campaign-scoped state on a different selection. Never
+  // offer the previous approval or creative as part of the next campaign.
+  if(campaignHandoff.campaignId!==campaignId){
+   setCampaignId("");setJourney(null);setWorkflowId("");setBrainRunId("");
+   setCreative(null);setPreview(null);setVersionHistory([]);setHistoryId("");
+   setHistoricalPreview(null);setDestinationRef("");setCreativeApprovalId("");
+   setPublicationId("");setSyntheticContacts([]);setObjectiveId("");setBrandId("");setProductId("");
+  }
+  setError("");setNotice("Campaign selected from workspace; load its durable timeline before acting.");
+ },[identity?.organizationId,identity?.userId,campaignHandoff?.revision]);
  const activeApproval=journey?.campaignApprovals.find(a=>a.decision==="PENDING");
  const proposedCreative=journey?.creativeAssets.find(a=>a.revisionId===creative?.revisionId);
  const approvalForCreative=proposedCreative?.approvals.find(a=>a.decision==="PENDING");
@@ -232,38 +263,49 @@ export default function OfflineCampaignJourneyStudio({identity}:{identity:Identi
   });
   await refresh();
  };
- return <details style={{marginTop:20,background:"white",border:"1px solid #cbd5e1",
+ return <details open={managed} style={{marginTop:20,background:"white",border:"1px solid var(--line-2)",
   borderRadius:14,padding:22}} aria-label="Complete offline campaign journey workspace">
-  <summary style={{cursor:"pointer",fontWeight:800,fontSize:22,color:"#124d83"}}>
+  <summary style={{cursor:"pointer",fontWeight:800,fontSize:22,color:"var(--brand)"}}>
    Integrated Campaign Journey · Full Offline Lab
   </summary>
-  <p style={{fontSize:13,color:"#475569"}}>
+  <p style={{fontSize:13,color:"var(--muted)"}}>
    Operate the existing canonical workflow, agents, DAM, approval, platform
    simulation, synthetic email, reporting and learning owners in one guided view.
    <strong> Real accounts, outbound posts, real email, model inference and real analytics are all disabled.</strong>
    Human reviewers must sign in using their own separate SSO identities.
   </p>
   {!identity?<p>Sign in through organization SSO and load the authenticated workspace above.</p>:<>
-   {error&&<p role="alert" style={{color:"#b91c1c",fontSize:13}}>{error}</p>}
-   {notice&&<p role="status" style={{color:"#166534",fontSize:13}}>{notice}</p>}
+   {error&&<p role="alert" style={{color:"var(--danger)",fontSize:13}}>{error}</p>}
+   {notice&&<p role="status" style={{color:"var(--ok)",fontSize:13}}>{notice}</p>}
    <div style={section}>
     <h3 style={{marginTop:0}}>0 · Resume an existing campaign</h3>
+    {campaigns.length>0&&<label style={label}>Choose campaign from workspace portfolio
+     <select style={input} value={campaigns.some(c=>c.id===lookupCampaignId)?lookupCampaignId:""} disabled={blocked}
+      onChange={e=>setLookupCampaignId(e.target.value)}>
+      <option value="">Choose a campaign</option>
+      {campaigns.map(c=><option key={c.id} value={c.id}>{c.name} · {c.code} · {c.status}</option>)}
+     </select>
+    </label>}
+    <p style={{fontSize:12,color:"var(--muted)"}}>Refresh the command center to update the portfolio, then load the selected timeline. The server checks tenant and access again.</p>
+    {managed&&campaigns.length===0&&<p className="ui-empty">No campaigns are available to resume.</p>}
+    <details open={!managed}><summary>Advanced: look up a campaign by reference</summary>
     <label style={label}>Tenant campaign ID
      <input style={input} value={lookupCampaignId} onChange={e=>setLookupCampaignId(e.target.value)}
       placeholder="Paste an approved or in-progress campaign ID"/>
-    </label>
+    </label></details>
     <button style={secondary} disabled={blocked||!lookupCampaignId.trim()}
      onClick={()=>void run(async()=>{await refresh(lookupCampaignId.trim());setNotice("Canonical journey timeline refreshed")})}>
      Load durable cross-engine timeline
     </button>
     {journey&&<>
      <p style={{fontSize:13}}><strong>Loaded campaign:</strong> {journey.campaign.name} · {journey.campaign.status} · <code>{campaignId}</code></p>
-     <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(220px,1fr))",gap:8}}>
-      {Object.entries(journey.stages).map(([name,ok])=>
-       <div key={name} style={{padding:9,background:"#f8fafc",borderRadius:6,fontSize:12}}>
-        <strong style={{color:ok?"#166534":"#92400e"}}>{ok?"✓":"○"}</strong>{" "}
-        {name.replace(/([A-Z])/g," $1")}
-       </div>)}
+     <div className="alpha-card" style={{boxShadow:"none",marginTop:12}} aria-label="Campaign milestone progress">
+      <div className="alpha-status-row"><strong>Offline milestones</strong><span className="alpha-pill">{CAMPAIGN_STAGE_ORDER.filter(([key])=>journey.stages[key]===true).length}/{CAMPAIGN_STAGE_ORDER.length} evidenced</span></div>
+      <progress aria-label="Evidenced offline campaign milestones" value={CAMPAIGN_STAGE_ORDER.filter(([key])=>journey.stages[key]===true).length} max={CAMPAIGN_STAGE_ORDER.length} style={{width:"100%",accentColor:"#087c83"}}/>
+      <div className="alpha-grid">{CAMPAIGN_STAGE_ORDER.map(([key,title])=><div className="alpha-stat" key={key}>
+       <span>{title}</span><div style={{fontSize:12,fontWeight:700,color:journey.stages[key]===true?"#166534":"#92400e"}}>{journey.stages[key]===true?"Evidenced":"Not demonstrated"}</div>
+      </div>)}</div>
+      <p className="alpha-subtle">Milestones describe the last loaded canonical offline journey; not live delivery, release permission or scientific validation.</p>
      </div>
      <details style={{marginTop:9}}><summary>Audited actions and simulation evidence</summary>
       <pre style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere",fontSize:11}}>
@@ -275,10 +317,25 @@ export default function OfflineCampaignJourneyStudio({identity}:{identity:Identi
 
    <div style={section}>
     <h3 style={{marginTop:0}}>1 · Brief, objective and governed campaign</h3>
+    {admin&&<fieldset style={{border:"1px solid var(--line-2)",borderRadius:8,padding:12,marginBottom:12}}>
+     <legend>Register a tenant brand</legend>
+     <p style={{fontSize:12}}>Use the existing tenant brand registry. Registration does not approve a Brand Master policy or authorize external publication.</p>
+     <label style={label}>New brand name<input style={input} maxLength={150} disabled={blocked} value={newBrandName} onChange={e=>setNewBrandName(e.target.value)}/></label>
+     <label style={label}>New brand slug<input style={input} maxLength={80} disabled={blocked} value={newBrandSlug} onChange={e=>setNewBrandSlug(e.target.value)} placeholder="research-brand"/></label>
+     <button style={secondary} disabled={blocked||!newBrandName.trim()||! /^[a-z0-9](?:[a-z0-9-]{0,78}[a-z0-9])?$/.test(newBrandSlug.trim())} onClick={()=>void run(async()=>{
+      const created=await api("tenancy/brands",{name:newBrandName.trim(),slug:newBrandSlug.trim()});
+      if(created.organizationId!==identity.organizationId||created.status!=="ACTIVE"||created.externalEffectsAuthorized!==false||typeof created.id!=="string")throw Error("Unexpected brand registration scope");
+      const list=await api("tenancy/brands") as Brand[];
+      if(!list.some(x=>x.id===created.id&&x.status==="ACTIVE"))throw Error("Registered brand not found in tenant readback; refresh before retrying");
+      setBrands(list);setNewBrandName("");setNewBrandSlug("");
+      setNotice("Tenant brand registered and read back; select it for a new campaign");
+     })}>Register tenant brand</button>
+     <button style={{...secondary,marginLeft:8}} disabled={blocked} onClick={()=>void run(async()=>{setBrands(await api("tenancy/brands") as Brand[]);setNotice("Tenant brand registry refreshed");})}>Refresh tenant brands</button>
+    </fieldset>}
     <label style={label}>Brand
-     {brands.length?<select style={input} value={brandId} onChange={e=>setBrandId(e.target.value)}>
-      <option value="">Choose active brand</option>
-      {brands.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}
+     {brands.length||managed?<select style={input} value={brandId} onChange={e=>setBrandId(e.target.value)}>
+      <option value="">{managed&&!brands.length?"No active brands available":"Choose active brand"}</option>
+      {brands.filter(x=>!x.status||x.status==="ACTIVE").map(x=><option key={x.id} value={x.id}>{x.name}</option>)}
      </select>:<input style={input} value={brandId} onChange={e=>setBrandId(e.target.value)}
       placeholder="Existing tenant Brand ID"/>}
     </label>
@@ -286,16 +343,29 @@ export default function OfflineCampaignJourneyStudio({identity}:{identity:Identi
      <input style={input} maxLength={160} value={objectiveName}
       onChange={e=>setObjectiveName(e.target.value)}/>
     </label>
-    <label style={label}>Objective ID
+    {managed?<label style={label}>Existing marketing objective<select style={input} value={objectiveId} onChange={e=>setObjectiveId(e.target.value)}>
+     <option value="">{objectives.data?.length?"Choose an objective":objectives.data?"No objectives available":"Loading objectives…"}</option>
+     {objectiveId&&!objectives.data?.some(objective=>objective.id===objectiveId)&&<option value={objectiveId}>{objectiveName}</option>}
+     {objectives.data?.map(objective=><option key={objective.id} value={objective.id}>{objective.name}</option>)}
+    </select></label>:<label style={label}>Objective ID
      <input style={input} value={objectiveId} onChange={e=>setObjectiveId(e.target.value)}
       placeholder="Select an existing objective or create one"/>
-    </label>
+    </label>}
+    {objectives.error&&<p role="alert">{objectives.error}</p>}
     <button style={secondary} disabled={blocked||!manager||objectiveName.trim().length<3}
      onClick={()=>void run(async()=>{
       const created=await api("objectives",{name:objectiveName,
        description:"Offline simulated journey objective: "+brief.slice(0,1000)});
       setObjectiveId(created.id);setNotice("Objective created in canonical catalogue");
      })}>Create objective</button>
+    <label style={label}>Product for next campaign (optional)
+     <select style={input} value={productId} disabled={blocked} onChange={e=>setProductId(e.target.value)}>
+      <option value="">No catalogue product</option>
+      {products.filter(p=>p.lifecycle==="ACTIVE").map(p=><option key={p.id} value={p.id}>{p.code} · {p.name}</option>)}
+     </select>
+    </label>
+    {journey?.campaign.productId&&<p style={{fontSize:12}}>Loaded campaign product: {products.find(p=>p.id===journey.campaign.productId)?.name??journey.campaign.productId}. Agent research uses the stored campaign product, not unsaved selection changes.</p>}
+    <p style={{fontSize:12}}>Catalogue identity does not establish scientific claims or regulatory approval. Review supporting knowledge separately.</p>
     <label style={label}>Campaign brief (reviewed as unverified instructions)
      <textarea style={{...input,minHeight:90}} maxLength={2000} value={brief}
       onChange={e=>setBrief(e.target.value)}/>
@@ -304,7 +374,7 @@ export default function OfflineCampaignJourneyStudio({identity}:{identity:Identi
      onClick={()=>void run(async()=>{
       const result=await api("workflows",{
        organizationId:identity.organizationId,requestedOutcome:brief.trim(),
-       brandId,objectiveId
+       brandId,objectiveId,...(productId?{productId}:{})
       });
       setWorkflowId(result.workflowExecutionId);
       const id=result.output?.campaign?.campaignId as string|undefined;
@@ -323,7 +393,9 @@ export default function OfflineCampaignJourneyStudio({identity}:{identity:Identi
     <button style={button} disabled={blocked||!campaignId}
      onClick={()=>void run(async()=>{
       const result=await api("brain/runs",{
-       commandKey:"offline-brain-"+uuid(),campaignId,objectiveId,
+       commandKey:"offline-brain-"+uuid(),campaignId,
+       ...(journey?.campaign.objectiveId?{objectiveId:journey.campaign.objectiveId}:{}),
+       ...(journey?.campaign.productId?{productId:journey.campaign.productId}:{}),
        requestedOutcome:brief,market:sector
       });
       setBrainRunId(result.id);
@@ -332,7 +404,7 @@ export default function OfflineCampaignJourneyStudio({identity}:{identity:Identi
       await refresh();
      })}>Run governed 13-agent offline brain</button>
     {brainRunId&&<p style={{fontSize:12}}>Brain ledger: {brainRunId}. No provider model calls are required.</p>}
-    <p style={{color:"#64748b",fontSize:12}}>
+    <p style={{color:"var(--muted)",fontSize:12}}>
      Agent recommendations are not established scientific claims. Reviewed sources,
      licensing and brand rules are separate human-controlled authorities.
     </p>
@@ -341,12 +413,12 @@ export default function OfflineCampaignJourneyStudio({identity}:{identity:Identi
    <div style={section}>
     <h3 style={{marginTop:0}}>3 · Independent campaign approval</h3>
     {activeApproval?<p>Pending campaign approval: <code>{activeApproval.id}</code></p>:
-     <p style={{fontSize:12,color:"#64748b"}}>Load the timeline to find a pending campaign approval.</p>}
+     <p style={{fontSize:12,color:"var(--muted)"}}>Load the timeline to find a pending campaign approval.</p>}
     <button style={button} disabled={blocked||!manager||!activeApproval}
      onClick={()=>void run(async()=>{
       await approve(activeApproval!.id);setNotice("Independent campaign approval recorded");
      })}>Approve campaign as authenticated reviewer</button>
-    <p style={{fontSize:12,color:"#475569"}}>
+    <p style={{fontSize:12,color:"var(--muted)"}}>
      Approvals are checked server-side; a creator cannot approve their own
      governed creative or bypass maker-checker using this workspace.
     </p>
@@ -422,7 +494,7 @@ export default function OfflineCampaignJourneyStudio({identity}:{identity:Identi
        if(campaignId)await refresh();
       })}>Save revised PNG and text as new version</button>}
     {creative&&<p style={{fontSize:12}}>Revision {creative.revisionId} · {creative.renditionDigest}</p>}
-     {creative&&!creativeIsCurrent&&<p role="alert" style={{fontSize:13,color:"#b91c1c"}}>
+     {creative&&!creativeIsCurrent&&<p role="alert" style={{fontSize:13,color:"var(--danger)"}}>
       This selected artwork is not confirmed as the current revision in the latest campaign timeline.
       Use “Load current creative version and history” before rights review, exact approval or new publishing intent.
      </p>}
@@ -469,7 +541,7 @@ export default function OfflineCampaignJourneyStudio({identity}:{identity:Identi
       <p style={{fontSize:12,fontWeight:650}}>Version {historicalPreview.version}
        {historicalPreview.current?" · current":" · historical (not current)"}</p>
       <img alt="Previously saved offline creative version" src={historicalPreview.imageDataUrl}
-       style={{maxWidth:"100%",border:"1px solid #cbd5e1",borderRadius:8}}/>
+       style={{maxWidth:"100%",border:"1px solid var(--line-2)",borderRadius:8}}/>
       <p style={{fontSize:12,whiteSpace:"pre-wrap"}}>{historicalPreview.editableCopy}</p>
       <button style={secondary} disabled={blocked||!manager}
        onClick={()=>{setCreativeCopy(historicalPreview.editableCopy);
@@ -480,7 +552,7 @@ export default function OfflineCampaignJourneyStudio({identity}:{identity:Identi
 
     {preview&&<div style={{marginTop:12}}>
       <img alt="Generated offline campaign preview; not publishable media" src={preview.imageDataUrl}
-       style={{maxWidth:"100%",border:"1px solid #cbd5e1",borderRadius:8}}/>
+       style={{maxWidth:"100%",border:"1px solid var(--line-2)",borderRadius:8}}/>
       <p style={{fontSize:12}}>Flattened PNG preview only. The text copy can be edited
        in a new draft; layered image source is not claimed.</p>
       <div style={{display:"flex",gap:8,flexWrap:"wrap",marginTop:10}}>
@@ -526,14 +598,16 @@ export default function OfflineCampaignJourneyStudio({identity}:{identity:Identi
       setDestinationRef(response.destinationRef);
       setNotice("Registered PENDING_VERIFICATION destination metadata; no account, OAuth or provider access");
      })}>Register inert social destination metadata</button>
+    <details open={!managed}><summary>Advanced: enter an existing destination reference</summary>
     <label style={label}>Pending-verification destination reference
      <input style={input} value={destinationRef} onChange={e=>setDestinationRef(e.target.value)}
       placeholder="internal:connected-destination/..."/>
-    </label>
+    </label></details>
     <label style={label}>Current approved brand policy version
      <input style={input} value={brandPolicyVersion} onChange={e=>setBrandPolicyVersion(e.target.value)}
       placeholder="v1 (must be currently approved)"/>
     </label>
+    {brandPolicyDenied&&<AccessDeniedNote what="The current brand policy version could not be filled in automatically."/>}
     <button style={button} disabled={blocked||!manager||!creative||!creativeIsCurrent||!destinationRef||!brandPolicyVersion}
      onClick={()=>void run(async()=>{
       const approval=await api("assets/revisions/"+
@@ -561,8 +635,9 @@ export default function OfflineCampaignJourneyStudio({identity}:{identity:Identi
       const id=creativeApprovalId||
        proposedCreative?.approvals.find(a=>a.decision==="APPROVED")?.id;
       const result=await api("publications",{
-       campaignId,approvalId:id,requestKey:uuid()
+       campaignId,approvalId:id,requestKey:(await shaText(JSON.stringify([campaignId,id]))).slice(7)
       });
+      if(result.status==="APPROVAL_PENDING"){setNotice("Publication approval requested. Repeat preparation after independent review.");return;}
       setPublicationId(result.publicationId);
       await refresh();setNotice("Canonical publication intent prepared; provider egress permanently blocked");
      })}>Prepare governed publication intent</button>
@@ -598,10 +673,10 @@ export default function OfflineCampaignJourneyStudio({identity}:{identity:Identi
     </label>
     <button style={secondary} disabled={blocked||!admin||!campaignId||!syntheticContacts.length}
      onClick={()=>void run(async()=>{
-      const result=await api("email/simulations",{
-       brandId,campaignId,contactIds:syntheticContacts.map(x=>x.contactId),
-       contentDigest:await shaText(emailCopy),requestKey:uuid(),scenario:"ACCEPTED"
-      });
+      const contactIds=syntheticContacts.map(x=>x.contactId).sort(),contentDigest=await shaText(emailCopy);
+      const requestKey=(await shaText(JSON.stringify([brandId,campaignId,contactIds,contentDigest]))).slice(7);
+      const result=await api("email/simulations",{brandId,campaignId,contactIds,contentDigest,requestKey,scenario:"ACCEPTED"});
+      if(result.status==="APPROVAL_PENDING"){setNotice("Email approval requested. Repeat the simulation after independent review.");return;}
       await refresh();setNotice("Synthetic email "+result.status+
        "; actual messages sent: "+result.results.actualMessagesSent);
      })}>Simulate consent-gated email — no real send</button>
@@ -620,7 +695,7 @@ export default function OfflineCampaignJourneyStudio({identity}:{identity:Identi
      <p>Social attempts: {journey.publications.reduce((n,p)=>n+p.attempts.filter(a=>a.mode==="SANDBOX").length,0)}
       {" "}· Synthetic email simulations: {journey.emailSimulations.length}
       {" "}· Independently reviewed source metrics: {journey.observations.filter(o=>o.status==="REVIEWED").length}</p>
-     <p style={{color:"#92400e"}}>Simulated outcomes cannot prove impressions,
+     <p style={{color:"var(--warn)"}}>Simulated outcomes cannot prove impressions,
       actual send success, customer engagement, attribution or ROI.</p>
     </div>}
    </div>
@@ -646,7 +721,7 @@ export default function OfflineCampaignJourneyStudio({identity}:{identity:Identi
       setNotice("Feedback quarantined for independent review; no autonomous skill activation");
      })}>Quarantine synthetic learning observation</button>
    </div>
-   <p style={{fontSize:12,color:"#92400e",marginTop:16}}>
+   <p style={{fontSize:12,color:"var(--warn)",marginTop:16}}>
     <strong>Release gate remains NOT CERTIFIED:</strong> No independent 500-case
     operator acceptance, production pentest/PITR proof, independent production tenant-isolation validation,
     provider entitlement, real social post or real email delivery is implied.

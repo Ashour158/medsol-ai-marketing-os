@@ -1,3 +1,4 @@
+import {integrationRuntime} from './integration-runtime.test-helper.js';
 import {describe,expect,it} from 'vitest';
 import {PrismaClient} from '@prisma/client';
 import {randomUUID} from 'node:crypto';
@@ -14,10 +15,18 @@ describe.skipIf(!enabled)('PostgreSQL Brain crash-window/fencing acceptance',()=
    await db.$connect();
    await db.organization.create({data:{id:organizationId,name:'Crash-window test tenant'}});
    await db.agent.create({data:{id:agentId,organizationId,name:'CMO',capabilities:['ASSESS_OBJECTIVE']}});
-   const ledger=new BrainRunLedgerService(db as any);
+   const ledger=new BrainRunLedgerService(integrationRuntime);
    const input={organizationId,correlationId,requestedOutcome:'Internal governed draft'};
    const current=await ledger.create(organizationId,input,'run-a-'+randomUUID());
    const other=await ledger.create(organizationId,input,'run-b-'+randomUUID());
+   const cancelled=await ledger.create(organizationId,input,'cancel-'+randomUUID());
+   await expect(ledger.cancelPending('another-tenant',cancelled.id,'operator-1','Cancel obsolete internal campaign rehearsal')).rejects.toThrow('not found');
+   expect(await ledger.cancelPending(organizationId,cancelled.id,'operator-1','Cancel obsolete internal campaign rehearsal')).toMatchObject({status:'CANCELLED',replayed:false});
+   expect(await ledger.cancelPending(organizationId,cancelled.id,'operator-1','Repeat obsolete campaign cancellation')).toMatchObject({status:'CANCELLED',replayed:true});
+   expect(await ledger.recoveryEvidence(organizationId,cancelled.id)).toMatchObject({evidenceStatus:'CANCELLED_BEFORE_START',automaticReplayAllowed:false,completedSteps:0});
+   expect(await db.brainRun.updateMany({where:{id:cancelled.id,organizationId,status:'PENDING'},data:{status:'RUNNING'}})).toMatchObject({count:0});
+   expect(await db.auditEvent.count({where:{organizationId,objectId:cancelled.id,action:'BRAIN_RUN_CANCELLED_BEFORE_START'}})).toBe(1);
+
    await db.brainRun.update({where:{id:current.id},data:{status:'RUNNING'}});
    const otherExecution=await db.agentExecution.create({data:{
     id:'other-'+randomUUID(),organizationId,agentId,correlationId,
@@ -71,7 +80,7 @@ describe.skipIf(!enabled)('PostgreSQL Brain crash-window/fencing acceptance',()=
    await db.$connect();
    await db.organization.create({data:{id:organizationId,name:'Atomic checkpoint tenant'}});
    await db.agent.create({data:{id:agentId,organizationId,name:'CMO',capabilities:['ASSESS_OBJECTIVE']}});
-   const ledger=new BrainRunLedgerService(db as any);
+   const ledger=new BrainRunLedgerService(integrationRuntime);
    const run=await ledger.create(organizationId,{organizationId,correlationId,
     requestedOutcome:'Internal campaign evidence'},'checkpoint-'+randomUUID());
    await db.brainRun.update({where:{id:run.id},data:{status:'RUNNING'}});

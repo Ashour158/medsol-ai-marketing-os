@@ -1,3 +1,5 @@
+import {integrationRuntime} from './integration-runtime.test-helper.js';
+import type {PrismaService} from './prisma.service.js';
 import {describe,it,expect} from 'vitest';
 import {PrismaClient} from '@prisma/client';
 import {generateKeyPairSync,randomUUID,sign} from 'node:crypto';
@@ -50,14 +52,14 @@ describe('R3-J cross-engine offline recovery and release acceptance',()=>{
     {id:checker,organizationId:org,email:reviewer.email,
      name:'R3J independent reviewer',role:'ADMIN',oidcSubject:s2}
    ]});
-   const baseAgent=new AgentService(db as any);
+   const baseAgent=new AgentService(integrationRuntime);
    const signer=(value:ReturnType<typeof manifest>)=>sign(null,
     Buffer.from('medsol-r3g-dag-signature-v1\n'+offlineDagDigest(value)),
     keys.privateKey).toString('base64url');
-   const leases=new WorkflowLeaseService(db as any);
-   const flow=new MarketingWorkflowService(db as any,baseAgent,
+   const leases=new WorkflowLeaseService(integrationRuntime);
+   const flow=new MarketingWorkflowService(integrationRuntime,baseAgent,
     {} as any,leases);
-   const approval=new ApprovalService(db as any,flow);
+   const approval=new ApprovalService(integrationRuntime,flow);
    const m=manifest(),release=await flow.dagPropose(org,author,{
     manifest:m,signature:signer(m),signerKeyId:'r3j-offline-trust'});
    await flow.dagApprove(org,reviewer,release.id,1);
@@ -68,7 +70,7 @@ describe('R3-J cross-engine offline recovery and release acceptance',()=>{
    expect(run1.status).toBe('RUNNING');
    if(!run1.workflowExecutionId)throw Error('Run must persist');
    let injected=false,armAfterExecution=false;
-   const proxyLeases=new WorkflowLeaseService(db as any);
+   const proxyLeases=new WorkflowLeaseService(integrationRuntime);
    const originalAssert=proxyLeases.assertActive.bind(proxyLeases);
    proxyLeases.assertActive=async lease=>{
     await originalAssert(lease);
@@ -90,7 +92,7 @@ describe('R3-J cross-engine offline recovery and release acceptance',()=>{
      return result;
     }
    };
-   const competing=new MarketingWorkflowService(db as any,
+   const competing=new MarketingWorkflowService(integrationRuntime,
     proxyAgent as AgentService,{} as any,proxyLeases);
    await expect(competing.dagTick(org,author,run1.workflowExecutionId))
     .rejects.toThrow(/lease|superseded|expired|fenc/i);
@@ -152,6 +154,30 @@ describe('R3-J cross-engine offline recovery and release acceptance',()=>{
     decision:'PENDING'},data:{
     decision:'APPROVED',decidedBy:checker,decidedAt:new Date(),
     rationale:'Simulated durable approval prior to crash and revocation'}});
+   // Separately simulate changed step evidence AFTER a durable decision, but
+   // BEFORE its reconciliation. No revoked-release condition masks this test.
+   const evidenceRun=await flow.dagLaunch(org,author,{
+    blueprintId:m.draft.id,requestKey:'wf80-output-race-'+randomUUID(),
+    objective:'Detect changed offline output after review'});
+   if(!evidenceRun.workflowExecutionId)throw Error('Evidence run must persist');
+   expect((await flow.dagTick(org,author,evidenceRun.workflowExecutionId)).status).toBe('WAITING_APPROVAL');
+   const evidenceApproval=await db.approval.findFirstOrThrow({where:{
+    organizationId:org,workflowExecutionId:evidenceRun.workflowExecutionId,
+    objectType:'BlueprintWorkflowStep',decision:'PENDING'}});
+   await db.approval.updateMany({where:{organizationId:org,id:evidenceApproval.id,decision:'PENDING'},
+    data:{decision:'APPROVED',decidedBy:checker,decidedAt:new Date(),
+     rationale:'Simulated crash after exact output review'}});
+   await db.workflowStepExecution.updateMany({where:{
+    organizationId:org,workflowExecutionId:evidenceRun.workflowExecutionId,stepKey:'science'},
+    data:{output:{changedFixture:true}}});
+   await flow.completeAfterApproval(evidenceRun.workflowExecutionId,org,{
+    approvalId:evidenceApproval.id,decision:'APPROVED'});
+   expect(await db.workflowExecution.findFirstOrThrow({where:{
+    organizationId:org,id:evidenceRun.workflowExecutionId}})).toMatchObject({
+    status:'BLOCKED',currentStep:'CHANGED_OUTPUT_APPROVAL_RECONCILIATION'});
+   expect(await db.auditEvent.findFirst({where:{organizationId:org,
+    objectId:evidenceRun.workflowExecutionId,action:'DAG_APPROVAL_RECEIPT_QUARANTINED'}}))
+    .toMatchObject({after:{evidenceChangedAfterHumanDecision:true,revokedAfterHumanDecision:false}});
    await flow.dagRevoke(org,reviewer,release.id,
     'Operator kill switch after adverse security review of release');
    await flow.completeAfterApproval(run3.workflowExecutionId,org,{
@@ -189,7 +215,7 @@ describe('R3-J cross-engine offline recovery and release acceptance',()=>{
    }});
    const [a,b]=await Promise.allSettled([
     leases.claim(org,leaseWf.id,30000),
-    new WorkflowLeaseService(db as any).claim(org,leaseWf.id,30000)
+    new WorkflowLeaseService(integrationRuntime).claim(org,leaseWf.id,30000)
    ]);
    expect([a,b].filter(x=>x.status==='fulfilled')).toHaveLength(1);
    const winner=([a,b].find(x=>x.status==='fulfilled') as
@@ -200,7 +226,7 @@ describe('R3-J cross-engine offline recovery and release acceptance',()=>{
    await expect(leases.assertActive(winner)).rejects.toThrow('stale');
 
    const report=new MarketingCommandCenterService(
-    db as any,{} as any,{} as any,{} as any,
+    integrationRuntime,{} as any,{} as any,{} as any,
     {} as any,{} as any);
    const observed=await report.r3ReleaseReadiness(org);
    expect(observed).toMatchObject({

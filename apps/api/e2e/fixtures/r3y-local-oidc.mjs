@@ -37,7 +37,9 @@ const people={
  admin:'22222222-2222-4222-8222-222222222222',
  reviewer:'33333333-3333-4333-8333-333333333333',
  viewer:'44444444-4444-4444-8444-444444444444',
- foreign:'55555555-5555-4555-8555-555555555555'
+ foreign:'55555555-5555-4555-8555-555555555555',
+ pilotOwner:'66666666-6666-4666-8666-666666666666',
+ pilotReviewer:'77777777-7777-4777-8777-777777777777'
 };
 const kp=generateKeyPairSync('rsa',{modulusLength:2048});
 const jwk=kp.publicKey.export({format:'jwk'});
@@ -54,9 +56,16 @@ const json=(res,status,data)=>{res.writeHead(status,{
  res.end(JSON.stringify(data));};
 const reject=(res,reason)=>json(res,400,{error:'invalid_request',reason});
 const staged=process.env.MARKETING_T1E_STAGING_CI_ONLY==='1';
+const pilot=process.env.MARKETING_K5_PILOT==='1';
 const orgFor=(oid)=>oid===people.foreign?'r3y-tenant-b':'r3y-tenant-a';
-const stageClaims=(oid)=>staged?{sub:'disposable-r3y-'+oid,
- marketing_org_id:orgFor(oid)}:{};
+const stageClaims=(oid)=>{
+ if(pilot&&(oid===people.pilotOwner||oid===people.pilotReviewer))
+  return {sub:'disposable-r3y-'+oid,marketing_org_id:'k5-pilot-company',
+   marketing_org_owner:oid===people.pilotOwner,email_verified:true,
+   email:oid===people.pilotOwner?'pilot-owner@example.invalid':'pilot-reviewer@example.invalid'};
+ return staged?{sub:'disposable-r3y-'+oid,marketing_org_id:orgFor(oid)}:{};
+};
+const validPersona=persona=>Object.hasOwn(people,persona)&&(pilot||!persona.startsWith('pilot'));
 const accessToken=async(oid)=>new SignJWT({tid:tenant,oid,scp:scope,ver:'2.0',
  ...stageClaims(oid)})
  .setProtectedHeader({alg:'RS256',kid,typ:'JWT'})
@@ -93,9 +102,9 @@ const tls=httpsServer({
   const code=randomBytes(30).toString('base64url');
   const hint=q.get('login_hint');
   if(hint&&!staged)return reject(res,'Non-staging login selector forbidden');
-  const persona=staged?(hint??nextInteractivePersona):'admin';
+  const persona=staged||pilot?(hint??nextInteractivePersona):'admin';
   nextInteractivePersona='admin'; // consume the selection before code is issued
-  if(!Object.hasOwn(people,persona))return reject(res,'Unknown test-only persona');
+  if(!validPersona(persona))return reject(res,'Unknown test-only persona');
   codes.set(code,{challenge:q.get('code_challenge'),state:q.get('state'),
    nonce:q.get('nonce'),clientId,redirect,
    oid:people[persona],
@@ -134,9 +143,9 @@ const ctl=httpServer(async(req,res)=>{
  const url=new URL(req.url??'/', 'http://127.0.0.1:3216');
  if(url.pathname==='/__health')
   return json(res,200,{ok:true,testOnly:true});
- if(url.pathname==='/__select-persona'&&req.method==='POST'&&staged){
+ if(url.pathname==='/__select-persona'&&req.method==='POST'&&(staged||pilot)){
   const selected=url.searchParams.get('persona');
-  if(!selected||!Object.hasOwn(people,selected))
+  if(!selected||!validPersona(selected))
    return reject(res,'Unknown disposable test persona');
   nextInteractivePersona=selected;
   return json(res,200,{selected,disposableCiOnly:true});
@@ -144,7 +153,7 @@ const ctl=httpServer(async(req,res)=>{
  if(url.pathname!=='/__issue'||req.method!=='POST')
   return json(res,404,{error:'not_found'});
  const persona=url.searchParams.get('persona');
- if(!persona||!Object.hasOwn(people,persona))
+ if(!persona||!validPersona(persona))
   return reject(res,'unknown persona');
  const oid=people[persona];
  try{

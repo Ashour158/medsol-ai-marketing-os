@@ -5,15 +5,12 @@ import {marketingTenantResolutionMode,resolveMarketingOrganizationId,
  stagingOidcSubject,hasOidcScope} from '@medsol/contracts';
 import { entraSubject, entraTenantId, entraIssuer } from './entra-identity.js';
 
-export type VerifiedIdentity = { userId: string; organizationId: string; email: string; role: string; subject: string };
+export type VerifiedIdentity = { userId: string; organizationId: string; email: string; role: string; subject: string; mfa?: boolean; authTime?: Date; issuedAt?: Date };
 const keySets = new Map<string, ReturnType<typeof createRemoteJWKSet>>();
 
-export async function verifyOidcIdentity(
-  authorization: unknown,
-  organizationId: string,
-  config: { issuer: string; audience: string; jwksUrl: string },
-  lookup: (subject: string, organizationId: string) => Promise<{ id: string; email: string; role: string; oidcSubject: string | null; disabledAt: Date | null } | null>
-): Promise<VerifiedIdentity> {
+type OidcConfig={issuer:string;audience:string;jwksUrl:string};
+
+async function verifiedClaims(authorization:unknown,organizationId:string,config:OidcConfig){
   if (typeof authorization !== 'string' || !authorization.startsWith('Bearer ')) throw new UnauthorizedException('Bearer authentication required');
   if (!config.issuer || !config.audience || !config.jwksUrl) throw new Error('Incomplete OIDC configuration');
   const identityProvider=marketingIdentityProvider(process.env.MARKETING_IDENTITY_PROVIDER);
@@ -56,8 +53,41 @@ export async function verifyOidcIdentity(
   try{verifiedOrganizationId=resolveMarketingOrganizationId(payload,organizationId,
    marketingTenantResolutionMode(process.env.MARKETING_TENANT_RESOLUTION_MODE));}
   catch{throw new UnauthorizedException('Verified OIDC organization context required');}
-  const user = await lookup(subject, verifiedOrganizationId);
+  // Standard OIDC marks a verified address with email_verified; Microsoft Entra never sends it and instead offers the optional
+ // xms_edov claim (email domain owner verified). Either must be present: an unverified email never binds an invitation.
+ const emailVerified=payload.email_verified===true||(identityProvider!=='STAGING_OIDC'&&(payload.xms_edov===true||payload.xms_edov==='1'||payload.xms_edov==='true'));
+ const verifiedEmail=emailVerified&&typeof payload.email==='string'&&payload.email.length<=254?payload.email.trim().toLowerCase():undefined;
+  const provisioningAuthorized=payload.marketing_org_owner===true&&
+   marketingTenantResolutionMode(process.env.MARKETING_TENANT_RESOLUTION_MODE)==='SIGNED_OIDC_CLAIM';
+  // RFC 8176 authentication method references: the identity provider asserts a multi-factor sign-in.
+  const amr=Array.isArray(payload.amr)?payload.amr.filter((x):x is string=>typeof x==='string'):[];
+  const mfa=amr.includes('mfa')||(amr.includes('pwd')&&amr.some(x=>['otp','hwk','swk','fido','sms','tel'].includes(x)))||amr.includes('fido')||amr.includes('hwk');
+  // When the person last actually signed in: auth_time ONLY. iat is when the token was minted (a silent refresh
+  // re-mints it), so it is kept separately and is never treated as a sign-in time for step-up.
+  const time=(v:unknown)=>typeof v==='number'&&Number.isFinite(v)&&v>0?new Date(v*1000):undefined;
+  const authTime=time(payload.auth_time),issuedAt=time(payload.iat);
+  return {subject,organizationId:verifiedOrganizationId,verifiedEmail,provisioningAuthorized,mfa,...(authTime?{authTime}:{}),...(issuedAt?{issuedAt}:{})};
+}
+
+export async function verifyTenantProvisioner(authorization:unknown,config:OidcConfig){
+ const claims=await verifiedClaims(authorization,'',config);
+ if(!claims.provisioningAuthorized||!claims.verifiedEmail||!/^\S+@\S+\.\S+$/.test(claims.verifiedEmail))
+  throw new ForbiddenException('Verified tenant provisioning authority required');
+ return {subject:claims.subject,organizationId:claims.organizationId,email:claims.verifiedEmail};
+}
+export type TenantProvisioner=Awaited<ReturnType<typeof verifyTenantProvisioner>>;
+
+export async function verifyOidcIdentity(
+  authorization: unknown,
+  organizationId: string,
+  config: { issuer: string; audience: string; jwksUrl: string },
+  lookup: (subject: string, organizationId: string, verifiedEmail?:string) => Promise<{ id: string; email: string; role: string; oidcSubject: string | null; disabledAt: Date | null } | null>
+): Promise<VerifiedIdentity> {
+  const claims=await verifiedClaims(authorization,organizationId,config);
+  const {verifiedEmail,subject}=claims;
+  organizationId=claims.organizationId;
+  const user = verifiedEmail?await lookup(subject, organizationId,verifiedEmail):await lookup(subject, organizationId);
   if (!user || user.disabledAt) throw new ForbiddenException('User is not active in this organization');
   if (!user.oidcSubject || user.oidcSubject !== subject) throw new ForbiddenException('OIDC subject is not bound to the provisioned user');
-  return { userId: user.id, organizationId:verifiedOrganizationId, email: user.email, role: user.role, subject };
+  return { userId: user.id, organizationId:organizationId, email: user.email, role: user.role, subject, mfa:claims.mfa, ...(claims.authTime?{authTime:claims.authTime}:{}), ...(claims.issuedAt?{issuedAt:claims.issuedAt}:{}) };
 }

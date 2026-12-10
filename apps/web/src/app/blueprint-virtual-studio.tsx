@@ -1,5 +1,8 @@
 "use client";
-import {useState} from "react";
+import StructuredJson from "../features/shared/StructuredJson";
+import {useMemo,useState} from "react";
+import OfflineDagGraphEditor from "./offline-dag-graph-editor";
+import {readOfflineEditorManifest} from "../lib/offline-dag-graph";
 import {prepareOfflineWorkflowDraft} from "../lib/blueprint-offline-handoff";
 
 const EXAMPLE=JSON.stringify({
@@ -21,6 +24,10 @@ const EXAMPLE=JSON.stringify({
   {from:"schedule",to:"end"}
  ]
 },null,2);
+const BOUNDED_EXAMPLE=JSON.stringify({id:"offline-science-review",version:1,nodes:[
+ {id:"start",type:"TRIGGER"},{id:"science",type:"AGENT_TASK",agentId:"MKT-SCI-001",maxSeconds:45},
+ {id:"review",type:"APPROVAL"},{id:"end",type:"END"}],edges:[
+ {from:"start",to:"science"},{from:"science",to:"review"},{from:"review",to:"end"}]},null,2);
 type Issue={code:string;detail:string;nodeId?:string};
 type VirtualStep={order:number;nodeId:string;nodeType:string;kind:string;
  agentId:string|null;predecessors:string[];downstream:string[];
@@ -33,7 +40,7 @@ type Result={status:"SIMULATED"|"BLOCKED";saved:boolean;replayed:boolean;
  actualA2aCalls:0;actualDomainWrites:0;providerRequestsMade:0;
  executable:false;deployAuthorized:false;externalEffectsAuthorized:false;
  }};
-const button={background:"#124d83",color:"white",border:0,borderRadius:8,
+const button={background:"var(--brand)",color:"white",border:0,borderRadius:8,
  padding:"10px 16px",cursor:"pointer",fontWeight:650} as const;
 export function BlueprintVirtualStudio({onPrepareOfflineWorkflow}:{
  onPrepareOfflineWorkflow?:(json:string)=>void
@@ -44,6 +51,7 @@ export function BlueprintVirtualStudio({onPrepareOfflineWorkflow}:{
  const [error,setError]=useState("");
  const [busy,setBusy]=useState(false);
  const [handoffNotice,setHandoffNotice]=useState("");
+ const editableManifest=useMemo(()=>{try{const raw=JSON.parse(draft);return JSON.stringify(readOfflineEditorManifest(JSON.stringify({draft:raw,canaryPercent:100,maxSteps:Math.max(8,raw.nodes.length),executionMode:"DETERMINISTIC_NO_MODEL"})));}catch{return null;}},[draft]);
  const handleChange=(s:string)=>{setDraft(s);setRequestKey("");setResult(null);setError("");setHandoffNotice("");};
  async function run(){
   setBusy(true);setError("");
@@ -69,24 +77,21 @@ export function BlueprintVirtualStudio({onPrepareOfflineWorkflow}:{
   finally{setBusy(false);}
  }
  return <section aria-label="R3 Blueprint and Workflow virtual studio"
-  style={{marginTop:18,padding:16,border:"1px solid #cbd5e1",
-   borderRadius:12,background:"#f8fafc"}}>
+  style={{marginTop:18,padding:16,border:"1px solid var(--line-2)",
+   borderRadius:12,background:"var(--surface-2)"}}>
   <h4 style={{marginTop:0}}>R3 · Blueprint & Workflow Simulation Studio</h4>
-  <p style={{fontSize:13,color:"#475569"}}>
+  <p style={{fontSize:13,color:"var(--muted)"}}>
    Author a versioned DAG using canonical agents. Preview execution order,
    parallel handoffs, human approval and schedule boundaries. The plan is
    persisted to the existing workflow ledger, but <strong>nothing is deployed,
    no AI model is called, and no provider is contacted.</strong>
   </p>
-  <label style={{display:"block",fontSize:13,fontWeight:600}}>
-   Versioned workflow definition (JSON)
-   <textarea aria-label="Versioned workflow JSON"
-    value={draft} onChange={e=>handleChange(e.target.value)}
-    disabled={busy} spellCheck={false}
-    style={{display:"block",width:"100%",minHeight:270,fontFamily:"monospace",
-     fontSize:12,padding:12,border:"1px solid #cbd5e1",borderRadius:8,
-     boxSizing:"border-box",marginTop:8}}/>
-  </label>
+  <div className="alpha-notice">
+   <strong>Visual authoring</strong><p>Start with a bounded offline draft to edit nodes and connections. Advanced virtual-only definitions stay intact; they are never silently converted.</p>
+   <button type="button" disabled={busy} onClick={()=>handleChange(BOUNDED_EXAMPLE)}>Start bounded visual blueprint</button>
+  </div>
+  {editableManifest&&<fieldset disabled={busy} style={{border:0,padding:0,margin:0}}><OfflineDagGraphEditor json={editableManifest} onChange={next=>handleChange(JSON.stringify(readOfflineEditorManifest(next).draft,null,2))}/></fieldset>}
+  <StructuredJson label="Versioned workflow definition" value={draft} onChange={handleChange} disabled={busy} file/>
   <div style={{display:"flex",gap:10,flexWrap:"wrap",marginTop:10}}>
    <button style={button} disabled={busy} onClick={()=>void run()}>
     {busy?"Validating…":"Simulate blueprint · No execution"}
@@ -94,8 +99,8 @@ export function BlueprintVirtualStudio({onPrepareOfflineWorkflow}:{
    <button style={{...button,background:"#475569"}} disabled={busy}
     onClick={()=>handleChange(EXAMPLE)}>Load safe example</button>
   </div>
-  {error&&<p role="alert" style={{color:"#b91c1c",fontSize:13}}>{error}</p>}
-  {handoffNotice&&<p role="status" style={{fontSize:13,color:"#124d83"}}>{handoffNotice}</p>}
+  {error&&<p role="alert" style={{color:"var(--danger)",fontSize:13}}>{error}</p>}
+  {handoffNotice&&<p role="status" style={{fontSize:13,color:"var(--brand)"}}>{handoffNotice}</p>}
   {onPrepareOfflineWorkflow&&result?.status==="SIMULATED"&&
    result.preview.validDraft&&<button type="button" style={{...button,marginTop:10}}
     disabled={busy}
@@ -116,14 +121,14 @@ export function BlueprintVirtualStudio({onPrepareOfflineWorkflow}:{
     Durable workflow ID: <strong>{result.workflowExecutionId??"Not saved"}</strong> ·
     Replay: <strong>{result.replayed?"yes":"no"}</strong>
    </p>
-   <p style={{color:"#475569",fontSize:12}}>
+   <p style={{color:"var(--muted)",fontSize:12}}>
     Virtual agent tasks: {result.preview.virtualAgentTasks} ·
     Human gates: {result.preview.humanDecisionNodes} ·
     Scheduled/event waits: {result.preview.virtualWaitNodes} ·
     Real model, MCP, A2A and provider calls: <strong>0</strong>.
     External effect permission: <strong>DENIED</strong>.
    </p>
-   {result.preview.issues.length>0&&<ul style={{color:"#b91c1c",fontSize:12}}>
+   {result.preview.issues.length>0&&<ul style={{color:"var(--danger)",fontSize:12}}>
     {result.preview.issues.map((issue,i)=><li key={i}>
      {issue.code}: {issue.detail}{issue.nodeId?" ("+issue.nodeId+")":""}
     </li>)}
@@ -133,13 +138,13 @@ export function BlueprintVirtualStudio({onPrepareOfflineWorkflow}:{
      <thead><tr><th align="left">Order</th><th align="left">Node</th>
       <th align="left">Virtual action</th><th align="left">Prerequisites</th></tr></thead>
      <tbody>{result.preview.steps.map(step=><tr key={step.nodeId}>
-      <td style={{padding:"6px 8px",borderTop:"1px solid #cbd5e1"}}>{step.order}</td>
-      <td style={{padding:"6px 8px",borderTop:"1px solid #cbd5e1"}}>
+      <td style={{padding:"6px 8px",borderTop:"1px solid var(--line-2)"}}>{step.order}</td>
+      <td style={{padding:"6px 8px",borderTop:"1px solid var(--line-2)"}}>
        {step.nodeId} · {step.nodeType}</td>
-      <td style={{padding:"6px 8px",borderTop:"1px solid #cbd5e1"}}>
+      <td style={{padding:"6px 8px",borderTop:"1px solid var(--line-2)"}}>
        {step.kind.replaceAll("_"," ")}
        {step.agentId?" · "+step.agentId:""}</td>
-      <td style={{padding:"6px 8px",borderTop:"1px solid #cbd5e1"}}>
+      <td style={{padding:"6px 8px",borderTop:"1px solid var(--line-2)"}}>
        {step.predecessors.join(", ")||"—"}</td>
      </tr>)}</tbody>
     </table>

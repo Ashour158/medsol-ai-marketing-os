@@ -3,20 +3,21 @@ import {TenantRolePolicyService} from './tenant-role-policy.service.js';
 import {hasMarketingPermission,permissionForMarketingRoute} from './marketing-permissions.js';
 const actor={userId:'admin-a',organizationId:'org-a',role:'ADMIN',
  email:'admin@example.org',subject:'oidc-admin'};
-const user={id:'user-1',role:'MARKETING_MANAGER',oidcSubject:'oidc-user',tenantRoleDefinitionId:null};
+const user={id:'user-1',organizationId:'org-a',role:'MARKETING_MANAGER',oidcSubject:'oidc-user',tenantRoleDefinitionId:null,templateKey:null,tenantRole:null,brandIds:null};
+const adminRow={id:'admin-a',organizationId:'org-a',role:'ADMIN',oidcSubject:'oidc-admin',tenantRoleDefinitionId:null,templateKey:null,tenantRole:null,brandIds:null};
 function setup(){
  const tx:any={
   $queryRaw:vi.fn().mockResolvedValue([{set_config:'org-a'}]),
   user:{findFirst:vi.fn().mockImplementation(async({where}:any)=>where.id==='admin-a'?
-   {role:'ADMIN',oidcSubject:'oidc-admin'}:user),
+   adminRow:user),
    updateMany:vi.fn().mockResolvedValue({count:1}),
-   findMany:vi.fn().mockResolvedValue([{id:'user-1'}])},
-  tenantRoleDefinition:{create:vi.fn().mockImplementation(async({data}:any)=>data),
+   findMany:vi.fn().mockImplementation(async(args:any)=>args.include?.tenantRole?[adminRow,user]:[{id:'user-1'}])},
+  tenantRoleDefinition:{create:vi.fn().mockImplementation(async({data}:any)=>({id:'new-role',status:'ACTIVE',version:1,...data})),
    findMany:vi.fn().mockResolvedValue([]),
-   findFirst:vi.fn().mockResolvedValue({id:'role-1',key:'content',
-    permissions:['READ_PORTFOLIO','ASSESS'],status:'ACTIVE',version:1}),
+   findFirst:vi.fn().mockImplementation(async({where}:any)=>where.key?null:{id:'role-1',key:'content',permissions:['READ_PORTFOLIO','ASSESS'],status:'ACTIVE',version:1}),
    updateMany:vi.fn().mockResolvedValue({count:1})},
   auditEvent:{create:vi.fn().mockResolvedValue({})},
+  outboxEvent:{create:vi.fn().mockResolvedValue({})},
   authSession:{updateMany:vi.fn().mockResolvedValue({count:2})}
  };
  const db:any={$transaction:vi.fn((cb:any)=>cb(tx))};
@@ -34,14 +35,14 @@ describe('R1B restrictive tenant roles and request-time policy',()=>{
  it('creates named, distinct permission subsets only with authoritative active admin',async()=>{
   const {tx,svc}=setup();
   expect(await svc.create(actor,{key:'content_team',name:'Content Team',
-   permissions:['READ_PORTFOLIO','ASSESS']})).toMatchObject({restrictiveOnly:true,status:'ACTIVE'});
+   permissions:['campaign:view']})).toMatchObject({restrictiveOnly:true,status:'ACTIVE'});
   expect(tx.$queryRaw).toHaveBeenCalled();
   expect(tx.auditEvent.create).toHaveBeenCalledWith({data:expect.objectContaining({
    action:'TENANT_ROLE_CREATED',organizationId:'org-a'})});
   await expect(svc.create(actor,{key:'content',name:'A role',
-   permissions:['READ_PORTFOLIO','UNRECOGNIZED']})).rejects.toThrow('Known');
+   permissions:['campaign:view','UNRECOGNIZED']})).rejects.toThrow('Unknown permission');
   await expect(svc.create(actor,{key:'content',name:'A role',
-   permissions:['READ_PORTFOLIO','READ_PORTFOLIO']})).rejects.toThrow('distinct');
+   permissions:['campaign:view','campaign:view']})).rejects.toThrow('Duplicate permission');
  });
  it('restricts session on role assignment, denies target admin or privilege expansion',async()=>{
   const {tx,svc}=setup();
@@ -52,9 +53,9 @@ describe('R1B restrictive tenant roles and request-time policy',()=>{
   expect(tx.auditEvent.create).toHaveBeenCalledWith({data:expect.objectContaining({
    action:'TENANT_ROLE_ASSIGNED'})});
   await expect(svc.assign(actor,'admin-a','role-1')).rejects.toThrow('Self-assignment');
-  tx.user.findFirst.mockImplementationOnce(async()=>({role:'ADMIN',oidcSubject:'oidc-admin'}))
-    .mockImplementationOnce(async()=>({role:'ADMIN',oidcSubject:'some',tenantRoleDefinitionId:null}));
+  tx.user.findFirst.mockImplementation(async({where}:any)=>where.id==='admin-a'?adminRow:{...user,role:'ADMIN'});
   await expect(svc.assign(actor,'user-1','role-1')).rejects.toThrow('Tenant administrators');
+  tx.user.findFirst.mockImplementation(async({where}:any)=>where.id==='admin-a'?adminRow:user);
   tx.tenantRoleDefinition.findFirst.mockResolvedValueOnce({id:'role-1',
    permissions:['MANAGE_TENANT'],key:'dangerous'});
   await expect(svc.assign(actor,'user-1','role-1')).rejects.toThrow('exceeds');
@@ -87,3 +88,11 @@ describe('R1B restrictive tenant roles and request-time policy',()=>{
   await expect(svc.assertActorPermission(operator,'READ_PORTFOLIO')).rejects.toThrow('Explicit tenant role');
  });
 });
+describe('invite email text safety',()=>{
+ it('rejects control and bidi-override characters before any database access',async()=>{
+  const svc=new TenantRolePolicyService(new Proxy({},{get:()=>{throw new Error('no db');}}) as never);
+  for(const email of ['a\u202E@example.org','a@exa\u2066mple.org','a\u0007@example.org'])
+   await expect(svc.inviteUser(actor as never,{email,roleKey:'VIEWER'})).rejects.toThrow('Valid email required');
+ });
+});
+

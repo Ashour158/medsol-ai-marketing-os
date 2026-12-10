@@ -1,3 +1,4 @@
+import {integrationRuntime} from './integration-runtime.test-helper.js';
 import {describe,expect,it} from 'vitest';
 import {PrismaClient} from '@prisma/client';
 import {randomUUID} from 'node:crypto';
@@ -25,8 +26,8 @@ describe.skipIf(!enabled)('R1C real PostgreSQL asset/approval tenant authority',
     status:'APPROVED',sourceReference:'internal:brand-proof',
     rules:{voice:'Verified',primaryColor:'#004488',prohibitedClaims:[],requiredDisclaimers:[]},
     proposedBy:creator,approvedBy:reviewer,approvedAt:new Date()}});
-   const assets=new CreativeAssetService(db as any);
-   const approvals=new ApprovalService(db as any,{completeAfterApproval:async()=>{},
+   const assets=new CreativeAssetService(integrationRuntime);
+   const approvals=new ApprovalService(integrationRuntime,{completeAfterApproval:async()=>{},
     blockAfterApprovalRejection:async()=>{}} as any);
    const asset=await assets.create(org,creator,{brandId,title:'Genomic campaign asset'});
    expect(asset).toMatchObject({status:'ACTIVE',version:0,externalEffectsAuthorized:false});
@@ -117,7 +118,7 @@ describe.skipIf(!enabled)('R1C real PostgreSQL asset/approval tenant authority',
    await db.organization.create({data:{id:org,name:'RLS DAM tenant'}});
    await db.brand.create({data:{id:brandId,organizationId:org,
     slug:'rls-brand',name:'RLS Brand',createdBy:'setup-admin'}});
-   const asset=await new CreativeAssetService(db as any).create(org,'setup-admin',
+   const asset=await new CreativeAssetService(integrationRuntime).create(org,'setup-admin',
     {brandId,title:'Tenant sample'});
    await db.$executeRawUnsafe('CREATE ROLE "'+role+'" NOLOGIN');
    created=true;

@@ -22,7 +22,7 @@ async function login(page:Page,role:Actor='admin',opts?:{tenant?:string;expiresA
  await page.context().addCookies([{
   name:SESSION_COOKIE,value:jwt,url:origin,httpOnly:true,secure:true,sameSite:'Lax'
  }]);
- await page.goto('/');
+ await page.goto('/lab');
  await page.getByRole('button',{name:'Load authenticated workspace'}).click();
  if((opts?.tenant??'tenant-a')==='tenant-a'&&(opts?.expiresAt??1)>Date.now())
   await expect(page.getByText('Signed in as '+role+'@simulated.invalid')).toBeVisible();
@@ -37,7 +37,7 @@ async function brand(page:Page){
 async function journey(page:Page,id='campaign-e2e'){
  await page.getByRole('textbox',{name:'Tenant campaign ID'}).fill(id);
  await page.getByRole('button',{name:'Load durable cross-engine timeline'}).click();
- await expect(page.getByText(id==='campaign-e2e'?'Chromium-only scientific campaign':'Separate tenant campaign fixture').first()).toBeVisible();
+ await expect(page.getByText('Loaded campaign:',{exact:true}).locator('..')).toContainText(id==='campaign-e2e'?'Chromium-only scientific campaign':'Separate tenant campaign fixture');
 }
 async function creative(page:Page){
  await brand(page);
@@ -114,7 +114,12 @@ test('T01-025 failed foreign campaign lookup retains only explicitly loaded tena
 test('T01-026 switching to another campaign clears prior asset and approval affordances',async({page})=>{
  await login(page);await studio(page);await journey(page);await creative(page);
  await expect(page.getByText(/Revision revision-e2e/)).toBeVisible();
+ await expect(page.getByText(/Workflow: workflow-e2e/)).toBeVisible();
+ await page.getByRole('button',{name:'Run governed 13-agent offline brain'}).click();
+ await expect(page.getByText(/Brain ledger: brain-e2e/)).toBeVisible();
  await journey(page,'campaign-alt-e2e');
+ await expect(page.getByText(/Workflow: workflow-e2e/)).toHaveCount(0);
+ await expect(page.getByText(/Brain ledger: brain-e2e/)).toHaveCount(0);
  await expect(page.getByText(/Revision revision-e2e/)).toHaveCount(0);
  await expect(page.getByRole('button',{name:'Prepare governed publication intent'})).toBeDisabled();
  await expect(page.getByText('Loaded campaign:',{exact:true}).locator('..')).toContainText('Separate tenant campaign fixture');
@@ -132,7 +137,14 @@ test('T01-027 revoked server session rejects reinstalled stolen encrypted cookie
  expect((await state(request)).revokedSessions).toContain(sessionId);
 });
 test('T01-028 viewer direct BFF mutation is refused by role authority',async({page,request})=>{
+ await fault(request,'GET','/marketing/approvals/pending',403,'Marketing permission denied: READ_APPROVALS');
  await login(page,'viewer');
+ await expect(page.locator('#portfolio').getByText('Chromium-only scientific campaign',{exact:true})).toBeVisible();
+ await expect(page.getByText('Approval inbox is not available for your current permissions. Your permitted portfolio remains accessible.')).toBeVisible();
+ await expect(page.locator('#approvals').getByRole('button',{name:'Approve',exact:true})).toHaveCount(0);
+ await fault(request,'GET','/marketing/approvals/pending',503,'Approval service unavailable');
+ await page.getByRole('button',{name:'Refresh approval inbox'}).click();
+ await expect(page.getByRole('alert').filter({hasText:'Approval service unavailable'})).toBeVisible();
  const r=await direct(page,'objectives',{name:'Unauthorized'});
  expect(r.status).toBe(403);
  expect((await state(request)).requestLog.filter((v:any)=>v.path==='/marketing/objectives')).toHaveLength(0);
@@ -172,7 +184,10 @@ test('T04-007 persisted campaign timeline rehydrates after a fresh browser page'
  await login(page);await studio(page);await createCampaign(page);
  await page.reload();
  await page.getByRole('button',{name:'Load authenticated workspace'}).click();
- await studio(page);await journey(page);
+ await studio(page);
+ await page.getByRole('combobox',{name:'Choose campaign from workspace portfolio'}).selectOption('campaign-e2e');
+ await page.getByRole('button',{name:'Load durable cross-engine timeline'}).click();
+ await expect(page.getByText('Loaded campaign:',{exact:true}).locator('..')).toContainText('campaign-e2e');
  await expect(page.getByText(/Workflow: workflow-e2e/)).toBeVisible();
 });
 

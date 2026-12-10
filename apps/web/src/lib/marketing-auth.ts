@@ -5,6 +5,9 @@ import {marketingTenantResolutionMode,resolveMarketingOrganizationId,
  assertStagingDiscoveryUrl} from "@medsol/contracts";
 
 export const SESSION_COOKIE = "__Host-medsol_session";
+export const TENANT_ONBOARDING_COOKIE = "__Host-medsol_onboarding";
+/** expiresAt bounds the pending onboarding step (≤5 min); sessionExpiresAt is the access token's own lifetime for the session that follows. */
+export type PendingOnboarding={accessToken:string;organizationId:string;expiresAt:number;sessionExpiresAt?:number};
 export const FLOW_COOKIE = "__Host-medsol_oidc_flow";
 export type Session = { accessToken: string; organizationId: string; expiresAt: number; sessionId: string };
 
@@ -73,7 +76,12 @@ export async function unseal<T>(token: string | undefined): Promise<T | null> {
   }
   return null;
 }
-export function secureCookie(maxAge: number) { return { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax" as const, path: "/", maxAge }; }
+/** Cookies are Secure everywhere except a plain-http localhost public origin (local dev and tests). */
+export function cookieSecure(publicOrigin: string | undefined = process.env.MARKETING_PUBLIC_ORIGIN) {
+  try { const u = new URL(publicOrigin ?? ""); return !(u.protocol === "http:" && u.hostname === "localhost"); }
+  catch { return true; }
+}
+export function secureCookie(maxAge: number) { return { httpOnly: true, secure: cookieSecure(), sameSite: "lax" as const, path: "/", maxAge }; }
 export function sameOrigin(request: Request) {
   const origin = request.headers.get("origin");
   const expected = authConfig().origin;

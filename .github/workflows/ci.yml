@@ -10,10 +10,31 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  alpha-lock:
+    name: Exact reviewed Alpha dependency candidate
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Require committed dependency lockfile
+        run: |
+          git ls-files --error-unmatch pnpm-lock.yaml
+          test -s pnpm-lock.yaml
+          sha256sum pnpm-lock.yaml > alpha-lockfile.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: medsol-alpha-reviewed-lock-${{ github.run_id }}
+          path: |
+            pnpm-lock.yaml
+            alpha-lockfile.sha256
+          if-no-files-found: error
+          retention-days: 30
   verify:
     name: verify
+    needs: alpha-lock
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     services:
       postgres:
         image: postgres:16
@@ -31,6 +52,7 @@ jobs:
     env:
       DATABASE_URL: postgresql://marketing_test:marketing_test_password@localhost:5432/marketing_test?schema=public
       MARKETING_DB_INTEGRATION: '1'
+      MARKETING_INTEGRATION_RUNTIME_DATABASE_URL: postgresql://marketing_integration_runtime:marketing_integration_runtime_password@localhost:5432/marketing_test?schema=public
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -43,10 +65,25 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Load same-run reviewed lockfile
+        uses: actions/download-artifact@v4
+        with:
+          name: medsol-alpha-reviewed-lock-${{ github.run_id }}
+          path: .
+      - name: Verify dependency candidate hash
+        run: sha256sum -c alpha-lockfile.sha256
       - name: Install
-        run: pnpm install --no-frozen-lockfile
+        run: pnpm install --frozen-lockfile
+      - name: Install ffmpeg for the Y6 video trim engine tests
+        run: command -v ffmpeg || (sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends ffmpeg)
       - name: Check free GitHub Codespaces offline port and manual CI policies
         run: node --test scripts/quality/t7c-free-github.nodecheck.mjs
+      - name: Reject committed private key blocks
+        run: |
+          if git grep --name-only -I -E '^-----BEGIN ([A-Z0-9]+ )*PRIVATE KEY-----$' -- .; then
+            echo 'Private key block found in a tracked file.'
+            exit 1
+          fi
       - name: Generate Prisma client
         run: pnpm exec prisma generate --schema prisma/schema.prisma
       - name: Build workspace libraries
@@ -68,9 +105,24 @@ jobs:
           pnpm exec prisma migrate deploy --schema prisma/schema.prisma
           pnpm exec prisma migrate diff --from-url "$DATABASE_URL" --to-schema-datamodel prisma/schema.prisma --exit-code
           test "$(psql -h localhost -p 5432 -U marketing_test -d marketing_upgrade_test -Atc "SELECT count(*) FROM \"Organization\" WHERE \"id\"='upgrade-tenant' AND \"name\"='Historical tenant';")" = "1"
+      - name: Install pinned Chromium for the motion renderer tests (independent of the runner's preinstalled Chrome)
+        run: pnpm --filter @medsol/web exec playwright install --with-deps chromium
+      - name: Create restricted PostgreSQL service integration login
+        env:
+          PGPASSWORD: marketing_test_password
+        run: |
+          psql -X -v ON_ERROR_STOP=1 -h localhost -U marketing_test -d marketing_test <<'SQL'
+          CREATE ROLE marketing_integration_runtime LOGIN PASSWORD 'marketing_integration_runtime_password'
+            NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE NOINHERIT;
+          GRANT CONNECT ON DATABASE marketing_test TO marketing_integration_runtime;
+          GRANT USAGE ON SCHEMA public TO marketing_integration_runtime;
+          GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO marketing_integration_runtime;
+          GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO marketing_integration_runtime;
+          REVOKE ALL ON TABLE "_prisma_migrations" FROM marketing_integration_runtime;
+          SQL
       - name: Test
         run: pnpm test
-      - name: Audit all 50 tenant-owned PostgreSQL tables for FORCE RLS (zero uncovered allowed)
+      - name: Audit all tenant-owned PostgreSQL tables (50-table floor) for FORCE RLS (zero uncovered allowed)
         env:
           MARKETING_R3N_RLS_CI_ONLY: '1'
         run: node scripts/quality/r3n-tenant-rls-inventory.mjs --output r3n-rls-inventory.json
@@ -144,6 +196,17 @@ jobs:
           GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO marketing_r3y_runtime;
           SQL
           node apps/api/e2e/fixtures/r3y-seed.mjs
+      - name: Rehearse PostgreSQL backup and restore with tenant authority checks
+        run: |
+          set -o pipefail
+          bash scripts/quality/r4c-restore-drill.sh 2>&1 | tee r4c-restore-evidence.log
+      - name: Preserve the disposable PostgreSQL restore drill report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: medsol-r4c-postgres-restore-${{ github.run_id }}
+          path: r4c-restore-evidence.log
+          if-no-files-found: ignore
       - name: Prove runtime PostgreSQL application user has no bypass role and real per-tenant RLS
         env:
           MARKETING_R3Y_STAGING_CI_ONLY: '1'
@@ -153,6 +216,36 @@ jobs:
         run: pnpm --filter @medsol/web exec playwright test --config playwright.staging.config.ts
       - name: Run T1D interactive signed-OIDC browser login with real Nest and PostgreSQL (disposable only)
         run: pnpm --filter @medsol/web exec playwright test --config playwright.disposable-oidc.config.ts
+      - name: Run K5 launch acceptance journeys (admin, manager, viewer, cross-tenant) on the integrated real stack
+        run: pnpm --filter @medsol/web exec playwright test --config playwright.k5-launch.config.ts
+      - name: Run K5 signed-tenant pilot onboarding through the first scheduled post
+        env:
+          MARKETING_K5_PILOT: '1'
+        run: pnpm --filter @medsol/web exec playwright test --config playwright.k5-launch.config.ts
+      - name: Run golden journey (marketer and independent approver through the real screens)
+        run: pnpm --filter @medsol/web exec playwright test --config playwright.golden.config.ts
+      - name: Preserve K5 launch and pilot browser evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: medsol-k5-pilot-evidence-${{ github.run_id }}
+          path: |
+            apps/web/k5-playwright-report/
+            apps/web/k5-test-results/
+            apps/web/k5-pilot-report/
+            apps/web/k5-pilot-test-results/
+          if-no-files-found: ignore
+      - name: Check all workspaces at mobile and desktop widths in English and Arabic
+        env:
+          MARKETING_R7_ACCESSIBILITY: '1'
+        run: pnpm --filter @medsol/web exec playwright test --config playwright.k5-launch.config.ts
+      - name: Preserve Round 7 workspace screenshots and accessibility snapshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: medsol-r7-accessibility-${{ github.run_id }}
+          retention-days: 14
+          path: apps/web/test-results/r7-accessibility/
       - name: Preserve T1D synthetic OIDC login traces (not independently certified)
         if: always()
         uses: actions/upload-artifact@v4
@@ -167,6 +260,8 @@ jobs:
         run: node --test scripts/quality/r3y-real-stack-evidence.test.mjs
       - name: Bind R3-Y real browser passes to same-run non-bypass RLS and no-provider preflight
         run: node scripts/quality/r3y-real-stack-evidence.mjs --input apps/web/r3y-playwright-report/r3y-results.json --output r3y-real-stack-evidence.json
+      - name: Verify Phase 2 host configuration rejects deployment bypass and secret leakage
+        run: node --test apps/api/scripts/alpha-host-deployment-preflight.nodecheck.mjs
       - name: Enforce operator staging PostgreSQL TLS and routing negative regression corpus
         run: node --test apps/api/scripts/t1g-staging-db-policy.nodecheck.mjs
       - name: Validate T1E staging configuration and dry-run operator provisioning with no external contact
@@ -422,6 +517,7 @@ jobs:
 
   security-evidence:
     name: dependency audit and SBOM evidence
+    needs: alpha-lock
     runs-on: ubuntu-latest
     timeout-minutes: 12
     permissions:
@@ -435,8 +531,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Load same-run reviewed lockfile
+        uses: actions/download-artifact@v4
+        with:
+          name: medsol-alpha-reviewed-lock-${{ github.run_id }}
+          path: .
+      - name: Verify dependency candidate hash
+        run: sha256sum -c alpha-lockfile.sha256
       - name: Install dependencies for security inspection
-        run: pnpm install --no-frozen-lockfile
+        run: pnpm install --frozen-lockfile
       - name: Generate SPDX software bill of materials
         id: sbom
         continue-on-error: true
@@ -468,3 +571,90 @@ jobs:
             dependency-audit.json
             dependency-audit.stderr
             dependency-audit.exitcode
+
+      - name: Block Alpha candidate on high or critical audit findings or missing scanner evidence
+        if: always()
+        run: |
+          node --test scripts/quality/alpha-dependency-gate.test.mjs
+          node --test scripts/quality/alpha-release-decision.test.mjs
+          node scripts/quality/alpha-dependency-gate.mjs
+
+  alpha-packaging:
+    name: Alpha offline image packaging rehearsal
+    needs: alpha-lock
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.12.4
+          run_install: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Load same-run reviewed lockfile
+        uses: actions/download-artifact@v4
+        with:
+          name: medsol-alpha-reviewed-lock-${{ github.run_id }}
+          path: .
+      - name: Verify dependency candidate hash
+        run: sha256sum -c alpha-lockfile.sha256
+      - name: Build local API and web images with immutable base
+        run: |
+          base='node@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb'
+          docker pull "$base"
+          [[ "$base" =~ @sha256:[a-f0-9]{64}$ ]]
+          printf '%s\n' "$base" > alpha-base-image.txt
+          # Resolve the maintained Ubuntu LTS runtime once for both images.
+          # Noble uses OpenSSL 3.0, not affected by the two Debian 13 QUIC CVEs.
+          # Signed package updates are applied during the build, then scanned.
+          docker pull ubuntu:24.04
+          runtime="$(docker image inspect ubuntu:24.04 --format '{{index .RepoDigests 0}}')"
+          [[ "$runtime" =~ ^(ubuntu|docker.io/library/ubuntu)@sha256:[a-f0-9]{64}$ ]]
+          printf '%s\n' "$runtime" > alpha-runtime-base-image.txt
+          for target in api web; do
+            docker build --file infra/staging/Dockerfile --build-arg "NODE_IMAGE=$base" --build-arg "RUNTIME_IMAGE=$runtime" --target "$target" --tag "medsol-alpha-$target:ci" .
+            docker image inspect "medsol-alpha-$target:ci" --format '{{.Id}} {{.Config.User}}' > "alpha-$target-image.txt"
+            test "$(docker image inspect "medsol-alpha-$target:ci" --format '{{.Config.User}}')" = "65532:65532"
+          done
+      - name: Verify compiled artifacts with zero container network
+        run: |
+          docker run --rm --network none --read-only --entrypoint node medsol-alpha-api:ci -e "const fs=require('node:fs'); if(process.getuid()===0||!fs.existsSync('dist/main.js')||!require.resolve('@prisma/client')||process.env.MARKETING_EXTERNAL_EFFECTS_ENABLED!=='false')process.exit(1)"
+          docker run --rm --network none --read-only --entrypoint node medsol-alpha-web:ci -e "const fs=require('node:fs'); if(process.getuid()===0||!fs.existsSync('.next/BUILD_ID')||!require.resolve('next')||process.env.MARKETING_REAL_EMAIL_ENABLED!=='false')process.exit(1)"
+          printf '%s\n' 'PACKAGING_ONLY_NOT_DEPLOYED_NOT_CERTIFIED' > alpha-packaging-status.txt
+      - name: Rehearse actual packaged application startup and durable volume replacement
+        run: bash infra/staging/alpha-container-rehearsal.sh
+      - name: Scan exact API and web images for OS and library vulnerabilities
+        run: |
+          node --test scripts/quality/alpha-image-vulnerability-gate.test.mjs
+          bash infra/staging/alpha-image-scan.sh
+      - name: Preserve local build provenance and candidate lockfile
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: medsol-alpha-packaging-${{ github.run_id }}
+          retention-days: 30
+          if-no-files-found: warn
+          path: |
+            pnpm-lock.yaml
+            alpha-lockfile.sha256
+            alpha-base-image.txt
+            alpha-runtime-base-image.txt
+            alpha-api-image.txt
+            alpha-web-image.txt
+            alpha-packaging-status.txt
+            alpha-container-rehearsal-status.txt
+            alpha-packaged-login-before.txt
+            alpha-packaged-login-after.txt
+            alpha-packaged-identity-status.txt
+            alpha-isolation-evidence.txt
+            alpha-postgres-image.txt
+            alpha-scanner-image.txt
+            alpha-image-scan-db.json
+            alpha-api-scan-lineage.json
+            alpha-web-scan-lineage.json
+            alpha-api-vulnerabilities.json
+            alpha-web-vulnerabilities.json

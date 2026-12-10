@@ -11,8 +11,8 @@ type Quality={status:'POLICY_UNAVAILABLE'|'REVIEW_FINDINGS'|'NO_LITERAL_FINDINGS
  accentMatchesTenantPrimary:boolean|null;factualAccuracyVerified:false;accessibilityCertified:false;translationVerified:false;rightsVerified:false;releaseAuthorized:false;externalEffectsAuthorized:false};
 type Preview={quality?:Quality;assetId:string;revisionId:string;version:number;current:boolean;parentRevisionId:string;spec:Spec;
  sourceDigest:string;renditionDigest:string;svgDataUrl:string;motionFrames?:{seconds:number;digest:string;svgDataUrl:string}[];motionDurationSeconds?:number;offlineOnly:true;releaseAuthorized:false;externalEffectsAuthorized:false};
-const button={background:"#124d83",color:"#fff",padding:"9px 12px",border:0,borderRadius:7,cursor:"pointer"};
-const field={display:"block",width:"100%",padding:8,border:"1px solid #cbd5e1",borderRadius:6,boxSizing:"border-box" as const};
+const button={background:"var(--brand)",color:"#fff",padding:"9px 12px",border:0,borderRadius:7,cursor:"pointer"};
+const field={display:"block",width:"100%",padding:8,border:"1px solid var(--line-2)",borderRadius:6,boxSizing:"border-box" as const};
 export default function PersistentLayeredDesignStudio({enabled,onSaved}:{enabled:boolean;onSaved:(assetId:string)=>void}){
  const [assetId,setAssetId]=useState(""),[asset,setAsset]=useState<Asset|null>(null);
  const [spec,setSpec]=useState<Spec>({format:"SQUARE",title:"Evidence-led innovation",body:"Internal editable design for scientific review.",accent:"#124d83"});
@@ -54,7 +54,7 @@ export default function PersistentLayeredDesignStudio({enabled,onSaved}:{enabled
   finally{setBusy(false);}
  }
  const edit=(patch:Partial<Spec>)=>{setSpec(s=>({...s,...patch}));setKey("");setExpiry("");};
- return <section aria-label="Persistent editable design source" style={{border:"1px solid #cbd5e1",borderRadius:8,padding:14,marginTop:16}}>
+ return <section aria-label="Persistent editable design source" style={{border:"1px solid var(--line-2)",borderRadius:8,padding:14,marginTop:16}}>
   <h4 style={{marginTop:0}}>Persistent editable design · new immutable revision</h4>
   <p style={{fontSize:12}}>Load an existing offline DAM asset. Save a new layered title/body/accent design as the next revision. The previous approval will no longer be current. The SVG is a deterministic new draft, not a reconstruction of the previous PNG; no release or rights inherit.</p>
   <label>Layered design asset ID<input style={field} value={assetId} disabled={!enabled||busy} onChange={e=>{setAssetId(e.target.value);setAsset(null);setPreview(null);setKey("");setExpiry("");}}/></label>
@@ -73,7 +73,7 @@ export default function PersistentLayeredDesignStudio({enabled,onSaved}:{enabled
     <option value="SQUARE">Square</option><option value="PORTRAIT">Portrait</option>
    </select></label>
    <label><input type="checkbox" checked={!!spec.motion} disabled={!enabled||busy} onChange={e=>{if(e.target.checked)edit({motion:{openingSeconds:3,scenes:[{title:"Second scene",body:"Internal motion draft",seconds:3}]}});else {setSpec(s=>{const {motion,...rest}=s;return rest;});setKey("");setExpiry("");}}}/> Create timed motion storyboard</label>
-   {spec.motion&&<div style={{border:"1px solid #cbd5e1",padding:10}}>
+   {spec.motion&&<div style={{border:"1px solid var(--line-2)",padding:10}}>
     <p>Opening uses the title and body above. 2–4 scenes, 2–8 seconds each, maximum 24 seconds; no audio or remote media.</p>
     <label>Opening seconds<input type="number" min={2} max={8} style={field} value={spec.motion.openingSeconds} disabled={busy} onChange={e=>edit({motion:{...spec.motion!,openingSeconds:Number(e.target.value)}})}/></label>
     {spec.motion.scenes.map((scene,i)=><fieldset key={i} style={{marginTop:8}}><legend>Scene {i+2}</legend>
@@ -92,13 +92,13 @@ export default function PersistentLayeredDesignStudio({enabled,onSaved}:{enabled
    })}>Save layered design as new unapproved version</button>
   </>}
   {preview&&<div style={{marginTop:10,fontSize:12}}>
-   <img src={preview.motionFrames&&!playMotion?(preview.motionFrames[frameIndex]?.svgDataUrl??preview.motionFrames[0]!.svgDataUrl):preview.svgDataUrl} alt="Stored deterministic editable design preview; unapproved" style={{maxWidth:"100%",width:300,border:"1px solid #cbd5e1"}}/>
+   <img src={preview.motionFrames&&!playMotion?(preview.motionFrames[frameIndex]?.svgDataUrl??preview.motionFrames[0]!.svgDataUrl):preview.svgDataUrl} alt="Stored deterministic editable design preview; unapproved" style={{maxWidth:"100%",width:300,border:"1px solid var(--line-2)"}}/>
    {preview.motionFrames&&<div><p>Motion draft · {preview.motionDurationSeconds} seconds · {preview.motionFrames.length} scenes</p>
     <button type="button" onClick={()=>setPlayMotion(v=>!v)}>{playMotion?"Stop animation":"Play animated preview"}</button>{" "}
     <label>Inspect still scene<select value={frameIndex} onChange={e=>{setFrameIndex(Number(e.target.value));setPlayMotion(false);}}>{preview.motionFrames.map((f,i)=><option key={i} value={i}>Scene {i+1} · {f.seconds}s</option>)}</select></label>
     <p>Motion SVG export is a watermarked local draft. Any browser-encoded video would be a separate unverified output, not an approved DAM rendition.</p></div>}
    <p>Version {preview.version} · parent {preview.parentRevisionId} · locale {preview.spec.locale??"unspecified"} · source {preview.sourceDigest}</p>
-   <aside aria-label="Stored draft content quality advisory" style={{padding:8,border:'1px solid #cbd5e1',marginBottom:8}}>
+   <aside aria-label="Stored draft content quality advisory" style={{padding:8,border:'1px solid var(--line-2)',marginBottom:8}}>
     <strong>Tenant-master content quality advisory · stored revision only</strong>
     {preview.quality&&preview.quality.status!=='POLICY_UNAVAILABLE'?<p>Policy v{preview.quality.policyVersion} · {preview.quality.status.replaceAll('_',' ')} · prohibited phrase matches: {preview.quality.prohibitedPhraseMatches} · missing disclaimer phrases: {preview.quality.missingDisclaimers} · tenant accent: {preview.quality.accentMatchesTenantPrimary?'matches':'differs'}</p>:<p>Approved tenant policy unavailable; no quality conclusion.</p>}
     <p>Literal checks only, not brand-specific, factual, translation, accessibility or rights validation. No release authority.</p>

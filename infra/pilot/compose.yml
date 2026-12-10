@@ -1,0 +1,156 @@
+# K4 pilot stack: one company per deployment (FIXED tenant mode) behind HTTPS.
+# Images are built locally by build.sh from the CI-hardened infra/staging/Dockerfile.
+# Secrets come from pilot.env (never committed). External effects stay disabled.
+name: marketing-os-pilot
+x-hardening: &hardening
+  read_only: true
+  tmpfs: ["/tmp:noexec,nosuid,size=64m"]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+services:
+  postgres:
+    image: postgres:16@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a
+    environment:
+      POSTGRES_USER: marketing_owner
+      POSTGRES_PASSWORD: ${PILOT_DB_OWNER_PASSWORD:?set in pilot.env}
+      POSTGRES_DB: marketing_os
+    volumes: [pilot_pg:/var/lib/postgresql/data]
+    networks: [private]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U marketing_owner -d marketing_os"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+  migrate:
+    image: ${PILOT_API_IMAGE:-marketing-os-pilot-api:local}
+    <<: *hardening
+    working_dir: /app
+    environment:
+      DATABASE_URL: postgresql://marketing_owner:${PILOT_DB_OWNER_PASSWORD}@postgres:5432/marketing_os?schema=public
+    command: ["node","/app/node_modules/prisma/build/index.js","migrate","deploy","--schema","/app/prisma/schema.prisma"]
+    depends_on: {postgres: {condition: service_healthy}}
+    networks: [private]
+    restart: "no"
+  db-roles:
+    image: postgres:16@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a
+    environment:
+      PGPASSWORD: ${PILOT_DB_OWNER_PASSWORD}
+      RUNTIME_PASSWORD: ${PILOT_DB_RUNTIME_PASSWORD:?set in pilot.env}
+    volumes: ["./db:/db:ro"]
+    command: ["sh","-c","psql -v ON_ERROR_STOP=1 -h postgres -U marketing_owner -d marketing_os -v runtime_password=\"$$RUNTIME_PASSWORD\" -f /db/runtime-role.sql"]
+    depends_on: {migrate: {condition: service_completed_successfully}}
+    networks: [private]
+    restart: "no"
+  api:
+    image: ${PILOT_API_IMAGE:-marketing-os-pilot-api:local}
+    <<: *hardening
+    # Video trims (ffmpeg, up to 200 MB input plus output) stage in /tmp, so the api gets a larger tmpfs.
+    tmpfs: ["/tmp:noexec,nosuid,size=512m"]
+    env_file: [pilot.env]
+    environment:
+      NODE_ENV: production
+      PORT: "3001"
+      DATABASE_URL: postgresql://marketing_runtime:${PILOT_DB_RUNTIME_PASSWORD}@postgres:5432/marketing_os?schema=public
+      MARKETING_AUTH_MODE: oidc
+      MARKETING_BRAIN_WORKER_ENABLED: "true"
+      MARKETING_NOTIFICATION_SWEEP_MS: "300000"
+      # Incident monitor: opens internal incidents and in-app notifications only. External alert delivery
+      # (webhook) stays OFF; the motion render worker stays OFF (no Chromium in the pilot image).
+      MARKETING_INCIDENT_MONITOR_ENABLED: "true"
+      MARKETING_INCIDENT_ALERT_DELIVERY_ENABLED: "false"
+      MARKETING_MOTION_WORKER_ENABLED: "false"
+      # Least privilege: pilot.env also feeds compose interpolation, so blank the secrets this service never uses.
+      PILOT_DB_OWNER_PASSWORD: ""
+      PILOT_DB_RUNTIME_PASSWORD: ""
+      MARKETING_ENTRA_CLIENT_SECRET: ""
+      MARKETING_SESSION_SECRET: ""
+      # Encrypted document vault and rendered media (persistent volume; the root filesystem is read-only).
+      MARKETING_DOC_STORAGE_DIR: /data/documents
+      # E16 live connectors (MARKETING_EXTERNAL_EFFECTS_ENABLED, MARKETING_LIVE_CONNECTORS, MARKETING_CONNECTOR_*) reach
+      # only this service, from pilot.env. Default off; see docs/launch/LIVE_CONNECTORS.md.
+    volumes: ["pilot_documents:/data/documents"]
+    depends_on: {db-roles: {condition: service_completed_successfully}}
+    networks: [private, egress]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD","node","-e","fetch('http://127.0.0.1:3001/readyz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+  web:
+    image: ${PILOT_WEB_IMAGE:-marketing-os-pilot-web:local}
+    <<: *hardening
+    env_file: [pilot.env]
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      MARKETING_API_INTERNAL_URL: http://api:3001
+      # Caddy (proxy) writes X-Real-IP; the web app is reachable only through it on the private network.
+      MARKETING_TRUSTED_CLIENT_IP_HEADER: x-real-ip
+      # The web app needs only the session secret and the Entra client secret; never database or AI credentials.
+      PILOT_DB_OWNER_PASSWORD: ""
+      PILOT_DB_RUNTIME_PASSWORD: ""
+      MARKETING_DOC_STORAGE_KEY: ""
+      MARKETING_ANTHROPIC_API_KEY: ""
+      MARKETING_OPENAI_API_KEY: ""
+      MARKETING_GEMINI_API_KEY: ""
+      MARKETING_PROVIDER_VAULT_KEY_V1_BASE64: ""
+      MARKETING_BOOTSTRAP_TOKEN: ""
+      MARKETING_INCIDENT_WEBHOOK_URL: ""
+      MARKETING_INCIDENT_WEBHOOK_HMAC_SECRET: ""
+      MARKETING_INCIDENT_WEBHOOK_ALLOWED_HOST: ""
+      # Live connector switches, credentials and email/webhook settings belong to the api service only.
+      MARKETING_EXTERNAL_EFFECTS_ENABLED: "false"
+      MARKETING_LIVE_CONNECTORS: ""
+      MARKETING_CONNECTOR_META_TOKEN: ""
+      MARKETING_CONNECTOR_META_ADS_TOKEN: ""
+      MARKETING_CONNECTOR_LINKEDIN_TOKEN: ""
+      MARKETING_CONNECTOR_SENDGRID_KEY: ""
+      MARKETING_CONNECTOR_MAILGUN_KEY: ""
+      MARKETING_CONNECTOR_GA4_TOKEN: ""
+      MARKETING_CONNECTOR_HUBSPOT_TOKEN: ""
+      MARKETING_CONNECTOR_GOOGLE_ADS_TOKEN: ""
+      MARKETING_CONNECTOR_GOOGLE_ADS_DEVELOPER_TOKEN: ""
+      MARKETING_CONNECTOR_GOOGLE_ADS_LOGIN_CUSTOMER_ID: ""
+      MARKETING_EMAIL_CONNECTOR: ""
+      MARKETING_EMAIL_FROM: ""
+      MARKETING_EMAIL_VERIFIED_SENDER_DOMAINS: ""
+      MARKETING_MAILGUN_REGION: ""
+      MARKETING_MAILGUN_WEBHOOK_SIGNING_KEY: ""
+      MARKETING_SENDGRID_WEBHOOK_PUBLIC_KEY: ""
+      MARKETING_EMAIL_WEBHOOK_ROUTES: ""
+    depends_on: {api: {condition: service_healthy}}
+    networks: [private, egress]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD","node","-e","fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+  proxy:
+    image: caddy:2@sha256:4851e54a46b206517c574821bb5cc67f170d2156041e9fbc4c9193b45e84a75b
+    environment:
+      PILOT_DOMAIN: ${PILOT_DOMAIN:?set in pilot.env}
+    volumes: ["./Caddyfile:/etc/caddy/Caddyfile:ro","pilot_caddy:/data"]
+    ports: ["80:80","443:443"]
+    depends_on: {web: {condition: service_healthy}}
+    networks: [private, egress]
+    restart: unless-stopped
+  provision:
+    image: ${PILOT_API_IMAGE:-marketing-os-pilot-api:local}
+    <<: *hardening
+    profiles: [tools]
+    working_dir: /app/apps/api
+    environment:
+      DATABASE_URL: postgresql://marketing_owner:${PILOT_DB_OWNER_PASSWORD}@postgres:5432/marketing_os?schema=public
+    volumes: ["./pilot-tenants.json:/config/pilot-tenants.json:ro"]
+    command: ["node","dist/pilot-provision.js","/config/pilot-tenants.json"]
+    networks: [private]
+volumes:
+  pilot_documents:
+  pilot_pg: {}
+  pilot_caddy: {}
+networks:
+  private: {internal: true}
+  egress: {}

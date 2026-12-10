@@ -1,3 +1,4 @@
+import {workerLoop} from './worker-supervision.js';
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit, Optional } from '@nestjs/common';
 import { PrismaService,withMarketingTenant } from './prisma.service.js';
 import { BrainRunExecutorService } from './brain-run-executor.service.js';
@@ -8,6 +9,13 @@ import {MarketingIncidentResponseService,INCIDENT_ALERT_EVENT} from './marketing
 import {MarketingIncidentWebhookTransport} from './marketing-incident-webhook.transport.js';
 import {MarketingLearningService,reviewedWatchWorkerConfigured} from './marketing-learning.service.js';
 import {SocialCommunityCaseService,crisisSlaWorkerConfigured} from './social-community-case.service.js';
+import {AgentService} from './agent.service.js';
+import {specialistScheduleConfigured} from './specialist-schedule.js';
+import {dagRecurringConfigured} from './wf54-recurring-dag.js';
+import {MarketingWorkflowService} from './marketing-workflow.service.js';
+
+/** Tenants visited per scheduled-work pass and tick (bounded; each visit is one due-check query). */
+export const TENANTS_PER_PULSE=25;
 
 /**
  * Optional polling scheduler. Run only on explicitly opted-in workers.
@@ -30,6 +38,10 @@ export class BrainDispatchWorker implements OnModuleInit, OnModuleDestroy {
  private watchBusy=false;
  private crisisCursor:string|null=null;
  private crisisBusy=false;
+ private specialistCursor:string|null=null;
+ private specialistBusy=false;
+ private recurringCursor:string|null=null;
+ private recurringBusy=false;
  private busy = false;
  private stopping = false;
  constructor(private readonly db:PrismaService, private readonly executor:BrainRunExecutorService,
@@ -38,7 +50,9 @@ export class BrainDispatchWorker implements OnModuleInit, OnModuleDestroy {
   @Optional() private readonly workerHealth?:MarketingWorkerHealthService,
   @Optional() private readonly incidentResponses?:MarketingIncidentResponseService,
   @Optional() private readonly learning?:MarketingLearningService,
-  @Optional() private readonly community?:SocialCommunityCaseService){}
+  @Optional() private readonly community?:SocialCommunityCaseService,
+  @Optional() private readonly agents?:AgentService,
+  @Optional() private readonly workflows?:MarketingWorkflowService){}
  private async deliverBrainEvents():Promise<void>{
    if(this.outbox&&this.handoffs&&process.env.MARKETING_BRAIN_EVENT_DELIVERY_ENABLED!=='false')
      await this.outbox.publishBatch(this.handoffs,25,BRAIN_INTERNAL_EVENTS);
@@ -72,7 +86,7 @@ export class BrainDispatchWorker implements OnModuleInit, OnModuleDestroy {
   }
   const configured=Number(process.env.MARKETING_BRAIN_POLL_MS??'10000');
   const period=Number.isFinite(configured)?Math.max(1000,Math.min(60000,configured)):10000;
-  this.poller=setInterval(()=>{void this.tick().catch(error=>this.log.error('Brain scheduler tick failed',error instanceof Error?error.stack:String(error)));},period);
+  this.poller=setInterval(workerLoop(()=>this.tick(),this.log,'Brain scheduler tick failed'),period);
   this.poller.unref?.();
   this.log.log('Governed brain dispatcher enabled; non-idempotent and uncertain executions are never auto-replayed');
  }
@@ -140,11 +154,48 @@ export class BrainDispatchWorker implements OnModuleInit, OnModuleDestroy {
    return{status:'OBSERVED',escalated,failed};
   }finally{this.crisisBusy=false;}
  }
+ async pulseSpecialistSchedules(){
+  if(this.stopping||!specialistScheduleConfigured()||!this.agents||this.specialistBusy)return{status:'DISABLED_OR_BUSY',observed:0,failed:0};
+  this.specialistBusy=true;
+  let observed=0,failed=0;
+  try{
+   // Close-out Z8: the due-check per tenant is one cheap query, so visit more tenants per tick; with only five,
+   // a scheduled batch waited O(tenants/5) ticks and stalled on deployments with many organizations.
+   const tenants=await this.db.organization.findMany({where:this.specialistCursor?{id:{gt:this.specialistCursor}}:{},orderBy:{id:'asc'},take:TENANTS_PER_PULSE,select:{id:true}});
+   if(!tenants.length)this.specialistCursor=null;
+   for(const tenant of tenants){this.specialistCursor=tenant.id;try{const result=await this.agents.runDueSpecialistSchedule(tenant.id);observed++;if(result.status==='NEEDS_INTERVENTION')failed++;}catch{failed++;}}
+   return{status:'OBSERVED',observed,failed};
+  }finally{this.specialistBusy=false;}
+ }
+ async pulseRecurringDag(){
+  if(this.stopping||!dagRecurringConfigured()||!this.workflows||this.recurringBusy)return{status:'DISABLED_OR_BUSY',observed:0,failed:0};
+  this.recurringBusy=true;
+  let observed=0,failed=0;
+  try{
+   const tenants=await this.db.organization.findMany({where:this.recurringCursor?{id:{gt:this.recurringCursor}}:{},orderBy:{id:'asc'},take:TENANTS_PER_PULSE,select:{id:true}});
+   if(!tenants.length)this.recurringCursor=null;
+   for(const tenant of tenants){
+    this.recurringCursor=tenant.id;
+    try{const result=await this.workflows.runDueRecurringDag(tenant.id);observed+=result.observed;}catch{failed++;}
+    // Close-out Z2: due SCHEDULE steps of any offline run are resumed on the same opted-in worker pass.
+    try{observed+=(await this.workflows.runDueSchedules(tenant.id)).resumed;}catch{failed++;}
+   }
+   return{status:'OBSERVED',observed,failed};
+  }finally{this.recurringBusy=false;}
+ }
  async tick():Promise<{claimed:boolean;runId?:string;status:string}>{
   if(this.stopping)return {claimed:false,status:'STOPPING'};
   if(this.busy)return {claimed:false,status:'BUSY'};
   this.busy=true;
   try{
+   if(dagRecurringConfigured()){
+    try{const pulse=await this.pulseRecurringDag();if(pulse.failed)this.log.warn('Recurring DAG dispatch intervention required: '+pulse.failed);}
+    catch{this.log.warn('Recurring DAG scan failed; brain work continues');}
+   }
+   if(specialistScheduleConfigured()){
+    try{const pulse=await this.pulseSpecialistSchedules();if(pulse.failed)this.log.warn('Specialist schedule intervention required: '+pulse.failed);}
+    catch{this.log.warn('Specialist scheduler scan failed; brain work continues');}
+   }
    if(crisisSlaWorkerConfigured()){
     try{const crisis=await this.pulseCommunitySla();if(crisis.failed)this.log.warn('Community SLA evaluation failures: '+crisis.failed);}
     catch{this.log.warn('Community SLA scan failed; brain work continues');}
@@ -153,6 +204,9 @@ export class BrainDispatchWorker implements OnModuleInit, OnModuleDestroy {
     try{const watch=await this.pulseReviewedWatches();if(watch.failed)this.log.warn('Reviewed watch evaluation failures: '+watch.failed);}
     catch{this.log.warn('Reviewed watch scan failed; brain work continues');}
    }
+   // A dedicated scheduler deployment can poll reviewed specialist grants
+   // without claiming general brain work. Default behavior is unchanged.
+   if(process.env.MARKETING_BRAIN_RUN_DISPATCH_ENABLED==='false')return{claimed:false,status:'SPECIALIST_OR_MAINTENANCE_ONLY'};
    const tenants=await this.db.organization.findMany({
     where:this.tenantScanCursor?{id:{gt:this.tenantScanCursor}}:{},
     orderBy:{id:'asc'},take:50,select:{id:true}

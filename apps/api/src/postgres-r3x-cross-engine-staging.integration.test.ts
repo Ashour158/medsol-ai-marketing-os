@@ -1,3 +1,5 @@
+import {integrationRuntime} from './integration-runtime.test-helper.js';
+import type {PrismaService} from './prisma.service.js';
 import {beforeAll,afterAll,describe,it,expect} from 'vitest';
 import {PrismaClient} from '@prisma/client';
 import {randomUUID} from 'node:crypto';
@@ -100,13 +102,13 @@ describe.skipIf(!enabled)('R3-X two-tenant cross-owner PostgreSQL staging accept
      prohibitedClaims:['guaranteed diagnosis'],requiredDisclaimers:[]},
    proposedBy:adminId,approvedBy:reviewerId,approvedAt:new Date()
   }});
-  reads=new MarketingReadService(db as any);
-  learning=new MarketingLearningService(db as any);
-  performance=new MarketingPerformanceService(db as any);
-  brand=new BrandMasterService(db as any);
-  pub=new CampaignPublicationService(db as any);
-  email=new SyntheticAudienceEmailService(db as any);
-  budgets=new ModelBudgetService(db as any);
+  reads=new MarketingReadService(integrationRuntime);
+  learning=new MarketingLearningService(integrationRuntime);
+  performance=new MarketingPerformanceService(integrationRuntime);
+  brand=new BrandMasterService(integrationRuntime);
+  pub=new CampaignPublicationService(integrationRuntime);
+  email=new SyntheticAudienceEmailService(integrationRuntime);
+  budgets=new ModelBudgetService(integrationRuntime);
  },60000);
  afterAll(async()=>{await db.$disconnect();});
 
@@ -128,6 +130,13 @@ describe.skipIf(!enabled)('R3-X two-tenant cross-owner PostgreSQL staging accept
  });
  it('T01-033 cross-tenant objective cannot be admitted as agent authority',async()=>{
   await expect(reads.brainAuthorityContext(b,{objectiveId})).rejects.toThrow(/not found/i);
+  await expect(reads.brainAuthorityContext(b,{campaignId})).rejects.toThrow(/not found/i);
+  const other=await withMarketingTenant(db as PrismaService,a,tx=>tx.marketingObjective.create({data:{organizationId:a,name:'Unrelated same-tenant objective',description:'Must not enter this campaign'}}));
+  await expect(reads.brainAuthorityContext(a,{campaignId,objectiveId:other.id})).rejects.toThrow(/stored campaign scope/i);
+  const own=await reads.brainAuthorityContext(a,{campaignId});
+  expect(own).toMatchObject({campaign:{id:campaignId,brandId,objectiveId,productId:null},objective:{id:objectiveId},product:null,scientificClaimsVerified:false});
+  const product=await withMarketingTenant(db as PrismaService,a,tx=>tx.marketingProduct.create({data:{organizationId:a,code:'R3X-'+randomUUID(),name:'Unrelated synthetic product'}}));
+  await expect(reads.brainAuthorityContext(a,{campaignId,productId:product.id})).rejects.toThrow(/stored campaign scope/i);
  });
  it('T01-034 foreign tenant cannot observe approved scientific brand master',async()=>{
   expect(await brand.active(b)).toBeNull();

@@ -3,7 +3,7 @@
 export type EditorialEntry={approvalId:string;assetId:string;revisionId:string;channel:string;destinationRef:string;
  scheduledAt:string;expiresAt:string;approvalDecision:string;publicationStatus:string|null;current:boolean};
 const MINUTE=60000;
-export function editorialCalendar(entries:readonly EditorialEntry[],start:string,end:string,spacingMinutes:number){
+export function editorialCalendar<T extends EditorialEntry>(entries:readonly T[],start:string,end:string,spacingMinutes:number){
  const lower=Date.parse(start),upper=Date.parse(end);
  if(!Number.isFinite(lower)||!Number.isFinite(upper)||upper<=lower||upper-lower>31*86400000||
   !Number.isSafeInteger(spacingMinutes)||spacingMinutes<15||spacingMinutes>1440||entries.length>200)

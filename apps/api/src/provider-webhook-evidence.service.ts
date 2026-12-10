@@ -1,7 +1,7 @@
 import {BadRequestException,ConflictException,ForbiddenException,Injectable,NotFoundException} from '@nestjs/common';
 import {Prisma} from '@prisma/client';
 import {createHash,randomUUID} from 'node:crypto';
-import {PrismaService} from './prisma.service.js';
+import {PrismaService,withSerializableRetry} from './prisma.service.js';
 import {verifySignedMetaWebhook} from './meta-signed-webhook-verifier.js';
 import {providerClaimDigest} from './provider-claim-digest.js';
 
@@ -26,10 +26,10 @@ export class ProviderWebhookEvidenceService {
   private readonly secrets:MetaWebhookSecretResolver){}
  private scoped<T>(org:string,fn:(tx:Prisma.TransactionClient)=>Promise<T>):Promise<T>{
   ident(org,'tenant');
-  return this.db.$transaction(async tx=>{
+  return withSerializableRetry(()=>this.db.$transaction(async tx=>{
    await tx.$queryRawUnsafe("SELECT set_config('app.marketing_tenant_id', $1, true)",org);
    return fn(tx);
-  },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable});
+  },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable}));
  }
  private connection(org:string,id:string){
   return this.scoped(org,tx=>tx.integrationConnection.findFirst({where:{

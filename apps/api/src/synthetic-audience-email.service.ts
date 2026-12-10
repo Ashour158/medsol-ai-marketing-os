@@ -1,13 +1,18 @@
+// Blueprint: E04/E29/WF16/WF18/WF35/S06/AG-EMAIL
+import {campaignApprovalBudget,requestConfiguredGate} from './configured-approval-gates.js';
+import {X6ChannelOperations} from './x6-channel-operations.js';
+import {CAMPAIGN_EXECUTABLE_STATUSES} from '@medsol/domain';
 import {BadRequestException,ConflictException,ForbiddenException,Injectable,NotFoundException} from '@nestjs/common';
 import {Prisma} from '@prisma/client';
 import {createHash,randomUUID} from 'node:crypto';
-import {PrismaService} from './prisma.service.js';
+import {PrismaService,withSerializableRetry} from './prisma.service.js';
 import {hasMarketingPermission} from './marketing-permissions.js';
 import type {VerifiedIdentity} from './oidc-identity.js';
 import {assertSyntheticEmailScenario,simulateSyntheticEmailTransport} from './synthetic-email-transport.js';
 import {parseSyntheticJourney,syntheticJourneyDigest,simulateSyntheticJourney} from './synthetic-email-journey.js';
 import {normalizeSyntheticProviderFeedback,type SyntheticProviderFeedback} from './synthetic-provider-feedback.js';
 import {senderDomainFixture} from './synthetic-sender-domain.js';
+import {envMayAllowLiveEmail} from './connectors/email-live-send.js';
 import {LOYALTY,normalizeLoyalty,loyaltyId,readLoyalty,buildLoyalty,loyaltyBalance} from './synthetic-loyalty.js';
 
 /** R2H: first bounded synthetic-only Audience/Consent & Email simulation
@@ -46,13 +51,14 @@ const source=(a:unknown[])=>createHash('sha256')
 
 @Injectable()
 export class SyntheticAudienceEmailService{
+ channelOperations(){return new X6ChannelOperations(this.db);}
  constructor(private readonly db:PrismaService){}
  private scoped<T>(organizationId:string,fn:(tx:Tx)=>Promise<T>):Promise<T>{
   refId(organizationId,'tenant');
-  return this.db.$transaction(async tx=>{
+  return withSerializableRetry(()=>this.db.$transaction(async tx=>{
    await tx.$queryRaw`SELECT set_config('app.marketing_tenant_id', ${organizationId}, true)`;
    return fn(tx);
-  },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable});
+  },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable}));
  }
  private async permanentSuppressions(tx:Tx,organizationId:string,contactIds:string[],channel:ConsentChannel='EMAIL'){
   const rows=await tx.marketingSyntheticConsent.groupBy({by:['contactId','action'],
@@ -73,13 +79,16 @@ export class SyntheticAudienceEmailService{
      !['ADMIN','SUPER_ADMIN'].includes(user.role.toUpperCase()))
    throw new ForbiddenException('Active matching OIDC audience administrator required');
  }
- async createSyntheticContact(organizationId:string,identity:VerifiedIdentity,
-  raw:unknown){
+ async createSyntheticContact(organizationId:string,identity:VerifiedIdentity,raw:unknown){
+  return this.scoped(organizationId,tx=>this.createSyntheticContactIn(tx,organizationId,identity,raw));
+ }
+ // Close-out Y2
+ async createSyntheticContactIn(tx:Tx,organizationId:string,identity:VerifiedIdentity,raw:unknown){
   if(!raw||typeof raw!=='object'||Array.isArray(raw)||
      Object.keys(raw).some(k=>k!=='brandId'))
    throw new BadRequestException('Only brandId is accepted; never submit email or PII');
   const brandId=refId((raw as {brandId?:unknown}).brandId,'brand');
-  return this.scoped(organizationId,async tx=>{
+  {
    await this.administrator(tx,organizationId,identity);
    const brand=await tx.brand.findFirst({where:{
     organizationId,id:brandId,status:'ACTIVE'},select:{id:true}});
@@ -96,7 +105,7 @@ export class SyntheticAudienceEmailService{
    return{contactId,brandId,syntheticRecipientRef,
     syntheticOnly:true,legalConsentVerified:false,
     externalEffectsAuthorized:false};
-  });
+  }
  }
  async listSyntheticContacts(organizationId:string,identity:VerifiedIdentity,
   brandIdInput:unknown,channelInput?:unknown){
@@ -114,7 +123,11 @@ export class SyntheticAudienceEmailService{
     syntheticOnly:true,verifiedLegalConsent:false}));
   });
  }
- async recordSyntheticConsent(organizationId:string,identity:VerifiedIdentity,
+ async recordSyntheticConsent(organizationId:string,identity:VerifiedIdentity,contactIdInput:unknown,raw:unknown){
+  return this.scoped(organizationId,tx=>this.recordSyntheticConsentIn(tx,organizationId,identity,contactIdInput,raw));
+ }
+ // Close-out Y2
+ async recordSyntheticConsentIn(tx:Tx,organizationId:string,identity:VerifiedIdentity,
   contactIdInput:unknown,raw:unknown){
   const contactId=refId(contactIdInput,'contact');
   if(!raw||typeof raw!=='object'||Array.isArray(raw)||
@@ -145,7 +158,7 @@ export class SyntheticAudienceEmailService{
   const evidenceRef='internal:synthetic-consent/'+source(eventKey);
   const provenance=feedback?{providerFixture:feedback.provider,verifiedProviderReceipt:false as const,
    syntheticOnly:true as const}:{};
-  return this.scoped(organizationId,async tx=>{
+  {
    await this.administrator(tx,organizationId,identity);
    const contact=await tx.marketingSyntheticContact.findFirst({where:{
     organizationId,id:contactId}});
@@ -177,7 +190,7 @@ export class SyntheticAudienceEmailService{
      simulatedOnly:true,verifiedLegalConsent:false,externalEffectsAuthorized:false}}});
    return{contactId,channel,action,sequence:event.sequence,replayed:false,...provenance,
     verifiedLegalConsent:false,externalEffectsAuthorized:false};
-  });
+  }
  }
  async simulateEmailJourney(organizationId:string,identity:VerifiedIdentity,
   raw:unknown){
@@ -211,7 +224,7 @@ export class SyntheticAudienceEmailService{
   return this.scoped(organizationId,async tx=>{
    await this.administrator(tx,organizationId,identity);
    const campaign=await tx.campaign.findFirst({where:{
-    organizationId,id:campaignId,status:'APPROVED',brandId
+    organizationId,id:campaignId,status:{in:[...CAMPAIGN_EXECUTABLE_STATUSES]},brandId
    },select:{id:true}});
    if(!campaign)throw new ConflictException('Same-brand independently approved campaign required');
    const approval=await tx.approval.findFirst({where:{organizationId,objectType:'Campaign',
@@ -254,6 +267,11 @@ export class SyntheticAudienceEmailService{
      audienceDigest,results:existing.result,replayed:true,
      externalEffectsAuthorized:false};
    }
+   const pendingApprovalId=await requestConfiguredGate(tx,{organizationId,requestedBy:identity.userId,objectType:'EmailSend',objectId:campaignId,
+    key:requestKey,context:{objectType:'EMAIL_SEND',risk:'R2',channel:'EMAIL',...await campaignApprovalBudget(tx,organizationId,campaignId)},
+    resume:{campaignId,brandId,contactIds:sorted,contentDigest,requestKey,scenario,...(journey?{journey:JSON.parse(JSON.stringify(journey))}:{}),...(domainPreflight?{senderDomainScenario:domainPreflight.scenario}:{})},
+    evidence:[brandId,audienceDigest,contentDigest,scenario,journeyDigest,domainPreflight?.scenario??null]});
+   if(pendingApprovalId)return{simulationId:null,status:'APPROVAL_PENDING' as const,approvalId:pendingApprovalId,audienceDigest,results:null,replayed:false,externalEffectsAuthorized:false};
    const syntheticTransport=simulateSyntheticEmailTransport({
     organizationId,brandId,campaignId,contentDigest,audienceDigest,
     eligibleCount:domainBlocked?0:syntheticEligible,scenario
@@ -290,8 +308,12 @@ export class SyntheticAudienceEmailService{
     correlationId:row.id,payload:{simulationId:row.id,campaignId,brandId,
      audienceDigest,status,actualMessagesSent:0,
      verifiedProviderReceipts:0,externalEffectsAuthorized:false}}});
-   return{simulationId:row.id,status,audienceDigest,
+   const response={simulationId:row.id,status,audienceDigest,
     results,replayed:false,externalEffectsAuthorized:false};
+   // Synthetic consent and fixture preflight never authorize a real message.
+   if(status!=='SIMULATED'||!envMayAllowLiveEmail(process.env))return response;
+   return{...response,liveDispatch:{status:'LIVE_BLOCKED' as const,connectorId:null,
+    blocks:['SYNTHETIC_AUDIENCE_ONLY'],actualMessagesSent:0,externalEffectsAuthorized:false}};
   });
  }
  async rehearseMessage(organizationId:string,identity:VerifiedIdentity,raw:unknown){
@@ -311,7 +333,7 @@ export class SyntheticAudienceEmailService{
   const purpose=String(v.purpose),scenario=String(v.scenario),commandId='message-'+source([organizationId,requestKey]);
   return this.scoped(organizationId,async tx=>{
    await this.administrator(tx,organizationId,identity);
-   const campaign=await tx.campaign.findFirst({where:{organizationId,id:campaignId,brandId,status:'APPROVED'},select:{id:true,version:true}});
+   const campaign=await tx.campaign.findFirst({where:{organizationId,id:campaignId,brandId,status:{in:[...CAMPAIGN_EXECUTABLE_STATUSES]}},select:{id:true,version:true}});
    const brand=await tx.brand.findFirst({where:{organizationId,id:brandId,status:'ACTIVE'},select:{id:true}});
    const approval=await tx.approval.findFirst({where:{organizationId,objectType:'Campaign',objectId:campaignId,decision:'APPROVED',decidedBy:{not:null}},select:{id:true,requestedBy:true,decidedBy:true}});
    if(!campaign||!brand||!approval?.decidedBy||approval.decidedBy===approval.requestedBy)

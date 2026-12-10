@@ -43,7 +43,7 @@ async function authenticate(page:Page,request:APIRequestContext,
  await page.context().clearCookies();
  await page.context().addCookies([{name:SESSION_COOKIE,value:cookie,
   url:frontend,httpOnly:true,secure:true,sameSite:'Lax'}]);
- await page.goto('/');
+ await page.goto('/lab');
  await page.getByRole('button',{name:'Load authenticated workspace'}).click();
  await expect(page.getByText('Signed in as r3y-stage-'+actor+'@example.invalid')).toBeVisible();
  return{...auth,cookie};
@@ -221,6 +221,12 @@ test('T09-012 complete real maker-checker, rights review and virtual social exec
  await authenticate(page,request,'reviewer');await studio(page);await load(page,id);
  await page.getByRole('button',{name:'Approve exact scope as independent reviewer'}).click();
  await expect(page.getByRole('status').filter({hasText:'exact-scope creative approval recorded'})).toBeVisible();
+ await authenticate(page,request);await studio(page);await load(page,id);
+ const copy=await assertSuccess(page,'copy-variants',{campaignId:id,channel:'SOCIAL',expectedVersion:0,
+  content:{headline:'Synthetic social rehearsal',body:'Independently reviewed campaign copy.',cta:'Read the draft'}});
+ const submittedCopy=await assertSuccess(page,'copy-variants/'+copy.id+'/action',{expectedVersion:copy.version,action:'SUBMIT',reason:'Review copy before publication'});
+ await authenticate(page,request,'reviewer');
+ await assertSuccess(page,'copy-variants/'+copy.id+'/action',{expectedVersion:submittedCopy.version,action:'DECIDE',decision:'APPROVED',reason:'Independent review of social copy'});
  await authenticate(page,request);await studio(page);await load(page,id);
  await page.getByRole('button',{name:'Prepare governed publication intent'}).click();
  await expect(page.getByRole('status').filter({hasText:'provider egress permanently blocked'})).toBeVisible();

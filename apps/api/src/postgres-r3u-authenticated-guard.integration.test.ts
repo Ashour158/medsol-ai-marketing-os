@@ -1,3 +1,4 @@
+import {integrationRuntime} from './integration-runtime.test-helper.js';
 import {afterAll,beforeAll,describe,expect,it,vi} from "vitest";
 import {PrismaClient} from "@prisma/client";
 import {randomUUID} from "node:crypto";
@@ -49,8 +50,8 @@ describe.skipIf(!enabled)("R3-U real PostgreSQL session/revocation/role guard ac
   foreign=await make(b,"ADMIN","foreign");
   viewer=await make(a,"VIEWER","viewer");
   limited=await make(a,"ADMIN","soon-downgraded");
-  sessions=new AuthSessionService(db as any);
-  guard=new BootstrapAuthGuard(db as any,new TenantRolePolicyService(db as any));
+  sessions=new AuthSessionService(integrationRuntime);
+  guard=new BootstrapAuthGuard(integrationRuntime,new TenantRolePolicyService(integrationRuntime));
  },60000);
  afterAll(async()=>{process.env={...originals};await db.$disconnect();});
  it("T01-017 allows an authenticated tenant owner with an active real database session and current role",async()=>{
@@ -86,6 +87,29 @@ describe.skipIf(!enabled)("R3-U real PostgreSQL session/revocation/role guard ac
   await expect(guard.canActivate(context(inbound(viewer,session.sessionId,
    "POST","/marketing/campaigns")))).rejects.toThrow("MANAGE_CAMPAIGN");
  });
+ it("allows a content creator only on explicitly granted draft routes",async()=>{
+  const creator={organizationId:a,userId:userId(),email:email("creator"),role:"MARKETING_SPECIALIST",subject:"creator-"+randomUUID()};
+  await db.user.create({data:{id:creator.userId,organizationId:a,email:creator.email,name:"Creator",role:creator.role,oidcSubject:creator.subject,templateKey:"content-creator"}});
+  const active=await signIn(creator);oidc(creator);
+  for(const path of ["/marketing/motion/projects","/marketing/motion/tracks","/marketing/motion/projects/demo/compile","/marketing/motion/projects/demo/submit","/marketing/collateral","/marketing/collateral/demo/submit","/marketing/media/edit-proposals","/marketing/copy-variants","/marketing/drafts/generate","/marketing/assets"]){
+   await expect(guard.canActivate(context(inbound(creator,active.sessionId,"POST",path)))).resolves.toBe(true);
+  }
+  for(const path of ["/marketing/publications","/marketing/campaigns","/marketing/motion/projects/demo/decide"]){
+   await expect(guard.canActivate(context(inbound(creator,active.sessionId,"POST",path)))).rejects.toThrow("Marketing permission denied");
+  }
+  for(const [templateKey,role,canCreate] of [
+   ["org-admin","ADMIN",true],["marketing-director","MARKETING_DIRECTOR",true],
+   ["marketing-manager","MARKETING_MANAGER",true],["agency-collaborator","MARKETING_SPECIALIST",true],
+   ["claims-reviewer","MARKETING_DIRECTOR",false],["analyst","ANALYST",false],["viewer","VIEWER",false],
+  ] as const){
+   const user={organizationId:a,userId:userId(),email:email(templateKey),role,subject:"template-"+randomUUID()};
+   await db.user.create({data:{id:user.userId,organizationId:a,email:user.email,name:templateKey,role,oidcSubject:user.subject,templateKey}});
+   const session=await signIn(user);oidc(user);
+   const result=guard.canActivate(context(inbound(user,session.sessionId,"POST","/marketing/motion/projects")));
+   if(canCreate)await expect(result).resolves.toBe(true);
+   else await expect(result).rejects.toThrow("creative:edit");
+  }
+ });
  it("T03-030 rejects forged permission routes and disallowed verbs regardless of session validity",async()=>{
   const session=await signIn(admin);oidc(admin);
   for(const [method,path] of [["POST","/marketing/email/send"],
@@ -93,6 +117,17 @@ describe.skipIf(!enabled)("R3-U real PostgreSQL session/revocation/role guard ac
    await expect(guard.canActivate(context(inbound(admin,session.sessionId,method,path))))
     .rejects.toThrow("permission registry");
   }
+ });
+ it("audits a tenant administrator's brand edit and revokes the affected sessions",async()=>{
+  const candidate={organizationId:a,userId:userId(),email:email("brand-edit"),role:"VIEWER",subject:"brand-edit-"+randomUUID()};
+  await db.user.create({data:{id:candidate.userId,organizationId:a,email:candidate.email,name:"Brand viewer",role:candidate.role,oidcSubject:candidate.subject}});
+  const brand=await db.brand.create({data:{organizationId:a,slug:"r6e-brand",name:"R6e brand",createdBy:admin.userId}});
+  const active=await signIn(candidate);oidc(candidate);
+  const roles=new TenantRolePolicyService(integrationRuntime);
+  await expect(roles.setUserBrands(admin,candidate.userId,[brand.id])).resolves.toMatchObject({brandScope:[brand.id],sessionsRevoked:1});
+  await expect(guard.canActivate(context(inbound(candidate,active.sessionId)))).rejects.toThrow("Session expired or revoked");
+  expect((await roles.adminUsers(admin)).find(row=>row.id===candidate.userId)?.brandNames).toEqual(["R6e brand"]);
+  expect(await db.auditEvent.count({where:{organizationId:a,objectId:candidate.userId,action:"USER_BRAND_SCOPE_CHANGED"}})).toBe(1);
  });
  it("T15-029 revoked tenant session cannot be replayed by a holder of the former encrypted cookie",async()=>{
   const session=await signIn(admin);oidc(admin);

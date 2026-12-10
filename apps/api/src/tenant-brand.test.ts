@@ -58,13 +58,17 @@ describe('R1 authoritative brand and revocable agency scope',()=>{
    .rejects.toThrow('not found');
   expect(tx.agencyGrant.create).not.toHaveBeenCalled();
  });
- it('cannot silently restore a revoked historical relationship',async()=>{
+ it('refuses a second active grant for the same agency and brand, but renews after revocation without reactivating history',async()=>{
   const {tx,service}=setup();
-  tx.agencyGrant.findUnique.mockResolvedValueOnce({id:'grant-old',status:'REVOKED'});
-  await expect(service.grantAgency('tenant-a','operator-1',{
-   agencyOrganizationId:'agency-b',brandId:'brand-1',actions:['CAMPAIGN_READ'],
-   expiresAt:future()})).rejects.toThrow('silently restored');
+  const body={agencyOrganizationId:'agency-b',brandId:'brand-1',actions:['CAMPAIGN_READ'],expiresAt:future()};
+  tx.agencyGrant.findFirst.mockResolvedValueOnce({id:'grant-live',status:'ACTIVE',version:1,expiresAt:new Date(Date.now()+86400000)});
+  await expect(service.grantAgency('tenant-a','operator-1',body)).rejects.toThrow('already covers');
   expect(tx.agencyGrant.create).not.toHaveBeenCalled();
+  // Revoked history: no active row; the new grant is a separate record and is audited as a renewal.
+  tx.agencyGrant.findFirst.mockResolvedValueOnce(null).mockResolvedValueOnce({id:'grant-old'});
+  await service.grantAgency('tenant-a','operator-1',body);
+  expect(tx.agencyGrant.create).toHaveBeenCalledTimes(1);
+  expect(tx.auditEvent.create).toHaveBeenLastCalledWith(expect.objectContaining({data:expect.objectContaining({action:'AGENCY_GRANT_RENEWED'})}));
  });
  it('writes a CAS-fenced audited revocation and treats replay as no-op',async()=>{
   const {tx,service}=setup();

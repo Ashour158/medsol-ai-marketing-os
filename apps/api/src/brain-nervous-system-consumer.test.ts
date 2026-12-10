@@ -46,7 +46,7 @@ describe('transactional Brain nervous-system inbox',()=>{
 describe('filtered outbox delivery reuses standard retry and dead letter policy',()=>{
  it('claims only approved internal Brain event types',async()=>{
   const tx:any={$queryRaw:vi.fn().mockResolvedValue([]),
-   outboxEvent:{findFirst:vi.fn().mockResolvedValue(null)}};
+   outboxEvent:{findFirst:vi.fn().mockResolvedValue(null),updateMany:vi.fn().mockResolvedValue({count:0})}};
   const db:any={
    organization:{findMany:vi.fn(async ({where}:any)=>
     where?.id?.gt?[]:[{id:'tenant'}])},

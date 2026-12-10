@@ -1,3 +1,8 @@
+// Blueprint: E18/E19/WF09/WF10/S05/AG-COMMUNITY
+import {readMetaPageDiscussions} from './connectors/listening-meta.js';
+import {liveConnectorDecision} from '@medsol/contracts';
+import {ConnectorBlockedError,type HttpTransport} from './connectors/live-connector-transport.js';
+import {effectiveSettingsInTransaction} from './settings.service.js';
 import {BadRequestException,ConflictException,ForbiddenException,Injectable,NotFoundException} from '@nestjs/common';
 import {Prisma,type SocialCommunityCase} from '@prisma/client';
 import {createHash,randomUUID} from 'node:crypto';
@@ -7,6 +12,9 @@ import {type MarketingPermission} from './marketing-permissions.js';
 import {assertActorPermissionInTenantTransaction} from './tenant-role-policy.service.js';
 import type {VerifiedIdentity} from './oidc-identity.js';
 import {communityReviewScope,communityReviewMatches,COMMUNITY_REVIEW_OBJECT} from './community-review-scope.js';
+import {addSlaTime,communityElapsedPolicy} from './wf69-sla-clock.js';
+// Close-out Z4b
+import {captureSafetyCase} from './safety-intake-routing.js';
 
 const identifier=(raw:unknown,label:string)=>{
  if(typeof raw!=='string'||! /^[A-Za-z0-9_-]{1,128}$/.test(raw))
@@ -18,8 +26,12 @@ const object=(raw:unknown,allowed:readonly string[])=>{
   throw new BadRequestException('Invalid bounded community case input');
  return raw as Record<string,unknown>;
 };
-const slaHours=(priority:string)=>priority==='URGENT'?1:priority==='HIGH'?4:priority==='NORMAL'?24:72;
-const slaDeadline=(priority:string,now:Date)=>new Date(now.getTime()+slaHours(priority)*3600000);
+// Preserve the existing elapsed-time safety deadlines, including weekends.
+// Future tenant business calendars must not weaken these community floors.
+const slaDeadline=(priority:string,now:Date)=>{
+ const policy=communityElapsedPolicy(priority);
+ return new Date(addSlaTime(policy,now.getTime(),policy.targetMinutes*60000));
+};
 export const crisisSlaWorkerConfigured=()=>process.env.MARKETING_BRAIN_WORKER_ENABLED==='true'&&process.env.MARKETING_CRISIS_SLA_WORKER_ENABLED==='true';
 type ReviewProjection={escalation:string;approvalId:string|null;decision:string};
 const projection=(row:SocialCommunityCase,specialistReviews:ReviewProjection[]=[])=>({
@@ -32,13 +44,29 @@ const projection=(row:SocialCommunityCase,specialistReviews:ReviewProjection[]=[
  internalSpecialistReviewComplete:row.reviewRound!==null&&row.escalations.every(e=>specialistReviews.some(r=>r.escalation===e&&r.decision==='APPROVED')),
  createdBy:row.createdBy,assignedTo:row.assignedTo,closedBy:row.closedBy,
  closedAt:row.closedAt?.toISOString()??null,updatedAt:row.updatedAt.toISOString(),
- syntheticOnly:true as const,externalEffectsAuthorized:false as const,
+ syntheticOnly:row.discussionId.startsWith('fixture-'),externalEffectsAuthorized:false as const,
  specialistApprovalVerified:false as const,externalResolutionVerified:false as const
 });
 type Tx=Prisma.TransactionClient;
 @Injectable()
 export class SocialCommunityCaseService{
  constructor(private readonly db:PrismaService){}
+ connectorEnv:Readonly<Record<string,string|undefined>>|undefined;
+ connectorTransport:HttpTransport|undefined;
+ private async listeningTarget(tx:Tx,org:string,brandId:string,connectionId:string){
+  const connection=await tx.integrationConnection.findFirst({where:{
+   organizationId:org,id:connectionId,brandId,providerKey:'META_GRAPH',status:'VERIFIED',
+  }});
+  const observed=connection?await tx.providerAccountObservation.findFirst({where:{
+   organizationId:org,integrationConnectionId:connectionId,providerKey:'META_GRAPH',status:'OBSERVED',expiresAt:{gt:new Date()},
+  },orderBy:{expiresAt:'desc'}}):null;
+  if(!observed)throw new NotFoundException('Verified Meta listening account not found for this brand');
+  const settings=await effectiveSettingsInTransaction(tx,org);
+  const decision=liveConnectorDecision('listening.meta',this.connectorEnv??process.env,settings);
+  if(!decision.allowed)throw new ConnectorBlockedError('listening.meta',decision.blocks);
+  return{account:observed.providerAccountRef,settings};
+ }
+
  private async actor(tx:Tx,org:string,identity:VerifiedIdentity|undefined,permission:MarketingPermission){
   if(!identity||identity.organizationId!==org||!identity.subject)
    throw new ForbiddenException('Verified community operator required');
@@ -63,41 +91,73 @@ export class SocialCommunityCaseService{
  }
  private async view(tx:Tx,row:SocialCommunityCase){return (await this.views(tx,[row]))[0]!;}
  async create(org:string,identity:VerifiedIdentity|undefined,raw:unknown){
-  const r=object(raw,['brandId','discussionId','text','moderation']);
+  const r=object(raw,['brandId','discussionId','text','moderation','source','connectionId']);
   const brandId=identifier(r.brandId,'brand');
-  const discussionId=identifier(r.discussionId,'discussion');
-  if(!/^fixture-[A-Za-z0-9_-]{8,100}$/.test(discussionId))
-   throw new BadRequestException('Explicit synthetic fixture identifier required');
-  let triage;
-  try{triage=triageSocialDiscussion(org,{discussionId,text:r.text,status:'OPEN',moderation:r.moderation??'NORMAL'});}
-  catch(e){throw new BadRequestException(e instanceof Error?e.message:'Invalid synthetic discussion');}
-  // No raw discussion stored, returned or put in audit. Scoped digest is only
-  // an immutable replay fingerprint, not anonymization of real customer data.
-  const discussionDigest='sha256:'+createHash('sha256').update(JSON.stringify([
-   'medsol-community-case-v1',org,brandId,discussionId,r.text,r.moderation??'NORMAL'
-  ])).digest('hex');
+  const sourceId=identifier(r.discussionId,'discussion');
+  if(r.source!==undefined&&r.source!=='META')throw new BadRequestException('Unsupported community case source');
+  let discussionId=sourceId,meta:null|{connectionId:string;account:string}=null;
+  let triage:ReturnType<typeof triageSocialDiscussion>;
+  if(r.source==='META'){
+   if(!/^meta-(comment|mention)-[0-9_]{1,100}$/.test(sourceId)||r.text!==undefined||r.moderation!==undefined)
+    throw new BadRequestException('An observed Meta discussion reference is required');
+   const connectionId=identifier(r.connectionId,'connection');
+   const target=await withMarketingTenant(this.db,org,async tx=>{
+    await this.actor(tx,org,identity,'ASSESS');
+    await this.brand(tx,org,brandId);
+    return this.listeningTarget(tx,org,brandId,connectionId);
+   });
+   const entries=await readMetaPageDiscussions(org,target.account,{ctx:{companySettings:target.settings,
+    ...(this.connectorEnv?{env:this.connectorEnv}:{}),...(this.connectorTransport?{transport:this.connectorTransport}:{})}},50);
+   const observed=entries.find(entry=>entry.discussionId===sourceId);
+   if(!observed)throw new NotFoundException('Meta discussion was not observed for this page');
+   meta={connectionId,account:target.account};
+   discussionId='meta-'+createHash('sha256').update(JSON.stringify([org,brandId,target.account,sourceId])).digest('hex');
+   triage=observed.triage;
+  }else{
+   if(r.connectionId!==undefined||!/^fixture-[A-Za-z0-9_-]{8,100}$/.test(sourceId))
+    throw new BadRequestException('Explicit synthetic fixture identifier required');
+   try{triage=triageSocialDiscussion(org,{discussionId,text:r.text,status:'OPEN',moderation:r.moderation??'NORMAL'});}
+   catch(e){throw new BadRequestException(e instanceof Error?e.message:'Invalid synthetic discussion');}
+  }
+  // Provider text is transient. Only a stable case fingerprint survives expiry.
+  const discussionDigest='sha256:'+createHash('sha256').update(JSON.stringify(meta?
+   ['medsol-meta-community-case-v1',discussionId]:
+   ['medsol-community-case-v1',org,brandId,discussionId,r.text,r.moderation??'NORMAL']
+  )).digest('hex');
   const priority=triage.escalations.includes('PRIVACY_REVIEW')?'URGENT':
    triage.escalations.length?'HIGH':triage.disposition==='HUMAN_REVIEW_REQUIRED'?'NORMAL':'LOW';
   try{return await withMarketingTenant(this.db,org,async tx=>{
    const actor=await this.actor(tx,org,identity,'ASSESS');
    await this.brand(tx,org,brandId);
+   const listening=meta?await this.listeningTarget(tx,org,brandId,meta.connectionId):null;
+   if(listening&&listening.account!==meta?.account)throw new ConflictException('Meta listening account changed');
    const existing=await tx.socialCommunityCase.findUnique({where:{
     organizationId_brandId_discussionId:{organizationId:org,brandId,discussionId}}});
    if(existing){
-    if(existing.discussionDigest!==discussionDigest)throw new ConflictException('Fixture already has different immutable evidence');
+    if(existing.discussionDigest!==discussionDigest)throw new ConflictException('Discussion already has different immutable evidence');
     return{...await this.view(tx,existing),replayed:true};
    }
    const now=new Date();
    const row=await tx.socialCommunityCase.create({data:{id:randomUUID(),organizationId:org,brandId,
     discussionId,discussionDigest,disposition:triage.disposition,escalations:triage.escalations,
     priority,createdBy:actor,createdAt:now,updatedAt:now,slaDueAt:slaDeadline(priority,now)}});
+   if(listening){
+    const days=listening.settings['community.listeningRetentionDays'];
+    const retention=typeof days==='number'&&Number.isInteger(days)&&days>=1&&days<=365?days:30;
+    await tx.socialCommunityListeningEvidence.create({data:{
+     organizationId:org,caseId:row.id,providerDiscussionRef:sourceId,expiresAt:new Date(now.getTime()+retention*86400000),
+    }});
+   }
+   if(typeof r.text==='string')await captureSafetyCase(tx,{
+    organizationId:org,actorId:actor,sourceRef:'community:'+row.id,text:r.text,keepText:false,
+   },now);
    await tx.auditEvent.create({data:{organizationId:org,actorType:'HUMAN',actorId:actor,
     action:'SOCIAL_CASE_CREATED',objectType:'SocialCommunityCase',objectId:row.id,
     correlationId:row.id,after:projection(row)}});
    return{...await this.view(tx,row),replayed:false};
   },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable});}
   catch(e){if(e instanceof Prisma.PrismaClientKnownRequestError&&['P2002','P2034'].includes(e.code))
-   throw new ConflictException('Concurrent fixture creation; refresh and retry same fixture');throw e;}
+   throw new ConflictException('Concurrent discussion creation; refresh and retry the same discussion');throw e;}
  }
  async list(org:string,identity:VerifiedIdentity|undefined,brandIdInput:unknown){
   const brandId=identifier(brandIdInput,'brand');
@@ -127,7 +187,7 @@ export class SocialCommunityCaseService{
    const cases=await this.views(tx,rows);
    return{cases:cases.map((c,i)=>({...c,slaOverdue:rows[i]!.status!=='RESOLVED_INTERNAL'&&
      !!rows[i]!.slaDueAt&&rows[i]!.slaDueAt!<=asOf})),
-    windowCapped:activeCount>activeRows.length||closed.length>remaining,syntheticOnly:true,
+    windowCapped:activeCount>activeRows.length||closed.length>remaining,syntheticOnly:cases.every(c=>c.syntheticOnly),
     externalEffectsAuthorized:false,queueSummary:{asOf:asOf.toISOString(),activeCount,
      overdueCount:sum(overdue),escalatedCount:sum(escalated),withoutDeadlineCount:sum(legacy),byPriority,
      externalNotificationAuthorized:false}};
@@ -154,7 +214,7 @@ export class SocialCommunityCaseService{
      await tx.auditEvent.create({data:{organizationId:org,actorType:'SYSTEM',actorId:'community-sla-scheduler',
       action:'SOCIAL_CASE_SLA_ESCALATED',objectType:'SocialCommunityCase',objectId:row.id,correlationId:row.id,
       after:{priority:row.priority,status:row.status,reviewRound:row.reviewRound,version:row.version+1,
-       dueAt:row.slaDueAt!.toISOString(),escalatedAt:now.toISOString(),syntheticOnly:true,externalEffectsAuthorized:false}}});
+       dueAt:row.slaDueAt!.toISOString(),escalatedAt:now.toISOString(),syntheticOnly:row.discussionId.startsWith('fixture-'),externalEffectsAuthorized:false}}});
      return true;
     },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable});
     if(changed)escalated++;else conflicted++;
@@ -219,4 +279,23 @@ export class SocialCommunityCaseService{
   catch(e){if(e instanceof Prisma.PrismaClientKnownRequestError&&e.code==='P2034')
    throw new ConflictException('Concurrent case action; refresh before retry');throw e;}
  }
+}
+
+
+export async function purgeCommunityListeningEvidence(db:PrismaService,organizationId:string,now:Date){
+ return withMarketingTenant(db,organizationId,async tx=>{
+  const expired=await tx.socialCommunityListeningEvidence.findMany({
+   where:{organizationId,expiresAt:{lte:now}},select:{id:true},orderBy:[{expiresAt:'asc'},{id:'asc'}],take:200,
+  });
+  if(!expired.length)return 0;
+  const removed=await tx.socialCommunityListeningEvidence.deleteMany({where:{
+   organizationId,id:{in:expired.map(row=>row.id)},expiresAt:{lte:now},
+  }});
+  if(removed.count)await tx.auditEvent.create({data:{
+   organizationId,actorType:'SYSTEM',actorId:'community-listening-retention',
+   action:'COMMUNITY_LISTENING_EVIDENCE_PURGED',objectType:'Organization',objectId:organizationId,
+   correlationId:randomUUID(),after:{count:removed.count},
+  }});
+  return removed.count;
+ });
 }

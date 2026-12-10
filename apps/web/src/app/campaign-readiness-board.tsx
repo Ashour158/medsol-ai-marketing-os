@@ -5,9 +5,9 @@ import {CAMPAIGN_STAGE_ORDER,campaignReadiness,isCampaignSummary,campaignReadine
 import {createReadinessEvidenceSnapshot} from "../lib/readiness-evidence-snapshot";
 
 type Identity={userId:string;organizationId:string;email:string;role:string};
-const section={padding:20,borderRadius:14,background:"#fff",marginTop:20,
- border:"1px solid #dce5ed"};
-const button={background:"#124d83",color:"#fff",fontWeight:650 as const,
+const section={padding:20,borderRadius:14,background:"var(--surface)",marginTop:20,
+ border:"1px solid var(--line-2)"};
+const button={background:"var(--brand)",color:"#fff",fontWeight:650 as const,
  border:0,borderRadius:8,padding:"9px 14px",cursor:"pointer"};
 async function get(path:string):Promise<unknown>{
  const r=await fetch("/api/marketing/"+path,{method:"GET",cache:"no-store",
@@ -23,7 +23,7 @@ function unknown(id:string,name:string,reason:string):PortfolioReadinessRow{
 /** A read-only command board; every campaign journey remains server-tenant scoped.
  * No batch side effects, no approval shortcuts, no spoofed status or provider calls.
  */
-export default function CampaignReadinessBoard({identity}:{identity:Identity|null}){
+export default function CampaignReadinessBoard({identity,onNavigate,onOpenCampaign}:{identity:Identity|null;onNavigate?:(id:string)=>void;onOpenCampaign?:(id:string)=>void}){
  const [rows,setRows]=useState<PortfolioReadinessRow[]>([]);
  const [loading,setLoading]=useState(false);
  const [error,setError]=useState("");
@@ -113,8 +113,8 @@ export default function CampaignReadinessBoard({identity}:{identity:Identity|nul
   (x.kind==="UNKNOWN"?filter==="UNKNOWN":x.item.state===filter));
  return <section id="readiness-board" aria-label="Campaign readiness board"
   style={{...section,scrollMarginTop:120}}>
-  <h2 style={{marginTop:0,color:"#124d83"}}>Campaign readiness & blocker board</h2>
-  <p style={{color:"#475569",fontSize:13}}>
+  <h2 style={{marginTop:0,color:"var(--brand)"}}>Campaign readiness & blocker board</h2>
+  <p style={{color:"var(--muted)",fontSize:13}}>
    Tenant-scoped, read-only view of the existing campaign journey, approval, creative,
    simulation, performance and learning ledgers. All ten gates are <strong>offline
    simulation milestones</strong>, not real delivery or production certification.
@@ -124,13 +124,13 @@ export default function CampaignReadinessBoard({identity}:{identity:Identity|nul
    {loading?"Checking tenant campaigns…":"Refresh campaign readiness"}
   </button>
   {!identity&&<p>Authenticate to inspect your tenant campaigns.</p>}
-  {error&&<p role="alert" style={{color:"#b91c1c"}}>{error}</p>}
+  {error&&<p role="alert" style={{color:"var(--danger)"}}>{error}</p>}
   {loaded&&<>
-   <p role="status" style={{fontSize:13,color:"#475569"}}>
+   <p role="status" style={{fontSize:13,color:"var(--muted)"}}>
     Inspected page {page+1} of {Math.max(1,Math.ceil(count/25))}:
     {summary.campaignsChecked} of {count} listed campaigns (maximum 25 per page, 100 per listing).
    </p>
-   <p style={{fontSize:12,color:"#64748b"}}>
+   <p style={{fontSize:12,color:"var(--muted)"}}>
     Downloaded inspection evidence is unsigned, current-page only, and NOT production certification.
    </p>
    <button type="button" disabled={!identity||loading} onClick={exportInspectedPage}
@@ -152,17 +152,17 @@ export default function CampaignReadinessBoard({identity}:{identity:Identity|nul
      ["Unknown / inaccessible",summary.unknown],
      ["Offline journey complete",summary.simulatedComplete]
     ].map(([label,value])=><div key={label} style={{padding:"12px 16px",
-      background:"#f8fafc",border:"1px solid #dbe4ed",borderRadius:9,
+      background:"var(--surface-2)",border:"1px solid var(--line-2)",borderRadius:9,
       minWidth:125}}>
-      <div style={{fontSize:22,fontWeight:700,color:"#124d83"}}>{value}</div>
-      <div style={{fontSize:12,color:"#475569"}}>{label}</div>
+      <div style={{fontSize:22,fontWeight:700,color:"var(--brand)"}}>{value}</div>
+      <div style={{fontSize:12,color:"var(--muted)"}}>{label}</div>
      </div>)}
    </div>
    <label style={{display:"block",fontSize:13,marginBottom:12}}>
     Filter operator state{" "}
     <select aria-label="Filter readiness" value={filter}
      onChange={e=>setFilter(e.target.value)}
-     style={{padding:8,borderRadius:8,border:"1px solid #cbd5e1"}}>
+     style={{padding:8,borderRadius:8,border:"1px solid var(--line-2)"}}>
      {["ALL","INCOMPLETE","BLOCKED","UNKNOWN","SIMULATION_COMPLETE"].map(x=>
       <option key={x} value={x}>{x.replaceAll("_"," ")}</option>)}
     </select>
@@ -170,31 +170,32 @@ export default function CampaignReadinessBoard({identity}:{identity:Identity|nul
    {visible.length===0?<p>No campaigns match this filter.</p>:
     <div style={{display:"grid",gap:12}}>
      {visible.map(row=>row.kind==="UNKNOWN"?
-      <article key={row.id} style={{padding:16,border:"1px solid #fca5a5",
+      <article key={row.id} style={{padding:16,border:"1px solid var(--danger)",
        borderRadius:10}}>
-       <strong>{row.name}</strong> — <span style={{color:"#b91c1c"}}>
+       <strong>{row.name}</strong> — <span style={{color:"var(--danger)"}}>
        UNKNOWN: {row.reason}</span>
        <p style={{fontSize:12}}>No readiness assessment is possible for this campaign.
         This is not a passing result.</p>
       </article>:
       <article key={row.item.id} style={{padding:16,
-       border:"1px solid #dbe4ed",borderRadius:10}}>
+       border:"1px solid var(--line-2)",borderRadius:10}}>
        <div style={{display:"flex",justifyContent:"space-between",
         alignItems:"baseline",flexWrap:"wrap",gap:10}}>
-        <strong>{row.item.name} <span style={{fontSize:12,color:"#64748b"}}>
+        <strong>{row.item.name} <span style={{fontSize:12,color:"var(--muted)"}}>
          {row.item.code}</span></strong>
         <span style={{fontSize:13,fontWeight:700}}>
          {row.item.completed}/{row.item.total} offline gates • {row.item.state.replaceAll("_"," ")}
         </span>
        </div>
-       <div style={{width:"100%",height:8,background:"#e2e8f0",
+       <div style={{width:"100%",height:8,background:"var(--surface-2)",
         borderRadius:8,overflow:"hidden",marginTop:10}}>
-        <div style={{height:"100%",background:"#124d83",
+        <div style={{height:"100%",background:"var(--brand)",
          width:(row.item.completed/row.item.total*100)+"%"}}/>
        </div>
-       <p style={{fontSize:12,color:"#475569",marginBottom:5}}>
+       <p style={{fontSize:12,color:"var(--muted)",marginBottom:5}}>
         Campaign: {row.item.campaignStatus} · Workflow: {row.item.workflowStatus}
        </p>
+       {onOpenCampaign&&<button type="button" disabled={loading||!identity} onClick={()=>onOpenCampaign(row.item.id)}>Resume campaign</button>}
        <details>
         <summary style={{cursor:"pointer",fontSize:13}}>
          {row.item.blockers.length} missing evidence gates — inspect next actions
@@ -203,13 +204,13 @@ export default function CampaignReadinessBoard({identity}:{identity:Identity|nul
          <p>Offline gates complete. Real publishing and production remain prohibited.</p>:
          <ol style={{fontSize:13}}>
           {row.item.blockers.map(b=><li key={b.key} style={{padding:"4px 0"}}>
-           {b.label} · <a href={"#"+b.workspace}>Open {b.workspace} workspace</a>
+           {b.label} · <a href={"#"+b.workspace} onClick={e=>{if(onNavigate){e.preventDefault();onNavigate(b.workspace);}}}>Open {b.workspace} workspace</a>
           </li>)}
          </ol>}
        </details>
       </article>)}
     </div>}
-   <p style={{fontSize:12,color:"#64748b"}}>
+   <p style={{fontSize:12,color:"var(--muted)"}}>
     Does not authorize provider connections, publishing, sending email,
     finance postings, or automatic promotion. The existing operator
     workspaces and server-side human approval rules remain authoritative.

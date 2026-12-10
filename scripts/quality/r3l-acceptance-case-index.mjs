@@ -6,6 +6,7 @@
  */
 import {readFileSync,writeFileSync,existsSync} from 'node:fs';
 import {resolve} from 'node:path';
+import {isForcedTableCount} from './rls-census-baseline.mjs';
 
 const PLAN=[
  ['T01','Tenant/agency isolation',35],
@@ -248,7 +249,7 @@ if(verifiedInCi){
     stage.verdict!=='OFFLINE_DISPOSABLE_TEST_ALLOWED'||
     stage.productionReady!==false||
     stage.actualExternalPublishAndEmailAllowed!==false||
-    stage.database?.forceRlsTables!==50||
+    !isForcedTableCount(stage.database?.forceRlsTables)||
     pg.preflightEvidenceDigest!==stage.evidenceDigest)
   throw new Error('R3-X cross-engine PostgreSQL execution and staging proofs mismatch');
  postgresExecutionEvidence={runId:pg.runId,actualPassedDatabaseCases:37,

@@ -1,10 +1,17 @@
-import {renderOfflineLayeredSpec} from './offline-layered-design.js';
+// Blueprint: WF06/S04/AG-CREATIVE
+import {X3CreativeOperations} from './x3-creative-operations.js';
+import {snapshotApprovalSteps,approvalMetadataContext} from './c1-approval-steps.js';
+import {renderOfflineLayeredSpec,resolveLayeredImages,layeredImageRefs} from './offline-layered-design.js';
+import {rasterizeSvg} from './media-render.js';
 import {inspectLayeredDraftQuality} from './layered-draft-quality.js';
 import {offlineWebmBytes} from './offline-webm.js';
 import {BadRequestException,ConflictException,ForbiddenException,Injectable,NotFoundException} from '@nestjs/common';
-import {Prisma} from '@prisma/client';
+import {Prisma,type CreativeAssetRevision,type CreativeTemplate} from '@prisma/client';
+import type {VerifiedIdentity} from './oidc-identity.js';
+import {ContentLifecycleOperations} from './content-lifecycle-operations.js';
+import type {ComplianceService} from './k6.service.js';
 import {randomUUID,createHash} from 'node:crypto';
-import {PrismaService} from './prisma.service.js';
+import {PrismaService,withSerializableRetry} from './prisma.service.js';
 import {EXACT_APPROVAL_EXECUTION_GRACE_MS,exactCreativeScopeHash,isExactCreativeScope,type ExactCreativeScope} from './exact-creative-scope.js';
 
 const clean=(v:unknown,name:string,max=150)=>{
@@ -65,13 +72,16 @@ function validatedOfflineRaster(v:Record<string,unknown>){
  */
 @Injectable()
 export class CreativeAssetService{
+ creativeOperations(){return new X3CreativeOperations(this.db);}
+ // Close-out Y1
+ contentLifecycle(compliance:ComplianceService){return new ContentLifecycleOperations(this.db,compliance);}
  constructor(private readonly db:PrismaService){}
  private scoped<T>(org:string,callback:(tx:Prisma.TransactionClient)=>Promise<T>):Promise<T>{
   ident(org,'tenant');
-  return this.db.$transaction(async tx=>{
+  return withSerializableRetry(()=>this.db.$transaction(async tx=>{
    await tx.$queryRaw`SELECT set_config('app.marketing_tenant_id', ${org}, true)`;
    return callback(tx);
-  },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable});
+  },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable}));
  }
  async create(organizationId:string,actorId:string,input:{brandId?:unknown;title?:unknown}){
   ident(actorId,'actor');const brandId=ident(input?.brandId,'brand');
@@ -361,10 +371,20 @@ export class CreativeAssetService{
    const policy=await tx.brandMasterRevision.findFirst({where:{organizationId:org,status:'APPROVED'},orderBy:{version:'desc'},
     select:{id:true,version:true,rules:true,proposedBy:true,approvedBy:true,approvedAt:true}});
    const quality=inspectLayeredDraftQuality(design.spec,design.sourceDigest,design.renditionDigest,policy);
+   // Close-out Z1: pinned image layers are resolved from the tenant's DAM (digest-checked) and rasterised by the production renderer.
+   const refs=layeredImageRefs(design.svg);let svg=design.svg,png:Buffer|null=null;
+   if(refs.length){
+    const bytes:Record<string,Buffer>={};
+    for(const ref of refs){const r=await tx.creativeAssetRevision.findFirst({where:{organizationId:org,id:ref},select:{offlineRasterBase64:true}});
+     if(!r?.offlineRasterBase64)throw new ConflictException('Pinned image '+ref+' is no longer available');bytes[ref]=Buffer.from(r.offlineRasterBase64,'base64');}
+    try{svg=resolveLayeredImages(design.svg,bytes);}catch(e){throw new ConflictException((e as Error).message);}
+    png=await rasterizeSvg(svg);
+   }
    return{assetId:asset.id,revisionId:id,version:revision.version,current:asset.version===revision.version,
     quality,brandId:asset.brandId,parentRevisionId:revision.offlineLayeredParentRevisionId,
     spec:design.spec,sourceDigest:design.sourceDigest,renditionDigest:design.renditionDigest,
-    svgDataUrl:'data:image/svg+xml;base64,'+Buffer.from(design.svg,'utf8').toString('base64'),
+    svgDataUrl:'data:image/svg+xml;base64,'+Buffer.from(svg,'utf8').toString('base64'),
+    ...(png?{pngDataUrl:'data:image/png;base64,'+png.toString('base64'),pinnedImages:refs}:{}),
     ...(design.motionFrames?{motionFrames:design.motionFrames.map(f=>({seconds:f.seconds,digest:f.digest,svgDataUrl:'data:image/svg+xml;base64,'+Buffer.from(f.svg,'utf8').toString('base64')})),motionDurationSeconds:design.motionFrames.reduce((n,f)=>n+f.seconds,0),motionOnly:true,videoEncodingVerified:false}:{}),
     offlineOnly:true,rightsVerified:false,releaseAuthorized:false,externalEffectsAuthorized:false};
   });
@@ -512,66 +532,8 @@ export class CreativeAssetService{
    return{revisionId,rightsReviewed:true,externalEffectsAuthorized:false};
   });
  }
- async submitForApproval(organizationId:string,actorId:string,revisionIdInput:unknown,input:{
-  channel?:unknown;destinationRef?:unknown;audienceRef?:unknown;
-  policyVersion?:unknown;scheduledAt?:unknown;expiresAt?:unknown;
- }){
-  ident(actorId,'actor');const revisionId=ident(revisionIdInput,'revision');
-  const channel=clean(input?.channel,'channel',20);
-  if(!['SOCIAL','EMAIL','WEB'].includes(channel))
-   throw new BadRequestException('Supported campaign channel required');
-  const destinationRef=internalRef(input?.destinationRef,'internal:connected-destination/','destination');
-  const audienceRef=internalRef(input?.audienceRef,'internal:audience-snapshot/','audience');
-  const policyVersion=clean(input?.policyVersion,'policy version',24);
-  if(!/^v[0-9]{1,9}$/.test(policyVersion))throw new BadRequestException('Policy version required');
-  const scheduledAt=date(input?.scheduledAt,'schedule',90);
-  const expiresAt=date(input?.expiresAt,'approval expiry',90);
-  if(expiresAt.getTime()<=scheduledAt.getTime()+EXACT_APPROVAL_EXECUTION_GRACE_MS)
-   throw new BadRequestException('Approval expiry must extend at least five minutes after the scheduled release');
-  return this.scoped(organizationId,async tx=>{
-   const revision=await tx.creativeAssetRevision.findFirst({where:{id:revisionId,organizationId}});
-   if(!revision)throw new NotFoundException('Asset revision not found in tenant');
-   if(revision.offlineMotionVideoBase64||revision.sourceRef.startsWith('internal:creative-source/motion/'))throw new ConflictException('Offline motion video cannot authorize publication');
-   if(revision.offlineLayeredSpec!=null)throw new ConflictException('Layered draft requires a separately verified release rendition; no publication approval');
-   const asset=await tx.creativeAsset.findFirst({where:{id:revision.assetId,organizationId,status:'ACTIVE'}});
-   const brand=asset&&await tx.brand.findFirst({where:{
-    id:asset.brandId,organizationId,status:'ACTIVE'}});
-   if(!asset||!brand||asset.version!==revision.version)
-    throw new ConflictException('Current active brand/asset revision required');
-   const brandMaster=await tx.brandMasterRevision.findFirst({where:{
-    organizationId,status:'APPROVED'},orderBy:{version:'desc'},select:{version:true}});
-   if(!brandMaster||policyVersion!=='v'+brandMaster.version)
-    throw new ConflictException('Current approved Brand Master version required');
-   if(!revision.rightsReviewedAt||revision.rightsExpiresAt<=scheduledAt)
-    throw new ConflictException('Reviewed rights must cover the scheduled campaign');
-   const scope:ExactCreativeScope={
-    assetId:asset.id,revisionId,revisionVersion:revision.version,brandId:asset.brandId,
-    renditionDigest:revision.renditionDigest,sourceRef:revision.sourceRef,
-    channel:channel as ExactCreativeScope['channel'],destinationRef,audienceRef,
-    policyVersion,scheduledAt:scheduledAt.toISOString(),expiresAt:expiresAt.toISOString()
-   };
-   if(!isExactCreativeScope(scope))throw new BadRequestException('Invalid immutable approval scope');
-   const scopeDigest=exactCreativeScopeHash(scope);
-   const pending=await tx.approval.findFirst({where:{
-    organizationId,objectType:'CreativeAssetRevision',objectId:revision.id,decision:'PENDING'
-   }});
-   if(pending){
-    if(pending.scopeDigest===scopeDigest)return{
-     approvalId:pending.id,scopeDigest,replay:true,externalEffectsAuthorized:false};
-    throw new ConflictException('A different pending approval scope already exists');
-   }
-   const approval=await tx.approval.create({data:{
-    id:randomUUID(),organizationId,objectType:'CreativeAssetRevision',objectId:revision.id,
-    creativeAssetRevisionId:revision.id,requiredAuthority:'HUMAN_CREATIVE_RELEASE',
-    riskLevel:'R2',requestedBy:actorId,scopeDigest,scope,scopeExpiresAt:expiresAt
-   }});
-   await tx.auditEvent.create({data:{organizationId,actorType:'HUMAN',actorId,
-    action:'CREATIVE_APPROVAL_REQUESTED',objectType:'CreativeAssetRevision',objectId:revision.id,
-    correlationId:approval.id,after:{scopeDigest,approvalId:approval.id,
-     brandId:asset.brandId,revisionVersion:revision.version,channel,
-     externalEffectsAuthorized:false}}});
-   return{approvalId:approval.id,scopeDigest,replay:false,externalEffectsAuthorized:false};
-  });
+ async submitForApproval(organizationId:string,actorId:string,revisionIdInput:unknown,input:CreativeApprovalInput){
+  return this.scoped(organizationId,tx=>submitCreativeApprovalIn(tx,organizationId,actorId,revisionIdInput,input));
  }
  async reviewApprovalState(organizationId:string,approvalIdInput:unknown){
   const approvalId=ident(approvalIdInput,'approval');
@@ -605,4 +567,88 @@ export class CreativeAssetService{
     externallyExecutable:false,externalEffectsAuthorized:false};
   });
  }
+}
+
+/** Close-out Y1: native DAM creation from an independently qualified structured template.
+ * The caller has validated the exact source, grant, brand, template and reviewer pins
+ * inside this transaction. New asset and revision deliberately have no approval or rights review.
+ */
+export async function createTemplateDraftIn(tx:Prisma.TransactionClient,actor:VerifiedIdentity,
+ source:CreativeAssetRevision&{asset:{brandId:string}},template:CreativeTemplate,
+ design:ReturnType<typeof renderOfflineLayeredSpec>,rightsExpiresAt:Date){
+ const organizationId=actor.organizationId,assetId=randomUUID(),revisionId=randomUUID();
+ await tx.creativeAsset.create({data:{id:assetId,organizationId,brandId:source.asset.brandId,
+  title:template.title,status:'ACTIVE',version:1,createdBy:actor.userId}});
+ await tx.creativeAssetRevision.create({data:{id:revisionId,organizationId,assetId,version:1,
+  sourceKind:'EDITABLE_SOURCE',sourceRef:'internal:creative-source/layered/'+revisionId,
+  renditionDigest:design.renditionDigest,offlineLayeredSpec:design.spec,
+  offlineLayeredSourceDigest:design.sourceDigest,offlineLayeredParentRevisionId:source.id,
+  rightsExpiresAt,createdBy:actor.userId}});
+ const receipt={assetId,revisionId,version:1,sourceRevisionId:source.id,sourceDigest:design.sourceDigest,
+  renditionDigest:design.renditionDigest,approvalInherited:false,rightsVerified:false,externalEffectsAuthorized:false};
+ await tx.auditEvent.create({data:{organizationId,actorType:'HUMAN',actorId:actor.userId,
+  action:'Y1_TEMPLATE_DRAFT_CREATED',objectType:'CreativeAssetRevision',objectId:revisionId,
+  correlationId:revisionId,after:receipt}});
+ return receipt;
+}
+
+export type CreativeApprovalInput={channel?:unknown;destinationRef?:unknown;audienceRef?:unknown;policyVersion?:unknown;scheduledAt?:unknown;expiresAt?:unknown};
+/** Close-out round 2 (E07): the exact creative approval request, usable inside a caller's tenant transaction. */
+export async function submitCreativeApprovalIn(tx:Prisma.TransactionClient,organizationId:string,actorId:string,revisionIdInput:unknown,input:CreativeApprovalInput){
+  ident(actorId,'actor');const revisionId=ident(revisionIdInput,'revision');
+  const channel=clean(input?.channel,'channel',20);
+  if(!['SOCIAL','EMAIL','WEB'].includes(channel))
+   throw new BadRequestException('Supported campaign channel required');
+  const destinationRef=internalRef(input?.destinationRef,'internal:connected-destination/','destination');
+  const audienceRef=internalRef(input?.audienceRef,'internal:audience-snapshot/','audience');
+  const policyVersion=clean(input?.policyVersion,'policy version',24);
+  if(!/^v[0-9]{1,9}$/.test(policyVersion))throw new BadRequestException('Policy version required');
+  const scheduledAt=date(input?.scheduledAt,'schedule',90);
+  const expiresAt=date(input?.expiresAt,'approval expiry',90);
+  if(expiresAt.getTime()<=scheduledAt.getTime()+EXACT_APPROVAL_EXECUTION_GRACE_MS)
+   throw new BadRequestException('Approval expiry must extend at least five minutes after the scheduled release');
+  {
+   const revision=await tx.creativeAssetRevision.findFirst({where:{id:revisionId,organizationId}});
+   if(!revision)throw new NotFoundException('Asset revision not found in tenant');
+   if(revision.offlineMotionVideoBase64||revision.sourceRef.startsWith('internal:creative-source/motion/'))throw new ConflictException('Offline motion video cannot authorize publication');
+   if(revision.offlineLayeredSpec!=null)throw new ConflictException('Layered draft requires a separately verified release rendition; no publication approval');
+   const asset=await tx.creativeAsset.findFirst({where:{id:revision.assetId,organizationId,status:'ACTIVE'}});
+   const brand=asset&&await tx.brand.findFirst({where:{
+    id:asset.brandId,organizationId,status:'ACTIVE'}});
+   if(!asset||!brand||asset.version!==revision.version)
+    throw new ConflictException('Current active brand/asset revision required');
+   const brandMaster=await tx.brandMasterRevision.findFirst({where:{
+    organizationId,status:'APPROVED'},orderBy:{version:'desc'},select:{version:true,rules:true}});
+   if(!brandMaster||policyVersion!=='v'+brandMaster.version)
+    throw new ConflictException('Current approved Brand Master version required');
+   if(!revision.rightsReviewedAt||revision.rightsExpiresAt<=scheduledAt)
+    throw new ConflictException('Reviewed rights must cover the scheduled campaign');
+   const scope:ExactCreativeScope={
+    assetId:asset.id,revisionId,revisionVersion:revision.version,brandId:asset.brandId,
+    renditionDigest:revision.renditionDigest,sourceRef:revision.sourceRef,
+    channel:channel as ExactCreativeScope['channel'],destinationRef,audienceRef,
+    policyVersion,scheduledAt:scheduledAt.toISOString(),expiresAt:expiresAt.toISOString()
+   };
+   if(!isExactCreativeScope(scope))throw new BadRequestException('Invalid immutable approval scope');
+   const scopeDigest=exactCreativeScopeHash(scope);
+   const pending=await tx.approval.findFirst({where:{
+    organizationId,objectType:'CreativeAssetRevision',objectId:revision.id,decision:'PENDING'
+   }});
+   if(pending){
+    if(pending.scopeDigest===scopeDigest)return{
+     approvalId:pending.id,scopeDigest,replay:true,externalEffectsAuthorized:false};
+    throw new ConflictException('A different pending approval scope already exists');
+   }
+   const approval=await tx.approval.create({data:{
+    id:randomUUID(),organizationId,objectType:'CreativeAssetRevision',objectId:revision.id,
+    creativeAssetRevisionId:revision.id,requiredAuthority:'HUMAN_CREATIVE_RELEASE',
+    riskLevel:'R2',requestedBy:actorId,scopeDigest,scope,scopeExpiresAt:expiresAt,requiredSteps:await snapshotApprovalSteps(tx,organizationId,{objectType:'CREATIVE',risk:'R2',...approvalMetadataContext(brandMaster.rules),channel:scope.channel},actorId)
+   }});
+   await tx.auditEvent.create({data:{organizationId,actorType:'HUMAN',actorId,
+    action:'CREATIVE_APPROVAL_REQUESTED',objectType:'CreativeAssetRevision',objectId:revision.id,
+    correlationId:approval.id,after:{scopeDigest,approvalId:approval.id,
+     brandId:asset.brandId,revisionVersion:revision.version,channel,
+     externalEffectsAuthorized:false}}});
+   return{approvalId:approval.id,scopeDigest,replay:false,externalEffectsAuthorized:false};
+  }
 }

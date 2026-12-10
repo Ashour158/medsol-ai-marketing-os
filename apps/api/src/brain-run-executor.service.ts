@@ -7,6 +7,13 @@ import { PrismaService,withMarketingTenant } from './prisma.service.js';
 import { AgentService } from './agent.service.js';
 import { BrainRunLedgerService } from './brain-run-ledger.service.js';
 import { nextAgentCapability } from '@medsol/agent-runtime';
+import { assertStrategyApproved,contextPromptBlock,loadApprovedCampaignContext } from './campaign-context.js';
+import { campaignMemory,memoryPromptBlock } from './campaign-coordination.js';
+import { PIPELINE_STAGES,STAGE_OWNERS,declaredInputStage,modelMode,pipelineStage } from './production-pipeline.js';
+import { loadStageFacts } from './production-pipeline.service.js';
+import type { VerifiedIdentity } from './oidc-identity.js';
+
+const EXECUTOR='brain-run-executor';
 
 /** Operator-triggered, single-claim brain execution. No automatic takeover of ambiguous effects. */
 @Injectable()
@@ -16,6 +23,8 @@ export class BrainRunExecutorService {
   const run=await this.ledger.get(organizationId,runId);
   if(run.status==='REVIEW_REQUIRED')return run;
   if(run.status!=='PENDING')throw new ConflictException('Brain run already claimed or requires operator intervention');
+  // Part XIV: a pipeline run starts only from approved context and the APPROVED output of its upstream stage.
+  const pipeline=await this.pipelineInput(organizationId,runId,run.correlationId,run.input as Record<string,unknown>);
   const claimed=await withMarketingTenant(this.db,organizationId,tx=>tx.brainRun.updateMany({where:{id:runId,organizationId,status:'PENDING'},data:{status:'RUNNING'}}));
   if(claimed.count!==1)throw new ConflictException('Concurrent brain run claim');
   let causationId:string|undefined;
@@ -28,12 +37,16 @@ export class BrainRunExecutorService {
      throw new ConflictException('Brand Master version mismatched authoritative approved record');
    const performanceContext=this.performance&&typeof command.campaignId==='string'?
      await this.performance.summary(organizationId,command.campaignId):null;
-   const trustedInput={...command,brandMasterVersion:brandMaster?'v'+brandMaster.version:undefined,
+   const trustedInput={...command,
+     ...(authorityContext?.campaign?{objectiveId:authorityContext.campaign.objectiveId,productId:authorityContext.campaign.productId??undefined}:{}),
+     brandMasterVersion:brandMaster?'v'+brandMaster.version:undefined,
      // A free-text consent reference is NOT proof of opt-in; no active CRM consent authority is integrated.
-     consentReference:undefined};
+     consentReference:undefined,
+     ...(pipeline?{pipeline}:{})};
    const citedTrends=trendBrief?.topics.slice(0,5).map(x=>({topic:x.topic,sector:x.sector,status:x.status,evidence:x.evidence.slice(0,3)}))??[];
    for(const step of run.steps){
     if(step.status==='COMPLETED'){causationId=step.executionId??undefined;continue;}
+    if(step.status==='SKIPPED')continue; // Close-out round 2 (WF83): skipped by an approved supervisor decision
     if(step.status!=='PENDING')throw new ConflictException('Unresolved brain step requires investigation');
     const capability=nextAgentCapability(step.agentId);
     // Per-agent knowledge scopes are enforced inside the authoritative
@@ -72,5 +85,43 @@ export class BrainRunExecutorService {
    await withMarketingTenant(this.db,organizationId,tx=>tx.brainRun.updateMany({where:{id:runId,organizationId,status:'RUNNING'},data:{status:'NEEDS_INTERVENTION',lastError:error instanceof Error?error.message.slice(0,1000):'Unknown failure'}}));
    throw error;
   }
+ }
+ /**
+  * Part XIV brain pipeline. When the run declares `pipelineStage` for a campaign, it gets the approved campaign context
+  * (contextPromptBlock) and the approved output of the upstream stage as declared input. Refused (left PENDING, audited)
+  * when the strategy or the upstream output is not approved. Model calls stay inside the governed AgentService path.
+  */
+ private async pipelineInput(organizationId:string,runId:string,correlationId:string,command:Record<string,unknown>){
+  if(command.pipelineStage===undefined)return null;
+  const stage=pipelineStage(command.pipelineStage,'pipelineStage');
+  if(typeof command.campaignId!=='string')throw new ConflictException('A pipeline brain run needs a campaignId');
+  const campaignId=command.campaignId;
+  const system:VerifiedIdentity={userId:EXECUTOR,organizationId,email:'',role:'SYSTEM',subject:EXECUTOR};
+  let refusal:string|null=null;
+  const result=await withMarketingTenant(this.db,organizationId,async tx=>{
+   const ctx=await loadApprovedCampaignContext(tx,system,campaignId);
+   if(stage!=='strategy')try{assertStrategyApproved(ctx,'Brain run');}catch(e){refusal=(e as Error).message;return null;}
+   const upstream=declaredInputStage(stage);
+   let declaredInput:Record<string,unknown>|null=null;
+   const {facts}=await loadStageFacts(tx,organizationId,campaignId);
+   // Part XV (E24): every brain reads the same campaign memory — the approved outputs of all earlier stages.
+   const memory=campaignMemory(facts).filter(e=>PIPELINE_STAGES.indexOf(e.stage)<PIPELINE_STAGES.indexOf(stage));
+   if(upstream){
+    const f=facts[upstream];
+    if(!f.approvedRef||!f.approvedOutput){refusal='Brain run refused: the '+STAGE_OWNERS[upstream].label+' output is not approved yet';return null;}
+    if(command.declaredInputRef!==undefined&&command.declaredInputRef!==f.approvedRef){refusal='Brain run refused: the declared input is not the current approved '+STAGE_OWNERS[upstream].label;return null;}
+    declaredInput={stage:upstream,approvedRef:f.approvedRef,status:'APPROVED',output:f.approvedOutput};
+   }
+   return{stage,campaignContext:{promptBlock:contextPromptBlock(ctx)+'\n'+memoryPromptBlock(memory),missing:ctx.missing,strategyApproved:ctx.strategyApproved},
+    campaignMemory:memory,
+    declaredInput,modelMode:modelMode(),simulated:modelMode()==='SIMULATED_TEMPLATE',autoApproval:false,externalEffectsAuthorized:false};
+  });
+  if(refusal!==null){
+   const reason:string=refusal;
+   await withMarketingTenant(this.db,organizationId,tx=>tx.auditEvent.create({data:{organizationId,actorType:'SYSTEM',actorId:EXECUTOR,
+    action:'BRAIN_RUN_PIPELINE_REFUSED',objectType:'BrainRun',objectId:runId,correlationId,after:{stage,campaignId,reason,externalEffectsAuthorized:false}}}));
+   throw new ConflictException(reason);
+  }
+  return result;
  }
 }

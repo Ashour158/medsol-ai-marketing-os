@@ -7,7 +7,8 @@ const clientId='r3y-disposable-browser';
 const redirect=frontend+'/api/auth/callback';
 async function login(page:import('@playwright/test').Page){
  await page.goto('/api/auth/login');
- await expect(page).toHaveURL(frontend+'/');
+ await expect(page).toHaveURL(frontend+'/app/home');
+ await page.goto('/lab'); // session checks use the legacy console's identity panel
  await page.getByRole('button',{name:'Load authenticated workspace'}).click();
  await expect(page.getByText('Signed in as r3y-stage-admin@example.invalid'))
   .toBeVisible();

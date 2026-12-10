@@ -1,5 +1,7 @@
 "use client";
+import {useWorkspaceOptions} from "../lib/workspace-options";
 import {useEffect,useState} from "react";
+import {friendlyApiMessage} from "../lib/access-denied";
 
 type Identity={userId:string;organizationId:string;role:string};
 type BusinessProfile={name:string;industry:string;offerings:string;audience:string;territories:string;differentiators:string};
@@ -10,15 +12,18 @@ type FeedbackCounts=Record<typeof feedbackThemes[number],number>;
 const initialFeedback=Object.fromEntries(feedbackThemes.map(t=>[t,0])) as FeedbackCounts;
 type Document={syntheticFeedback?:{brandId:string;cohortSize:number;themeCounts:Partial<FeedbackCounts>};feedbackReviewStatus?:string;id:string;sourceKey:string;title:string;status:string;
  accessMode:string;agentScope:string[];contentDigest:string;
- sourceUrl:string|null;reviewedBy:string|null;businessProfile?:BusinessProfile;profileReviewStatus?:string;profileAuthoritative?:false;sourceType?:string;governedSourceEvidence?:null|{rightsBasis:string;scope:string;permissionExpiresAt:string;permissionReference:string;legalRightsVerified:false}};
+ sourceUrl:string|null;reviewedBy:string|null;businessProfile?:BusinessProfile;profileReviewStatus?:string;profileAuthoritative?:false;profileCurrentRevision?:boolean;profileSupersededBy?:string;sourceType?:string;governedSourceEvidence?:null|{rightsBasis:string;scope:string;permissionExpiresAt:string;permissionReference:string;legalRightsVerified:false}};
 type Result={results:Array<{citationRef:string;snippet:string;
  sourceTitle:string;sourceUrl:string|null;score:number;independentlyVerified:false}>;
  retrievalMethod:string;independentlyVerified:false};
 const field={boxSizing:"border-box" as const,width:"100%",
- border:"1px solid #cbd5e1",borderRadius:8,padding:"9px 11px"};
-const button={background:"#124d83",color:"#fff",border:0,
+ border:"1px solid var(--line-2)",borderRadius:8,padding:"9px 11px"};
+const button={background:"var(--brand)",color:"#fff",border:0,
  borderRadius:8,padding:"9px 13px",fontWeight:650,cursor:"pointer"} as const;
 export default function KnowledgeFabricStudio({identity}:{identity:Identity|null}){
+ const isAdmin=!!identity&&["ADMIN","SUPER_ADMIN"].includes(identity.role);
+ const agents=useWorkspaceOptions("agents",!!identity);
+ const brands=useWorkspaceOptions("tenancy/brands",isAdmin);
  const [docs,setDocs]=useState<Document[]>([]);
  const [profile,setProfile]=useState<BusinessProfile>(emptyProfile),[profileUrl,setProfileUrl]=useState(''),[profileExpiry,setProfileExpiry]=useState(''),[profileKey,setProfileKey]=useState(''),[profileAgents,setProfileAgents]=useState(false),[profileAttested,setProfileAttested]=useState(false);
  const [feedbackCounts,setFeedbackCounts]=useState<FeedbackCounts>(initialFeedback),[feedbackBrand,setFeedbackBrand]=useState(''),[feedbackKey,setFeedbackKey]=useState(''),[feedbackExpiry,setFeedbackExpiry]=useState(''),[feedbackConfirmed,setFeedbackConfirmed]=useState(false);
@@ -35,6 +40,8 @@ export default function KnowledgeFabricStudio({identity}:{identity:Identity|null
  const [collectionPermitted,setCollectionPermitted]=useState(false);
  const [noPersonalData,setNoPersonalData]=useState(false);
  const [scope,setScope]=useState("MKT-SCI-001,MKT-STR-001");
+ const [specialistExpiry,setSpecialistExpiry]=useState("");
+ const specialistScope=scope.split(",").some(s=>s.trim().startsWith("MKT-SPECIALIST-"));
  const [accessMode,setAccessMode]=useState("AGENT_SCOPED");
  const [query,setQuery]=useState("sequencing genomics");
  const [results,setResults]=useState<Result|null>(null);
@@ -51,9 +58,9 @@ export default function KnowledgeFabricStudio({identity}:{identity:Identity|null
     ...(body===undefined?{}:{headers:{"content-type":"application/json"},
      body:JSON.stringify(body)})});
   const data:unknown=await response.json();
-  if(!response.ok)throw new Error(data&&typeof data==="object"&&"message" in data?
+  if(!response.ok)throw new Error(friendlyApiMessage(response.status,data&&typeof data==="object"&&"message" in data?
    String((data as {message:unknown}).message):
-   "Knowledge operation was denied");
+   "Knowledge operation was denied"));
   return data;
  }
  async function refresh(){const data=await call("");setDocs(Array.isArray(data)?data as Document[]:[]);}
@@ -66,18 +73,17 @@ export default function KnowledgeFabricStudio({identity}:{identity:Identity|null
   finally{setBusy(false);}
  }
  if(!identity||!["ADMIN","SUPER_ADMIN","CMO","MARKETING_DIRECTOR"].includes(identity.role))return null;
- const isAdmin=["ADMIN","SUPER_ADMIN"].includes(identity.role);
  return <section aria-label="R3-H knowledge and learning fabric"
-  style={{background:"#fff",border:"1px solid #cbd5e1",borderRadius:12,
+  style={{background:"var(--surface)",border:"1px solid var(--line-2)",borderRadius:12,
    marginTop:20,padding:20}}>
   <h3 style={{marginTop:0}}>R3-H · Governed Knowledge & Agent Learning</h3>
-  <p style={{fontSize:13,color:"#475569"}}>
+  <p style={{fontSize:13,color:"var(--muted)"}}>
    Curate tenant-specific evidence with immutable source digests and human review.
    Search combines PostgreSQL full-text with local sparse vectors. Results are
    <strong> reviewed source excerpts, not independently verified claims</strong>.
    No provider, model or web scraper is contacted.
   </p>
-  {isAdmin&&<fieldset style={{border:'1px solid #cbd5e1',padding:12,marginBottom:15}}>
+  {isAdmin&&<fieldset style={{border:'1px solid var(--line-2)',padding:12,marginBottom:15}}>
    <legend>Structured business discovery · manual source</legend>
    <p style={{fontSize:12}}>Author a compact business profile from an authorized source. A different administrator must review it. This is a knowledge snapshot, not a legal identity, verified claim or brand-policy change.</p>
    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(220px,1fr))',gap:10}}>
@@ -93,10 +99,14 @@ export default function KnowledgeFabricStudio({identity}:{identity:Identity|null
     await refresh();
    })}>Submit business profile to quarantine</button>
   </fieldset>}
-  {isAdmin&&<fieldset style={{border:'1px solid #cbd5e1',padding:12,marginBottom:15}}>
+  {isAdmin&&<fieldset style={{border:'1px solid var(--line-2)',padding:12,marginBottom:15}}>
    <legend>Customer feedback · synthetic research rehearsal</legend>
    <p>Fixture counts only. Do not enter real customer information. Small theme counts are suppressed and no agent or external channel can access this cohort.</p>
-   <label>Active tenant brand ID<input style={field} value={feedbackBrand} disabled={busy} onChange={e=>{setFeedbackBrand(e.target.value);setFeedbackKey('');}}/></label>
+   <label>Feedback brand<select className="ui-select" value={feedbackBrand} disabled={busy||!brands.data} onChange={e=>{setFeedbackBrand(e.target.value);setFeedbackKey('');}}>
+    <option value="">{brands.data?.length?"Choose a brand":brands.data?"No brands available":"Loading brands…"}</option>
+    {brands.data?.map(brand=><option key={brand.id} value={brand.id}>{brand.name}</option>)}
+   </select></label>
+   {brands.error&&<p role="alert">{brands.error}</p>}
    <label>Expiry within 90 days<input type="date" style={field} value={feedbackExpiry} disabled={busy} onChange={e=>{setFeedbackExpiry(e.target.value);setFeedbackKey('');}}/></label>
    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(130px,1fr))',gap:8}}>
     {feedbackThemes.map(t=><label key={t}>{t.replaceAll('_',' ')}<input type="number" min={0} max={100} step={1} style={field} value={feedbackCounts[t]} disabled={busy} onChange={e=>{setFeedbackCounts(p=>({...p,[t]:Number(e.target.value)}));setFeedbackKey('');}}/></label>)}
@@ -112,9 +122,6 @@ export default function KnowledgeFabricStudio({identity}:{identity:Identity|null
    <h4>Quarantine a new source</h4>
    <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(220px,1fr))",
     gap:10}}>
-    <label style={{fontSize:13}}>Source key
-     <input style={field} value={sourceKey} onChange={e=>setSourceKey(e.target.value)}
-      placeholder="Auto-generated on first submission"/></label>
     <label style={{fontSize:13}}>Source title
      <input style={field} value={title} onChange={e=>setTitle(e.target.value)}/></label>
     <label style={{fontSize:13}}>HTTPS source URL (optional)
@@ -123,12 +130,27 @@ export default function KnowledgeFabricStudio({identity}:{identity:Identity|null
      <select style={field} value={accessMode}
       onChange={e=>setAccessMode(e.target.value)}>
       <option value="REVIEWERS_ONLY">Human reviewers only</option>
-      <option value="AGENT_SCOPED">Specified canonical agents</option>
+      <option value="AGENT_SCOPED">Specified registered agents</option>
      </select></label>
    </div>
+   <details><summary>Advanced: set a source key</summary>
+    <label>Source key<input style={field} value={sourceKey} onChange={e=>setSourceKey(e.target.value)}
+     placeholder="Auto-generated on first submission"/></label>
+   </details>
    {accessMode==="AGENT_SCOPED"&&<label style={{display:"block",
-    fontSize:13,marginTop:9}}>Allowed agent IDs (comma separated)
-    <input style={field} value={scope} onChange={e=>setScope(e.target.value)}/></label>}
+    fontSize:13,marginTop:9}}>Allowed agents
+    <select multiple className="ui-select" value={scope.split(",").filter(Boolean)}
+     onChange={e=>setScope(Array.from(e.target.selectedOptions,option=>option.value).join(","))}>
+     {agents.data?.map(agent=><option key={agent.id} value={agent.id}>{agent.name}</option>)}
+    </select></label>}
+   {accessMode==="AGENT_SCOPED"&&<details><summary>Advanced: use a reviewed specialist reference</summary>
+    <label>Specialist reference<input style={field} value={specialistScope?scope:""} onChange={e=>setScope(e.target.value)}/></label>
+   </details>}
+   {accessMode==="AGENT_SCOPED"&&specialistScope&&<fieldset style={{border:"1px solid var(--line-2)",padding:10,marginTop:9}}>
+    <legend>Exclusive specialist fixture</legend>
+    <p>Choose one reviewed specialist. Use synthetic material without a source URL or import. Only the selected specialist can read it.</p>
+    <label>Specialist source expiry (within 30 days)<input type="date" style={field} value={specialistExpiry} onChange={e=>setSpecialistExpiry(e.target.value)}/></label>
+   </fieldset>}
    <label style={{display:"block",fontSize:13,marginTop:9}}>Source content (plain text)
     <textarea style={{...field,minHeight:130}} value={content}
      onChange={e=>setContent(e.target.value)} spellCheck={false}/>
@@ -136,7 +158,7 @@ export default function KnowledgeFabricStudio({identity}:{identity:Identity|null
    <label style={{display:"block",fontSize:13,marginTop:9}}>
     <input type="checkbox" checked={governed} onChange={e=>{setGoverned(e.target.checked);setCollectionPermitted(false);setNoPersonalData(false);}}/> Governed market source import (permission declaration required)
    </label>
-   {governed&&<fieldset style={{border:"1px solid #cbd5e1",padding:10,marginTop:9}}>
+   {governed&&<fieldset style={{border:"1px solid var(--line-2)",padding:10,marginTop:9}}>
     <legend>Operator-supplied source rights</legend>
     <label>Rights basis<select style={field} value={rightsBasis} onChange={e=>setRightsBasis(e.target.value)}>
      {["PUBLIC_DOMAIN","LICENSED_CONTENT","OWNER_PERMISSION"].map(x=><option key={x}>{x}</option>)}</select></label>
@@ -148,18 +170,20 @@ export default function KnowledgeFabricStudio({identity}:{identity:Identity|null
     <label style={{display:"block"}}><input type="checkbox" checked={noPersonalData} onChange={e=>setNoPersonalData(e.target.checked)}/> I attest no personal data is included</label>
     <small>Independent review required. No automatic retrieval, legal-rights verification or external request is made.</small>
    </fieldset>}
-   <button disabled={busy||(governed&&(!url.trim()||!rightsRef.trim()||!rightsExpiry||!collectionPermitted||!noPersonalData))} style={button} onClick={()=>void task(async()=>{
-    const key=sourceKey||"local-"+crypto.randomUUID();
+   <button disabled={busy||(accessMode==="AGENT_SCOPED"&&specialistScope&&(!specialistExpiry||!!url.trim()||governed))||(governed&&(!url.trim()||!rightsRef.trim()||!rightsExpiry||!collectionPermitted||!noPersonalData))} style={button} onClick={()=>void task(async()=>{
+    const specialist=accessMode==="AGENT_SCOPED"&&specialistScope;
+    const key=sourceKey||(specialist?"specialist-fixture-":"local-")+crypto.randomUUID();
     if(!sourceKey)setSourceKey(key);
     const payload={sourceKey:key,title,text:content,sourceUrl:url||undefined,
      accessMode,agentScope:accessMode==="AGENT_SCOPED"?
       scope.split(",").map(s=>s.trim()).filter(Boolean):[],
+     ...(specialist?{expiresAt:new Date(specialistExpiry+"T00:00:00Z").toISOString()}:{}),
      ...(governed?{expiresAt:new Date(rightsExpiry+"T23:59:59Z").toISOString(),governedImport:{rightsBasis,scope:collectionScope,
       permissionReference:rightsRef,collectionPermitted,noPersonalData}}:{})};
     setLast(await call("",payload));
     await refresh();
    })}>Submit to quarantine (not trusted yet)</button>
-   <p style={{fontSize:12,color:"#64748b"}}>
+   <p style={{fontSize:12,color:"var(--muted)"}}>
     A different administrator must review the source before it is searchable.
     Editing a reviewed source requires a new source key and human review.
    </p>
@@ -175,9 +199,9 @@ export default function KnowledgeFabricStudio({identity}:{identity:Identity|null
   {results&&<div style={{marginTop:12,fontSize:13}}>
    <p>{results.results.length} cited result(s). Model and scientific verification: <strong>none</strong>.</p>
    {results.results.map(item=><div key={item.citationRef} style={{
-    borderTop:"1px solid #e2e8f0",padding:"10px 0"}}>
+    borderTop:"1px solid var(--line-2)",padding:"10px 0"}}>
     <strong>{item.sourceTitle}</strong> · rank {item.score.toFixed(3)}
-    <div style={{color:"#475569",whiteSpace:"pre-wrap"}}>{item.snippet}</div>
+    <div style={{color:"var(--muted)",whiteSpace:"pre-wrap"}}>{item.snippet}</div>
     <code>{item.citationRef}</code>
     {item.sourceUrl&&<p><a target="_blank" rel="noopener noreferrer"
      href={item.sourceUrl}>Original source reference</a></p>}
@@ -199,12 +223,12 @@ export default function KnowledgeFabricStudio({identity}:{identity:Identity|null
     <thead><tr><th align="left">Source</th><th align="left">State</th>
      <th align="left">Agent scope</th><th align="left">Governance</th></tr></thead>
     <tbody>{docs.map(doc=><tr key={doc.id}>
-     <td style={{padding:9,borderTop:"1px solid #e2e8f0"}}>
-      <strong>{doc.title}</strong><div>{doc.sourceKey}</div>{doc.businessProfile&&<details><summary>Business profile · {doc.profileReviewStatus} · not authoritative</summary><dl>{profileFields.map(([key,label])=><div key={key}><dt>{label}</dt><dd>{doc.businessProfile?.[key]}</dd></div>)}</dl></details>}{doc.syntheticFeedback&&<details><summary>Synthetic feedback · {doc.feedbackReviewStatus} · {doc.syntheticFeedback.cohortSize} fixtures</summary><p>Brand {doc.syntheticFeedback.brandId}; no real customer evidence.</p>{Object.entries(doc.syntheticFeedback.themeCounts).map(([theme,count])=><p key={theme}>{theme}: {count}</p>)}<small>Theme counts below five are suppressed.</small></details>}{doc.governedSourceEvidence&&<small>Declared {doc.governedSourceEvidence.rightsBasis} · {doc.governedSourceEvidence.scope} · expiry {doc.governedSourceEvidence.permissionExpiresAt} · rights reference {doc.governedSourceEvidence.permissionReference} · not legally verified</small>}</td>
-     <td style={{padding:9,borderTop:"1px solid #e2e8f0"}}>{doc.status}</td>
-     <td style={{padding:9,borderTop:"1px solid #e2e8f0"}}>
+     <td style={{padding:9,borderTop:"1px solid var(--line-2)"}}>
+      <strong>{doc.title}</strong><div>{doc.sourceKey}</div>{doc.businessProfile&&<details><summary>Business profile · {doc.profileReviewStatus}{doc.profileCurrentRevision?" · current revision":doc.profileSupersededBy?" · superseded":""} · source not verified</summary><dl>{profileFields.map(([key,label])=><div key={key}><dt>{label}</dt><dd>{doc.businessProfile?.[key]}</dd></div>)}</dl></details>}{doc.syntheticFeedback&&<details><summary>Synthetic feedback · {doc.feedbackReviewStatus} · {doc.syntheticFeedback.cohortSize} fixtures</summary><p>Brand {doc.syntheticFeedback.brandId}; no real customer evidence.</p>{Object.entries(doc.syntheticFeedback.themeCounts).map(([theme,count])=><p key={theme}>{theme}: {count}</p>)}<small>Theme counts below five are suppressed.</small></details>}{doc.governedSourceEvidence&&<small>Declared {doc.governedSourceEvidence.rightsBasis} · {doc.governedSourceEvidence.scope} · expiry {doc.governedSourceEvidence.permissionExpiresAt} · rights reference {doc.governedSourceEvidence.permissionReference} · not legally verified</small>}</td>
+     <td style={{padding:9,borderTop:"1px solid var(--line-2)"}}>{doc.status}</td>
+     <td style={{padding:9,borderTop:"1px solid var(--line-2)"}}>
       {doc.accessMode==="REVIEWERS_ONLY"?"Reviewers only":doc.agentScope.join(", ")}</td>
-     <td style={{padding:9,borderTop:"1px solid #e2e8f0"}}>
+     <td style={{padding:9,borderTop:"1px solid var(--line-2)"}}>
       <div style={{display:"flex",gap:6,flexWrap:"wrap"}}>
        {isAdmin&&doc.status==="QUARANTINED"&&
         ["REVIEW","REJECT"].map(decision=><button key={decision}
@@ -220,7 +244,7 @@ export default function KnowledgeFabricStudio({identity}:{identity:Identity|null
          })}>Create quarantined learning signal</button>}
        {isAdmin&&doc.status!=="REVOKED"&&
         <button disabled={busy||reason.trim().length<12}
-         style={{...button,background:"#b91c1c"}}
+         style={{...button,background:"var(--danger)"}}
          onClick={()=>void task(async()=>{setLast(await call(
           encodeURIComponent(doc.id)+"/revoke",{reason}));await refresh();
          })}>Revoke & scrub</button>}
@@ -229,9 +253,9 @@ export default function KnowledgeFabricStudio({identity}:{identity:Identity|null
     </tr>)}</tbody>
    </table>
   </div>
-  {error&&<p role="alert" style={{color:"#b91c1c"}}>{error}</p>}
+  {error&&<p role="alert" style={{color:"var(--danger)"}}>{error}</p>}
   {last!==null&&<pre style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere",
-   padding:12,background:"#f8fafc",borderRadius:8,fontSize:12}}>
+   padding:12,background:"var(--surface-2)",borderRadius:8,fontSize:12}}>
    {JSON.stringify(last,null,2)}</pre>}
  </section>;
 }

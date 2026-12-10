@@ -1,3 +1,4 @@
+import {integrationRuntime} from './integration-runtime.test-helper.js';
 import {describe,it,expect} from 'vitest';
 import {PrismaClient} from '@prisma/client';
 import {randomUUID} from 'node:crypto';
@@ -62,8 +63,8 @@ describe.skipIf(!enabled)('T4A actual PostgreSQL offline creative iteration and 
      prohibitedClaims:[],requiredDisclaimers:[]},
     proposedBy:creator,approvedBy:reviewer,approvedAt:new Date()
    }});
-   const creative=new CreativeAssetService(db as any);
-   const approvals=new ApprovalService(db as any,{
+   const creative=new CreativeAssetService(integrationRuntime);
+   const approvals=new ApprovalService(integrationRuntime,{
     completeAfterApproval:async()=>{},blockAfterApprovalRejection:async()=>{}
    } as any);
    const first=await creative.createOfflineRasterDraft(org,creator,{
@@ -151,7 +152,7 @@ describe.skipIf(!enabled)('T4A actual PostgreSQL offline creative iteration and 
    expect(candidate).toMatchObject({version:4,offlineRenditionParentRevisionId:layer.revisionId,visualFidelityVerified:false});
    const attestation={parentRevisionId:layer.revisionId,sourceDigest:layerPreview.sourceDigest,renditionDigest:candidate.renditionDigest,visuallyCompared:true};
    await expect(creative.reviewRights(org,reviewer,candidate.revisionId,'Review the exact offline rendition',attestation)).rejects.toThrow('readback required');
-   const media=new VerifiedMediaEvidenceService(db as any);await media.verifyOfflineRaster(org,candidate.revisionId);
+   const media=new VerifiedMediaEvidenceService(integrationRuntime);await media.verifyOfflineRaster(org,candidate.revisionId);
    await expect(creative.reviewRights(org,reviewer,candidate.revisionId,'Review the exact offline rendition')).rejects.toThrow('comparison');
    await creative.reviewRights(org,reviewer,candidate.revisionId,'Fixture only: independent comparison attestation',attestation);
    const next=await creative.submitForApproval(org,creator,candidate.revisionId,{channel:'SOCIAL',destinationRef:'internal:connected-destination/inert',audienceRef:'internal:audience-snapshot/closed',policyVersion:'v1',scheduledAt:later(7),expiresAt:later(9)});

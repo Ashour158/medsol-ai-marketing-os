@@ -1,0 +1,23 @@
+# Codex — Round 12: fix what four review teams found in the UI
+
+Read first: `AGENTS.md` (every rule applies), `docs/closeout/reviews/CONSOLIDATED_FINDINGS.md`, and the full reports beside it, especially `team3-uiux.md` (25 findings, 29 screenshots) and `team1-marketing.md`. Scope comes from Part XVI of `docs/blueprint-v2/MASTER_BLUEPRINT.md`; every item below maps to WF98 (guided journey), WF99 (automation rules) or the Part XVI role-desk and Settings requirements, so no registry change is needed. If you find you need a capability that is not registered, stop and propose an amendment.
+
+## Why
+The reviewers judged that the Round 11 rebuild changed navigation, not the product experience. Three of the owner's six complaints are still open from a user's seat: role pages (the desk is the same Home with a different title), the campaign journey (the "Campaign journey" tab opens the offline lab) and automation rules (the API exists; there is no rule builder).
+
+## Start point
+`main` after PR #261 merges. Do not edit the Claude-owned areas: `apps/api/**` (except to call existing routes), `infra/**`, `scripts/closeout/**`, `docs/closeout/acceptance/*.md`, `packages/contracts/src/closeout-remaining.ts`. If you need an API change, list it in your PR and Claude will do it.
+
+## Tranches (one branch and one PR each; merge in this order)
+**R12a: automation rule builder (WF99, UI/UX F01).** Settings → Automation: rule list (name, when, if, then, status, last fired, fired in last 7 days) and a three-step builder (When: an event type from `NOTIFICATION_EVENT_TYPES`; If: up to 3 conditions; Then: notify named users or a permission). Show the dry-run result ("would have fired N times in the last 7 days") before submit. Submit, approve (a different person), pause, resume and retire use `POST marketing/automation/rules/:id/action`. Show maker != checker plainly. Rules only notify; say so. Until done, do not advertise the tab.
+
+**R12b: real role desks (UI/UX F02, F09, F12).** One primary widget per role, first on the page; remove widgets the role cannot act on. Reviewer: review queue by deadline with SLA chips. Creator: My work and Returned for changes. Director: Waiting for you and Blocked campaigns. Manager: campaigns in flight by stage. Analyst: scheduled reports and KPI alerts. Viewer: read-only overview. Agency collaborator: its own desk limited to granted brands. Read-only users must not see raw identifiers such as `agents:run` or forms they cannot use.
+
+**R12c: campaign journey and the objective dead end (UI/UX F03, F04, F05; marketing F3).** The stepper (brief, strategy, content, review, schedule, report) on every campaign card and page, one line per stage with owner and blocker, each linking to its section. Replace the "Campaign journey" tab with it and move the offline lab behind an operator-only "Lab" link. In New campaign, when no approved objective exists, show "You need an approved objective first" with an inline create for permitted roles or "Ask <name>" for others; add an Objectives step to the setup checklist. "Submit for review" on a draft carries campaign, brand and version automatically; replace the free-text ID fields with named selects; drop internal codes (R1C, R1) from titles. Show friendly text instead of policy codes such as `MANAGE_OBJECTIVE`.
+
+**R12d: setup and shell (UI/UX F08, F10, F13 to F16).** Company setup as a stepper and a one-screen second-approver path with human names; a setup checklist that matches the blueprint's step count; cap each hub at six sections with a hub landing page; delete the competing numbered journey chip and the static "Next"; phone shell with one top bar and bottom tabs, and a stage selector for the kanban; fix muted-text contrast, 24 px targets, label-in-name and tab activation.
+
+**R12e: Arabic, RTL and dark mode (UI/UX F06, F07, F22; engineering F11).** Repair dark-mode primary button tokens and add a contrast test for both themes. Arabic: wrap the roughly 45 workspace components that never use the message hook, map raw enums (`LAST_TOUCH`, `HEALTHCARE`) to labels, fix bidi runs and numbered steps, use logical CSS properties and `[dir=rtl]` rules, add a CI gate that fails on bare English JSX text in Arabic-covered screens. Org default language must reach the shell (ask Claude for the API change if `org.locale` is not exposed). Date defaults use `localIsoDate`.
+
+## Rules that matter most
+UI never replaces server authorization. No external effects; keep the offline labels. Every new string has Arabic. Add or update tests for every behaviour; browser suites move with the URLs you change. PR body: summary, files, how tested (commands and results), known limitations, and which review finding each change closes.

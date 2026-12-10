@@ -1,3 +1,4 @@
+import {integrationRuntime} from './integration-runtime.test-helper.js';
 import {describe,expect,it} from 'vitest';
 import {PrismaClient} from '@prisma/client';
 import {randomUUID} from 'node:crypto';
@@ -22,7 +23,7 @@ describe.skipIf(!enabled)('PostgreSQL R1 tenant, brand and agency grant authorit
    await db.user.create({data:{id:agencyUser,organizationId:agencyId,
     email:agencyIdentity.email,name:'Agency Admin',role:'ADMIN',
     oidcSubject:agencyIdentity.subject}});
-   const svc=new TenantBrandService(db as any,new TenantRolePolicyService(db as any));
+   const svc=new TenantBrandService(integrationRuntime,new TenantRolePolicyService(integrationRuntime));
    const clientBrand=await svc.createBrand(clientId,clientAdmin,{slug:'medical-products',name:'Medical Products'});
    const agencyBrand=await svc.createBrand(agencyId,agencyUser,{slug:'agency-brand',name:'Agency brand'});
    expect((await svc.listBrands(clientId)).map(x=>x.id)).toEqual([clientBrand.id]);
@@ -34,6 +35,7 @@ describe.skipIf(!enabled)('PostgreSQL R1 tenant, brand and agency grant authorit
    const grant=await svc.grantAgency(clientId,clientAdmin,{agencyOrganizationId:agencyId,
     brandId:clientBrand.id,actions:['CAMPAIGN_READ','REVIEW_COMMENT'],
     expiresAt:new Date(Date.now()+7*86400_000).toISOString()});
+   await db.$transaction(async tx=>{await tx.$queryRaw`SELECT set_config('app.marketing_tenant_id', ${agencyId}, true)`;await tx.agencyGrantAcceptance.create({data:{organizationId:agencyId,clientOrganizationId:clientId,grantId:grant.id,acceptedBy:'agency-admin'}});});
    expect(grant.status).toBe('ACTIVE');
    expect((await svc.listClientGrants(clientId))).toHaveLength(1);
    expect(await svc.listClientGrants(agencyId)).toEqual([]);
@@ -43,7 +45,7 @@ describe.skipIf(!enabled)('PostgreSQL R1 tenant, brand and agency grant authorit
    expect(await svc.resolveAgencyReadScope({...agencyIdentity,userId:'not-a-member'},clientId,clientBrand.id,'CAMPAIGN_READ')).toEqual({authorized:false});
    await expect(svc.grantAgency(clientId,clientAdmin,{agencyOrganizationId:agencyId,
     brandId:clientBrand.id,actions:['CAMPAIGN_READ'],
-    expiresAt:new Date(Date.now()+7*86400_000).toISOString()})).rejects.toThrow('Existing agency relationship');
+    expiresAt:new Date(Date.now()+7*86400_000).toISOString()})).rejects.toThrow('already covers');
    expect(await svc.revokeAgency(clientId,clientAdmin,grant.id,
     'Agency project completed and access should be removed')).toMatchObject({
      revoked:true,replay:false,authorityChanged:true});
