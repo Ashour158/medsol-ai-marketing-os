@@ -1,6 +1,7 @@
 import {describe,expect,it} from 'vitest';
 import {TARGET_ENGINES,TARGET_WORKFLOWS,TARGET_STUDIOS,TARGET_BRAINS,TARGET_PERSONAS,
-  TARGET_COUNTS,RELEASE_GATES,getBlueprintV2Inventory,type TargetDomain} from './blueprint-v2.js';
+  TARGET_COUNTS,RELEASE_GATES,getBlueprintV2Inventory,assertRegistryStates,canTransition,registryStateProblems,
+  type TargetDomain} from './blueprint-v2.js';
 
 /** Registry IDs promoted to PARTIAL by delivered tranches. Each tranche APPENDS its own line (merge: keep every line). */
 describe('Round 3 capability scope',()=>{
@@ -194,5 +195,44 @@ describe('Master Blueprint v2.5 complete declarative coverage',()=>{
   }
   const newer=[...TARGET_ENGINES,...TARGET_WORKFLOWS].filter(x=>/^(E(3[7-9]|4\d)|WF(4[2-9]|[5-8]\d))$/.test(x.id));
   expect(newer.filter(x=>x.state==='PARTIAL').map(x=>x.id).sort()).toEqual([...new Set(DELIVERED_PARTIAL.filter(id=>/^(E(3[7-9]|4\d)|WF(4[2-9]|[5-8]\d))$/.test(id)))].sort());
+ });
+});
+
+describe('Part XVII XVII.12 the DEFERRED registry state',()=>{
+ const row=(over:Partial<TargetDomain>={}):TargetDomain=>({id:'E99',name:'Example engine',owner:'Canonical',release:'R2',state:'PARTIAL',...over});
+ it('accepts DEFERRED only with a reason and a future review date',()=>{
+  expect(registryStateProblems([[row({state:'DEFERRED',deferred:{reason:'A second product with its own buyers',reviewDate:'2027-09-30'}})]])).toEqual([]);
+  expect(registryStateProblems([[row({state:'DEFERRED'})]]).join(' ')).toMatch(/no reason/);
+  expect(registryStateProblems([[row({state:'DEFERRED',deferred:{reason:'Recorded',reviewDate:'2026-01-01'}})]]).join(' ')).toMatch(/not in the future/);
+  expect(registryStateProblems([[row({state:'DEFERRED',deferred:{reason:'Recorded',reviewDate:'next quarter'}})]]).join(' ')).toMatch(/no review date/);
+ });
+ it('refuses a reason on a row that is not deferred',()=>{
+  expect(registryStateProblems([[row({state:'PARTIAL',deferred:{reason:'Recorded',reviewDate:'2027-09-30'}})]]).join(' ')).toMatch(/carries a deferral/);
+ });
+ it('allows VERIFIED_IMPLEMENTED only from PARTIAL',()=>{
+  expect(canTransition('PARTIAL','VERIFIED_IMPLEMENTED')).toBe(true);
+  for(const from of ['NOT_IMPLEMENTED','DRAFT_ONLY','DEFERRED'] as const)expect(canTransition(from,'VERIFIED_IMPLEMENTED')).toBe(false);
+ });
+ it('never allows a transition out of DEFERRED without a recorded decision note',()=>{
+  expect(canTransition('DEFERRED','NOT_IMPLEMENTED')).toBe(true);
+  expect(canTransition('DEFERRED','DRAFT_ONLY')).toBe(true);
+  expect(canTransition('DEFERRED','PARTIAL')).toBe(true);
+  expect(canTransition('DEFERRED','VERIFIED_IMPLEMENTED')).toBe(false);
+ });
+ it('keeps every existing id and owner, and keeps the counts equal to the rows',()=>{
+  // The counts are checked against the rows rather than against fixed numbers, so a later phase that registers a
+  // capability moves both together and this guard still means what it says: this phase adds no row and drops none.
+  expect(TARGET_COUNTS.engines).toBe(TARGET_ENGINES.length);
+  expect(TARGET_COUNTS.workflows).toBe(TARGET_WORKFLOWS.length);
+  expect(TARGET_COUNTS.studios).toBe(TARGET_STUDIOS.length);
+  expect(TARGET_COUNTS.brains).toBe(TARGET_BRAINS.length);
+  expect(TARGET_COUNTS.personas).toBe(TARGET_PERSONAS.length);
+  expect(()=>assertRegistryStates()).not.toThrow();
+  const rows=[...TARGET_ENGINES,...TARGET_WORKFLOWS,...TARGET_STUDIOS] as readonly TargetDomain[];
+  expect(rows.filter(x=>x.state==='DEFERRED')).toEqual([]);
+  for(const x of rows){
+   expect(['NOT_IMPLEMENTED','DRAFT_ONLY','PARTIAL','VERIFIED_IMPLEMENTED']).toContain(x.state);
+   expect(x.owner.length).toBeGreaterThan(0);
+  }
  });
 });

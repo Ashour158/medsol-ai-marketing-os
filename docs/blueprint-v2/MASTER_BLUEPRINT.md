@@ -1601,6 +1601,8 @@ Extend **existing 500-scenario planned E2E matrix** with these requirements in T
 
 **Release truth rule:** \`PARTIAL\` means bounded advisory logic is present. \`VERIFIED_IMPLEMENTED\` requires real source data authority, provider eligibility, operational command, negative tests, staged and customer acceptance and documented rollback. No asset, agent, workflow or PR can self-authorize release.
 
+**The `DEFERRED` state (Part XVII, XVII.12):** a capability may be recorded as `DEFERRED` when it is deliberately not being built. A deferred item keeps its id and its owner, so nothing is deleted and the one-owner rule still holds, and it must carry a reason and a review date in the registry (`deferred.reason` and `deferred.reviewDate`). Deferral is neither a promotion nor a deletion: a deferred item counts as unresolved everywhere it is reported, and the registry refuses to build if a reason or a future review date is missing.
+
 ---
 
 # PART VII — v2.2 additions — industry-neutral OS, marketing moments, gap register and OSS adoption
