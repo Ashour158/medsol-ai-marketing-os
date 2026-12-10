@@ -56,54 +56,57 @@ export function objectiveFamily(objective:string){
  return OBJECTIVE_FAMILIES.find(f=>f.match.some(m=>t.includes(m)))??null;
 }
 
-const ZERO_DECIMAL=new Set(['JPY','KRW','VND','CLP','ISK','HUF','EGP0']);
+const ZERO_DECIMAL=new Set(['JPY','KRW','VND','CLP','ISK','HUF']);
 /** Formats minor units for a reviewer-facing sentence. */
 export function formatMinorAmount(minor:number,currency:string):string{
  const d=ZERO_DECIMAL.has(currency)?0:2;
  return (minor/10**d).toLocaleString('en-GB',{minimumFractionDigits:d,maximumFractionDigits:d})+' '+currency;
 }
 
-/** Splits a total by weight, honours minimums and maximums, and returns null when the limits cannot all hold. */
+/**
+ * Splits a total by weight, honours minimums and maximums, and returns null when the limits cannot all hold.
+ * Exact water-filling in BigInt: channels whose proportional share breaks a bound are pinned to it (the larger side
+ * first), the rest are re-split, then the whole units left over go to the largest fractions. Nothing here rounds a float.
+ */
 function weightedSplit(total:number,weights:readonly number[],mins:readonly (number|undefined)[],maxs:readonly (number|undefined)[]):number[]|null{
- const n=weights.length,out=new Array<number>(n).fill(0),fixed=new Array<boolean>(n).fill(false);
- let freeWeight=weights.reduce((t,w)=>t+w,0);
- for(let pass=0;pass<=n+1;pass++){
-  const free=[...Array(n).keys()].filter(i=>!fixed[i]);
+ const n=weights.length,T=BigInt(total),W=weights.map(w=>BigInt(Math.round(w)));
+ const lo=(i:number)=>BigInt(mins[i]??0),hi=(i:number)=>maxs[i]===undefined?null:BigInt(maxs[i]!);
+ for(let i=0;i<n;i++){const h=hi(i);if(h!==null&&lo(i)>h)return null;}
+ const pinned:(bigint|null)[]=new Array<bigint|null>(n).fill(null);
+ const freeIdx=()=>[...Array(n).keys()].filter(i=>pinned[i]===null);
+ const freeTotal=()=>pinned.reduce<bigint>((t,v)=>t-(v??0n),T);
+ for(let pass=0;pass<=n;pass++){
+  const free=freeIdx();
   if(!free.length)break;
-  const fixedSum=out.reduce((t,v,i)=>t+(fixed[i]?v:0),0);
-  const freeTotal=total-fixedSum;
-  if(freeTotal<0)return null;
-  freeWeight=free.reduce((t,i)=>t+weights[i]!,0);
-  if(freeWeight<=0)return null;
-  let changed=false;
+  const rest=freeTotal(),sumW=free.reduce((t,i)=>t+W[i]!,0n);
+  if(rest<0n||sumW<=0n)return null;
+  const low:number[]=[],high:number[]=[];let net=0n;
   for(const i of free){
-   const share=Math.floor(freeTotal*weights[i]!/freeWeight),min=mins[i]??0,max=maxs[i];
-   if(share<min){out[i]=min;fixed[i]=true;changed=true;}
-   else if(max!==undefined&&share>max){out[i]=max;fixed[i]=true;changed=true;}
-   else out[i]=share;
+   const s=rest*W[i]!,h=hi(i);
+   if(s<lo(i)*sumW){low.push(i);net+=lo(i)*sumW-s;}
+   else if(h!==null&&s>h*sumW){high.push(i);net-=s-h*sumW;}
   }
-  if(!changed)break;
+  if(!low.length&&!high.length)break;
+  if(net>=0n)for(const i of low)pinned[i]=lo(i);
+  if(net<=0n)for(const i of high)pinned[i]=hi(i);
  }
- const fixedSum=out.reduce((t,v,i)=>t+(fixed[i]?v:0),0);
- const free=[...Array(n).keys()].filter(i=>!fixed[i]);
- const assigned=out.reduce((t,v)=>t+v,0);
- if(assigned>total)return null;
- let remainder=total-assigned;
- if(remainder>0){
-  const weightSum=free.reduce((t,i)=>t+weights[i]!,0);
-  const frac=(i:number)=>weightSum>0?(total-fixedSum)*weights[i]!/weightSum-Math.floor((total-fixedSum)*weights[i]!/weightSum):0;
-  for(const i of [...free].sort((a,b)=>frac(b)-frac(a)||a-b)){
-   if(remainder<=0)break;
-   const max=maxs[i];
-   if(max!==undefined&&out[i]!>=max)continue;
-   out[i]!+=1;remainder-=1;
+ const free=freeIdx(),rest=freeTotal(),out=pinned.map(v=>v??0n);
+ if(free.length){
+  const sumW=free.reduce((t,i)=>t+W[i]!,0n);
+  if(rest<0n||sumW<=0n)return null;
+  let left=rest;
+  for(const i of free){out[i]=rest*W[i]!/sumW;left-=out[i]!;}
+  for(const i of [...free].sort((a,b)=>{const fa=rest*W[a]!%sumW,fb=rest*W[b]!%sumW;return fa===fb?a-b:fa>fb?-1:1;})){
+   if(left<=0n)break;
+   const h=hi(i);
+   if(h!==null&&out[i]!>=h)continue;
+   out[i]!+=1n;left-=1n;
   }
+  if(left!==0n)return null;
  }
- for(let i=0;i<n&&remainder>0;i++){
-  const max=maxs[i];
-  if(max===undefined||out[i]!<max){out[i]!+=1;remainder-=1;}
- }
- return remainder>0?null:out;
+ if(out.reduce((t,v)=>t+v,0n)!==T)return null;
+ for(let i=0;i<n;i++){const h=hi(i);if(out[i]!<lo(i)||(h!==null&&out[i]!>h))return null;}
+ return out.map(Number);
 }
 
 function collisionReason(channels:readonly string[],mins:readonly (number|undefined)[],maxs:readonly (number|undefined)[],total:number):string{
@@ -112,6 +115,8 @@ function collisionReason(channels:readonly string[],mins:readonly (number|undefi
  if(minSum>total)return 'The minimums for '+named(mins)+' add up to more than the total budget';
  const capped=channels.filter((_,i)=>maxs[i]!==undefined);
  if(capped.length===channels.length&&maxs.reduce<number>((t,v)=>t+(v??0),0)<total)return 'The maximums for '+named(maxs)+' cap the plan below the total budget';
+ const inverted=channels.filter((_,i)=>mins[i]!==undefined&&maxs[i]!==undefined&&mins[i]!>maxs[i]!);
+ if(inverted.length)return 'The minimum is above the maximum for '+inverted.join(', ');
  return 'The minimum and maximum for '+[...new Set([...named(mins).split(', '),...named(maxs).split(', ')])].filter(Boolean).join(', ')+' cannot both hold with this total';
 }
 
