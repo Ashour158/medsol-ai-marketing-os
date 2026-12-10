@@ -3,6 +3,9 @@
 # lockfile. Do not build against an unpinned base or an absent lockfile.
 ARG NODE_IMAGE
 ARG RUNTIME_IMAGE
+# Release identity: the commit the image was built from. Baked in so a running
+# deployment can be matched to main without repo access.
+ARG GIT_SHA=unknown
 FROM ${NODE_IMAGE} AS build
 WORKDIR /app
 ENV CI=true NEXT_TELEMETRY_DISABLED=1
@@ -54,6 +57,7 @@ EXPOSE 3001
 CMD ["node","dist/main.js"]
 FROM common AS web
 WORKDIR /app/apps/web
-ENV PORT=3000
+ARG GIT_SHA=unknown
+ENV PORT=3000 MARKETING_BUILD_SHA=${GIT_SHA}
 EXPOSE 3000
 CMD ["node","node_modules/next/dist/bin/next","start","--hostname","0.0.0.0","--port","3000"]
