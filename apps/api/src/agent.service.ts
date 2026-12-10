@@ -18,6 +18,8 @@ import {REASONING_EVALUATION_MODE,evaluateSpecialistReasoning} from './specialis
 import {STRUCTURED_DRAFT_MODE,prepareStructuredDraftFixture,structuredDraftFixture,structuredDraftFixtureReceipt} from './specialist-structured-model-draft.js';
 import {SPECIALIST_OUTPUT_REVIEW,outputReviewId,outputReviewScope,readOutputReview} from './specialist-output-review.js';
 import {SPECIALIST_BUDGET_MODE,specialistBudgetReceipt,verifySpecialistBudgetReceipt} from './specialist-model-budget-rehearsal.js';
+import {ModelBudgetService} from './model-budget.service.js';
+import {SPECIALIST_DISCLOSURE,CALL_CLAIM,CALL_OUTCOME,disclosureInput,disclosureApprovalId,disclosureScope,currentDisclosureSource,readDisclosure,validateDisclosure,readDisclosureCall,disclosureClaim,disclosureOutcome,disclosureClaimId,disclosureOutcomeId} from './specialist-disclosure.js';
 import {configPinTuple,type ConfigPin} from './offline-specialist-config.js';
 import {MarketingLearningService} from './marketing-learning.service.js';
 import {loadSpecialistContextPin,contextPinTuple} from './specialist-context-pin.js';
@@ -28,7 +30,7 @@ import {allocationInput,rankSpecialists,allocationRequestInput,allocationPreview
 @Injectable() export class AgentService{
  workforceOperations(){return new X5WorkforceOperations(this.db);}
  private readonly registry=new AgentRegistry();private readonly runtime:AgentRuntime;
- constructor(private readonly db:PrismaService,@Optional() private readonly model?:GovernedModelService,@Optional() private readonly learning?:MarketingLearningService){for(const manifest of AGENT_ROSTER)this.registry.register(new MarketingDomainAgent(manifest));this.runtime=new AgentRuntime(this.registry)}
+ constructor(private readonly db:PrismaService,@Optional() private readonly model?:GovernedModelService,@Optional() private readonly learning?:MarketingLearningService,@Optional() private readonly modelBudgets?:ModelBudgetService){for(const manifest of AGENT_ROSTER)this.registry.register(new MarketingDomainAgent(manifest));this.runtime=new AgentRuntime(this.registry)}
  async previewSpecialistAllocation(identity:VerifiedIdentity,raw:unknown){
   const input=allocationInput(raw),org=identity.organizationId;
   return withMarketingTenant(this.db,org,async tx=>{
@@ -52,6 +54,93 @@ import {allocationInput,rankSpecialists,allocationRequestInput,allocationPreview
    }
    const result=rankSpecialists(input,candidates);
    return{...result,previewDigest:allocationPreviewDigest(org,identity.userId,input,result,pins)};
+ }
+ async specialistDisclosure(identity:VerifiedIdentity,raw:unknown){
+  const cmd=disclosureInput(raw),org=identity.organizationId;
+  if(process.env.MARKETING_AI_REASONING_ENABLED==='true')throw new ForbiddenException('Offline disclosure rehearsal requires disabled live inference');
+  if(cmd.action==='PREVIEW'||cmd.action==='REQUEST'){
+   const {outputReviewId,providerKey,scenario}=cmd;
+   return withMarketingTenant(this.db,org,async tx=>{
+    await assertActorPermissionInTenantTransaction(tx,identity,'MANAGE_TENANT');
+    await lockSpecialist(tx,org);
+    const id=disclosureApprovalId(org,outputReviewId,providerKey,scenario);
+    const source=await currentDisclosureSource(tx,org,outputReviewId,new Date(),this.learning);
+    const scope=disclosureScope(org,identity.userId,providerKey,scenario,source),digest=specialistPlanDigest(scope);
+    if(cmd.action==='PREVIEW')return{approvalId:id,scopeDigest:digest,scope,fixtureOnly:true,externalDisclosureAuthorized:false};
+    if(cmd.expectedDigest!==digest)throw new ConflictException('Reviewed disclosure preview changed');
+    const prior=await tx.approval.findFirst({where:{organizationId:org,id,objectType:SPECIALIST_DISCLOSURE}});
+    if(prior){readDisclosure(prior);if(prior.scopeDigest!==digest||prior.requestedBy!==identity.userId)throw new ConflictException('Immutable disclosure scope already exists');return{approvalId:id,decision:prior.decision,scopeDigest:digest,replayed:true,externalDisclosureAuthorized:false};}
+    await tx.approval.create({data:{id,organizationId:org,objectType:SPECIALIST_DISCLOSURE,objectId:scope.agentId,requiredAuthority:'HUMAN_MARKETING_AUTHORITY',riskLevel:'R3',requestedBy:identity.userId,scope:scope as unknown as Prisma.InputJsonValue,scopeDigest:digest,scopeExpiresAt:new Date(scope.expiresAt)}});
+    await tx.auditEvent.create({data:{organizationId:org,actorType:'HUMAN',actorId:identity.userId,action:'OFFLINE_SPECIALIST_DISCLOSURE_REQUESTED',objectType:SPECIALIST_DISCLOSURE,objectId:scope.agentId,correlationId:id,after:{scopeDigest:digest,providerKey:scope.providerKey,payloadDigest:scope.payloadDigest,externalDisclosureAuthorized:false}}});
+    return{approvalId:id,decision:'PENDING',scopeDigest:digest,replayed:false,externalDisclosureAuthorized:false};
+   });
+  }
+  const id=cmd.approvalId;
+  const lock=async(tx:Prisma.TransactionClient)=>{
+   await tx.$queryRaw`SELECT "id" FROM "Approval" WHERE "organizationId"=${org} AND "id"=${id} FOR UPDATE`;
+   const a=await tx.approval.findFirst({where:{organizationId:org,id,objectType:SPECIALIST_DISCLOSURE}});
+   if(!a)throw new NotFoundException('Disclosure approval not found in tenant');
+   const scope=readDisclosure(a);
+   return{a,scope};
+  };
+  const view=(state:Awaited<ReturnType<typeof readDisclosureCall>>,replayed:boolean)=>({approvalId:id,...state,replayed,fixtureOnly:true,automaticRetry:false,externalDisclosureAuthorized:false,externalEffectsAuthorized:false});
+  const finish=async(tx:Prisma.TransactionClient,a:Awaited<ReturnType<typeof lock>>['a'],claim:ReturnType<typeof disclosureClaim>,status:'COMPLETED'|'RECOVERED_NO_CALL',digest:string|null)=>{
+   if(!this.modelBudgets)throw new ConflictException('Canonical model budget unavailable');
+   const released=await this.modelBudgets.settleInTransaction(tx,org,claim.usageId,null);
+   if(released.replay||released.status!=='RELEASED')throw new ConflictException('Exact disclosure capacity release failed');
+   const outcome=disclosureOutcome(claim,status,digest);
+   await tx.commandReceipt.create({data:{organizationId:org,commandId:disclosureOutcomeId(id),commandType:CALL_OUTCOME,correlationId:id,status,response:outcome}});
+   await tx.auditEvent.create({data:{organizationId:org,actorType:'HUMAN',actorId:identity.userId,action:status==='COMPLETED'?'OFFLINE_SPECIALIST_DISCLOSURE_COMPLETED':'OFFLINE_SPECIALIST_DISCLOSURE_RECOVERED',objectType:'ModelUsage',objectId:claim.usageId,correlationId:id,after:{...outcome,scopeDigest:a.scopeDigest}}});
+   return view(await readDisclosureCall(tx,a),false);
+  };
+  const initial=await withMarketingTenant(this.db,org,async tx=>{
+   await assertActorPermissionInTenantTransaction(tx,identity,'MANAGE_TENANT');
+   const {a,scope}=await lock(tx);
+   if(cmd.action==='RECOVER'){
+    if(identity.userId===scope.requestedBy)throw new ForbiddenException('Independent fixture recovery reviewer required');
+    await assertActorPermissionInTenantTransaction(tx,identity,'DECIDE_APPROVAL');
+   }else if(identity.userId!==scope.requestedBy)throw new ForbiddenException('Original disclosure operator required');
+   const state=await readDisclosureCall(tx,a);
+   if(cmd.action==='INSPECT')return{result:view(state,true)};
+   if(a.decision!=='APPROVED'||!a.decidedBy||a.decidedBy===a.requestedBy||!a.decidedAt||!a.scopeExpiresAt||a.decidedAt>=a.scopeExpiresAt)throw new ConflictException('Independent disclosure review required');
+   if(cmd.action==='RECOVER'){
+    if(!state.claim)throw new ConflictException('No durable claim to recover');
+    if(state.status!=='CLAIMED')return{result:view(state,true)};
+    // This mode is provably local and nonbillable. Never use this recovery
+    // path for a real provider request or a possibly billed external call.
+    return{result:await finish(tx,a,state.claim,'RECOVERED_NO_CALL',null)};
+   }
+   if(state.claim)return{result:view(state,true)};
+   if(!this.modelBudgets||!this.model)throw new ConflictException('Canonical model and budget services required');
+   const reviewer=await tx.user.findFirst({where:{organizationId:org,id:a.decidedBy,disabledAt:null},select:{id:true,email:true,role:true,oidcSubject:true}});
+   if(!reviewer?.oidcSubject)throw new ForbiddenException('Current disclosure reviewer required');
+   const reviewIdentity={organizationId:org,userId:reviewer.id,email:reviewer.email,role:reviewer.role,subject:reviewer.oidcSubject};
+   await assertActorPermissionInTenantTransaction(tx,reviewIdentity,'MANAGE_TENANT');
+   await assertActorPermissionInTenantTransaction(tx,reviewIdentity,'DECIDE_APPROVAL');
+   const checked=await validateDisclosure(tx,a,new Date(),this.learning);
+   const reservation=await this.modelBudgets.reserveInTransaction(tx,{organizationId:org,requestId:id,agentId:scope.templateAgentId,costMicros:scope.reserveMicros});
+   if(reservation.replay||reservation.status!=='RESERVED')throw new ConflictException('Unexpected pre-existing disclosure reservation');
+   const claim=disclosureClaim(a,scope,reservation.id);
+   await tx.commandReceipt.create({data:{organizationId:org,commandId:disclosureClaimId(id),commandType:CALL_CLAIM,correlationId:id,status:'CLAIMED',response:claim}});
+   await tx.auditEvent.create({data:{organizationId:org,actorType:'HUMAN',actorId:identity.userId,action:'OFFLINE_SPECIALIST_DISCLOSURE_CLAIMED',objectType:'ModelUsage',objectId:reservation.id,correlationId:id,after:{...claim,providerRequestsMade:0}}});
+   return{claim,fixtureInput:checked.fixtureInput,providerKey:scope.providerKey,expectedDigest:scope.structuredDraftDigest};
+  });
+  if('result' in initial)return initial.result;
+  // The durable claim and capacity hold have committed before local execution.
+  // A process crash or failed response leaves CLAIMED and never retries itself.
+  if(initial.claim.scenario==='INTERRUPTED_AFTER_CLAIM')return{...view({status:'CLAIMED',claim:initial.claim,outcome:null},false),interruptionFixture:true};
+  if(!this.model)throw new ConflictException('Canonical model service unavailable');
+  const response=await this.model.rehearseStructuredSpecialistDraft(initial.fixtureInput,initial.providerKey);
+  const digest=specialistPlanDigest(response);
+  if(digest!==initial.expectedDigest)throw new ConflictException('Offline response diverged from reviewed source');
+  return withMarketingTenant(this.db,org,async tx=>{
+   await assertActorPermissionInTenantTransaction(tx,identity,'MANAGE_TENANT');
+   const {a}=await lock(tx),state=await readDisclosureCall(tx,a);
+   if(!state.claim||specialistPlanDigest(state.claim)!==specialistPlanDigest(initial.claim))throw new ConflictException('Durable disclosure claim changed');
+   if(state.status!=='CLAIMED')return view(state,true);
+   await validateDisclosure(tx,a,new Date(),this.learning);
+   return finish(tx,a,state.claim,'COMPLETED',digest);
+  });
  }
  async requestSpecialistRehearsal(identity:VerifiedIdentity,raw:unknown){
   const input=rehearsalInput(raw),org=identity.organizationId;

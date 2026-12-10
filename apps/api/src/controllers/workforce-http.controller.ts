@@ -56,6 +56,9 @@ export class WorkforceHttpController {
  @Post('marketing/agents/specialists/rehearse')
  requestSpecialistRehearsal(@Req() req:MarketingHttpRequest,@Body() b:MarketingHttpBody){return this.agents.requestSpecialistRehearsal(req.identity,b)}
 
+ @Post('marketing/agents/specialists/disclosure')
+ specialistDisclosure(@Req() req:MarketingHttpRequest,@Body() b:unknown){return this.agents.specialistDisclosure(req.identity,b)}
+
  @Post('marketing/agents/specialists/allocation-request')
  requestAllocatedSpecialist(@Req() req:MarketingHttpRequest,@Body() b:unknown){return this.agents.requestAllocatedSpecialistRehearsal(req.identity,b)}
 
