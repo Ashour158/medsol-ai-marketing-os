@@ -59,6 +59,12 @@ export function permissionForMarketingRoute(method: string, path: string): Marke
   if(method==='POST'&&(['/marketing/growth/ads/launches','/marketing/growth/inbox/sync','/marketing/growth/inbox/templates','/marketing/growth/links'].includes(path)||
    /^\/marketing\/growth\/(ads\/launches\/[A-Za-z0-9_-]+\/launch|inbox\/threads\/[A-Za-z0-9_-]+\/(tag|reply)|inbox\/templates\/[A-Za-z0-9_-]+\/(submit|retire)|links\/[A-Za-z0-9_-]+\/disable|leads\/[A-Za-z0-9_-]+\/erase)$/.test(path)))return 'MANAGE_CAMPAIGN';
   if(path==='/marketing/workspace/usage'&&(method==='GET'||method==='POST'))return 'READ_PORTFOLIO';
+ // Part XVII XVII.2 E51 customer and event plane (fine permission re-checked inside CustomerPlaneService)
+ if(method==='POST'&&(path==='/marketing/customer/import'||path==='/marketing/customer/events'||path==='/marketing/customer/segments'||
+  /^\/marketing\/customer\/segments\/[A-Za-z0-9_-]+\/snapshots$/.test(path)))return 'MANAGE_CAMPAIGN';
+ if(method==='POST'&&(path==='/marketing/customer/merges'||path==='/marketing/customer/erasures'||
+  /^\/marketing\/customer\/merges\/[A-Za-z0-9_-]+\/unmerge$/.test(path)))return 'MANAGE_TENANT';
+ if(method==='GET'&&/^\/marketing\/customer\/segments\/[A-Za-z0-9_-]+\/(preview|audience-hash)$/.test(path))return 'READ_PORTFOLIO';
  // Close-out M1 Motion Studio (fine creative:view/edit/approve and claims:review checked in MotionStudioService)
   if(method==='GET'&&(path==='/marketing/motion'||/^\/marketing\/motion\/jobs\/[A-Za-z0-9_-]+$/.test(path)))return 'READ_PORTFOLIO';
   // Close-out Z1

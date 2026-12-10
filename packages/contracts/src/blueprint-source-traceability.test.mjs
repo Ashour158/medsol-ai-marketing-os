@@ -10,7 +10,8 @@ const root=fileURLToPath(new URL('../../../',import.meta.url));
 const implementationRoots=[
  'apps/api/src','apps/web/src','packages/agent-runtime/src','packages/domain/src','packages/policy/src',
 ];
-const identifier=/(?<![A-Za-z0-9-])(?:(?:E|WF|S|B)\d{2}|AG-[A-Z]+)(?![A-Za-z0-9-])/g;
+// Workflow ids run to three digits from Part XVII (WF100, WF101), so the identifier accepts two or three.
+const identifier=/(?<![A-Za-z0-9-])(?:(?:E|WF|S|B)\d{2,3}|AG-[A-Z]+)(?![A-Za-z0-9-])/g;
 
 describe('Blueprint source traceability',()=>{
  it.each([

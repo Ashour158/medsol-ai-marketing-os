@@ -62,6 +62,14 @@ model Organization {
   adBudgetRules AdBudgetRule[]
   adBudgetEvaluations AdBudgetEvaluation[]
   adBudgetMoves AdBudgetMove[]
+  // Part XVII E51 customer and event plane
+  people Person[]
+  personIdentities PersonIdentity[]
+  profileTraits ProfileTrait[]
+  customerEvents CustomerEvent[]
+  segmentDefinitions SegmentDefinition[]
+  segmentSnapshots SegmentSnapshot[]
+  identityMerges IdentityMerge[]
   // v2.7 Part XIII WF94-WF95
   trackingLinks MarketingTrackingLink[]
   trackingLinkVisitDays MarketingTrackingLinkVisitDay[]
@@ -749,6 +757,8 @@ model Brand {
   emailSimulations MarketingEmailSimulation[]
   socialCommunityCases SocialCommunityCase[]
   conversionForms MarketingConversionForm[]
+  people Person[]
+  segmentDefinitions SegmentDefinition[]
   @@unique([organizationId,slug])
   @@unique([organizationId,id])
   @@index([organizationId,status])
@@ -3954,4 +3964,153 @@ model AutomationRuleFiring {
  @@unique([organizationId,id])
  @@unique([organizationId,firingKey])
  @@index([organizationId,ruleId,firedAt])
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Part XVII E51 — customer and event plane (XVII.2). Identity is hashed, never stored in clear: the tables below
+// hold value_hash for an email or a phone and no column anywhere holds the value itself. Consent and permanent
+// suppression stay in E29; this plane links to them and never duplicates them.
+// ─────────────────────────────────────────────────────────────────────────────
+model Person {
+  id String @id @default(cuid())
+  organizationId String
+  brandId String
+  canonicalRef String
+  lifecycleStage String @default("LEAD")
+  provenance String
+  erasedAt DateTime?
+  createdBy String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  brand Brand @relation(fields:[organizationId,brandId],references:[organizationId,id],onDelete:Restrict)
+  identities PersonIdentity[]
+  traits ProfileTrait[]
+  events CustomerEvent[]
+  mergedAway IdentityMerge[] @relation("MergeLoser")
+  mergedInto IdentityMerge[] @relation("MergeWinner")
+  @@unique([organizationId,id])
+  @@unique([organizationId,canonicalRef])
+  @@index([organizationId,brandId,lifecycleStage])
+}
+
+/// (type, value_hash, verified_at, source). The value itself is never stored in this plane.
+model PersonIdentity {
+  id String @id @default(cuid())
+  organizationId String
+  personId String
+  type String
+  valueHash String
+  verifiedAt DateTime?
+  source String
+  createdAt DateTime @default(now())
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  person Person @relation(fields:[organizationId,personId],references:[organizationId,id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@unique([organizationId,type,valueHash])
+  @@index([organizationId,personId])
+}
+
+/// One row per person and trait key; the latest observation wins and carries its own provenance.
+model ProfileTrait {
+  id String @id @default(cuid())
+  organizationId String
+  personId String
+  key String
+  valueText String?
+  valueNumber Float?
+  valueBool Boolean?
+  provenance String
+  observedAt DateTime
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  person Person @relation(fields:[organizationId,personId],references:[organizationId,id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@unique([organizationId,personId,key])
+  @@index([organizationId,key])
+}
+
+/// Append-only. The idempotency key is unique per tenant, so a replay returns the first event and writes nothing.
+model CustomerEvent {
+  id String @id @default(cuid())
+  organizationId String
+  personId String
+  idempotencyKey String
+  type String
+  schemaVersion Int
+  retentionClass String
+  occurredAt DateTime
+  payload Json
+  ingestedBy String
+  createdAt DateTime @default(now())
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  person Person @relation(fields:[organizationId,personId],references:[organizationId,id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@unique([organizationId,idempotencyKey])
+  @@index([organizationId,personId,occurredAt])
+  @@index([organizationId,type,occurredAt])
+}
+
+/// A bounded expression, versioned, with the SQL it compiled to stored beside it so a snapshot can be reproduced.
+model SegmentDefinition {
+  id String @id @default(cuid())
+  organizationId String
+  brandId String
+  name String
+  version Int @default(1)
+  definition Json
+  compiledSql String
+  compiledParams Json
+  createdBy String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  brand Brand @relation(fields:[organizationId,brandId],references:[organizationId,id],onDelete:Restrict)
+  snapshots SegmentSnapshot[]
+  @@unique([organizationId,id])
+  @@unique([organizationId,brandId,name,version])
+  @@index([organizationId,brandId])
+}
+
+/// Immutable. This is the row an approval's audience snapshot hash points at.
+model SegmentSnapshot {
+  id String @id @default(cuid())
+  organizationId String
+  definitionId String
+  definitionVersion Int
+  hash String
+  memberCount Int
+  memberRefs Json
+  compiledSql String
+  compiledParams Json
+  approvalId String?
+  createdBy String
+  createdAt DateTime @default(now())
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  definition SegmentDefinition @relation(fields:[organizationId,definitionId],references:[organizationId,id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@unique([organizationId,hash])
+  @@index([organizationId,definitionId])
+}
+
+/// Reversible merge. The loser's identities move to the winner and come back on unmerge; both operations are audited.
+model IdentityMerge {
+  id String @id @default(cuid())
+  organizationId String
+  winnerPersonId String
+  loserPersonId String
+  state String @default("MERGED")
+  reason String
+  movedIdentityIds Json
+  mergedBy String
+  mergedAt DateTime @default(now())
+  undoneBy String?
+  undoneAt DateTime?
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  winner Person @relation("MergeWinner",fields:[organizationId,winnerPersonId],references:[organizationId,id],onDelete:Restrict)
+  loser Person @relation("MergeLoser",fields:[organizationId,loserPersonId],references:[organizationId,id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@index([organizationId,winnerPersonId])
+  @@index([organizationId,loserPersonId])
 }

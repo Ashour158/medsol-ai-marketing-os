@@ -49,7 +49,8 @@ describe('blueprint document matches the registry',()=>{
   const n=lineOf(/^\*\*How to read it:\*\*/);
   const l=lines[n-1];
   const top=Math.max(...getBlueprintV2Inventory().workflows.map(w=>Number(w.id.slice(2))));
-  expect(top).toBe(TARGET_COUNTS.workflows);
+  // Part XVII registers ids past a contiguous run (WF100, WF101), so the highest id is a floor, not the count.
+  expect(top).toBeGreaterThanOrEqual(TARGET_COUNTS.workflows);
   const want=`**${TARGET_COUNTS.engines} engines, ${TARGET_COUNTS.workflows} workflow families (WF01–WF${String(top).padStart(2,'0')}),`;
   expect(l.includes(want),fail(MB,n,want,l.slice(l.indexOf('**50')>=0?l.indexOf('**50'):0,(l.indexOf('**50')>=0?l.indexOf('**50'):0)+90))).toBe(true);
  });

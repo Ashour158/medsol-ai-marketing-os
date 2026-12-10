@@ -14,9 +14,10 @@ import {PerformanceModule} from './modules/performance.module.js';
 import {PlanningModule} from './modules/planning.module.js';
 import {StudioModule} from './modules/studio.module.js';
 import {CopilotModule} from './modules/copilot.module.js';
+import {CustomerPlaneModule} from './modules/customer-plane.module.js';
 
 @Module({
- imports:[MarketingProvidersModule,OperationsModule,GovernanceModule,ChannelsModule,WorkforceModule,PerformanceModule,PlanningModule,StudioModule,GrowthAdsModule,GrowthInboxModule,CopilotModule],
+ imports:[MarketingProvidersModule,OperationsModule,GovernanceModule,ChannelsModule,WorkforceModule,PerformanceModule,PlanningModule,StudioModule,GrowthAdsModule,GrowthInboxModule,CopilotModule,CustomerPlaneModule],
  providers:[SharedRequestRateLimiter,{provide:APP_GUARD,useClass:BootstrapAuthGuard},{provide:APP_FILTER,useClass:HttpExceptionMappingFilter}],
 })
 export class AppModule {}
