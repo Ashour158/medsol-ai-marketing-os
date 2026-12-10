@@ -213,7 +213,8 @@ test('T17-001 two interactive OIDC humans finish real 13-agent, creative, social
  expect(journey.emailSimulations[0].result.actualMessagesSent).toBe(0);
  expect(journey.learningSignals.some((x:{status:string})=>x.status==='QUARANTINED')).toBe(true);
  expect(journey.externalEffectsAuthorized).toBe(false);
- expect((await success(page,'agents/budget')).enabled).toBe(false);
+ // The disposable CI-only tenant is seeded with 1,000 micros of capacity (t1e seed); no provider is configured and nothing is spent or reserved.
+ expect(await success(page,'agents/budget')).toMatchObject({enabled:true,limitMicros:'1000',spentMicros:'0',reservedMicros:'0'});
  // Cross-module sprint closeout: independently reviewed source evidence must
  // become the tenth *offline* readiness gate, never verified revenue or live ROI.
  const recorded=await success(page,'performance/ingest',{

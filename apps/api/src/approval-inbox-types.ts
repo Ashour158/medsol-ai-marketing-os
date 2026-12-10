@@ -79,6 +79,7 @@ const DIRECT:Record<string,InboxTypeRule>={
  OfflineSpecialistRegistration:inbox('agents',['approvals:decide'],{alsoLegacy:['MANAGE_TENANT']}),
  OfflineSpecialistRetirement:inbox('agents',['approvals:decide'],{alsoLegacy:['MANAGE_TENANT']}),
  OfflineSpecialistConfiguration:inbox('agents',['approvals:decide'],{alsoLegacy:['MANAGE_TENANT']}),
+ OfflineSpecialistDisclosure:inbox('agents',['approvals:decide'],{alsoLegacy:['MANAGE_TENANT']}),
  // Acceptance criteria, uncertainty notes and assignment pins are confirmed in the run inspector.
  BlueprintWorkflowStep:{decideIn:'WORKSPACE',tab:'workflows',route:decideRoute,permissions:['approvals:decide'],scopeTitle:['contract','label'],assignedReviewer:'assignmentPin'},
 };
