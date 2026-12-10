@@ -442,6 +442,8 @@ export function permissionForMarketingRoute(method: string, path: string): Marke
    return 'ASSESS'; // manager-only actions are additionally checked in the case service
   if(method==='POST'&&path==='/marketing/social/discussions/triage-preview')
    return 'ASSESS';
+  if(method==='POST'&&(/^\/marketing\/assets\/[A-Za-z0-9_-]+\/offline-motion-video$/.test(path)||/^\/marketing\/media\/evidence\/[A-Za-z0-9_-]+\/verify-motion-video$/.test(path)))return 'MANAGE_CAMPAIGN';
+  if(method==='GET'&&/^\/marketing\/assets\/revisions\/[A-Za-z0-9_-]+\/motion-video-preview$/.test(path))return 'READ_PORTFOLIO';
   // Close-out Z3 (fine creative:view checked in Y6RenderingService)
   if(method==='GET'&&/^\/marketing\/assets\/[A-Za-z0-9_-]+\/where-used$/.test(path))return 'READ_PORTFOLIO';
   if(method==='POST'&&/^\/marketing\/assets\/[A-Za-z0-9_-]+\/offline-layered-revisions$/.test(path))return 'MANAGE_CAMPAIGN';
