@@ -47,13 +47,13 @@ describe("R3-U exhaustive controller permission and danger-route matrix",()=>{
   expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/rule-packs',route:'/marketing/rule-packs'});
   expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/rule-packs/activate',route:'/marketing/rule-packs/activate'});
   expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/rule-packs/approvals',route:'/marketing/rule-packs/approvals'});
-  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/rule-packs/approvals/:id/reviewer',route:'/marketing/rule-packs/approvals/:id/reviewer'});
-  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/rule-packs/approvals/:id/reaffirm',route:'/marketing/rule-packs/approvals/:id/reaffirm'});
+  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/rule-packs/approvals/:id/reviewer',route:'/marketing/rule-packs/approvals/id-acceptance/reviewer'});
+  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/rule-packs/approvals/:id/reaffirm',route:'/marketing/rule-packs/approvals/id-acceptance/reaffirm'});
   expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/rule-packs/approvals/expired',route:'/marketing/rule-packs/approvals/expired'});
   expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/rule-packs/break-glass',route:'/marketing/rule-packs/break-glass'});
   expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/rule-packs/break-glass/pending',route:'/marketing/rule-packs/break-glass/pending'});
-  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/rule-packs/break-glass/:id/review',route:'/marketing/rule-packs/break-glass/:id/review'});
-  expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/rule-packs/stale/:id',route:'/marketing/rule-packs/stale/:id'});
+  expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/rule-packs/break-glass/:id/review',route:'/marketing/rule-packs/break-glass/id-acceptance/review'});
+  expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/rule-packs/stale/:id',route:'/marketing/rule-packs/stale/id-acceptance'});
   expect(endpoints).toContainEqual({method:'GET',pattern:'/marketing/integrations/live-connectors',route:'/marketing/integrations/live-connectors'});
   expect(endpoints).toContainEqual({method:'POST',pattern:'/marketing/performance/connector-sync',route:'/marketing/performance/connector-sync'});
   expect(permissionForMarketingRoute('POST','/marketing/publications/id-acceptance/live-dispatch')).toBe('MANAGE_CAMPAIGN');
