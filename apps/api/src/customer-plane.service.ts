@@ -1,8 +1,8 @@
 // Blueprint: E51/WF100/WF101
 import {BadRequestException,ConflictException,Injectable,NotFoundException} from '@nestjs/common';
 import {createHash,randomUUID} from 'node:crypto';
-import type {Prisma,PrismaClient} from '@prisma/client';
-import {withMarketingTenant} from './prisma.service.js';
+import type {Prisma} from '@prisma/client';
+import {PrismaService,withMarketingTenant} from './prisma.service.js';
 import type {VerifiedIdentity} from './oidc-identity.js';
 import {assertMarketingPermission} from './marketing-permissions.js';
 import {compileValidatedSegment,erasureCertificateDigest,ERASURE_STORES,parseCustomerEvent,
@@ -39,7 +39,7 @@ export interface IngestResult{eventId:string;personRef:string;created:boolean}
 
 @Injectable()
 export class CustomerPlaneService{
- constructor(private readonly db:PrismaClient){}
+ constructor(private readonly db:PrismaService){}
 
  /** Every state change writes its audit event in the same tenant transaction. Never carries a clear contact value. */
  private audit(tx:Prisma.TransactionClient,identity:VerifiedIdentity,action:string,objectType:string,objectId:string,after:Prisma.InputJsonValue){
