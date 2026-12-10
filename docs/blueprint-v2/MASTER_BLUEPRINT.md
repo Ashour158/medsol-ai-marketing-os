@@ -3,7 +3,7 @@
 
 **Version:** 3.0 (Part XVI approved by the product owner, 9 December 2026; Part XV on 7 December 2026): the 2.5 baseline (approved 29 November 2026) plus Parts XII–XVI, with Part XVII (v3.1 scale, self-serve and customer plane) proposed on 10 December 2026. This is the **only** blueprint document. Earlier versioned files (v2.1 consolidated, v2.1 amendment, and the v2.2, v2.3, v2.4 and v2.5 amendments plus the v2.5 annex) were merged here verbatim and deleted; their history stays in git.
 
-**How to read it:** Parts I–VI are the v2.1 base. Parts VII–XVII add each later version in order (Part XVII is proposed). **Where a later Part differs from an earlier one, the later Part governs.** Counts and states are governed by the typed registry `packages/contracts/src/blueprint-v2.ts`, which tests pin: **50 engines, 99 workflow families (WF01–WF99), 13 studios, 10 brains, 13 persona aliases, 13 canonical executing agents.** Earlier counts quoted inside Parts I–VI (for example "33 logical engines" or "36 workflow families") are historical.
+**How to read it:** Parts I–VI are the v2.1 base. Parts VII–XVII add each later version in order (Part XVII is proposed). **Where a later Part differs from an earlier one, the later Part governs.** Counts and states are governed by the typed registry `packages/contracts/src/blueprint-v2.ts`, which tests pin: **52 engines, 102 workflow families (WF01–WF106), 13 studios, 10 brains, 13 persona aliases, 13 canonical executing agents.** Earlier counts quoted inside Parts I–VI (for example "33 logical engines" or "36 workflow families") are historical.
 
 **Future changes:** update this file in place, bump the version line above, and change the registry and its tests in the same PR. Do not create new versioned blueprint files.
 
@@ -1599,7 +1599,9 @@ Extend **existing 500-scenario planned E2E matrix** with these requirements in T
 
 **Then R3/R4 extensions:** deeper manifest/memory/knowledge, dynamic teams, model/MCP/A2A adapters and workflow compiler; provider-backed SEO/VoC/PR/partner/revenue intelligence. Only then claim complete engines.
 
-**Release truth rule:** \`PARTIAL\` means bounded advisory logic is present. \`VERIFIED_IMPLEMENTED\` requires real source data authority, provider eligibility, operational command, negative tests, staged and customer acceptance and documented rollback. No asset, agent, workflow or PR can self-authorize release.
+**Release truth rule:** \`PARTIAL\` means bounded advisory logic is present. \`VERIFIED_IMPLEMENTED\` requires real source data authority, provider eligibility, operational command, negative tests, staged and customer acceptance and documented rollback. No asset, agent, workflow or PR can self-authorize release. **A `PASS` record verifies an item only when it carries a customer action** - a real send, a real approval by a real reviewer, a real payment, or an external peer completing a real call - named with the customer, a reference that is not our own commit, pull request, CI run or local test, and a date that is not after the record. Internal tests alone keep an item `PARTIAL`.
+
+**The `DEFERRED` state (Part XVII, XVII.12):** a capability may be recorded as `DEFERRED` when it is deliberately not being built. A deferred item keeps its id and its owner, so nothing is deleted and the one-owner rule still holds, and it must carry a reason and a review date in the registry (`deferred.reason` and `deferred.reviewDate`). Deferral is neither a promotion nor a deletion: a deferred item counts as unresolved everywhere it is reported, and the registry refuses to build if a reason or a future review date is missing.
 
 ---
 

@@ -7,9 +7,13 @@
  * Partial means internal simulated or limited governance only,
  * NEVER permission to send or a production-ready customer capability.
  */
-export type TargetRelease='R0'|'R1'|'R2'|'R3'|'R4'|'R5';
-export type TargetState='NOT_IMPLEMENTED'|'DRAFT_ONLY'|'PARTIAL'|'VERIFIED_IMPLEMENTED';
-export type TargetDomain={id:string;name:string;owner:string;release:TargetRelease;state:TargetState;goal?:string;blocker?:string};
+export type TargetRelease='R0'|'R1'|'R2'|'R3'|'R4'|'R5'|'R6'|'R7';
+export type TargetState='NOT_IMPLEMENTED'|'DRAFT_ONLY'|'PARTIAL'|'VERIFIED_IMPLEMENTED'|'DEFERRED';
+/** Part XVII (XVII.12): `deferred` carries the reason and the review date together, so a row that is not deferred
+ * cannot hold a stray reason and the pair cannot drift apart. A deferred row keeps its id and its owner: deferral is
+ * neither a deletion nor a promotion. */
+export type TargetDomain={id:string;name:string;owner:string;release:TargetRelease;state:TargetState;goal?:string;blocker?:string;
+ deferred?:{reason:string;reviewDate:string}};
 export type TargetAlias={id:string;name:string;canonicalAgentId:string;state:'COGNITIVE_ALIAS_TARGET'|'PERSONA_ALIAS_TARGET'};
 export const TARGET_ENGINES = [
   {
@@ -461,6 +465,24 @@ export const TARGET_ENGINES = [
     "owner": "Platform Operations",
     "state": "PARTIAL",
     "blocker": "Approved Part XII (v2.6) operations amendment. Delivered (R3e, merged PR #227; R4a): JSON request logs with request and verified tenant id and redacted messages, error class and stack; per-process tenant/user rate limits applied before session and permission lookups plus a capped onboarding bucket; readiness covering database role and required workers (production refuses to start without MARKETING_REQUIRED_WORKERS); request metrics; separate worker process mode; HA/PITR and release runbook. R4c adds tenant-fenced shared PostgreSQL buckets, trusted-proxy address buckets, replica-labelled metrics and worker-age alerts. Restore evidence is collected in CI and locally. Remaining: owner deployment and tracing decisions and independent deployment acceptance."
+  },
+  {
+    "id": "E51",
+    "name": "Customer and event plane",
+    "goal": "A real customer record: identity, profile, events, segments and consent linkage, with erasure and export that reach every derived store.",
+    "release": "R7",
+    "owner": "Customer Data",
+    "state": "PARTIAL",
+    "blocker": "Approved Part XVII (v3.1, 10 December 2026) as XVII.2. Delivered in the same tranche that registers it: seven tenant-scoped tables (Person, PersonIdentity, ProfileTrait, CustomerEvent, SegmentDefinition, SegmentSnapshot, IdentityMerge) with FORCE RLS, hashed identity only (the migration refuses anything but a sha256 value_hash), an append-only event table with a tenant-unique idempotency key, a bounded segment grammar compiled to parameterised SQL, an immutable snapshot whose hash an approval binds to, a reversible audited merge, and an erasure that returns a certificate naming every store. Remaining: consent linkage rows against the E29 ledger, export, the object-store and model-cache erasure paths (this tranche writes neither, so both report zero), and criterion 7's 100,000-profile load measurement. Not verified: internal tests alone keep this PARTIAL."
+  },
+  {
+    "id": "E53",
+    "name": "Pack substrate",
+    "goal": "A client-specific rule pack is data, not code: one signed versioned format whose rules add review and never relax a platform floor, with the pack version bound into the approval.",
+    "release": "R7",
+    "owner": "Compliance Engineering",
+    "state": "PARTIAL",
+    "blocker": "Approved Part XVII (v3.1, 10 December 2026) as XVII.7, with Ahmed Zayed named as the accountable regulatory owner for all three regional packs. Delivered in the same tranche that registers it: the pack schema and a validator that names the failing field, the four floor checks (consent, exact approval, tenant scope, maker not equal to checker), ed25519 verification against a configured key id, append-only activation that refuses a version that is not newer, staleness evidence for approvals a new version now fails, the pack id and version bound into the digested approval scope, re-affirmation periods copied onto the approval record, an explicit single-approver fact, an append-only rule-change log, and a validation CLI a third party can run without platform source. The three regional packs (Egypt EDA, Saudi SFDA, UAE licence) ship as data with dated sources, unsigned until the release environment signs them. Remaining: the regulatory owner\'s line-by-line sign-off of the rule wording, a managed key service (the deploy environment holds the key today), and independent acceptance."
   }
 ] as const satisfies readonly TargetDomain[];
 export const TARGET_WORKFLOWS = [
@@ -1351,6 +1373,33 @@ export const TARGET_WORKFLOWS = [
     "owner": "Experience",
     "state": "PARTIAL",
     "blocker": "Approved Part XVI (v3.0) amendment (9 Dec 2026). C11b (9 Dec 2026): governed rules (draft, submit, second-person approval enforced in the service and the database, pause, resume, retire) over the platform's existing notification events, with conditions on severity, source and text; evaluated inside the notification sweep, idempotent per rule and event, capped per hour, never triggered by their own output, internal notifications only, audited per firing; a dry run over the last 7 days of delivered notifications. Remaining: task, approval-request and workflow actions, the Settings rule builder UI (Codex R11d) and independent acceptance."
+  },
+  {
+    "id": "WF100",
+    "name": "Customer identity and profile ingestion",
+    "goal": "Bring a person into the plane from a CSV import or a WF94 lead capture, hashed and deduplicated by identity, with provenance on every row and rejected rows reported with their reasons.",
+    "release": "R7",
+    "owner": "Customer Data",
+    "state": "PARTIAL",
+    "blocker": "Approved Part XVII (v3.1, 10 December 2026) as XVII.2. Delivered: tenant and brand scoped import of up to 10,000 rows, identity hashed before it is stored, an existing identity matches instead of duplicating, traits carry their provenance, and every rejected row names its reason. Remaining: consent linkage against the E29 ledger, export, and independent acceptance."
+  },
+  {
+    "id": "WF101",
+    "name": "Segment definition, preview and snapshot",
+    "goal": "Define a bounded segment over traits and events, preview its count, and freeze the membership as an immutable snapshot an approval can bind to.",
+    "release": "R7",
+    "owner": "Customer Data",
+    "state": "PARTIAL",
+    "blocker": "Approved Part XVII (v3.1, 10 December 2026) as XVII.2. Delivered: a bounded grammar with a fixed depth and node budget, compilation to parameterised SQL (no value is ever interpolated), a preview count, and an immutable snapshot whose hash is stable for the same membership. Remaining: the 100,000-profile load measurement, binding the snapshot hash into the approval request itself, and independent acceptance."
+  },
+  {
+    "id": "WF106",
+    "name": "Rule pack authoring, signing and activation",
+    "goal": "Author a pack against the published schema, validate it with the CLI, sign it, activate it append-only, and bind its version and reviewer roles into the approvals it governs.",
+    "release": "R7",
+    "owner": "Compliance Engineering",
+    "state": "PARTIAL",
+    "blocker": "Approved Part XVII (v3.1, 10 December 2026) as XVII.7. Delivered: schema validation with named field errors, floor rejection naming the floor, ed25519 verification against the configured key id, append-only activation that refuses a version that is not newer and supersedes the previous one, staleness evidence for approvals the new version now fails, re-affirmation periods and the single-approver fact on the approval record, and a CLI that validates a third-party pack without platform source. Remaining: the regulatory owner\'s wording sign-off, the managed key service, and independent acceptance."
   }
 ] as const satisfies readonly TargetDomain[];
 export const TARGET_STUDIOS = [
@@ -1613,14 +1662,59 @@ export const TARGET_PERSONAS = [
   }
 ] as const satisfies readonly TargetAlias[];
 export const TARGET_BLUEPRINT_VERSION='3.0' as const;
-export const TARGET_COUNTS = {engines:50,workflows:99,studios:13,brains:10,personas:13} as const;
+/** The date this registry revision records, used to check that a deferred review date is in the future. */
+export const TARGET_AS_OF_DATE='2026-12-10' as const;
+/** The lifecycle order of the states, for reports and for reading the rules table. */
+export const TARGET_STATES:readonly TargetState[]=['NOT_IMPLEMENTED','DRAFT_ONLY','PARTIAL','VERIFIED_IMPLEMENTED','DEFERRED'];
+/** Every state change has a stated entry condition. VERIFIED_IMPLEMENTED is reachable only from PARTIAL, and only
+ * with a PASS acceptance record that carries a customer action (acceptance-records.ts enforces that part). */
+export const TARGET_STATE_RULES:Readonly<Record<TargetState,{canEnterFrom:readonly TargetState[];requires:string}>>={
+ NOT_IMPLEMENTED:{canEnterFrom:['DRAFT_ONLY','DEFERRED'],requires:'nothing'},
+ DRAFT_ONLY:{canEnterFrom:['NOT_IMPLEMENTED','DEFERRED'],requires:'a note in blocker naming what was drafted'},
+ PARTIAL:{canEnterFrom:['DRAFT_ONLY','DEFERRED','VERIFIED_IMPLEMENTED'],requires:'a dated note in blocker naming what is delivered and what remains'},
+ VERIFIED_IMPLEMENTED:{canEnterFrom:['PARTIAL'],requires:'a PASS acceptance record with a customer action'},
+ DEFERRED:{canEnterFrom:['NOT_IMPLEMENTED','DRAFT_ONLY','PARTIAL'],requires:'deferred.reason and a future deferred.reviewDate'},
+};
+/** Whether one state may follow another. Reads TARGET_STATE_RULES; there is no second list of allowed moves. */
+export function canTransition(from:TargetState,to:TargetState):boolean{
+ return TARGET_STATE_RULES[to].canEnterFrom.includes(from);
+}
+const ISO_DAY=/^\d{4}-\d{2}-\d{2}$/;
+/** Every way a set of rows breaks the state rules, as readable strings. Pure, so a test can hand it fake rows. */
+export function registryStateProblems(items:readonly (readonly TargetDomain[])[]):string[]{
+ const seen=new Set<string>(),problems:string[]=[];
+ for(const group of items){
+  for(const item of group){
+   if(seen.has(item.id))problems.push('duplicated id '+item.id);
+   seen.add(item.id);
+   if(!item.owner||!item.owner.trim())problems.push('empty owner on '+item.id);
+   if(item.state==='DEFERRED'){
+    const d=item.deferred;
+    if(!d||!d.reason||d.reason.trim().length<3)problems.push('deferred '+item.id+' has no reason');
+    if(!d||!ISO_DAY.test(d.reviewDate)||Number.isNaN(Date.parse(d.reviewDate+'T00:00:00Z')))problems.push('deferred '+item.id+' has no review date');
+    else if(d.reviewDate<=TARGET_AS_OF_DATE)problems.push('deferred '+item.id+' review date '+d.reviewDate+' is not in the future');
+   }else if(item.deferred!==undefined)problems.push(item.id+' is '+item.state+' but carries a deferral');
+  }
+ }
+ return problems;
+}
+/** Throws when the real registry breaks the state rules (engines, workflows and studios; brains and personas are
+ * aliases with no owner, release or lifecycle of their own): a deferred row without a reason and a future review date, a
+ * non-deferred row carrying deferral, a duplicated id, or an empty owner. */
+export function assertRegistryStates():void{
+ const problems=registryStateProblems([TARGET_ENGINES,TARGET_WORKFLOWS,TARGET_STUDIOS]);
+ if(problems.length)throw new Error('Registry state rules violated - '+problems.join('; '));
+}
+export const TARGET_COUNTS = {engines:52,workflows:102,studios:13,brains:10,personas:13} as const;
 export const RELEASE_GATES = {
  R0:['Migration dry-run on existing data','Multi-process staging fault injection','Provider billing discrepancy governance','High vulnerability review','Restore drill'],
  R1:['Two tenants and agency grant isolation','PostgreSQL RLS on tenant tables','Scoped IAM/ABAC and entitlement checks','Exact content/audience approval binding','Versioned asset rights'],
  R2:['One tested social API capability','Approved post external intent and reconciliation','Editable design provenance','Email consent and suppression','Brief-to-publish UAT'],
  R3:['Bounded, versioned team and workflow compiler','Multi-model policy and cost settlement','MCP/A2A trust and tool governance','Hybrid knowledge ACL and memory deletion','Evaluated agent and skill release'],
  R4:['Lawful source acquisition','Verified CRM/PIM authority','Price margin and finance approvals','Loyalty financial liability','Conversion attribution provenance'],
- R5:['Paid media provider permissions','Messaging opt-in and templates','Influencer and commerce legal review','Marketplace package security']
+ R5:['Paid media provider permissions','Messaging opt-in and templates','Influencer and commerce legal review','Marketplace package security'],
+ R6:['A stranger completes signup to published asset unaided','Every plan limit is enforced server-side','An invoice reconciles to usage within 0.5%','One tenant moves between cells in rehearsal','Ten connectors certified'],
+ R7:['Import, merge, unmerge and erasure each proven on real data','A segment snapshot is bound into an approval','A cross-tenant read is refused at the database role','A deletion certificate names every store']
 } as const;
 export type BlueprintInventory={
  version:typeof TARGET_BLUEPRINT_VERSION;asOfCommit:string;targetStateOnly:true;

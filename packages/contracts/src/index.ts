@@ -8,6 +8,7 @@ export type CampaignCreatedEvent=z.infer<typeof CampaignCreatedEventSchema>;
 export * from './events.js'; export * from './approval.js'; export * from './commands.js';
 // v2 is a target-state inventory, never an execution authority.
 export * from './blueprint-v2.js';
+export * from './structure-map.js';
 export * from './closeout-remaining.js';
 export * from './blueprint-v2-compiler.js';
 
@@ -32,3 +33,6 @@ export * from './acceptance-records.js';
 export * from './token-bucket.js';
 export * from './pilot-messages.js';
 export * from './live-connectors.js';
+export * from './customer-plane.js';
+export * from './rule-packs.js';
+export * from './rule-packs/index.js';

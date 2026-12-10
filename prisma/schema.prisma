@@ -62,6 +62,19 @@ model Organization {
   adBudgetRules AdBudgetRule[]
   adBudgetEvaluations AdBudgetEvaluation[]
   adBudgetMoves AdBudgetMove[]
+  // Part XVII E51 customer and event plane
+  people Person[]
+  personIdentities PersonIdentity[]
+  profileTraits ProfileTrait[]
+  customerEvents CustomerEvent[]
+  segmentDefinitions SegmentDefinition[]
+  segmentSnapshots SegmentSnapshot[]
+  identityMerges IdentityMerge[]
+  // Part XVII E53 pack substrate
+  rulePackVersions RulePackVersion[]
+  rulePackStaleMarks RulePackStaleMark[]
+  rulePackApprovalCycles RulePackApprovalCycle[]
+  rulePackBreakGlass RulePackBreakGlass[]
   // v2.7 Part XIII WF94-WF95
   trackingLinks MarketingTrackingLink[]
   trackingLinkVisitDays MarketingTrackingLinkVisitDay[]
@@ -749,6 +762,8 @@ model Brand {
   emailSimulations MarketingEmailSimulation[]
   socialCommunityCases SocialCommunityCase[]
   conversionForms MarketingConversionForm[]
+  people Person[]
+  segmentDefinitions SegmentDefinition[]
   @@unique([organizationId,slug])
   @@unique([organizationId,id])
   @@index([organizationId,status])
@@ -3954,4 +3969,241 @@ model AutomationRuleFiring {
  @@unique([organizationId,id])
  @@unique([organizationId,firingKey])
  @@index([organizationId,ruleId,firedAt])
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Part XVII E51 — customer and event plane (XVII.2). Identity is hashed, never stored in clear: the tables below
+// hold value_hash for an email or a phone and no column anywhere holds the value itself. Consent and permanent
+// suppression stay in E29; this plane links to them and never duplicates them.
+// ─────────────────────────────────────────────────────────────────────────────
+model Person {
+  id String @id @default(cuid())
+  organizationId String
+  brandId String
+  canonicalRef String
+  lifecycleStage String @default("LEAD")
+  provenance String
+  erasedAt DateTime?
+  createdBy String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  brand Brand @relation(fields:[organizationId,brandId],references:[organizationId,id],onDelete:Restrict)
+  identities PersonIdentity[]
+  traits ProfileTrait[]
+  events CustomerEvent[]
+  mergedAway IdentityMerge[] @relation("MergeLoser")
+  mergedInto IdentityMerge[] @relation("MergeWinner")
+  @@unique([organizationId,id])
+  @@unique([organizationId,canonicalRef])
+  @@index([organizationId,brandId,lifecycleStage],map:"Person_org_brand_stage_idx")
+}
+
+/// (type, value_hash, verified_at, source). The value itself is never stored in this plane.
+model PersonIdentity {
+  id String @id @default(cuid())
+  organizationId String
+  personId String
+  type String
+  valueHash String
+  verifiedAt DateTime?
+  source String
+  createdAt DateTime @default(now())
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  person Person @relation(fields:[organizationId,personId],references:[organizationId,id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@unique([organizationId,type,valueHash])
+  @@index([organizationId,personId],map:"PersonIdentity_org_person_idx")
+}
+
+/// One row per person and trait key; the latest observation wins and carries its own provenance.
+model ProfileTrait {
+  id String @id @default(cuid())
+  organizationId String
+  personId String
+  key String
+  valueText String?
+  valueNumber Float?
+  valueBool Boolean?
+  provenance String
+  observedAt DateTime
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  person Person @relation(fields:[organizationId,personId],references:[organizationId,id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@unique([organizationId,personId,key])
+  @@index([organizationId,key],map:"ProfileTrait_org_key_idx")
+}
+
+/// Append-only. The idempotency key is unique per tenant, so a replay returns the first event and writes nothing.
+model CustomerEvent {
+  id String @id @default(cuid())
+  organizationId String
+  personId String
+  idempotencyKey String
+  type String
+  schemaVersion Int
+  retentionClass String
+  occurredAt DateTime
+  payload Json
+  ingestedBy String
+  createdAt DateTime @default(now())
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  person Person @relation(fields:[organizationId,personId],references:[organizationId,id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@unique([organizationId,idempotencyKey])
+  @@index([organizationId,personId,occurredAt],map:"CustomerEvent_org_person_time_idx")
+  @@index([organizationId,type,occurredAt],map:"CustomerEvent_org_type_time_idx")
+}
+
+/// A bounded expression, versioned, with the SQL it compiled to stored beside it so a snapshot can be reproduced.
+model SegmentDefinition {
+  id String @id @default(cuid())
+  organizationId String
+  brandId String
+  name String
+  version Int @default(1)
+  definition Json
+  compiledSql String
+  compiledParams Json
+  createdBy String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  brand Brand @relation(fields:[organizationId,brandId],references:[organizationId,id],onDelete:Restrict)
+  snapshots SegmentSnapshot[]
+  @@unique([organizationId,id])
+  @@unique([organizationId,brandId,name,version],map:"SegmentDefinition_org_brand_name_version_key")
+  @@index([organizationId,brandId],map:"SegmentDefinition_org_brand_idx")
+}
+
+/// Immutable. This is the row an approval's audience snapshot hash points at.
+model SegmentSnapshot {
+  id String @id @default(cuid())
+  organizationId String
+  definitionId String
+  definitionVersion Int
+  hash String
+  memberCount Int
+  memberRefs Json
+  compiledSql String
+  compiledParams Json
+  approvalId String?
+  createdBy String
+  createdAt DateTime @default(now())
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  definition SegmentDefinition @relation(fields:[organizationId,definitionId],references:[organizationId,id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@unique([organizationId,hash])
+  @@index([organizationId,definitionId],map:"SegmentSnapshot_org_definition_idx")
+}
+
+/// Reversible merge. The loser's identities move to the winner and come back on unmerge; both operations are audited.
+model IdentityMerge {
+  id String @id @default(cuid())
+  organizationId String
+  winnerPersonId String
+  loserPersonId String
+  state String @default("MERGED")
+  reason String
+  movedIdentityIds Json
+  mergedBy String
+  mergedAt DateTime @default(now())
+  undoneBy String?
+  undoneAt DateTime?
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  winner Person @relation("MergeWinner",fields:[organizationId,winnerPersonId],references:[organizationId,id],onDelete:Restrict,map:"IdentityMerge_org_winner_fkey")
+  loser Person @relation("MergeLoser",fields:[organizationId,loserPersonId],references:[organizationId,id],onDelete:Restrict,map:"IdentityMerge_org_loser_fkey")
+  @@unique([organizationId,id])
+  @@index([organizationId,winnerPersonId],map:"IdentityMerge_org_winner_idx")
+  @@index([organizationId,loserPersonId],map:"IdentityMerge_org_loser_idx")
+}
+
+/// A break-glass invocation lets one campaign past a pack blocker and forces a retrospective review inside a fixed
+/// window. The reason is required and stored: an invocation without a stated cause is not recordable.
+model RulePackBreakGlass {
+  id String @id @default(cuid())
+  organizationId String
+  approvalId String
+  packId String
+  packVersion String
+  reason String
+  invokedBy String
+  invokedAt DateTime @default(now())
+  reviewDueAt DateTime
+  reviewState String @default("PENDING")
+  reviewedBy String?
+  reviewedAt DateTime?
+  selfReviewed Boolean @default(false)
+  outcome String?
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@index([organizationId,reviewState,reviewDueAt])
+  @@index([organizationId,approvalId])
+}
+
+// Part XVII E53 — pack substrate (XVII.7). A pack is signed data, activated append-only, and its version is bound into
+// the approval. No key material is stored here: only the key id and the signature the pack carries.
+// ─────────────────────────────────────────────────────────────────────────────
+model RulePackVersion {
+  id String @id @default(cuid())
+  organizationId String
+  packId String
+  version String
+  jurisdiction String
+  industry String
+  effectiveFrom DateTime
+  effectiveTo DateTime?
+  payload Json
+  payloadDigest String
+  signatureKeyId String
+  signatureValue String
+  owner String
+  state String @default("ACTIVE")
+  activatedBy String
+  activatedAt DateTime @default(now())
+  supersededByVersion String?
+  supersededAt DateTime?
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@unique([organizationId,packId,version])
+  @@index([organizationId,packId,state],map:"RulePackVersion_org_pack_state_idx")
+}
+
+/// Append-only evidence that a pack version change made an approval stale. Nothing is edited or deleted.
+model RulePackStaleMark {
+  id String @id @default(cuid())
+  organizationId String
+  approvalId String
+  packId String
+  fromVersion String
+  toVersion String
+  failedRuleIds Json
+  markedAt DateTime @default(now())
+  markedBy String
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@index([organizationId,approvalId],map:"RulePackStaleMark_org_approval_idx")
+  @@index([organizationId,packId,toVersion],map:"RulePackStaleMark_org_pack_version_idx")
+}
+
+/// A pack approval that has expired needs re-affirmation. The period is copied onto the row, never read from a default.
+model RulePackApprovalCycle {
+  id String @id @default(cuid())
+  organizationId String
+  approvalId String
+  packId String
+  packVersion String
+  reviewerId String?
+  authorId String
+  singleApprover Boolean @default(false)
+  reaffirmEveryDays Int
+  expiresAt DateTime
+  state String @default("ACTIVE")
+  reaffirmedAt DateTime?
+  createdAt DateTime @default(now())
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@index([organizationId,packId,packVersion],map:"RulePackApprovalCycle_org_pack_idx")
 }

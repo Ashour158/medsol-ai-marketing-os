@@ -10,7 +10,7 @@ describe('Integrated target inventory and canonical marketing engine authority',
   expect(inventory.version).toBe('3.0');
   for(const alias of [...inventory.brains,...inventory.personas])
    expect(ids.has(alias.canonicalAgentId)).toBe(true);
-  expect(inventory.counts).toEqual({engines:50,workflows:99,studios:13,brains:10,personas:13});
+  expect(inventory.counts).toEqual({engines:52,workflows:102,studios:13,brains:10,personas:13});
  });
  it('restricts read-only blueprint inventory to an authenticated auditor',()=>{
   const p=permissionForMarketingRoute('GET','/marketing/architecture/blueprint');
