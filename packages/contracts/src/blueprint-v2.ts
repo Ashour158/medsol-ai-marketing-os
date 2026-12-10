@@ -8,8 +8,12 @@
  * NEVER permission to send or a production-ready customer capability.
  */
 export type TargetRelease='R0'|'R1'|'R2'|'R3'|'R4'|'R5';
-export type TargetState='NOT_IMPLEMENTED'|'DRAFT_ONLY'|'PARTIAL'|'VERIFIED_IMPLEMENTED';
-export type TargetDomain={id:string;name:string;owner:string;release:TargetRelease;state:TargetState;goal?:string;blocker?:string};
+export type TargetState='NOT_IMPLEMENTED'|'DRAFT_ONLY'|'PARTIAL'|'VERIFIED_IMPLEMENTED'|'DEFERRED';
+/** Part XVII (XVII.12): `deferred` carries the reason and the review date together, so a row that is not deferred
+ * cannot hold a stray reason and the pair cannot drift apart. A deferred row keeps its id and its owner: deferral is
+ * neither a deletion nor a promotion. */
+export type TargetDomain={id:string;name:string;owner:string;release:TargetRelease;state:TargetState;goal?:string;blocker?:string;
+ deferred?:{reason:string;reviewDate:string}};
 export type TargetAlias={id:string;name:string;canonicalAgentId:string;state:'COGNITIVE_ALIAS_TARGET'|'PERSONA_ALIAS_TARGET'};
 export const TARGET_ENGINES = [
   {
@@ -1613,6 +1617,49 @@ export const TARGET_PERSONAS = [
   }
 ] as const satisfies readonly TargetAlias[];
 export const TARGET_BLUEPRINT_VERSION='3.0' as const;
+/** The date this registry revision records, used to check that a deferred review date is in the future. */
+export const TARGET_AS_OF_DATE='2026-12-10' as const;
+/** The lifecycle order of the states, for reports and for reading the rules table. */
+export const TARGET_STATES:readonly TargetState[]=['NOT_IMPLEMENTED','DRAFT_ONLY','PARTIAL','VERIFIED_IMPLEMENTED','DEFERRED'];
+/** Every state change has a stated entry condition. VERIFIED_IMPLEMENTED is reachable only from PARTIAL, and only
+ * with a PASS acceptance record that carries a customer action (acceptance-records.ts enforces that part). */
+export const TARGET_STATE_RULES:Readonly<Record<TargetState,{canEnterFrom:readonly TargetState[];requires:string}>>={
+ NOT_IMPLEMENTED:{canEnterFrom:['DRAFT_ONLY','DEFERRED'],requires:'nothing'},
+ DRAFT_ONLY:{canEnterFrom:['NOT_IMPLEMENTED','DEFERRED'],requires:'a note in blocker naming what was drafted'},
+ PARTIAL:{canEnterFrom:['DRAFT_ONLY','DEFERRED','VERIFIED_IMPLEMENTED'],requires:'a dated note in blocker naming what is delivered and what remains'},
+ VERIFIED_IMPLEMENTED:{canEnterFrom:['PARTIAL'],requires:'a PASS acceptance record with a customer action'},
+ DEFERRED:{canEnterFrom:['NOT_IMPLEMENTED','DRAFT_ONLY','PARTIAL'],requires:'deferred.reason and a future deferred.reviewDate'},
+};
+/** Whether one state may follow another. Reads TARGET_STATE_RULES; there is no second list of allowed moves. */
+export function canTransition(from:TargetState,to:TargetState):boolean{
+ return TARGET_STATE_RULES[to].canEnterFrom.includes(from);
+}
+const ISO_DAY=/^\d{4}-\d{2}-\d{2}$/;
+/** Every way a set of rows breaks the state rules, as readable strings. Pure, so a test can hand it fake rows. */
+export function registryStateProblems(items:readonly (readonly TargetDomain[])[]):string[]{
+ const seen=new Set<string>(),problems:string[]=[];
+ for(const group of items){
+  for(const item of group){
+   if(seen.has(item.id))problems.push('duplicated id '+item.id);
+   seen.add(item.id);
+   if(!item.owner||!item.owner.trim())problems.push('empty owner on '+item.id);
+   if(item.state==='DEFERRED'){
+    const d=item.deferred;
+    if(!d||!d.reason||d.reason.trim().length<3)problems.push('deferred '+item.id+' has no reason');
+    if(!d||!ISO_DAY.test(d.reviewDate)||Number.isNaN(Date.parse(d.reviewDate+'T00:00:00Z')))problems.push('deferred '+item.id+' has no review date');
+    else if(d.reviewDate<=TARGET_AS_OF_DATE)problems.push('deferred '+item.id+' review date '+d.reviewDate+' is not in the future');
+   }else if(item.deferred!==undefined)problems.push(item.id+' is '+item.state+' but carries a deferral');
+  }
+ }
+ return problems;
+}
+/** Throws when the real registry breaks the state rules (engines, workflows and studios; brains and personas are
+ * aliases with no owner, release or lifecycle of their own): a deferred row without a reason and a future review date, a
+ * non-deferred row carrying deferral, a duplicated id, or an empty owner. */
+export function assertRegistryStates():void{
+ const problems=registryStateProblems([TARGET_ENGINES,TARGET_WORKFLOWS,TARGET_STUDIOS]);
+ if(problems.length)throw new Error('Registry state rules violated - '+problems.join('; '));
+}
 export const TARGET_COUNTS = {engines:50,workflows:99,studios:13,brains:10,personas:13} as const;
 export const RELEASE_GATES = {
  R0:['Migration dry-run on existing data','Multi-process staging fault injection','Provider billing discrepancy governance','High vulnerability review','Restore drill'],
