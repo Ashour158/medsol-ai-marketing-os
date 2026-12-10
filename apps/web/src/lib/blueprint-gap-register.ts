@@ -8,7 +8,7 @@ export type GapEntry={id:string;name:string;owner:string;release:string;state:st
  blocker?:string;goal?:string};
 export type GapInventory={version:string;targetStateOnly:boolean;
  counts:Record<string,number>;engines:GapEntry[];workflows:GapEntry[]};
-export const GAP_STATES=['NOT_IMPLEMENTED','DRAFT_ONLY','PARTIAL','VERIFIED_IMPLEMENTED'] as const;
+export const GAP_STATES=['NOT_IMPLEMENTED','DRAFT_ONLY','PARTIAL','VERIFIED_IMPLEMENTED','DEFERRED'] as const;
 export function validateGapInventory(input:GapInventory){
  if(input?.version!==TARGET_BLUEPRINT_VERSION||input.targetStateOnly!==true||
   input.counts?.engines!==TARGET_COUNTS.engines||input.counts?.workflows!==TARGET_COUNTS.workflows||
