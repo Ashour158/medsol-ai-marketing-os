@@ -40,9 +40,9 @@ export const LAUNCH_DECISIONS:readonly {id:string;decision:string;state:OwnerDec
 
 const norm=(s:string)=>s.trim().toLowerCase();
 /** References that point at our own machinery: a commit, a pull request, a CI run or a local test is not a customer. */
-const OWN_MACHINERY=['github.com','githubusercontent.com','commit','pull','actions/runs','vitest','localhost'];
+const OWN_MACHINERY=/(^|[^a-z0-9])(github\.com|githubusercontent\.com|gitlab\.com|commits?|pull( request)?s?|pr ?#?\d+|merge request|actions\/runs|ci run|vitest|playwright|localhost)([^a-z0-9]|$)/;
 /** The platform naming itself as the customer. */
-const PLATFORM_ITSELF=['medsol','instinct','agent'];
+const PLATFORM_ITSELF=/(^|[^a-z0-9])(medsol|instinct|agent)([^a-z0-9]|$)/;
 const DAY=/^\d{4}-\d{2}-\d{2}$/;
 /** True only for a real customer action: the right kind, a reference that is not our own machinery, a named customer
  * who is not the reviewer, a builder or the platform, and a date that is not after the record. */
@@ -52,11 +52,11 @@ export function hasCustomerAction(r:AcceptanceRecord):boolean{
  const reference=(a.reference??'').trim();
  if(!reference)return false;
  const low=norm(reference);
- if(OWN_MACHINERY.some(m=>low.includes(m)))return false;
+ if(OWN_MACHINERY.test(low))return false;
  const customer=(a.customer??'').trim();
  if(customer.length<3)return false;
  const c=norm(customer);
- if(c===norm(r.reviewer)||BUILDERS.some(b=>c.includes(b))||PLATFORM_ITSELF.some(x=>c.includes(x)))return false;
+ if(c===norm(r.reviewer)||BUILDERS.some(b=>c.includes(b))||PLATFORM_ITSELF.test(c))return false;
  if(!DAY.test(a.occurredOn??'')||Number.isNaN(Date.parse(a.occurredOn+'T00:00:00Z')))return false;
  return a.occurredOn<=r.date;
 }

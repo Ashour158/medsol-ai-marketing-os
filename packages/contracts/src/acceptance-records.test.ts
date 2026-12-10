@@ -74,3 +74,17 @@ describe('R4e independent acceptance',()=>{
   expect(LAUNCH_DECISIONS.filter(d=>d.state==='DEFERRED').every(d=>(d.note?.length??0)>40)).toBe(true);
  });
 });
+
+describe('customer action reference matching (review fix)',()=>{
+ const base:any={id:'x',verdict:'PASS',reviewer:'Dr Rania',date:'2026-12-10',evidence:['e'],environment:'pilot'};
+ const t=(reference:string,customer:string)=>hasCustomerAction({...base,customerAction:{kind:'REAL_SEND',reference,customer,occurredOn:'2026-12-09'}});
+ it('refuses a pull request or commit reference as customer evidence',()=>{
+  for(const r of ['PR 262 merged','pr #262','merged pull request','commit abc123','https://github.com/x/y','CI run 99','localhost:3000'])expect(t(r,'Acme Clinic')).toBe(false);
+ });
+ it('does not refuse a real reference or customer only because a word contains a banned fragment',()=>{
+  expect(t('committee-minutes-7','Acme Clinic')).toBe(true);
+  expect(t('INV-2026-114','Agentis Health')).toBe(true);
+  expect(t('INV-2026-114','Pullman Hospital')).toBe(true);
+  expect(t('INV-2026-114','the agent')).toBe(false);
+ });
+});
