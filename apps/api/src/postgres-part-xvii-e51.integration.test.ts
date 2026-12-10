@@ -21,7 +21,7 @@ describe('Part XVII E51 customer and event plane',()=>{
   try{
    await db.organization.create({data:{id:org,name:'E51 Import Tenant'}});
    await db.brand.create({data:{id:brand,organizationId:org,slug:'e51',name:'E51 Brand',createdBy:user}});
-   await db.user.create({data:{id:user,organizationId:org,email:user+'@example.invalid',name:'E51 User'}});
+   await db.user.create({data:{role:'ADMIN',id:user,organizationId:org,email:user+'@example.invalid',name:'E51 User'}});
    const plane=new CustomerPlaneService(db),identity=actor(user,org);
    const rows=Array.from({length:10000},(_,i)=>({name:'Person '+i,email:'person'+i+'@fixture.invalid',
     phone:'+2010000'+String(i).padStart(5,'0'),country:'EG',score:i%100}));
@@ -49,7 +49,7 @@ describe('Part XVII E51 customer and event plane',()=>{
   try{
    await db.organization.create({data:{id:org,name:'E51 Event Tenant'}});
    await db.brand.create({data:{id:brand,organizationId:org,slug:'e51e',name:'E51 Event Brand',createdBy:user}});
-   await db.user.create({data:{id:user,organizationId:org,email:user+'@example.invalid',name:'E51 User'}});
+   await db.user.create({data:{role:'ADMIN',id:user,organizationId:org,email:user+'@example.invalid',name:'E51 User'}});
    const plane=new CustomerPlaneService(db),identity=actor(user,org);
    const imported=await plane.importCsv(identity,{brandId:brand,batchRef:'batch-events',
     rows:[{email:'event-person@fixture.invalid'}]});
@@ -73,7 +73,7 @@ describe('Part XVII E51 customer and event plane',()=>{
   try{
    await db.organization.create({data:{id:org,name:'E51 Merge Tenant'}});
    await db.brand.create({data:{id:brand,organizationId:org,slug:'e51m',name:'E51 Merge Brand',createdBy:user}});
-   await db.user.create({data:{id:user,organizationId:org,email:user+'@example.invalid',name:'E51 User'}});
+   await db.user.create({data:{role:'ADMIN',id:user,organizationId:org,email:user+'@example.invalid',name:'E51 User'}});
    const plane=new CustomerPlaneService(db),identity=actor(user,org);
    await plane.importCsv(identity,{brandId:brand,batchRef:'batch-merge',rows:[
     {email:'winner@fixture.invalid',country:'EG'},
@@ -98,7 +98,7 @@ describe('Part XVII E51 customer and event plane',()=>{
   try{
    await db.organization.create({data:{id:org,name:'E51 Erasure Tenant'}});
    await db.brand.create({data:{id:brand,organizationId:org,slug:'e51x',name:'E51 Erasure Brand',createdBy:user}});
-   await db.user.create({data:{id:user,organizationId:org,email:user+'@example.invalid',name:'E51 User'}});
+   await db.user.create({data:{role:'ADMIN',id:user,organizationId:org,email:user+'@example.invalid',name:'E51 User'}});
    const plane=new CustomerPlaneService(db),identity=actor(user,org);
    await plane.importCsv(identity,{brandId:brand,batchRef:'batch-erase',rows:[{email:'erase@fixture.invalid',country:'EG'}]});
    const person=await db.person.findFirstOrThrow({where:{organizationId:org},select:{canonicalRef:true}});
@@ -118,7 +118,7 @@ describe('Part XVII E51 customer and event plane',()=>{
   try{
    await db.organization.create({data:{id:org,name:'E51 Segment Tenant'}});
    await db.brand.create({data:{id:brand,organizationId:org,slug:'e51s',name:'E51 Segment Brand',createdBy:user}});
-   await db.user.create({data:{id:user,organizationId:org,email:user+'@example.invalid',name:'E51 User'}});
+   await db.user.create({data:{role:'ADMIN',id:user,organizationId:org,email:user+'@example.invalid',name:'E51 User'}});
    const plane=new CustomerPlaneService(db),identity=actor(user,org);
    const rows=[...Array.from({length:40},(_,i)=>({email:'eg'+i+'@fixture.invalid',country:'EG'})),
     ...Array.from({length:10},(_,i)=>({email:'sa'+i+'@fixture.invalid',country:'SA'}))];
@@ -145,7 +145,7 @@ describe('Part XVII E51 customer and event plane',()=>{
   try{
    await db.organization.createMany({data:[{id:org,name:'E51 Tenant'},{id:foreign,name:'E51 Foreign Tenant'}]});
    await db.brand.create({data:{id:brand,organizationId:org,slug:'e51t',name:'E51 Tenant Brand',createdBy:user}});
-   await db.user.create({data:{id:user,organizationId:org,email:user+'@example.invalid',name:'E51 User'}});
+   await db.user.create({data:{role:'ADMIN',id:user,organizationId:org,email:user+'@example.invalid',name:'E51 User'}});
    const plane=new CustomerPlaneService(db),mine=actor(user,org),theirs=actor(user,foreign);
    await plane.importCsv(mine,{brandId:brand,batchRef:'batch-tenant',rows:[{email:'tenant@fixture.invalid',country:'EG'}]});
    const person=await db.person.findFirstOrThrow({where:{organizationId:org},select:{canonicalRef:true}});
