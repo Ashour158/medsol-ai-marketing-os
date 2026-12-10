@@ -65,6 +65,16 @@ export function permissionForMarketingRoute(method: string, path: string): Marke
  if(method==='POST'&&(path==='/marketing/customer/merges'||path==='/marketing/customer/erasures'||
   /^\/marketing\/customer\/merges\/[A-Za-z0-9_-]+\/unmerge$/.test(path)))return 'MANAGE_TENANT';
  if(method==='GET'&&/^\/marketing\/customer\/segments\/[A-Za-z0-9_-]+\/(preview|audience-hash)$/.test(path))return 'READ_PORTFOLIO';
+ // Part XVII XVII.7 E53 pack substrate (fine permission re-checked inside RulePackService)
+ if(method==='GET'&&(path==='/marketing/rule-packs'||path==='/marketing/rule-packs/approvals/expired'||path==='/marketing/rule-packs/break-glass/pending'||
+  /^\/marketing\/rule-packs\/stale\/[A-Za-z0-9_-]+$/.test(path)))return 'READ_PORTFOLIO';
+ if(method==='POST'&&path==='/marketing/rule-packs/activate')return 'MANAGE_TENANT';
+ if(method==='POST'&&path==='/marketing/rule-packs/approvals')return 'MANAGE_CAMPAIGN';
+ if(method==='POST'&&/^\/marketing\/rule-packs\/approvals\/[A-Za-z0-9_-]+\/(reviewer|reaffirm)$/.test(path))return 'DECIDE_APPROVAL';
+ // Break-glass lets one campaign past a pack blocker and forces a retrospective review: invoking is tenant
+ // administration, recording the review is a decision.
+ if(method==='POST'&&path==='/marketing/rule-packs/break-glass')return 'MANAGE_TENANT';
+ if(method==='POST'&&/^\/marketing\/rule-packs\/break-glass\/[A-Za-z0-9_-]+\/review$/.test(path))return 'DECIDE_APPROVAL';
  // Close-out M1 Motion Studio (fine creative:view/edit/approve and claims:review checked in MotionStudioService)
   if(method==='GET'&&(path==='/marketing/motion'||/^\/marketing\/motion\/jobs\/[A-Za-z0-9_-]+$/.test(path)))return 'READ_PORTFOLIO';
   // Close-out Z1
