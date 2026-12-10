@@ -35,6 +35,11 @@ try{
     oidcSubject:subject},
    update:{}}); // No elevated role changes or rebinding from replays
  }
+ // Existing disposable CI-only tenant; no actual provider or spend is enabled.
+ await db.$transaction(async tx=>{
+  await tx.$queryRaw`SELECT set_config('app.marketing_tenant_id','r3y-tenant-a',true)`;
+  await tx.modelBudget.upsert({where:{organizationId:'r3y-tenant-a'},create:{organizationId:'r3y-tenant-a',limitMicros:1000n},update:{}});
+ });
  const count=await db.user.count({where:{id:{in:actors.map(a=>a[0])}}});
  if(count!==4)throw Error('T1E operator subject seed count mismatch');
  const creds=await db.providerCredential.count({where:{
