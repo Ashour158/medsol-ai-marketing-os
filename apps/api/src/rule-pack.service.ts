@@ -1,8 +1,8 @@
 // Blueprint: E53/WF106
 import {BadRequestException,ConflictException,ForbiddenException,Injectable,NotFoundException} from '@nestjs/common';
 import {createHash,createPublicKey,randomUUID,verify as verifySignature} from 'node:crypto';
-import type {Prisma,PrismaClient} from '@prisma/client';
-import {withMarketingTenant} from './prisma.service.js';
+import type {Prisma} from '@prisma/client';
+import {PrismaService,withMarketingTenant} from './prisma.service.js';
 import type {VerifiedIdentity} from './oidc-identity.js';
 import {assertMarketingPermission} from './marketing-permissions.js';
 import {createGovernedApproval} from './approval.service.js';
@@ -39,7 +39,7 @@ export interface ActivationResult{
 
 @Injectable()
 export class RulePackService{
- constructor(private readonly db:PrismaClient){}
+ constructor(private readonly db:PrismaService){}
 
  /** The configured release public key. Configuration, never a secret in the repo or the database. */
  private trustedKey(keyId:string){
