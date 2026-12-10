@@ -76,11 +76,12 @@ describe('Master Blueprint v2.5 complete declarative coverage',()=>{
   expectIds(TARGET_STUDIOS,TARGET_COUNTS.studios,/^S(?:0[1-9]|1[0-3])$/);
   expectIds(TARGET_BRAINS,TARGET_COUNTS.brains,/^B(?:0[1-9]|10)$/);
   expectIds(TARGET_PERSONAS,TARGET_COUNTS.personas,/^AG-[A-Z]+$/);
-  expect(TARGET_ENGINES.map(x=>x.id)).toEqual(
-   Array.from({length:51},(_,i)=>'E'+String(i+1).padStart(2,'0')));
-  // Part XVII registers WF100 and WF101, so the workflow ids run past the two-digit range.
+  // E52 belongs to a later part, so Part XVII adds E53 after a contiguous E01-E51 run.
+  expect(TARGET_ENGINES.map(x=>x.id)).toEqual([
+   ...Array.from({length:51},(_,i)=>'E'+String(i+1).padStart(2,'0')),'E53']);
+  // Part XVII registers WF100, WF101 and WF106, so the workflow ids run past the two-digit range.
   expect(TARGET_WORKFLOWS.map(x=>x.id)).toEqual([
-   ...Array.from({length:99},(_,i)=>'WF'+String(i+1).padStart(2,'0')),'WF100','WF101']);
+   ...Array.from({length:99},(_,i)=>'WF'+String(i+1).padStart(2,'0')),'WF100','WF101','WF106']);
  });
  it('never represents an unbuilt external effect as implemented or authorized',()=>{
   for(const id of ['E01','E03','E04','E07','E08','E09','E10','E11','E12','E13','E14','E15','E16','E17','E18','E19','E20','E21','E22','E28','E29','E30','E31','E32','E33','E34'])
@@ -147,7 +148,7 @@ describe('Master Blueprint v2.5 complete declarative coverage',()=>{
   const added:readonly TargetDomain[]=TARGET_WORKFLOWS.filter(x=>x.blocker?.startsWith('Product-owner-requested v2.4 target.'));
   expect(added.map(x=>[x.id,x.owner,x.release])).toEqual(expected);
   expect(added.every(x=>(x.state==='NOT_IMPLEMENTED'||DELIVERED_PARTIAL.includes(x.id)&&x.state==='PARTIAL')&&(x.goal?.length??0)>20&&(x.blocker?.length??0)>30)).toBe(true);
-  expect(TARGET_COUNTS).toEqual({engines:51,workflows:101,studios:13,brains:10,personas:13});
+  expect(TARGET_COUNTS).toEqual({engines:52,workflows:102,studios:13,brains:10,personas:13});
   expect(TARGET_WORKFLOWS.find(x=>x.id==='WF34')?.release).toBe('R5');
   expect(TARGET_WORKFLOWS.find(x=>x.id==='WF35')?.release).toBe('R5');
   expect(TARGET_WORKFLOWS.find(x=>x.id==='WF59')?.blocker).toContain('WF34/R5');
