@@ -3996,7 +3996,7 @@ model Person {
   mergedInto IdentityMerge[] @relation("MergeWinner")
   @@unique([organizationId,id])
   @@unique([organizationId,canonicalRef])
-  @@index([organizationId,brandId,lifecycleStage])
+  @@index([organizationId,brandId,lifecycleStage],map:"Person_org_brand_stage_idx")
 }
 
 /// (type, value_hash, verified_at, source). The value itself is never stored in this plane.
@@ -4013,7 +4013,7 @@ model PersonIdentity {
   person Person @relation(fields:[organizationId,personId],references:[organizationId,id],onDelete:Restrict)
   @@unique([organizationId,id])
   @@unique([organizationId,type,valueHash])
-  @@index([organizationId,personId])
+  @@index([organizationId,personId],map:"PersonIdentity_org_person_idx")
 }
 
 /// One row per person and trait key; the latest observation wins and carries its own provenance.
@@ -4033,7 +4033,7 @@ model ProfileTrait {
   person Person @relation(fields:[organizationId,personId],references:[organizationId,id],onDelete:Restrict)
   @@unique([organizationId,id])
   @@unique([organizationId,personId,key])
-  @@index([organizationId,key])
+  @@index([organizationId,key],map:"ProfileTrait_org_key_idx")
 }
 
 /// Append-only. The idempotency key is unique per tenant, so a replay returns the first event and writes nothing.
@@ -4053,8 +4053,8 @@ model CustomerEvent {
   person Person @relation(fields:[organizationId,personId],references:[organizationId,id],onDelete:Restrict)
   @@unique([organizationId,id])
   @@unique([organizationId,idempotencyKey])
-  @@index([organizationId,personId,occurredAt])
-  @@index([organizationId,type,occurredAt])
+  @@index([organizationId,personId,occurredAt],map:"CustomerEvent_org_person_time_idx")
+  @@index([organizationId,type,occurredAt],map:"CustomerEvent_org_type_time_idx")
 }
 
 /// A bounded expression, versioned, with the SQL it compiled to stored beside it so a snapshot can be reproduced.
@@ -4074,8 +4074,8 @@ model SegmentDefinition {
   brand Brand @relation(fields:[organizationId,brandId],references:[organizationId,id],onDelete:Restrict)
   snapshots SegmentSnapshot[]
   @@unique([organizationId,id])
-  @@unique([organizationId,brandId,name,version])
-  @@index([organizationId,brandId])
+  @@unique([organizationId,brandId,name,version],map:"SegmentDefinition_org_brand_name_version_key")
+  @@index([organizationId,brandId],map:"SegmentDefinition_org_brand_idx")
 }
 
 /// Immutable. This is the row an approval's audience snapshot hash points at.
@@ -4096,7 +4096,7 @@ model SegmentSnapshot {
   definition SegmentDefinition @relation(fields:[organizationId,definitionId],references:[organizationId,id],onDelete:Restrict)
   @@unique([organizationId,id])
   @@unique([organizationId,hash])
-  @@index([organizationId,definitionId])
+  @@index([organizationId,definitionId],map:"SegmentSnapshot_org_definition_idx")
 }
 
 /// Reversible merge. The loser's identities move to the winner and come back on unmerge; both operations are audited.
@@ -4113,11 +4113,11 @@ model IdentityMerge {
   undoneBy String?
   undoneAt DateTime?
   organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
-  winner Person @relation("MergeWinner",fields:[organizationId,winnerPersonId],references:[organizationId,id],onDelete:Restrict)
-  loser Person @relation("MergeLoser",fields:[organizationId,loserPersonId],references:[organizationId,id],onDelete:Restrict)
+  winner Person @relation("MergeWinner",fields:[organizationId,winnerPersonId],references:[organizationId,id],onDelete:Restrict,map:"IdentityMerge_org_winner_fkey")
+  loser Person @relation("MergeLoser",fields:[organizationId,loserPersonId],references:[organizationId,id],onDelete:Restrict,map:"IdentityMerge_org_loser_fkey")
   @@unique([organizationId,id])
-  @@index([organizationId,winnerPersonId])
-  @@index([organizationId,loserPersonId])
+  @@index([organizationId,winnerPersonId],map:"IdentityMerge_org_winner_idx")
+  @@index([organizationId,loserPersonId],map:"IdentityMerge_org_loser_idx")
 }
 
 /// A break-glass invocation lets one campaign past a pack blocker and forces a retrospective review inside a fixed
@@ -4168,7 +4168,7 @@ model RulePackVersion {
   organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
   @@unique([organizationId,id])
   @@unique([organizationId,packId,version])
-  @@index([organizationId,packId,state])
+  @@index([organizationId,packId,state],map:"RulePackVersion_org_pack_state_idx")
 }
 
 /// Append-only evidence that a pack version change made an approval stale. Nothing is edited or deleted.
@@ -4184,8 +4184,8 @@ model RulePackStaleMark {
   markedBy String
   organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
   @@unique([organizationId,id])
-  @@index([organizationId,approvalId])
-  @@index([organizationId,packId,toVersion])
+  @@index([organizationId,approvalId],map:"RulePackStaleMark_org_approval_idx")
+  @@index([organizationId,packId,toVersion],map:"RulePackStaleMark_org_pack_version_idx")
 }
 
 /// A pack approval that has expired needs re-affirmation. The period is copied onto the row, never read from a default.
@@ -4205,5 +4205,5 @@ model RulePackApprovalCycle {
   createdAt DateTime @default(now())
   organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
   @@unique([organizationId,id])
-  @@index([organizationId,packId,packVersion])
+  @@index([organizationId,packId,packVersion],map:"RulePackApprovalCycle_org_pack_idx")
 }
