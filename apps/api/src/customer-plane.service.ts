@@ -125,7 +125,7 @@ export class CustomerPlaneService{
    }
    await this.audit(tx,identity,'CUSTOMER_IMPORTED','CustomerImport',batchRef,{brandId,created,matched,rejected:rejected.length});
    return{created,matched,rejected,batchRef};
-  });
+  },{timeout:60000}); // a 10,000-row file takes 2 to 5 s here; the 5 s default failed intermittently under load
  }
 
  /**
