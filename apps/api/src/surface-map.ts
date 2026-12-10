@@ -40,7 +40,7 @@ const PREFIX_RULES:readonly (readonly [string,RouteSurface])[]=[
  ['/marketing/admin','CORE_ADMIN'],['/marketing/architecture','CORE_ADMIN'],['/marketing/tenancy','CORE_ADMIN'],['/marketing/agents','CORE_ADMIN'],
  ['/marketing/workforce','CORE_ADMIN'],['/marketing/brain','CORE_ADMIN'],['/marketing/tools','CORE_ADMIN'],['/marketing/ai-providers','CORE_ADMIN'],
  ['/marketing/workspace','CORE_ADMIN'],['/marketing/me','CORE_ADMIN'],['/marketing/sessions','CORE_ADMIN'],['/marketing/custom-fields','CORE_ADMIN'],
- ['/marketing/operations','CORE_ADMIN'],['/marketing/command-center','CORE_ADMIN'],['/marketing/production','CORE_ADMIN'],['/marketing/ai','CORE_ADMIN'],['/marketing/requests','SHIP'],['/marketing/knowledge','CORE_ADMIN'],['/marketing/quality-gates','CORE_ADMIN'],['/marketing/customer','CORE_ADMIN'],
+ ['/marketing/operations','CORE_ADMIN'],['/marketing/command-center','CORE_ADMIN'],['/marketing/production','CORE_ADMIN'],['/marketing/ai','CORE_ADMIN'],['/marketing/requests','SHIP'],['/marketing/knowledge','CORE_ADMIN'],['/marketing/quality-gates','CORE_ADMIN'],['/marketing/customer','PLAN'],
  ['/health','CORE_ADMIN'],['/readyz','CORE_ADMIN'],
 ];
 

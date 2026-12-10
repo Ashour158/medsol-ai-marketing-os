@@ -31,7 +31,7 @@ export const STRUCTURE_LAYERS:readonly StructureLayerDefinition[]=[
 
 /** The band an owner's engines and workflows run in. An owner missing here is a placement failure, not a guess. */
 export const ENGINE_BAND_BY_OWNER:Readonly<Record<string,EngineBand>>={
- 'Business & Brand Knowledge':'DECIDE','CampaignService':'DECIDE','Market Research & Acquisition':'DECIDE','MarketingLearningService':'DECIDE',
+ 'Business & Brand Knowledge':'DECIDE','CampaignService':'DECIDE','Customer Data':'DECIDE','Market Research & Acquisition':'DECIDE','MarketingLearningService':'DECIDE',
  'MarketingProduct':'DECIDE','Measurement':'DECIDE','Product & Pricing Bridge':'DECIDE','Strategy & Campaign':'DECIDE',
  BrandMasterRevision:'MAKE','BrandMasterService':'MAKE','Conversion & Growth':'MAKE','Creative & DAM':'MAKE','CreativeProduction':'MAKE',
  'Demand & Leads':'MAKE',DigitalAssetManagement:'MAKE','Email & Messaging':'MAKE',
@@ -44,7 +44,7 @@ export const ENGINE_BAND_BY_OWNER:Readonly<Record<string,EngineBand>>={
 
 /** Which of the five Workbench surfaces an owner's work lands on, or CORE for platform machinery. */
 export const SURFACE_BY_OWNER:Readonly<Record<string,WorkbenchSurface>>={
- 'Business & Brand Knowledge':'PLAN',CampaignService:'PLAN','Market Research & Acquisition':'PLAN',MarketingLearningService:'PLAN',
+ 'Business & Brand Knowledge':'PLAN',CampaignService:'PLAN','Customer Data':'PLAN','Market Research & Acquisition':'PLAN',MarketingLearningService:'PLAN',
  MarketingProduct:'PLAN','Product & Pricing Bridge':'PLAN','Strategy & Campaign':'PLAN','Audience & Consent':'PLAN',
  BrandMasterRevision:'PRODUCE',BrandMasterService:'PRODUCE','Conversion & Growth':'PRODUCE','Creative & DAM':'PRODUCE',CreativeProduction:'PRODUCE',
  'Demand & Leads':'PRODUCE',DigitalAssetManagement:'PRODUCE',
