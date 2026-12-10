@@ -186,4 +186,6 @@ export const CLOSEOUT_REMAINING:readonly RemainingWork[]=[
  {id:'E51',internal:null,external:[]},
  {id:'WF100',internal:null,external:[]},
  {id:'WF101',internal:null,external:[]},
+ {id:'E53',internal:null,external:[]},
+ {id:'WF106',internal:null,external:[]},
 ];

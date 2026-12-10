@@ -475,6 +475,15 @@ export const TARGET_ENGINES = [
     "state": "PARTIAL",
     "blocker": "Approved Part XVII (v3.1, 10 December 2026) as XVII.2. Delivered in the same tranche that registers it: seven tenant-scoped tables (Person, PersonIdentity, ProfileTrait, CustomerEvent, SegmentDefinition, SegmentSnapshot, IdentityMerge) with FORCE RLS, hashed identity only (the migration refuses anything but a sha256 value_hash), an append-only event table with a tenant-unique idempotency key, a bounded segment grammar compiled to parameterised SQL, an immutable snapshot whose hash an approval binds to, a reversible audited merge, and an erasure that returns a certificate naming every store. Remaining: consent linkage rows against the E29 ledger, export, the object-store and model-cache erasure paths (this tranche writes neither, so both report zero), and criterion 7's 100,000-profile load measurement. Not verified: internal tests alone keep this PARTIAL."
   },
+  {
+    "id": "E53",
+    "name": "Pack substrate",
+    "goal": "A client-specific rule pack is data, not code: one signed versioned format whose rules add review and never relax a platform floor, with the pack version bound into the approval.",
+    "release": "R7",
+    "owner": "Compliance Engineering",
+    "state": "PARTIAL",
+    "blocker": "Approved Part XVII (v3.1, 10 December 2026) as XVII.7, with Ahmed Zayed named as the accountable regulatory owner for all three regional packs. Delivered in the same tranche that registers it: the pack schema and a validator that names the failing field, the four floor checks (consent, exact approval, tenant scope, maker not equal to checker), ed25519 verification against a configured key id, append-only activation that refuses a version that is not newer, staleness evidence for approvals a new version now fails, the pack id and version bound into the digested approval scope, re-affirmation periods copied onto the approval record, an explicit single-approver fact, an append-only rule-change log, and a validation CLI a third party can run without platform source. The three regional packs (Egypt EDA, Saudi SFDA, UAE licence) ship as data with dated sources, unsigned until the release environment signs them. Remaining: the regulatory owner\'s line-by-line sign-off of the rule wording, a managed key service (the deploy environment holds the key today), and independent acceptance."
+  }
 ] as const satisfies readonly TargetDomain[];
 export const TARGET_WORKFLOWS = [
   {
@@ -1382,6 +1391,15 @@ export const TARGET_WORKFLOWS = [
     "owner": "Customer Data",
     "state": "PARTIAL",
     "blocker": "Approved Part XVII (v3.1, 10 December 2026) as XVII.2. Delivered: a bounded grammar with a fixed depth and node budget, compilation to parameterised SQL (no value is ever interpolated), a preview count, and an immutable snapshot whose hash is stable for the same membership. Remaining: the 100,000-profile load measurement, binding the snapshot hash into the approval request itself, and independent acceptance."
+  },
+  {
+    "id": "WF106",
+    "name": "Rule pack authoring, signing and activation",
+    "goal": "Author a pack against the published schema, validate it with the CLI, sign it, activate it append-only, and bind its version and reviewer roles into the approvals it governs.",
+    "release": "R7",
+    "owner": "Compliance Engineering",
+    "state": "PARTIAL",
+    "blocker": "Approved Part XVII (v3.1, 10 December 2026) as XVII.7. Delivered: schema validation with named field errors, floor rejection naming the floor, ed25519 verification against the configured key id, append-only activation that refuses a version that is not newer and supersedes the previous one, staleness evidence for approvals the new version now fails, re-affirmation periods and the single-approver fact on the approval record, and a CLI that validates a third-party pack without platform source. Remaining: the regulatory owner\'s wording sign-off, the managed key service, and independent acceptance."
   }
 ] as const satisfies readonly TargetDomain[];
 export const TARGET_STUDIOS = [
@@ -1687,7 +1705,7 @@ export function assertRegistryStates():void{
  const problems=registryStateProblems([TARGET_ENGINES,TARGET_WORKFLOWS,TARGET_STUDIOS]);
  if(problems.length)throw new Error('Registry state rules violated - '+problems.join('; '));
 }
-export const TARGET_COUNTS = {engines:51,workflows:101,studios:13,brains:10,personas:13} as const;
+export const TARGET_COUNTS = {engines:52,workflows:102,studios:13,brains:10,personas:13} as const;
 export const RELEASE_GATES = {
  R0:['Migration dry-run on existing data','Multi-process staging fault injection','Provider billing discrepancy governance','High vulnerability review','Restore drill'],
  R1:['Two tenants and agency grant isolation','PostgreSQL RLS on tenant tables','Scoped IAM/ABAC and entitlement checks','Exact content/audience approval binding','Versioned asset rights'],
