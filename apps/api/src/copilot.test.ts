@@ -1,5 +1,6 @@
 import {describe,expect,it} from 'vitest';
-import {validateCampaignStrategy} from './campaign-strategy.js';
+import {strategySummary,validateCampaignStrategy} from './campaign-strategy.js';
+import {ALLOCATION_METHOD} from './budget-allocation.js';
 import {parseStoryboard} from './motion-storyboard.js';
 import {acceptAnswer,buildDraft,detectSkill,guidedTurn,initialState,nextQuestion,parseModelDraft,parseState,prefillFromContext,redactSecrets,
  splitBudget,toBriefDetails,toCampaignStrategy,toMotionStoryboard,SKILL_QUESTIONS,type BriefDraft,type StoryboardDraft,type StrategyDraft} from './copilot-skills.js';
@@ -72,6 +73,49 @@ describe('WF96 co-pilot skills',()=>{
   const plan=toCampaignStrategy(d,500000);
   expect(validateCampaignStrategy(plan).tactics).toHaveLength(2);
   expect(()=>toCampaignStrategy({...d,startDate:''},null)).toThrow(/start and end date/);
+ });
+ it('the strategy draft allocates by prior weight, not by channel count',()=>{
+  const d=buildDraft('STRATEGY',{objectives:'Grow awareness of the clinic',audience:'Women 30-50',messages:'Expert care close to home',channels:'SOCIAL; EMAIL',
+   budget:'10000',currency:'EGP',startDate:'2027-01-01',endDate:'2027-01-31'}) as StrategyDraft;
+  const social=d.tactics.find(t=>t.channel==='SOCIAL')!,email=d.tactics.find(t=>t.channel==='EMAIL')!;
+  expect(social.budgetMinor+email.budgetMinor).toBe(1_000_000);
+  expect(social.budgetMinor).toBeGreaterThan(email.budgetMinor);
+  expect(d.budgetSplit.map(x=>x.amountMinor)).toEqual([social.budgetMinor,email.budgetMinor]);
+ });
+ it('every tactic in the draft has a non-zero KPI target and a stated basis',()=>{
+  const d=buildDraft('STRATEGY',{objectives:'Generate qualified leads for the clinic',audience:'Women 30-50',messages:'Expert care close to home',channels:'SOCIAL; SEARCH; EMAIL',
+   budget:'50000',currency:'EGP',startDate:'2027-01-01',endDate:'2027-01-31'}) as StrategyDraft;
+  for(const t of d.tactics){
+   expect(t.kpi.target).toBeGreaterThanOrEqual(1);
+   expect(t.kpi.unit).toBe('leads');
+   expect(t.kpi.basis.method).toBe(ALLOCATION_METHOD);
+   expect(t.kpi.basis.assumption.length).toBeGreaterThan(20);
+  }
+ });
+ it('the draft carries BASE, UPSIDE and DOWNSIDE and one recorded allocation decision',()=>{
+  const d=buildDraft('STRATEGY',{objectives:'Grow awareness',audience:'Women 30-50',messages:'Expert care close to home',channels:'SOCIAL; EMAIL',
+   budget:'10000',currency:'EGP',startDate:'2027-01-01',endDate:'2027-01-31'}) as StrategyDraft;
+  const plan=toCampaignStrategy(d,500000,new Date('2026-12-10T00:00:00Z'));
+  expect(plan.scenarios.map(x=>x.kind)).toEqual(['BASE','UPSIDE','DOWNSIDE']);
+  expect(plan.scenarios.reduce((t,x)=>t+x.probability,0)).toBeCloseTo(1,10);
+  expect(plan.decisions).toHaveLength(1);
+  expect(plan.decisions[0]!.question).toMatch(/budget split/i);
+  expect(plan.decisions[0]!.options).toContain('Equal split');
+  expect(plan.decisions[0]!.chosen).toContain(ALLOCATION_METHOD);
+  expect(plan.decisions[0]!.decidedOn).toBe('2026-12-10');
+ });
+ it('the draft passes validateCampaignStrategy, and a zero target keeps it out of review',()=>{
+  const d=buildDraft('STRATEGY',{objectives:'Grow awareness',audience:'Women 30-50',messages:'Expert care close to home',channels:'SOCIAL; EMAIL',
+   budget:'10000',currency:'EGP',startDate:'2027-01-01',endDate:'2027-01-31'}) as StrategyDraft;
+  const plan=validateCampaignStrategy(toCampaignStrategy(d,500000,new Date('2026-12-10T00:00:00Z')));
+  expect(plan.method?.source).toBe('DETERMINISTIC');
+  expect(strategySummary(plan).checks.find(c=>c.id==='KPI_TARGETS_SET')?.ok).toBe(true);
+  const zeroed=validateCampaignStrategy({...plan,tactics:plan.tactics.map(t=>({...t,kpi:{...t.kpi,target:0}}))});
+  const summary=strategySummary(zeroed);
+  expect(summary.checks.find(c=>c.id==='KPI_TARGETS_SET')).toMatchObject({ok:false,detail:'2 of 2 tactics have no KPI target yet'});
+  expect(summary.readyForReview).toBe(false);
+  const unplannable=validateCampaignStrategy({...plan,method:{allocation:'UNPLANNABLE',version:'1',source:'DETERMINISTIC',assumptions:['No measurable outcome'],confidence:'LOW'}});
+  expect(strategySummary(unplannable).checks.find(c=>c.id==='OBJECTIVE_MEASURABLE')?.ok).toBe(false);
  });
  it('maps a storyboard draft to a storyboard the M1 owner accepts',()=>{
   const d=buildDraft('STORYBOARD',{title:'Clinic launch',locale:'ar',headline:'رعاية قريبة منك',benefits:'مواعيد سريعة',cta:'احجز الآن',durationSeconds:'15'}) as StoryboardDraft;
