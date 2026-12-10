@@ -1834,7 +1834,6 @@ const AR:Readonly<Record<string,string>>={
  "Campaign budgets":"ميزانيات الحملات",
  "No campaign budget lines yet.":"لا توجد بنود ميزانية للحملات بعد.",
  "Approved plan":"الخطة المعتمدة",
- "Live connectors (E16)":"الموصلات المباشرة (E16)",
  "External effects on":"التأثيرات الخارجية مفعّلة",
  "Switched off":"متوقف افتراضيًا",
  "Connector status requires integrations:view.":"عرض الموصلات يتطلب صلاحية التكاملات.",
