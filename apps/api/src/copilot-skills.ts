@@ -1,6 +1,7 @@
 // Blueprint: WF96
 import {BadRequestException} from '@nestjs/common';
 import {STRATEGY_CHANNELS,type CampaignStrategy} from './campaign-strategy.js';
+import {ALLOCATION_METHOD,allocateBudget} from './budget-allocation.js';
 
 /**
  * v2.8 Part XIV WF96 — marketing co-pilot skills (pure). The co-pilot only prepares structured drafts;
@@ -117,7 +118,8 @@ export function prefillFromContext(skill:Exclude<CopilotSkill,'REVIEW'>,ctx:{str
 }
 
 export type StrategyDraft={kind:'STRATEGY';objectives:string[];audience:string;messages:string[];currency:string;budgetMinor:number;startDate:string;endDate:string;
- tactics:{name:string;channel:string;objective:string;budgetMinor:number}[];budgetSplit:{channel:string;percent:number;amountMinor:number}[]};
+ tactics:{name:string;channel:string;objective:string;budgetMinor:number;
+  kpi:{name:string;target:number;unit:string;basis:{method:string;assumption:string}}}[];budgetSplit:{channel:string;percent:number;amountMinor:number}[]};
 export type BriefDraft={kind:'BRIEF';title:string;fields:{objective:string;audience:string;keyMessage:string;deliverables:string;deadline:string;mandatories:string}};
 export type StoryboardDraft={kind:'STORYBOARD';title:string;locale:string;scenes:{id:string;template:'TITLE'|'FEATURE_LIST'|'END_CARD';seconds:number;fields:Record<string,unknown>}[];totalSeconds:number};
 export type CopyDraft={kind:'COPY';channel:string;headline:string;body:string;cta:string;link:string|null};
@@ -135,11 +137,18 @@ export function buildDraft(skill:Exclude<CopilotSkill,'REVIEW'>,a:Answers):Copil
  if(skill==='STRATEGY'){
   const channels=[...new Set(splitList(a.channels??'').map(c=>c.toUpperCase()).filter(c=>(STRATEGY_CHANNELS as readonly string[]).includes(c)))];
   const use=channels.length?channels:['SOCIAL'];
-  const budgetMinor=Math.round(Number(a.budget??0)*100);
-  const split=splitBudget(budgetMinor,use),objectives=splitList(a.objectives??'');
-  return{kind:'STRATEGY',objectives,audience:a.audience??'',messages:splitList(a.messages??''),currency:(a.currency??'EGP').toUpperCase(),budgetMinor,
+  const budgetMinor=Math.round(Number(a.budget??0)*100),currency=(a.currency??'EGP').toUpperCase(),objectives=splitList(a.objectives??'');
+  // Part XVII (XVII.3): the split comes from the allocator, so the display split and the tactics cannot disagree.
+  // splitBudget stays as the equal-split fallback for a plan the allocator cannot place.
+  const allocation=allocateBudget({totalMinor:budgetMinor,currency,channels:use,objective:objectives[0]??''});
+  const allocated=new Map(allocation.allocations.map(x=>[x.channel,x]));
+  const split=allocation.unplannable?splitBudget(budgetMinor,use):allocation.allocations.map(x=>({channel:x.channel,amountMinor:x.amountMinor,percent:x.sharePct}));
+  return{kind:'STRATEGY',objectives,audience:a.audience??'',messages:splitList(a.messages??''),currency,budgetMinor,
    startDate:a.startDate??'',endDate:a.endDate??'',budgetSplit:split,
-   tactics:split.map(s=>({name:s.channel.charAt(0)+s.channel.slice(1).toLowerCase()+' activation',channel:s.channel,objective:objectives[0]??'Support the campaign objective',budgetMinor:s.amountMinor}))};
+   tactics:split.map(s=>{const x=allocated.get(s.channel);
+    return{name:s.channel.charAt(0)+s.channel.slice(1).toLowerCase()+' activation',channel:s.channel,objective:objectives[0]??'Support the campaign objective',budgetMinor:s.amountMinor,
+     kpi:x?{name:x.kpi.name,target:x.kpi.target,unit:x.kpi.unit,basis:{method:ALLOCATION_METHOD,assumption:x.basis.assumption}}
+      :{name:'Reach',target:0,unit:'people',basis:{method:ALLOCATION_METHOD,assumption:'No allocation was possible: '+(allocation.reason??'the plan could not be allocated')}}};})};
  }
  if(skill==='BRIEF')return{kind:'BRIEF',title:a.title??'Campaign brief',fields:{objective:a.objective??'',audience:a.audience??'',keyMessage:a.keyMessage??'',
   deliverables:a.deliverables??'',deadline:a.deadline??'',mandatories:a.mandatories??''}};
@@ -162,17 +171,32 @@ export function buildDraft(skill:Exclude<CopilotSkill,'REVIEW'>,a:Answers):Copil
 const slug=(s:string,i:number)=>{const b=s.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,30);return /^[a-z0-9][a-z0-9-]{1,39}$/.test(b+'-'+(i+1))?b+'-'+(i+1):'tactic-'+(i+1);};
 const pad=(s:string,min:number,fallback:string)=>s.trim().length>=min?s.trim():fallback;
 /** Maps a strategy draft onto the E06 CampaignStrategy owner shape (validated by the owner on save). */
-export function toCampaignStrategy(d:StrategyDraft,capMinor:number|null):CampaignStrategy{
+export function toCampaignStrategy(d:StrategyDraft,capMinor:number|null,today=new Date()):CampaignStrategy{
  const start=d.startDate,end=d.endDate;
  if(!validDay(start)||!validDay(end))throw new BadRequestException('The draft needs a start and end date before it can be saved');
+ // Part XVII (XVII.3): a plan whose every tactic carries the allocator's basis is the deterministic allocation;
+ // anything else came from a model response that passed schema validation. The label is what a reviewer reads.
+ const tactics=d.tactics.slice(0,30).map((t,i)=>({id:slug(t.name,i),name:clip(pad(t.name,2,'Tactic '+(i+1)),120),channel:t.channel as CampaignStrategy['tactics'][number]['channel'],
+  objective:clip(pad(t.objective,5,'Support the campaign objective'),300),startDate:start,endDate:end,budgetMinor:t.budgetMinor,
+  kpi:{name:clip(pad(t.kpi?.name??'',2,'Reach'),80),target:Number.isFinite(t.kpi?.target)?t.kpi.target:0,unit:clip(pad(t.kpi?.unit??'',1,'people'),20),
+   ...(t.kpi?.basis?{basis:{method:clip(t.kpi.basis.method,64),assumption:clip(pad(t.kpi.basis.assumption,3,'Planning assumption'),300)}}:{})}}));
+ const allocated=tactics.every(t=>t.kpi.basis?.method===ALLOCATION_METHOD);
+ const unplannable=tactics.some(t=>t.kpi.target<=0);
+ const basisLines=[...new Set(tactics.map(t=>t.kpi.basis?.assumption).filter((a):a is string=>!!a))];
+ const assumptions=basisLines.length?basisLines:['No allocation basis was recorded with this draft'];
+ const rationale=clip('Allocated by planning weight with a stated assumption per channel. An equal split by channel count and a manual split were both rejected because neither explains the number behind each line. Assumptions: '+assumptions.join('; '),1000);
  return{program:clip(pad(d.objectives[0]??'',2,'Campaign program'),120),
   positioning:clip(pad(d.messages.join(' · '),10,'Positioning to be refined with the team'),1000),currency:d.currency,budgetCapMinor:capMinor,
+  method:{allocation:unplannable?'UNPLANNABLE':ALLOCATION_METHOD,version:'1',source:allocated?'DETERMINISTIC':'MODEL',assumptions,confidence:unplannable?'LOW':allocated?'MEDIUM':'LOW'},
   audiences:[{name:clip(pad(d.audience,2,'Primary audience'),120),insight:clip(pad(d.audience,5,'Insight to be confirmed'),500)}],
   keyMessages:(d.messages.length?d.messages:['Key message to be confirmed']).slice(0,10).map(m=>({message:clip(pad(m,5,'Key message to be confirmed'),300),proofPoint:null})),
-  tactics:d.tactics.slice(0,30).map((t,i)=>({id:slug(t.name,i),name:clip(pad(t.name,2,'Tactic '+(i+1)),120),channel:t.channel as CampaignStrategy['tactics'][number]['channel'],
-   objective:clip(pad(t.objective,5,'Support the campaign objective'),300),startDate:start,endDate:end,budgetMinor:t.budgetMinor,kpi:{name:'Reach',target:0,unit:'people'}})),
-  scenarios:[{kind:'BASE',assumptions:['Drafted with the co-pilot; assumptions to be confirmed'],expectedOutcome:'Base case to be confirmed by the planner',probability:0.6}],
-  decisions:[],risks:[]};
+  tactics,
+  scenarios:[
+   {kind:'BASE',assumptions:['Planning assumption: the prior cost per unit holds'],expectedOutcome:'The KPI target is reached for the planned budget',probability:0.6},
+   {kind:'UPSIDE',assumptions:['Planning assumption: cost per unit lands below the prior'],expectedOutcome:'More of the objective for the same budget',probability:0.25},
+   {kind:'DOWNSIDE',assumptions:['Planning assumption: cost per unit lands above the prior'],expectedOutcome:'Less of the objective for the same budget',probability:0.15}],
+  decisions:[{id:'budget-allocation',question:'How is the budget split across channels?',options:['Equal split','Prior-weighted ('+ALLOCATION_METHOD+')','Manual'],
+   chosen:'Prior-weighted ('+ALLOCATION_METHOD+')',rationale,decidedOn:today.toISOString().slice(0,10)}],risks:[]};
 }
 /** Maps a storyboard draft onto the M1 motion storyboard owner shape. */
 export function toMotionStoryboard(d:StoryboardDraft){
