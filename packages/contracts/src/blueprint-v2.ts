@@ -136,7 +136,7 @@ export const TARGET_ENGINES = [
     "release": "R1",
     "owner": "Creative & DAM",
     "state": "PARTIAL",
-    "blocker": "Immutable DAM, layered source, derived PNG lineage, exact byte verification and independent comparison review exist; production release and multimedia remain"
+    "blocker": "Immutable DAM, verified derived PNG, timed motion storyboard and independent scene comparison; persistent video byte-readback candidate and production release remain."
   },
   {
     "id": "E15",

@@ -103,6 +103,11 @@ export class ChannelsHttpController {
   return this.verifiedMedia.verifyOfflineRaster(req.identity.organizationId,id);
  }
 
+ @Post('marketing/media/evidence/:id/verify-motion-video')
+ verifyMotionVideo(@Req() req:MarketingHttpRequest,@Param('id') id:string){
+  return this.verifiedMedia.verifyOfflineMotionVideo(req.identity.organizationId,id);
+ }
+
  @Get('marketing/media/evidence')
  mediaEvidenceList(@Req() req:MarketingHttpRequest){return this.verifiedMedia.list(req.identity.organizationId)}
 
@@ -247,6 +252,11 @@ export class ChannelsHttpController {
    req.identity.organizationId,req.identity.userId,id,b);
  }
 
+ @Post('marketing/assets/:id/offline-motion-video')
+ saveOfflineMotionVideo(@Req() req:MarketingHttpRequest,@Param('id') id:string,@Body() b:unknown){
+  return this.creativeAssets.saveOfflineMotionVideo(req.identity.organizationId,req.identity.userId,id,b);
+ }
+
  @Post('marketing/assets/:id/offline-layered-revisions')
  appendOfflineLayeredDraft(@Req() req:MarketingHttpRequest,@Param('id') id:string,@Body() b:unknown){
   return this.creativeAssets.appendOfflineLayeredDraft(req.identity.organizationId,req.identity.userId,id,b);
@@ -255,6 +265,11 @@ export class ChannelsHttpController {
  @Get('marketing/assets/revisions/:id/layered-preview')
  offlineLayeredPreview(@Req() req:MarketingHttpRequest,@Param('id') id:string){
   return this.creativeAssets.offlineLayeredPreview(req.identity.organizationId,id);
+ }
+
+ @Get('marketing/assets/revisions/:id/motion-video-preview')
+ motionVideoPreview(@Req() req:MarketingHttpRequest,@Param('id') id:string){
+  return this.creativeAssets.offlineMotionVideoPreview(req.identity.organizationId,id);
  }
 
  @Get('marketing/assets/revisions/:id/offline-preview')
