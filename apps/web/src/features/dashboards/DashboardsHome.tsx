@@ -346,7 +346,7 @@ function ChannelsConnectorsPanel({connectors,publications}:{connectors:LiveConne
  return <div className="ui-page">
   <section className="alpha-card" style={{margin:0}}>
    <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,marginBlockEnd:12,flexWrap:"wrap"}}>
-    <h3 style={{margin:0}}>{tr("Live connectors (E16)")}</h3>
+    <h3 style={{margin:0}}>{tr("Live connectors")}</h3>
     <div style={{display:"flex",gap:8,alignItems:"center"}}>
      <span className={"sanc-step-tag "+(connectors?.externalEffectsAuthorized?"sanc-pill-emerald":"sanc-pill-slate")}>
       {connectors?.externalEffectsAuthorized?tr("External effects on"):tr("Switched off")}
