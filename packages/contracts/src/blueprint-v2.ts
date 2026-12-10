@@ -1,5 +1,5 @@
 /**
- * Master Blueprint v2.6 target-state register; the prose specification is the single document docs/blueprint-v2/MASTER_BLUEPRINT.md.
+ * Master Blueprint v3.0 target-state register; the prose specification is the single document docs/blueprint-v2/MASTER_BLUEPRINT.md.
  * This register is the canonical reference: new capabilities are added here first.
  * Declarative classification only: NOTHING here registers executable agents,
  * exposes external network connectors, approves actions, or creates database owners.
@@ -1612,7 +1612,7 @@ export const TARGET_PERSONAS = [
     "state": "PERSONA_ALIAS_TARGET"
   }
 ] as const satisfies readonly TargetAlias[];
-export const TARGET_BLUEPRINT_VERSION='2.9' as const;
+export const TARGET_BLUEPRINT_VERSION='3.0' as const;
 export const TARGET_COUNTS = {engines:50,workflows:99,studios:13,brains:10,personas:13} as const;
 export const RELEASE_GATES = {
  R0:['Migration dry-run on existing data','Multi-process staging fault injection','Provider billing discrepancy governance','High vulnerability review','Restore drill'],
