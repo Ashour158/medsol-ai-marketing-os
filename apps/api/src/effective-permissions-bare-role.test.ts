@@ -1,5 +1,5 @@
 import {readFileSync} from 'node:fs';
-import {fileURLToPath} from 'node:url';
+import {resolve} from 'node:path';
 import {afterEach,describe,expect,it} from 'vitest';
 import {fallbackFinePermissions,holdsFine} from './effective-permissions.js';
 
@@ -13,7 +13,9 @@ afterEach(off);
 
 /** The body of one exported function, so a source assertion can be scoped to it. */
 function bodyOf(name:string){
- const source=readFileSync(fileURLToPath(new URL('./effective-permissions.ts',import.meta.url)),'utf8');
+ // This package compiles to CommonJS, where import.meta does not exist, so the source is located from
+ // the package root vitest runs in rather than from this module's own URL. The assertions are unchanged.
+ const source=readFileSync(resolve(process.cwd(),'src/effective-permissions.ts'),'utf8');
  const start=source.indexOf('export function '+name);
  expect(start).toBeGreaterThan(-1);
  const open=source.indexOf('{',source.indexOf(')',start));
