@@ -8,10 +8,12 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@medsol/policy": "workspace:*"
+    "@medsol/policy": "workspace:*",
+    "@medsol/contracts": "workspace:*"
   },
   "devDependencies": {
-    "typescript": "^5.9.2"
+    "typescript": "^5.9.2",
+    "@types/node": "^24.10.1"
   },
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
