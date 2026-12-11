@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { PrismaClient } from '@prisma/client';
+import { Prisma, PrismaClient } from '@prisma/client';
 import { flagStrandedApprovalsIn, strandedApprovalsIn } from './stranded-approvals.js';
 import { withMarketingTenant } from './prisma.service.js';
 
@@ -17,15 +17,15 @@ const approvalRow = (steps: unknown[]) => ({
   objectId: 'job-' + randomUUID(),
   requestedBy: 'maker-1',
   requiredAuthority: 'HUMAN_MARKETING_AUTHORITY',
-  riskLevel: 'R2',
-  decision: 'PENDING',
+  riskLevel: 'R2' as const,
+  decision: 'PENDING' as const,
   scopeDigest: 'a'.repeat(64),
-  requiredSteps: steps as never,
+  requiredSteps: steps as Prisma.InputJsonValue,
 });
 
 const user = (id: string, role: string, over: Record<string, unknown> = {}) => ({
   id, organizationId: org, email: id + '@example.test', name: id, role,
-  oidcSubject: 'sub-' + id, brandIds: null as string[] | null, disabledAt: null as Date | null, ...over,
+  oidcSubject: 'sub-' + id, brandIds: Prisma.DbNull, disabledAt: null as Date | null, ...over,
 });
 
 beforeAll(async () => {

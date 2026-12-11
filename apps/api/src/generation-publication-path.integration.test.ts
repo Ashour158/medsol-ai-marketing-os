@@ -66,7 +66,8 @@ beforeAll(async () => {
 afterAll(async () => {
   for (const table of ['campaignPublication', 'generationJob', 'approval', 'copyVariant', 'campaign', 'marketingObjective', 'creativeAssetRevision', 'creativeAsset', 'brand'] as const) {
     // Order matters for the foreign keys; each delete is scoped to this tenant.
-    await (db as unknown as Record<string, { deleteMany: (args: unknown) => Promise<unknown> }>)[table].deleteMany({ where: { organizationId: org } });
+    const model = (db as unknown as Record<string, { deleteMany: (args: unknown) => Promise<unknown> }>)[table];
+    if (model) await model.deleteMany({ where: { organizationId: org } });
   }
   await db.organization.delete({ where: { id: org } });
   await db.$disconnect();

@@ -1,6 +1,6 @@
 import {BadRequestException,ConflictException,ForbiddenException} from '@nestjs/common';
 import {Prisma} from '@prisma/client';
-import {floorRequirementOf,openApprovalSteps,requiredApprovalSteps,isPermissionId,legacyRoleTemplate,votableSteps,type ApprovalContext,type ApprovalStep,type PermissionId} from '@medsol/contracts';
+import {floorRequirementOf,openApprovalSteps,requiredApprovalSteps,isPermissionId,legacyRoleTemplate,votableSteps,type ApprovalContext,type ApprovalRule,type ApprovalStep,type PermissionId} from '@medsol/contracts';
 import {actingFor,approvingManagerOf,type OrgPerson,type OrgUnitNode} from './org-structure.js';
 import {assignedRole,projectFinePermissions} from './effective-permissions.js';
 import {resolveEffectivePermissions} from './effective-permissions.js';

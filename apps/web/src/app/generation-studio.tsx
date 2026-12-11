@@ -32,7 +32,7 @@ export default function GenerationStudio({brandName, model, capMinor, committedM
       // A refusal is data: the service sends the code, the level and the numbers, and they are shown as sent.
       const body = (error as {body?: Partial<GenerationRefusalView>}).body;
       setRefusal(body?.code
-        ? {code: body.code, level: body.level, detail: body.detail ?? "Refused by the generation service"}
+        ? {code: body.code, ...(body.level ? {level: body.level} : {}), detail: body.detail ?? "Refused by the generation service"}
         : {code: "UNAVAILABLE", detail: error instanceof Error ? error.message : "The generation service is unavailable"});
     } finally {
       setBusy(false);
