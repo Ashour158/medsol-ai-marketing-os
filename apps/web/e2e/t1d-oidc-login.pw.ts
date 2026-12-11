@@ -1,6 +1,7 @@
 import {test,expect} from '@playwright/test';
 import {createHash} from 'node:crypto';
 import {SESSION_COOKIE} from '../src/lib/marketing-auth';
+import {SIGN_IN_REASONS} from '../src/lib/workspace-language';
 const frontend='https://127.0.0.1:3443';
 const issuer='https://127.0.0.1:3215';
 const clientId='r3y-disposable-browser';
@@ -47,7 +48,9 @@ test('T1D-002 interactive logout revokes real server session and rejects replaye
 });
 test('T1D-003 callback without an active encrypted PKCE flow never establishes a session',async({page})=>{
  await page.goto('/api/auth/callback?state=forged-state&code=forged-code');
- await expect(page).toHaveURL(/auth_error=invalid_callback/);
+ // The reason code surviving the redirect is not the property that matters: it did survive
+ // for as long as nothing read it. Assert what the person is shown.
+ await expect(page.getByText(SIGN_IN_REASONS.en.invalid_callback)).toBeVisible();
  const status=await page.evaluate(async()=>
   (await fetch('/api/marketing/me',{credentials:'same-origin'})).status);
  expect(status).toBe(401);
