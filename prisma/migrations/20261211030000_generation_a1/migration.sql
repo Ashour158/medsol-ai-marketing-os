@@ -92,5 +92,5 @@ ALTER TABLE "GenerationJob" ADD CONSTRAINT "GenerationJob_organizationId_fkey"
  FOREIGN KEY ("organizationId") REFERENCES "Organization"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 -- The composite foreign key below needs this unique key on the parent, so it is created first.
 CREATE UNIQUE INDEX "ModelUsage_organizationId_id_key" ON "ModelUsage"("organizationId","id");
-ALTER TABLE "GenerationJob" ADD CONSTRAINT "GenerationJob_modelUsage_fkey"
+ALTER TABLE "GenerationJob" ADD CONSTRAINT "GenerationJob_organizationId_modelUsageId_fkey"
  FOREIGN KEY ("organizationId","modelUsageId") REFERENCES "ModelUsage"("organizationId","id") ON DELETE RESTRICT ON UPDATE CASCADE;
