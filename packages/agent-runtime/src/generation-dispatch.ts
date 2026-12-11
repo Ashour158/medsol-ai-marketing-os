@@ -13,9 +13,9 @@
  * No database and no clock here: the caller owns the reservation row and the state transition.
  */
 
-import { generationCostMicros, type GenerationIntent, type GenerationPrice, type GenerationQuote, type GenerationResult } from '@medsol/contracts';
+import { generationCostMicros, type GenerationIntent, type GenerationPrice, type GenerationQuote } from '@medsol/contracts';
 import type { GenerationAdapter, GenerationRequest } from './generation-adapter.js';
-import { assertGenerationResult } from './generation-adapter.js';
+import { assertGenerationResult, type GenerationResult } from './generation-adapter.js';
 
 /** What the ledger needs from a settled generation, in the unit the price was quoted in. */
 export interface GenerationSettlement {

@@ -38,10 +38,10 @@ const imageIntent: GenerationIntent = {
  referenceAssetIds: ["asset-b", "asset-a"],
 };
 
+const { count: _imageCount, ...imageBase } = imageIntent;
 const videoIntent: GenerationIntent = {
- ...imageIntent,
+ ...imageBase,
  mode: "VIDEO",
- count: undefined,
  durationSeconds: 6.5,
  aspect: "16:9",
  modelKey: "video.standard",

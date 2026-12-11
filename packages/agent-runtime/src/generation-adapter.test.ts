@@ -26,7 +26,7 @@ async function request(intent: GenerationIntent = imageIntent): Promise<Generati
  const adapter = new FixtureGenerationAdapter();
  const price = await adapter.price({ mode: intent.mode, modelKey: intent.modelKey, modelVersion: intent.modelVersion,
   resolution: intent.mode === "VIDEO" ? "1280x720" : "1024x1024",
-  ...(intent.mode === "VIDEO" ? { durationSeconds: intent.durationSeconds, frameRate: 24 } : { count: intent.count }) });
+  ...(intent.mode === "VIDEO" ? { durationSeconds: intent.durationSeconds ?? 0, frameRate: 24 } : { count: intent.count ?? 1 }) });
  return { organizationId: "org-1", correlationId: "corr-1", jobId: "job-1", intent, price, reservedCostMicros: 10_000_000, timeoutMs: 5_000 };
 }
 
@@ -54,7 +54,8 @@ describe("the generation port", () => {
   const adapter = new FixtureGenerationAdapter();
   const price = await adapter.price({ mode: "VIDEO", modelKey: "video.standard", modelVersion: "2026-12-01", resolution: "1280x720", durationSeconds: 6.5, frameRate: 24 });
   expect(price.unit).toBe("SECOND");
-  const video: GenerationIntent = { ...imageIntent, mode: "VIDEO", count: undefined, durationSeconds: 6.5, modelKey: "video.standard", aspect: "16:9" };
+  const { count: _videoCount, ...imageBase } = imageIntent;
+  const video: GenerationIntent = { ...imageBase, mode: "VIDEO", durationSeconds: 6.5, modelKey: "video.standard", aspect: "16:9" };
   const result = await adapter.generate(await request(video), new AbortController().signal);
   expect(result.quantity).toBe(6.5);
   expect(result.actualCostMicros).toBe(5_850_000);
@@ -109,7 +110,8 @@ describe("assertGenerationResult", () => {
   const { req, res } = await good();
   expect(() => assertGenerationResult(req, { ...res, quantity: 3, actualCostMicros: 120_000 })).toThrow('more images than requested');
   const adapter = new FixtureGenerationAdapter();
-  const videoIntent: GenerationIntent = { ...imageIntent, mode: "VIDEO", count: undefined, durationSeconds: 6, modelKey: "video.standard", aspect: "16:9" };
+  const { count: _videoCount2, ...imageBase2 } = imageIntent;
+  const videoIntent: GenerationIntent = { ...imageBase2, mode: "VIDEO", durationSeconds: 6, modelKey: "video.standard", aspect: "16:9" };
   const videoReq = await request(videoIntent);
   const videoRes = await adapter.generate(videoReq, new AbortController().signal);
   expect(() => assertGenerationResult(videoReq, { ...videoRes, durationSeconds: 7 })).toThrow('more seconds than requested');

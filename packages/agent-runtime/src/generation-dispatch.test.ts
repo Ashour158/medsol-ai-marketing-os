@@ -124,7 +124,8 @@ describe('dispatching and settling', () => {
   });
 
   it('prices video in seconds through the same port, so one module carries both modes', async () => {
-    const videoIntent = imageIntent({ mode: 'VIDEO', modelKey: 'video.standard', aspect: '1280x720', count: undefined, durationSeconds: 6.5 });
+    const { count: _imageCount, ...imageBase } = imageIntent();
+    const videoIntent: GenerationIntent = { ...imageBase, mode: 'VIDEO', modelKey: 'video.standard', aspect: '1280x720', durationSeconds: 6.5 };
     const { reservedMicros } = await priceGeneration(new FixtureGenerationAdapter(), videoIntent);
     expect(reservedMicros).toBe(5_850_000);
     const dispatched = await dispatchGeneration(new FixtureGenerationAdapter(), videoIntent, context, live());
