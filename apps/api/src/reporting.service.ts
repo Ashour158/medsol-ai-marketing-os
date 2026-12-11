@@ -190,7 +190,7 @@ export class ReportingService{
    }
    case 'custom-kpis':{
     // Close-out Z5b
-    const permissions=fallbackFinePermissions(actor??{role:'VIEWER'});
+    const permissions=actor?fallbackFinePermissions(actor):[];
     const kpis=await tx.customKpiDefinition.findMany({where:{organizationId,status:'APPROVED'},orderBy:{name:'asc'},take:200});
     const rows:Record<string,string|number|null>[]=[];
     for(const k of kpis){

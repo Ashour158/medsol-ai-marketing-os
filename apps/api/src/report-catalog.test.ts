@@ -1,7 +1,7 @@
 import {describe,expect,it} from 'vitest';
 import {BadRequestException} from '@nestjs/common';
 import {REPORT_CATALOG,parseReportParams,reportCsv,reportDefinition,nextRunAt,scheduledPeriod,type ReportResult} from './report-catalog.js';
-import {fallbackFinePermissions,holdsFine} from './effective-permissions.js';
+import {fallbackFinePermissions,resolveEffectivePermissions} from './effective-permissions.js';
 
 describe('K2 report catalog',()=>{
  it('validates periods and filters per report',()=>{
@@ -29,11 +29,19 @@ describe('K2 report catalog',()=>{
   expect(scheduledPeriod('WEEKLY',new Date('2026-11-30T07:00:00Z'))).toEqual({from:'2026-11-23',to:'2026-11-29'});
   expect(scheduledPeriod('MONTHLY',new Date('2026-12-01T07:00:00Z'))).toEqual({from:'2026-11-01',to:'2026-11-30'});
  });
- it('fine permissions never exceed legacy permissions',()=>{
-  expect(holdsFine({role:'VIEWER'},'audit:view')).toBe(false);
-  expect(holdsFine({role:'ADMIN'},'audit:view')).toBe(true);
-  expect(holdsFine({role:'MARKETING_SPECIALIST'},'reports:manage')).toBe(false);
-  expect(fallbackFinePermissions({role:'ANALYST'})).not.toContain('budget:view'); // ANALYST lacks legacy READ_AUDIT
+ it('fine permissions never exceed legacy permissions',async()=>{
+  // Driven through the real resolver with a real user row: the projection refuses a bare role now,
+  // so the legacy ceiling has to be reached the way production reaches it.
+  const project=async(role:string)=>{
+   const identity={organizationId:'o',userId:'u-'+role,email:'a@example.invalid',role,subject:'s-'+role};
+   const row={id:identity.userId,organizationId:'o',role,brandIds:null,tenantRole:null,tenantRoleDefinitionId:null,templateKey:null};
+   await resolveEffectivePermissions({user:{findFirst:async()=>row}} as never,identity);
+   return fallbackFinePermissions(identity);
+  };
+  expect(await project('VIEWER')).not.toContain('audit:view');
+  expect(await project('ADMIN')).toContain('audit:view');
+  expect(await project('MARKETING_SPECIALIST')).not.toContain('reports:manage');
+  expect(await project('ANALYST')).not.toContain('budget:view'); // ANALYST lacks legacy READ_AUDIT
   expect(REPORT_CATALOG.every(r=>/^[a-z0-9-]{3,64}$/.test(r.id))).toBe(true);
  });
 });

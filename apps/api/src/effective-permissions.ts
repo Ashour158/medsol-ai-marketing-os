@@ -45,17 +45,29 @@ export async function resolveEffectivePermissions(tx:Prisma.TransactionClient,id
 export function requestBrandScope(identity:VerifiedIdentity|undefined):EffectivePermissions['brandScope']{
  return identity?resolved.get(identity)?.brandScope??[]:'ALL';
 }
-/** Synchronous compatibility for K1/K2: authenticated identities are hydrated
- * by the guard. DB member projections must include the existing role relation.
- * Bare role-only values are supported for legacy template previews/tests only. */
+/** MARKETING_REQUIRE_TENANT_ROLE, decided in one place for the projection: when the switch is on a
+ * caller with no assigned tenant role is refused. No role-name carve-out: this function cannot tell a
+ * real user row from a fabricated one, so a carve-out here would be a hole dressed as an exception.
+ * guardLockout owns the lockout question, not this. */
+export function unassignedRoleRefused(assigned:AssignedRole|null):boolean{
+ return process.env.MARKETING_REQUIRE_TENANT_ROLE==='true'&&!assigned;
+}
+/** Synchronous compatibility for K1/K2: authenticated identities are hydrated by the guard. DB member
+ * projections must include the existing role relation. The switch above is the policy and every exit
+ * obeys it: nothing is projected from a bare role string. */
 export function fallbackFinePermissions(identity:Pick<VerifiedIdentity,'role'>):PermissionId[]{
  const current=resolved.get(identity);if(current)return [...current.permissions];
  if('tenantRole' in identity){
   const row=identity as {role:string;tenantRole:AssignedRole|null;tenantRoleDefinitionId?:string|null;templateKey?:string|null};
-  return projectFinePermissions(row,assignedRole(row));
+  const assigned=assignedRole(row);
+  if(unassignedRoleRefused(assigned))return [];
+  return projectFinePermissions(row,assigned);
  }
  if('userId' in identity||'id' in identity)return [];
- return projectFinePermissions(identity,null);
+ const row=identity as {role:string;tenantRoleDefinitionId?:string|null;tenantRole?:AssignedRole|null;templateKey?:string|null};
+ const assigned=assignedRole(row);
+ if(unassignedRoleRefused(assigned))return [];
+ return projectFinePermissions(row,assigned);
 }
 export function holdsFine(identity:Pick<VerifiedIdentity,'role'>,permission:PermissionId):boolean{return fallbackFinePermissions(identity).includes(permission);}
 export {PERMISSION_CATALOG};
