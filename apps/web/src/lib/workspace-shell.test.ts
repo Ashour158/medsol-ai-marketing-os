@@ -5,17 +5,32 @@ import {visibleTabs} from "@medsol/contracts";
 
 const me={userId:"u1",organizationId:"org-a",email:"a@example.com",role:"MARKETING_MANAGER"};
 describe("K1 workspace shell",()=>{
- it("uses server permissions only for the same user and tenant, else least-privilege template",()=>{
+ it("uses server permissions only for the same user and tenant, and never invents them",()=>{
   const server=buildSession(me,{userId:"u1",organizationId:"org-a",permissions:["calendar:view","made:up"],roleKey:"custom"});
   expect([server.permissionSource,server.permissions,server.roleKey]).toEqual(["SERVER",["calendar:view"],"custom"]);
-  const spoof=buildSession(me,{userId:"u1",organizationId:"org-b",permissions:["users:manage"]});
-  expect(spoof.permissionSource).toBe("ROLE_TEMPLATE_FALLBACK");
-  expect(spoof.permissions).not.toContain("users:manage");
-  expect(buildSession({...me,role:"VIEWER"},null).roleKey).toBe("viewer");
+  // No answer and an unusable answer yield no permissions and are reported as no answer.
+  for(const answer of [null,{} as never,{userId:"u1",organizationId:"org-a",permissions:"nope"} as never]){
+   const session=buildSession(me,answer as never);
+   expect([session.permissionSource,session.permissions,session.roleKey]).toEqual(["NO_ANSWER",[],undefined]);
+   expect(session.brandScoped).toBeUndefined();
+  }
+  // An answer about somebody else is a different fact and says so, in either direction.
+  for(const answer of [{userId:"u1",organizationId:"org-b",permissions:["users:manage"]},{userId:"u2",organizationId:"org-a",permissions:["users:manage"]}]){
+   const session=buildSession(me,answer);
+   expect([session.permissionSource,session.permissions]).toEqual(["WRONG_SUBJECT",[]]);
+  }
+  // A role string is not an authorization decision: an ADMIN gets nothing without a server answer.
+  expect(buildSession({...me,role:"ADMIN"},null).permissions).toEqual([]);
   expect(isMe({...me,userId:"bad id!"})).toBe(false);
  });
+ it("keeps a brand-scoped session distinct from an unverified one",()=>{
+  const scoped=buildSession(me,{userId:"u1",organizationId:"org-a",permissions:["calendar:view"],roleKey:"custom",brandScope:["brand-1"]});
+  expect([scoped.permissionSource,scoped.brandScoped]).toEqual(["SERVER",true]);
+  const unverified=buildSession(me,null);
+  expect([unverified.permissionSource,unverified.brandScoped]).toEqual(["NO_ANSWER",undefined]);
+ });
  it("explains forbidden, disabled and unknown tabs and picks a first tab",()=>{
-  const viewer=buildSession({...me,role:"VIEWER"},null);
+  const viewer=buildSession(me,{userId:"u1",organizationId:"org-a",permissions:[...ROLE_TEMPLATES.find(r=>r.key==="viewer")!.permissions]});
   expect(tabAccess("settings",viewer,defaultTabLayout())).toEqual({state:"FORBIDDEN",permission:"settings:view",label:"Settings"});
   expect(tabAccess("nope",viewer,defaultTabLayout()).state).toBe("UNKNOWN");
   const off=setTabEnabled(defaultTabLayout(),"calendar",false);

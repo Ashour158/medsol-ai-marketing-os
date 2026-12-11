@@ -1,26 +1,38 @@
-import {WORKSPACE_TABS,defaultTabLayout,isPermissionId,legacyRoleTemplate,validateTabLayout,visibleTabs,
+import {WORKSPACE_TABS,defaultTabLayout,isPermissionId,validateTabLayout,visibleTabs,
  type PermissionId,type TabGroup,type TabLayout,type VisibleTab} from "@medsol/contracts";
 import type {WorkspaceSession} from "./workspace-session";
 
 /** K1 shell logic (pure, tested). The shell only decides what to SHOW; the API decides what is allowed. */
 export type Me={userId:string;organizationId:string;email:string;role:string};
 export type PermissionsResponse={userId?:unknown;organizationId?:unknown;permissions?:unknown;roleKey?:unknown;brandScope?:unknown};
-export interface ResolvedSession extends WorkspaceSession{permissionSource:"SERVER"|"ROLE_TEMPLATE_FALLBACK"}
+export type PermissionSource="SERVER"|"NO_ANSWER"|"WRONG_SUBJECT";
+export interface ResolvedSession extends WorkspaceSession{permissionSource:PermissionSource}
 
 const SAFE_ID=/^[A-Za-z0-9_@.:-]{1,320}$/;
 export function isMe(v:unknown):v is Me{
  const m=v as Me;
  return !!m&&typeof m==="object"&&[m.userId,m.organizationId,m.email,m.role].every(x=>typeof x==="string"&&x.length>0&&x.length<=320)&&SAFE_ID.test(m.userId)&&SAFE_ID.test(m.organizationId);
 }
-/** Server permissions win only when they belong to the same verified user and tenant; otherwise least-privilege template fallback. */
+/**
+ * Server permissions are used only when they belong to the same verified user and tenant.
+ * Otherwise the session carries no permissions at all and says so. The shell must never
+ * build a role's template from a role string: a role name is not an authorization decision,
+ * and rendering a template here shows screens the API will refuse.
+ */
 export function buildSession(me:Me,server:PermissionsResponse|null):ResolvedSession{
  const base={userId:me.userId,organizationId:me.organizationId,email:me.email,role:me.role};
  if(server&&server.userId===me.userId&&server.organizationId===me.organizationId&&Array.isArray(server.permissions)){
   const permissions=[...new Set(server.permissions.filter(isPermissionId))];
   return{...base,permissions,...(typeof server.roleKey==="string"?{roleKey:server.roleKey}:{}),...(Array.isArray(server.brandScope)?{brandScoped:true}:{}),permissionSource:"SERVER"};
  }
- const template=legacyRoleTemplate(me.role);
- return{...base,permissions:template.permissions,roleKey:template.key,permissionSource:"ROLE_TEMPLATE_FALLBACK"};
+ // An answer about somebody else is a different fact from no answer at all, and the two
+ // must not share a sentence: one is "we could not check", the other is "we checked and the
+ // answer was not about you", which a user should be able to report.
+ const about=server&&typeof server==="object"?server:null;
+ const answeredAboutSomeoneElse=!!about&&(
+  (typeof about.userId==="string"&&about.userId!==me.userId)||
+  (typeof about.organizationId==="string"&&about.organizationId!==me.organizationId));
+ return{...base,permissions:[],permissionSource:answeredAboutSomeoneElse?"WRONG_SUBJECT":"NO_ANSWER"};
 }
 export const GROUP_ORDER:readonly TabGroup[]=["Home","Plan","Create","Publish","Measure","Intelligence","Admin","Operate"];
 export function groupTabs(tabs:readonly VisibleTab[]):{group:TabGroup|"Pinned";tabs:VisibleTab[]}[]{

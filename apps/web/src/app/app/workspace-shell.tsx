@@ -42,7 +42,7 @@ const HUB_ICONS:Record<WorkspaceHub["icon"],string>={
  settings:"M4 7h16M4 12h16M4 17h16M8 5v4m8 1v4m-6 1v4",
 };
 
-type Load={state:"loading"}|{state:"busy"}|{state:"signed-out";message?:ShellKey}|{state:"ready";session:ResolvedSession;layout:TabLayout;version:number};
+type Load={state:"loading"}|{state:"busy"}|{state:"unverified";reason:"NO_ANSWER"|"WRONG_SUBJECT"}|{state:"signed-out";message?:ShellKey}|{state:"ready";session:ResolvedSession;layout:TabLayout;version:number};
 
 /** `authError` is the reason code the OIDC callback appended (`/?auth_error=…`), already validated by the page. */
 export default function WorkspaceShell({hub,section,authError}:{hub:WorkspaceHub;section?:string|undefined;authError?:string|null}){
@@ -110,6 +110,9 @@ export default function WorkspaceShell({hub,section,authError}:{hub:WorkspaceHub
    const workspacePreferences=prefRes?.ok?await prefRes.json().catch(()=>null) as WorkspacePreferences|null:null;
    const perms=permRes?.ok?await permRes.json().catch(()=>null):null;
    const session=buildSession(me,perms);
+   // No permission answer means no permissions. The shell does not substitute a role template,
+   // because that renders screens the API refuses and reads as broken rather than restricted.
+   if(session.permissionSource!=="SERVER"){setLoad({state:"unverified",reason:session.permissionSource});return;}
    const layoutRes=session.brandScoped?null:await get("workspace/layout");
    if(layoutRes&&isBusy(layoutRes.status)){setLoad({state:"busy"});return;}
    const parsed=layoutRes?.ok?parseLayoutResponse(await layoutRes.json().catch(()=>null),me.organizationId):{layout:defaultTabLayout(),version:0};
@@ -168,6 +171,21 @@ export default function WorkspaceShell({hub,section,authError}:{hub:WorkspaceHub
  if(load.state==="busy")return <main className="alpha-shell" style={{gridTemplateColumns:"minmax(0,1fr)"}}><section className="alpha-card" role="alert">
   <h2>{words.busyTitle}</h2><p className="alpha-subtle">{words.busyBody}</p>
   <button type="button" className="ui-btn ui-btn-primary" onClick={()=>{setLoad({state:"loading"});void refresh();}}>{words.retry}</button></section></main>;
+ if(load.state==="unverified"){
+  const ar=preferences.language==="ar",wrong=load.reason==="WRONG_SUBJECT";
+  return <main className="alpha-shell" style={{gridTemplateColumns:"minmax(0,1fr)"}}>
+   <section className="alpha-card" role="alert" style={{maxWidth:560,margin:"8vh auto"}}>
+    <h2>{ar?(wrong?"تحقّقنا من الصلاحيات فجاءت عن حساب آخر":"تعذّر علينا التحقق من صلاحياتك")
+          :(wrong?"The access check answered about a different account":"We could not check your access just now")}</h2>
+    <p className="alpha-subtle">{ar?(wrong
+      ?"توقفنا بدلًا من عرض مساحات عمل ليست لك، ولم يتغيّر شيء في حسابك. أبلغ المسؤول: تسجيل الدخول وفحص الصلاحيات اختلفا في هويتك."
+      :"لا نعرض أي مساحة عمل بدلًا من تخمينها. هذه ليست قيودًا على حسابك.")
+      :(wrong
+      ?"We stopped rather than show you another account's workspaces. Nothing changed on your account. Please tell your administrator: the sign-in and the access check disagreed about who you are."
+      :"No workspaces are shown rather than guessed. This is not a restriction on your account.")}</p>
+    <button type="button" className="ui-btn ui-btn-primary" onClick={()=>{setLoad({state:"loading"});void refresh();}}>Try again</button>
+   </section></main>;
+ }
  if(load.state==="signed-out"){
   // One explanation, never two: the callback's reason wins over the generic session message.
   const reason=signInReason(authError,preferences.language)??(load.message?words[load.message]:null);
