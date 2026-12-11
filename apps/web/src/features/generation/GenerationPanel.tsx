@@ -94,7 +94,7 @@ export default function GenerationPanel(props: GenerationPanelProps) {
   return (
     <section style={{display: "grid", gap: 16, maxWidth: 760, fontFamily: "var(--font-sans, system-ui)"}}>
       <header style={{display: "grid", gap: 4}}>
-        <div style={{...label}}>S04 Creative and Brief · Generate</div>
+        <div style={{...label}}>Creative and Brief · Generate</div>
         <h1 style={{margin: 0, fontSize: 24, color: "var(--ink)"}}>Generate an image</h1>
         <p style={{margin: 0, color: "var(--ink-2)"}}>
           {props.brandName} · {props.model} · {money(remainingMinor)} of {money(props.capMinor)} left this month

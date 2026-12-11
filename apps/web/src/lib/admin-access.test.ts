@@ -11,7 +11,11 @@ describe('C1 admin form builders',()=>{
   expect(()=>rolePayload('reviewer','Reviewer',['campaign:approve'])).toThrow();
   expect(rolePayload('reviewer','Reviewer',['campaign:view','campaign:approve']).permissions).toHaveLength(2);
   const p=rulePayload({...blankRule,name:'Claim gate',claims:'true',approvals:'2'});
-  expect(requiredApprovalSteps([{...p,id:'r'}],{objectType:'CAMPAIGN',risk:'R2',regulatedClaims:true})).toHaveLength(2);
+  // Three: the two the rule asks for, and the platform floor, which is emitted as a step of its own
+  // so a rule cannot be configured below the platform minimum.
+  const steps=requiredApprovalSteps([{...p,id:'r'}],{objectType:'CAMPAIGN',risk:'R2',regulatedClaims:true});
+  expect(steps).toHaveLength(3);
+  expect(steps.filter(s=>s.ruleId==='platform-floor')).toHaveLength(1);
   expect(()=>rulePayload({...blankRule,name:'Bad rule',approvals:'6'})).toThrow();
   expect(rulePayload({...blankRule,name:'Manager first'}).require).toEqual({permission:'campaign:approve',approvals:1});
   expect(rulePayload({...blankRule,name:'Director second',level:'2',approver:'LINE_MANAGER'}).require).toMatchObject({level:2,approver:'LINE_MANAGER'});
