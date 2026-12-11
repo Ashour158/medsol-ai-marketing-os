@@ -11,11 +11,15 @@ describe.skipIf(!enabled)('C1 tenant access control PostgreSQL acceptance',()=>{
  it('isolates users, roles and rules, rejects lockout and revokes disabled users immediately',async()=>{
   const db=new PrismaClient(),a='c1-a-'+randomUUID(),b='c1-b-'+randomUUID();
   const identity=(organizationId:string,role:string)=>{const userId='u-'+randomUUID();return{organizationId,userId,role,email:userId+'@example.invalid',subject:'oidc-'+userId};};
-  const admin=identity(a,'ADMIN'),foreign=identity(b,'ADMIN'),member=identity(a,'VIEWER');
+  const admin=identity(a,'ADMIN'),second=identity(a,'ADMIN'),foreign=identity(b,'ADMIN'),member=identity(a,'VIEWER');
+  // Two approvers, and a second holder of the permission in the same workspace, because the save path
+  // now refuses a rule that asks for more approvers than there are holders: a rule a tenant could never
+  // satisfy is a deadlock written at configuration time. The second ADMIN is what makes two satisfiable,
+  // so this fixture keeps testing the two-approver path rather than being lowered to one.
   const roleName='campaign-reader',rule={name:'Campaign review',objectType:'CAMPAIGN',enabled:true,when:{minRisk:'R2'},require:{permission:'campaign:approve',approvals:2}};
   try{
    await db.organization.createMany({data:[{id:a,name:'C1 A'},{id:b,name:'C1 B'}]});
-   for(const u of [admin,foreign,member])await withMarketingTenant(db,u.organizationId,tx=>tx.user.create({data:{id:u.userId,organizationId:u.organizationId,email:u.email,name:u.email,role:u.role,oidcSubject:u.subject}}));
+   for(const u of [admin,second,foreign,member])await withMarketingTenant(db,u.organizationId,tx=>tx.user.create({data:{id:u.userId,organizationId:u.organizationId,email:u.email,name:u.email,role:u.role,oidcSubject:u.subject}}));
    const roles=new TenantRolePolicyService(integrationRuntime),sessions=new AuthSessionService(integrationRuntime);
    for(const actor of [admin,foreign]){
     const s=await sessions.register(actor.organizationId,actor.userId,Date.now()+600000);

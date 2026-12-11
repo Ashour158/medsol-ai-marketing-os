@@ -64,6 +64,7 @@ model Organization {
   adBudgetMoves AdBudgetMove[]
   // Part XVII E51 customer and event plane
   people Person[]
+  generationJobs GenerationJob[]
   personIdentities PersonIdentity[]
   profileTraits ProfileTrait[]
   customerEvents CustomerEvent[]
@@ -580,11 +581,93 @@ model ModelUsage {
   model String?
   inputTokens Int?
   outputTokens Int?
+  /// Settlement unit for capabilities priced per unit rather than per token: IMAGE or SECOND.
+  /// Null on every text row, so the token path is unchanged and no existing row needs a backfill.
+  unit String?
+  /// Units billed. Decimal because video bills per second and providers bill fractions of one.
+  quantity Decimal? @db.Decimal(18,3)
+  /// Micros of the tenant currency per whole unit, as reported by the adapter for this exact quote.
+  unitPriceMicros BigInt?
   createdAt DateTime @default(now())
   completedAt DateTime?
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  generationJobs GenerationJob[]
+  @@unique([organizationId,id])
   @@unique([organizationId,requestId])
   @@index([organizationId,status,createdAt])
+}
+
+/// Generation job states. OUTCOME_UNKNOWN is a state to reconcile, never a retry.
+enum GenerationJobState {
+  QUEUED
+  RUNNING
+  AWAITING_APPROVAL
+  APPROVED
+  REJECTED
+  FAILED
+  OUTCOME_UNKNOWN
+}
+
+/// A1: the generation job record. One row per intent, in both modes.
+/// The asset itself stays in CreativeAsset/CreativeAssetRevision, which already own the digest and
+/// the rights state; this row points at the revision and never duplicates the bytes.
+model GenerationJob {
+  id String @id @default(cuid())
+  organizationId String
+  state GenerationJobState @default(QUEUED)
+  /// IMAGE or VIDEO. The mode decides the model, the unit and the ceiling.
+  mode String
+  /// Idempotency: a double submit returns this job rather than reserving twice.
+  idempotencyKey String
+  brandId String
+  brandRevision String
+  prompt String
+  modelKey String
+  modelVersion String
+  seed Int
+  /// Images in one job; null for VIDEO.
+  count Int?
+  /// Seconds of video, fractional; null for IMAGE.
+  durationSeconds Decimal? @db.Decimal(8,3)
+  aspect String
+  referenceAssetIds String[] @default([])
+  campaignId String?
+  briefId String?
+  /// sha256 over generationScopePayload(intent): what an approval binds.
+  scopeDigest String
+  /// The price the reservation was made against, kept so a later catalog change cannot rewrite history.
+  priceUnit String
+  priceUnitPriceMicros BigInt
+  priceVersion String
+  priceResolution String
+  reservedMicros BigInt
+  estimatedCostMicros BigInt
+  actualCostMicros BigInt?
+  /// The ModelUsage row that holds the reservation and settles it. One ledger, not two.
+  modelUsageId String?
+  approvalId String?
+  assetId String?
+  assetRevisionId String?
+  /// The digest the approval covers, copied from the asset revision when it is filed.
+  assetDigest String?
+  /// Gate results as data: which gate refused, and what to change.
+  refusal String?
+  refusalLevel String?
+  refusalDetail Json?
+  gateResults Json?
+  providerKey String?
+  createdBy String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  completedAt DateTime?
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  modelUsage ModelUsage? @relation(fields: [organizationId, modelUsageId], references: [organizationId, id], onDelete: Restrict)
+  @@unique([organizationId, id])
+  @@unique([organizationId, idempotencyKey])
+  @@index([organizationId, state, createdAt])
+  @@index([organizationId, mode, createdAt])
+  @@index([organizationId, brandId])
+  @@index([organizationId, assetRevisionId])
 }
 
 model LearningSignal {

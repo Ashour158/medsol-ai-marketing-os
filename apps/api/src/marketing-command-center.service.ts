@@ -1,5 +1,6 @@
 // Blueprint: S01/AG-DIRECTOR
 import {BadRequestException,Injectable,Optional} from '@nestjs/common';
+import {strandedApprovalsIn} from './stranded-approvals.js';
 import {MarketingWorkerHealthService} from './marketing-worker-health.service.js';
 import {MarketingIncidentResponseService,type IncidentKind} from './marketing-incident-response.service.js';
 import {PrismaService,withMarketingTenant,withSerializableRetry} from './prisma.service.js';
@@ -123,7 +124,7 @@ export class MarketingCommandCenterService {
  async snapshot(organizationId:string){
   const staleBefore=new Date(Date.now()-15*60_000);
   const [overview,agentOperations,delivery,budget,trends,brand,
-    runningStale,intervention,staleCount,interventionCount,approvals,skills,brainRuns,brainRunCount] = await Promise.all([
+    runningStale,intervention,staleCount,interventionCount,approvals,skills,brainRuns,brainRunCount,stranded] = await Promise.all([
     this.reads.overview(organizationId),this.reads.agentOperations(organizationId),
     this.delivery.summary(organizationId),this.budgets.summary(organizationId),
     this.learning.trendBrief(organizationId),this.brand.active(organizationId),
@@ -137,7 +138,9 @@ export class MarketingCommandCenterService {
     withMarketingTenant(this.db,organizationId,tx=>tx.agentSkillProposal.count({where:{organizationId,status:{in:['PROPOSED','EVALUATED']}}})),
     withMarketingTenant(this.db,organizationId,tx=>tx.brainRun.findMany({where:{organizationId},take:20,orderBy:{createdAt:'desc'},
       select:{id:true,status:true,currentAgentId:true,updatedAt:true,createdAt:true,commandKey:true}})),
-    withMarketingTenant(this.db,organizationId,tx=>tx.brainRun.count({where:{organizationId}}))
+    withMarketingTenant(this.db,organizationId,tx=>tx.brainRun.count({where:{organizationId}})),
+    // An approval nobody can act on is not an incident the system can fix, but it must not be silent.
+    withMarketingTenant(this.db,organizationId,tx=>strandedApprovalsIn(tx,organizationId))
   ]);
   const incidents=[
     ...intervention.map(r=>({id:'brain-intervention:'+r.id,severity:'CRITICAL' as const,
@@ -152,17 +155,20 @@ export class MarketingCommandCenterService {
   ].slice(0,80);
   // Never infer health or totals from a sample: the arrays above are intentionally capped.
   const critical=interventionCount>0||delivery.deadLetters>0;
-  const warning=critical||staleCount>0||overview.failedAgentExecutions>0||delivery.retrying>0||
+  // A stranded approval needs a person to change a role or a rule; it is action required, not a warning.
+  const strandedApprovals=stranded.length;
+  const warning=critical||strandedApprovals>0||staleCount>0||overview.failedAgentExecutions>0||delivery.retrying>0||
     (budget.enabled&&budget.requiresExternalBillingReconciliation===true);
   const workerFleet=this.workerHealth?await this.workerHealth.summary():null;
   const workerAttention=!!workerFleet&&(workerFleet.stale>0||
     (workerFleet.workerConfiguredHere&&workerFleet.active===0));
   return {
     workerFleet,
-    asOf:new Date().toISOString(),organizationId,health:critical?'ACTION_REQUIRED':warning||workerAttention?'ATTENTION':'NO_DETECTED_INCIDENTS',
+    asOf:new Date().toISOString(),organizationId,health:critical||strandedApprovals>0?'ACTION_REQUIRED':warning||workerAttention?'ATTENTION':'NO_DETECTED_INCIDENTS',
+    strandedApprovals:{count:strandedApprovals,items:stranded.slice(0,10)},
     healthIsSlaGuarantee:false,
     totals:{...overview,brainRuns:brainRunCount,pendingApprovals:approvals,pendingSkillDecisions:skills,
-      staleBrainRuns:staleCount,interventionBrainRuns:interventionCount,deadLetterEvents:delivery.deadLetters},
+      staleBrainRuns:staleCount,interventionBrainRuns:interventionCount,deadLetterEvents:delivery.deadLetters,strandedApprovals},
     incidents,incidentCoverage:{shown:incidents.length,total:staleCount+interventionCount+delivery.deadLetters,
       truncated:incidents.length<staleCount+interventionCount+delivery.deadLetters},brainRuns,delivery,
     agents:{total:agentOperations.total,byStatus:agentOperations.byStatus,recent:agentOperations.recent.slice(0,12)},

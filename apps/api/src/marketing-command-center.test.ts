@@ -8,7 +8,8 @@ const db:any={
    if(where.status==='NEEDS_INTERVENTION')return [{id:'failed-run',status:'NEEDS_INTERVENTION',updatedAt:stale,currentAgentId:null,lastError:'Interrupted model call'}];
    return[{id:'failed-run',status:'NEEDS_INTERVENTION',updatedAt:stale,currentAgentId:null,createdAt:stale,commandKey:'cmd1'}];
  }),count:vi.fn().mockResolvedValue(25)},
- approval:{count:vi.fn().mockResolvedValue(2)},
+ approval:{count:vi.fn().mockResolvedValue(2),findMany:vi.fn().mockResolvedValue([])},
+ user:{findMany:vi.fn().mockResolvedValue([])},
  agentSkillProposal:{count:vi.fn().mockResolvedValue(1)}
 };
 db.$queryRaw=vi.fn().mockResolvedValue([]);

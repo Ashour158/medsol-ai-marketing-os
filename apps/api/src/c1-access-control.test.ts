@@ -53,7 +53,7 @@ describe('C1 rule and approval evidence',()=>{
  const rule={name:'Regulated campaign',objectType:'CAMPAIGN',enabled:true,when:{minRisk:'R2',regulatedClaims:true},require:{permission:'campaign:approve',approvals:2}};
  it('validates exact rules and preserves claims floor',()=>{
   const parsed=validateApprovalRuleInput('rule-1',rule);
-  expect(requiredApprovalSteps([parsed],{objectType:'CAMPAIGN',risk:'R2',regulatedClaims:true})).toMatchObject([{ruleId:'rule-1',approvals:2},{ruleId:'platform-claims-floor',permission:'claims:review'}]);
+  expect(requiredApprovalSteps([parsed],{objectType:'CAMPAIGN',risk:'R2',regulatedClaims:true})).toMatchObject([{ruleId:'rule-1',approvals:2},{ruleId:'platform-floor'},{ruleId:'platform-claims-floor',permission:'claims:review'}]);
   for(const raw of [{...rule,organizationId:'foreign'},{...rule,objectType:'unknown'},{...rule,enabled:'true'},{...rule,when:{minRisk:'R5'}},{...rule,when:{budgetAboveMinor:-1}},{...rule,when:{countries:['Egypt']}},{...rule,require:{permission:'unknown',approvals:1}},{...rule,require:{permission:'campaign:approve',approvals:0}},{...rule,require:{permission:'campaign:approve',approvals:6}}])expect(()=>validateApprovalRuleInput('r',raw)).toThrow();
  });
  it('counts distinct independent humans only with correct role and permission',()=>{

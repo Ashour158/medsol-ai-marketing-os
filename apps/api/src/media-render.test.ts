@@ -5,6 +5,8 @@ import {tmpdir} from 'node:os';
 import {join,resolve} from 'node:path';
 import {DOCX_MIME,extractDocumentText,isRtl,renderCollateralPdf,renderCollateralPptx,renderPhoto,trimVideo,wrap} from './media-render.js';
 
+const hasFfmpeg=(()=>{try{execFileSync('ffmpeg',['-version']);return true;}catch{return false;}})();
+
 const doc={title:'Cardio launch leaflet',format:'A4',locale:'en',content:{headline:'Now approved for adults',body:'A once-daily option for patients with condition X.',
  bullets:['Fast onset','Once daily'],footer:'For healthcare professionals only.',references:['Product label, 2026'],
  sections:{safetyInformation:'May cause dizziness.',indication:'Adults with condition X.'}}};
@@ -49,7 +51,7 @@ describe('Close-out Y6 render engines',()=>{
   expect(r.qa.digest).toMatch(/^sha256:[0-9a-f]{64}$/);
   await expect(renderPhoto(src,{kind:'PHOTO',preset:'SQUARE',rotation:'0',crop:null,text:'',backgroundRemoval:'REQUIRES_ENGINE'})).rejects.toThrow('segmentation engine');
  });
- it('trims a video with ffmpeg and verifies the duration',async()=>{
+ it.skipIf(!hasFfmpeg)('trims a video with ffmpeg and verifies the duration',async()=>{
   const dir=mkdtempSync(join(tmpdir(),'y6-test-'));
   try{
    const src=join(dir,'src.mp4');

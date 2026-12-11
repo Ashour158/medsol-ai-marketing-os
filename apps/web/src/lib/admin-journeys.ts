@@ -22,7 +22,7 @@ export function memberState(u:Pick<UserRecord,'disabled'|'pending'|'invitationEx
 export const SIGN_OUT_WARNING='Saving signs this person out of every device. They sign in again to get the new access.';
 export const ROLE_EDIT_SIGN_OUT_WARNING='Saving signs out everyone who has this role. They sign in again to get the new access.';
 
-const OBJECT_NOUNS:Record<ApprovalRule['objectType'],string>={CAMPAIGN:'Campaigns',CREATIVE:'Creatives',PUBLICATION:'Publications',EMAIL_SEND:'Email sends',BUDGET:'Budgets',PRICE_OFFER:'Price offers',CUSTOM_MOMENT:'Custom moments'};
+const OBJECT_NOUNS:Record<ApprovalRule['objectType'],string>={CAMPAIGN:'Campaigns',CREATIVE:'Creatives',PUBLICATION:'Publications',EMAIL_SEND:'Email sends',BUDGET:'Budgets',PRICE_OFFER:'Price offers',CUSTOM_MOMENT:'Custom moments',GENERATION:'Generated assets'};
 export const objectNoun=(t:ApprovalRule['objectType'])=>OBJECT_NOUNS[t]??t;
 const RISK:Record<string,string>={R0:'any risk',R1:'low risk or higher',R2:'medium risk or higher',R3:'high risk or higher',R4:'critical risk'};
 

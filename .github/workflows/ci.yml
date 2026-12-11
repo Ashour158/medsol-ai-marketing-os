@@ -74,7 +74,10 @@ jobs:
         run: sha256sum -c alpha-lockfile.sha256
       - name: Install
         run: pnpm install --frozen-lockfile
+      # Belt, not the fix: the suites that need ffmpeg skip when it is absent, so a failed
+      # install must not stop this job before its database steps.
       - name: Install ffmpeg for the Y6 video trim engine tests
+        continue-on-error: true
         run: command -v ffmpeg || (sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends ffmpeg)
       - name: Check free GitHub Codespaces offline port and manual CI policies
         run: node --test scripts/quality/t7c-free-github.nodecheck.mjs

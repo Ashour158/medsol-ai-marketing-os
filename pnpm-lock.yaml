@@ -141,10 +141,16 @@ importers:
 
   packages/agent-runtime:
     dependencies:
+      '@medsol/contracts':
+        specifier: workspace:*
+        version: link:../contracts
       '@medsol/policy':
         specifier: workspace:*
         version: link:../policy
     devDependencies:
+      '@types/node':
+        specifier: ^24.10.1
+        version: 24.19.4
       typescript:
         specifier: ^5.9.2
         version: 5.9.3

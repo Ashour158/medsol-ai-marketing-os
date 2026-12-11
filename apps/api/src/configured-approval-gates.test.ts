@@ -15,9 +15,9 @@ describe('R5g configured approval snapshots',()=>{
   const tx={approvalRuleDefinition:{findMany}} as unknown as Prisma.TransactionClient;
   const base={objectType,risk:'R2' as const,budgetCurrency:'KWD'};
   expect(await snapshotApprovalSteps(tx,'org', {...base,budgetMinor:101},'requester',true))
-   .toMatchObject([{ruleId:'independent-cost',permission,approvals:2,level:2}]);
+   .toMatchObject([{ruleId:'independent-cost',permission,approvals:2,level:2},{ruleId:'platform-floor',approvals:1}]);
   expect(await snapshotApprovalSteps(tx,'org', {...base,budgetMinor:100},'requester',true)).toEqual([]);
-  expect(await snapshotApprovalSteps(tx,'org', {objectType,risk:'R2'},'requester',true)).toHaveLength(1);
+  expect(await snapshotApprovalSteps(tx,'org', {objectType,risk:'R2'},'requester',true)).toHaveLength(2);
   expect(findMany).toHaveBeenCalledWith(expect.objectContaining({where:{organizationId:'org',objectType,enabled:true}}));
  });
  it('uses integer minor units and leaves mixed currencies unknown',()=>{

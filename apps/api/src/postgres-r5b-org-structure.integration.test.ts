@@ -57,7 +57,8 @@ describe.skipIf(!enabled)('PostgreSQL R5b organization structure, approval level
    const approval=await withMarketingTenant(db,org,tx=>tx.approval.findFirstOrThrow({where:{organizationId:org,objectId:c.id,decision:'PENDING'}}));
    expect(approval.requiredSteps).toEqual([
     expect.objectContaining({ruleId:'director',level:2,approver:'PERMISSION'}),
-    expect.objectContaining({ruleId:'line-manager',level:1,approver:'LINE_MANAGER',managerUserId:mgr.userId})]);
+    expect.objectContaining({ruleId:'line-manager',level:1,approver:'LINE_MANAGER',managerUserId:mgr.userId}),
+    expect.objectContaining({ruleId:'platform-floor',requirement:'PERMISSION',permission:'campaign:approve'})]);
 
    // The manager is away: they arrange cover; it is audited and visible to both.
    const now=Date.now();
