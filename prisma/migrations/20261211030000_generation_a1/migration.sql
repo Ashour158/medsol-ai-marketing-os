@@ -94,3 +94,10 @@ ALTER TABLE "GenerationJob" ADD CONSTRAINT "GenerationJob_organizationId_fkey"
 CREATE UNIQUE INDEX "ModelUsage_organizationId_id_key" ON "ModelUsage"("organizationId","id");
 ALTER TABLE "GenerationJob" ADD CONSTRAINT "GenerationJob_organizationId_modelUsageId_fkey"
  FOREIGN KEY ("organizationId","modelUsageId") REFERENCES "ModelUsage"("organizationId","id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- Tenant isolation, the same shape every other tenant-owned table uses. Without this the R3-T census
+-- refuses the migration: a table that holds one tenant's prompts, prices and approvals is not allowed
+-- to be readable across tenants, and FORCE is what makes the policy apply to the owner too.
+ALTER TABLE "GenerationJob" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "GenerationJob" FORCE ROW LEVEL SECURITY;
+CREATE POLICY "GenerationJob_tenant" ON "GenerationJob" USING ("organizationId"=nullif(current_setting('app.marketing_tenant_id',true),'')) WITH CHECK ("organizationId"=nullif(current_setting('app.marketing_tenant_id',true),''));
