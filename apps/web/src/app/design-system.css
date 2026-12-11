@@ -98,6 +98,9 @@ details[open]>summary::before{transform:rotate(45deg)}
 .ui-chip-on{background:var(--ink)!important;color:#fff!important;border-color:var(--ink)!important}
 .ui-chip-on .ui-count{background:rgba(255,255,255,.18);color:#fff}
 .ui-muted{color:var(--muted);font-size:.82rem;margin:0}
+/* Workspace-shell namespace. Same intent as .ui-muted; defined here because twelve call sites
+   in the CMO dashboard and the co-pilot panel asked for it and no rule answered. */
+.ws-muted{color:var(--muted);font-size:.82rem;margin:0}
 .ui-hint{color:var(--muted);font-size:.8rem;margin:4px 0 0}
 
 /* Feedback */

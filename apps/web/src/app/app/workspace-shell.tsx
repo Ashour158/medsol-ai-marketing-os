@@ -1,7 +1,7 @@
 "use client";
 import {isBusy,withBusyRetry} from "../../lib/busy-retry";
 import {useCallback,useEffect,useMemo,useRef,useState} from "react";
-import {defaultTabLayout,pilotMessage,visibleTabs,type TabLayout,type WorkspaceHub} from "@medsol/contracts";
+import {defaultTabLayout,visibleTabs,WORKSPACE_TABS,type TabLayout,type WorkspaceHub} from "@medsol/contracts";
 import {STEP_UP_EVENT,workspaceReturnPath} from "../../lib/step-up";
 import {buildSession,isMe,parseLayoutResponse,tabAccess,type ResolvedSession,firstTab} from "../../lib/workspace-shell";
 import {
@@ -20,7 +20,7 @@ import {defaultHubSection,hubForSection,visibleWorkspaceHubs,workspaceHubHref,wo
 import HubSections,{HUB_PANEL_ID} from "./hub-sections";
 import {apiJson,can} from "../../lib/workspace-session";
 import {CopilotSlideOver} from "../../features/copilot/CopilotPanel";
-import {shellPreferences,SHELL_MESSAGES,type WorkspacePreferences} from "../../lib/workspace-language";
+import {shellPreferences,SHELL_MESSAGES,signInReason,type ShellKey,type WorkspacePreferences} from "../../lib/workspace-language";
 import {initials} from "../../lib/ui-format";
 
 const MATURITY_HINT={
@@ -42,9 +42,10 @@ const HUB_ICONS:Record<WorkspaceHub["icon"],string>={
  settings:"M4 7h16M4 12h16M4 17h16M8 5v4m8 1v4m-6 1v4",
 };
 
-type Load={state:"loading"}|{state:"busy"}|{state:"signed-out";message?:string}|{state:"ready";session:ResolvedSession;layout:TabLayout;version:number};
+type Load={state:"loading"}|{state:"busy"}|{state:"signed-out";message?:ShellKey}|{state:"ready";session:ResolvedSession;layout:TabLayout;version:number};
 
-export default function WorkspaceShell({hub,section}:{hub:WorkspaceHub;section?:string|undefined}){
+/** `authError` is the reason code the OIDC callback appended (`/?auth_error=…`), already validated by the page. */
+export default function WorkspaceShell({hub,section,authError}:{hub:WorkspaceHub;section?:string|undefined;authError?:string|null}){
  const [load,setLoad]=useState<Load>({state:"loading"});
  const [preferences,setPreferences]=useState(shellPreferences(null));
  const [stepUp,setStepUp]=useState(false);
@@ -102,7 +103,7 @@ export default function WorkspaceShell({hub,section}:{hub:WorkspaceHub;section?:
    if(meRes.status===401||meRes.status===403){setLoad({state:"signed-out"});return;}
    if(isBusy(meRes.status)){setLoad({state:"busy"});return;}
    const me=await meRes.json() as unknown;
-   if(!meRes.ok||!isMe(me)){setLoad({state:"signed-out",message:"Session could not be verified."});return;}
+   if(!meRes.ok||!isMe(me)){setLoad({state:"signed-out",message:"sessionUnverified"});return;}
    const get=(path:string)=>withBusyRetry(()=>fetch("/api/marketing/"+path,{cache:"no-store",credentials:"same-origin"})).catch(()=>null);
    const [permRes,prefRes]=await Promise.all([get("me/permissions"),get("workspace/preferences")]);
    if([permRes,prefRes].some(r=>r&&isBusy(r.status))){setLoad({state:"busy"});return;}
@@ -116,7 +117,7 @@ export default function WorkspaceShell({hub,section}:{hub:WorkspaceHub;section?:
    setLocale(prefs.language);
    setPreferences(prefs);
    setLoad({state:"ready",session,layout:parsed.layout,version:parsed.version});
-  }catch{setLoad({state:"signed-out",message:"Workspace service unavailable."});}
+  }catch{setLoad({state:"signed-out",message:"serviceUnavailable"});}
  },[]);
 
  useEffect(()=>()=>{document.documentElement.lang="en";document.documentElement.dir="ltr";},[]);
@@ -165,16 +166,20 @@ export default function WorkspaceShell({hub,section}:{hub:WorkspaceHub;section?:
 
  if(load.state==="loading")return <main className="alpha-shell"><p role="status">{words.loading}</p></main>;
  if(load.state==="busy")return <main className="alpha-shell" style={{gridTemplateColumns:"minmax(0,1fr)"}}><section className="alpha-card" role="alert">
-  <h2>Workspace busy</h2><p className="alpha-subtle">Too many requests at once.</p>
-  <button type="button" className="ui-btn ui-btn-primary" onClick={()=>{setLoad({state:"loading"});void refresh();}}>Try again</button></section></main>;
- if(load.state==="signed-out")return <main className="alpha-shell" style={{gridTemplateColumns:"minmax(0,1fr)"}}>
-  <section className="alpha-card" style={{maxWidth:460,margin:"10vh auto"}}>
-   <div className="alpha-kicker">MedSol Marketing OS</div>
-   <h1 className="sanc-display">Sign in</h1>
-   {load.message&&<p role="alert">{load.message}</p>}
-   <a href="/api/auth/login" className="ui-btn ui-btn-primary">Sign in with SSO</a>
-  </section>
- </main>;
+  <h2>{words.busyTitle}</h2><p className="alpha-subtle">{words.busyBody}</p>
+  <button type="button" className="ui-btn ui-btn-primary" onClick={()=>{setLoad({state:"loading"});void refresh();}}>{words.retry}</button></section></main>;
+ if(load.state==="signed-out"){
+  // One explanation, never two: the callback's reason wins over the generic session message.
+  const reason=signInReason(authError,preferences.language)??(load.message?words[load.message]:null);
+  return <main className="alpha-shell" style={{gridTemplateColumns:"minmax(0,1fr)"}}>
+   <section className="alpha-card" style={{maxWidth:460,margin:"10vh auto"}}>
+    <div className="alpha-kicker">MedSol Marketing OS</div>
+    <h1 className="sanc-display">{words.signIn}</h1>
+    {reason&&<p role="alert">{reason}</p>}
+    <a href="/api/auth/login" className="ui-btn ui-btn-primary">{words.signInSso}</a>
+   </section>
+  </main>;
+ }
 
  const {session,layout,version}=load;
  const access=tabAccess(effectiveId,session,layout,session.roleKey);
@@ -182,6 +187,7 @@ export default function WorkspaceShell({hub,section}:{hub:WorkspaceHub;section?:
  const current=access.state==="OK"?access.tab:null;
  const ar=preferences.language==="ar";
  const title=(item:{label:string;labelAr:string})=>ar?item.labelAr:item.label;
+ const localizedTabLabel=(id:string)=>WORKSPACE_TABS.find(tab=>tab.id===id)?.labelAr;
  const requestedPath=workspaceSectionHref(effectiveId);
  const content=current?<TabContent key={current.id} tab={current} session={session} layout={layout}
   layoutVersion={version} onLayoutSaved={()=>void refresh()}/>:null;
@@ -243,7 +249,7 @@ export default function WorkspaceShell({hub,section}:{hub:WorkspaceHub;section?:
   <div className="alpha-content" id="workspace-content" tabIndex={-1}>
    {stepUp&&<div className="ui-feedback" role="alert"><a ref={signInAgain} className="ui-btn ui-btn-primary"
     href={"/api/auth/login?returnTo="+encodeURIComponent(workspaceReturnPath(requestedPath)??"/app")}>
-    {pilotMessage(preferences.language,"Sign in again to continue")}</a></div>}
+    {words.signInAgain}</a></div>}
 
    <HubSections hub={hub} sections={sections} active={effectiveId} ar={ar}/>
    {current&&currentJourney&&hub.id!=="settings"&&current.id!=="home"&&<div className="sanc-journey-bar ws-no-print">
@@ -269,10 +275,10 @@ export default function WorkspaceShell({hub,section}:{hub:WorkspaceHub;section?:
      {inAutomation?<SettingsHub tabs={tabs} session={session}/>:content}
     </div>
    </PilotMessageProvider>}
-   {access.state==="FORBIDDEN"&&<section className="alpha-card" role="alert"><h2>{access.label}</h2>
-    <p className="alpha-subtle">{ar?"ليست لديك صلاحية الوصول إلى مساحة العمل هذه.":"You don't have access to this workspace."} {ar?"يتطلب:":"Requires"} <code>{access.permission}</code>.</p></section>}
-   {access.state==="DISABLED"&&<section className="alpha-card" role="alert"><h2>{access.label}</h2><p className="alpha-subtle">{ar?"معطّل من قِبل المسؤول.":"Disabled by administrator."}</p></section>}
-   {access.state==="UNKNOWN"&&!inAutomation&&<section className="alpha-card" role="alert"><h2>{ar?"غير موجود":"Not found"}</h2><p><a href="/app/home">{ar?"الرئيسية":"Home"}</a></p></section>}
+   {access.state==="FORBIDDEN"&&<section className="alpha-card" role="alert"><h2>{ar?localizedTabLabel(effectiveId)??access.label:access.label}</h2>
+    <p className="alpha-subtle">{words.forbiddenBody} {words.requires} <code>{access.permission}</code>.</p></section>}
+   {access.state==="DISABLED"&&<section className="alpha-card" role="alert"><h2>{ar?localizedTabLabel(effectiveId)??access.label:access.label}</h2><p className="alpha-subtle">{words.disabledBody}</p></section>}
+   {access.state==="UNKNOWN"&&!inAutomation&&<section className="alpha-card" role="alert"><h2>{words.notFound}</h2><p><a href="/app/home">{words.backHome}</a></p></section>}
   </div>
 
   {cmdOpen&&<div className="sanc-cmd-backdrop" role="dialog" aria-modal="true" aria-label={words.find} onClick={e=>{if(e.target===e.currentTarget)setCmdOpen(false);}}>

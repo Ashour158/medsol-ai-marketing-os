@@ -4,13 +4,47 @@ export function shellPreferences(value:WorkspacePreferences|null){
  return {language:value?.locale==="ar"?"ar" as const:"en" as const,
   helpEnabled:value?.helpEnabled!==false,usageEnabled:value?.usageEnabled===true};
 }
+/** Every string the shell renders about itself. A state added here is a state the shell can render;
+ * a state rendered without a key here is a state that can never be translated. */
 export const SHELL_MESSAGES={
  en:{workspace:"Workspace",menu:"Menu",inbox:"Inbox",signOut:"Sign out",find:"Find a workspace",
   help:"Get help",loading:"Loading your workspace…",simulation:"Simulation",internal:"Internal data",beta:"Beta",
   Home:"Home",Plan:"Plan",Create:"Create",Publish:"Publish",Measure:"Measure",Intelligence:"Intelligence",
-  Admin:"Administration",Operate:"Operations",Pinned:"Pinned"},
+  Admin:"Administration",Operate:"Operations",Pinned:"Pinned",
+  busyTitle:"Workspace busy",busyBody:"Too many requests at once.",retry:"Try again",
+  signIn:"Sign in",signInSso:"Sign in with SSO",signInAgain:"Sign in again to continue",
+  sessionUnverified:"Session could not be verified.",serviceUnavailable:"Workspace service unavailable.",
+  forbiddenBody:"You don't have access to this workspace.",requires:"Requires",
+  disabledBody:"Disabled by administrator.",notFound:"Not found",backHome:"Home"},
  ar:{workspace:"مساحة العمل",menu:"القائمة",inbox:"البريد الوارد",signOut:"تسجيل الخروج",find:"ابحث عن مساحة عمل",
   help:"المساعدة",loading:"جارٍ تحميل مساحة العمل…",simulation:"محاكاة",internal:"بيانات داخلية",beta:"تجريبي",
   Home:"الرئيسية",Plan:"التخطيط",Create:"الإنشاء",Publish:"النشر",Measure:"القياس",Intelligence:"الذكاء",
-  Admin:"الإدارة",Operate:"التشغيل",Pinned:"المثبتة"},
+  Admin:"الإدارة",Operate:"التشغيل",Pinned:"المثبتة",
+  busyTitle:"مساحة العمل مشغولة",busyBody:"طلبات كثيرة في وقت واحد.",retry:"أعد المحاولة",
+  signIn:"تسجيل الدخول",signInSso:"تسجيل الدخول عبر المزوّد الموحّد",signInAgain:"سجّل الدخول مرة أخرى للمتابعة",
+  sessionUnverified:"تعذّر التحقق من الجلسة.",serviceUnavailable:"خدمة مساحة العمل غير متاحة.",
+  forbiddenBody:"ليست لديك صلاحية الوصول إلى مساحة العمل هذه.",requires:"يتطلب:",
+  disabledBody:"معطّل من قِبل المسؤول.",notFound:"غير موجود",backHome:"الرئيسية"},
 } as const;
+/** A key of the shell message map: what a shell state stores instead of a sentence. */
+export type ShellKey=keyof typeof SHELL_MESSAGES.en;
+/** Why a sign-in did not finish, as a sentence. The callback produces a machine code
+ * (`apps/web/src/app/api/auth/callback/route.ts`); the code never reaches the reader. */
+export const SIGN_IN_REASONS:Record<ShellLanguage,Readonly<Record<string,string>>>={
+ en:{
+  invalid_callback:"Your sign-in link was incomplete or has expired. Start again.",
+  authentication_failed:"Sign-in could not be completed. Try again, or ask your administrator if it keeps failing.",
+  unknown:"Sign-in could not be completed. Try again.",
+ },
+ ar:{
+  invalid_callback:"رابط تسجيل الدخول غير مكتمل أو منتهي الصلاحية. ابدأ من جديد.",
+  authentication_failed:"تعذّر إكمال تسجيل الدخول. أعد المحاولة، أو تواصل مع المسؤول إذا تكرر ذلك.",
+  unknown:"تعذّر إكمال تسجيل الدخول. أعد المحاولة.",
+ },
+};
+/** Null when there is no failure to explain, so the caller renders nothing rather than an empty line. */
+export function signInReason(code:string|null|undefined,language:ShellLanguage):string|null{
+ if(!code)return null;
+ const table=SIGN_IN_REASONS[language];
+ return Object.hasOwn(table,code)?table[code]!:table.unknown!;
+}
