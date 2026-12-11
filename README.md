@@ -2,7 +2,7 @@
 
 A multi-tenant marketing operations system. Marketing work is planned, produced, reviewed, published and measured inside one application, and every change to authoritative business state goes through policy, an independent approval where the risk demands one, and an audit record.
 
-This repository is an **internal Alpha**. It is not commercially accepted, not certified for production, and it performs no live external effects by default (see [Status and safety model](#status-and-safety-model)).
+This repository is an **internal Alpha**. It is not commercially accepted, not certified for production, and it performs no live external effects by default (see [Integrations and external effects](#integrations-and-external-effects)).
 
 - **Release:** v0.2.0
 - **Stack:** TypeScript monorepo on pnpm workspaces. Next.js App Router front end, NestJS API, Prisma over PostgreSQL, Zod schemas shared through a contracts package.
@@ -43,7 +43,7 @@ pnpm -r typecheck
 pnpm -r test
 ```
 
-That builds and tests everything that does not need a database. For a database, the API and the web workspace, continue with the next sections.
+That is the standard check sequence in `AGENTS.md`: build the workspace libraries, typecheck every workspace, run the test suites. The PostgreSQL integration suites switch on only when `MARKETING_DB_INTEGRATION=1` is set (see [Tests](#tests)). For a database, the API and the web workspace, continue with the next sections.
 
 ## Requirements
 
