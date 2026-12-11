@@ -4,7 +4,7 @@ import {BadRequestException} from '@nestjs/common';
 import type {Prisma,RiskLevel} from '@prisma/client';
 import {openApprovalSteps,permissionDefinition,type ApprovalStep} from '@medsol/contracts';
 import type {VerifiedIdentity} from './oidc-identity.js';
-import {approvalReviewerIn,approvalVoteEligibility,isLegacyApprovalFloor,reroutedManagersFor,type CountedVote} from './c1-approval-steps.js';
+import {approvalReviewerIn,approvalVoteEligibility,floorPermissionOf,isLegacyApprovalFloor,reroutedManagersFor,soleFloorHolderIn,type CountedVote} from './c1-approval-steps.js';
 import {COMMUNITY_REVIEW_OBJECT,communityReviewMatches} from './community-review-scope.js';
 import {GOVERNED_PREFIX,inboxRule,inboxSubjects,legacyRouteFor,type InboxTypeRule,workspacePath} from './approval-inbox-types.js';
 import {hasMarketingPermission} from './marketing-permissions.js';
@@ -98,17 +98,19 @@ export async function approvalInboxPage(tx:Prisma.TransactionClient,actor:Verifi
    const steps=Array.isArray(row.requiredSteps)?row.requiredSteps as unknown as ApprovalStep[]:[];
    const votes=Array.isArray(row.stepVotes)?row.stepVotes as unknown as CountedVote[]:[];
    const expired=row.scopeExpiresAt!==null&&row.scopeExpiresAt<=now;
+   const configured=steps.length>0&&!isLegacyApprovalFloor(steps);
+   // A requester sees their own approval only when nobody else in the tenant holds its floor permission.
+   const selfApproval=configured&&actor.userId===row.requestedBy?(await soleFloorHolderIn(tx,organizationId,floorPermissionOf(steps),actor.userId)).sole:false;
    // Maker ≠ checker: the requester, the record's own makers and, for campaigns and creative, their creators.
    const makersOf=[row.requestedBy,...subjects.makers(row.objectType,row.objectId),creative?.createdBy,creative?.asset.createdBy,
     ...cases.filter(c=>c.id===row.objectId).flatMap(c=>[c.createdBy,c.assignedTo])];
-   const independentlyReviewable=(row.objectType!=='Campaign'||campaign?.status==='APPROVAL_PENDING')&&(!governed||!!row.requestedBy)&&!makersOf.includes(actor.userId)&&
+   const independentlyReviewable=(row.objectType!=='Campaign'||campaign?.status==='APPROVAL_PENDING')&&(!governed||!!row.requestedBy)&&(selfApproval||!makersOf.includes(actor.userId))&&
     (row.objectType!=='Campaign'||!campaignReviewerIssue(actor.userId,makers.filter(m=>m.objectId===row.objectId)));
    // Governed owners check fine permissions only; the shared decide path also requires a marketing approver role.
    const eligible=!expired&&!!rule&&independentlyReviewable&&ownerGatesAllow(rule,actor,reviewer.brandScope,row.scope)&&
     (governed||approverRoles.has(actor.role.toUpperCase())&&reviewer.permissions.some(p=>permissionDefinition(p).legacy==='DECIDE_APPROVAL'));
-   const configured=steps.length>0&&!isLegacyApprovalFloor(steps);
    const rerouted=eligible&&configured?await reroutedManagersFor(tx,organizationId,steps,row.requestedBy):{};
-   const vote=eligible&&configured?approvalVoteEligibility(steps,votes,row.requestedBy,reviewer,rerouted):null;
+   const vote=eligible&&configured?approvalVoteEligibility(steps,votes,row.requestedBy,reviewer,rerouted,{selfApproval}):null;
    const decidable=eligible&&(configured?vote?.ok===true:governed||rule!.permissions.every(p=>reviewer.permissions.includes(p)));
    const canVote=decidable&&rule!.decideIn==='INBOX';
    const canDecideInWorkspace=decidable&&rule!.decideIn==='WORKSPACE';
@@ -121,6 +123,8 @@ export async function approvalInboxPage(tx:Prisma.TransactionClient,actor:Verifi
     ?[{amountMinor:scope.budgetMinor,currency:scope.budgetCurrency}]
     :row.objectType==='Campaign'?planAmounts.filter(a=>a.campaignId===campaign?.id&&a._sum.plannedMinor!==null).map(a=>({amountMinor:a._sum.plannedMinor!,currency:a.currency})):[];
    items.push({id:row.id,objectType:row.objectType,objectId:row.objectId,riskLevel:row.riskLevel,
+    // The floor is a requirement on the approver, not a step: the screen shows what authority it takes.
+    floorPermission:floorPermissionOf(steps),
     title:campaign?.name??creative?.asset.title??subjects.title(row.objectType,row.objectId)??scope?.contract?.label??null,requestedBy:row.requestedBy,
     requesterName:requesters.find(u=>u.id===row.requestedBy)?.name??null,campaignName:campaign?.name??null,
     brandId,brandName:referencedBrands.find(b=>b.id===brandId)?.name??null,amounts,createdAt:row.createdAt,scopeExpiresAt:row.scopeExpiresAt,

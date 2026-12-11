@@ -1,4 +1,5 @@
-import {reroutePinnedSteps} from './c1-approval-steps.js';
+import {reroutePinnedSteps,assertRuleSatisfiable} from './c1-approval-steps.js';
+import {flagStrandedApprovalsIn} from './stranded-approvals.js';
 import {effectiveSettingsInTransaction} from './settings.service.js';
 import {assertSeatAvailableIn} from './y2-seat-entitlement.js'; // Close-out Y2
 import {BadRequestException,ConflictException,ForbiddenException,Injectable,NotFoundException} from '@nestjs/common';
@@ -286,7 +287,9 @@ export class TenantRolePolicyService{
    await this.guardLockout(tx,actor);await this.revokeUsers(tx,actor.organizationId,[id]);await this.roleChanged(tx,actor,id,disabled?'DISABLED':'ENABLED');
    // Approvals waiting on this person as line manager move on instead of getting stuck.
    const reroutedApprovals=disabled?await reroutePinnedSteps(tx,actor.organizationId,id,actor.userId):0;
-   return{id,disabled,reroutedApprovals};
+   // Disabling someone can leave an approval with nobody able to fill a step: flag it where an admin looks.
+   const stranded=disabled?await flagStrandedApprovalsIn(tx,actor.organizationId,actor.userId,'USER_DISABLED'):[];
+   return{id,disabled,reroutedApprovals,strandedApprovals:stranded.length};
   });
  }
  async adminRoles(actor:VerifiedIdentity){return this.transaction(actor.organizationId,async tx=>{
@@ -317,6 +320,8 @@ export class TenantRolePolicyService{
    const users=await tx.user.findMany({where:{organizationId:actor.organizationId,tenantRoleDefinitionId:id},select:{id:true}});
    await this.revokeUsers(tx,actor.organizationId,users.map(u=>u.id));for(const u of users)await this.roleChanged(tx,actor,u.id,'ROLE_UPDATED');
    await tx.auditEvent.create({data:{organizationId:actor.organizationId,actorType:'HUMAN',actorId:actor.userId,action:'TENANT_ROLE_UPDATED',objectType:'TenantRoleDefinition',objectId:id,correlationId:randomUUID(),after:{name,permissions,version:expectedVersion+1}}});
+   // Editing a role can take the last holder of a step's permission away from an open approval.
+   await flagStrandedApprovalsIn(tx,actor.organizationId,actor.userId,'ROLE_EDIT');
    return{id,version:expectedVersion+1};
   });
  }
@@ -331,10 +336,13 @@ export class TenantRolePolicyService{
    if(id&&!current)throw new NotFoundException('Rule not found');
    if(!raw||typeof raw!=='object'||Array.isArray(raw))throw new BadRequestException('Rule required');
    const {expectedVersion,...body}=raw as Record<string,unknown>,rule=validateApprovalRuleInput(current?.ruleId??randomUUID(),body);
+   // A rule nobody can satisfy is refused here rather than discovered at approval time.
+   await assertRuleSatisfiable(tx,actor.organizationId,rule);
    const data={name:rule.name,objectType:rule.objectType,enabled:rule.enabled,when:rule.when as Prisma.InputJsonValue,require:rule.require as Prisma.InputJsonValue};
    const result=current?await tx.approvalRuleDefinition.updateMany({where:{id:current.id,organizationId:actor.organizationId,version:typeof expectedVersion==='number'?expectedVersion:-1},data:{...data,version:{increment:1}}}):null;
    if(current&&result?.count!==1)throw new ConflictException('Rule version changed');
    const saved=current?await tx.approvalRuleDefinition.findUniqueOrThrow({where:{id:current.id}}):await tx.approvalRuleDefinition.create({data:{...data,organizationId:actor.organizationId,ruleId:rule.id,createdBy:actor.userId}});
+   await flagStrandedApprovalsIn(tx,actor.organizationId,actor.userId,'RULE_SAVED');
    await tx.auditEvent.create({data:{organizationId:actor.organizationId,actorType:'HUMAN',actorId:actor.userId,action:current?'APPROVAL_RULE_UPDATED':'APPROVAL_RULE_CREATED',objectType:'ApprovalRuleDefinition',objectId:saved.id,correlationId:randomUUID(),after:{ruleId:saved.ruleId,version:saved.version}}});
    return saved;
   });

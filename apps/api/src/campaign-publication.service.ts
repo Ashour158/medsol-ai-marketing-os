@@ -1,5 +1,6 @@
 // Blueprint: E15/AG-SOCIAL
 import {requireBrand,requireApprovalBrand,brandedApprovalsWhere} from './brand-access.js';
+import {generationPublishReasons} from './generation-publish.guard.js';
 import {resolveEffectivePermissions} from './effective-permissions.js';
 import {campaignApprovalBudget,requestConfiguredGate} from './configured-approval-gates.js';
 import {rightsClearance} from './rights-clearance.js';
@@ -138,6 +139,17 @@ export class CampaignPublicationService{
    organizationId,id:asset.brandId,status:'ACTIVE'}}):null;
   if(!asset||!brand||campaign?.brandId!==asset.brandId||asset.version!==revision?.version)
    reasons.push('current_same_brand_asset_required');
+  // A generated asset is held to the digest its own approval covers, through this path and not only through
+  // the guard's direct callers: a job that was approved and then had its bytes swapped is refused here.
+  if(revision){
+   const generationJob=await tx.generationJob.findFirst({where:{organizationId,assetRevisionId:revision.id},
+    select:{id:true,state:true,assetDigest:true,assetRevisionId:true,approvalId:true,scopeDigest:true}});
+   if(generationJob){
+    const generationApproval=generationJob.approvalId?await tx.approval.findFirst({where:{organizationId,id:generationJob.approvalId},
+     select:{id:true,decision:true,scopeDigest:true}}):null;
+    reasons.push(...generationPublishReasons(generationJob,{id:revision.id,renditionDigest:revision.renditionDigest},generationApproval));
+   }
+  }
   const scope=approval?.scope;
   if(!isExactCreativeScope(scope)||!approval?.scopeDigest||
       approval.scopeDigest!==pub.scopeDigest||

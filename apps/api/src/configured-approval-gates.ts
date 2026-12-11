@@ -2,7 +2,7 @@ import {createHash,randomUUID} from 'node:crypto';
 import {ConflictException,ForbiddenException} from '@nestjs/common';
 import type {Approval,Prisma} from '@prisma/client';
 import {type ApprovalContext,type ApprovalStep} from '@medsol/contracts';
-import {approvalReviewerIn,countApprovalVote,reroutedManagersFor,snapshotApprovalSteps,type CountedVote} from './c1-approval-steps.js';
+import {approvalReviewerIn,countApprovalVote,floorPermissionOf,reroutedManagersFor,snapshotApprovalSteps,soleFloorHolderIn,type CountedVote} from './c1-approval-steps.js';
 import {requireApprovalBrand} from './brand-access.js';
 import {approvalExpiryIn} from './campaign-phase.js';
 
@@ -52,12 +52,13 @@ export async function recordConfiguredVote(tx:Prisma.TransactionClient,a:Approva
  const identity={organizationId:a.organizationId,userId:reviewer.id,email:reviewer.email,role:reviewer.role,subject:reviewer.oidcSubject};
  const voter=await approvalReviewerIn(tx,identity);
  await requireApprovalBrand(tx,a.organizationId,a.id,voter.brandScope);
+ const selfApproval=reviewer.id===a.requestedBy?(await soleFloorHolderIn(tx,a.organizationId,floorPermissionOf(steps),a.requestedBy)).sole:false;
  const vote=countApprovalVote(steps,(a.stepVotes??[]) as unknown as CountedVote[],a.requestedBy,voter,
-  await reroutedManagersFor(tx,a.organizationId,steps,a.requestedBy));
+  await reroutedManagersFor(tx,a.organizationId,steps,a.requestedBy),{selfApproval});
  if(decision==='APPROVED'){
   await tx.approval.update({where:{id:a.id},data:{stepVotes:vote.votes as unknown as Prisma.InputJsonValue}});
-  await tx.auditEvent.create({data:{organizationId:a.organizationId,actorType:'HUMAN',actorId:reviewer.id,action:'APPROVAL_STEP_VOTED',
-   objectType:a.objectType,objectId:a.objectId,correlationId,after:{approvalId:a.id,ruleId:vote.stepId,complete:vote.complete}}});
+  for(const ruleId of vote.stepIds)await tx.auditEvent.create({data:{organizationId:a.organizationId,actorType:'HUMAN',actorId:reviewer.id,action:'APPROVAL_STEP_VOTED',
+   objectType:a.objectType,objectId:a.objectId,correlationId,after:{approvalId:a.id,ruleId,complete:vote.complete,selfApproved:vote.selfApproved}}});
  }
  return decision!=='APPROVED'||vote.complete;
 }

@@ -5,6 +5,36 @@ import { PrismaService, withMarketingTenant } from './prisma.service.js';
 
 /** First instant of the calendar month (UTC). */
 export const monthStart=(d:Date)=>new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),1));
+
+/**
+ * What a reservation settles as. Two shapes, mutually exclusive, one ledger.
+ *
+ * TOKENS is the text path, unchanged: the same fields, the same validation, the same columns.
+ * UNITS is generation: a quantity of images or seconds at a unit price the adapter reported.
+ * A row carries one shape or the other, and the database enforces that with
+ * ModelUsage_settlement_shape, so a caller cannot write both by accident.
+ */
+export type SettlementResult =
+ | {kind:'TOKENS';actualCostMicros:number;model:string;inputTokens:number;outputTokens:number}
+ | {kind:'UNITS';actualCostMicros:number;model:string;unit:'IMAGE'|'SECOND';quantity:number;unitPriceMicros:number};
+/**
+ * One shape, validated, never a guess. A settlement above the reservation is refused rather than charged,
+ * and a unit settlement must carry a positive quantity and a non-negative unit price, because the invoice
+ * is reconciled against both.
+ */
+export function assertSettlementResult(result:SettlementResult,reservedMicros:bigint):void{
+ if(!Number.isSafeInteger(result.actualCostMicros)||result.actualCostMicros<0||BigInt(result.actualCostMicros)>reservedMicros||!result.model)
+  throw new ForbiddenException('Invalid model usage');
+ if(result.kind==='TOKENS'){
+  if(!Number.isSafeInteger(result.inputTokens)||!Number.isSafeInteger(result.outputTokens)||result.inputTokens<0||result.outputTokens<0)
+   throw new ForbiddenException('Invalid model usage');
+  return;
+ }
+ if(result.unit!=='IMAGE'&&result.unit!=='SECOND')throw new ForbiddenException('Invalid settlement unit');
+ if(!Number.isFinite(result.quantity)||result.quantity<=0)throw new ForbiddenException('Invalid settled quantity');
+ if(!Number.isSafeInteger(result.unitPriceMicros)||result.unitPriceMicros<0)throw new ForbiddenException('Invalid settled unit price');
+}
+
 @Injectable()
 export class ModelBudgetService {
   constructor(private readonly db: PrismaService) {}
@@ -37,19 +67,22 @@ export class ModelBudgetService {
       const usage = await tx.modelUsage.create({ data: { organizationId, requestId, agentId, reservedMicros: reserve, status: 'RESERVED' } });
       return { id: usage.id, status: usage.status, replay: false };
   }
-  async settle(organizationId: string, id: string, result: { actualCostMicros: number; model: string; inputTokens: number; outputTokens: number } | null) {
+  async settle(organizationId: string, id: string, result: SettlementResult | null) {
     return withMarketingTenant(this.db,organizationId,tx=>this.settleInTransaction(tx,organizationId,id,result),{isolationLevel:Prisma.TransactionIsolationLevel.Serializable});
   }
   /** Shared canonical settlement/release; no provider is called here. */
-  async settleInTransaction(tx:Prisma.TransactionClient,organizationId:string,id:string,result:{actualCostMicros:number;model:string;inputTokens:number;outputTokens:number}|null){
+  async settleInTransaction(tx:Prisma.TransactionClient,organizationId:string,id:string,result:SettlementResult|null){
       await tx.$queryRaw`SELECT "organizationId" FROM "ModelBudget" WHERE "organizationId"=${organizationId} FOR UPDATE`;
       const usage = await tx.modelUsage.findFirst({ where: { id, organizationId } });
       if (!usage) throw new ForbiddenException('Model reservation not found in tenant');
       if (usage.status !== 'RESERVED') return { id: usage.id, status: usage.status, replay: true };
-      if (result && (!Number.isSafeInteger(result.actualCostMicros) || result.actualCostMicros < 0 || BigInt(result.actualCostMicros) > usage.reservedMicros || !Number.isSafeInteger(result.inputTokens) || !Number.isSafeInteger(result.outputTokens) || result.inputTokens < 0 || result.outputTokens < 0 || !result.model)) throw new ForbiddenException('Invalid model usage');
+      if (result) assertSettlementResult(result, usage.reservedMicros);
       const updated = await tx.modelUsage.updateMany({ where: { id, organizationId, status: 'RESERVED' }, data: {
         status: result ? 'SETTLED' : 'RELEASED', billingStatus: result ? 'ESTIMATED' : 'UNVERIFIED', actualMicros: result ? BigInt(result.actualCostMicros) : null,
-        ...(result ? { model: result.model, inputTokens: result.inputTokens, outputTokens: result.outputTokens } : {}), completedAt: new Date()
+        ...(result ? (result.kind === 'TOKENS'
+          ? { model: result.model, inputTokens: result.inputTokens, outputTokens: result.outputTokens }
+          // Decimal, not a float: a fractional second must round-trip exactly as the provider billed it.
+          : { model: result.model, unit: result.unit, quantity: new Prisma.Decimal(result.quantity.toFixed(3)), unitPriceMicros: BigInt(result.unitPriceMicros) }) : {}), completedAt: new Date()
       } });
       if (updated.count !== 1) throw new ConflictException('Model usage was concurrently settled');
       await tx.modelBudget.update({ where: { organizationId }, data: {
@@ -71,9 +104,15 @@ export class ModelBudgetService {
   /** Reservations left open (a worker crashed mid-call) stop holding budget after an hour: released, never charged. */
   async releaseStaleInTransaction(tx:Prisma.TransactionClient,organizationId:string,now=new Date(),olderThanMs=3_600_000){
     const stale=await tx.modelUsage.findMany({where:{organizationId,status:'RESERVED',createdAt:{lt:new Date(now.getTime()-olderThanMs)}},select:{id:true},take:500});
-    for(const u of stale)await this.settleInTransaction(tx,organizationId,u.id,null);
-    if(stale.length)await tx.auditEvent.create({data:{organizationId,actorType:'SYSTEM',actorId:'model-budget-sweep',action:'MODEL_RESERVATIONS_RELEASED',objectType:'ModelBudget',objectId:organizationId,correlationId:randomUUID(),after:{released:stale.length}}});
-    return stale.length;
+    if(!stale.length)return 0;
+    // A generation whose outcome is unknown is not a stale reservation: the provider may have rendered and
+    // billed it, so releasing would understate real spend. It is reconciled from the job, never swept.
+    const unknown=await tx.generationJob.findMany({where:{organizationId,state:'OUTCOME_UNKNOWN',modelUsageId:{in:stale.map(u=>u.id)}},select:{modelUsageId:true}});
+    const held=new Set(unknown.map(j=>j.modelUsageId));
+    const releasable=stale.filter(u=>!held.has(u.id));
+    for(const u of releasable)await this.settleInTransaction(tx,organizationId,u.id,null);
+    if(releasable.length)await tx.auditEvent.create({data:{organizationId,actorType:'SYSTEM',actorId:'model-budget-sweep',action:'MODEL_RESERVATIONS_RELEASED',objectType:'ModelBudget',objectId:organizationId,correlationId:randomUUID(),after:{released:releasable.length,heldForReconciliation:held.size}}});
+    return releasable.length;
   }
   async summary(organizationId: string) {
     return withMarketingTenant(this.db, organizationId, async tx => {

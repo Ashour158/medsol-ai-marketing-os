@@ -92,7 +92,7 @@ describe.skipIf(!enabled)('R3-R real PostgreSQL tenant model budget / usage isol
    expect(receipt.replay).toBe(false);
    const again=await model.reserve({organizationId:a,requestId,agentId:'MKT-CMO-001',costMicros:1000});
    expect(again).toMatchObject({id:receipt.id,replay:true});
-   expect(await model.settle(a,receipt.id,{actualCostMicros:600,model:'offline-fake-model',
+   expect(await model.settle(a,receipt.id,{kind:'TOKENS',actualCostMicros:600,model:'offline-fake-model',
     inputTokens:11,outputTokens:12})).toMatchObject({status:'SETTLED',replay:false});
    expect(await model.settle(a,receipt.id,null)).toMatchObject({replay:true});
    await expect(model.settle(b,receipt.id,null)).rejects.toThrow('not found in tenant');

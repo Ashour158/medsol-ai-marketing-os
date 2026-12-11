@@ -57,7 +57,7 @@ describe('model budget authority', () => {
   });
   it('settles exactly once and releases unspent reservation', async () => {
     const { db, service } = fixture();
-    await expect(service.settle('tenant', 'usage', { actualCostMicros: 600, model: 'test', inputTokens: 5, outputTokens: 4 })).resolves.toMatchObject({ status: 'SETTLED' });
+    await expect(service.settle('tenant', 'usage', { kind: 'TOKENS', actualCostMicros: 600, model: 'test', inputTokens: 5, outputTokens: 4 })).resolves.toMatchObject({ status: 'SETTLED' });
     expect(db.modelBudget.update).toHaveBeenCalledWith({ where: { organizationId: 'tenant' }, data: { reservedMicros: { decrement: 1000n }, spentMicros: { increment: 600n } } });
     db.modelUsage.findFirst.mockResolvedValue({ id: 'usage', status: 'SETTLED', reservedMicros: 1000n });
     await expect(service.settle('tenant', 'usage', null)).resolves.toMatchObject({ replay: true });

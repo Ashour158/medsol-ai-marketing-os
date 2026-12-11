@@ -21,6 +21,11 @@ export const SETTINGS_SCHEMA:readonly SettingDefinition[]=[
  s({key:'org.locale',label:'Default language',scope:'ORGANIZATION',type:'enum',default:'en',options:['en','ar','fr','de','es','pt','tr'],editPermission:'settings:manage',section:'Organization'}),
  s({key:'org.weekStart',label:'Week starts on',scope:'ORGANIZATION',type:'enum',default:'MONDAY',options:['SATURDAY','SUNDAY','MONDAY'],editPermission:'settings:manage',section:'Organization'}),
  s({key:'org.currency',label:'Reporting currency',scope:'ORGANIZATION',type:'string',default:'USD',editPermission:'settings:manage',section:'Organization',max:3}),
+ // Generation cap. Held in MINOR units of org.currency; the model ledger is in MICROS, so every comparison
+ // multiplies by MICROS_PER_MINOR_UNIT (10,000) in packages/contracts/src/generation.ts. Default 5,000 minor
+ // units is 50.00 of the tenant currency and 50,000,000 micros: a placeholder chosen to be safe, not a
+ // measured figure. Raising it is an operator action through the audited settings patch, never a release.
+ s({key:'org.generationCapMinor',label:'Monthly generation cap (minor units of the reporting currency)',scope:'ORGANIZATION',type:'integer',default:5000,min:0,max:100000000,editPermission:'operations:manage',section:'AI',help:'Minor units: 5000 is 50.00. Held against generation reservations for the calendar month, before dispatch, and refused with the level that was exhausted.'}),
  s({key:'brand.defaultChannels',label:'Default channels',scope:'BRAND',type:'string[]',default:[],editPermission:'settings:manage',section:'Brand'}),
  s({key:'brand.toneOfVoice',label:'Tone of voice summary',scope:'BRAND',type:'string',default:'',editPermission:'settings:manage',section:'Brand',max:500}),
  s({key:'ai.draftingEnabled',label:'AI drafting enabled',scope:'ORGANIZATION',type:'boolean',default:false,editPermission:'settings:manage',section:'AI',help:'Real model calls; budget and approvals still apply'}),
@@ -155,7 +160,15 @@ export function effectiveChannels(type:string,prefs:Readonly<Record<string,reado
 }
 
 // ── Approval rules ──────────────────────────────────────────────────────
-export const APPROVAL_OBJECT_TYPES=['CAMPAIGN','CREATIVE','PUBLICATION','EMAIL_SEND','BUDGET','PRICE_OFFER','CUSTOM_MOMENT'] as const;
+/**
+ * The closed list of governed object types. Closed in code, not in the database: `Approval.objectType`
+ * and `ApprovalRule.objectType` are String columns with no enum and no check constraint, so adding a
+ * value rewrites no row and backfills nothing. The rules that make an addition safe are (a) every value
+ * here must have an entry in the platform floor map below, enforced by launch-contracts.test.ts, and
+ * (b) a reader that meets a value it does not know must treat it as no rule and fall to the floor,
+ * never as an error, so a rolling deploy cannot fail on tenants who configured the newer object type.
+ */
+export const APPROVAL_OBJECT_TYPES=['CAMPAIGN','CREATIVE','PUBLICATION','EMAIL_SEND','BUDGET','PRICE_OFFER','CUSTOM_MOMENT','GENERATION'] as const;
 export type ApprovalObjectType=typeof APPROVAL_OBJECT_TYPES[number];
 export interface ApprovalRule{id:string;name:string;objectType:ApprovalObjectType;enabled:boolean;
  // budgetCurrency (ISO 4217): the threshold's currency. Amounts are never converted: a request in another or unknown currency
@@ -167,10 +180,22 @@ export interface ApprovalRule{id:string;name:string;objectType:ApprovalObjectTyp
 export interface ApprovalContext{objectType:ApprovalObjectType;risk:'R0'|'R1'|'R2'|'R3'|'R4';budgetMinor?:number;budgetCurrency?:string;channel?:string;country?:string;regulatedClaims?:boolean}
 export const APPROVAL_APPROVERS=['PERMISSION','LINE_MANAGER'] as const;
 export type ApprovalApprover=typeof APPROVAL_APPROVERS[number];
-export interface ApprovalStep{ruleId:string;name:string;permission:PermissionId;approvals:number;roleKeys:readonly string[];level?:number;approver?:ApprovalApprover;managerUserId?:string|null}
+/**
+ * A step to vote, or a requirement on whoever votes.
+ *
+ * `requirement:'PERMISSION'` marks the platform floor: it carries no approval of its own and never appears
+ * in the open steps. It says that an approver must hold this permission to vote at all. Modelling it as a
+ * step was wrong twice over: it competed for the voter's single vote, and a voter entitled to two levels
+ * could not satisfy both.
+ */
+export interface ApprovalStep{ruleId:string;name:string;permission:PermissionId;approvals:number;roleKeys:readonly string[];level?:number;approver?:ApprovalApprover;managerUserId?:string|null;requirement?:'PERMISSION'}
+/** Steps a vote can be cast on. Requirements are not steps: they gate who may vote, not what is owed. */
+export const votableSteps=<T extends ApprovalStep>(steps:readonly T[]):T[]=>steps.filter(s=>s.requirement!=='PERMISSION');
+/** The floor requirement, if this approval has one. */
+export const floorRequirementOf=<T extends ApprovalStep>(steps:readonly T[]):T|null=>steps.find(s=>s.requirement==='PERMISSION')??null;
 /** Steps that may receive votes now: the lowest level that still needs approvals (sequential approval levels). */
 export function openApprovalSteps<T extends ApprovalStep>(steps:readonly T[],votesFor:(ruleId:string)=>number):T[]{
- const pending=steps.filter(s=>votesFor(s.ruleId)<s.approvals);
+ const pending=votableSteps(steps).filter(s=>votesFor(s.ruleId)<s.approvals);
  if(!pending.length)return[];
  const level=Math.min(...pending.map(s=>s.level??1));
  return pending.filter(s=>(s.level??1)===level);
@@ -181,7 +206,20 @@ const RISK=['R0','R1','R2','R3','R4'];
  * that rules can never remove: at least one approver for R2+ external effects,
  * claims review whenever regulated claims are present, and maker ≠ checker
  * (enforced by ApprovalService on decision, never by configuration).
+ *
+ * The R2+ floor is appended alongside configured rules, not instead of them: a tenant can require
+ * more authority than the platform minimum, never less. Order is rule steps first, floor last.
  */
+/**
+ * The authority the platform requires for an object type, whatever a tenant configures. Every value in
+ * APPROVAL_OBJECT_TYPES must have one: the map is a full Record, so adding a type without a floor is a
+ * compile error rather than a silently ungoverned capability.
+ */
+export const APPROVAL_FLOOR_PERMISSION:Record<ApprovalObjectType,PermissionId>={CAMPAIGN:'campaign:approve',CREATIVE:'creative:approve',
+ PUBLICATION:'campaign:approve',EMAIL_SEND:'email:release',BUDGET:'budget:manage',PRICE_OFFER:'budget:manage',CUSTOM_MOMENT:'calendar:manage',
+ // GENERATION is the same risk as the creative approval it replaces, and can never be configured below it.
+ GENERATION:'creative:approve'};
+export const floorPermissionFor=(objectType:ApprovalObjectType):PermissionId=>APPROVAL_FLOOR_PERMISSION[objectType];
 export function requiredApprovalSteps(rules:readonly ApprovalRule[],ctx:ApprovalContext):ApprovalStep[]{
  const steps:ApprovalStep[]=[];
  for(const r of rules){
@@ -198,10 +236,11 @@ export function requiredApprovalSteps(rules:readonly ApprovalRule[],ctx:Approval
   steps.push({ruleId:r.id,name:r.name,permission:r.require.permission,approvals:Math.max(1,Math.min(5,r.require.approvals)),roleKeys:r.require.roleKeys??[],
    level:Math.max(1,Math.min(5,r.require.level??1)),approver:r.require.approver??'PERMISSION'});
  }
- const floorPermission:Partial<Record<ApprovalObjectType,PermissionId>>={CAMPAIGN:'campaign:approve',CREATIVE:'creative:approve',
-  PUBLICATION:'campaign:approve',EMAIL_SEND:'email:release',BUDGET:'budget:manage',PRICE_OFFER:'budget:manage',CUSTOM_MOMENT:'calendar:manage'};
- if(RISK.indexOf(ctx.risk)>=2&&!steps.length)
-  steps.push({ruleId:'platform-floor',name:'Platform minimum approval',permission:floorPermission[ctx.objectType]!,approvals:1,roleKeys:[]});
+
+ // Always present at R2+, never only when no rule matched. It is a requirement on the voter, not a step:
+ // a configured rule adds a step, and no rule can remove the minimum authority from whoever approves.
+ if(RISK.indexOf(ctx.risk)>=2)
+  steps.push({ruleId:'platform-floor',name:'Platform minimum authority',permission:floorPermissionFor(ctx.objectType),approvals:1,roleKeys:[],requirement:'PERMISSION'});
  if(ctx.regulatedClaims&&!steps.some(s=>s.permission==='claims:review'))
   steps.push({ruleId:'platform-claims-floor',name:'Regulated claims review',permission:'claims:review',approvals:1,roleKeys:[]});
  return steps;

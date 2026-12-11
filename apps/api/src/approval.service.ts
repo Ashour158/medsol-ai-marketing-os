@@ -8,7 +8,7 @@ import {BadRequestException,ConflictException,ForbiddenException,Injectable,NotF
 import {PrismaService,withMarketingTenant} from './prisma.service.js';
 import {ApproveObjectCommand,type ApprovalStep} from '@medsol/contracts';
 import {Prisma} from '@prisma/client';
-import {approvalReviewerIn,countApprovalVote,isLegacyApprovalFloor,reroutedManagersFor,snapshotApprovalSteps,type CountedVote} from './c1-approval-steps.js';
+import {approvalReviewerIn,countApprovalVote,floorPermissionOf,isLegacyApprovalFloor,reroutedManagersFor,snapshotApprovalSteps,soleFloorHolderIn,type CountedVote} from './c1-approval-steps.js';
 import {dagOutputPinMatches} from './wf80-dag-output-pin.js';
 import {assertAssignedReviewer} from './wf54-assignment.js';
 import {matchesCurrentAssignment} from './y3-gate-reassignment.js'; // Close-out Y3
@@ -418,10 +418,12 @@ import {EXACT_APPROVAL_EXECUTION_GRACE_MS,exactCreativeScopeHash,isExactCreative
     if(!reviewer.oidcSubject)throw new ForbiddenException('Verified independent approval reviewer required');
     const voter=await approvalReviewerIn(tx,{organizationId:cmd.organizationId,userId:reviewer.id,email:reviewer.email,role:reviewer.role,subject:reviewer.oidcSubject});
     await requireApprovalBrand(tx,cmd.organizationId,a.id,voter.brandScope);
-    const vote=countApprovalVote(steps,(a.stepVotes??[]) as unknown as CountedVote[],a.requestedBy,voter,await reroutedManagersFor(tx,cmd.organizationId,steps,a.requestedBy));
+    // A requester may vote only when nobody else in the tenant holds this approval's floor permission.
+    const selfApproval=reviewer.id===a.requestedBy?(await soleFloorHolderIn(tx,cmd.organizationId,floorPermissionOf(steps),a.requestedBy)).sole:false;
+    const vote=countApprovalVote(steps,(a.stepVotes??[]) as unknown as CountedVote[],a.requestedBy,voter,await reroutedManagersFor(tx,cmd.organizationId,steps,a.requestedBy),{selfApproval});
     if(cmd.decision==='APPROVED'){
      await tx.approval.update({where:{id:a.id},data:{stepVotes:vote.votes as unknown as Prisma.InputJsonValue}});
-     await tx.auditEvent.create({data:{organizationId:cmd.organizationId,actorType:'HUMAN',actorId:reviewer.id,action:'APPROVAL_STEP_VOTED',objectType:a.objectType,objectId:a.objectId,correlationId:cmd.correlationId,after:{approvalId:a.id,ruleId:vote.stepId,complete:vote.complete}}});
+     for(const ruleId of vote.stepIds)await tx.auditEvent.create({data:{organizationId:cmd.organizationId,actorType:'HUMAN',actorId:reviewer.id,action:'APPROVAL_STEP_VOTED',objectType:a.objectType,objectId:a.objectId,correlationId:cmd.correlationId,after:{approvalId:a.id,ruleId,complete:vote.complete,selfApproved:vote.selfApproved}}});
      if(!vote.complete){
       const response={approvalId:a.id,decision:'PENDING',workflowExecutionId:a.workflowExecutionId};
       await tx.commandReceipt.create({data:{organizationId:cmd.organizationId,commandId:cmd.commandId,commandType:'ApproveObject',correlationId:cmd.correlationId,status:'COMPLETED',response}});

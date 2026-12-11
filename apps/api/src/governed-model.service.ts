@@ -163,7 +163,8 @@ export class GovernedModelService {
       // until reconciliation rather than releasing money that might have been spent.
       throw error;
     }
-    await this.budgets.settle(request.organizationId, reserved.id, result);
+    // Tagged shape: the token path settles exactly as before, through the union's TOKENS branch.
+    await this.budgets.settle(request.organizationId, reserved.id, {kind:'TOKENS',...result});
     return result;
   }
 }
