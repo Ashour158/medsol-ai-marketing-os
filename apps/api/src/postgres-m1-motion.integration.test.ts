@@ -2,6 +2,8 @@ import {integrationRuntime} from './integration-runtime.test-helper.js';
 import {afterAll,beforeAll,describe,expect,it} from 'vitest';
 import {PrismaClient} from '@prisma/client';
 import {execFileSync} from 'node:child_process';
+/** The two video tests here need ffmpeg; the suite skips them rather than failing the job when it is absent. */
+const hasFfmpeg=(()=>{try{execFileSync('ffmpeg',['-version']);return true;}catch{return false;}})();
 import {randomBytes,randomUUID} from 'node:crypto';
 import {mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
@@ -84,7 +86,7 @@ describe.skipIf(!enabled)('Close-out M1 PostgreSQL: Motion Studio governance and
   await expect(svc.submit(author,p.id,{expectedVersion:1})).rejects.toThrow('Fix the storyboard first');
  });
 
- it('refuses unlicensed or fake audio and stores licensed music encrypted',async()=>{
+ it.skipIf(!hasFfmpeg)('refuses unlicensed or fake audio and stores licensed music encrypted',async()=>{
   const wav=join(dir,'tone.wav');
   execFileSync('ffmpeg',['-hide_banner','-loglevel','error','-y','-f','lavfi','-i','sine=frequency=440:duration=12','-ac','2','-ar','44100',wav]);
   const base64=readFileSync(wav).toString('base64');
