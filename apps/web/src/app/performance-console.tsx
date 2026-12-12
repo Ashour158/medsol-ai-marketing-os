@@ -37,6 +37,7 @@ export default function PerformanceConsole({enabled}:{enabled:boolean}){
  const [metricKey,setMetricKey]=useState("impressions");
  const [value,setValue]=useState(""),[moneyValue,setMoneyValue]=useState<number|null>(null);
  const [currency,setCurrency]=useState("");
+ const [sourceId,setSourceId]=useState("");
  const [sourceRecordId,setSourceRecordId]=useState("");
  const [sourceReference,setSourceReference]=useState("");
  const [observedAt,setObservedAt]=useState("");
@@ -157,15 +158,16 @@ export default function PerformanceConsole({enabled}:{enabled:boolean}){
      <MoneyInput key={metricKey+currency} label={tr("Amount")} currency={currency} precision={6}
       disabled={!/^[A-Z]{3}$/.test(currency)} onMinorChange={setMoneyValue}/>
     </>:<label>{tr("Value")}<input style={field} inputMode="numeric" value={value} onChange={e=>setValue(e.target.value)}/></label>}
+    <label style={{display:"block",marginTop:8}}>{tr("Verified source (provider:… or finance:…)")}<input style={field} value={sourceId} onChange={e=>setSourceId(e.target.value)} placeholder={"finance:erp-ledger"}/></label>
     <label style={{display:"block",marginTop:8}}>{tr("Source record ID")}<input style={field} value={sourceRecordId} onChange={e=>setSourceRecordId(e.target.value)} placeholder={"export-20261118-row-5"}/></label>
     <label style={{display:"block",marginTop:8}}>{tr("Evidence reference")}<input style={field} value={sourceReference} onChange={e=>setSourceReference(e.target.value)} placeholder={"internal:approved-analytics-export"}/></label>
     <label style={{display:"block",marginTop:8}}>{tr("Source observation timestamp (UTC ISO)")}<input style={field} value={observedAt} onChange={e=>setObservedAt(e.target.value)}
       placeholder={"2026-11-24T10:00:00.000Z"} maxLength={40}/>
     </label>
     <small>{tr("Use the original identical source timestamp for each metric of the same record. Leave blank for a separate current-time observation.")}</small>
-    <button style={{...button,marginTop:10}} disabled={busy||!campaignId||(currencyMetric(metricKey)?moneyValue===null:!/^\d+$/.test(value))||!sourceRecordId.trim()||!sourceReference.trim()}
+    <button style={{...button,marginTop:10}} disabled={busy||!campaignId||(currencyMetric(metricKey)?moneyValue===null:!/^\d+$/.test(value))||!sourceId.trim()||!sourceRecordId.trim()||!sourceReference.trim()}
      onClick={()=>act(async()=>{
-      await call("performance/ingest",{campaignId,metricKey,value:currencyMetric(metricKey)?moneyValue:Number(value),sourceSystem:"MANUAL_EXPORT",sourceRecordId:sourceRecordId.trim(),
+      await call("performance/ingest",{campaignId,sourceId:sourceId.trim(),metricKey,value:currencyMetric(metricKey)?moneyValue:Number(value),sourceSystem:"MANUAL_EXPORT",sourceRecordId:sourceRecordId.trim(),
        sourceReference:sourceReference.trim(),observedAt:observedAt.trim()||new Date().toISOString(),
        ...(currencyMetric(metricKey)?{currency}:{})});
       setNotice(tr("Observation quarantined for independent review."));await refresh();

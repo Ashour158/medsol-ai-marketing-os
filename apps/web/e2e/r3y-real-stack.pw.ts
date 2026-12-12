@@ -301,7 +301,7 @@ test('T13-015 actual API quarantine-review KPI never upgrades to causal ROI clai
  await authenticate(page,request);await studio(page);
  const id=await createCampaign(page);
  const metric=await assertSuccess(page,'performance/ingest',{
-  campaignId:id,sourceSystem:'MANUAL_EXPORT',sourceRecordId:'r3y-'+unique(),
+  campaignId:id,sourceId:'finance:r3y-ledger',sourceSystem:'MANUAL_EXPORT',sourceRecordId:'r3y-'+unique(),
   metricKey:'impressions',value:1800,
   observedAt:new Date(Date.now()-120000).toISOString(),
   sourceReference:'internal:r3y-test-only-scientific-observation'

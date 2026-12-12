@@ -4,7 +4,11 @@
  * strictly unprivileged NON-BYPASSRLS runtime role.
  */
 import {PrismaClient} from '@prisma/client';
-import {randomUUID} from 'node:crypto';
+import {createHash,randomUUID} from 'node:crypto';
+
+// Same canonical form as apps/api/src/source-authority.ts, so the stored digest matches what the service recomputes.
+const canon=v=>v===null||typeof v!=='object'?(JSON.stringify(v)??'null'):Array.isArray(v)?'['+v.map(canon).join(',')+']'
+ :'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+canon(v[k])).join(',')+'}';
 if(process.env.CI!=='true'||process.env.GITHUB_ACTIONS!=='true'||
  process.env.MARKETING_R3Y_STAGING_CI_ONLY!=='1'||
  process.env.MARKETING_DB_INTEGRATION!=='1')
@@ -37,6 +41,20 @@ try{
   name:'R3Y Real PostgreSQL Scientific Brand',createdBy:'r3y-stage-admin'
  }});
  await db.marketingProduct.upsert({where:{id:'r3y-alpha-product'},update:{},create:{id:'r3y-alpha-product',organizationId:'r3y-tenant-a',code:'ALPHA-FIXTURE',name:'Synthetic research catalogue product',vendor:'Fixture only',lifecycle:'ACTIVE'}});
+ // E20: metric ingest names a verified provider or finance source. The fixture ledger is independently decided
+ // (admin requested, reviewer decided) so the real-stack KPI journey runs against an honest authority record.
+ const sourceId='finance:r3y-ledger';
+ if(!await db.approval.findFirst({where:{organizationId:'r3y-tenant-a',objectType:'SOURCE_AUTHORITY_REVIEW',objectId:sourceId}})){
+  const scope={policy:'SOURCE_AUTHORITY_V1',sourceId,family:'FINANCE',label:'R3Y fixture ledger',
+   statement:'Disposable fixture figures for the real-stack acceptance run; not a real ledger',
+   evidence:[{type:'PROVIDER_DOCUMENTATION',reference:'internal:r3y-fixture-ledger',digest:'sha256:'+'b'.repeat(64)}],
+   covers:['impressions','clicks','leads','qualified_leads','spend'],
+   validUntil:new Date(Date.now()+90*86400000).toISOString(),revoked:false,requestedBy:'r3y-stage-admin'};
+  await db.approval.create({data:{id:randomUUID(),organizationId:'r3y-tenant-a',objectType:'SOURCE_AUTHORITY_REVIEW',
+   objectId:sourceId,requestedBy:'r3y-stage-admin',requiredAuthority:'HUMAN_MARKETING_AUTHORITY',riskLevel:'R3',
+   decision:'APPROVED',decidedBy:'r3y-stage-reviewer',decidedAt:new Date(),scope,
+   scopeDigest:'sha256:'+createHash('sha256').update(canon(scope)).digest('hex')}});
+ }
  const policy=await db.brandMasterRevision.findFirst({
   where:{organizationId:'r3y-tenant-a',version:1}
  });

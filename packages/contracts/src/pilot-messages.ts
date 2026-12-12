@@ -4287,6 +4287,7 @@ const AR:Readonly<Record<string,string>>={
  "you":"أنت",
  "You cannot approve this step now; a different reviewer must, or you can reject it.":"لا يمكنك اعتماد هذه الخطوة الآن، بل يجب أن يعتمدها مراجع مختلف، أو يمكنك رفضها.",
  "Zero real leads and CRM writes. Historical records do not establish current consent. Separate owner snapshots are not atomic.":"لا عملاء حقيقيون ولا كتابات في CRM. السجلات التاريخية لا تثبت موافقة حالية. لقطات المالكين المنفصلة غير ذرّية.",
+ "Verified source (provider:… or finance:…)":"المصدر الموثّق (provider:… أو finance:…)",
 };
 /** True when the English operator message has an Arabic entry (used by the web key-coverage test). */
 export function hasPilotArabic(english:string):boolean{return Object.hasOwn(AR,english)&&!!AR[english];}

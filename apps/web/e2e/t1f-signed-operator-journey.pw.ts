@@ -218,7 +218,7 @@ test('T17-001 two interactive OIDC humans finish real 13-agent, creative, social
  // Cross-module sprint closeout: independently reviewed source evidence must
  // become the tenth *offline* readiness gate, never verified revenue or live ROI.
  const recorded=await success(page,'performance/ingest',{
-  campaignId,sourceSystem:'MANUAL_EXPORT',
+  campaignId,sourceId:'finance:r3y-ledger',sourceSystem:'MANUAL_EXPORT',
   sourceRecordId:'t4f-'+uid(),metricKey:'qualified_leads',value:3,
   observedAt:new Date(Date.now()-120000).toISOString(),
   sourceReference:'internal:t4f-disposable-offline-reviewed-metric'
@@ -387,7 +387,7 @@ test('T17-004 interactive reviewer can approve a campaign then maker performs co
  // Distinct source-record and currency groups, no FX or causal attribution.
  const observations:string[]=[];
  for(const currency of ['EGP','USD']){
-  const base={campaignId:id,sourceSystem:'MANUAL_EXPORT',sourceRecordId:'phase3-'+currency+'-'+randomUUID(),
+  const base={campaignId:id,sourceId:'finance:r3y-ledger',sourceSystem:'MANUAL_EXPORT',sourceRecordId:'phase3-'+currency+'-'+randomUUID(),
    sourceReference:'internal:phase3-synthetic-commercial-evidence',observedAt:new Date(Date.now()-60000).toISOString()};
   for(const [metricKey,value] of [['impressions',1000],['clicks',100],['leads',20],['qualified_leads',5],['spend_micros',1000000],['reported_revenue_micros',3000000]] as const){
    const observation=await success(page,'performance/ingest',{...base,metricKey,value,...(metricKey.endsWith('_micros')?{currency}:{})});
