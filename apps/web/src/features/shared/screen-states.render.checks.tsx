@@ -8,7 +8,9 @@
  * Each case below is the defect it pins: put the defect back and the case goes red.
  */
 import {describe,expect,it} from "vitest";
-import {readFileSync} from "node:fs";
+import {readdirSync,readFileSync} from "node:fs";
+import {join} from "node:path";
+import {fileURLToPath} from "node:url";
 import {createElement} from "react";
 import {renderToStaticMarkup} from "react-dom/server";
 import {DataTable,type DataTableColumn} from "../../components/sanctuary/DataTable";
@@ -246,5 +248,25 @@ describe("one surface owns the studio's error",()=>{
   const source=readFileSync(new URL("../studio/WorkflowStudio.tsx",import.meta.url),"utf8");
   expect(source).toContain("{studio.data&&studio.error?");
   expect(source).not.toMatch(/\{studio\.error\?<p role="alert"/);
+ });
+});
+
+const srcRoot=fileURLToPath(new URL("../../",import.meta.url));
+function walk(dir:string):string[]{
+ return readdirSync(dir,{withFileTypes:true}).flatMap(entry=>{
+  if(entry.name==="node_modules"||entry.name.startsWith("."))return [];
+  const path=join(dir,entry.name);
+  return entry.isDirectory()?walk(path):[path];
+ });
+}
+
+describe("no screen writes a table's fetch state by hand",()=>{
+ it("no DataTable call site in the product passes a status literal",()=>{
+  const offenders=walk(srcRoot).filter(path=>/\.tsx$/.test(path)&&!/\.(checks|test)\./.test(path)&&/<DataTable(?:<[^>]*>)?[^>]*status=/.test(readFileSync(path,"utf8")));
+  expect(offenders.map(path=>path.slice(srcRoot.length))).toEqual([]);
+ });
+ it("the three wired screens take their state from tableState",()=>{
+  const screens=["features/growth/RevenueBriefCard.tsx","features/growth/GrowthWorkspace.tsx","features/cmo/CmoDashboard.tsx"];
+  expect(screens.filter(path=>!readFileSync(srcRoot+path,"utf8").includes("tableState("))).toEqual([]);
  });
 });

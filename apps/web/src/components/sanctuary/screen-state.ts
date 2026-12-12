@@ -34,3 +34,25 @@ export function userFacingError(error:unknown,fallback:string):string{
  const message=friendlyApiMessage(error.status,error.message).trim();
  return message||fallback;
 }
+
+/** What a table should say about the fetch that feeds it. A refusal is not a failure, no data yet is not an empty
+ * result, and ready means there is data and no error. Screens call this instead of writing a status literal, so a
+ * table cannot be told "ready" over a fetch that failed. */
+export type TableState=
+ |{status:"loading"}
+ |{status:"failed";error:unknown;onRetry?:(()=>void)|undefined}
+ |{status:"refused"}
+ |{status:"ready"};
+
+export interface TableStateInput{
+ loading:boolean;
+ error:unknown;
+ data:unknown;
+ retry?:()=>void|undefined;
+}
+
+export function tableState({loading,error,data,retry}:TableStateInput):TableState{
+ if(error)return isAccessDenied(error)?{status:"refused"}:{status:"failed",error,onRetry:retry};
+ if(loading||data===null||data===undefined)return {status:"loading"};
+ return {status:"ready"};
+}

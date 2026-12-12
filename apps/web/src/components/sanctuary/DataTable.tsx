@@ -89,7 +89,7 @@ export interface DataTableColumn<T>{
  * failed load to the user as "No records yet". */
 export type DataTableState=
  |{status:"loading"}
- |{status:"failed";error:unknown;onRetry?:()=>void|undefined}
+ |{status:"failed";error:unknown;onRetry?:(()=>void)|undefined}
  |{status:"refused"}
  |{status:"ready"};
 

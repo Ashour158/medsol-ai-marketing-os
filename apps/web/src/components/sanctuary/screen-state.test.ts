@@ -1,5 +1,5 @@
 import {describe,expect,it} from "vitest";
-import {feedbackView,userFacingError} from "./screen-state";
+import {feedbackView,tableState,userFacingError} from "./screen-state";
 import {ACCESS_DENIED_TEXT,ApiError} from "../../lib/access-denied";
 
 const base={loading:false,error:"",notice:"",emptyText:"Nothing to report."};
@@ -49,5 +49,27 @@ describe("userFacingError",()=>{
  });
  it("falls back when an ApiError carries no message",()=>{
   expect(userFacingError(new ApiError("   ",500),"Fallback")).toBe("Fallback");
+ });
+});
+
+describe("tableState",()=>{
+ const retry=()=>{};
+ it("is loading until data arrives, whether or not a request is in flight",()=>{
+  expect(tableState({loading:true,error:null,data:null,retry})).toEqual({status:"loading"});
+  expect(tableState({loading:false,error:null,data:null,retry})).toEqual({status:"loading"});
+ });
+ it("does not say ready while a refresh runs over stale data",()=>{
+  expect(tableState({loading:true,error:null,data:[1],retry})).toEqual({status:"loading"});
+ });
+ it("is ready only with data and no error",()=>{
+  expect(tableState({loading:false,error:null,data:[1],retry})).toEqual({status:"ready"});
+  expect(tableState({loading:false,error:null,data:[],retry})).toEqual({status:"ready"});
+ });
+ it("is failed, with the retry the caller passed, for anything that is not a refusal",()=>{
+  const e=new TypeError("fetch failed");
+  expect(tableState({loading:false,error:e,data:null,retry})).toEqual({status:"failed",error:e,onRetry:retry});
+ });
+ it("is refused, with no retry at all, for a permission refusal",()=>{
+  expect(tableState({loading:false,error:new ApiError("Marketing permission denied: growth:view",403),data:null,retry})).toEqual({status:"refused"});
  });
 });
