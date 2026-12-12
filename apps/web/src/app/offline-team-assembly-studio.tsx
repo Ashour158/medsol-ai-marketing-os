@@ -23,7 +23,7 @@ export default function OfflineTeamAssemblyStudio({identity,onPrepare}:{identity
   <h3>{tr("Offline team assembly")}</h3><p>{tr("Choose up to eight canonical agents and assign display-only specialist roles. No new executable agent, persistent memory or tool authority is created.")}</p>
   <button type="button" disabled={busy} onClick={()=>void run(async()=>{setRoster(await api(""));invalidate();})}>{tr("Load team agent catalog")}</button>
   <div className="alpha-grid">
-   <label>{tr("Team identifier (slug)")}<input value={blueprintId} placeholder={tr("team-research-launch")} disabled={busy} onChange={e=>{setBlueprintId(e.target.value);invalidate();}}/></label>
+   <label>{tr("Team identifier (slug)")}<input value={blueprintId} placeholder={"team-research-launch"} disabled={busy} onChange={e=>{setBlueprintId(e.target.value);invalidate();}}/></label>
    <label>{tr("Blueprint revision")}<input type="number" min={1} max={1000000} value={version} disabled={busy} onChange={e=>{setVersion(Number(e.target.value));invalidate();}}/></label>
    <label>{tr("Team canonical agent")}<select value={selected} disabled={busy} onChange={e=>setSelected(e.target.value)}><option value="">{tr("Select agent")}</option>{roster.filter(a=>!members.some(m=>m.agentId===a.id)).map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</select></label>
    <label>{tr("Specialist role label")}<input value={label} maxLength={80} disabled={busy} onChange={e=>setLabel(e.target.value)}/></label>

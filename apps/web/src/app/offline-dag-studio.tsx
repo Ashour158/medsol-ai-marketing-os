@@ -181,8 +181,8 @@ export default function OfflineDagStudio({identity,importedWorkflow}:{
    <summary>{tr("Advanced: start windows, task deadlines and reviewer assignments")}</summary>
    <p style={{fontSize:12,color:"var(--muted)"}}>{tr("A bounded start window prevents early execution. An authorized operator still advances the run manually; this does not enable automatic or recurring execution. Deadline targets are measured from the actual trigger, not the launch time.")}</p>
    <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(220px,1fr))",gap:10}}>
-    <label style={{fontSize:12}}>{tr("Start not before (UTC ISO 8601)")}<input value={notBefore} onChange={e=>setNotBefore(e.target.value)} placeholder={tr("YYYY-MM-DDTHH:mm:ss.sssZ")} style={field}/></label>
-    <label style={{fontSize:12}}>{tr("Start window expiry (UTC ISO 8601)")}<input value={expiresAt} onChange={e=>setExpiresAt(e.target.value)} placeholder={tr("YYYY-MM-DDTHH:mm:ss.sssZ")} style={field}/></label>
+    <label style={{fontSize:12}}>{tr("Start not before (UTC ISO 8601)")}<input value={notBefore} onChange={e=>setNotBefore(e.target.value)} placeholder={"YYYY-MM-DDTHH:mm:ss.sssZ"} style={field}/></label>
+    <label style={{fontSize:12}}>{tr("Start window expiry (UTC ISO 8601)")}<input value={expiresAt} onChange={e=>setExpiresAt(e.target.value)} placeholder={"YYYY-MM-DDTHH:mm:ss.sssZ"} style={field}/></label>
    </div>
    <label style={{fontSize:12,display:"block",marginTop:8}}>{tr("Task deadline targets (one signed step ID and minutes per line, e.g. review:120)")}<textarea value={taskDeadlines} onChange={e=>setTaskDeadlines(e.target.value)} style={{...field,minHeight:60}}/>
    </label>
@@ -194,7 +194,7 @@ export default function OfflineDagStudio({identity,importedWorkflow}:{
    <summary>{tr("Bounded recurring workflow series")}</summary>
    <label style={{display:"block",fontSize:13,marginTop:8}}><input type="checkbox" checked={recurring} onChange={e=>setRecurring(e.target.checked)}/>  {tr("Automatically dispatch a finite series (offline worker must be enabled)")}</label>
    {recurring&&<div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(180px,1fr))",gap:8}}>
-    <label style={{fontSize:12}}>{tr("First occurrence UTC ISO instant")}<input value={firstAt} onChange={e=>setFirstAt(e.target.value)} placeholder={tr("YYYY-MM-DDTHH:mm:ss.sssZ")} style={field}/></label>
+    <label style={{fontSize:12}}>{tr("First occurrence UTC ISO instant")}<input value={firstAt} onChange={e=>setFirstAt(e.target.value)} placeholder={"YYYY-MM-DDTHH:mm:ss.sssZ"} style={field}/></label>
     <label style={{fontSize:12}}>{tr("Interval in UTC days (1–7)")}<input type="number" min="1" max="7" value={intervalDays} onChange={e=>setIntervalDays(e.target.value)} style={field}/></label>
     <label style={{fontSize:12}}>{tr("Occurrences (2–7)")}<input type="number" min="2" max="7" value={occurrenceCount} onChange={e=>setOccurrenceCount(e.target.value)} style={field}/></label>
     <label style={{fontSize:12}}>{tr("Start window in minutes (5–720)")}<input type="number" min="5" max="720" value={windowMinutes} onChange={e=>setWindowMinutes(e.target.value)} style={field}/></label>

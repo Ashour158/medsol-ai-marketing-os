@@ -152,15 +152,15 @@ export default function PerformanceConsole({enabled}:{enabled:boolean}){
       .map(k=><option key={k} value={k}>{metricLabel(k)}</option>)}
     </select></label>
     {currencyMetric(metricKey)?<>
-     <label>{tr("Currency code")}<input style={field} value={currency} maxLength={3} placeholder={tr("USD, EGP, EUR")}
+     <label>{tr("Currency code")}<input style={field} value={currency} maxLength={3} placeholder={"USD, EGP, EUR"}
       onChange={e=>{setCurrency(e.target.value.toUpperCase());setMoneyValue(null);}}/></label>
      <MoneyInput key={metricKey+currency} label={tr("Amount")} currency={currency} precision={6}
       disabled={!/^[A-Z]{3}$/.test(currency)} onMinorChange={setMoneyValue}/>
     </>:<label>{tr("Value")}<input style={field} inputMode="numeric" value={value} onChange={e=>setValue(e.target.value)}/></label>}
-    <label style={{display:"block",marginTop:8}}>{tr("Source record ID")}<input style={field} value={sourceRecordId} onChange={e=>setSourceRecordId(e.target.value)} placeholder={tr("export-20261118-row-5")}/></label>
-    <label style={{display:"block",marginTop:8}}>{tr("Evidence reference")}<input style={field} value={sourceReference} onChange={e=>setSourceReference(e.target.value)} placeholder={tr("internal:approved-analytics-export")}/></label>
+    <label style={{display:"block",marginTop:8}}>{tr("Source record ID")}<input style={field} value={sourceRecordId} onChange={e=>setSourceRecordId(e.target.value)} placeholder={"export-20261118-row-5"}/></label>
+    <label style={{display:"block",marginTop:8}}>{tr("Evidence reference")}<input style={field} value={sourceReference} onChange={e=>setSourceReference(e.target.value)} placeholder={"internal:approved-analytics-export"}/></label>
     <label style={{display:"block",marginTop:8}}>{tr("Source observation timestamp (UTC ISO)")}<input style={field} value={observedAt} onChange={e=>setObservedAt(e.target.value)}
-      placeholder={tr("2026-11-24T10:00:00.000Z")} maxLength={40}/>
+      placeholder={"2026-11-24T10:00:00.000Z"} maxLength={40}/>
     </label>
     <small>{tr("Use the original identical source timestamp for each metric of the same record. Leave blank for a separate current-time observation.")}</small>
     <button style={{...button,marginTop:10}} disabled={busy||!campaignId||(currencyMetric(metricKey)?moneyValue===null:!/^\d+$/.test(value))||!sourceRecordId.trim()||!sourceReference.trim()}

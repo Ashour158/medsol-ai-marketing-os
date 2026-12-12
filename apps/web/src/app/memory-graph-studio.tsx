@@ -140,7 +140,7 @@ export default function MemoryGraphStudio({identity}:{identity:Identity|null}){
    <label style={labelStyle}>{tr("Stable memory key")}<input style={style} value={memoryKey} onChange={e=>setMemoryKey(e.target.value)}
      placeholder={tr("Created once on submit")}/></label>
    <label style={labelStyle}>{tr("Expiry date/time (ISO 8601, max 30 days)")}<input style={style} value={expiresAt} onChange={e=>setExpiresAt(e.target.value)}
-     placeholder={tr("2026-11-26T12:00:00.000Z")}/></label>
+     placeholder={"2026-11-26T12:00:00.000Z"}/></label>
   </div>
   <label style={{display:"block",fontSize:12,fontWeight:600,marginTop:10}}>
    {tr("Reviewed-source-backed memory statement")}<textarea style={{...style,minHeight:92}} value={content}

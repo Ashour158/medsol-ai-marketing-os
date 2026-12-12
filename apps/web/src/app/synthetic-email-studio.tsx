@@ -302,7 +302,7 @@ export default function SyntheticEmailStudio({identity}:{identity:Identity|null}
    <p>{tr("Choose an anonymous synthetic contact in the audience above. No cash value, real points, discounts or customer rewards.")}</p>
    <label>{tr("Entry type")}<select className="ui-select" value={rewardKind} disabled={busy} onChange={e=>setRewardKind(e.target.value)}><option value="EARN">{tr("EARN")}</option><option value="REDEEM">{tr("REDEEM")}</option></select></label>
    <label>{tr("Fictional points")}<input type="number" min={1} max={100000} className="ui-select" value={rewardPoints} onChange={e=>setRewardPoints(e.target.value)}/></label>
-   <label>{tr("Unique fictional source event key")}<input className="ui-select" value={rewardEvent} placeholder={tr("fixture-event-unique-key")} onChange={e=>setRewardEvent(e.target.value)}/></label>
+   <label>{tr("Unique fictional source event key")}<input className="ui-select" value={rewardEvent} placeholder={"fixture-event-unique-key"} onChange={e=>setRewardEvent(e.target.value)}/></label>
    <label>{tr("Request expiry")}<input type="date" className="ui-select" value={rewardExpiry} onChange={e=>setRewardExpiry(e.target.value)}/></label>
    <label><input type="checkbox" checked={rewardConfirmed} onChange={e=>setRewardConfirmed(e.target.checked)}/>  {tr("Fictional only; no monetary entitlement.")}</label>
    <p><button type="button" className="ui-btn ui-btn-primary" disabled={busy||!selectedContact||!rewardConfirmed||!rewardEvent||!rewardExpiry||!campaignId||!brandId} onClick={()=>void run(async()=>{
