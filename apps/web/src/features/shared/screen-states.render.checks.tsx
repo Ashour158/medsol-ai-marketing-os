@@ -8,6 +8,7 @@
  * Each case below is the defect it pins: put the defect back and the case goes red.
  */
 import {describe,expect,it} from "vitest";
+import {readFileSync} from "node:fs";
 import {createElement} from "react";
 import {renderToStaticMarkup} from "react-dom/server";
 import {DataTable,type DataTableColumn} from "../../components/sanctuary/DataTable";
@@ -39,9 +40,8 @@ describe("DataTable",()=>{
   expect(html).not.toContain("No records yet");
  });
  it("a refusal is a refusal, with no reload that cannot succeed",()=>{
-  const html=table({status:"refused",what:"Tracking links"});
+  const html=table({status:"refused"});
   expect(html).toContain("have access to this information. Ask your organization administrator");
-  expect(html).toContain("Tracking links");
   expect(html).not.toContain("Reload");
   expect(html).not.toContain("No records yet");
  });
@@ -160,7 +160,7 @@ describe("a refusal is not the failed surface with different words",()=>{
   const refused=feedback({error:"Marketing permission denied: workflow:view"});
   const failed=feedback({error:"Maker cannot approve their own submission"});
   expect(refused).toContain('role="note"');
-  expect(refused).toContain("sanc-empty");
+  expect(refused).toContain("sanc-refused");
   expect(refused).not.toContain('role="alert"');
   expect(refused).not.toContain("ui-feedback-error");
   expect(refused).not.toContain("Reload");
@@ -170,7 +170,7 @@ describe("a refusal is not the failed surface with different words",()=>{
   expect(refused).not.toBe(failed);
  });
  it("DataTable: refused is a calm note, failed is an error banner",()=>{
-  const refused=table({status:"refused",what:"Results by channel"});
+  const refused=table({status:"refused"});
   const failed=table({status:"failed",error:new ApiError("Maker cannot approve their own submission",409),onRetry:()=>{}});
   expect(refused).toContain('role="note"');
   expect(refused).not.toContain('role="alert"');
@@ -186,12 +186,23 @@ describe("a refusal is not the failed surface with different words",()=>{
   expect(html).not.toContain("Try again");
   expect(textOf(html)).toContain("have access to this information");
  });
+ it("a refusal and an empty result are not the same surface, even with the same subject",()=>{
+  const refused=table({status:"refused"});
+  const empty=table({status:"ready",rows:[],emptyTitle:"Results by channel"});
+  expect(refused).toContain('class="sanc-refused"');
+  expect(empty).toContain('class="sanc-empty"');
+  expect(refused).not.toContain("sanc-empty");
+  expect(empty).not.toContain("sanc-refused");
+  expect(refused).toContain("Restricted");
+  expect(empty).not.toContain("Restricted");
+  expect(refused).not.toBe(empty);
+ });
  it("DataTable: the subject and the refusal sentence are separate elements, in body text",()=>{
-  const html=table({status:"refused",what:"Results by channel"});
-  expect(html).toContain("<h3>Results by channel</h3>");
+  const html=table({status:"refused"});
+  expect(html).toMatch(/<div class="sanc-refused-state"><span class="sanc-refused-chip">Restricted<\/span><\/div>/);
   expect(html).toContain("<p>You don");
-  expect(html).not.toContain("Results by channel You don");
   expect(html).not.toContain("ui-hint");
+  expect(html).not.toContain("<h3>");
  });
  it("DataTable: the loading region says what it is doing, not what it is",()=>{
   const html=table({status:"loading",caption:"Results by channel"});
@@ -202,9 +213,14 @@ describe("a refusal is not the failed surface with different words",()=>{
 
 describe("the words come from the catalogue, so Arabic mode gets Arabic",()=>{
  it("DataTable's refusal sentence",()=>{
-  const html=arabic(createElement(DataTable as never,{columns,rowKey,status:"refused",what:"النتائج"} as never));
+  const html=arabic(createElement(DataTable as never,{columns,rowKey,status:"refused"} as never));
   expect(textOf(html)).toContain("ليست لديك صلاحية الوصول إلى هذه المعلومات");
   expect(textOf(html)).not.toContain("You don");
+ });
+ it("the refusal marker is a word from the catalogue",()=>{
+  const html=arabic(createElement(DataTable as never,{columns,rowKey,status:"refused"} as never));
+  expect(textOf(html)).toContain("مقيّد");
+  expect(textOf(html)).not.toContain("Restricted");
  });
  it("DataTable's loading sentence",()=>{
   const html=arabic(createElement(DataTable as never,{columns,rowKey,status:"loading"} as never));
@@ -220,5 +236,15 @@ describe("the words come from the catalogue, so Arabic mode gets Arabic",()=>{
   expect(textOf(html)).toContain("حدث خطأ ما");
   expect(textOf(html)).toContain("إعادة التحميل");
   expect(textOf(html)).not.toContain("Something went wrong");
+ });
+});
+
+describe("one surface owns the studio's error",()=>{
+ it("WorkflowStudio does not print its own alert while StudioLoading is on screen",()=>{
+  // A source check: the component fetches, so it cannot be rendered here. The defect it pins is a second
+  // role="alert" printing the same error that StudioLoading already shows with the retry.
+  const source=readFileSync(new URL("../studio/WorkflowStudio.tsx",import.meta.url),"utf8");
+  expect(source).toContain("{studio.data&&studio.error?");
+  expect(source).not.toMatch(/\{studio\.error\?<p role="alert"/);
  });
 });

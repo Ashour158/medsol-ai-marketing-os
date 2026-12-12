@@ -90,7 +90,7 @@ export interface DataTableColumn<T>{
 export type DataTableState=
  |{status:"loading"}
  |{status:"failed";error:unknown;onRetry?:()=>void|undefined}
- |{status:"refused";what?:string|undefined}
+ |{status:"refused"}
  |{status:"ready"};
 
 export type DataTableProps<T>={
@@ -110,9 +110,9 @@ export function DataTable<T>(props:DataTableProps<T>){
  const tr=usePilotMessages();
  const {columns,rowKey,caption,emptyTitle,emptyAction}=props;
  if(props.status==="loading")return <LoadingState variant="table" label={props.loadingLabel??tr("Loading results")}/>;
- if(props.status==="refused")return <RefusedNote title={props.what??caption}/>;
+ if(props.status==="refused")return <RefusedNote/>;
  if(props.status==="failed"){
-  if(isAccessDenied(props.error))return <RefusedNote title={caption}/>;
+  if(isAccessDenied(props.error))return <RefusedNote/>;
   return <ErrorBanner message={tr(userFacingError(props.error,tr("Something went wrong")))} onRetry={props.onRetry}/>;
  }
  // status:"ready" requires rows; the fallback only satisfies the optional base field.

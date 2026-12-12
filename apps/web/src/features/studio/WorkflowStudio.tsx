@@ -58,7 +58,7 @@ export default function WorkflowStudio({session}:{session:WorkspaceSession}){
  return <section>
   <h2>{tr("Workflow studio")}</h2>
   <p className="alpha-subtle">{tr("Design workflows from agent, human and approval steps. Every agent result passes a human review. Releases need an offline signature and a second administrator; runs happen inside MedSol only and never send anything outside.")}</p>
-  <Message msg={msg}/>{studio.error?(isAccessDenied(studio.error)?<p role="note">{tr(ACCESS_DENIED_TEXT)}</p>:<p role="alert">{tr(userFacingError(studio.error,"Something went wrong"))}</p>):null}
+  <Message msg={msg}/>{studio.data&&studio.error?(isAccessDenied(studio.error)?<p role="note">{tr(ACCESS_DENIED_TEXT)}</p>:<p role="alert">{tr(userFacingError(studio.error,"Something went wrong"))}</p>):null}
   {!studio.data?<StudioLoading loading={studio.loading} error={studio.error} retry={studio.reload}/>:<>
    {studio.data.runtime&&<p className="alpha-subtle">Workflow runs {studio.data.runtime.offlineDagExecutionEnabled?"are enabled":"are switched off (runs cannot start)"} ·
     trusted signer {studio.data.runtime.trustedSignerConfigured?"configured ("+studio.data.runtime.signerKeyId+")":"not configured"}</p>}

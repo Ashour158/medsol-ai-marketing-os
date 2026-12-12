@@ -37,17 +37,14 @@ export function LoadingState({label,count=3,variant="list"}:LoadingStateProps){
  </div>;
 }
 
-export interface RefusedNoteProps{
- title?:string|undefined;
-}
-
-/** A permission refusal is not a failure: no alert, no retry, and the sentence comes from the catalogue rather than
- * from the API, so it is the same words in every language. Calm, but not fine print: the subject is a heading and
- * the sentence is body text, because this is the one state the user has to understand and act on. */
-export function RefusedNote({title}:RefusedNoteProps){
+/** A permission refusal is not a failure and not an absence: no alert, no retry, no red, and the sentence comes from
+ * the catalogue rather than from the API, so it is the same words in every language. It carries a word, not a glyph,
+ * so the marker survives a missing stylesheet and reads the same in both languages. It has no heading: the card
+ * around it already names the subject, and repeating that name is what made a refusal look like an empty state. */
+export function RefusedNote(){
  const tr=usePilotMessages();
- return <div className="sanc-empty" role="note">
-  <h3>{tr(title??"Not available")}</h3>
+ return <div className="sanc-refused" role="note">
+  <div className="sanc-refused-state"><span className="sanc-refused-chip">{tr("Restricted")}</span></div>
   <p>{tr(ACCESS_DENIED_TEXT)}</p>
  </div>;
 }

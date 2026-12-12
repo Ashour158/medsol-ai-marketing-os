@@ -35,7 +35,6 @@ export {
  type LoadingStateProps,
  type ErrorBannerProps,
  type InlineNoticeProps,
- type RefusedNoteProps,
 } from "./FeedbackStates";
 export {
  ActionDrawer,
