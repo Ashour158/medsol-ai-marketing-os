@@ -3,7 +3,7 @@ import {CLOSEOUT_REMAINING,EXTERNAL_DECISIONS} from './closeout-remaining.js';
 import {TARGET_ENGINES,TARGET_STUDIOS,TARGET_WORKFLOWS} from './blueprint-v2.js';
 
 /** Close-out Z8: every PARTIAL registry item carries exactly one honest classification of what remains. */
-const partial=([...TARGET_ENGINES,...TARGET_WORKFLOWS,...TARGET_STUDIOS] as readonly {id:string;state:string}[]).filter(x=>x.state==='PARTIAL').map(x=>x.id);
+const partial=([...TARGET_ENGINES,...TARGET_WORKFLOWS,...TARGET_STUDIOS] as readonly {id:string;state:string}[]).filter(x=>x.state==='PARTIAL'||x.state==='BUILT_AWAITING_ACCEPTANCE').map(x=>x.id);
 
 describe('Close-out Z8 remaining-work classification',()=>{
  it('classifies every PARTIAL item exactly once and nothing else',()=>{

@@ -2,7 +2,9 @@
 import type {ReactNode} from "react";
 import {usePilotMessages} from "../../lib/pilot-messages";
 import type {JourneyTone} from "../../lib/workspace-journey";
-import {EmptyState} from "./FeedbackStates";
+import {isAccessDenied} from "../../lib/access-denied";
+import {EmptyState,ErrorBanner,LoadingState,RefusedNote} from "./FeedbackStates";
+import {userFacingError} from "./screen-state";
 
 export type StatusTone=JourneyTone|"ok"|"warn"|"danger"|"sim"|"neutral";
 
@@ -83,17 +85,38 @@ export interface DataTableColumn<T>{
  render:(row:T,index:number)=>ReactNode;
 }
 
-export interface DataTableProps<T>{
+/** What the fetch behind this table did. Every caller states it: a table that cannot say why it is empty shows a
+ * failed load to the user as "No records yet". */
+export type DataTableState=
+ |{status:"loading"}
+ |{status:"failed";error:unknown;onRetry?:(()=>void)|undefined}
+ |{status:"refused"}
+ |{status:"ready"};
+
+export type DataTableProps<T>={
  columns:readonly DataTableColumn<T>[];
- rows:readonly T[];
  rowKey:(row:T,index:number)=>string;
  caption?:string|undefined;
  emptyTitle?:string|undefined;
  emptyAction?:ReactNode|undefined;
-}
+ /** Read only in the ready state: rows are never shown while the table is loading, failed or refused. */
+ rows?:readonly T[];
+ /** Words for the loading region. The caption names the table; this says what it is doing. Pass a translated
+  * sentence to be more specific than the default. */
+ loadingLabel?:string|undefined;
+}&({status:"ready";rows:readonly T[]}|DataTableState);
 
-export function DataTable<T>({columns,rows,rowKey,caption,emptyTitle,emptyAction}:DataTableProps<T>){
+export function DataTable<T>(props:DataTableProps<T>){
  const tr=usePilotMessages();
+ const {columns,rowKey,caption,emptyTitle,emptyAction}=props;
+ if(props.status==="loading")return <LoadingState variant="table" label={props.loadingLabel??tr("Loading results")}/>;
+ if(props.status==="refused")return <RefusedNote/>;
+ if(props.status==="failed"){
+  if(isAccessDenied(props.error))return <RefusedNote/>;
+  return <ErrorBanner message={tr(userFacingError(props.error,tr("Something went wrong")))} onRetry={props.onRetry}/>;
+ }
+ // status:"ready" requires rows; the fallback only satisfies the optional base field.
+ const rows=props.rows??[];
  if(!rows.length)return <EmptyState title={emptyTitle??tr("No records yet")} action={emptyAction}/>;
  return <div className="sanc-table-wrap">
   <table className="sanc-table">

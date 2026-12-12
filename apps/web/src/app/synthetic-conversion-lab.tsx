@@ -4,6 +4,7 @@ import {useState} from "react";
 import {modelOfflineConversionFunnel,modelOfflineCrmHandoff,type OfflineHandoffInput,type OfflineConversionFailure,
  type OfflineConversionInput} from "../lib/offline-revenue-scenarios";
 import {conversionFunnelCsv,crmHandoffRehearsalCsv,saveOfflineCsv} from "../lib/offline-evidence-csv";
+import {usePilotMessages} from "../lib/pilot-messages";
 
 type FormRevision={formId:string;campaignId:string;brandId:string;headline:string;cta:string;
  approvalId:string;approvalDecision:string;contentDigest:string;publicFormHosted:false;syntheticOnly:true};
@@ -27,6 +28,7 @@ const failureCases:OfflineConversionFailure[]=[
  * rehearsal: no real browser visits, CRM contacts, opt-in or external events.
  */
 export default function SyntheticConversionLab({enabled}:{enabled:boolean}){
+ const tr=usePilotMessages();
  const [headline,setHeadline]=useState("Evidence-led research consultation");
  const [cta,setCta]=useState("Request scientific information");
  const [visits,setVisits]=useState("100");
@@ -69,7 +71,7 @@ export default function SyntheticConversionLab({enabled}:{enabled:boolean}){
    method:body===undefined?"GET":"POST",credentials:"same-origin",cache:"no-store",
    ...(body===undefined?{}:{headers:{"content-type":"application/json"},body:JSON.stringify(body)})});
   const result=await response.json();
-  if(!response.ok)throw Error(typeof result.message==="string"?result.message:"Internal form request denied");
+  if(!response.ok)throw Error(typeof result.message==="string"?result.message:tr("Internal form request denied"));
   return result;
  }
  async function refreshForms(){
@@ -78,13 +80,13 @@ export default function SyntheticConversionLab({enabled}:{enabled:boolean}){
     result.forms.some((x:FormRevision)=>x.campaignId!==durableCampaign||x.publicFormHosted!==false)||
     result.submissions.some((x:Submission)=>x.externalEffectsAuthorized!==false||x.crmHandoffsExecuted!==0||
       (x.protocolEvidence!==null&&(x.protocolEvidence.fixtureOnly!==true||x.protocolEvidence.actualCrmRequests!==0||x.protocolEvidence.verifiedRemoteReceipts!==0||x.protocolEvidence.externalEffectsAuthorized!==false||x.protocolEvidence.automaticRetryAuthorized!==false))))
-   throw Error("Unexpected conversion evidence provenance");
+   throw Error(tr("Unexpected conversion evidence provenance"));
   const qualifications=result.qualifications??[];
   if(!Array.isArray(qualifications)||qualifications.some((x:Qualification)=>
    x.syntheticOnly!==true||x.realLeadVerified!==false||x.crmWriteAuthorized!==false||
    x.externalEffectsAuthorized!==false||x.assessment?.independentlyVerified!==false||
    !result.submissions.some((s:Submission)=>s.submissionId===x.submissionId)))
-   throw Error("Unexpected qualification scope");
+   throw Error(tr("Unexpected qualification scope"));
   setFormRows(result.forms);setSubmissionRows(result.submissions);setQualificationRows(qualifications);
  }
  async function durableAction(fn:()=>Promise<void>){
@@ -97,31 +99,26 @@ export default function SyntheticConversionLab({enabled}:{enabled:boolean}){
   ["Virtual CTA clicks",clicks,setClicks],
   ["Virtual mock form submissions",forms,setForms],
   ["Virtual mock qualified leads",qualified,setQualified]] as const;
- return <section id="conversion-lab" aria-label="Anonymous offline conversion funnel"
+ return <section id="conversion-lab" aria-label={tr("Anonymous offline conversion funnel")}
   style={{padding:18,background:"var(--surface)",border:"1px solid var(--line-2)",
    borderRadius:12,marginTop:20}}>
-  <h3 style={{margin:"0 0 8px"}}>Conversion & Form Preview · Anonymous Offline Lab</h3>
+  <h3 style={{margin:"0 0 8px"}}>{tr("Conversion & Form Preview · Anonymous Offline Lab")}</h3>
   <p style={{fontSize:12,color:"var(--muted)"}}>
-   Preview a local landing-page CTA and rehearse a bounded, anonymous form
-   funnel. No landing page is hosted, no personal data is collected,
-   no actual leads are created, and no CRM handoff occurs.
-  </p>
+   {tr("Preview a local landing-page CTA and rehearse a bounded, anonymous form funnel. No landing page is hosted, no personal data is collected, no actual leads are created, and no CRM handoff occurs.")}</p>
   <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(220px,1fr))",gap:12}}>
-   <label>Mock landing-page headline
-    <input style={field} value={headline} disabled={!enabled} maxLength={120}
+   <label>{tr("Mock landing-page headline")}<input style={field} value={headline} disabled={!enabled} maxLength={120}
      onChange={e=>{setHeadline(e.target.value);setFormKey("");invalidated();}}/>
    </label>
-   <label>Mock call to action
-    <input style={field} value={cta} disabled={!enabled} maxLength={80}
+   <label>{tr("Mock call to action")}<input style={field} value={cta} disabled={!enabled} maxLength={80}
      onChange={e=>{setCta(e.target.value);setFormKey("");invalidated();}}/>
    </label>
   </div>
   <div role="note" style={{margin:"12px 0",padding:12,background:"var(--surface-2)",
     border:"1px solid var(--line-2)",borderRadius:8}}>
-   <strong>{headline||"Example landing-page heading"}</strong>
-   <p style={{margin:"6px 0",fontSize:12}}>Internal wireframe only · NOT a public form</p>
+   <strong>{headline||tr("Example landing-page heading")}</strong>
+   <p style={{margin:"6px 0",fontSize:12}}>{tr("Internal wireframe only · NOT a public form")}</p>
    <span style={{...btn,display:"inline-block",background:"#64748b"}}>
-    {cta||"Example CTA"}</span>
+    {cta||tr("Example CTA")}</span>
   </div>
   <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(170px,1fr))",gap:10}}>
    {inputs.map(([label,value,setValue])=><label key={label} style={{fontSize:12}}>
@@ -131,8 +128,7 @@ export default function SyntheticConversionLab({enabled}:{enabled:boolean}){
    </label>)}
   </div>
   <label style={{display:"block",marginTop:12,fontSize:12}}>
-   Virtual failure scenario
-   <select style={field} value={failure} disabled={!enabled}
+   {tr("Virtual failure scenario")}<select style={field} value={failure} disabled={!enabled}
     onChange={e=>{setFailure(e.target.value as OfflineConversionFailure);invalidated();}}>
     {failureCases.map(x=><option key={x} value={x}>{x.replaceAll("_"," ")}</option>)}
    </select>
@@ -144,42 +140,37 @@ export default function SyntheticConversionLab({enabled}:{enabled:boolean}){
       virtualFormSubmissions:forms,virtualQualifiedLeads:qualified,failureCase:failure};
      const result=modelOfflineConversionFunnel(input);
      setSnapshot({input,result});setError("");
-    }catch(e){setSnapshot(null);setError(e instanceof Error?e.message:"Invalid mock funnel");}
-   }}>Rehearse synthetic conversion</button>
+    }catch(e){setSnapshot(null);setError(e instanceof Error?e.message:tr("Invalid mock funnel"));}
+   }}>{tr("Rehearse synthetic conversion")}</button>
    <button type="button" style={{...btn,background:"#475569"}}
     disabled={!enabled||!snapshot} onClick={()=>{
      if(!snapshot)return;
      try{saveOfflineCsv(conversionFunnelCsv(snapshot.input,snapshot.result),
       "medsol-synthetic-conversion-funnel.csv");setError("");}
-     catch(e){setError(e instanceof Error?e.message:"Conversion export blocked");}
-    }}>Export unsigned conversion CSV</button>
+     catch(e){setError(e instanceof Error?e.message:tr("Conversion export blocked"));}
+    }}>{tr("Export unsigned conversion CSV")}</button>
   </div>
   <fieldset style={{border:"1px solid var(--line-2)",borderRadius:10,
    marginTop:16,padding:12}} disabled={!enabled||!snapshot}>
-   <legend style={{fontWeight:700}}>Anonymous mock CRM handoff · no real contacts</legend>
-   <p style={{fontSize:12,color:"var(--muted)"}}>Rehearse consent gates, duplicate attempts and
-    uncertain transport before any future CRM integration. Mock consent is never legal proof.</p>
+   <legend style={{fontWeight:700}}>{tr("Anonymous mock CRM handoff · no real contacts")}</legend>
+   <p style={{fontSize:12,color:"var(--muted)"}}>{tr("Rehearse consent gates, duplicate attempts and uncertain transport before any future CRM integration. Mock consent is never legal proof.")}</p>
    <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(150px,1fr))",gap:10}}>
-    <label>Virtual consent
-     <select style={field} value={mockConsent} onChange={e=>{
+    <label>{tr("Virtual consent")}<select style={field} value={mockConsent} onChange={e=>{
       setMockConsent(e.target.value as OfflineHandoffInput["mockConsent"]);setHandoff(null);}}>
       {["DENIED","GRANTED","WITHDRAWN"].map(x=><option key={x}>{x}</option>)}
      </select>
     </label>
-    <label>Mock idempotency
-     <select style={field} value={mockDedupe} onChange={e=>{
+    <label>{tr("Mock idempotency")}<select style={field} value={mockDedupe} onChange={e=>{
       setMockDedupe(e.target.value as OfflineHandoffInput["mockDedupe"]);setHandoff(null);}}>
       {["UNIQUE","DUPLICATE"].map(x=><option key={x}>{x}</option>)}
      </select>
     </label>
-    <label>Virtual transport
-     <select style={field} value={mockTransport} onChange={e=>{
+    <label>{tr("Virtual transport")}<select style={field} value={mockTransport} onChange={e=>{
       setMockTransport(e.target.value as OfflineHandoffInput["mockTransport"]);setHandoff(null);}}>
       {["ACCEPTED","REJECTED","OUTCOME_UNKNOWN","RATE_LIMITED","TIMEOUT_BEFORE_ACK","TIMEOUT_AFTER_ACCEPT","READBACK_MISMATCH","DUPLICATE_CALLBACK","MALFORMED_RESPONSE","CONTACT_SCOPE_MISMATCH"].map(x=><option key={x}>{x}</option>)}
      </select>
     </label>
-    <label>Offline idempotency key
-     <input style={field} value={mockKey} maxLength={80} onChange={e=>{
+    <label>{tr("Offline idempotency key")}<input style={field} value={mockKey} maxLength={80} onChange={e=>{
       setMockKey(e.target.value);setHandoff(null);}}/>
     </label>
    </div>
@@ -191,52 +182,50 @@ export default function SyntheticConversionLab({enabled}:{enabled:boolean}){
        mockDedupe,mockTransport,requestKey:mockKey};
       const result=modelOfflineCrmHandoff(input);
       setHandoff({input,result});setError("");
-     }catch(e){setHandoff(null);setError(e instanceof Error?e.message:"Mock handoff blocked");}
-    }}>Rehearse mock CRM handoff</button>
+     }catch(e){setHandoff(null);setError(e instanceof Error?e.message:tr("Mock handoff blocked"));}
+    }}>{tr("Rehearse mock CRM handoff")}</button>
     <button type="button" style={{...btn,background:"#475569"}}
      disabled={!handoff} onClick={()=>{
       if(!handoff)return;
       try{saveOfflineCsv(crmHandoffRehearsalCsv(handoff.input,handoff.result),
        "medsol-anonymous-crm-handoff.csv");setError("");}
-      catch(e){setError(e instanceof Error?e.message:"Mock handoff export blocked");}
-     }}>Export mock handoff CSV</button>
+      catch(e){setError(e instanceof Error?e.message:tr("Mock handoff export blocked"));}
+     }}>{tr("Export mock handoff CSV")}</button>
    </div>
    {handoff&&<p role="status" style={{fontSize:12}}>
-    Handoff rehearsal: <strong>{handoff.result.status}</strong>.
-    {handoff.result.blockers.length>0&&" Blockers: "+handoff.result.blockers.join(", ")+ "."}
-    {" "}Mock qualified candidates: {handoff.result.mockQualifiedCandidates}.
-    Actual CRM records: 0 · Real consent: unverified · External retries: disabled.
-   </p>}
+    {tr("Handoff rehearsal:")}{" "}<strong>{handoff.result.status}</strong>.
+    {handoff.result.blockers.length>0&&" "+tr("Blockers:")+" "+handoff.result.blockers.join(", ")+ "."}
+    {" "}{tr("Mock qualified candidates:")} {handoff.result.mockQualifiedCandidates}{tr(". Actual CRM records: 0 · Real consent: unverified · External retries: disabled.")}</p>}
   </fieldset>
-  <section aria-label="Durable internal conversion forms" style={{border:"1px solid var(--line-2)",borderRadius:8,padding:12,marginTop:16}}>
-   <h4>Internal form revision and synthetic submission</h4>
-   <p style={{fontSize:12}}>Create a form revision from the headline and CTA above, then have a separate manager decide its pending approval in the existing Approvals console. Submit only an existing same-brand synthetic contact with current mock opt-in. No public form, real contact, external CRM or legal consent is created.</p>
-   <label>Approved campaign ID<input style={field} value={durableCampaign} disabled={!enabled||durableBusy}
+  <section aria-label={tr("Durable internal conversion forms")} style={{border:"1px solid var(--line-2)",borderRadius:8,padding:12,marginTop:16}}>
+   <h4>{tr("Internal form revision and synthetic submission")}</h4>
+   <p style={{fontSize:12}}>{tr("Create a form revision from the headline and CTA above, then have a separate manager decide its pending approval in the existing Approvals console. Submit only an existing same-brand synthetic contact with current mock opt-in. No public form, real contact, external CRM or legal consent is created.")}</p>
+   <label>{tr("Approved campaign ID")}<input style={field} value={durableCampaign} disabled={!enabled||durableBusy}
     onChange={e=>{setDurableCampaign(e.target.value);setFormRows([]);setSubmissionRows([]);setQualificationRows([]);setQualificationSelected("");setGrades(emptyGrades());setFormSelected("");setFormKey("");setSubmissionKey("");}}/></label>
-   <label>Form brand ID<input style={field} value={durableBrand} disabled={!enabled||durableBusy}
+   <label>{tr("Form brand ID")}<input style={field} value={durableBrand} disabled={!enabled||durableBusy}
     onChange={e=>{setDurableBrand(e.target.value);setFormKey("");}}/></label>
    <div style={{display:"flex",gap:8,margin:"8px 0",flexWrap:"wrap"}}>
     <button type="button" style={btn} disabled={!enabled||durableBusy||!durableCampaign||!durableBrand||!headline.trim()||!cta.trim()} onClick={()=>void durableAction(async()=>{
      const key=formKey||"fixture-"+crypto.randomUUID();if(!formKey)setFormKey(key);
      const form=await durableCall("",{campaignId:durableCampaign,brandId:durableBrand,formKey:key,headline,cta});
      setDurableNotice("Form pending exact review: "+form.approvalId);setFormSelected(form.formId);await refreshForms();
-    })}>Propose immutable internal form</button>
-    <button type="button" style={{...btn,background:"#475569"}} disabled={!enabled||durableBusy||!durableCampaign} onClick={()=>void durableAction(refreshForms)}>Refresh durable forms and submissions</button>
+    })}>{tr("Propose immutable internal form")}</button>
+    <button type="button" style={{...btn,background:"#475569"}} disabled={!enabled||durableBusy||!durableCampaign} onClick={()=>void durableAction(refreshForms)}>{tr("Refresh durable forms and submissions")}</button>
    </div>
-   <label>Existing form revision<select style={field} value={formSelected} disabled={!enabled||durableBusy}
+   <label>{tr("Existing form revision")}<select style={field} value={formSelected} disabled={!enabled||durableBusy}
     onChange={e=>{setFormSelected(e.target.value);setSubmissionKey("");}}>
-    <option value="">Choose an internal revision</option>{formRows.map(x=><option value={x.formId} key={x.formId}>{x.headline} · {x.approvalDecision}</option>)}
+    <option value="">{tr("Choose an internal revision")}</option>{formRows.map(x=><option value={x.formId} key={x.formId}>{x.headline} · {x.approvalDecision}</option>)}
    </select></label>
-   {currentForm&&<><p style={{fontSize:12}}>Approval {currentForm.approvalId} · {currentForm.approvalDecision} · {currentForm.contentDigest}</p>
-    <label>Synthetic contact ID<input style={field} value={contactId} disabled={!enabled||durableBusy}
+   {currentForm&&<><p style={{fontSize:12}}>{tr("Approval")} {currentForm.approvalId} · {currentForm.approvalDecision} · {currentForm.contentDigest}</p>
+    <label>{tr("Synthetic contact ID")}<input style={field} value={contactId} disabled={!enabled||durableBusy}
      onChange={e=>{setContactId(e.target.value);setSubmissionKey("");}}/></label>
     <label style={{display:"block",fontSize:12,marginTop:8}}><input type="checkbox" checked={purpose} disabled={!enabled||durableBusy}
-     onChange={e=>{setPurpose(e.target.checked);setSubmissionKey("");}}/> Explicit simulated CRM purpose only (not legal consent)</label>
-    <label>Mock CRM protocol scenario<select style={field} value={transport} disabled={!enabled||durableBusy}
+     onChange={e=>{setPurpose(e.target.checked);setSubmissionKey("");}}/>  {tr("Explicit simulated CRM purpose only (not legal consent)")}</label>
+    <label>{tr("Mock CRM protocol scenario")}<select style={field} value={transport} disabled={!enabled||durableBusy}
      onChange={e=>{setTransport(e.target.value);setSubmissionKey("");}}>
      {["ACCEPTED","REJECTED","OUTCOME_UNKNOWN"].map(x=><option key={x}>{x}</option>)}
     </select></label>
-    <label>Fictional safety test note (optional)<input style={field} value={safetyNote} maxLength={500} disabled={!enabled||durableBusy}
+    <label>{tr("Fictional safety test note (optional)")}<input style={field} value={safetyNote} maxLength={500} disabled={!enabled||durableBusy}
      onChange={e=>{setSafetyNote(e.target.value);setSubmissionKey("");}}/></label>
     <button type="button" style={{...btn,marginTop:8}} disabled={!enabled||durableBusy||!purpose||!contactId||currentForm.approvalDecision!=="APPROVED"}
      onClick={()=>void durableAction(async()=>{
@@ -245,17 +234,17 @@ export default function SyntheticConversionLab({enabled}:{enabled:boolean}){
        formDigest:currentForm.contentDigest,mockCrmPurposeGranted:true,mockTransport:transport,
        ...(safetyNote.trim()?{safetyNote:safetyNote.trim()}:{}),
       });
-      if(result.crmHandoffsExecuted!==0||result.externalEffectsAuthorized!==false)throw Error("Unexpected external action");
+      if(result.crmHandoffsExecuted!==0||result.externalEffectsAuthorized!==false)throw Error(tr("Unexpected external action"));
       setDurableNotice(result.safetyRouted?"Fictional signal routed to the restricted quality queue.":result.outcome+(result.replayed?" · existing fixture replayed":" · durable synthetic record"));await refreshForms();
-     })}>Record synthetic form submission</button>
+     })}>{tr("Record synthetic form submission")}</button>
    </>}
    {durableError&&<p role="alert" style={{color:"var(--danger)"}}>{durableError}</p>}
    {durableNotice&&<p style={{fontSize:12}}>{durableNotice}</p>}
    {submissionRows.length>0&&<fieldset style={{marginTop:12,border:"1px solid var(--line-2)",borderRadius:8,padding:12}} disabled={!enabled||durableBusy}>
-    <legend>Independent synthetic lead qualification review</legend>
-    <p style={{fontSize:12}}>Review a stored synthetic submission with the canonical BANT/ICP rubric. Supply all eight evidence grades; no real lead, actual consent verification, CRM write or retry is authorized. A different manager must decide the exact review in Approvals. The original form and synthetic opt-in must still be current at approval.</p>
-    <label>Qualification submission<select style={field} value={qualificationSelected} onChange={e=>{setQualificationSelected(e.target.value);setGrades(emptyGrades());}}>
-     <option value="">Select a recorded synthetic submission</option>
+    <legend>{tr("Independent synthetic lead qualification review")}</legend>
+    <p style={{fontSize:12}}>{tr("Review a stored synthetic submission with the canonical BANT/ICP rubric. Supply all eight evidence grades; no real lead, actual consent verification, CRM write or retry is authorized. A different manager must decide the exact review in Approvals. The original form and synthetic opt-in must still be current at approval.")}</p>
+    <label>{tr("Qualification submission")}<select style={field} value={qualificationSelected} onChange={e=>{setQualificationSelected(e.target.value);setGrades(emptyGrades());}}>
+     <option value="">{tr("Select a recorded synthetic submission")}</option>
      {submissionRows.map(s=><option key={s.submissionId} value={s.submissionId}>{s.submissionId.slice(0,12)} · {s.outcome}</option>)}
     </select></label>
     {qualificationSelected&&!reviewedQualification&&<>
@@ -265,7 +254,7 @@ export default function SyntheticConversionLab({enabled}:{enabled:boolean}){
        const values=bant?[1,2,3,4,5]:[0,1,2];
        return <label key={k}>{bant?"BANT":"ICP"} · {k}
         <select style={field} value={grades[k]} onChange={e=>setGrades(g=>({...g,[k]:e.target.value}))}>
-         <option value="">Unknown</option>{values.map(n=><option key={n} value={n}>{n}</option>)}
+         <option value="">{tr("Unknown")}</option>{values.map(n=><option key={n} value={n}>{n}</option>)}
         </select></label>;
       })}
      </div>
@@ -273,23 +262,19 @@ export default function SyntheticConversionLab({enabled}:{enabled:boolean}){
       const bant=Object.fromEntries(bantKeys.map(k=>[k,Number(grades[k])]));
       const icp=Object.fromEntries(icpKeys.map(k=>[k,Number(grades[k])]));
       const r=await durableCall("/"+encodeURIComponent(qualificationSelected)+"/qualification",{bant,icp},"submissions");
-      if(r.crmWriteAuthorized!==false||r.realLeadVerified!==false||r.externalEffectsAuthorized!==false)throw Error("Unexpected qualification effects");
+      if(r.crmWriteAuthorized!==false||r.realLeadVerified!==false||r.externalEffectsAuthorized!==false)throw Error(tr("Unexpected qualification effects"));
       setDurableNotice("Independent qualification review: "+r.approvalId);await refreshForms();
-     })}>Propose exact synthetic qualification review</button>
+     })}>{tr("Propose exact synthetic qualification review")}</button>
     </>}
-    {reviewedQualification&&<p role="status" style={{fontSize:12}}>Historical review {reviewedQualification.approvalId} · {reviewedQualification.decision} · BANT {reviewedQualification.assessment.bantTotal??"Unknown"} · ICP {reviewedQualification.assessment.icpTotal??"Unknown"} · {reviewedQualification.assessment.priority??"Unknown"} / {reviewedQualification.assessment.fitTier??"Unknown"} · {reviewedQualification.assessment.suggestedReview}. Independent internal review: {reviewedQualification.independentInternalReviewRecorded?"recorded":"not recorded"}. Real lead and consent verification: none. No CRM write or retry.</p>}
+    {reviewedQualification&&<p role="status" style={{fontSize:12}}>{tr("Historical review")} {reviewedQualification.approvalId} · {reviewedQualification.decision}  {"· BANT"} {reviewedQualification.assessment.bantTotal??tr("Unknown")}  {"· ICP"} {reviewedQualification.assessment.icpTotal??tr("Unknown")} · {reviewedQualification.assessment.priority??tr("Unknown")} / {reviewedQualification.assessment.fitTier??tr("Unknown")} · {reviewedQualification.assessment.suggestedReview}{tr(". Independent internal review:")} {reviewedQualification.independentInternalReviewRecorded?tr("recorded"):tr("not recorded")} {tr(". Real lead and consent verification: none. No CRM write or retry.")}</p>}
    </fieldset>}
-   {submissionRows.length>0&&<div><strong>Recorded mock outcomes</strong>{submissionRows.map(x=><p key={x.submissionId} style={{fontSize:12}}>{x.formId.slice(0,12)} · {x.contactId.slice(0,12)} · {x.outcome} · zero actual CRM writes {x.protocolEvidence&&<>· {x.protocolEvidence.scenario} · acknowledgement {x.protocolEvidence.mockAcknowledgementStatus??"Unknown"} · readback {x.protocolEvidence.fixtureReadback} · callbacks {x.protocolEvidence.uniqueMockCallbacks}/{x.protocolEvidence.mockCallbacks} · no retry</>}</p>)}</div>}
+   {submissionRows.length>0&&<div><strong>{tr("Recorded mock outcomes")}</strong>{submissionRows.map(x=><p key={x.submissionId} style={{fontSize:12}}>{x.formId.slice(0,12)} · {x.contactId.slice(0,12)} · {x.outcome}  {tr("· zero actual CRM writes")} {x.protocolEvidence&&<>· {x.protocolEvidence.scenario}  {tr("· acknowledgement")} {x.protocolEvidence.mockAcknowledgementStatus??tr("Unknown")}  {tr("· readback")} {x.protocolEvidence.fixtureReadback}  {tr("· callbacks")} {x.protocolEvidence.uniqueMockCallbacks}/{x.protocolEvidence.mockCallbacks}  {tr("· no retry")}</>}</p>)}</div>}
   </section>
   {error&&<p role="alert" style={{color:"var(--danger)"}}>{error}</p>}
   {snapshot&&<div role="status" style={{marginTop:12,fontSize:13}}>
    <strong>{snapshot.result.status.replaceAll("_"," ")}</strong>
-   <p>Virtual click rate: {snapshot.result.rates.clickThroughPercent??"N/A"}% ·
-    Virtual form completion: {snapshot.result.rates.formCompletionPercent??"N/A"}% ·
-    Virtual qualified share: {snapshot.result.rates.qualifiedPercent??"N/A"}% ·
-    Virtual visit-to-qualified: {snapshot.result.rates.visitToQualifiedPercent??"N/A"}%</p>
-   <p style={{color:"var(--warn)"}}>Actual visitors: 0 · Actual leads: 0 ·
-    CRM handoffs: 0 · Verified legal consent: no · Production: NOT CERTIFIED.</p>
+   <p>{tr("Virtual click rate:")} {snapshot.result.rates.clickThroughPercent??"N/A"}{tr("% · Virtual form completion:")}{snapshot.result.rates.formCompletionPercent??"N/A"}{tr("% · Virtual qualified share:")}{snapshot.result.rates.qualifiedPercent??"N/A"}{tr("% · Virtual visit-to-qualified:")}{snapshot.result.rates.visitToQualifiedPercent??"N/A"}%</p>
+   <p style={{color:"var(--warn)"}}>{tr("Actual visitors: 0 · Actual leads: 0 · CRM handoffs: 0 · Verified legal consent: no · Production: NOT CERTIFIED.")}</p>
   </div>}
  </section>;
 }

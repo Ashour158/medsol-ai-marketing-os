@@ -1,7 +1,8 @@
 // Blueprint: WF92/WF93/WF94/WF95
 "use client";
 import {useEffect,useState,type FormEvent} from "react";
-import {PageHero,SanctuaryCard,DataTable,CompactForm,StatusPill,ErrorBanner,InlineNotice,LoadingState} from "../../components/sanctuary";
+import {PageHero,SanctuaryCard,DataTable,CompactForm,StatusPill,ErrorBanner,InlineNotice} from "../../components/sanctuary";
+import {tableState} from "../../components/sanctuary/screen-state";
 import {usePilotMessages} from "../../lib/pilot-messages";
 import {apiJson,can,type WorkspaceSession} from "../../lib/workspace-session";
 import {linkRequest,shareUrl,sourceLabel,type CapturedLead,type LinksResponse,type TrackingLinkView} from "../../lib/tracking-links";
@@ -12,9 +13,11 @@ export default function GrowthWorkspace({session}:{session:WorkspaceSession}){
  const tr=usePilotMessages(),view=can(session,"leads:view"),manage=can(session,"leads:manage");
  const [links,setLinks]=useState<LinksResponse|null>(null),[leads,setLeads]=useState<CapturedLead[]|null>(null);
  const [error,setError]=useState<string|null>(null),[busy,setBusy]=useState(false),[copied,setCopied]=useState<string|null>(null);
- const load=()=>{setError(null);
-  apiJson<LinksResponse>("growth/links").then(setLinks,(e:Error)=>setError(e.message));
-  apiJson<{leads:CapturedLead[]}>("growth/leads").then(r=>setLeads(r.leads),(e:Error)=>setError(e.message));};
+ /** Two fetches, two failures: one error for both would mark leads failed when only the links call failed. */
+ const [linksError,setLinksError]=useState<unknown>(null),[leadsError,setLeadsError]=useState<unknown>(null);
+ const load=()=>{setLinksError(null);setLeadsError(null);
+  apiJson<LinksResponse>("growth/links").then(setLinks,setLinksError);
+  apiJson<{leads:CapturedLead[]}>("growth/leads").then(r=>setLeads(r.leads),setLeadsError);};
  useEffect(()=>{if(view)load();},[view]);
  if(!view)return <p role="note">{tr("Lead access required.")}</p>;
  const origin=typeof window==="undefined"?"":window.location.origin;
@@ -39,7 +42,7 @@ export default function GrowthWorkspace({session}:{session:WorkspaceSession}){
     <label>{tr("Variant")}<input name="variant"/></label>
     <label>{tr("Destination (HTTPS)")}<input name="destinationUrl" type="url" required placeholder="https://"/></label>
    </CompactForm>}
-   {!links?<LoadingState/>:<DataTable<TrackingLinkView> rows={links.links} rowKey={l=>l.id} emptyTitle={tr("No tracking links yet")} columns={[
+   <DataTable<TrackingLinkView> {...tableState({loading:!links&&!linksError,error:linksError,data:links,retry:load})} rows={links?.links??[]} rowKey={l=>l.id} emptyTitle={tr("No tracking links yet")} columns={[
     {key:"source",header:tr("Source"),render:l=>sourceLabel({linkId:l.id,campaignId:l.campaignId,channel:l.channel,publicationId:l.publicationId,adRef:l.adRef,variant:l.variant})},
     {key:"campaign",header:tr("Campaign"),render:l=>l.campaignId},
     {key:"visits",header:tr("Visits"),align:"end",render:l=>l.visits},
@@ -49,10 +52,10 @@ export default function GrowthWorkspace({session}:{session:WorkspaceSession}){
      <button type="button" onClick={()=>copy(shareUrl(origin,l.leadFormUrl))}>{tr("Copy lead form link")}</button>
      {manage&&l.status==="ACTIVE"&&<button type="button" disabled={busy} onClick={()=>void act(()=>apiJson("growth/links/"+l.id+"/disable",{method:"POST",body:{expectedVersion:l.version}}))}>{tr("Disable")}</button>}
     </span>},
-   ]}/>}
+   ]}/>
   </SanctuaryCard>
   <SanctuaryCard title={tr("Captured leads")} subtitle={tr("Real submissions from the hosted lead page, with purpose-bound consent.")}>
-   {!leads?<LoadingState/>:<DataTable<CapturedLead> rows={leads} rowKey={l=>l.id} emptyTitle={tr("No leads captured yet")} columns={[
+   <DataTable<CapturedLead> {...tableState({loading:!leads&&!leadsError,error:leadsError,data:leads,retry:load})} rows={leads??[]} rowKey={l=>l.id} emptyTitle={tr("No leads captured yet")} columns={[
     {key:"name",header:tr("Name"),render:l=>l.erased?tr("Erased"):l.name},
     {key:"contact",header:tr("Contact"),render:l=>[l.phone,l.email].filter(Boolean).join(" · ")||"—"},
     {key:"source",header:tr("Source"),render:l=>sourceLabel(l.source)},
@@ -60,7 +63,7 @@ export default function GrowthWorkspace({session}:{session:WorkspaceSession}){
     {key:"origin",header:tr("Origin"),render:l=><StatusPill label={l.simulated?tr("Simulated"):tr("Real")} tone={l.simulated?"sim":"ok"}/>},
     {key:"at",header:tr("Received"),render:l=>l.createdAt.slice(0,16).replace("T"," ")},
     {key:"erase",header:tr("Actions"),render:l=>manage&&!l.erased?<button type="button" disabled={busy} onClick={()=>void act(()=>apiJson("growth/leads/"+l.id+"/erase",{method:"POST"}))}>{tr("Erase personal data")}</button>:null},
-   ]}/>}
+   ]}/>
   </SanctuaryCard>
  </section>;
 }

@@ -55,4 +55,4 @@
 
 **Next production gate:** Execute a live staging acceptance suite with approved OIDC, provider sandbox, official Medsol brand master and real analytics exports; then implement channel adapters and verified attribution after security/consent/privacy review. Do not enable external publishing, advertising spend, customer messaging, self-modifying agents or unreviewed claims prior to those gates.
 
-**No Zoho dependency:** This remains a standalone AI marketing department, as required.
+**No dependency on a third-party marketing suite:** this remains a standalone AI marketing department, as required.
