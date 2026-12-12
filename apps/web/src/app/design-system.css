@@ -34,8 +34,14 @@ td{border-bottom:1px solid var(--line)}
 tbody tr:hover td{background:#fafcff}
 details>summary{list-style:none;display:flex;align-items:center;gap:8px;color:var(--ink);padding:4px 0}
 details>summary::-webkit-details-marker{display:none}
-details>summary::before{content:"";width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(-45deg);transition:transform .15s;flex:none}
-details[open]>summary::before{transform:rotate(45deg)}
+/* The disclosure chevron draws two borders and rotates them. The borders follow the inline
+   axis, but a rotation does not mirror with direction: moving the corner to the other side
+   while keeping the same angle lands the arrow on the block axis instead of the inline one.
+   One token flips the angle's sign, so closed points to the inline end and open points down,
+   in both directions. */
+html[dir="rtl"]{--chevron-flip:-1}
+details>summary::before{content:"";width:8px;height:8px;border-inline-end:2px solid var(--muted);border-block-end:2px solid var(--muted);transform:rotate(calc(-45deg * var(--chevron-flip,1)));transition:transform .15s;flex:none}
+details[open]>summary::before{transform:rotate(calc(45deg * var(--chevron-flip,1)))}
 
 /* App shell */
 .alpha-shell{max-width:1680px;grid-template-columns:264px minmax(0,1fr);gap:22px;padding:18px 22px}
@@ -58,7 +64,7 @@ details[open]>summary::before{transform:rotate(45deg)}
 .alpha-card{padding:20px}
 .alpha-stat{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
 .alpha-stat strong{color:var(--ink);font-size:1.7rem;letter-spacing:-.02em}
-.alpha-notice{border-left:0;border:1px solid #cbe8e2;background:var(--accent-50);border-radius:10px;color:#0b5f56}
+.alpha-notice{border:1px solid #cbe8e2;background:var(--accent-50);border-radius:10px;color:#0b5f56}
 .alpha-subtle{color:var(--muted)}
 .alpha-meter{background:#e8edf5}.alpha-meter>span{background:linear-gradient(90deg,var(--brand),var(--accent))}
 .alpha-stage{border-top:3px solid var(--brand);background:var(--surface)}
@@ -75,7 +81,7 @@ details[open]>summary::before{transform:rotate(45deg)}
 .ui-lead{margin:0;color:var(--muted);max-width:72ch}
 .ui-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .ui-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px}
-.ui-search{min-width:220px;padding-left:34px;background:var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%2394a3b8' stroke-width='2'%3E%3Ccircle cx='7' cy='7' r='5'/%3E%3Cpath d='m11 11 4 4'/%3E%3C/svg%3E") no-repeat 11px center}
+.ui-search{min-width:220px;padding-inline-start:34px;background:var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%2394a3b8' stroke-width='2'%3E%3Ccircle cx='7' cy='7' r='5'/%3E%3Cpath d='m11 11 4 4'/%3E%3C/svg%3E") no-repeat 11px center}
 
 /* Buttons */
 .ui-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;color:var(--ink);font-size:.88rem}
@@ -92,7 +98,7 @@ details[open]>summary::before{transform:rotate(45deg)}
 .ui-badge-live,.ui-badge-approved,.ui-badge-completed,.ui-badge-learned{background:var(--ok-50);color:var(--ok)}
 .ui-badge-approval_pending,.ui-badge-review,.ui-badge-in_review{background:var(--warn-50);color:var(--warn)}
 .ui-badge-risk-r3,.ui-badge-risk-r4{background:var(--danger-50);color:var(--danger)}
-.ui-count{display:inline-grid;place-items:center;min-width:22px;height:20px;padding:0 6px;border-radius:999px;background:#eef2f7;color:var(--ink-2);font-size:.72rem;font-weight:700;margin-left:6px}
+.ui-count{display:inline-grid;place-items:center;min-width:22px;height:20px;padding:0 6px;border-radius:999px;background:#eef2f7;color:var(--ink-2);font-size:.72rem;font-weight:700;margin-inline-start:6px}
 .ui-chips{display:flex;gap:6px;flex-wrap:wrap}
 .ui-chip{border-radius:999px;padding:6px 12px;min-height:34px;font-size:.84rem;background:var(--surface)}
 .ui-chip-on{background:var(--ink)!important;color:#fff!important;border-color:var(--ink)!important}
@@ -159,10 +165,10 @@ details[open]>summary::before{transform:rotate(45deg)}
 .ui-nav-filter.ui-search{width:100%;min-width:0;margin:2px 0 6px;padding-inline-start:34px !important;box-sizing:border-box}
 .ui-nav-icon{width:18px;height:18px;flex:none;color:var(--faint)}
 .alpha-sidebar a[aria-current=page] .ui-nav-icon{color:var(--brand)}
-.ui-tag{margin-left:auto;font-size:.62rem;font-weight:700;border-radius:999px;padding:1px 7px;background:#eef2f7;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.ui-tag{margin-inline-start:auto;font-size:.62rem;font-weight:700;border-radius:999px;padding:1px 7px;background:#eef2f7;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
 .ui-tag-simulation{background:var(--sim-50);color:var(--sim)}
 .ui-tag-internal{background:var(--warn-50);color:var(--warn)}
-.ui-inbox-dot{background:var(--danger);color:#fff;border-radius:999px;padding:0 7px;font-weight:800;font-size:.72rem;margin-left:6px}
+.ui-inbox-dot{background:var(--danger);color:#fff;border-radius:999px;padding:0 7px;font-weight:800;font-size:.72rem;margin-inline-start:6px}
 
 @media(max-width:900px){.alpha-shell{grid-template-columns:minmax(0,1fr);padding:10px}.alpha-header{position:static}.ui-board{grid-template-columns:repeat(5,minmax(240px,82vw))}.ui-list-item{flex-direction:column;align-items:stretch}}
 @media(prefers-reduced-motion:reduce){.ui-skeleton-grid>div,.ui-skeleton-list>div{animation:none}.ui-tile:hover{transform:none}}
@@ -178,7 +184,7 @@ details[open]>summary::before{transform:rotate(45deg)}
 /* Campaign phase: next action and gate checklist */
 .ui-phase{display:grid;gap:8px;margin-top:6px;border-top:1px dashed var(--border,#e2e8f0);padding-top:8px}
 .ui-phase-next{margin:0;font-size:13px}
-.ui-phase-label{display:inline-block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--accent,#1d4ed8);margin-right:4px}
+.ui-phase-label{display:inline-block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--accent,#1d4ed8);margin-inline-end:4px}
 .ui-phase-move{display:grid;gap:6px}
 .ui-checklist{list-style:none;margin:0;padding:0;display:grid;gap:3px;font-size:12.5px}
 .ui-check-ok{color:#15803d}.ui-check-missing{color:#b45309}.ui-check-advice{color:#64748b}
@@ -190,24 +196,17 @@ details[open]>summary::before{transform:rotate(45deg)}
 .ui-stat span{font-size:12px;color:#64748b;font-weight:600}.ui-stat strong{font-size:20px;letter-spacing:-.01em}.ui-stat small{color:#64748b;font-size:12px}
 .ui-budget{display:grid;gap:4px}
 .ui-budget-bar{position:relative;height:6px;border-radius:99px;background:#eef2f7;overflow:hidden}
-.ui-budget-bar span{position:absolute;inset:0 auto 0 0;border-radius:99px}
+.ui-budget-bar span{position:absolute;inset-block:0;inset-inline-start:0;inset-inline-end:auto;border-radius:99px}
 .ui-budget-committed{background:#c7d2fe}.ui-budget-spent{background:var(--accent,#1d4ed8)}
 .ui-lessons{display:grid;gap:6px;margin:0;padding:0;list-style:none}
 .ui-lessons li{background:#f8fafc;border:1px solid var(--border,#e2e8f0);border-radius:10px;padding:8px 10px;font-size:13px}
 .ui-warn{color:#b45309}
-
-/* Round 3f: logical alignment follows the workspace language preference. */
-html[dir="rtl"] :is(.alpha-header,.alpha-sidebar,.alpha-content,.ui-nav-filter,.ui-form-stack){text-align:start}
 
 .ui-select{min-inline-size:0;max-inline-size:100%;color:var(--ink);background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:8px 12px;font:inherit}
 .ui-table-wrap{max-inline-size:100%;overflow-x:auto}
 .ui-confirm-dialog{color:var(--ink);background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);inline-size:min(32rem,calc(100% - 2rem));max-block-size:calc(100% - 2rem);overflow:auto;padding:1.25rem}
 .ui-confirm-dialog h2{font-size:1.2rem;margin-block:0 .5rem}
 .ui-confirm-dialog::backdrop{background:rgb(15 23 42 / .48)}
-
-html[dir="rtl"] .ui-phase-label{margin-inline-end:4px;margin-right:0}
-html[dir="rtl"] :is(.ui-form-grid,.ui-form-stack,.ui-list-item,.ui-phase,.ui-stats){text-align:start}
-html[dir="rtl"] .ui-budget-bar span{inset-inline-start:0;inset-inline-end:auto}
 
 /* ==========================================================================================
  * Pre-acceptance polish: one token set (light + dark), alpha-* rendered like their ui-* twins,
@@ -340,8 +339,7 @@ html[dir=rtl] .alpha-sidebar a[aria-current]{box-shadow:inset -3px 0 0 var(--bra
 .ui-budget-bar{background:var(--line)}
 
 /* Maturity tags: one shape, one meaning, readable text */
-.ui-tag{margin-inline-start:auto;margin-left:auto;cursor:help}
-html[dir=rtl] .ui-tag{margin-left:0}
+.ui-tag{margin-inline-start:auto;cursor:help}
 .ui-tag-simulation{background:var(--sim-50);color:var(--sim-ink)}
 .ui-tag-internal{background:var(--warn-50);color:var(--warn-ink)}
 .ui-tag-beta{background:var(--brand-50);color:var(--brand-600)}
@@ -353,8 +351,6 @@ html[dir=rtl] .ui-tag{margin-left:0}
 /* Shell header tools */
 .ui-shell-tools{display:flex;gap:var(--space-2);align-items:center;flex-wrap:wrap}
 .ui-lang{font-size:var(--text-xs);font-weight:700;border:1px solid var(--line-2);border-radius:999px;padding:2px 9px;color:var(--ink-2);text-decoration:none}
-.ui-inbox-dot{margin-inline-start:6px;margin-left:0}
-.ui-count{margin-inline-start:6px;margin-left:0}
 
 /* First-run checklist on Home */
 .ui-steps{list-style:none;margin:var(--space-3) 0 0;padding:0;display:grid;gap:var(--space-2);counter-reset:step}
@@ -364,12 +360,13 @@ html[dir=rtl] .ui-tag{margin-left:0}
 .ui-steps p{margin:2px 0 var(--space-2);color:var(--muted);font-size:var(--text-sm)}
 @media (prefers-color-scheme:dark){.ui-steps li::before{color:#0d1420}}
 
-/* RTL: mirror physical paddings/margins the older layers set */
+/* RTL: the search field's magnifier is a background image and CSS has no logical
+   background-position, so this is the one direction switch the field still needs. Its padding
+   is logical (padding-inline-start) and mirrors on its own. */
 th{text-align:start;color:var(--ink-2)}
 .ws-form label{margin-block:6px;margin-inline:0 12px}
 .ws-form button{margin-block:4px;margin-inline:0 6px}
-html[dir=rtl] .ui-search{padding-left:11px;padding-right:34px;background-position:right 11px center}
-html[dir=rtl] .ui-phase-label{margin-right:0}
+html[dir=rtl] .ui-search{background-position:right 11px center}
 .alpha-stage button,.ws-form :is(th,td){text-align:start}
 
 /* Mobile: nav collapses behind the Menu button (ws-nav), header no longer sticky, touch targets 44px */
@@ -1033,7 +1030,6 @@ a.sanc-kpi{text-decoration:none;color:inherit}
 /* 11. RTL Directional Icons & Responsive Safety */
 .sanc-dir-icon{display:inline-block;vertical-align:middle}
 html[dir="rtl"] .sanc-dir-icon{transform:scaleX(-1)}
-html[dir="rtl"] :is(.sanc-page-hero,.sanc-card,.sanc-entity-row,.sanc-drawer,.sanc-filter-bar){text-align:start}
 @media (max-width:960px){.sanc-split-studio{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:600px){
  .sanc-page-hero,.sanc-card,.sanc-drawer{padding:14px}
