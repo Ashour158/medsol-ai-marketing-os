@@ -9,7 +9,7 @@ export default async function Onboarding({searchParams}:{searchParams:Promise<{e
  const tr=(s:string)=>pilotMessage(lang,s);
  return <main className="ui-page" lang={lang} dir={lang==="ar"?"rtl":"ltr"} style={{maxInlineSize:640,margin:"8vh auto",padding:"0 16px"}}>
   <section className="alpha-card">
-   <div className="alpha-kicker">{tr("MedSol Marketing OS")}</div>
+   <div className="alpha-kicker">{"MedSol Marketing OS"}</div>
    <h1 className="sanc-display">{tr("Create your workspace")}</h1>
    {pending&&pending.expiresAt>Date.now()?<>
     {error&&<p role="alert">{error==="exists"?tr("Workspace already exists. Ask an administrator for an invite."):tr("Workspace creation refused.")}</p>}

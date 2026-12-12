@@ -62,7 +62,7 @@ export default function OfflineRevenueScenarioStudio({summary}:{
   <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(150px,1fr))",
    gap:10,marginTop:12}}>
    <label style={{fontSize:12}}>{tr("Assumed currency (3 letters)")}<input aria-label={tr("Scenario currency")} style={field} value={currency} maxLength={3}
-     onChange={e=>change(setCurrency)(e.target.value)} placeholder={tr("EGP, USD, ...")}/></label>
+     onChange={e=>change(setCurrency)(e.target.value)} placeholder={"EGP, USD, ..."}/></label>
    <label style={{fontSize:12}}>{tr("Assumed average deal value (integer)")}<input aria-label={tr("Scenario average deal value")} style={field} value={dealValue}
      inputMode="numeric" onChange={e=>change(setDealValue)(e.target.value)}/></label>
    <label style={{fontSize:12}}>{tr("Base close rate (%)")}<input aria-label={tr("Scenario close rate")} style={field} value={closePercent}

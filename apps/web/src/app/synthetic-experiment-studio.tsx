@@ -36,12 +36,12 @@ export default function SyntheticExperimentStudio({enabled,campaignId}:{enabled:
   <h4 style={{marginTop:0}}>{tr("Synthetic experiment · fixed assignment and reviewed evidence")}</h4>
   <p style={{fontSize:12}}>{tr("Create two different independently approved internal conversion form revisions for this campaign. Choose 4–100 existing eligible synthetic contact IDs. Assignment is deterministic and balanced; a separate manager must approve the exact plan. No live A/B traffic, delivery or causal lift is measured. Only persisted mock submissions after approval and before the end are counted. Never enter real customer information.")}</p>
   <label>{tr("Experiment fixture key")}<input style={field} value={key} disabled={!enabled||busy}
-   onChange={e=>{setKey(e.target.value);setReport(null);}} placeholder={tr("fixture-experiment-001")}/></label>
+   onChange={e=>{setKey(e.target.value);setReport(null);}} placeholder={"fixture-experiment-001"}/></label>
   <button type="button" style={{...btn,marginTop:6}} disabled={!enabled||busy} onClick={()=>{setKey("fixture-"+crypto.randomUUID());setReport(null);}}>{tr("Generate fixture key")}</button>
   <label>{tr("Approved form A ID")}<input style={field} value={formAId} disabled={!enabled||busy} onChange={e=>setFormA(e.target.value)}/></label>
   <label>{tr("Approved form B ID")}<input style={field} value={formBId} disabled={!enabled||busy} onChange={e=>setFormB(e.target.value)}/></label>
   <label>{tr("Synthetic contact IDs (comma separated)")}<textarea style={field} rows={4} value={contacts} disabled={!enabled||busy} onChange={e=>setContacts(e.target.value)}/></label>
-  <label>{tr("Experiment end (UTC ISO timestamp)")}<input style={field} value={endsAt} disabled={!enabled||busy} placeholder={tr("2026-12-01T12:00:00.000Z")} onChange={e=>setEndsAt(e.target.value)}/></label>
+  <label>{tr("Experiment end (UTC ISO timestamp)")}<input style={field} value={endsAt} disabled={!enabled||busy} placeholder={"2026-12-01T12:00:00.000Z"} onChange={e=>setEndsAt(e.target.value)}/></label>
   <div style={{display:"flex",gap:8,marginTop:10,flexWrap:"wrap"}}>
    <button type="button" style={btn} disabled={!enabled||busy||!campaignId||!key||!formAId||!formBId||!endsAt||!contacts.trim()}
     onClick={()=>void run(async()=>{

@@ -43,7 +43,7 @@ function SubscriptionPanel({identity}:{identity:Identity}){
    <p>{tr("Term ends:")} {current.termEndsAt??tr("Not set")}</p>
    <p>{tr("Simulated entitlements:")} {current.simulatedEntitledActions.join(", ")||tr("None")}</p>
    {actions.length>0&&<div className="alpha-grid"><label>{tr("Lifecycle action")}<select value={action} disabled={busy} onChange={e=>{setAction(e.target.value);commandKey.current="";}}>{actions.map(a=><option key={a}>{a}</option>)}</select></label>
-   <label>{tr("Offline plan")}<select value={usesExistingPlan?current.plan??plan:plan} disabled={busy||usesExistingPlan} onChange={e=>{setPlan(e.target.value);commandKey.current="";}}><option value="INTERNAL_BASIC">{tr("INTERNAL_BASIC")}</option><option value="INTERNAL_TEAM">{tr("INTERNAL_TEAM")}</option></select></label>
+   <label>{tr("Offline plan")}<select value={usesExistingPlan?current.plan??plan:plan} disabled={busy||usesExistingPlan} onChange={e=>{setPlan(e.target.value);commandKey.current="";}}><option value="INTERNAL_BASIC">{"INTERNAL_BASIC"}</option><option value="INTERNAL_TEAM">{"INTERNAL_TEAM"}</option></select></label>
    <label>{tr("Term ends (UTC date)")}<input type="date" disabled={busy||usesExistingTerm} value={usesExistingTerm?current.termEndsAt?.slice(0,10)??"":term} onChange={e=>{setTerm(e.target.value);commandKey.current="";}}/></label>
    <button type="button" disabled={busy||!term||!actions.includes(action)} onClick={()=>void run(async()=>{
     const key=commandKey.current||"fixture-"+crypto.randomUUID();commandKey.current=key;

@@ -92,7 +92,7 @@ export default function SocialDiscussionTriageLab({identity}:{identity:Identity}
    {tr("The original social agent classifies a manually entered synthetic discussion and flags scientific, privacy or regulatory risks. No social retrieval, real customer message, automated reply or public post is created. The durable case queue below stores only synthetic triage metadata. Do not enter personal or sensitive customer information.")}</p>
   {!allowed?<p>{tr("Authorized marketing operator role required.")}</p>:<>
    <label style={{display:"block",fontSize:12}}>{tr("Synthetic discussion ID")}<input style={field} value={discussionId} maxLength={128}
-     placeholder={tr("mock-conversation-001")}
+     placeholder={"mock-conversation-001"}
      onChange={e=>{setDiscussionId(e.target.value);clear();}}/>
    </label>
    <label style={{display:"block",fontSize:12,marginTop:10}}>{tr("Sanitized mock discussion text")}<textarea style={{...field,minHeight:85}} value={text} maxLength={4000}

@@ -155,8 +155,8 @@ export default function KnowledgeFabricStudio({identity}:{identity:Identity|null
     <label>{tr("Rights basis")}<select style={field} value={rightsBasis} onChange={e=>setRightsBasis(e.target.value)}>
      {["PUBLIC_DOMAIN","LICENSED_CONTENT","OWNER_PERMISSION"].map(x=><option key={x}>{x}</option>)}</select></label>
     <label>{tr("Collection scope")}<select style={field} value={collectionScope} onChange={e=>setCollectionScope(e.target.value)}>
-     <option value="METADATA_ONLY">{tr("METADATA_ONLY")}</option><option value="TEXT_EXCERPT">{tr("TEXT_EXCERPT")}</option></select></label>
-    <label>{tr("Internal rights evidence reference")}<input style={field} value={rightsRef} onChange={e=>setRightsRef(e.target.value)} placeholder={tr("internal:source-rights/approval-record")}/></label>
+     <option value="METADATA_ONLY">{"METADATA_ONLY"}</option><option value="TEXT_EXCERPT">{"TEXT_EXCERPT"}</option></select></label>
+    <label>{tr("Internal rights evidence reference")}<input style={field} value={rightsRef} onChange={e=>setRightsRef(e.target.value)} placeholder={"internal:source-rights/approval-record"}/></label>
     <label>{tr("Permission expiry date")}<input type="date" style={field} value={rightsExpiry} onChange={e=>setRightsExpiry(e.target.value)}/></label>
     <label style={{display:"block"}}><input type="checkbox" checked={collectionPermitted} onChange={e=>setCollectionPermitted(e.target.checked)}/>  {tr("I attest collection is permitted within this scope")}</label>
     <label style={{display:"block"}}><input type="checkbox" checked={noPersonalData} onChange={e=>setNoPersonalData(e.target.checked)}/>  {tr("I attest no personal data is included")}</label>

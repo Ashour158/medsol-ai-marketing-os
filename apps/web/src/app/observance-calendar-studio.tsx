@@ -72,7 +72,7 @@ export default function ObservanceCalendarStudio({identity}:{identity:Identity|n
    <label>{tr("From")}<input type="date" style={field} value={from} onChange={e=>setFrom(e.target.value)}/></label>
    <label>{tr("To")}<input type="date" style={field} value={to} onChange={e=>setTo(e.target.value)}/></label>
    <label>{tr("Search")}<input style={field} placeholder={tr("e.g. DNA, breast cancer, eid, black friday")} value={q} maxLength={100} onChange={e=>setQ(e.target.value)} onKeyDown={e=>{if(e.key==="Enter")void search();}}/></label>
-   <label>{tr("Countries (ISO codes)")}<input style={field} placeholder={tr("EG, SA, AE, US")} value={countries} onChange={e=>setCountries(e.target.value)}/></label>
+   <label>{tr("Countries (ISO codes)")}<input style={field} placeholder={"EG, SA, AE, US"} value={countries} onChange={e=>setCountries(e.target.value)}/></label>
   </div>
   <div style={{display:"flex",gap:6,flexWrap:"wrap",margin:"8px 0"}}>
    {[[tr("Next 30 days"),30],[tr("Next quarter"),90],[tr("Next 6 months"),182],[tr("Next 12 months"),365]].map(([label,n])=>
