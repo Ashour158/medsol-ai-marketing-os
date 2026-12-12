@@ -43,9 +43,9 @@ export default function ObservanceCalendarStudio({identity}:{identity:Identity|n
   try{
    const r=await fetch("/api/marketing/calendar/observances?"+params(),{cache:"no-store",credentials:"same-origin"});
    const v=await r.json() as Result&{message?:string|string[]};
-   if(!r.ok)throw Error(Array.isArray(v.message)?v.message.join("; "):v.message??"Calendar search denied");
+   if(!r.ok)throw Error(Array.isArray(v.message)?v.message.join("; "):v.message??tr("Calendar search denied"));
    if(v.organizationId!==identity?.organizationId||v.schedulesCreated!==false||v.externalEffectsAuthorized!==false||!Array.isArray(v.occurrences))
-    throw Error("Unexpected calendar response scope");
+    throw Error(tr("Unexpected calendar response scope"));
    setResult(v);
   }catch(e){setResult(null);setError(e instanceof Error?e.message:tr("Calendar unavailable"));}finally{setBusy(false);}
  }
@@ -54,7 +54,7 @@ export default function ObservanceCalendarStudio({identity}:{identity:Identity|n
   try{
    const r=await fetch("/api/marketing/calendar/observances/ics?"+params(),{cache:"no-store",credentials:"same-origin"});
    const v=await r.json() as {filename:string;ics:string;organizationId:string;message?:string};
-   if(!r.ok||v.organizationId!==identity?.organizationId||typeof v.ics!=="string")throw Error(v.message??"Calendar export denied");
+   if(!r.ok||v.organizationId!==identity?.organizationId||typeof v.ics!=="string")throw Error(v.message??tr("Calendar export denied"));
    download(v.filename,"text/calendar",v.ics);
   }catch(e){setError(e instanceof Error?e.message:tr("Calendar export unavailable"));}
  }
@@ -72,7 +72,7 @@ export default function ObservanceCalendarStudio({identity}:{identity:Identity|n
    <label>{tr("From")}<input type="date" style={field} value={from} onChange={e=>setFrom(e.target.value)}/></label>
    <label>{tr("To")}<input type="date" style={field} value={to} onChange={e=>setTo(e.target.value)}/></label>
    <label>{tr("Search")}<input style={field} placeholder={tr("e.g. DNA, breast cancer, eid, black friday")} value={q} maxLength={100} onChange={e=>setQ(e.target.value)} onKeyDown={e=>{if(e.key==="Enter")void search();}}/></label>
-   <label>{tr("Countries (ISO codes)")}<input style={field} placeholder="EG, SA, AE, US" value={countries} onChange={e=>setCountries(e.target.value)}/></label>
+   <label>{tr("Countries (ISO codes)")}<input style={field} placeholder={tr("EG, SA, AE, US")} value={countries} onChange={e=>setCountries(e.target.value)}/></label>
   </div>
   <div style={{display:"flex",gap:6,flexWrap:"wrap",margin:"8px 0"}}>
    {[[tr("Next 30 days"),30],[tr("Next quarter"),90],[tr("Next 6 months"),182],[tr("Next 12 months"),365]].map(([label,n])=>
@@ -100,7 +100,7 @@ export default function ObservanceCalendarStudio({identity}:{identity:Identity|n
   </div>
   {error&&<p role="alert" style={{color:"var(--danger)"}}>{error}</p>}
   {result&&<div style={{marginTop:12}}>
-   <p style={{fontSize:13}}><strong>{result.totalMatched}</strong> {tr("moments between")} {result.from} {tr("and")} {result.to}{result.truncated?" (showing first "+result.occurrences.length+")":""} {tr("· catalog of")} {result.catalogSize} {tr("observances")}</p>
+   <p style={{fontSize:13}}><strong>{result.totalMatched}</strong> {tr("moments between")} {result.from} {tr("and")} {result.to}{result.truncated?" "+tr("(showing first")+" "+result.occurrences.length+")":""} {tr("· catalog of")} {result.catalogSize} {tr("observances")}</p>
    {byMonth.map(([month,rows])=><div key={month}>
     <h4 style={{margin:"14px 0 4px",borderBottom:"1px solid var(--line-2)"}}>{monthLabel(month+"-01")}</h4>
     {rows.map(o=><article key={o.observanceId+o.startDate} style={{padding:"6px 0",borderBottom:"1px dashed var(--line-2)",fontSize:13}}>
