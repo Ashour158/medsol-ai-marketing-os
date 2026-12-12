@@ -21,7 +21,10 @@ const row = (over: Record<string, unknown> = {}) => ({
 });
 
 const resolver = (rowValue: Record<string, unknown> | null) =>
-  new TenantProviderCredentialResolver({ providerCredential: { findFirst: async () => rowValue } } as never, envelope);
+  new TenantProviderCredentialResolver(
+    { $transaction: async (work: (tx: unknown) => unknown) => work({ $queryRaw: async () => [], providerCredential: { findFirst: async () => rowValue } }) } as never,
+    envelope,
+  );
 
 const ask = (r: TenantProviderCredentialResolver, capability: 'TEXT' | 'IMAGE' = 'IMAGE', providerKey = 'OPENAI') =>
   r.resolve({ organizationId: org, providerKey, capability });
@@ -57,5 +60,28 @@ describe('the resolver hands back a key only when the tenant can actually use it
   it('refuses a revoked key, and refuses a workspace with no key at all', async () => {
     await expect(ask(resolver(row({ status: 'REVOKED' })))).rejects.toMatchObject({ code: 'PROVIDER_KEY_REVOKED' });
     await expect(ask(resolver(null))).rejects.toThrow('No OPENAI key is stored for this workspace');
+  });
+
+  it('refuses an unverified, rejected or revoked key without decrypting it', async () => {
+    const poisoned = new ProviderSecretEnvelope(randomBytes(32)); // would throw if asked to decrypt this ciphertext
+    const r = new TenantProviderCredentialResolver(
+      { $transaction: async (work: (tx: unknown) => unknown) => work({ $queryRaw: async () => [], providerCredential: { findFirst: async () => row({ status: 'REVOKED' }) } }) } as never,
+      poisoned,
+    );
+    await expect(ask(r)).rejects.toMatchObject({ code: 'PROVIDER_KEY_REVOKED' });
+  });
+
+  it('reads the credential inside the tenant transaction', async () => {
+    const calls: string[] = [];
+    const r = new TenantProviderCredentialResolver(
+      { $transaction: async (work: (tx: unknown) => unknown) => work({
+        $queryRaw: async (strings: TemplateStringsArray) => { calls.push(strings.join('?')); return []; },
+        providerCredential: { findFirst: async () => { calls.push('read'); return row(); } },
+      }) } as never,
+      envelope,
+    );
+    await ask(r);
+    expect(calls[0]).toContain('app.marketing_tenant_id');
+    expect(calls[1]).toBe('read');
   });
 });
