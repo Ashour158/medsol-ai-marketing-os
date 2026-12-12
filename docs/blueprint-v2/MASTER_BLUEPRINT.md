@@ -2091,7 +2091,6 @@ A later tranche should cite exact IDs, reuse map, source-of-truth contracts, mig
 This review used the repository's v2.1 consolidated architecture, v2.2 gap register, v2.3 amendment, registry and launch plan. External practice references informed the operational design, not a legal/compliance opinion or permission to activate providers:
 
 - GitLab Marketing Operations handbook (service requests, campaign taxonomy, lead routing/SLA): https://handbook.gitlab.com/handbook/marketing/marketing-operations/
-- Salesforce Marketing Planning and Operations (hierarchy/programs/tactics): https://trailhead.salesforce.com/content/learn/modules/marketing-planning-and-operations-quick-look/get-to-know-marketing-planning-and-operations
 - Google Analytics custom campaign URLs (tracking conventions): https://support.google.com/analytics/answer/10917952?hl=en
 - Google Search Console page indexing and URL inspection (website maintenance): https://support.google.com/webmasters/answer/7440203?hl=en and https://support.google.com/webmasters/answer/9012289/
 - Gmail sender guidelines (deliverability and unsubscribe operations): https://support.google.com/mail/answer/81126
