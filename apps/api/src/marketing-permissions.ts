@@ -53,6 +53,9 @@ export function permissionForMarketingRoute(method: string, path: string): Marke
   if(method==='POST'&&(path==='/marketing/copilot/conversations'||path==='/marketing/copilot/review'||/^\/marketing\/copilot\/conversations\/[A-Za-z0-9_-]+\/(messages|save-draft)$/.test(path)))return 'READ_PORTFOLIO';
   // Part XIII growth loop (WF92-WF95); fine permissions (ads:*, budget:manage, social:*, leads:*, analytics:view) are checked in the services.
   if(/^\/public\/links\/[^/]+\/(visit|form|lead)$/.test(path)&&((method==='GET'&&path.endsWith('/form'))||(method==='POST'&&!path.endsWith('/form'))))return null;
+  // WF32: the public hosted conversion page and its consent-gated intake hold no session, so no permission is granted.
+  if((method==='GET'&&/^\/public\/links\/[^/]+\/form-page$/.test(path))||
+   (method==='POST'&&/^\/public\/links\/[^/]+\/form-submissions$/.test(path)))return null;
   if(method==='GET'&&['/marketing/growth/ads','/marketing/growth/inbox/threads','/marketing/growth/links','/marketing/growth/leads','/marketing/growth/revenue-brief'].includes(path))return 'READ_PORTFOLIO';
   if(method==='POST'&&/^\/marketing\/growth\/(ads\/(launches|rules|moves)|inbox\/templates)\/[A-Za-z0-9_-]+\/decide$/.test(path))return 'DECIDE_APPROVAL';
   if(method==='POST'&&/^\/marketing\/growth\/ads\/(rules|rules\/[A-Za-z0-9_-]+\/evaluate|moves\/[A-Za-z0-9_-]+\/reverse)$/.test(path))return 'MANAGE_OBJECTIVE';

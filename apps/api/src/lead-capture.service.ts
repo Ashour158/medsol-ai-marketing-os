@@ -9,6 +9,7 @@ import {effectiveSettingsInTransaction} from './settings.service.js';
 import {LEAD_CONSENT_TEXT_SETTING} from './tracking-links.js';
 import {type GrowthSettingsReader,GrowthRateLimited,PUBLIC_ACTOR,growthAudit,withLinkTenant} from './tracking-links.service.js';
 import {LEAD_CONSENT_PURPOSE,LINK_CAPTURES_PER_10_MIN,LeadRateLimiter,consentDigest,leadDedupeKey,leadRecordEmail,parseLeadSubmission} from './lead-capture.js';
+import {LEAD_ENTRY_LABEL,leadEntryPoint} from './hosted-intake.js';
 
 /** v2.7 Part XIII WF94 real lead capture. Extends the existing lead owner (MarketingLeadRecord) with a REAL
  * source path ("LINK:<linkId>"); synthetic leads (WF57/X6) stay separate and labelled. */
@@ -52,10 +53,14 @@ export class LeadCaptureOperations{
   return withMarketingTenant(this.db,org,async tx=>{
    await authorize(tx,a,'leads:view');
    const rows=await tx.marketingLeadCapture.findMany({where:{organizationId:org},orderBy:{createdAt:'desc'},take:200});
-   const stages=new Map((await tx.marketingLeadRecord.findMany({where:{organizationId:org,id:{in:rows.map(r=>r.leadRecordId)}},select:{id:true,stage:true}})).map(r=>[r.id,r.stage]));
+   const records=await tx.marketingLeadRecord.findMany({where:{organizationId:org,id:{in:rows.map(r=>r.leadRecordId)}},
+    select:{id:true,stage:true,source:true,createdBy:true}});
+   const stages=new Map(records.map(r=>[r.id,r.stage])),entries=new Map(records.map(r=>[r.id,leadEntryPoint(r.source,r.createdBy)]));
    return {leads:rows.map(r=>({id:r.id,leadRecordId:r.leadRecordId,name:r.name,phone:r.phone,email:r.email,stage:stages.get(r.leadRecordId)??null,
     source:{linkId:r.linkId,campaignId:r.campaignId,channel:r.channel,publicationId:r.publicationId,adRef:r.adRef,variant:r.variant},
     consent:{purpose:r.consentPurpose,digest:r.consentTextDigest,at:r.consentAt.toISOString()},origin:r.origin,simulated:r.origin!=='REAL',
+    entry:entries.get(r.leadRecordId)??'INTERNAL',entryLabel:LEAD_ENTRY_LABEL[entries.get(r.leadRecordId)??'INTERNAL'],
+    publicIntake:entries.get(r.leadRecordId)==='PUBLIC_INTAKE',
     erased:!!r.erasedAt,createdAt:r.createdAt.toISOString()})),...offline};
   });
  }
