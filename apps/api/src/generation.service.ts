@@ -20,6 +20,7 @@
 import { Prisma, type PrismaClient } from '@prisma/client';
 import {
   assertGenerationJobTransition,
+  generationApprovalIssues,
   budgetRefusal,
   capVerdict,
   generationIntentIssues,
@@ -51,6 +52,23 @@ export class GenerationSubmitRefused extends Error {
   constructor(readonly issues: readonly string[]) {
     super('Invalid generation intent: ' + issues.join('; '));
     this.name = 'GenerationSubmitRefused';
+  }
+}
+
+
+export interface ApproveGenerationInput {
+  readonly organizationId: string;
+  readonly jobId: string;
+  readonly approvedBy: string;
+  readonly approvalId: string;
+  readonly assetRevisionId: string;
+  readonly assetDigest: string;
+}
+
+export class GenerationApprovalRefused extends Error {
+  constructor(readonly issues: readonly string[]) {
+    super('Generation approval refused: ' + issues.join('; '));
+    this.name = 'GenerationApprovalRefused';
   }
 }
 
@@ -287,4 +305,59 @@ function detailOf(error: unknown): string {
 async function sha256Hex(value: string): Promise<string> {
   const { createHash } = await import('node:crypto');
   return createHash('sha256').update(value).digest('hex');
+
+  /**
+   * File an approval against a generated job.
+   *
+   * One statement, because the database check refuses an approved job that carries no digest or no approval
+   * id: the state, the digest, the revision and the approval id have to arrive together or not at all.
+   *
+   * The decision itself is made in `generationApprovalIssues`, so the rule that an approver cannot approve
+   * their own job is readable and testable without a database. Nothing here decides anything; it refuses
+   * what the decision layer already refused.
+   */
+  async approve(input: ApproveGenerationInput): Promise<{ jobId: string; state: GenerationJobState }> {
+    const job = await this.db.generationJob.findFirst({
+      where: { id: input.jobId, organizationId: input.organizationId },
+      select: { id: true, state: true, createdBy: true, scopeDigest: true },
+    });
+    if (!job) throw new GenerationApprovalRefused(['no job with that id in this tenant']);
+
+    const approval = await this.db.approval.findFirst({
+      where: { id: input.approvalId, organizationId: input.organizationId },
+      select: { id: true, decision: true, decidedBy: true, requestedBy: true, scopeDigest: true, creativeAssetRevisionId: true },
+    });
+
+    const issues = generationApprovalIssues({
+      jobState: job.state,
+      jobCreatedBy: job.createdBy,
+      jobScopeDigest: job.scopeDigest,
+      approvedBy: input.approvedBy,
+      approvalId: input.approvalId,
+      approvalDecision: approval?.decision ?? null,
+      approvalDecidedBy: approval?.decidedBy ?? null,
+      approvalRequestedBy: approval?.requestedBy ?? null,
+      approvalScopeDigest: approval?.scopeDigest ?? null,
+      approvalRevisionId: approval?.creativeAssetRevisionId ?? null,
+      assetRevisionId: input.assetRevisionId,
+      assetDigest: input.assetDigest,
+    });
+    if (issues.length) throw new GenerationApprovalRefused(issues);
+
+    assertGenerationJobTransition(job.state as GenerationJobState, 'APPROVED');
+    return withMarketingTenant(this.db, input.organizationId, async tx => {
+      await tx.generationJob.update({
+        where: { id: job.id },
+        data: {
+          state: 'APPROVED',
+          approvalId: input.approvalId,
+          assetRevisionId: input.assetRevisionId,
+          assetDigest: input.assetDigest,
+          completedAt: new Date(),
+        },
+      });
+      return { jobId: job.id, state: 'APPROVED' as GenerationJobState };
+    });
+  }
+
 }

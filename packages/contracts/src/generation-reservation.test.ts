@@ -3,6 +3,7 @@ import {
   assertGenerationJobTransition,
   budgetRefusal,
   capVerdict,
+  generationApprovalIssues,
   generationJobTransition,
   microsToMinorUnitsCeil,
   minorUnitsToMicros,
@@ -112,5 +113,49 @@ describe('job states move only where the table allows', () => {
   it('keeps OUTCOME_UNKNOWN reconcilable but never retried blind', () => {
     expect(generationJobTransition('OUTCOME_UNKNOWN', 'AWAITING_APPROVAL').ok).toBe(true);
     expect(generationJobTransition('OUTCOME_UNKNOWN', 'QUEUED').ok).toBe(false);
+  });
+});
+
+describe('the approval filing refuses what would make the approval meaningless', () => {
+  const digest = 'a'.repeat(64);
+  const filing = {
+    jobState: 'AWAITING_APPROVAL',
+    jobCreatedBy: 'user-requester',
+    jobScopeDigest: 'scope-1',
+    approvedBy: 'user-approver',
+    approvalId: 'approval-1',
+    approvalDecision: 'APPROVED',
+    approvalDecidedBy: 'user-approver',
+    approvalRequestedBy: 'user-requester',
+    approvalScopeDigest: 'scope-1',
+    approvalRevisionId: 'revision-1',
+    assetRevisionId: 'revision-1',
+    assetDigest: digest,
+  };
+
+  it('accepts a filing that carries a real second-person decision on this exact file', () => {
+    expect(generationApprovalIssues(filing)).toEqual([]);
+  });
+
+  it('refuses an approver who is the requester', () => {
+    const issues = generationApprovalIssues({ ...filing, approvedBy: 'user-requester', approvalDecidedBy: 'user-requester' });
+    expect(issues).toContain('a job cannot be approved by the person who requested it');
+  });
+
+  it('refuses an approval that was never decided, or decided by someone else', () => {
+    expect(generationApprovalIssues({ ...filing, approvalDecision: 'PENDING' })).toContain('the approval has not been decided in favour');
+    expect(generationApprovalIssues({ ...filing, approvalDecidedBy: 'user-other' })).toContain('the approver must be the person who decided the approval');
+  });
+
+  it('refuses a filing against a job that is not waiting for approval', () => {
+    expect(generationApprovalIssues({ ...filing, jobState: 'RUNNING' })).toContain('job is RUNNING, not AWAITING_APPROVAL');
+    expect(generationApprovalIssues({ ...filing, jobState: 'FAILED' })).toContain('job is FAILED, not AWAITING_APPROVAL');
+  });
+
+  it('refuses a different request, a different revision, or a digest that is not a sha256', () => {
+    expect(generationApprovalIssues({ ...filing, approvalScopeDigest: 'scope-2' })).toContain('the approval covers a different request');
+    expect(generationApprovalIssues({ ...filing, approvalScopeDigest: null })).toContain('the approval covers no scope');
+    expect(generationApprovalIssues({ ...filing, approvalRevisionId: 'revision-2' })).toContain('the approval names a different asset revision');
+    expect(generationApprovalIssues({ ...filing, assetDigest: 'sha256:abc' })).toContain('assetDigest must be the sha256 hex of the file the approver saw');
   });
 });
