@@ -128,7 +128,7 @@ function TrialWorkspace({identity}:{identity:Identity}){
   <div className="alpha-card" style={{marginTop:16}}>
    <h3>{tr("Durable rehearsal history")}</h3>
    <button type="button" disabled={busy} onClick={()=>void perform(async()=>{setHistory(null);await refreshHistory();})}>{tr("Refresh stored trial evidence")}</button>
-   {history&&<><p role="status">{history.entries.length}  {tr("stored fixture receipts")}{history.windowCapped?" "+tr("· latest 100 only"):""}  {tr("· zero real accounts connected.")}</p><div style={{overflowX:"auto"}}><table aria-label={tr("Stored provider trial evidence")}><thead><tr><th>{tr("Observed")}</th><th>{tr("Provider")}</th><th>{tr("Scenario")}</th><th>{tr("Fixture outcome")}</th></tr></thead><tbody>{history.entries.map(row=><tr key={row.trialRef}><td>{row.observedAt}</td><td>{row.provider}</td><td>{row.scenario}</td><td>{row.contractOutcome}</td></tr>)}</tbody></table></div></>}
+   {history&&<><p role="status">{history.entries.length}  {tr("stored fixture receipts")} {history.windowCapped?" "+tr("· latest 100 only"):""}  {tr("· zero real accounts connected.")}</p><div style={{overflowX:"auto"}}><table aria-label={tr("Stored provider trial evidence")}><thead><tr><th>{tr("Observed")}</th><th>{tr("Provider")}</th><th>{tr("Scenario")}</th><th>{tr("Fixture outcome")}</th></tr></thead><tbody>{history.entries.map(row=><tr key={row.trialRef}><td>{row.observedAt}</td><td>{row.provider}</td><td>{row.scenario}</td><td>{row.contractOutcome}</td></tr>)}</tbody></table></div></>}
    <p className="alpha-subtle">{tr("Historical tenant-admin inspection only; not an independent certification or a remote receipt.")}</p>
   </div>
   {result&&<div style={{marginTop:16,border:"1px solid var(--line-2)",
@@ -139,14 +139,14 @@ function TrialWorkspace({identity}:{identity:Identity}){
    <p style={{fontSize:13}}>{tr("Actual network requests:")} {result.actualProviderRequests} {tr("· posts:")}{result.actualPostsPublished}  {tr("· emails:")} {result.actualEmailsSent} {tr("· AI calls:")}{result.actualModelCalls}  {"· MCP/A2A:"} {result.actualMcpCalls+result.actualA2aCalls} {tr("· verified remote receipts:")}{result.verifiedRemoteReceipts}</p>
    {result.wire&&<p style={{fontSize:13,overflowWrap:"anywhere"}}>
     {tr("Rehearsed HTTP:")}<code>{result.wire.method} {result.wire.host}{result.wire.path}</code>
-    <br/>{tr("Body fields:")} {result.wire.bodyKeys.join(", ")||tr("none")} {tr("· Header names only:")}{result.wire.headerNames.join(", ")}</p>}
+    <br/>{tr("Body fields:")} {result.wire.bodyKeys.join(", ")||tr("none")} {tr("· Header names only:")} {result.wire.headerNames.join(", ")}</p>}
    {!!result.protocolSteps?.length&&<details open style={{marginTop:12}}>
     <summary>{tr("Rehearsed protocol steps (")}{result.protocolSteps.length}{tr(") — no network")}</summary>
     <ol style={{fontSize:12,paddingInlineStart:20}}>
      {result.protocolSteps.map((step,i)=><li key={step.wireDigest+"-"+i}
       style={{marginTop:8,overflowWrap:"anywhere"}}>
       <strong>{step.method}</strong> {step.host}{step.path}
-      <div>{tr("Body fields:")} {step.bodyKeys.join(", ")||tr("none")} {tr("· header names:")}{step.headerNames.join(", ")}</div>
+      <div>{tr("Body fields:")} {step.bodyKeys.join(", ")||tr("none")} {tr("· header names:")} {step.headerNames.join(", ")}</div>
      </li>)}
     </ol>
    </details>}

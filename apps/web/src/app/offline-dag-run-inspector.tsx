@@ -107,7 +107,7 @@ export default function OfflineDagRunInspector({runId,identity,refreshKey}:{
     {tr("Status:")}<strong>{run.status}</strong>  {tr("· Completed:")} <strong>{run.completed}/{run.total}</strong> {tr("· Pinned revision:")}<strong>{run.revision}</strong> {tr("· External effects:")}<strong>  {tr("DENIED")}</strong>
    </p>
    <p style={{fontSize:12,overflowWrap:"anywhere"}}>
-    {tr("Workflow:")}{run.id}  {tr("· Active node:")} {run.currentStep||tr("Queued")}
+    {tr("Workflow:")} {run.id}  {tr("· Active node:")} {run.currentStep||tr("Queued")}
    </p>
    <div style={{overflowX:"auto"}}>
     <table aria-label={tr("Durable offline workflow steps")} style={{

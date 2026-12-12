@@ -138,12 +138,12 @@ export default function AgentReleaseStudio({identity}:{identity:Identity}){
     borderRadius:10,padding:15,marginTop:10}}>
     <strong>{row.manifest.name}</strong>  {tr("· v")}{row.revision} · {row.status}
     <div style={{fontSize:12,color:"var(--muted)",marginTop:5}}>
-     {tr("Signature:")}{row.signatureTrusted?tr("verified"):tr("untrusted")} {tr("· Created by")}{row.createdBy===identity?.userId?tr("you"):tr("another administrator")} {tr("· External effects: disabled")}</div>
+     {tr("Signature:")} {row.signatureTrusted?tr("verified"):tr("untrusted")} {tr("· Created by")} {row.createdBy===identity?.userId?tr("you"):tr("another administrator")} {tr("· External effects: disabled")}</div>
     <div style={{fontSize:12,overflowWrap:"anywhere",marginTop:5}}>{tr("Digest:")} {row.digest}</div>
     <details style={{margin:"9px 0"}}><summary>{tr("Mission, tools, knowledge and capabilities")}</summary>
      <p style={{fontSize:13}}>{row.manifest.mission}</p>
      <p style={{fontSize:12}}>{tr("Capabilities:")} {row.manifest.capabilities.join(", ")}</p>
-     <p style={{fontSize:12}}>{tr("Skills:")} {row.manifest.skillKeys.join(", ")||tr("none")} {tr("· Knowledge:")}{row.manifest.knowledgeKeys.join(", ")||tr("none")}</p>
+     <p style={{fontSize:12}}>{tr("Skills:")} {row.manifest.skillKeys.join(", ")||tr("none")} {tr("· Knowledge:")} {row.manifest.knowledgeKeys.join(", ")||tr("none")}</p>
     </details>
     <div style={{display:"flex",flexWrap:"wrap",gap:8}}>
      {controls.approve&&<button style={button} disabled={busy}

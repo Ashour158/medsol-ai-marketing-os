@@ -78,7 +78,7 @@ export default function GovernedToolRegistryStudio({identity}:{identity:Identity
    <div key={row.id} style={{border:"1px solid var(--line-2)",padding:16,
     borderRadius:10,marginTop:12}}>
     <strong>{row.name}</strong> · {row.kind} · {row.trustTier}
-    <p style={{fontSize:13}}>{tr("Status:")} <strong>{row.status}</strong> {tr("· Trusted signature:")}{row.signatureTrusted?tr("verified"):tr("unverified")} {tr("· Version")}{row.version}</p>
+    <p style={{fontSize:13}}>{tr("Status:")} <strong>{row.status}</strong> {tr("· Trusted signature:")} {row.signatureTrusted?tr("verified"):tr("unverified")} {tr("· Version")} {row.version}</p>
     <p style={{fontSize:12,overflowWrap:"anywhere"}}>
      {tr("Manifest:")}{row.manifestDigest}</p>
     <p style={{fontSize:12}}>{tr("Declared tools:")} {row.manifest.toolKeys.join(", ")} {tr("· scopes:")}{row.manifest.declaredScopes.join(", ")}</p>

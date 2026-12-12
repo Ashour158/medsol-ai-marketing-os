@@ -205,7 +205,7 @@ export default function MarketIntelligenceStudio({identity}:{identity:Identity})
       {x.evidenceCount}  {tr("reviewed records ·")} {x.recentSignals90Days} {tr("observed within 90 days ·")}{x.distinctSourceHosts} {tr("distinct HTTPS source hosts ·")}{x.freshness==="STALE"?tr("Stale evidence"):tr("Recent observations")}.
      </p>
      <details><summary style={{fontSize:12,cursor:"pointer"}}>
-      {tr("Show")}{x.evidence.length} {tr("cited source references (not independently verified)")}</summary>
+      {tr("Show")} {x.evidence.length} {tr("cited source references (not independently verified)")}</summary>
       <ul style={{fontSize:12}}>
        {x.evidence.map(item=><li key={item.signalId}>
         {item.title} · <code>{item.url}</code>

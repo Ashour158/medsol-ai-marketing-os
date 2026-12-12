@@ -137,7 +137,7 @@ export default function IntegrationGovernanceStudio({identity}:{identity:Identit
      {tr("Only a trusted backend object reader can create a verified media record after reading actual immutable object-version bytes and checking SHA-256. The UI cannot assert a hash or submit arbitrary URLs as verification.")}</p>
     {proofs.length===0?<p>{tr("No verified byte-readback records.")}</p>:<ul>
      {proofs.map(p=><li key={p.id} style={{marginBottom:8}}>
-      {tr("Revision")}{p.creativeAssetRevisionId} · {p.status} · {p.detectedMime} ·
+      {tr("Revision")} {p.creativeAssetRevisionId} · {p.status} · {p.detectedMime} ·
       {p.sizeBytes}  {tr("bytes · object version")} {p.objectVersion}
       <code style={{display:"block",overflowWrap:"anywhere"}}>{p.sha256Digest}</code>
       {p.status!=="REVOKED"&&<button style={{...button,background:"var(--danger)",marginTop:6}}
