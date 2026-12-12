@@ -1,0 +1,91 @@
+#!/usr/bin/env node
+/**
+ * Fold the per-lane Arabic key files into the one catalogue.
+ *
+ * Copy lanes write their new keys to apps/web/src/lib/arabic-keys/<lane>.json and do not touch the catalogue, because
+ * twenty agents editing one file conflict on every line. That keeps the branches mergeable and leaves the keys inert
+ * until something folds them in, which is this. Until a key is folded, `hasPilotArabic` says no and tr-keys.test.ts
+ * fails, so a lane's branch arrives red and stays red. This is the step that turns twenty reds into one green.
+ *
+ * The file shape is a flat JSON object: English key to Arabic value, using the catalogue's own {placeholder} convention
+ * for sentences that carry values. Fragments are refused: a key split around a value leaves Arabic word order broken.
+ *
+ *   node packages/contracts/scripts/fold-arabic-keys.mjs           write the new entries into the catalogue
+ *   node packages/contracts/scripts/fold-arabic-keys.mjs --check   exit 1 if anything is not folded yet (used by CI)
+ */
+import {readdirSync,readFileSync,writeFileSync,existsSync} from 'node:fs';
+import {join,dirname} from 'node:path';
+import {fileURLToPath} from 'node:url';
+
+const here=dirname(fileURLToPath(import.meta.url));
+const repo=join(here,'..','..','..');
+const lanesDir=join(repo,'apps','web','src','lib','arabic-keys');
+const catalogue=join(repo,'packages','contracts','src','pilot-messages.ts');
+const check=process.argv.includes('--check');
+
+const ARABIC=/[\u0600-\u06FF]/;
+const PLACEHOLDER=/\{[a-zA-Z0-9_]+\}/g;
+const placeholders=text=>[...new Set(text.match(PLACEHOLDER)??[])].sort().join(',');
+
+function problems(entries,source){
+ const found=[];
+ for(const [english,arabic] of entries){
+  if(!english.trim()){found.push(source+': an empty English key');continue;}
+  if(typeof arabic!=='string'||!arabic.trim())found.push(source+': "'+english+'" has no Arabic value');
+  else if(!ARABIC.test(arabic))found.push(source+': "'+english+'" has no Arabic letters in its value');
+  else if(placeholders(english)!==placeholders(arabic))
+   found.push(source+': "'+english+'" placeholders '+placeholders(english)+' do not match '+placeholders(arabic));
+ }
+ return found;
+}
+
+function main(){
+ if(!existsSync(lanesDir)){console.log('no lane directory yet: nothing to fold');return 0;}
+ const files=readdirSync(lanesDir).filter(name=>name.endsWith('.json')).sort();
+ const merged=new Map();
+ const found=[];
+ for(const file of files){
+  let parsed;
+  try{parsed=JSON.parse(readFileSync(join(lanesDir,file),'utf8'));}
+  catch(error){found.push(file+': not valid JSON ('+error.message+')');continue;}
+  if(!parsed||typeof parsed!=='object'||Array.isArray(parsed)){found.push(file+': must be a flat object of English to Arabic');continue;}
+  const entries=Object.entries(parsed);
+  found.push(...problems(entries,file));
+  for(const [english,arabic] of entries){
+   const prior=merged.get(english);
+   if(prior!==undefined&&prior!==arabic)
+    found.push(file+': "'+english+'" is also given as "'+prior+'" by another lane; two lanes disagree');
+   else merged.set(english,arabic);
+  }
+ }
+ if(found.length){console.error(found.join('\n'));return 1;}
+
+ const source=readFileSync(catalogue,'utf8');
+ const existing=new Map();
+ for(const match of source.matchAll(/^\s*"((?:[^"\\]|\\.)*)":\s*"((?:[^"\\]|\\.)*)",?$/gm)){
+  existing.set(JSON.parse('"'+match[1]+'"'),JSON.parse('"'+match[2]+'"'));
+ }
+ const conflicting=[],missing=[];
+ for(const [english,arabic] of merged){
+  if(!existing.has(english)){missing.push([english,arabic]);continue;}
+  if(existing.get(english)!==arabic)conflicting.push(english);
+ }
+ if(conflicting.length){
+  console.error('already in the catalogue with different Arabic: '+conflicting.join(', '));
+  return 1;
+ }
+ if(!missing.length){console.log('every lane key is already folded');return 0;}
+ if(check){
+  console.error(missing.length+' key(s) not folded yet: '+missing.slice(0,10).map(([e])=>e).join(', ')+(missing.length>10?' and '+(missing.length-10)+' more':''));
+  return 1;
+ }
+ missing.sort(([a],[b])=>a.localeCompare(b));
+ const lines=missing.map(([english,arabic])=>' '+JSON.stringify(english)+':'+JSON.stringify(arabic)+',').join('\n');
+ const close=source.lastIndexOf('};');
+ if(close<0){console.error('could not find the end of the AR map in '+catalogue);return 1;}
+ writeFileSync(catalogue,source.slice(0,close)+lines+'\n'+source.slice(close));
+ console.log('folded '+missing.length+' key(s) from '+files.length+' lane file(s) into the catalogue');
+ return 0;
+}
+
+process.exit(main());
