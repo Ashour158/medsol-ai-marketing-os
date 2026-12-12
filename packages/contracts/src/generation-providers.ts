@@ -55,3 +55,53 @@ export function assertProviderCapability(providerKey: string, capability: Provid
   const issues = providerCapabilityIssues(providerKey, capability);
   if (issues.length) throw new Error(issues.join('; '));
 }
+
+/**
+ * The monthly token ceiling, as a verdict rather than an exception with no numbers in it.
+ *
+ * Two rules make this a guard rather than a nuisance, and both come from the fact that the tenant pays
+ * the provider directly:
+ *
+ * 1. The ceiling is per tenant and the tenant sets it. A limit nobody set is a limit nobody can see, and
+ *    stopping a customer's own render at a number we invented is worse than letting it run.
+ * 2. A refusal names the number: what the ceiling is, what has been used, what this render needs, and
+ *    exactly where to raise it. "Token limit reached" tells a person nothing they can act on.
+ *
+ * A tenant who cannot raise the ceiling themselves is told to ask someone who can, rather than being
+ * sent to a screen that will refuse them.
+ */
+export interface GenerationTokenCeilingInput {
+  readonly capTokens: number | null;
+  readonly usedTokens: number;
+  readonly requestedTokens: number;
+  readonly canRaise: boolean;
+}
+
+export interface GenerationTokenCeilingVerdict {
+  readonly ok: boolean;
+  readonly remainingTokens?: number;
+  readonly refusal?: string;
+}
+
+export const TOKEN_CEILING_SETTINGS_PATH = 'Settings, Generation, monthly token ceiling';
+
+function grouped(value: number): string {
+  return value.toLocaleString('en-US');
+}
+
+export function generationTokenCeilingVerdict(input: GenerationTokenCeilingInput): GenerationTokenCeilingVerdict {
+  if (!Number.isSafeInteger(input.usedTokens) || input.usedTokens < 0) throw new Error('usedTokens must be a whole number of tokens');
+  if (!Number.isSafeInteger(input.requestedTokens) || input.requestedTokens < 0) throw new Error('requestedTokens must be a whole number of tokens');
+  if (input.capTokens === null) return { ok: true };
+  if (!Number.isSafeInteger(input.capTokens) || input.capTokens < 0) throw new Error('capTokens must be a whole number of tokens, or null for no ceiling');
+  const remaining = Math.max(0, input.capTokens - input.usedTokens);
+  if (input.usedTokens + input.requestedTokens <= input.capTokens) return { ok: true, remainingTokens: remaining };
+  const who = input.canRaise ? 'Raise it at ' : 'Ask an owner to raise it at ';
+  return {
+    ok: false,
+    remainingTokens: remaining,
+    refusal:
+      `Monthly token ceiling reached: ${grouped(input.usedTokens)} of ${grouped(input.capTokens)} tokens used this month, ` +
+      `this render needs ${grouped(input.requestedTokens)} and ${grouped(remaining)} remain. ${who}${TOKEN_CEILING_SETTINGS_PATH}.`,
+  };
+}
