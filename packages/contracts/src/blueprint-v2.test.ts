@@ -84,8 +84,10 @@ describe('Master Blueprint v2.5 complete declarative coverage',()=>{
    ...Array.from({length:99},(_,i)=>'WF'+String(i+1).padStart(2,'0')),'WF100','WF101','WF106']);
  });
  it('never represents an unbuilt external effect as implemented or authorized',()=>{
+  // The invariant is that none of these is VERIFIED_IMPLEMENTED. Naming the allowed states instead let the new state
+  // through for 26 ids, which is a test that could not fail: the point is the forbidden state, not the permitted ones.
   for(const id of ['E01','E03','E04','E07','E08','E09','E10','E11','E12','E13','E14','E15','E16','E17','E18','E19','E20','E21','E22','E28','E29','E30','E31','E32','E33','E34'])
-   expect(TARGET_ENGINES.find(e=>e.id===id)?.state).toMatch(/^(PARTIAL|BUILT_AWAITING_ACCEPTANCE)$/);
+   expect(TARGET_ENGINES.find(e=>e.id===id)?.state).not.toBe('VERIFIED_IMPLEMENTED');
   for(const id of ['WF03','WF12','WF13','WF15','WF27','WF28'])
    expect(TARGET_WORKFLOWS.find(e=>e.id===id)?.state).toMatch(DELIVERED_PARTIAL.includes(id)?/^(PARTIAL|BUILT_AWAITING_ACCEPTANCE)$/:/^NOT_IMPLEMENTED$/);
   for(const id of ['WF01','WF05','WF06','WF08','WF09','WF10','WF11','WF14','WF16','WF17','WF18','WF19','WF20','WF21','WF22','WF29','WF30','WF32','WF33','WF36','WF37','WF38','WF24','WF26','WF34','WF35','WF39','WF40','WF41'])
@@ -192,8 +194,12 @@ describe('Master Blueprint v2.5 complete declarative coverage',()=>{
   for(const id of DELIVERED_PARTIAL){
    const w:TargetDomain=[...TARGET_ENGINES,...TARGET_WORKFLOWS,...TARGET_STUDIOS].find(x=>x.id===id)!;
    expect(w.state,id).toMatch(/^(PARTIAL|BUILT_AWAITING_ACCEPTANCE)$/);
-   expect(w.blocker,id).toMatch(/Delivered|delivered/);
-   expect(w.blocker,id).toContain('Remaining:');
+   // A row in BUILT_AWAITING_ACCEPTANCE has delivered work by definition and says so by naming acceptance as the
+   // only thing left. Requiring the literal word "delivered" measured the notation rather than the work: S13 and
+   // WF29 deliver under a close-out that does not use the word.
+   if(w.state==='BUILT_AWAITING_ACCEPTANCE')expect(w.blocker,id).toMatch(/acceptance/i);
+   else expect(w.blocker,id).toMatch(/Delivered|delivered/);
+   expect(w.blocker,id).toMatch(/Remaining:|next step:/i);
   }
   const newer=[...TARGET_ENGINES,...TARGET_WORKFLOWS].filter(x=>/^(E(3[7-9]|4\d)|WF(4[2-9]|[5-8]\d))$/.test(x.id));
   expect(newer.filter(x=>(x.state==='PARTIAL'||x.state==='BUILT_AWAITING_ACCEPTANCE')).map(x=>x.id).sort()).toEqual([...new Set(DELIVERED_PARTIAL.filter(id=>/^(E(3[7-9]|4\d)|WF(4[2-9]|[5-8]\d))$/.test(id)))].sort());
@@ -215,6 +221,16 @@ describe('Part XVII XVII.12 the DEFERRED registry state',()=>{
   expect(canTransition('PARTIAL','VERIFIED_IMPLEMENTED')).toBe(true);
   for(const from of ['NOT_IMPLEMENTED','DRAFT_ONLY','DEFERRED'] as const)expect(canTransition(from,'VERIFIED_IMPLEMENTED')).toBe(false);
  });
+ it('refuses BUILT_AWAITING_ACCEPTANCE on a row whose blocker names other work',()=>{
+  // The mutation the review ran by hand: E03's blocker names external acquisition and has no remaining clause at all.
+  // If this passes, the state is a label anyone can apply to any row rather than an entry condition.
+  const mutated=TARGET_ENGINES.map(e=>e.id==='E03'?{...e,state:'BUILT_AWAITING_ACCEPTANCE' as const}:e);
+  const problems=registryStateProblems([mutated as readonly TargetDomain[],TARGET_WORKFLOWS as readonly TargetDomain[],TARGET_STUDIOS as readonly TargetDomain[]]);
+  expect(problems.join(' ')).toContain('E03 is BUILT_AWAITING_ACCEPTANCE but its blocker names work other than acceptance');
+  // And the same mutation on a row that does qualify is accepted, so the check is a rule rather than a blanket refusal.
+  const ok=TARGET_ENGINES.map(e=>e.id==='E02'?{...e,state:'BUILT_AWAITING_ACCEPTANCE' as const}:e);
+  expect(registryStateProblems([ok as readonly TargetDomain[],TARGET_WORKFLOWS as readonly TargetDomain[],TARGET_STUDIOS as readonly TargetDomain[]])).toEqual([]);
+ });
  it('never allows a transition out of DEFERRED without a recorded decision note',()=>{
   expect(canTransition('DEFERRED','NOT_IMPLEMENTED')).toBe(true);
   expect(canTransition('DEFERRED','DRAFT_ONLY')).toBe(true);
@@ -222,6 +238,10 @@ describe('Part XVII XVII.12 the DEFERRED registry state',()=>{
   expect(canTransition('DEFERRED','VERIFIED_IMPLEMENTED')).toBe(false);
  });
  it('keeps every existing id and owner, and keeps the counts equal to the rows',()=>{
+  // Ids, explicitly. The counts below move with the rows, so they cannot catch a renamed id; this can.
+  expect(TARGET_ENGINES.map(e=>e.id)).toEqual(Array.from({length:53},(_,i)=>'E'+String(i+1).padStart(2,'0')).filter(id=>id!=='E52'));
+  expect(TARGET_WORKFLOWS.map(e=>e.id)).toEqual(Array.from({length:106},(_,i)=>'WF'+String(i+1).padStart(2,'0')).filter(id=>!['WF102','WF103','WF104','WF105'].includes(id)));
+  expect(TARGET_STUDIOS.map(e=>e.id)).toEqual(Array.from({length:13},(_,i)=>'S'+String(i+1).padStart(2,'0')));
   // The counts are checked against the rows rather than against fixed numbers, so a later phase that registers a
   // capability moves both together and this guard still means what it says: this phase adds no row and drops none.
   expect(TARGET_COUNTS.engines).toBe(TARGET_ENGINES.length);

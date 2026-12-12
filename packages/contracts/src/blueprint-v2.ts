@@ -346,7 +346,7 @@ export const TARGET_ENGINES = [
     "goal": "Request intake, tasks, assignments, due dates, SLAs, capacity and a unified human work inbox built on canonical HUMAN_TASK and Approval owners; v2.3: agency and freelancer briefs, ratings and event checklists; v2.4: service catalog, request intake, human/agent capacity, recurring tasks, SLA, dependencies, coverage, agency delivery and work inbox (WF54/WF42); v2.5: SLA policy, business calendar, workforce planning, capacity, handover and support requests (WF69/WF85)",
     "release": "R1",
     "owner": "MarketingWorkflowService",
-    "state": "BUILT_AWAITING_ACCEPTANCE",
+    "state": "PARTIAL",
     "blocker": "Approved in v2.2 (28 Nov 2026). Build-24 X1 (29 Nov 2026): delivered request catalog and intake, canonical standalone human task ledger, dependency and checklist controls, capacity and reviewed acceptance using WF69 deadline arithmetic. Remaining: signed DAG gate reassignment, service delivery acceptance, recurring standalone work, calendar-policy review, coverage. Close-out K8 (29 Nov 2026): delivered automatic task.assigned and task.overdue delivery to the assignee only, plus due-soon brief items. Close-out Y3: Recurring-work rule and occurrence receipts; independent request delivery acceptance. Remaining: automatic cadence and operational acceptance. Close-out Z4 (29 Nov 2026): delivered automatic dated recurring work through the existing cadence worker and task owner. Remaining: work rollover and independent acceptance. Close-out Z4b (30 Nov 2026): delivered automatic and operator-controlled planning-week rollover on the existing task. Remaining: independent acceptance."
   },
   {
@@ -1100,7 +1100,7 @@ export const TARGET_WORKFLOWS = [
     "name": "SLA definition, measurement and escalation",
     "release": "R1",
     "owner": "MarketingWorkflowService",
-    "state": "BUILT_AWAITING_ACCEPTANCE",
+    "state": "PARTIAL",
     "goal": "E37/E24/E26: versioned policy/calendar, reproducible clocks, warning, pause, breach, escalation and reporting",
     "blocker": "Product-owner-requested v2.5 target. Delivered 29 Nov 2026 (PARTIAL): pure business-hours SLA clock with warning/breach candidate keys, applied to community case deadlines; no escalation dispatch or exception workflow yet. Remaining: Working-time/DST, historical deadlines, authorized exceptions, idempotent escalation and independent acceptance remain. Close-out Y2 (30 Nov 2026): Delivered immutable calendar revisions, support deadline pins and audited pause/resume/extension. Remaining: automatic observance selection, K8 pause-aware cadence, full cross-owner escalation and acceptance. Close-out Z4 (29 Nov 2026): delivered pause-aware support escalation through the existing notification sweep. Remaining: observance selection and cross-owner escalation. Close-out Z4b (30 Nov 2026): delivered market-specific support calendar pins with exact national observances and cross-owner work, support and lead escalation. Remaining: independent operator acceptance. R8 (7 Dec 2026): pending approvals remind approvers once after approvals.reminderHours (default 24) and escalate once to managers after approvals.escalationHours (default 72), never to the requester. Workspace redesign (8 Dec 2026): The Settings automation section links to the existing approval routing and reminder controls using the current role permissions."
   },
@@ -1681,6 +1681,18 @@ export const TARGET_STATE_RULES:Readonly<Record<TargetState,{canEnterFrom:readon
 export function canTransition(from:TargetState,to:TargetState):boolean{
  return TARGET_STATE_RULES[to].canEnterFrom.includes(from);
 }
+/** The one state with a machine-checkable entry condition: the last sentence of the blocker that states outstanding
+ * work must name acceptance and nothing else. Without this the state is a label anyone can apply to any row. */
+const ACCEPTANCE_ONLY=/(?:(?:qualified|independent|operational|operator|pilot|usability|comparative|deployment|protocol)\s+)*acceptance/i;
+export function acceptanceOnlyBlocker(blocker:string):boolean{
+ const labelled=blocker.match(/(?:Remaining|remains)\s*:?\s*[^.]*\./g);
+ const raw=labelled&&labelled.length
+  ?labelled[labelled.length-1]!.replace(/^(?:Remaining|remains)\s*:?\s*/,'').replace(/\.$/,'').trim()
+  :(blocker.match(/next step:\s*([^.]*)\./i)?.[1]?.trim()??null);
+ if(!raw)return false;
+ const items=raw.split(/;\s*|,\s*(?:and\s+)?|\s+and\s+/).map(x=>x.trim()).filter(Boolean);
+ return items.length>0&&items.every(item=>ACCEPTANCE_ONLY.test(item)&&ACCEPTANCE_ONLY.exec(item)![0].length===item.length);
+}
 const ISO_DAY=/^\d{4}-\d{2}-\d{2}$/;
 /** Every way a set of rows breaks the state rules, as readable strings. Pure, so a test can hand it fake rows. */
 export function registryStateProblems(items:readonly (readonly TargetDomain[])[]):string[]{
@@ -1690,6 +1702,8 @@ export function registryStateProblems(items:readonly (readonly TargetDomain[])[]
    if(seen.has(item.id))problems.push('duplicated id '+item.id);
    seen.add(item.id);
    if(!item.owner||!item.owner.trim())problems.push('empty owner on '+item.id);
+   if(item.state==='BUILT_AWAITING_ACCEPTANCE'&&!acceptanceOnlyBlocker(item.blocker??''))
+    problems.push(item.id+' is BUILT_AWAITING_ACCEPTANCE but its blocker names work other than acceptance');
    if(item.state==='DEFERRED'){
     const d=item.deferred;
     if(!d||!d.reason||d.reason.trim().length<3)problems.push('deferred '+item.id+' has no reason');
