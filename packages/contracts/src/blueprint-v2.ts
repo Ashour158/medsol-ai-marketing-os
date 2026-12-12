@@ -1773,6 +1773,11 @@ export const TARGET_DEFECTS:readonly TargetDefect[]=[
   reasoning:'E01 blockers name two remaining halves. Authorised website extraction is work and now has a governed primitive. Source authority verification is a decision: the blocker itself records profileAuthoritative:false, and no amount of code makes a source authoritative. Recording it here as work would put a decision in the pile a developer can empty.',
   blocker:'The owner records which sources are authoritative for the business profile and on what evidence, so profileAuthoritative can be set true with a reason; until then E01 stays open whatever the code does.',
   gate:'GENERAL_AVAILABILITY',owner:'OwnerDecision'},
+ {id:'D11',title:'A translated screen renders "SUCCESS" twice with no separator between them',
+  evidence:['apps/web/src/features/social/SocialPublishing.tsx'],
+  reasoning:'At the Simulation badge the value and its separator are separate JSX children with a newline between them, and JSX drops a newline-only text node, so the reader sees Simulation: SUCCESSSUCCESS. A copy pass found it and correctly preserved the rendered English byte for byte rather than fixing it inside a translation diff, which is why it is a row and not a silent edit.',
+  blocker:'Render the separator as its own text node or as part of one template string, and add a render test that asserts the visible text of that badge, so the next copy pass cannot preserve the defect again.',
+  gate:'GENERAL_AVAILABILITY',owner:'MarketingOsSocial'},
 ];
 /** Defects the register holds, by the gate they block. */
 export function defectsAtGate(gate:TargetDefectGate):readonly TargetDefect[]{return TARGET_DEFECTS.filter(d=>d.gate===gate);}
