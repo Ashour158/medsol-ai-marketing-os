@@ -1709,6 +1709,13 @@ export function assertRegistryStates():void{
 }
 export const TARGET_COUNTS = {engines:52,workflows:102,studios:13,brains:10,personas:13} as const;
 
+/** One claim was withdrawn before it became a row, and it is recorded here rather than deleted, because the reason it
+ * was wrong is the defect this register keeps finding: a security review reported that the customer erasure path
+ * deleted nothing and issued a signed certificate saying it had. The reviewer's own parser required an explicit FOR
+ * clause on CREATE POLICY and silently dropped every policy written without one, which defaults to FOR ALL and so
+ * includes DELETE. The customer tables have that shape, the deletes work, and the certificate counts are real. A parser
+ * that discards what it cannot parse and reports clean is the same habit as a gate that passes on an empty set.
+ */
 /** Defects in the tree the register must hold so they are not rediscovered from scratch. A row here is a declaration
  * with no reader, or a reference with no constraint: the two shapes that produce most of the defects this repository
  * makes. Each row names the file and line a reviewer can open, and the gate the defect actually blocks, because a row
@@ -1741,6 +1748,21 @@ export const TARGET_DEFECTS:readonly TargetDefect[]=[
   reasoning:'The reason audience_consent_and_suppression_not_verified is declared and nothing produces it, which is the declared-with-no-producer shape: a control that reads as present and is not. It does not block the pilot because no publication reaches a real channel today.',
   blocker:'Produce the reason from the consent ledger on the publication path, or delete the declaration; a test that a publication without verified consent returns that exact reason.',
   gate:'FIRST_REAL_SEND',owner:'MarketingOsPublish'},
+ {id:'D06',title:'AgentConversation and AgentConversationMessage have no DELETE policy, and nothing deletes them',
+  evidence:['prisma/migrations/20261129160000_x5_ai_workforce/migration.sql'],
+  reasoning:'Both tables carry explicit SELECT, INSERT and UPDATE policies and no DELETE. Nothing deletes them and there is no DELETE route anywhere in the API, so the honest reading is that no delete is intended. The cascade the thread relation adds is therefore a schema invariant with no reachable trigger: it fires only where a delete is permitted, and today none is. This is not a missing policy, and a row that said missing would imply someone should add one.',
+  blocker:'Decide whether a conversation thread may ever be deleted. If it may not, add the declared refusal the codebase already uses elsewhere (ProviderCredential_no_delete with USING false) so the intent is recorded in the schema rather than inferred from an absence.',
+  gate:'GENERAL_AVAILABILITY',owner:'MarketingOsSchema'},
+ {id:'D07',title:'validateErasureCertificate accepts a certificate that removed nothing',
+  evidence:['packages/contracts/src/customer-plane.ts'],
+  reasoning:'rowsRemoved is validated as a non-negative integer, so a certificate reporting zero removals would pass. It cannot be produced today because the deletes work, so this is a missing floor rather than a false certificate: hardening, not a compliance failure.',
+  blocker:'Require a positive floor on the stores a request reached, with a test that a certificate reporting zero removals is rejected, and keep the floor out of the way of a store that legitimately holds nothing for that person.',
+  gate:'GENERAL_AVAILABILITY',owner:'MarketingOsCustomerPlane'},
+ {id:'D08',title:'110 of 185 tables have no delete coverage, and the census passes all 185',
+  evidence:['prisma/schema.prisma'],
+  reasoning:'75 tables carry either an explicit DELETE or a FOR ALL policy and 110 carry neither. The census counts policies and reports all 185 covered, which is why nobody has noticed. The gate this implies fails nothing today, so it is a documentation gate that forces a written reason for 110 tables, not a fix. Its prospective value is real: one of the 110 is User, and a staff-account erasure written tomorrow would silently no-op.',
+  blocker:'Make every table declare its delete intent, in the shape ProviderCredential_no_delete already uses (an explicit USING false deny), and have the census fail on a table that declares neither a policy nor a reasoned refusal.',
+  gate:'GENERAL_AVAILABILITY',owner:'MarketingOsSchema'},
 ];
 /** Defects the register holds, by the gate they block. */
 export function defectsAtGate(gate:TargetDefectGate):readonly TargetDefect[]{return TARGET_DEFECTS.filter(d=>d.gate===gate);}

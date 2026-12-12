@@ -13,9 +13,9 @@ const repoRoot=(()=>{let dir=process.cwd();for(let i=0;i<5;i++){if(existsSync(jo
 const GATES:readonly TargetDefectGate[]=['PILOT','FIRST_REAL_SEND','GENERAL_AVAILABILITY'];
 
 describe('register defects',()=>{
- it('holds five rows with unique ids',()=>{
+ it('holds eight rows with unique ids',()=>{
   const ids=TARGET_DEFECTS.map(d=>d.id);
-  expect(ids.length).toBe(5);
+  expect(ids.length).toBe(8);
   expect(new Set(ids).size).toBe(ids.length);
   for(const id of ids)expect(id).toMatch(/^D\d{2}$/);
  });
@@ -24,7 +24,7 @@ describe('register defects',()=>{
   for(const d of TARGET_DEFECTS){
    expect(d.evidence.length,d.id).toBeGreaterThan(0);
    for(const path of d.evidence){
-    expect(path,d.id).toMatch(/^[A-Za-z0-9._/-]+\.(ts|prisma)$/);
+    expect(path,d.id).toMatch(/^[A-Za-z0-9._/-]+\.(ts|prisma|sql)$/);
     expect(existsSync(join(repoRoot,path)),`${d.id} evidence ${path}`).toBe(true);
    }
   }
@@ -45,6 +45,7 @@ describe('register defects',()=>{
   for(const d of firstSend)expect(d.reasoning,d.id).toMatch(/does not block the pilot/i);
   const pilot=defectsAtGate('PILOT');
   expect(pilot.map(d=>d.id)).toEqual(['D02']);
+  expect(defectsAtGate('GENERAL_AVAILABILITY').map(d=>d.id)).toEqual(['D01','D06','D07','D08']);
  });
 
  it('returns every row for its gate and nothing for a gate with no rows',()=>{
