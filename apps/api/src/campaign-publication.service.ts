@@ -1,5 +1,6 @@
 // Blueprint: E15/AG-SOCIAL
 import {requireBrand,requireApprovalBrand,brandedApprovalsWhere} from './brand-access.js';
+import { credentialExpiredAt } from './credential-expiry.js';
 import {generationPublishReasons} from './generation-publish.guard.js';
 import {resolveEffectivePermissions} from './effective-permissions.js';
 import {campaignApprovalBudget,requestConfiguredGate} from './configured-approval-gates.js';
@@ -211,11 +212,11 @@ export class CampaignPublicationService{
     mediaSyntheticOnly:evidence?.evidenceOrigin==='OFFLINE_DB_RASTER',
     encryptedTokenReceivedPendingAttestation:connection?.status==='PENDING_VERIFICATION'&&
       pendingCredential?.status==='PENDING_ATTESTATION'&&
-      pendingCredential.tokenExpiresAt>new Date(),
+      !credentialExpiredAt(pendingCredential.tokenExpiresAt,new Date()),
     accountReadbackObserved:!!accountObservation,
     accountReadbackFresh:connection?.status==='PENDING_VERIFICATION'&&
       pendingCredential?.status==='PENDING_ATTESTATION'&&
-      pendingCredential.tokenExpiresAt>new Date()&&
+      !credentialExpiredAt(pendingCredential.tokenExpiresAt,new Date())&&
       !!accountObservation&&accountObservation.status==='OBSERVED'&&
       accountObservation.expiresAt>new Date(),
     customerDestinationBound:false as const,
@@ -636,7 +637,7 @@ export class CampaignPublicationService{
     credentials.integrationConnectionId===connection.id&&
     credentials.providerKey===connection.providerKey&&
     credentials.status==='PENDING_ATTESTATION'&&
-    credentials.tokenExpiresAt.getTime()>now+60000;
+    !credentialExpiredAt(credentials.tokenExpiresAt,new Date(now),60000);
    const isObserved=!!accountObs&&accountObs.expiresAt.getTime()>now&&
     accountObs.status==='OBSERVED'&&
     accountObs.providerCredentialId===credentials?.id;

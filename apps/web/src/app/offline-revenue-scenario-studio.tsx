@@ -2,6 +2,7 @@
 import {useState} from "react";
 import {modelOfflineRevenueScenarios,type RevenueScenarioInput} from "../lib/offline-revenue-scenarios";
 import {revenueScenarioCsv,saveOfflineCsv} from "../lib/offline-evidence-csv";
+import {usePilotMessages} from "../lib/pilot-messages";
 
 /**
  * Hypothesis workspace over the EXISTING reviewed performance read model.
@@ -11,6 +12,7 @@ import {revenueScenarioCsv,saveOfflineCsv} from "../lib/offline-evidence-csv";
 export default function OfflineRevenueScenarioStudio({summary}:{
  summary:{campaign:{id:string;name:string};status:string;totals:Record<string,string>};
 }){
+ const tr=usePilotMessages();
  const [currency,setCurrency]=useState("");
  const [dealValue,setDealValue]=useState("");
  const [closePercent,setClosePercent]=useState("10");
@@ -33,9 +35,9 @@ export default function OfflineRevenueScenarioStudio({summary}:{
  };
  function run(){
   try{
-   if(!ready)throw Error("Independently reviewed qualified-lead observations are required");
+   if(!ready)throw Error(tr("Independently reviewed qualified-lead observations are required"));
    if(!/^\d{1,3}$/.test(closePercent)||!/^\d{1,3}$/.test(marginPercent))
-    throw Error("Use whole-number percentage assumptions between 0 and 100");
+    throw Error(tr("Use whole-number percentage assumptions between 0 and 100"));
    const close=Number(closePercent),margin=Number(marginPercent);
    const assumptions:RevenueScenarioInput={
     reviewedQualifiedLeads:qualified!,
@@ -47,56 +49,46 @@ export default function OfflineRevenueScenarioStudio({summary}:{
    const output=modelOfflineRevenueScenarios(assumptions);
    setResult(output);setExportInput(assumptions);setError("");
   }catch(e){setResult(null);setExportInput(null);
-   setError(e instanceof Error?e.message:"Scenario invalid");}
+   setError(e instanceof Error?e.message:tr("Scenario invalid"));}
  }
- return <section aria-label="Offline revenue scenario workbench" style={{
+ return <section aria-label={tr("Offline revenue scenario workbench")} style={{
   marginTop:18,border:"1px solid var(--line-2)",padding:14,borderRadius:10,
   background:"var(--surface)"}}>
-  <h4 style={{margin:"0 0 8px"}}>Conversion & Revenue · Offline scenario workbench</h4>
+  <h4 style={{margin:"0 0 8px"}}>{tr("Conversion & Revenue · Offline scenario workbench")}</h4>
   <p style={{fontSize:12,color:"var(--muted)"}}>
-   Input baseline: <strong>{ready?qualified:"No reviewed qualified leads"}</strong> source-reviewed
-   qualified leads for {summary.campaign.name}.
-   Model hypothetical close rates, contract values and margin without contacting
-   a model, CRM, finance system or publishing provider.
-  </p>
+   {tr("Input baseline:")}{" "}<strong>{ready?qualified:tr("No reviewed qualified leads")}</strong> {tr("source-reviewed qualified leads for")}{summary.campaign.name}{tr(". Model hypothetical close rates, contract values and margin without contacting a model, CRM, finance system or publishing provider.")}</p>
   <p style={{fontSize:12,color:"var(--warn)"}}>
-   Neither campaign revenue, deal closure, currency consistency, ROI nor causal
-   attribution has been independently verified. No spend-based ROI is calculated.
-  </p>
+   {tr("Neither campaign revenue, deal closure, currency consistency, ROI nor causal attribution has been independently verified. No spend-based ROI is calculated.")}</p>
   <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(150px,1fr))",
    gap:10,marginTop:12}}>
-   <label style={{fontSize:12}}>Assumed currency (3 letters)
-    <input aria-label="Scenario currency" style={field} value={currency} maxLength={3}
-     onChange={e=>change(setCurrency)(e.target.value)} placeholder="EGP, USD, ..."/></label>
-   <label style={{fontSize:12}}>Assumed average deal value (integer)
-    <input aria-label="Scenario average deal value" style={field} value={dealValue}
+   <label style={{fontSize:12}}>{tr("Assumed currency (3 letters)")}<input aria-label={tr("Scenario currency")} style={field} value={currency} maxLength={3}
+     onChange={e=>change(setCurrency)(e.target.value)} placeholder={"EGP, USD, ..."}/></label>
+   <label style={{fontSize:12}}>{tr("Assumed average deal value (integer)")}<input aria-label={tr("Scenario average deal value")} style={field} value={dealValue}
      inputMode="numeric" onChange={e=>change(setDealValue)(e.target.value)}/></label>
-   <label style={{fontSize:12}}>Base close rate (%)
-    <input aria-label="Scenario close rate" style={field} value={closePercent}
+   <label style={{fontSize:12}}>{tr("Base close rate (%)")}<input aria-label={tr("Scenario close rate")} style={field} value={closePercent}
      inputMode="numeric" onChange={e=>change(setClosePercent)(e.target.value)}/></label>
-   <label style={{fontSize:12}}>Gross margin assumption (%)
-    <input aria-label="Scenario margin" style={field} value={marginPercent}
+   <label style={{fontSize:12}}>{tr("Gross margin assumption (%)")}<input aria-label={tr("Scenario margin")} style={field} value={marginPercent}
      inputMode="numeric" onChange={e=>change(setMarginPercent)(e.target.value)}/></label>
   </div>
   <button style={{background:"var(--brand)",color:"#fff",border:0,borderRadius:7,
    padding:"9px 13px",marginTop:12,cursor:"pointer"}} disabled={!ready}
-   onClick={run}>Calculate illustrative scenarios (no writes)</button>
+   onClick={run}>{tr("Calculate illustrative scenarios (no writes)")}</button>
   {error&&<p role="alert" style={{color:"var(--danger)"}}>{error}</p>}
   {result&&<div style={{overflowX:"auto",marginTop:12}}>
-   <table aria-label="Hypothetical conversion scenarios" style={{
+   <table aria-label={tr("Hypothetical conversion scenarios")} style={{
     borderCollapse:"collapse",width:"100%",fontSize:12}}>
-    <thead><tr><th align="left">Case</th><th>Assumed close rate</th>
-     <th>Modeled wins</th><th>Illustrative gross revenue ({result.currency})</th>
-     <th>Illustrative gross contribution ({result.currency})</th></tr></thead>
+    <thead><tr><th align="left">{tr("Case")}</th><th>{tr("Assumed close rate")}</th>
+     <th>{tr("Modeled wins")}</th><th>{tr("Illustrative gross revenue (")}{result.currency})</th>
+     <th>{tr("Illustrative gross contribution (")}{result.currency})</th></tr></thead>
     <tbody>{result.scenarios.map(x=><tr key={x.name}>
      <td style={{borderTop:"1px solid var(--line-2)",padding:7}}>{x.name}</td>
-     <td style={{borderTop:"1px solid var(--line-2)",padding:7,textAlign:"right"}}>
+     <td style={{borderTop:"1px solid var(--line-2)",padding:7,textAlign:"end"}}>
       {(x.closeRateBasisPoints/100).toFixed(2)}%</td>
-     <td style={{borderTop:"1px solid var(--line-2)",padding:7,textAlign:"right"}}>
+     <td style={{borderTop:"1px solid var(--line-2)",padding:7,textAlign:"end"}}>
       {formatDeals(x.expectedWinsHundredths)}</td>
-     <td style={{borderTop:"1px solid var(--line-2)",padding:7,textAlign:"right"}}>
+     <td style={{borderTop:"1px solid var(--line-2)",padding:7,textAlign:"end"}}>
       {formatMoney(x.illustrativeGrossRevenueMajor)}</td>
-     <td style={{borderTop:"1px solid var(--line-2)",padding:7,textAlign:"right"}}>
+     <td style={{borderTop:"1px solid var(--line-2)",padding:7,textAlign:"end"}}>
       {formatMoney(x.illustrativeGrossContributionMajor)}</td>
     </tr>)}</tbody>
    </table>
@@ -107,12 +99,10 @@ export default function OfflineRevenueScenarioStudio({summary}:{
      if(!exportInput||!result)return;
      try{saveOfflineCsv(revenueScenarioCsv(exportInput,result,summary.campaign.id),
       "medsol-hypothetical-revenue-scenarios.csv");setError("");}
-     catch(e){setError(e instanceof Error?e.message:"Scenario export blocked");}
-    }}>Export hypothetical scenarios (unsigned CSV)</button>
+     catch(e){setError(e instanceof Error?e.message:tr("Scenario export blocked"));}
+    }}>{tr("Export hypothetical scenarios (unsigned CSV)")}</button>
    <p style={{fontSize:12,color:"var(--muted)"}}>
-    Downside = half the assumed base close rate; upside = 1.5× (capped at 100%).
-    Figures are transparent deterministic arithmetic, not audited predictions.
-   </p>
+    {tr("Downside = half the assumed base close rate; upside = 1.5× (capped at 100%). Figures are transparent deterministic arithmetic, not audited predictions.")}</p>
   </div>}
  </section>;
 }

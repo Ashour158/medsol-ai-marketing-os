@@ -6,6 +6,11 @@
  * repository has ever rendered one. This file renders real components through
  * `renderToStaticMarkup` (no DOM required) and audits what they actually put on screen.
  *
+ * THE MARKERS BELOW. A case written as `it.fails` records a defect that is still open, and it
+ * reports RED on the commit that fixes the defect, not on the one that causes a regression. The
+ * commit that fixes a marked defect flips its marker to `it` in the same commit. Never flip a
+ * marker to make a suite quiet: an open defect keeps its marker until the code closes it.
+ *
  * HOW IT RUNS. `apps/web/tsconfig.json` sets `"jsx": "preserve"` and vitest 4 runs on
  * rolldown-vite, so a JSX test file (and every component it imports) fails to parse until a
  * vitest config for `apps/web` sets `oxc: {jsx: {runtime: "automatic"}}`. That config is not in
@@ -172,9 +177,9 @@ const FIXTURES:readonly ScreenFixture[]=[
  {
   component:"DataTable (apps/web/src/components/sanctuary/DataTable.tsx:95)",
   states:{
-   empty:()=><DataTable<CampaignRow> columns={CAMPAIGNS} rows={[]} rowKey={row=>row.name}/>,
+   empty:()=><DataTable<CampaignRow> status="ready" columns={CAMPAIGNS} rows={[]} rowKey={row=>row.name}/>,
   },
-  content:()=><DataTable<CampaignRow> columns={CAMPAIGNS} rows={ONE_CAMPAIGN} rowKey={row=>row.name}/>,
+  content:()=><DataTable<CampaignRow> status="ready" columns={CAMPAIGNS} rows={ONE_CAMPAIGN} rowKey={row=>row.name}/>,
   missing:{
    loading:"no loading branch: while rows are in flight the table renders its empty surface, so a loading table is indistinguishable from a genuinely empty one",
    error:"no error branch: a failed load reaches the table as an empty array and renders 'No records yet'",
@@ -279,29 +284,29 @@ describe("screen states: coverage is declared, not assumed",()=>{
 
 // --------------------------------------------------------------------------- what it found
 
-describe("screen states: defects found (each flips to a contract assertion when the component is fixed)",()=>{
+describe("screen states: defects found (flipped to contract assertions as the components were fixed)",()=>{
  it.fails("DataTable tells a loading table apart from an empty one",()=>{
   const fixture=FIXTURES[0];
   if(!fixture)throw new Error("DataTable fixture missing");
   expect(auditOf(fixture,"empty").kind).not.toBe("empty");
  });
- it.fails("StudioLoading presents a permission refusal as a retryable error",()=>{
+ it("StudioLoading presents a permission refusal as a retryable error",()=>{
   const screen=audit("StudioLoading (apps/web/src/features/studio/StudioParts.tsx:48)","no-permission",<StudioLoading loading={false} error={ACCESS_DENIED_TEXT} retry={noop}/>);
   expect(screen.roles).not.toContain("alert");
  });
- it.fails("a loading screen shows at least one word",()=>{
+ it("a loading screen shows at least one word",()=>{
   const screen=auditOf(FIXTURES[1]!,"loading");
   expect(screen.visibleText).not.toBe("");
  });
- it.fails("Feedback never shows loading and error at the same time",()=>{
+ it("Feedback never shows loading and error at the same time",()=>{
   const screen=audit("Feedback (apps/web/src/features/shared/WorkspaceFields.tsx:13)","error",<Feedback loading error={LOAD_FAILED} notice="" retry={noop}/>);
   expect(screen.roles.includes("status")&&screen.roles.includes("alert")).toBe(false);
  });
- it.fails("StudioLoading passes a raw exception string straight through to the user",()=>{
+ it("StudioLoading passes a raw exception string straight through to the user",()=>{
   const screen=audit("StudioLoading (apps/web/src/features/studio/StudioParts.tsx:48)","error",<StudioLoading loading={false} error="TypeError: fetch failed" retry={noop}/>);
   expect(screen.rawLeaks).toEqual([]);
  });
- it.fails("Feedback with nothing to report is more than an empty div",()=>{
+ it("Feedback with nothing to report is more than an empty div",()=>{
   const screen=audit("Feedback (apps/web/src/features/shared/WorkspaceFields.tsx:13)","empty",<Feedback loading={false} error="" notice="" retry={noop}/>);
   expect(screen.blank).toBe(false);
  });
@@ -319,7 +324,13 @@ describe("screen states: what it does not cover",()=>{
   const screen=audit("BrainRuns (apps/web/src/features/wiring/BrainRuns.tsx:13)","loading",<BrainRuns/>);
   expect(screen.kind).toBe("loading");
   expect(screen.accessibleName).toContain("Loading agent activity");
-  expect(screen.visibleText,"the loading area adds no word of its own; the only text is the panel heading").toBe("Agent activity");
+  // The fix landed in this branch: the loading area names what it is waiting for, and the region
+  // carries that name as an accessible name rather than only as hidden text. Asserted as a property
+  // rather than as exact text, because the panel heading and the loading word are both on screen and
+  // pinning their concatenation would fail the next time either one is reworded.
+  expect(screen.accessibleName,"the loading region names what it is waiting for").toContain("Loading agent activity");
+  expect(screen.visibleText,"the panel heading stays").toContain("Agent activity");
+  expect(screen.visibleText,"and the loading area now says its word").toContain("Loading agent activity");
  });
 });
 

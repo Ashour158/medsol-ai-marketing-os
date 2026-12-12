@@ -131,3 +131,52 @@ export function assertGenerationJobTransition(from: GenerationJobState, to: Gene
   const verdict = generationJobTransition(from, to);
   if (!verdict.ok) throw new Error(verdict.reason);
 }
+
+/**
+ * The approval filing, as a decision that can be read without a database.
+ *
+ * Four things have to be true before a generated job may become APPROVED, and each of them is a way the
+ * mechanism could be defeated rather than a formality:
+ *
+ * 1. The job is waiting for an approval. A RUNNING or FAILED job has nothing to approve.
+ * 2. The person approving is not the person who asked for the render. This is the whole point of the step:
+ *    without it the approval is a second click by the same human and the guard downstream means nothing.
+ * 3. There is a decided approval row that says APPROVED, decided by the same person who is filing it. A
+ *    passed-in id is not an authority; the row has to carry the decision.
+ * 4. The approval covers this exact request and this exact revision, and the digest is the sha256 of the
+ *    file the approver looked at. An approval for a different scope, a different revision, or a digest of
+ *    the wrong shape cannot be filed against this job.
+ */
+export interface GenerationApprovalFiling {
+  readonly jobState: string;
+  readonly jobCreatedBy: string;
+  readonly jobScopeDigest: string;
+  readonly approvedBy: string;
+  readonly approvalId: string;
+  readonly approvalDecision: string | null;
+  readonly approvalDecidedBy: string | null;
+  readonly approvalRequestedBy: string | null;
+  readonly approvalScopeDigest: string | null;
+  readonly approvalRevisionId: string | null;
+  readonly assetRevisionId: string;
+  readonly assetDigest: string;
+}
+
+const SHA256_HEX = /^[0-9a-f]{64}$/;
+
+/** Every reason this filing cannot be made, in the order a person would want to read them. */
+export function generationApprovalIssues(input: GenerationApprovalFiling): string[] {
+  const issues: string[] = [];
+  if (input.jobState !== 'AWAITING_APPROVAL') issues.push(`job is ${input.jobState}, not AWAITING_APPROVAL`);
+  if (!input.approvalId.trim()) issues.push('an approval id is required');
+  if (!input.assetRevisionId.trim()) issues.push('an asset revision id is required');
+  if (!SHA256_HEX.test(input.assetDigest)) issues.push('assetDigest must be the sha256 hex of the file the approver saw');
+  if (input.approvalDecision !== 'APPROVED') issues.push('the approval has not been decided in favour');
+  if (input.approvalDecidedBy !== input.approvedBy) issues.push('the approver must be the person who decided the approval');
+  if (input.approvedBy === input.jobCreatedBy) issues.push('a job cannot be approved by the person who requested it');
+  if (input.approvalRequestedBy !== null && input.approvalRequestedBy === input.approvedBy) issues.push('the approver cannot be the person who requested the approval');
+  if (!input.approvalScopeDigest) issues.push('the approval covers no scope');
+  else if (input.approvalScopeDigest !== input.jobScopeDigest) issues.push('the approval covers a different request');
+  if (input.approvalRevisionId !== input.assetRevisionId) issues.push('the approval names a different asset revision');
+  return issues;
+}

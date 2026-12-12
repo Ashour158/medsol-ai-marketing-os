@@ -980,6 +980,19 @@ a.sanc-kpi{text-decoration:none;color:inherit}
 .sanc-empty h3{margin:0 0 6px;color:var(--ink);font-size:1rem}
 .sanc-empty p{margin:0 auto;font-size:.86rem;max-inline-size:48ch}
 .sanc-empty-actions{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-block-start:14px}
+/* Refusal is a permission state, not an absence. It has its own class so that restyling the empty state cannot
+   restyle the refusal, and its own marker so the two are never mistaken for each other. */
+.sanc-refused{
+ text-align:center;padding:36px 20px;border:1px dashed var(--line-2);
+ border-radius:var(--radius);background:var(--surface-2);color:var(--muted);
+}
+.sanc-refused p{margin:0 auto;font-size:.86rem;max-inline-size:48ch}
+.sanc-refused-state{margin:0 0 8px}
+.sanc-refused-chip{
+ display:inline-block;margin-inline-end:8px;padding:1px 8px;border-radius:999px;
+ border:1px solid var(--line-2);background:var(--surface);color:var(--ink-2);
+ font-size:.72rem;font-weight:700;letter-spacing:.04em;vertical-align:middle;
+}
 .sanc-skeleton-table{display:grid;gap:8px}
 .sanc-skeleton-table>div{
  block-size:42px;border-radius:var(--radius-xs);
