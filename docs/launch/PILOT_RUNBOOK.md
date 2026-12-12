@@ -119,12 +119,13 @@ It never touches the live database.
 - **Roll back the app:**
   1. Retag the previous image: `docker tag marketing-os-pilot-api:<previous-sha> marketing-os-pilot-api:local` (same for web).
   2. `./pilot.sh up -d api web`.
+- **Confirm what is running:** `curl -s https://<domain>/api/health | jq -r .commit` prints the full commit the web image was built from. `unknown` means the image was built without `GIT_SHA`, so the running code cannot be matched to a commit; rebuild with `./build.sh` rather than guessing.
 - **Roll back the data** only by restoring the pre-upgrade backup (section 6). There are no down-migrations.
 - **Emergency stop:** `./pilot.sh stop api web` stops all activity immediately. The data stays intact.
 
 ## 8. Daily operations checklist
 - [ ] `./pilot.sh ps`: all services healthy.
-- [ ] `curl -s https://<domain>/api/health`: ready.
+- [ ] `curl -s https://<domain>/api/health`: `status` is `ready` and `commit` is the release you intended to deploy.
 - [ ] Backup log shows today's dump; weekly restore check says `RESTORE VERIFIED`.
 - [ ] Inbox: no unacknowledged CRITICAL incidents.
 - [ ] AI usage report: spend within budget.

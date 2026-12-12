@@ -2,24 +2,36 @@
 import {useState,type FormEvent,type ReactNode} from "react";
 import {usePilotMessages} from "../../lib/pilot-messages";
 import {humanize} from "../../lib/ui-format";
+import {feedbackView} from "../../components/sanctuary/screen-state";
+import {RefusedNote} from "../../components/sanctuary/FeedbackStates";
 
+/** Words inside the live region, not an aria-label on it: see LoadingState for why the difference matters when the
+ * stylesheet does not load. */
 export function LoadingList({label}:{label?:string}){
  const tr=usePilotMessages();
+ // Both: aria-label gives the live region an accessible name, which a role="status" does not take
+ // from its contents, and the sr-only span gives the state a word for anyone reading the screen.
  return <div role="status" aria-label={label??tr("Loading workspace")} className="ui-skeleton-list">
+  <span className="sr-only">{label??tr("Loading workspace")}</span>
   <div aria-hidden="true"/><div aria-hidden="true"/><div aria-hidden="true"/>
  </div>;
 }
 
-export function Feedback({loading,error,notice,retry}:{
- loading:boolean;error:string;notice:string;retry:()=>Promise<void>;
+/** One surface at a time: an error replaces the skeleton, and with nothing to report the caller's sentence is shown
+ * instead of an empty live region that reads as a blank screen. */
+export function Feedback({loading,error,notice,retry,emptyText}:{
+ loading:boolean;error:string;notice:string;retry:()=>Promise<void>;emptyText?:string|undefined;
 }){
  const tr=usePilotMessages();
+ const view=feedbackView({loading,error,notice,emptyText:emptyText??tr("Nothing here")});
  return <div aria-live="polite">
-  {loading&&<LoadingList/>}
-  {error&&<p role="alert" className="ui-feedback ui-feedback-error">
-   <span>{error}</span> <button className="ui-btn ui-btn-ghost" type="button" onClick={()=>void retry()}>{tr("Reload")}</button>
+  {view.kind==="loading"&&<LoadingList/>}
+  {view.kind==="refused"&&<RefusedNote/>}
+  {view.kind==="error"&&<p role="alert" className="ui-feedback ui-feedback-error">
+   <span>{view.message}</span> <button className="ui-btn ui-btn-ghost" type="button" onClick={()=>void retry()}>{tr("Reload")}</button>
   </p>}
-  {notice&&<p role="status" className="ui-feedback">{notice}</p>}
+  {view.kind==="notice"&&<p role="status" className="ui-feedback">{view.message}</p>}
+  {view.kind==="empty"&&<p role="status" className="ui-feedback ui-feedback-empty">{view.message}</p>}
  </div>;
 }
 
