@@ -52,6 +52,7 @@ function main(){
  const generic=files.filter(name=>/^lane\.json$/i.test(name));
  if(generic.length){console.error('lane files must be named after their lane, not '+generic.join(', '));return 1;}
  const merged=new Map();
+ const untranslatable=new Set();
  const laneEntries=[];
  const found=[];
  for(const file of files){
@@ -63,6 +64,9 @@ function main(){
   found.push(...problems(entries,file));
   for(const [english,arabic] of entries){
    laneEntries.push({file,english,arabic});
+   // A key with no Latin letters outside its placeholders and an identical value needs no entry: the English fallback
+   // already renders it the same, and adding it would put a value with no Arabic letters in the catalogue.
+   if(arabic===english&&!(english.replace(PLACEHOLDER,'').match(/[A-Za-z]/g)??[]).length){untranslatable.add(english);continue;}
    const prior=merged.get(english);
    if(prior!==undefined&&prior!==arabic)
     found.push(file+': "'+english+'" is also given as "'+prior+'" by another lane; two lanes disagree');
@@ -113,6 +117,7 @@ function main(){
  const lost=missing.filter(([english])=>!after.has(english)).map(([english])=>english);
  if(lost.length){console.error('folded but not readable in the AR map: '+lost.join(', '));return 1;}
  const stillOpen=new Set(laneEntries.filter(e=>!existing.has(e.english)&&!missing.some(([k])=>k===e.english)).map(e=>e.file));
+ if(untranslatable.size)console.log('needs no entry (nothing to translate): '+untranslatable.size+' key(s), left to the English fallback');
  console.log('folded '+missing.length+' key(s) from '+files.length+' lane file(s); the catalogue now holds '+(existing.size+missing.length)+' entries; '+(files.length-stillOpen.size)+' of '+files.length+' lane file(s) fully folded');
  return 0;
 }
