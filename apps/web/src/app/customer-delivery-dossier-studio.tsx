@@ -141,7 +141,7 @@ export default function CustomerDeliveryDossierStudio({identity}:{identity:Ident
     display:"flex",gap:8,flexWrap:"wrap",marginTop:12}}>
     {DOSSIER_PILLARS.map(pillar=><button key={pillar} type="button" style={{
       ...btn,background:"#475569",fontSize:12}} onClick={()=>exportFile("csv",pillar)}>
-      {tr("Export")}{pillar} {tr("evidence CSV")}</button>)}
+      {tr("Export")} {pillar} {tr("evidence CSV")}</button>)}
    </div>}
    {dossier&&p&&<div style={{marginTop:16}}>
     <p role="status" style={{fontWeight:650}}>
