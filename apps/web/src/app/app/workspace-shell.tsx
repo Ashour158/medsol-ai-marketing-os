@@ -172,18 +172,14 @@ export default function WorkspaceShell({hub,section,authError}:{hub:WorkspaceHub
   <h2>{words.busyTitle}</h2><p className="alpha-subtle">{words.busyBody}</p>
   <button type="button" className="ui-btn ui-btn-primary" onClick={()=>{setLoad({state:"loading"});void refresh();}}>{words.retry}</button></section></main>;
  if(load.state==="unverified"){
-  const ar=preferences.language==="ar",wrong=load.reason==="WRONG_SUBJECT";
+  const wrong=load.reason==="WRONG_SUBJECT";
+  const titleKey=wrong?"unverifiedWrongSubjectTitle":"unverifiedNoAnswerTitle";
+  const bodyKey=wrong?"unverifiedWrongSubjectBody":"unverifiedNoAnswerBody";
   return <main className="alpha-shell" style={{gridTemplateColumns:"minmax(0,1fr)"}}>
    <section className="alpha-card" role="alert" style={{maxWidth:560,margin:"8vh auto"}}>
-    <h2>{ar?(wrong?"تحقّقنا من الصلاحيات فجاءت عن حساب آخر":"تعذّر علينا التحقق من صلاحياتك")
-          :(wrong?"The access check answered about a different account":"We could not check your access just now")}</h2>
-    <p className="alpha-subtle">{ar?(wrong
-      ?"توقفنا بدلًا من عرض مساحات عمل ليست لك، ولم يتغيّر شيء في حسابك. أبلغ المسؤول: تسجيل الدخول وفحص الصلاحيات اختلفا في هويتك."
-      :"لا نعرض أي مساحة عمل بدلًا من تخمينها. هذه ليست قيودًا على حسابك.")
-      :(wrong
-      ?"We stopped rather than show you another account's workspaces. Nothing changed on your account. Please tell your administrator: the sign-in and the access check disagreed about who you are."
-      :"No workspaces are shown rather than guessed. This is not a restriction on your account.")}</p>
-    <button type="button" className="ui-btn ui-btn-primary" onClick={()=>{setLoad({state:"loading"});void refresh();}}>Try again</button>
+    <h2>{words[titleKey]}</h2>
+    <p className="alpha-subtle">{words[bodyKey]}</p>
+    <button type="button" className="ui-btn ui-btn-primary" onClick={()=>{setLoad({state:"loading"});void refresh();}}>{words.retry}</button>
    </section></main>;
  }
  if(load.state==="signed-out"){
@@ -223,7 +219,7 @@ export default function WorkspaceShell({hub,section,authError}:{hub:WorkspaceHub
  }
 
  return <main className="alpha-shell">
-  <a className="ui-skip-link" href="#workspace-content">{ar?"تخطَّ إلى المحتوى":"Skip to content"}</a>
+  <a className="ui-skip-link" href="#workspace-content">{words.skipToContent}</a>
 
   <header className="alpha-header ws-no-print">
    <div style={{display:"flex",alignItems:"center",gap:12}}>
@@ -237,16 +233,16 @@ export default function WorkspaceShell({hub,section,authError}:{hub:WorkspaceHub
    <div className="ui-shell-tools">
     <button type="button" className="ws-menu-button" aria-expanded={navOpen} aria-controls="ws-nav" onClick={()=>setNavOpen(o=>!o)}>{words.menu}</button>
     <button type="button" className="sanc-cmd-trigger" onClick={()=>{setCmdOpen(true);setCmdQuery("");setCmdIndex(0);}} aria-label={words.find}>
-     <IconSearch/><span>{ar?"بحث":"Jump"}</span><kbd className="sanc-kbd">⌘K</kbd>
+     <IconSearch/><span>{words.jump}</span><kbd className="sanc-kbd">⌘K</kbd>
     </button>
     {can(session,"agents:view")&&<PilotMessageProvider language={preferences.language}><CopilotSlideOver session={session}/></PilotMessageProvider>}
     {tabs.some(tab=>tab.id==="inbox")&&<a href={workspaceSectionHref("inbox")} className="sanc-icon-btn" aria-label={words.inbox} aria-describedby={unread?"workspace-inbox-unread":undefined}>
-     {words.inbox}{unread?<span id="workspace-inbox-unread" className="ui-inbox-dot">{unread>99?"99+":new Intl.NumberFormat(ar?"ar":"en").format(unread)}</span>:null}
+     {words.inbox}{unread?<span id="workspace-inbox-unread" className="ui-inbox-dot">{unread>99?"99+":new Intl.NumberFormat(words.langTag).format(unread)}</span>:null}
     </a>}
-    <button type="button" className="sanc-icon-btn" onClick={toggleTheme} title={ar?"تبديل المظهر":"Toggle daylight / dark theme"} aria-label="Toggle theme">
+    <button type="button" className="sanc-icon-btn" onClick={toggleTheme} title={words.toggleTheme} aria-label={words.toggleTheme}>
      {theme==="dark"?<IconSun/>:<IconMoon/>}
     </button>
-    {tabs.some(tab=>tab.id==="settings")&&<a className="sanc-icon-btn" href={workspaceSectionHref("settings")} title={ar?"تغيير اللغة في الإعدادات":"Change language in Settings"} lang={ar?"ar":"en"}>{ar?"AR":"EN"}</a>}
+    {tabs.some(tab=>tab.id==="settings")&&<a className="sanc-icon-btn" href={workspaceSectionHref("settings")} title={words.changeLanguage} lang={words.langTag}>{words.languageBadge}</a>}
     <div className="ui-user">
      <span className="ui-avatar" aria-hidden="true">{initials(session.email)}</span>
      <span><strong>{session.email.split("@")[0]}</strong><small>{(session.roleKey??session.role).toLowerCase().replace(/_/g," ")}{session.brandScoped?" · scoped":""}</small></span>
@@ -255,7 +251,7 @@ export default function WorkspaceShell({hub,section,authError}:{hub:WorkspaceHub
    </div>
   </header>
 
-  <nav id="ws-nav" aria-label={ar?"مساحات العمل":"Workspaces"} className={"alpha-sidebar ws-nav ws-no-print"+(navOpen?" ws-nav-open":"")}>
+  <nav id="ws-nav" aria-label={words.workspaces} className={"alpha-sidebar ws-nav ws-no-print"+(navOpen?" ws-nav-open":"")}>
    {hubs.map(({hub:item})=><a key={item.id} className="ws-area-link ws-hub-link" href={workspaceHubHref(item.id)}
     aria-current={item.id===hub.id?"page":undefined}>
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -279,7 +275,7 @@ export default function WorkspaceShell({hub,section,authError}:{hub:WorkspaceHub
     <div style={{display:"flex",alignItems:"center",gap:8}}>
      {preferences.helpEnabled&&session.permissions.includes("support:view")&&<a className="ui-btn ui-btn-ghost" style={{minHeight:30,padding:"3px 9px"}} href={current.helpHref}>{words.help}</a>}
      {nextStep&&<a className="sanc-next-link" data-tone={nextStep.tone} href={workspaceSectionHref(nextStep.id)}>
-      <span>{ar?"التالي":"Next"} · {ar?nextStep.labelAr:nextStep.label}</span>
+      <span>{words.next} · {ar?nextStep.labelAr:nextStep.label}</span>
       <IconArrow/>
      </a>}
     </div>
@@ -328,11 +324,11 @@ export default function WorkspaceShell({hub,section,authError}:{hub:WorkspaceHub
        }
       }}
       aria-activedescendant={activeCmdHit?"sanc-cmd-opt-"+activeCmdHit.id:undefined}
-      placeholder={ar?"ابحث عن مساحة عمل أو رحلة…":"Search workspaces or journeys…"}
+      placeholder={words.searchPlaceholder}
      />
      <button type="button" className="sanc-kbd" onClick={()=>setCmdOpen(false)}>Esc</button>
     </div>
-    {!cmdQuery.trim()&&hubs.length>0&&<div className="sanc-cmd-chips" aria-label={ar?"مساحات العمل":"Workspaces"}>
+    {!cmdQuery.trim()&&hubs.length>0&&<div className="sanc-cmd-chips" aria-label={words.workspaces}>
      {hubs.map(({hub:item})=><button
       key={item.id}
       type="button"
@@ -365,7 +361,7 @@ export default function WorkspaceShell({hub,section,authError}:{hub:WorkspaceHub
        <span className={"sanc-journey-dot sanc-tone-"+j.tone} aria-hidden="true"/>
       </a>;
      })}
-     {!cmdMatches.length&&<p className="alpha-subtle" style={{textAlign:"center",padding:16}}>{ar?"لا توجد نتائج":"No matching workspace"}</p>}
+     {!cmdMatches.length&&<p className="alpha-subtle" style={{textAlign:"center",padding:16}}>{words.noMatches}</p>}
     </div>
    </div>
   </div>}
