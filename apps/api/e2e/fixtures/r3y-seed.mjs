@@ -44,13 +44,13 @@ try{
  // E20: metric ingest names a verified provider or finance source. The fixture ledger is independently decided
  // (admin requested, reviewer decided) so the real-stack KPI journey runs against an honest authority record.
  const sourceId='finance:r3y-ledger';
- if(!await db.approval.findFirst({where:{organizationId:'r3y-tenant-a',objectType:'SOURCE_AUTHORITY_REVIEW',objectId:sourceId}})){
+ if(!await db.approval.findFirst({where:{organizationId:'r3y-tenant-a',objectType:'SourceAuthority',objectId:sourceId}})){
   const scope={policy:'SOURCE_AUTHORITY_V1',sourceId,family:'FINANCE',label:'R3Y fixture ledger',
    statement:'Disposable fixture figures for the real-stack acceptance run; not a real ledger',
    evidence:[{type:'PROVIDER_DOCUMENTATION',reference:'internal:r3y-fixture-ledger',digest:'sha256:'+'b'.repeat(64)}],
    covers:['impressions','clicks','leads','qualified_leads','spend'],
    validUntil:new Date(Date.now()+90*86400000).toISOString(),revoked:false,requestedBy:'r3y-stage-admin'};
-  await db.approval.create({data:{id:randomUUID(),organizationId:'r3y-tenant-a',objectType:'SOURCE_AUTHORITY_REVIEW',
+  await db.approval.create({data:{id:randomUUID(),organizationId:'r3y-tenant-a',objectType:'SourceAuthority',
    objectId:sourceId,requestedBy:'r3y-stage-admin',requiredAuthority:'HUMAN_MARKETING_AUTHORITY',riskLevel:'R3',
    decision:'APPROVED',decidedBy:'r3y-stage-reviewer',decidedAt:new Date(),scope,
    scopeDigest:'sha256:'+createHash('sha256').update(canon(scope)).digest('hex')}});
