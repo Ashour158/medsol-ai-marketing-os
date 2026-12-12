@@ -29,7 +29,13 @@ describe('copy-lane Arabic keys are folded into the catalogue',()=>{
  });
 
  it('gives every lane key a non-empty Arabic value with Arabic letters',()=>{
-  const bad=laneEntries.filter(e=>typeof e.arabic!=='string'||!e.arabic.trim()||!ARABIC.test(e.arabic)).map(e=>e.file+': '+e.english);
+  // A key with no Latin letters outside its placeholders is a format template rather than prose, so an identical
+  // value is correct there. A key with real English words and no Arabic letters is an untranslated string.
+  const bad=laneEntries.filter(e=>{
+   if(typeof e.arabic!=='string'||!e.arabic.trim())return true;
+   if(ARABIC.test(e.arabic))return false;
+   return (e.english.replace(/\{[a-zA-Z0-9_]+\}/g,'').match(/[A-Za-z]/g)??[]).length>0;
+  }).map(e=>e.file+': '+e.english);
   expect(bad).toEqual([]);
  });
 

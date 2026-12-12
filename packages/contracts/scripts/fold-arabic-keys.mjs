@@ -32,7 +32,12 @@ function problems(entries,source){
  for(const [english,arabic] of entries){
   if(!english.trim()){found.push(source+': an empty English key');continue;}
   if(typeof arabic!=='string'||!arabic.trim())found.push(source+': "'+english+'" has no Arabic value');
-  else if(!ARABIC.test(arabic))found.push(source+': "'+english+'" has no Arabic letters in its value');
+  else if(!ARABIC.test(arabic)){
+   // A key with no Latin letters outside its placeholders is a format template, not prose: "{provider} · {result}"
+   // has nothing to translate, so an identical value is correct. A key with real English words is not.
+   const englishLetters=(english.replace(PLACEHOLDER,'').match(/[A-Za-z]/g)??[]).length;
+   if(englishLetters>0)found.push(source+': "'+english+'" has no Arabic letters in its value');
+  }
   else if(placeholders(english)!==placeholders(arabic))
    found.push(source+': "'+english+'" placeholders '+placeholders(english)+' do not match '+placeholders(arabic));
  }
@@ -42,6 +47,10 @@ function problems(entries,source){
 function main(){
  if(!existsSync(lanesDir)){console.log('no lane directory yet: nothing to fold');return 0;}
  const files=readdirSync(lanesDir).filter(name=>name.endsWith('.json')).sort();
+ // One file per lane, named after the lane. Two lanes both writing LANE.json cannot both land, and the second one
+ // fails in a way that reads like a merge accident rather than a naming rule.
+ const generic=files.filter(name=>/^lane\.json$/i.test(name));
+ if(generic.length){console.error('lane files must be named after their lane, not '+generic.join(', '));return 1;}
  const merged=new Map();
  const laneEntries=[];
  const found=[];
