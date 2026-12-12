@@ -46,7 +46,7 @@ export const STUDIO_DEFINITIONS:readonly StudioDefinition[]=[
   tabs:['market-intelligence','trends']},
  {id:'S03',label:'Campaign & Journey Studio',labelAr:'استوديو الحملات والرحلات',
   // Campaigns, calendars, orchestration, paid/organic channel plans, budgets, audience sequencing.
-  tabs:['campaigns','strategy','calendar','budget','journey','readiness','field','ads']},
+  tabs:['campaigns','strategy','calendar','budget','journey','readiness','field']},
  {id:'S04',label:'Creative & Brief Studio',labelAr:'استوديو الإبداع والموجزات',
   // Briefs, editorial copy, editable photo/video, storyboards, DAM, versioning, regulated review.
   tabs:['content','creative','brand','collateral','media','motion','ugc','localization','templates','compliance']},
@@ -58,7 +58,7 @@ export const STUDIO_DEFINITIONS:readonly StudioDefinition[]=[
   tabs:['email']},
  {id:'S07',label:'Conversion & Revenue Studio',labelAr:'استوديو التحويل والإيرادات',
   // Forms, landing pages, webinars, leads, ABM, CRM handoff, attribution, retention.
-  tabs:['web','leads','growth','events','engagements']},
+  tabs:['ads','web','leads','growth','events','engagements']},
  {id:'S08',label:'Agent Studio',labelAr:'استوديو الوكلاء',
   // Agent factory: personas, mission, knowledge, skills, tools, teams, evaluations.
   tabs:['agents','workforce']},

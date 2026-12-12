@@ -26,6 +26,7 @@ export * from './observance-catalog.js';
 export * from './observance-calendar.js';
 export * from './access-catalog.js';
 export * from './workspace-tabs.js';
+export * from './studio-registry.js';
 export * from './launch-settings.js';
 export * from './generation.js';
 export * from './agent-hooks.js';
