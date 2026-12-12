@@ -1,7 +1,7 @@
 // Blueprint: WF92
 "use client";
 import {usePilotMessages} from "../../lib/pilot-messages";
-import {formatMoney} from "../../lib/ui-format";
+import {useMoney} from "../../lib/money";
 import {type WorkspaceSession} from "../../lib/workspace-session";
 import {useX2,val,num} from "../../lib/x2-events-field";
 import {useWorkspaceOptions} from "../../lib/workspace-options";
@@ -11,6 +11,7 @@ import {canDecide,canLaunch,canReverse,isSimulated,metricLabel,moveSummary,newRe
 
 /** WF92: launch independently approved ads and run owner-approved budget rules. SIMULATION when the live connector gate is closed. */
 export default function AdsLaunch({session}:{session:WorkspaceSession}){
+ const money=useMoney();
  const tr=usePilotMessages();
  const can=(p:string)=>session.permissions.some(x=>x===p);
  const allowed=can("ads:view"),manage=can("ads:manage"),budget=can("budget:manage"),launch=can("ads:launch");
@@ -52,7 +53,7 @@ export default function AdsLaunch({session}:{session:WorkspaceSession}){
   <SanctuaryCard title={tr("Ads")}>
    {!d?.launches.length&&<EmptyState title={tr("No ads submitted yet")}/>}
    {d?.launches.map(l=><article key={l.id}><h3>{l.headline} {sim(l)}</h3>
-    <p>{l.provider} · {l.accountRef} · {formatMoney(l.currentDailyBudgetMinor,l.currency)} {tr("per day")} · {l.status}{l.providerAdRef?" · "+l.providerAdRef:""}{l.failure?" · "+l.failure:""}</p>
+    <p>{l.provider} · {l.accountRef} · {money(l.currentDailyBudgetMinor,l.currency)} {tr("per day")} · {l.status}{l.providerAdRef?" · "+l.providerAdRef:""}{l.failure?" · "+l.failure:""}</p>
     {manage&&budget&&canDecide(l,uid,"IN_REVIEW")&&decide("growth/ads/launches/"+l.id+"/decide",l.version)}
     {manage&&launch&&budget&&canLaunch(l)&&<button type="button" disabled={w.busy} onClick={()=>void w.post("growth/ads/launches/"+l.id+"/launch",{expectedVersion:l.version,requestKey:newRequestKey(l.id)})}>{tr("Launch approved ad")}</button>}
    </article>)}
@@ -76,7 +77,7 @@ export default function AdsLaunch({session}:{session:WorkspaceSession}){
   <SanctuaryCard title={tr("Budget rules")}>
    {!d?.rules.length&&<EmptyState title={tr("No budget rules yet")}/>}
    {d?.rules.map(r=><article key={r.id}><h3>{r.name} <StatusPill label={r.status}/></h3>
-    <p>{tr(metricLabel(r.metric))} · {r.windowHours}h · {r.maxShareBps/100}% · {tr("cap")} {formatMoney(r.spendCapMinor,r.currency)} / {r.periodDays}d · {r.launchIds.length} {tr("ads")}</p>
+    <p>{tr(metricLabel(r.metric))} · {r.windowHours}h · {r.maxShareBps/100}% · {tr("cap")} {money(r.spendCapMinor,r.currency)} / {r.periodDays}d · {r.launchIds.length} {tr("ads")}</p>
     {budget&&canDecide(r,uid,"IN_REVIEW")&&decide("growth/ads/rules/"+r.id+"/decide",r.version)}
     {budget&&r.status==="ACTIVE"&&<button type="button" disabled={w.busy} onClick={()=>void w.post("growth/ads/rules/"+r.id+"/evaluate",{})}>{tr("Evaluate now")}</button>}
    </article>)}

@@ -26,7 +26,7 @@ type PerformanceSummary={combinedCommercialReconciliation?:ReturnType<typeof com
  independentVerification:false}};
 const currencyMetric=(key:string)=>key.endsWith("_micros");
 const metricLabel=(key:string)=>humanize(key.replace(/_micros$/,""));
-const micros=(value:string,currency:string)=>formatMoney(Number(value),currency,"en-GB",6);
+const micros=(value:string,currency:string)=>formatMoney(Number(value),currency,"en",6);
 export default function PerformanceConsole({enabled}:{enabled:boolean}){
  const [campaigns,setCampaigns]=useState<Campaign[]>([]);
  const [campaignId,setCampaignId]=useState("");

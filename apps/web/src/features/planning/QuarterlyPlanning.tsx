@@ -4,7 +4,8 @@ import {permissionDefinition} from "@medsol/contracts";
 import {usePilotMessages} from "../../lib/pilot-messages";
 import {useCallback,useEffect,useState} from "react";
 import {apiJson,can,type WorkspaceSession} from "../../lib/workspace-session";
-import {formatMicros,formatMoney,humanize} from "../../lib/ui-format";
+import {formatMicros, humanize} from "../../lib/ui-format";
+import {useMoney} from "../../lib/money";
 import {localQuarter} from "../../lib/local-date";
 import {CAMPAIGNS_LINK,objectiveNextStep} from "../../lib/planning-guidance";
 
@@ -16,6 +17,7 @@ type PeriodData={users:{id:string;name:string}[];objectives:Objective[]};
 const currentPeriod=()=>localQuarter();
 
 export default function QuarterlyPlanning({session,onChanged}:{session:WorkspaceSession;onChanged?:()=>void}){
+ const money=useMoney();
  const tr=usePilotMessages();
  const view=can(session,"budget:view"),edit=can(session,"campaign:edit"),approve=can(session,"campaign:approve"),budget=can(session,"budget:manage");
  const create=["ADMIN","SUPER_ADMIN","MARKETING_DIRECTOR","CMO"].includes(session.role.toUpperCase())&&session.permissions.some(permission=>permissionDefinition(permission).legacy==="MANAGE_OBJECTIVE");
@@ -59,14 +61,14 @@ export default function QuarterlyPlanning({session,onChanged}:{session:Workspace
    {(()=>{const steps=objectiveNextStep(row,session.userId,data.users.find(u=>u.id===row.createdBy)?.name??tr("The requester"),tr);
     return steps.length>0&&<p className="ui-hint" role="note">{steps.join(" ")}{row.status==="ACTIVE"&&<> <a href={CAMPAIGNS_LINK}>{tr("Create a campaign")}</a></>}</p>;})()}
    {row.budget.map(b=><div key={b.currency} className="ui-stats">
-    <div className="ui-stat"><span>Approved plan</span><strong>{formatMoney(b.plannedMinor,b.currency)}</strong></div>
-    <div className="ui-stat"><span>Committed</span><strong>{formatMoney(b.committedMinor,b.currency)}</strong></div>
-    <div className="ui-stat"><span>Actual spend</span><strong>{formatMoney(b.actualMinor,b.currency)}</strong></div>
+    <div className="ui-stat"><span>Approved plan</span><strong>{money(b.plannedMinor,b.currency)}</strong></div>
+    <div className="ui-stat"><span>Committed</span><strong>{money(b.committedMinor,b.currency)}</strong></div>
+    <div className="ui-stat"><span>Actual spend</span><strong>{money(b.actualMinor,b.currency)}</strong></div>
    </div>)}
    <h4>Reviewed results</h4><p>{row.leads===null?"No reviewed lead result":row.leads+" reported leads"}</p>
    {row.results.map(r=><p key={r.currency}>{r.currency} · {formatMicros(r.spendMicros,r.currency)} reported spend · {formatMicros(r.revenueMicros,r.currency)} reported revenue</p>)}
    {row.lines.length>0&&<div className="ui-table-wrap"><table><thead><tr><th>{tr("Plan line")}</th><th>Status</th><th>Planned</th><th>Committed</th><th>Actual</th><th>Review</th></tr></thead><tbody>{row.lines.map(line=><tr key={line.id}>
-    <td>{line.tactic}</td><td>{humanize(line.status)}</td><td>{formatMoney(line.plannedMinor,line.currency)}</td><td>{formatMoney(line.committedMinor,line.currency)}</td><td>{formatMoney(line.actualMinor,line.currency)}</td>
+    <td>{line.tactic}</td><td>{humanize(line.status)}</td><td>{money(line.plannedMinor,line.currency)}</td><td>{money(line.committedMinor,line.currency)}</td><td>{money(line.actualMinor,line.currency)}</td>
     <td>{budget&&line.status==="DRAFT"&&line.createdBy===session.userId&&<button type="button" disabled={busy} onClick={()=>void save("plans/lines/"+line.id+"/submit",{expectedVersion:line.version})}>Submit plan line</button>}
      {budget&&line.status==="IN_REVIEW"&&line.createdBy!==session.userId&&<>{reasonField(line.id)}{["APPROVED","REJECTED"].map(decision=><button key={decision} type="button" disabled={busy||activeReason(line.id).length<3} onClick={()=>void save("plans/lines/"+line.id+"/decide",{expectedVersion:line.version,decision,rationale:activeReason(line.id)})}>{decision==="APPROVED"?"Approve line":"Reject line"}</button>)}</>}</td>
    </tr>)}</tbody></table></div>}

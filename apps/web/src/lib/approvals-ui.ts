@@ -1,3 +1,4 @@
+import {localizeDigits} from "./ui-format";
 import {WORKSPACE_TABS} from "@medsol/contracts";
 /** Pure helpers for the approvals, inbox, organization and support screens. */
 export type DecisionResult="APPROVED"|"REJECTED"|"PENDING"|"ERROR";
@@ -13,12 +14,17 @@ export function humanError(e:unknown):string{
  if(/^[A-Z0-9_:.-]+$/.test(m)||/[0-9a-f]{8}-[0-9a-f]{4}-/i.test(m))return "Something went wrong. Try again.";
  return m;
 }
-/** Locale-aware absolute date and time (Arabic uses ar-EG digits and month names). */
+/**
+ * Locale-aware absolute date and time. Arabic gets Arabic month names and
+ * Western digits, matching the rest of the product: the numeral system is
+ * decided once, by DEFAULT_NUMERAL_SYSTEM in lib/ui-format.ts, and this
+ * formatter obeys it rather than asking for ar-EG's own digits.
+ */
 export function formatDateTime(iso:string|Date|null|undefined,locale:"en"|"ar"="en"):string{
  if(!iso)return "";
  const d=iso instanceof Date?iso:new Date(iso);
  if(Number.isNaN(d.getTime()))return "";
- return d.toLocaleString(locale==="ar"?"ar-EG":"en-GB",{dateStyle:"medium",timeStyle:"short"});
+ return localizeDigits(d.toLocaleString(locale==="ar"?"ar":"en-GB",{dateStyle:"medium",timeStyle:"short"}));
 }
 /** Counts per result so the screen can say "2 approved, 1 failed". */
 export function summarizeOutcomes(results:readonly {result:DecisionResult}[]){

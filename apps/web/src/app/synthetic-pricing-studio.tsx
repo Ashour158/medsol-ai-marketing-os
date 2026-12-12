@@ -1,11 +1,13 @@
 // Blueprint: WF24
 "use client";
 import {useState} from "react";
-import {formatMoney,humanize} from "../lib/ui-format";
+import {humanize} from "../lib/ui-format";
+import {useMoney} from "../lib/money";
 import MoneyInput from "../features/shared/MoneyInput";
 type Product={id:string;code:string;name:string;lifecycle:string};
 type Proposal={approvalId:string;decision:string;historicalOnly:boolean;expired:boolean;input:{productId:string;currency:string;kind:string;quantity:number};arithmetic:{priceChangeBasisPoints:string;proposedScenarioGrossProfitMicros:string;proposedGrossMarginBasisPoints:string}};
 export default function SyntheticPricingStudio({enabled}:{enabled:boolean}){
+ const money=useMoney();
  const [products,setProducts]=useState<Product[]>([]),[proposals,setProposals]=useState<Proposal[]>([]);
  const [productId,setProductId]=useState(""),[kind,setKind]=useState("PROMOTION"),[currency,setCurrency]=useState("EGP");
  const [base,setBase]=useState<number|null>(null),[proposed,setProposed]=useState<number|null>(null),[cost,setCost]=useState<number|null>(null),[quantity,setQuantity]=useState("10"),[expiry,setExpiry]=useState(""),[key,setKey]=useState(""),[confirmed,setConfirmed]=useState(false);
@@ -35,7 +37,7 @@ export default function SyntheticPricingStudio({enabled}:{enabled:boolean}){
   </div>
   <label><input type="checkbox" checked={confirmed} disabled={busy} onChange={e=>setConfirmed(e.target.checked)}/> I confirm these are hypothetical assumptions only.</label>
   <p><button style={button} disabled={busy||!confirmed||!valid||!productId||!expiry} onClick={()=>void act(async()=>{const proposalKey=key||"fixture-"+crypto.randomUUID();setKey(proposalKey);const p=await call("/synthetic-price-proposals",{proposalKey,productId,kind,currency,basePriceMicros:String(base),proposedPriceMicros:String(proposed),assumedUnitCostMicros:String(cost),quantity:Number(quantity),expiresAt:new Date(expiry+"T23:59:59Z").toISOString(),scenarioOnly:true});setNotice("Internal review request "+p.approvalId+" · use the existing approval queue. No actual price changed.");await refresh();})}>Request independent scenario review</button></p>
-  <div>{proposals.map(p=><article key={p.approvalId} style={{borderTop:"1px solid var(--line-2)",padding:"8px 0"}}><strong>{humanize(p.input.kind)} · {humanize(p.decision)}{p.expired?" · expired":""}</strong><p>{p.input.currency} · {p.input.quantity} assumed units · price change {Number(p.arithmetic.priceChangeBasisPoints)/100}% · gross profit {formatMoney(Number(p.arithmetic.proposedScenarioGrossProfitMicros),p.input.currency,"en-GB",6)} · margin {Number(p.arithmetic.proposedGrossMarginBasisPoints)/100}%</p><small>{p.approvalId} · historical scenario, not finance approval</small></article>)}</div>
+  <div>{proposals.map(p=><article key={p.approvalId} style={{borderTop:"1px solid var(--line-2)",padding:"8px 0"}}><strong>{humanize(p.input.kind)} · {humanize(p.decision)}{p.expired?" · expired":""}</strong><p>{p.input.currency} · {p.input.quantity} assumed units · price change {Number(p.arithmetic.priceChangeBasisPoints)/100}% · gross profit {money(Number(p.arithmetic.proposedScenarioGrossProfitMicros),p.input.currency,6)} · margin {Number(p.arithmetic.proposedGrossMarginBasisPoints)/100}%</p><small>{p.approvalId} · historical scenario, not finance approval</small></article>)}</div>
   {error&&<p role="alert">{error}</p>}{notice&&<p role="status">{notice}</p>}
  </section>;
 }

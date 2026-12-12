@@ -23,7 +23,12 @@ export function moneyInputValue(minor:number,currency:string,precision=currencyP
  return minor<0?"-"+value:value;
 }
 
-export function formatMoney(minor:number,currency="EGP",locale="en-GB",precision=currencyPrecision(currency)){
+export function formatMoney(minor:number,currency="EGP",language:"en"|"ar"="en",precision=currencyPrecision(currency)){
+ // The Arabic locale with the Latin numbering system: Western digits and Latin
+ // separators from Intl in one pass, with the Arabic currency abbreviation kept.
+ // Post-processing ar-EG's output would leave U+066B and U+066C behind, which
+ // produces a number in neither numeral system.
+ const locale=language==="ar"?"ar-EG-u-nu-latn":"en-GB";
  if(!Number.isFinite(minor))return "—";
  const amount=minor/10**precision;
  try{
@@ -51,14 +56,29 @@ export function humanize(value:string|null|undefined){
  const s=value.replace(/[_-]+/g," ").trim().toLowerCase();
  return s.charAt(0).toUpperCase()+s.slice(1);
 }
+/**
+ * One place decides the numeral system for formatted output. Western digits are
+ * the product default, matching the dates and the relative times already shown
+ * in Arabic, and Egyptian business software generally. Changing this constant to
+ * "arabic-indic" is the whole change if the decision is ever reversed.
+ */
+export const DEFAULT_NUMERAL_SYSTEM:"western"|"arabic-indic"="western";
+
+const ARABIC_INDIC=/[\u0660-\u0669]/g;
+export function localizeDigits(value:string,system:"western"|"arabic-indic"=DEFAULT_NUMERAL_SYSTEM){
+ if(system!=="western")return value;
+ return value.replace(ARABIC_INDIC,d=>String(d.charCodeAt(0)-0x0660));
+}
+
 export function relativeTime(iso:string|Date,now=new Date(),locale:"en"|"ar"="en"){
  const t=typeof iso==="string"?Date.parse(iso):iso.getTime();
  if(!Number.isFinite(t))return "";
  const s=Math.round((t-now.getTime())/1000),a=Math.abs(s);
  const rtf=new Intl.RelativeTimeFormat(locale,{numeric:"auto"});
- if(a<60)return rtf.format(s,"second");if(a<3600)return rtf.format(Math.round(s/60),"minute");
- if(a<86400)return rtf.format(Math.round(s/3600),"hour");if(a<86400*30)return rtf.format(Math.round(s/86400),"day");
- return new Date(t).toLocaleDateString(locale==="en"?"en-GB":locale,{day:"numeric",month:"short",year:"numeric"});
+ const out=(v:string)=>localizeDigits(v);
+ if(a<60)return out(rtf.format(s,"second"));if(a<3600)return out(rtf.format(Math.round(s/60),"minute"));
+ if(a<86400)return out(rtf.format(Math.round(s/3600),"hour"));if(a<86400*30)return out(rtf.format(Math.round(s/86400),"day"));
+ return out(new Date(t).toLocaleDateString(locale==="en"?"en-GB":locale,{day:"numeric",month:"short",year:"numeric"}));
 }
 export function initials(nameOrEmail:string){
  const base=nameOrEmail.split("@")[0]!.replace(/[._-]+/g," ").trim();

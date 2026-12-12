@@ -8,9 +8,12 @@ describe("approvals-ui",()=>{
   expect(humanError(undefined)).toBe("Something went wrong. Try again.");
   expect(humanError(new Error("Reason is too short."))).toBe("Reason is too short.");
  });
- it("formats dates per locale",()=>{
+ it("formats dates per locale with the product's numeral system",()=>{
   expect(formatDateTime("2026-12-02T10:00:00Z","en")).toMatch(/2026/);
-  expect(formatDateTime("2026-12-02T10:00:00Z","ar")).toMatch(/[٠-٩]/);
+  // Arabic keeps Arabic month names and Western digits: the numeral system is
+  // decided once in lib/ui-format.ts, not per formatter.
+  expect(formatDateTime("2026-12-02T10:00:00Z","ar")).toMatch(/2026/);
+  expect(formatDateTime("2026-12-02T10:00:00Z","ar")).not.toMatch(/[٠-٩]/);
   expect(formatDateTime("bad")).toBe("");expect(formatDateTime(null)).toBe("");
  });
  it("summarizes outcomes",()=>{

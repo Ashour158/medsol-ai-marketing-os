@@ -1,4 +1,5 @@
 "use client";
+import {useMoney} from "../lib/money";
 import {useState} from "react";
 import {modelOfflineRevenueScenarios,type RevenueScenarioInput} from "../lib/offline-revenue-scenarios";
 import {revenueScenarioCsv,saveOfflineCsv} from "../lib/offline-evidence-csv";
@@ -11,6 +12,7 @@ import {revenueScenarioCsv,saveOfflineCsv} from "../lib/offline-evidence-csv";
 export default function OfflineRevenueScenarioStudio({summary}:{
  summary:{campaign:{id:string;name:string};status:string;totals:Record<string,string>};
 }){
+ const money=useMoney();
  const [currency,setCurrency]=useState("");
  const [dealValue,setDealValue]=useState("");
  const [closePercent,setClosePercent]=useState("10");
@@ -95,9 +97,9 @@ export default function OfflineRevenueScenarioStudio({summary}:{
      <td style={{borderTop:"1px solid var(--line-2)",padding:7,textAlign:"right"}}>
       {formatDeals(x.expectedWinsHundredths)}</td>
      <td style={{borderTop:"1px solid var(--line-2)",padding:7,textAlign:"right"}}>
-      {formatMoney(x.illustrativeGrossRevenueMajor)}</td>
+      {money(Number(x.illustrativeGrossRevenueMajor))}</td>
      <td style={{borderTop:"1px solid var(--line-2)",padding:7,textAlign:"right"}}>
-      {formatMoney(x.illustrativeGrossContributionMajor)}</td>
+      {money(Number(x.illustrativeGrossContributionMajor))}</td>
     </tr>)}</tbody>
    </table>
    <button type="button" disabled={!exportInput}

@@ -2,7 +2,8 @@
 import {usePilotLanguage,usePilotMessages} from "../../lib/pilot-messages";
 import {useCallback,useEffect,useRef,useState} from "react";
 import {apiJson,type WorkspaceSession} from "../../lib/workspace-session";
-import {approvalKind,formatMoney,relativeTime} from "../../lib/ui-format";
+import {approvalKind, relativeTime} from "../../lib/ui-format";
+import {useMoney} from "../../lib/money";
 import {decisionWorkspace,formatDateTime,humanError,riskLabel,summarizeOutcomes,validReason} from "../../lib/approvals-ui";
 
 type Approval={id:string;objectType:string;objectId:string;riskLevel:string;title:string|null;brandId:string|null;
@@ -14,6 +15,7 @@ type Filters={view:"mine"|"all";objectType:string;brandId:string;risk:string;age
 type Outcome={id:string;title:string;result:"APPROVED"|"REJECTED"|"PENDING"|"ERROR";error?:string};
 
 export default function ApprovalsInbox({session}:{session:WorkspaceSession}){
+ const money=useMoney();
  const tr=usePilotMessages(),locale=usePilotLanguage();
  const [confirmation,setConfirmation]=useState<{ids:string[];decision:"APPROVED"|"REJECTED"}|null>(null);
  const [filters,setFilters]=useState<Filters>({view:"mine",objectType:"",brandId:"",risk:"",age:""});
@@ -125,7 +127,7 @@ export default function ApprovalsInbox({session}:{session:WorkspaceSession}){
      {row.requesterName&&<p>{tr("Requested by")} {row.requesterName}</p>}
      {row.campaignName&&row.campaignName!==row.title&&<p>{tr("Campaign")} · {row.campaignName}</p>}
      {row.brandName&&<p>{tr("Brand")} · {row.brandName}</p>}
-     {!!row.amounts?.length&&<p>{tr("Amount")} · {row.amounts.map(amount=>formatMoney(amount.amountMinor,amount.currency,locale)).join(" · ")}</p>}
+     {!!row.amounts?.length&&<p>{tr("Amount")} · {row.amounts.map(amount=>money(amount.amountMinor,amount.currency)).join(" · ")}</p>}
      {row.objectType==="Campaign"&&noStrategy.has(row.objectId)&&<p className="ui-hint ui-warn">{tr("No approved strategy plan for this campaign.")} <a href="/app/strategy">{tr("Check the plan")}</a></p>}
      <p className="ui-muted">{tr("Requested")} {relativeTime(row.createdAt,new Date(now),locale)}{row.scopeExpiresAt&&<> · {expired?tr("Expired"):tr("Expires")} <time dateTime={row.scopeExpiresAt} title={formatDateTime(row.scopeExpiresAt,locale)}>{relativeTime(row.scopeExpiresAt,new Date(now),locale)}</time></>}</p>
      {expired&&row.objectType==="Campaign"&&<p className="ui-hint"><a href="/app/campaigns">{tr("Move the campaign back to Proposed and submit it again.")}</a></p>}
