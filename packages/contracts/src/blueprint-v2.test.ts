@@ -46,20 +46,20 @@ describe('Master Blueprint v2.5 complete declarative coverage',()=>{
  it('records Y3 depth without claiming verified operation',()=>{
   for(const id of ["E37","E38","WF51","WF54","WF55","WF56","WF65"]){
    const target=[...TARGET_ENGINES,...TARGET_WORKFLOWS].find(x=>x.id===id)!;
-   expect(target.state).toBe('PARTIAL');expect(target.blocker).toContain('Close-out Y3:');
+   expect(target.state).toMatch(/^(PARTIAL|BUILT_AWAITING_ACCEPTANCE)$/);expect(target.blocker).toContain('Close-out Y3:');
   }
  });
 
  it('records Y4 depth without claiming verified operation',()=>{
   for(const id of ["E39","E45","E46","WF43","WF49","WF52","WF53","WF61","WF62"]){
    const target:TargetDomain=[...TARGET_ENGINES,...TARGET_WORKFLOWS].find(x=>x.id===id)!;
-   expect(target.state).toBe('PARTIAL');expect(target.blocker).toContain('Close-out Y4:');
+   expect(target.state).toMatch(/^(PARTIAL|BUILT_AWAITING_ACCEPTANCE)$/);expect(target.blocker).toContain('Close-out Y4:');
   }
  });
  it('records Y5 depth without claiming verified operation',()=>{
   for(const id of ["WF44","E01","WF50","E44","WF66","WF84","WF63","WF64","WF26"]){
    const target:TargetDomain=[...TARGET_ENGINES,...TARGET_WORKFLOWS].find(x=>x.id===id)!;
-   expect(target.state).toBe('PARTIAL');
+   expect(target.state).toMatch(/^(PARTIAL|BUILT_AWAITING_ACCEPTANCE)$/);
    expect(target.blocker).toContain('Close-out Y5 (30 Nov 2026): delivered');
    expect(target.blocker).toContain('Remaining:');
   }
@@ -85,18 +85,18 @@ describe('Master Blueprint v2.5 complete declarative coverage',()=>{
  });
  it('never represents an unbuilt external effect as implemented or authorized',()=>{
   for(const id of ['E01','E03','E04','E07','E08','E09','E10','E11','E12','E13','E14','E15','E16','E17','E18','E19','E20','E21','E22','E28','E29','E30','E31','E32','E33','E34'])
-   expect(TARGET_ENGINES.find(e=>e.id===id)?.state).toBe('PARTIAL');
+   expect(TARGET_ENGINES.find(e=>e.id===id)?.state).toMatch(/^(PARTIAL|BUILT_AWAITING_ACCEPTANCE)$/);
   for(const id of ['WF03','WF12','WF13','WF15','WF27','WF28'])
-   expect(TARGET_WORKFLOWS.find(e=>e.id===id)?.state).toBe(DELIVERED_PARTIAL.includes(id)?'PARTIAL':'NOT_IMPLEMENTED');
+   expect(TARGET_WORKFLOWS.find(e=>e.id===id)?.state).toMatch(DELIVERED_PARTIAL.includes(id)?/^(PARTIAL|BUILT_AWAITING_ACCEPTANCE)$/:/^NOT_IMPLEMENTED$/);
   for(const id of ['WF01','WF05','WF06','WF08','WF09','WF10','WF11','WF14','WF16','WF17','WF18','WF19','WF20','WF21','WF22','WF29','WF30','WF32','WF33','WF36','WF37','WF38','WF24','WF26','WF34','WF35','WF39','WF40','WF41'])
-   expect(TARGET_WORKFLOWS.find(e=>e.id===id)?.state).toBe('PARTIAL');
+   expect(TARGET_WORKFLOWS.find(e=>e.id===id)?.state).toMatch(/^(PARTIAL|BUILT_AWAITING_ACCEPTANCE)$/);
   expect([...TARGET_ENGINES,...TARGET_WORKFLOWS,...TARGET_STUDIOS]
    .filter(x=>String(x.state)==='VERIFIED_IMPLEMENTED')).toHaveLength(0);
  });
  it('records merged partial capabilities with explicit remaining gates',()=>{
   for(const id of ['WF09','WF10','WF18','WF32','WF33','WF36','WF37','WF38']){
    const target: {goal?:string;blocker?:string;state:string}|undefined=TARGET_WORKFLOWS.find(e=>e.id===id);
-   expect(target?.state).toBe('PARTIAL');
+   expect(target?.state).toMatch(/^(PARTIAL|BUILT_AWAITING_ACCEPTANCE)$/);
    expect(target?.goal?.length).toBeGreaterThan(10);
    expect(target?.blocker?.length).toBeGreaterThan(10);
   }
@@ -120,7 +120,7 @@ describe('Master Blueprint v2.5 complete declarative coverage',()=>{
    expect(target.name.length).toBeGreaterThan(2);
    expect(target.owner.length).toBeGreaterThan(2);
    expect(valid.has(target.release)).toBe(true);
-   expect(['NOT_IMPLEMENTED','DRAFT_ONLY','PARTIAL','VERIFIED_IMPLEMENTED']).toContain(target.state);
+   expect(['NOT_IMPLEMENTED','DRAFT_ONLY','PARTIAL','BUILT_AWAITING_ACCEPTANCE','VERIFIED_IMPLEMENTED','BLOCKED_EXTERNAL']).toContain(target.state);
   }
   for(const release of Object.keys(RELEASE_GATES) as Array<keyof typeof RELEASE_GATES>)
    expect(RELEASE_GATES[release].length).toBeGreaterThan(2);
@@ -147,7 +147,7 @@ describe('Master Blueprint v2.5 complete declarative coverage',()=>{
   ];
   const added:readonly TargetDomain[]=TARGET_WORKFLOWS.filter(x=>x.blocker?.startsWith('Product-owner-requested v2.4 target.'));
   expect(added.map(x=>[x.id,x.owner,x.release])).toEqual(expected);
-  expect(added.every(x=>(x.state==='NOT_IMPLEMENTED'||DELIVERED_PARTIAL.includes(x.id)&&x.state==='PARTIAL')&&(x.goal?.length??0)>20&&(x.blocker?.length??0)>30)).toBe(true);
+  expect(added.every(x=>(x.state==='NOT_IMPLEMENTED'||DELIVERED_PARTIAL.includes(x.id)&&(x.state==='PARTIAL'||x.state==='BUILT_AWAITING_ACCEPTANCE'))&&(x.goal?.length??0)>20&&(x.blocker?.length??0)>30)).toBe(true);
   expect(TARGET_COUNTS).toEqual({engines:52,workflows:102,studios:13,brains:10,personas:13});
   expect(TARGET_WORKFLOWS.find(x=>x.id==='WF34')?.release).toBe('R5');
   expect(TARGET_WORKFLOWS.find(x=>x.id==='WF35')?.release).toBe('R5');
@@ -167,7 +167,7 @@ describe('Master Blueprint v2.5 complete declarative coverage',()=>{
    ['WF83','BrainRunLedgerService','R3'],['WF84','MarketingLearningService','R1'],
    ['WF85','AgentRuntime','R3']
   ]);
-  expect(additions.every(x=>(x.state==='NOT_IMPLEMENTED'||DELIVERED_PARTIAL.includes(x.id)&&x.state==='PARTIAL')&&(x.goal?.length??0)>20&&(x.blocker?.length??0)>30)).toBe(true);
+  expect(additions.every(x=>(x.state==='NOT_IMPLEMENTED'||DELIVERED_PARTIAL.includes(x.id)&&(x.state==='PARTIAL'||x.state==='BUILT_AWAITING_ACCEPTANCE'))&&(x.goal?.length??0)>20&&(x.blocker?.length??0)>30)).toBe(true);
   expect(TARGET_PERSONAS.find(x=>x.id==='AG-ADS')).toEqual({id:'AG-ADS',name:'Advertising and Paid Media Manager',canonicalAgentId:'MKT-ANA-001',state:'PERSONA_ALIAS_TARGET'});
   expect(TARGET_WORKFLOWS.find(x=>x.id==='WF34')?.release).toBe('R5');
   expect(TARGET_WORKFLOWS.find(x=>x.id==='WF59')?.release).toBe('R3');
@@ -179,7 +179,7 @@ describe('Master Blueprint v2.5 complete declarative coverage',()=>{
   const v23=[...TARGET_ENGINES,...TARGET_WORKFLOWS].filter(x=>x.blocker?.startsWith('Approved in v2.3'));
   expect(v23.map(x=>x.id)).toEqual(['E40','E41','E42','E43','E44','E45','E46',
    ...Array.from({length:10},(_,i)=>'WF'+(44+i))]);
-  expect(v23.every(x=>(x.state as string)==='NOT_IMPLEMENTED'||DELIVERED_PARTIAL.includes(x.id)&&x.state==='PARTIAL')).toBe(true);
+  expect(v23.every(x=>(x.state as string)==='NOT_IMPLEMENTED'||DELIVERED_PARTIAL.includes(x.id)&&(x.state==='PARTIAL'||x.state==='BUILT_AWAITING_ACCEPTANCE'))).toBe(true);
   const review=TARGET_ENGINES.find(e=>e.id==='E40')!;
   expect(review.owner).toBe('ApprovalService');
   expect(review.blocker).toContain('no second approval engine');
@@ -191,12 +191,12 @@ describe('Master Blueprint v2.5 complete declarative coverage',()=>{
  it('records only delivered tranche slices as PARTIAL, never verified, with remaining gates',()=>{
   for(const id of DELIVERED_PARTIAL){
    const w:TargetDomain=[...TARGET_ENGINES,...TARGET_WORKFLOWS,...TARGET_STUDIOS].find(x=>x.id===id)!;
-   expect(w.state,id).toBe('PARTIAL');
+   expect(w.state,id).toMatch(/^(PARTIAL|BUILT_AWAITING_ACCEPTANCE)$/);
    expect(w.blocker,id).toMatch(/Delivered|delivered/);
    expect(w.blocker,id).toContain('Remaining:');
   }
   const newer=[...TARGET_ENGINES,...TARGET_WORKFLOWS].filter(x=>/^(E(3[7-9]|4\d)|WF(4[2-9]|[5-8]\d))$/.test(x.id));
-  expect(newer.filter(x=>x.state==='PARTIAL').map(x=>x.id).sort()).toEqual([...new Set(DELIVERED_PARTIAL.filter(id=>/^(E(3[7-9]|4\d)|WF(4[2-9]|[5-8]\d))$/.test(id)))].sort());
+  expect(newer.filter(x=>(x.state==='PARTIAL'||x.state==='BUILT_AWAITING_ACCEPTANCE')).map(x=>x.id).sort()).toEqual([...new Set(DELIVERED_PARTIAL.filter(id=>/^(E(3[7-9]|4\d)|WF(4[2-9]|[5-8]\d))$/.test(id)))].sort());
  });
 });
 
@@ -233,7 +233,7 @@ describe('Part XVII XVII.12 the DEFERRED registry state',()=>{
   const rows=[...TARGET_ENGINES,...TARGET_WORKFLOWS,...TARGET_STUDIOS] as readonly TargetDomain[];
   expect(rows.filter(x=>x.state==='DEFERRED')).toEqual([]);
   for(const x of rows){
-   expect(['NOT_IMPLEMENTED','DRAFT_ONLY','PARTIAL','VERIFIED_IMPLEMENTED']).toContain(x.state);
+   expect(['NOT_IMPLEMENTED','DRAFT_ONLY','PARTIAL','BUILT_AWAITING_ACCEPTANCE','VERIFIED_IMPLEMENTED','BLOCKED_EXTERNAL']).toContain(x.state);
    expect(x.owner.length).toBeGreaterThan(0);
   }
  });

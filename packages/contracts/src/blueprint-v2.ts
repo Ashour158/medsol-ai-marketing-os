@@ -8,7 +8,7 @@
  * NEVER permission to send or a production-ready customer capability.
  */
 export type TargetRelease='R0'|'R1'|'R2'|'R3'|'R4'|'R5'|'R6'|'R7';
-export type TargetState='NOT_IMPLEMENTED'|'DRAFT_ONLY'|'PARTIAL'|'VERIFIED_IMPLEMENTED'|'DEFERRED';
+export type TargetState='NOT_IMPLEMENTED'|'DRAFT_ONLY'|'PARTIAL'|'BUILT_AWAITING_ACCEPTANCE'|'VERIFIED_IMPLEMENTED'|'DEFERRED'|'BLOCKED_EXTERNAL';
 /** Part XVII (XVII.12): `deferred` carries the reason and the review date together, so a row that is not deferred
  * cannot hold a stray reason and the pair cannot drift apart. A deferred row keeps its id and its owner: deferral is
  * neither a deletion nor a promotion. */
@@ -31,7 +31,7 @@ export const TARGET_ENGINES = [
     "goal": "Versioned brand definitions and governed claims; v2.3: brand builder, structured voice/tone/character profile and voice scoring (WF50); v2.4: WF44/WF50 brand/market overlay, localization glossary and contextual impact; v2.5: brand calibration with approved example pairs, glossary and conflict resolution",
     "release": "R1",
     "owner": "BrandMasterRevision",
-    "state": "PARTIAL",
+    "state": "BUILT_AWAITING_ACCEPTANCE",
     "blocker": "Tenant and brand entities plus approved tenant rule revisions; no brand-specific policy and claim-lineage completeness. Close-out Z6b (30 Nov 2026): delivered brand-specific governed policies and exact links between claims, reviewed source evidence and policy revisions. Remaining: independent acceptance."
   },
   {
@@ -121,7 +121,7 @@ export const TARGET_ENGINES = [
     "goal": "Approved copy derivatives for language and locale; v2.4: translation requests, glossary, translation memory, local review and regional release (WF67); v2.5: locale/RTL templates and approved translation reference",
     "release": "R2",
     "owner": "Creative & DAM",
-    "state": "PARTIAL",
+    "state": "BUILT_AWAITING_ACCEPTANCE",
     "blocker": "Versioned locale drafts and Arabic RTL rendering merged; independent translation validation, provider rendition and release approval remain Close-out Y1 (30 Nov 2026): delivered independent exact translation review with glossary and locale direction. Remaining: translation memory and native localized rendition QA; independent acceptance. Close-out Z1 (29 Nov 2026, in-house, no new packages): delivered rendered localization for motion: per-language versions of one storyboard (text and captions only; scenes, timing and images shared), all reviewed in one approval, each checked for reading time and rendered with text-fit QA and RTL layout. Remaining: translation memory and independent acceptance. Close-out Z6b (30 Nov 2026): delivered reviewed translation memory pairs pinned to exact approved localizations and current source rights. Remaining: independent acceptance."
   },
   {
@@ -130,7 +130,7 @@ export const TARGET_ENGINES = [
     "goal": "Factual, accessibility, rights and brand QA; v2.3: brand-voice scoring and accessibility checks (contrast, alt text, captions); v2.4: preflight QA, link/QR/locale/accessibility and versioned proofing; v2.5: user-configurable step acceptance contracts, hard checks, proofing and revision diff (WF80)",
     "release": "R2",
     "owner": "BrandMasterService",
-    "state": "PARTIAL",
+    "state": "BUILT_AWAITING_ACCEPTANCE",
     "blocker": "Part XV R8 (7 Dec 2026): grounded citations — every claim-like sentence in a campaign draft is cited to the approved claim, strategy message or objective it uses (claims first), with a grounding summary; uncited claims stay BLOCKERs. Stored revision-bound brand-policy advisory checks phrases, disclaimers, accents and contrast; independent factual, accessibility, translation and rights validation remain Close-out Y1 (30 Nov 2026): delivered stored advisory factual, contrast, alt text, link and source-rights checks. Remaining: asset-wide attachment guard and qualified independent acceptance; independent acceptance. Close-out Z3 (29 Nov 2026, in-house): delivered the asset-wide attachment guard: an expired, withdrawn or review-flagged right blocks every revision of the asset at every release path. Remaining: qualified independent acceptance."
   },
   {
@@ -346,7 +346,7 @@ export const TARGET_ENGINES = [
     "goal": "Request intake, tasks, assignments, due dates, SLAs, capacity and a unified human work inbox built on canonical HUMAN_TASK and Approval owners; v2.3: agency and freelancer briefs, ratings and event checklists; v2.4: service catalog, request intake, human/agent capacity, recurring tasks, SLA, dependencies, coverage, agency delivery and work inbox (WF54/WF42); v2.5: SLA policy, business calendar, workforce planning, capacity, handover and support requests (WF69/WF85)",
     "release": "R1",
     "owner": "MarketingWorkflowService",
-    "state": "PARTIAL",
+    "state": "BUILT_AWAITING_ACCEPTANCE",
     "blocker": "Approved in v2.2 (28 Nov 2026). Build-24 X1 (29 Nov 2026): delivered request catalog and intake, canonical standalone human task ledger, dependency and checklist controls, capacity and reviewed acceptance using WF69 deadline arithmetic. Remaining: signed DAG gate reassignment, service delivery acceptance, recurring standalone work, calendar-policy review, coverage. Close-out K8 (29 Nov 2026): delivered automatic task.assigned and task.overdue delivery to the assignee only, plus due-soon brief items. Close-out Y3: Recurring-work rule and occurrence receipts; independent request delivery acceptance. Remaining: automatic cadence and operational acceptance. Close-out Z4 (29 Nov 2026): delivered automatic dated recurring work through the existing cadence worker and task owner. Remaining: work rollover and independent acceptance. Close-out Z4b (30 Nov 2026): delivered automatic and operator-controlled planning-week rollover on the existing task. Remaining: independent acceptance."
   },
   {
@@ -688,7 +688,7 @@ export const TARGET_WORKFLOWS = [
     "name": "Brand revision",
     "release": "R1",
     "owner": "BrandMasterRevision",
-    "state": "PARTIAL",
+    "state": "BUILT_AWAITING_ACCEPTANCE",
     "blocker": "Versioned tenant master and independent approval; brand-specific policy remains. Close-out Z6b (30 Nov 2026): delivered independently reviewed brand policy versions pinned in collateral reviews and clean exports and checked in derivatives. Remaining: independent acceptance.",
     "goal": "Brand revision; v2.5: brand voice calibration, source revision and qualified review"
   },
@@ -705,7 +705,7 @@ export const TARGET_WORKFLOWS = [
     "name": "Product and portfolio lifecycle",
     "release": "R4",
     "owner": "MarketingProduct",
-    "state": "PARTIAL",
+    "state": "BUILT_AWAITING_ACCEPTANCE",
     "goal": "Product and portfolio lifecycle plus v2.3 portfolio strategy: lifecycle stage, investment and market priority per product, launch planning; v2.4: launch-readiness dependencies WF55, market/product change impact",
     "blocker": "Catalog authority and scoped product linking; complete portfolio lifecycle remains. Close-out Z6b (30 Nov 2026): delivered reviewed lifecycle transitions, investment priority, market prioritization and product retirement checks. Remaining: independent acceptance."
   },
@@ -741,7 +741,7 @@ export const TARGET_WORKFLOWS = [
     "name": "Workflow design and release",
     "release": "R3",
     "owner": "MarketingWorkflowService",
-    "state": "PARTIAL",
+    "state": "BUILT_AWAITING_ACCEPTANCE",
     "blocker": "Bounded signed offline workflow design and release; unrestricted execution remains blocked. Close-out K9 (30 Nov 2026): delivered the Workflow Studio authoring, compile and governed release screens with typed step contracts. Remaining: user migration and retirement of in-flight runs, runtime enforcement of step SLA/acceptance and independent acceptance. Close-out Z2 (29 Nov 2026, in-house): delivered runtime enforcement of signed step contracts (deadline and acceptance criteria travel with the gate; approval refused until every criterion is confirmed; overdue gates escalate through the cadence/notification queue) and moving in-flight runs to a newer release (completed non-gate steps carry over with their prerequisites; review gates re-run because approvals are bound to their release). Remaining: independent acceptance.",
     "goal": "Workflow design and release; v2.5: user-managed no-code workflow and typed forms/acceptance/SLA, validate/simulate/approve/release/migrate/retire"
   },
@@ -759,7 +759,7 @@ export const TARGET_WORKFLOWS = [
     "name": "Skill and learning release",
     "release": "R3",
     "owner": "SkillReleaseService",
-    "state": "PARTIAL",
+    "state": "BUILT_AWAITING_ACCEPTANCE",
     "blocker": "Evaluated skill evidence and release controls; complete runtime rollout/rollback remains. Close-out Z7b (30 Nov 2026): delivered approved skill canaries, promotion after executed safety checks, and automatic and manual rollback. Remaining: Independent acceptance.",
     "goal": "Skill and learning release; v2.4: human-accepted quality corrections and outcome evidence, evaluated release; v2.5: approved prompt/skill library, held-out evaluation, teaching feedback, benchmark, human release and rollback"
   },
@@ -884,7 +884,7 @@ export const TARGET_WORKFLOWS = [
     "name": "Regulated material review and lifecycle",
     "release": "R2",
     "owner": "ApprovalService",
-    "state": "PARTIAL",
+    "state": "BUILT_AWAITING_ACCEPTANCE",
     "goal": "Claim referencing, rulebook checks, reviewer routing, approval code, expiry, periodic re-review and withdrawal/recall of regulated materials under E40; v2.4: region/locale and source change, withdrawal and restricted safety routing",
     "blocker": "Approved in v2.3 (28 Nov 2026). Build-24 K6 (29 Nov 2026): delivered regulated material lifecycle: checks bound to the exact content digest, independent claims review, approval code, validity limited by reference expiry, re-review dates, expiry sweep, withdrawal and automatic re-open when a claim reference is retired. Close-out K8 (29 Nov 2026): delivered printed-copy recall notifications until each holder acknowledges (with K7 re-review notices). Remaining: linking a withdrawn regulated material to its field stock automatically; independent acceptance. Earlier note: Advisory and human-approved; no external effect until its release gate. Close-out Z3 (29 Nov 2026, in-house): delivered automatic linking of a withdrawn regulated material to its field stock: active stock moves to RECALL_REQUIRED in the same transaction (distribution blocked) and a critical recall signal is raised until the recall is recorded. Remaining: independent acceptance. R7b connects the regulated workspace to approved and working rulebook versions and a read-only draft check."
   },
@@ -902,7 +902,7 @@ export const TARGET_WORKFLOWS = [
     "name": "Trend to content fast lane",
     "release": "R3",
     "owner": "MarketingLearningService",
-    "state": "PARTIAL",
+    "state": "BUILT_AWAITING_ACCEPTANCE",
     "goal": "Trend detected, relevance and safety triage, time-boxed content proposal and expedited human approval under E44",
     "blocker": "Approved in v2.3 (28 Nov 2026). Build-24 K6 (29 Nov 2026): delivered trend-to-draft fast lane that refuses sensitive topics and produces a normal reviewed draft (template or governed AI), never a publication. Remaining: expedited reviewer routing and SLA (K7). Earlier note: Advisory and human-approved; no external effect until its release gate. Close-out Z4b (30 Nov 2026): delivered assigned independent trend draft review with a four-hour deadline and version pin. Remaining: independent operator acceptance."
   },
@@ -929,7 +929,7 @@ export const TARGET_WORKFLOWS = [
     "name": "Brand building and voice calibration",
     "release": "R1",
     "owner": "BrandMasterRevision",
-    "state": "PARTIAL",
+    "state": "BUILT_AWAITING_ACCEPTANCE",
     "goal": "Positioning, personality, palette/typography and logo direction, guidelines document, structured voice profile and voice scoring calibrated from human edits under E02; v2.4: versioned glossary and approved local voice context; v2.5: good/bad approved examples and voice calibration",
     "blocker": "Approved in v2.3 (28 Nov 2026). Build-24 K6 (29 Nov 2026): delivered structured brand voice profiles with independent approval, heuristic voice scoring, and brand-foundation proposals from approved context. Close-out Y5 (30 Nov 2026): delivered per-brand approved guidelines export, automatic capture of changed AI draft content into pending voice evidence, independent evidence review and proposed term updates. Remaining: reviewer acceptance, per-brand drafting UI selection, exact brand version pinning and revalidation. Close-out Z6 (29 Nov 2026): delivered internal brand selection, exact Brand Master and voice pinning, and audited revalidation. Remaining: independent acceptance."
   },
@@ -974,7 +974,7 @@ export const TARGET_WORKFLOWS = [
     "name": "Product launch and go-to-market readiness",
     "release": "R2",
     "owner": "CampaignService",
-    "state": "PARTIAL",
+    "state": "BUILT_AWAITING_ACCEPTANCE",
     "goal": "E06/E37/E38/WF25/WF40/E40: portfolio and territorial readiness, verified stock/claims/price, training, coordinated channels, hold or withdrawal",
     "blocker": "Product-owner-requested v2.4 target. Build-24 X1 (29 Nov 2026): delivered product/market readiness checklist, active human ownership and governed internal go/hold review with material approval validity recheck. Remaining: territory-specific stock and price verification, withdrawal, evidence refresh and coordinated downstream launch. Close-out Y3: Version-pinned territorial price and stock evidence with withdrawal and review. Remaining: authoritative source synchronization. Close-out Z6b (30 Nov 2026): delivered approved internal stock and price source synchronization with version-bound launch readiness. Remaining: independent acceptance."
   },
@@ -1019,7 +1019,7 @@ export const TARGET_WORKFLOWS = [
     "name": "Content repurposing and evergreen lifecycle",
     "release": "R2",
     "owner": "Creative & DAM",
-    "state": "PARTIAL",
+    "state": "BUILT_AWAITING_ACCEPTANCE",
     "goal": "E07/E10/E12/E13/E14/E40/WF06/WF45/WF46: content pillar and recurring series, approved-source derivatives, rights/freshness review, use and retirement; v2.5: resource/template bank and rights-bound reuse",
     "blocker": "Product-owner-requested v2.4 target. Versioned source/derivative, per-market rights, exact approval, where-used and withdrawal evidence; independent acceptance remains. Close-out Y1 (30 Nov 2026): delivered source-pinned derivative draft/review, rights scope, evergreen proposals and source withdrawal flags. Remaining: scheduled sweep, multi-asset where-used and content-series scheduling; independent acceptance. Close-out Z3 (29 Nov 2026, in-house): delivered the scheduled sweep (lapsed rights expire and flag their uses; approved derivatives past review date return to review) on the cadence pass, and multi-asset where-used (derivatives, templates, publications, renders, motion storyboards, designs pinning the image, rights attachments, with current clearance). Remaining: content-series scheduling and independent acceptance. Close-out Z6b (30 Nov 2026): delivered bounded recurring internal plans from current approved derivative versions through the native cadence. Remaining: independent acceptance."
   },
@@ -1046,7 +1046,7 @@ export const TARGET_WORKFLOWS = [
     "name": "Marketing quality and corrective action",
     "release": "R1",
     "owner": "MarketingIncidentResponseService",
-    "state": "PARTIAL",
+    "state": "BUILT_AWAITING_ACCEPTANCE",
     "goal": "E26/E23/E37/E19: defect containment, root cause, corrective/preventive tasks, effectiveness verification and reopen/close; v2.5: support, agent diagnostics and corrective action",
     "blocker": "Product-owner-requested v2.4 target. Build-24 K6 (29 Nov 2026): delivered corrective and preventive action cases with a state machine, audit trail and independent closure. Close-out Y5 (30 Nov 2026): delivered native CAPA root-cause template evidence, linked incident and independent timed effectiveness review. Close-out Z4 (29 Nov 2026): added audited reopening, scheduled corrective follow-up and due effectiveness alerts in the existing cadence. Remaining: independent operational acceptance. Part XV R8 (7 Dec 2026): AI quality on the CMO dashboard — drafts kept as written, edited (VoiceEditEvidence), discarded and acceptance rate per source (template and simulated labelled as not AI), plus brain-run completed vs needed-a-person; recorded figures, no auto-action."
   },
@@ -1055,7 +1055,7 @@ export const TARGET_WORKFLOWS = [
     "name": "Safety and product complaint escalation",
     "release": "R2",
     "owner": "Social & Community",
-    "state": "PARTIAL",
+    "state": "BUILT_AWAITING_ACCEPTANCE",
     "goal": "E18/E19/E40/E25/E26: restricted intake of potential safety/product complaints, urgent qualified-human routing, acknowledgment and escalation evidence",
     "blocker": "Product-owner-requested v2.4 target. Build-24 K6 (29 Nov 2026): delivered safety and complaint intake for every signed-in user: keyword screen (English and Arabic) that only routes, never assesses; CRITICAL cases due in 4 hours; forwarding requires a reference; independent closure. Remaining: connection to social/community intake (K7), tenant pharmacovigilance procedure configuration. Earlier note: Tenant-validated safety protocol and restricted access, no clinical/legal assessment or automated regulatory reporting; independent acceptance remains. Close-out Y5 (30 Nov 2026): delivered independently reviewed tenant safety procedure and linked community intake. Remaining: restricted specialist routing and applying procedure to all native intake surfaces. Close-out Z4b (30 Nov 2026): delivered restricted specialist routing and overdue acknowledgment takeover for quality, community, form, support and field inputs. Remaining: qualified protocol acceptance."
   },
@@ -1082,7 +1082,7 @@ export const TARGET_WORKFLOWS = [
     "name": "Localization and regional release",
     "release": "R2",
     "owner": "Creative & DAM",
-    "state": "PARTIAL",
+    "state": "BUILT_AWAITING_ACCEPTANCE",
     "goal": "E12/E13/E14/E40/WF06/WF45: translation request, glossary/memory, locale/market/rights checks, qualified local review and exact asset release; v2.5: localized template/industry rules and qualified acceptance",
     "blocker": "Product-owner-requested v2.4 target. Local claim/product rights, RTL/accessibility and version-bound approval; no inherited source approval; independent acceptance remains. Close-out Y1 (30 Nov 2026): delivered source-pinned locale variants, separate translation and regional review and reused E40 checks. Remaining: market-specific product entitlement registry and rendered localization acceptance; independent acceptance. Close-out Z1 (29 Nov 2026, in-house, no new packages): delivered rendered localization acceptance for motion: every language version must be complete, pass reading-time checks and fit the frame before it renders. Remaining: market-specific product entitlement registry and independent acceptance. Close-out Z6b (30 Nov 2026): delivered independent market entitlement approval with exact product and locale checks during regional content review. Remaining: independent acceptance. Round 3a (30 Nov 2026): Market entitlement prices display and accept amounts in the selected currency."
   },
@@ -1100,7 +1100,7 @@ export const TARGET_WORKFLOWS = [
     "name": "SLA definition, measurement and escalation",
     "release": "R1",
     "owner": "MarketingWorkflowService",
-    "state": "PARTIAL",
+    "state": "BUILT_AWAITING_ACCEPTANCE",
     "goal": "E37/E24/E26: versioned policy/calendar, reproducible clocks, warning, pause, breach, escalation and reporting",
     "blocker": "Product-owner-requested v2.5 target. Delivered 29 Nov 2026 (PARTIAL): pure business-hours SLA clock with warning/breach candidate keys, applied to community case deadlines; no escalation dispatch or exception workflow yet. Remaining: Working-time/DST, historical deadlines, authorized exceptions, idempotent escalation and independent acceptance remain. Close-out Y2 (30 Nov 2026): Delivered immutable calendar revisions, support deadline pins and audited pause/resume/extension. Remaining: automatic observance selection, K8 pause-aware cadence, full cross-owner escalation and acceptance. Close-out Z4 (29 Nov 2026): delivered pause-aware support escalation through the existing notification sweep. Remaining: observance selection and cross-owner escalation. Close-out Z4b (30 Nov 2026): delivered market-specific support calendar pins with exact national observances and cross-owner work, support and lead escalation. Remaining: independent operator acceptance. R8 (7 Dec 2026): pending approvals remind approvers once after approvals.reminderHours (default 24) and escalate once to managers after approvals.escalationHours (default 72), never to the requester. Workspace redesign (8 Dec 2026): The Settings automation section links to the existing approval routing and reminder controls using the current role permissions."
   },
@@ -1109,7 +1109,7 @@ export const TARGET_WORKFLOWS = [
     "name": "Functional and industry management kit lifecycle",
     "release": "R1",
     "owner": "MarketingWorkflowService",
-    "state": "PARTIAL",
+    "state": "BUILT_AWAITING_ACCEPTANCE",
     "goal": "S10/S12/WF44: versioned installable configuration bundles, functional and all 22 industry kits, dry-run, customization, upgrade and uninstall",
     "blocker": "Product-owner-requested v2.5 target. Signed references, compatible dependencies, owner approvals, restrictive overlays and no implicit grants; marketplace remains R5. Build-24 X4 (29 Nov 2026): delivered ten functional and all 22 industry starter kit suggestions with settings dry-run. Remaining: transactional installation, upgrades, customization and uninstall; independent acceptance. Close-out Y2 (30 Nov 2026): Delivered atomic reviewed install of native task templates/settings and drift-preserving uninstall. Remaining: approved version upgrade when catalog advances, native layout/rule defaults and full uninstall reconciliation. Close-out Z5b (30 Nov 2026): delivered versioned catalog upgrade and uninstall with reconciliation of unchanged owned services and preservation of tenant changes. Remaining: independent acceptance."
   },
@@ -1127,7 +1127,7 @@ export const TARGET_WORKFLOWS = [
     "name": "Custom fields, forms and bounded business rules",
     "release": "R1",
     "owner": "Identity & Governance",
-    "state": "PARTIAL",
+    "state": "BUILT_AWAITING_ACCEPTANCE",
     "goal": "WF22/E24/E25: typed tenant extension schema, forms, validation, safe expressions, version and migration",
     "blocker": "Product-owner-requested v2.5 target. No arbitrary code or policy bypass; owner-reviewed schemas, permissions, compatibility and independent acceptance remain. Build-24 X4 (29 Nov 2026): delivered versioned typed field definitions, reserved-key protection and server-side form validation preview. Remaining: custom values on object saves, layouts and bounded expression rules; independent acceptance. Close-out K10 (30 Nov 2026): delivered typed custom field values on campaign, task, event, asset, lead and engagement records, validated against the field definitions, owner-permission gated, versioned and audited. Remaining: values inside each owner's own save form, layouts and bounded expression rules; independent acceptance. Close-out Z5 (29 Nov 2026): delivered bounded conditional required-field expressions for preview and custom field value saves. Remaining: owner-native forms, layouts and independent acceptance. Close-out Z5b (30 Nov 2026): delivered configurable labelled field sections and ordering on the six native owner screens using the audited values owner. Remaining: independent acceptance."
   },
@@ -1136,7 +1136,7 @@ export const TARGET_WORKFLOWS = [
     "name": "Cross-owner configuration release and rollback",
     "release": "R3",
     "owner": "MarketingWorkflowService",
-    "state": "PARTIAL",
+    "state": "BUILT_AWAITING_ACCEPTANCE",
     "goal": "WF22/WF29/WF30/WF31: versioned change package, impact, isolated simulation, owner approvals, staged release, monitoring and rollback",
     "blocker": "Product-owner-requested v2.5 target. No parallel configuration owner or authority; signed dependencies, partial activation recovery, runtime version pinning and independent acceptance remain. Build-24 X4 (29 Nov 2026): delivered version-bound organization settings package preview and independent exact review. Remaining: staged application, monitoring and rollback across owners; independent acceptance. Close-out K10 (30 Nov 2026): delivered atomic apply of an independently approved package through the single settings writer, post-apply verification, and rollback that restores the prior values only when nothing changed since, with an append-only release log. Remaining: packages spanning owners beyond organization settings, staged/canary application and independent acceptance. Close-out Z5b (30 Nov 2026): delivered version-pinned packages spanning organization settings and the work service catalog, targeted canary application, verified promotion and rollback. Remaining: independent acceptance."
   },
@@ -1145,7 +1145,7 @@ export const TARGET_WORKFLOWS = [
     "name": "Master data import, validation and reconciliation",
     "release": "R4",
     "owner": "Integration Hub",
-    "state": "PARTIAL",
+    "state": "BUILT_AWAITING_ACCEPTANCE",
     "goal": "E16/E33/WF44: authorized staged imports, mapping, preview, dedupe, conflict and reconciliation with authoritative systems",
     "blocker": "Product-owner-requested v2.5 target. Source authority, row permissions, idempotency, secret-free export and independent acceptance remain; no unauthorized ERP/CRM writes. Build-24 X4 (29 Nov 2026): delivered bounded prepared-row import preview, normalized deduplication and explicit consent evidence validation. Remaining: CSV upload/mapping, authoritative batched commit and reconciliation; independent acceptance. Close-out Y2 (30 Nov 2026): Delivered mapped CSV staging, independent review, native synthetic contact/product/event batch commits with owner validation errors isolated by row and idempotent reconciliation. Remaining: approved updates, full import and load acceptance. Close-out Z5b (30 Nov 2026): delivered approved version-pinned native product and event updates, synthetic contact consent updates, bounded previews and a 10,000-row rehearsal. Remaining: independent acceptance. R7a bounds the transaction window for audited 100-row import commits under the restricted runtime role."
   },
@@ -1163,7 +1163,7 @@ export const TARGET_WORKFLOWS = [
     "name": "Application support and administrative service lifecycle",
     "release": "R1",
     "owner": "MarketingIncidentResponseService",
-    "state": "PARTIAL",
+    "state": "BUILT_AWAITING_ACCEPTANCE",
     "goal": "S12/S13/WF41/WF69: help, tickets, SLA, investigation, resolution, acknowledgment, reopen and privacy-safe diagnostics",
     "blocker": "Product-owner-requested v2.5 target. Existing incident and tenancy owners retained; scoped operator support, evidence, redaction and independent acceptance remain. Build-24 X4 (29 Nov 2026): delivered requester-scoped support tickets, WF69 deadline, assignment, resolution, acknowledgment and reopen. Close-out K8 (29 Nov 2026): delivered overdue support notifications to the assignee (or support managers when unassigned) and resolution notices to the requester. Remaining: operator diagnostics and service-level coverage; independent acceptance. Close-out Y2 (30 Nov 2026): Delivered support clock history and privacy-safe worker diagnostics. Remaining: full cadence integration and independent acceptance. Close-out Z4 (29 Nov 2026): delivered pause-aware cadence on the native support clock. Remaining: independent acceptance."
   },
@@ -1181,7 +1181,7 @@ export const TARGET_WORKFLOWS = [
     "name": "Agent teaching through approved examples",
     "release": "R3",
     "owner": "MarketingLearningService",
-    "state": "PARTIAL",
+    "state": "BUILT_AWAITING_ACCEPTANCE",
     "goal": "E05/E23/WF31: labelled positive/negative examples, rights/purpose, annotation, reference and held-out corpora, reviewed feedback",
     "blocker": "Product-owner-requested v2.5 target. No automatic fine-tuning; license, ACL, corpus separation, revocation, evaluation and independent acceptance remain. Build-24 X5 (29 Nov 2026): delivered reviewed rights-bearing positive and negative teaching examples with held-out simulation. Remaining: runtime evaluation, retention and promotion; No automatic fine-tuning; independent acceptance. Close-out Z7b (30 Nov 2026): delivered runtime evaluation against independently reviewed, retained held-out examples and versioned expiry and retirement. Remaining: Independent acceptance."
   },
@@ -1199,7 +1199,7 @@ export const TARGET_WORKFLOWS = [
     "name": "Step-level acceptance and output evaluation",
     "release": "R1",
     "owner": "ApprovalService",
-    "state": "PARTIAL",
+    "state": "BUILT_AWAITING_ACCEPTANCE",
     "goal": "E13/E24/E25/E26: input/output contracts, exact version/digest, hard gates, weighted rubrics, independent review, rework and downstream eligibility",
     "blocker": "Product-owner-requested v2.5 target. Delivered 29 Nov 2026 (PARTIAL): completed DAG output digest pinned to the approval scope so a changed output re-opens independent review. Remaining: No parallel approval engine; mandatory gates non-overridable, evaluator uncertainty, scoped exceptions and independent acceptance remain. Close-out Z2 (29 Nov 2026, in-house): delivered mandatory, non-overridable acceptance gates at decision time and a skip path that can never skip review gates or steps with acceptance criteria. Remaining: evaluator uncertainty and independent acceptance. Close-out round 2 (30 Nov 2026, in-house): delivered evaluator uncertainty handling in the one approval owner. A reviewer who cannot decide records what they are unsure about (named acceptance criteria, or the overall outcome) with a note, instead of guessing. The gate stays open and the requester is told. The unsure reviewer can no longer approve it (reassign a pinned gate) but may still reject it. A different reviewer must approve, and must write how the doubt was resolved; that resolution goes into the decision audit. The run inspector now shows acceptance checkboxes, recorded uncertainty and the resolution field. Remaining: independent acceptance."
   },
@@ -1226,7 +1226,7 @@ export const TARGET_WORKFLOWS = [
     "name": "Human supervision and controlled agent intervention",
     "release": "R3",
     "owner": "BrainRunLedgerService",
-    "state": "PARTIAL",
+    "state": "BUILT_AWAITING_ACCEPTANCE",
     "goal": "E24/E26: scoped inspect, guidance, pause, resume, reassign, revision, termination, fencing and reconciliation",
     "blocker": "Product-owner-requested v2.5 target. Typed audited controls, no retroactive changes or ambiguous effect replay; revocation, worker recovery and independent acceptance remain. Build-24 X5 (29 Nov 2026): delivered simulation profile pause and existing pending-run cancellation. Remaining: active run fencing, step controls and recovery; independent acceptance. Close-out K9 (30 Nov 2026): delivered supervisor pause, resume, guidance and terminate on offline DAG runs with lease fencing (lease cleared and generation bumped so in-flight workers fail their fence), an append-only supervision log enforced by trigger, and audit. Remaining: per-step controls (skip, retry, reassign within the run), brain-run parity and worker recovery drills; independent acceptance. Close-out Z2 (29 Nov 2026, in-house): delivered per-step controls inside a run: retry of a stuck or uncertain agent/command step, and skip of a non-gate step only after an independent supervisor's governed decision; every action audited and fenced (lease generation bumped). Remaining: brain-run parity and worker recovery drills (Z8); independent acceptance. Close-out Z8 (29 Nov 2026): delivered worker recovery drills (lease takeover, crashed render reclaim). Remaining: brain-run parity for step controls and independent acceptance. Close-out round 2 (30 Nov 2026, in-house): delivered brain-run parity in BrainRunLedgerService, with audited controls fenced by the run's last update. Pause and resume a run that has not started. Terminate a run: a worker still running loses its checkpoint fence. Retry the waiting step only when no agent execution completed or is still running for it. Reconcile adopts exactly one completed, un-checkpointed execution in the same transaction as its checkpoint. Skip the waiting non-final step only after a second supervisor approves; the causation chain then continues from the last executed step. Controls are in the Workforce tab. Nothing is replayed automatically. Remaining: independent acceptance."
   },
@@ -1235,7 +1235,7 @@ export const TARGET_WORKFLOWS = [
     "name": "Knowledge gap and conflict resolution",
     "release": "R1",
     "owner": "MarketingLearningService",
-    "state": "PARTIAL",
+    "state": "BUILT_AWAITING_ACCEPTANCE",
     "goal": "E05/E23/WF71: missing, stale or contradictory evidence, source owner clarification, reviewed replacement, impact and revalidation",
     "blocker": "Product-owner-requested v2.5 target. Delivered 29 Nov 2026 (PARTIAL): an independently reviewed conflict between knowledge sources holds agent context retrieval and DAG evidence until a human resolves it. Remaining: No invented fact or silent overwrite; authority precedence, revoked context, dependency review and independent acceptance remain. Close-out Y5 (30 Nov 2026): delivered deterministic conflict scan and advisory precedence, existing reviewed graph hold path. Remaining: explicit conflict resolution/replacement and dependent-draft impact revalidation. Close-out Z3 (29 Nov 2026, in-house): delivered explicit governed resolution of a reviewed conflict: keep one source (the other is replaced through the shared revocation that scrubs chunks, memories, edges and skill proposals) or record both valid; proposer and decider must differ; the hold lifts on approval and the impact report lists workflow runs whose cited evidence must be re-checked (the evidence gate blocks them at their next step). Remaining: independent acceptance."
   },
@@ -1244,7 +1244,7 @@ export const TARGET_WORKFLOWS = [
     "name": "AI workforce performance and development",
     "release": "R3",
     "owner": "AgentRuntime",
-    "state": "PARTIAL",
+    "state": "BUILT_AWAITING_ACCEPTANCE",
     "goal": "WF27/WF31/E37/E20: role coverage, capacity, SLA, accepted quality, cost, diagnostics and human development plans",
     "blocker": "Product-owner-requested v2.5 target. No autonomous manifest/skill promotion; evidence and denominator, bounded role changes, retirement and independent acceptance remain. Build-24 X5 (29 Nov 2026): delivered simulation preview and acceptance counts. Remaining: runtime telemetry, evaluation and cost accounting; independent acceptance. Close-out Z7 (29 Nov 2026): delivered execution telemetry and permissioned estimated and verified costs from the existing ledgers. Remaining: runtime evaluation and independent acceptance. Close-out Z7b (30 Nov 2026): delivered recorded scores and held-out coverage tied to real execution IDs alongside existing internal model-budget telemetry. Remaining: Independent acceptance. R5b (1 Dec 2026): per-agent turnaround against a company target (on-time rate, median and slowest-5% duration, stuck and failed runs) with estimated spend, and automatic release of stale AI budget reservations."
   },
@@ -1469,7 +1469,7 @@ export const TARGET_STUDIOS = [
     "name": "Agent Studio",
     "release": "R3",
     "owner": "AgentRuntime",
-    "state": "PARTIAL",
+    "state": "BUILT_AWAITING_ACCEPTANCE",
     "goal": "Agent Studio; v2.5: tenant agent setup, individual/group chat, playground, benchmark and supervision console" ,
     "blocker": "Build-24 X5 (29 Nov 2026): delivered workforce profile, teaching, conversation and supervision screens. Remaining: full runtime Agent Studio and integrations; independent acceptance. Close-out K9 (30 Nov 2026): delivered agent teams in the AI agents workspace. Remaining: full runtime Agent Studio and integrations; independent acceptance. Close-out Z7b (30 Nov 2026): delivered Agent Studio access to runtime policies, reviewed canaries, live execution evaluation records and retention controls. Remaining: Independent acceptance. Round 11a (9 Dec 2026): the Create and Home hub navigation opens the existing studio sections and forwards legacy workspace links."
   },
@@ -1496,7 +1496,7 @@ export const TARGET_STUDIOS = [
     "name": "Knowledge & Learning Studio",
     "release": "R3",
     "owner": "MarketingLearningService",
-    "state": "PARTIAL",
+    "state": "BUILT_AWAITING_ACCEPTANCE",
     "goal": "Knowledge & Learning Studio; v2.5: document center, approved teaching corpora, prompt/skill library and conflict resolution",
     "blocker": "Close-out Z5b (30 Nov 2026): delivered a Knowledge Studio library joining live document corpora, approved teaching evidence, native prompt and skill records and the conflict workflow. Remaining: independent acceptance. Round 11a (9 Dec 2026): the Knowledge hub navigation opens the existing studio sections and forwards legacy workspace links."
   },
@@ -1514,7 +1514,7 @@ export const TARGET_STUDIOS = [
     "name": "Operations & Reliability",
     "release": "R0",
     "owner": "MarketingIncidentResponseService",
-    "state": "PARTIAL",
+    "state": "BUILT_AWAITING_ACCEPTANCE",
     "blocker": "Close-out Z8 (29 Nov 2026): worker health, incidents, supervision and recovery exist, with SRE drills (lease takeover, outbox replay, crashed render, backup and restore) as tests. Remaining: independent acceptance. Round 11a (9 Dec 2026): the Settings hub navigation opens the existing studio sections and forwards legacy workspace links.",
     "goal": "Operations & Reliability; v2.5: supervision/recovery, support, incidents, security and diagnostics"
   }
@@ -1665,15 +1665,17 @@ export const TARGET_BLUEPRINT_VERSION='3.0' as const;
 /** The date this registry revision records, used to check that a deferred review date is in the future. */
 export const TARGET_AS_OF_DATE='2026-12-10' as const;
 /** The lifecycle order of the states, for reports and for reading the rules table. */
-export const TARGET_STATES:readonly TargetState[]=['NOT_IMPLEMENTED','DRAFT_ONLY','PARTIAL','VERIFIED_IMPLEMENTED','DEFERRED'];
+export const TARGET_STATES:readonly TargetState[]=['NOT_IMPLEMENTED','DRAFT_ONLY','PARTIAL','BUILT_AWAITING_ACCEPTANCE','VERIFIED_IMPLEMENTED','DEFERRED','BLOCKED_EXTERNAL'];
 /** Every state change has a stated entry condition. VERIFIED_IMPLEMENTED is reachable only from PARTIAL, and only
  * with a PASS acceptance record that carries a customer action (acceptance-records.ts enforces that part). */
 export const TARGET_STATE_RULES:Readonly<Record<TargetState,{canEnterFrom:readonly TargetState[];requires:string}>>={
  NOT_IMPLEMENTED:{canEnterFrom:['DRAFT_ONLY','DEFERRED'],requires:'nothing'},
  DRAFT_ONLY:{canEnterFrom:['NOT_IMPLEMENTED','DEFERRED'],requires:'a note in blocker naming what was drafted'},
- PARTIAL:{canEnterFrom:['DRAFT_ONLY','DEFERRED','VERIFIED_IMPLEMENTED'],requires:'a dated note in blocker naming what is delivered and what remains'},
- VERIFIED_IMPLEMENTED:{canEnterFrom:['PARTIAL'],requires:'a PASS acceptance record with a customer action'},
- DEFERRED:{canEnterFrom:['NOT_IMPLEMENTED','DRAFT_ONLY','PARTIAL'],requires:'deferred.reason and a future deferred.reviewDate'},
+ PARTIAL:{canEnterFrom:['DRAFT_ONLY','DEFERRED','VERIFIED_IMPLEMENTED','BUILT_AWAITING_ACCEPTANCE'],requires:'a dated note in blocker naming what is delivered and what remains'},
+ BUILT_AWAITING_ACCEPTANCE:{canEnterFrom:['PARTIAL'],requires:'a dated note in blocker whose last Remaining clause names independent acceptance and no other outstanding item'},
+ VERIFIED_IMPLEMENTED:{canEnterFrom:['PARTIAL','BUILT_AWAITING_ACCEPTANCE'],requires:'a PASS acceptance record with a customer action'},
+ DEFERRED:{canEnterFrom:['NOT_IMPLEMENTED','DRAFT_ONLY','PARTIAL','BUILT_AWAITING_ACCEPTANCE','BLOCKED_EXTERNAL'],requires:'deferred.reason and a future deferred.reviewDate'},
+ BLOCKED_EXTERNAL:{canEnterFrom:['PARTIAL','BUILT_AWAITING_ACCEPTANCE'],requires:'a blocker naming the external dependency and the party outside this codebase who owns it'},
 };
 /** Whether one state may follow another. Reads TARGET_STATE_RULES; there is no second list of allowed moves. */
 export function canTransition(from:TargetState,to:TargetState):boolean{
@@ -1706,6 +1708,84 @@ export function assertRegistryStates():void{
  if(problems.length)throw new Error('Registry state rules violated - '+problems.join('; '));
 }
 export const TARGET_COUNTS = {engines:52,workflows:102,studios:13,brains:10,personas:13} as const;
+
+/** One claim was withdrawn before it became a row, and it is recorded here rather than deleted, because the reason it
+ * was wrong is the defect this register keeps finding: a security review reported that the customer erasure path
+ * deleted nothing and issued a signed certificate saying it had. The reviewer's own parser required an explicit FOR
+ * clause on CREATE POLICY and silently dropped every policy written without one, which defaults to FOR ALL and so
+ * includes DELETE. The customer tables have that shape, the deletes work, and the certificate counts are real. A parser
+ * that discards what it cannot parse and reports clean is the same habit as a gate that passes on an empty set.
+ */
+/** Defects in the tree the register must hold so they are not rediscovered from scratch. A row here is a declaration
+ * with no reader, or a reference with no constraint: the two shapes that produce most of the defects this repository
+ * makes. Each row names the file and line a reviewer can open, and the gate the defect actually blocks, because a row
+ * that overstates its urgency is discounted along with the ones that do not. */
+export type TargetDefectGate='PILOT'|'FIRST_REAL_SEND'|'GENERAL_AVAILABILITY';
+export type TargetDefect={id:string;title:string;evidence:readonly string[];reasoning:string;blocker:string;gate:TargetDefectGate;owner:string};
+export const TARGET_DEFECTS:readonly TargetDefect[]=[
+ {id:'D01',title:'AgentConversationMessage has no relation to AgentConversation',
+  evidence:['prisma/schema.prisma'],
+  reasoning:'threadId is a plain String on AgentConversationMessage, so nothing stops a message pointing at a thread that does not exist and deleting a thread does not reach its messages. AgentConversationParticipant carries the relation on the same column, which is the proof it was meant to be there and was omitted on one table only.',
+  blocker:'Add the thread relation and the foreign key on AgentConversationMessage; a migration that backfills or rejects orphan threadIds, and a test that a delete of a thread reaches its messages.',
+  gate:'GENERAL_AVAILABILITY',owner:'MarketingOsSchema'},
+ {id:'D02',title:'WorkflowExecution carries workflowType as a string, not a draft id',
+  evidence:['prisma/schema.prisma'],
+  reasoning:'No run can be traced to the draft that produced it, so which version ran is unanswerable from the schema. That makes acceptance evidence unable to name the version that was accepted, which is the field that makes an acceptance record worth anything.',
+  blocker:'Bind a run to the exact draft and version it executed, and surface that version on the acceptance record; a test that two versions of one workflow produce distinguishable runs.',
+  gate:'PILOT',owner:'MarketingOsWorkflow'},
+ {id:'D03',title:'LiveEmailSender trusts eligibleContactIds instead of reading consent, and is never constructed',
+  evidence:['apps/api/src/connectors/email-live-send.ts'],
+  reasoning:'The only person-directed email path takes eligibility as an argument rather than reading the consent ledger, and it is never constructed outside its own file, so the path is dead code. It does not block the pilot, because nothing reaches a real person today: no live email source exists and the effects flag is off. It blocks the first commit that wires a real send.',
+  blocker:'Read eligibility from the consent ledger inside the sender rather than accepting it as an argument, construct it from a live source, and prove a send refuses an ineligible contact.',
+  gate:'FIRST_REAL_SEND',owner:'MarketingOsEmail'},
+ {id:'D04',title:'reply.meta reaches a real person in a direct message with no consent concept',
+  evidence:['apps/api/src/social-inbox.service.ts'],
+  reasoning:'The reply path is wired and reaches a person, and it has no consent or suppression concept at all. It does not block the pilot because external effects are off by default, and it blocks the first commit that enables a real reply.',
+  blocker:'Consult the consent ledger on the reply path before addressing a person, with a refusal test; reuse the ledger rather than adding a second suppression list.',
+  gate:'FIRST_REAL_SEND',owner:'MarketingOsSocial'},
+ {id:'D05',title:'campaign-publication declares a block reason nothing produces',
+  evidence:['apps/api/src/campaign-publication.service.ts'],
+  reasoning:'audience_consent_and_suppression_not_verified is an entry in SANDBOX_LIMITATIONS rather than a block reason anything emits, which is the declared-with-no-producer shape: a control that reads as present and is not. It does not block the pilot because no publication reaches a real channel today.',
+  blocker:'Produce the reason from the consent ledger on the publication path, or delete the declaration; a test that a publication without verified consent returns that exact reason.',
+  gate:'FIRST_REAL_SEND',owner:'MarketingOsPublish'},
+ {id:'D06',title:'AgentConversation and AgentConversationMessage have no DELETE policy, and nothing deletes them',
+  evidence:['prisma/migrations/20261129160000_x5_ai_workforce/migration.sql'],
+  reasoning:'Both tables carry explicit SELECT, INSERT and UPDATE policies and no DELETE. Nothing deletes them and there is no DELETE route anywhere in the API, so the honest reading is that no delete is intended. The cascade the thread relation adds is therefore a schema invariant with no reachable trigger: it fires only where a delete is permitted, and today none is. This is not a missing policy, and a row that said missing would imply someone should add one.',
+  blocker:'Decide whether a conversation thread may ever be deleted. If it may not, add the declared refusal the codebase already uses elsewhere (ProviderCredential_no_delete with USING false) so the intent is recorded in the schema rather than inferred from an absence.',
+  gate:'GENERAL_AVAILABILITY',owner:'MarketingOsSchema'},
+ {id:'D07',title:'validateErasureCertificate accepts a certificate that removed nothing',
+  evidence:['packages/contracts/src/customer-plane.ts'],
+  reasoning:'rowsRemoved is validated as a non-negative integer, so a certificate reporting zero removals would pass. It cannot be produced today because the deletes work, so this is a missing floor rather than a false certificate: hardening, not a compliance failure.',
+  blocker:'Require a positive floor on the stores a request reached, with a test that a certificate reporting zero removals is rejected, and keep the floor out of the way of a store that legitimately holds nothing for that person.',
+  gate:'GENERAL_AVAILABILITY',owner:'MarketingOsCustomerPlane'},
+ {id:'D08',title:'110 of 185 tables have no delete coverage, and the census passes all 185',
+  evidence:['prisma/schema.prisma'],
+  reasoning:'75 tables carry either an explicit DELETE or a FOR ALL policy and 110 carry neither. The census counts policies and reports all 185 covered, which is why nobody has noticed. The gate this implies fails nothing today, so it is a documentation gate that forces a written reason for 110 tables, not a fix. Its prospective value is real: one of the 110 is User, and a staff-account erasure written tomorrow would silently no-op.',
+  blocker:'Make every table declare its delete intent, in the shape ProviderCredential_no_delete already uses (an explicit USING false deny), and have the census fail on a table that declares neither a policy nor a reasoned refusal.',
+  gate:'GENERAL_AVAILABILITY',owner:'MarketingOsSchema'},
+ {id:'D09',title:'Two existing fetch call sites bypass any authorisation record',
+  evidence:['apps/api/src/scientific-literature.connector.ts','apps/api/src/connectors/live-connector-transport.ts'],
+  reasoning:'Neither takes a user-supplied URL, so neither is a defect today: both fetch addresses fixed in code. It is recorded because a governed egress path now exists (governed-web-acquisition.ts) and these two do not use it, so "one egress path" is a claim the code does not yet support. Making them use it is a behaviour change behind a review, not a refactor to slip into another branch.',
+  blocker:'Decide whether every outbound fetch must pass the governed path. If yes, move both call sites with tests that prove the fixed addresses still resolve and that a refusal is recorded rather than thrown away.',
+  gate:'GENERAL_AVAILABILITY',owner:'MarketingOsApi'},
+ {id:'D10',title:'E01 cannot close on code alone: source authority needs a recorded owner decision',
+  evidence:['packages/contracts/src/blueprint-v2.ts'],
+  reasoning:'E01 blockers name two remaining halves. Authorised website extraction is work and now has a governed primitive. Source authority verification is a decision: the blocker itself records profileAuthoritative:false, and no amount of code makes a source authoritative. Recording it here as work would put a decision in the pile a developer can empty.',
+  blocker:'The owner records which sources are authoritative for the business profile and on what evidence, so profileAuthoritative can be set true with a reason; until then E01 stays open whatever the code does.',
+  gate:'GENERAL_AVAILABILITY',owner:'OwnerDecision'},
+ {id:'D11',title:'The shared simulation badge renders its value and separator with no space between them',
+  evidence:['apps/web/src/features/social/SocialPublishing.tsx'],
+  reasoning:'At the Simulation badge the value and its separator are separate JSX children with a newline between them, and JSX drops a newline-only text node, so the reader sees Simulation: SUCCESSSUCCESS. A copy pass found it and correctly preserved the rendered English byte for byte rather than fixing it inside a translation diff, which is why it is a row and not a silent edit.',
+  blocker:'Render the separator as its own text node or as part of one template string, and add a render test that asserts the visible text of that badge, so the next copy pass cannot preserve the defect again.',
+  gate:'GENERAL_AVAILABILITY',owner:'MarketingOsSocial'},
+ {id:'D12',title:'The defect register has no reader outside its own test',
+  evidence:['packages/contracts/src/blueprint-v2.ts'],
+  reasoning:'TARGET_DEFECTS is exported from the package root but nothing in the product reads it: the only consumer is its own test. A register nobody consults is the same defect it was built to record, a declaration with no reader, and it would rot like the fields it replaced. Recorded rather than quietly fixed, because the fix is a change to the launch gate rather than to this list.',
+  blocker:'Have the go/no-go gate report the open defects that block the gate it is evaluating, so the list is read on every launch check and not only in CI.',
+  gate:'GENERAL_AVAILABILITY',owner:'MarketingOsContracts'},
+];
+/** Defects the register holds, by the gate they block. */
+export function defectsAtGate(gate:TargetDefectGate):readonly TargetDefect[]{return TARGET_DEFECTS.filter(d=>d.gate===gate);}
 export const RELEASE_GATES = {
  R0:['Migration dry-run on existing data','Multi-process staging fault injection','Provider billing discrepancy governance','High vulnerability review','Restore drill'],
  R1:['Two tenants and agency grant isolation','PostgreSQL RLS on tenant tables','Scoped IAM/ABAC and entitlement checks','Exact content/audience approval binding','Versioned asset rights'],
