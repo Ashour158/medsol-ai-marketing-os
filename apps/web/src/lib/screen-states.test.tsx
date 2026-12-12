@@ -6,6 +6,11 @@
  * repository has ever rendered one. This file renders real components through
  * `renderToStaticMarkup` (no DOM required) and audits what they actually put on screen.
  *
+ * THE MARKERS BELOW. A case written as `it.fails` records a defect that is still open, and it
+ * reports RED on the commit that fixes the defect, not on the one that causes a regression. The
+ * commit that fixes a marked defect flips its marker to `it` in the same commit. Never flip a
+ * marker to make a suite quiet: an open defect keeps its marker until the code closes it.
+ *
  * HOW IT RUNS. `apps/web/tsconfig.json` sets `"jsx": "preserve"` and vitest 4 runs on
  * rolldown-vite, so a JSX test file (and every component it imports) fails to parse until a
  * vitest config for `apps/web` sets `oxc: {jsx: {runtime: "automatic"}}`. That config is not in
