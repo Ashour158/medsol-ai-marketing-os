@@ -1,8 +1,9 @@
 # Medsol AI Marketing OS
 
-An AI marketing operating system for an enterprise marketing department, built as a pnpm monorepo:
-one API (`apps/api`), one web application (`apps/web`), four shared packages (`agent-runtime`,
-`contracts`, `domain`, `policy`) and a single Prisma schema of 189 models.
+An AI marketing operating system for an enterprise marketing department: a TypeScript monorepo on
+pnpm workspaces, one NestJS API over Prisma and PostgreSQL (`apps/api`), one Next.js App Router web
+application with a server-side proxy in front of that API (`apps/web`), four shared packages
+(`contracts`, `agent-runtime`, `policy`, `domain`) and a single Prisma schema of 189 models.
 
 Current release: v0.2.0, an executable governance vertical slice. It is industry-neutral: industry
 specifics arrive through [industry packs](docs/blueprint-v2/MASTER_BLUEPRINT.md), and the Command
@@ -45,14 +46,30 @@ including what it deliberately leaves for later hardening, is
 
 ## 3. Run it
 
-    pnpm install
-    pnpm prisma generate
-    pnpm typecheck
-    pnpm test
-    pnpm build
+The check sequence is the one in `AGENTS.md`, and the workspace libraries have to be built before
+either app typechecks, because both consume their compiled output:
 
-`pnpm dev` starts the API and the web application together. Configuration, including the connector
-tokens the read-only integrations expect, is documented in
+    pnpm install --frozen-lockfile
+    pnpm exec prisma generate --schema prisma/schema.prisma
+    pnpm --filter './packages/**' build
+    pnpm -r typecheck
+    pnpm -r test
+
+`pnpm dev` starts the API and the web application together. The API reads its configuration from the
+environment and refuses to start on an inconsistent combination; `apps/api/src/runtime-auth-configuration.ts`
+holds the startup policy. For local work it runs in bootstrap mode (`MARKETING_AUTH_MODE=bootstrap`,
+the default), which needs no identity provider. The web application is stricter: sign-in is an
+authorization-code flow with PKCE, state and nonce against a real issuer, and there is no local
+bypass, so a working OIDC issuer is required to use the workspace.
+
+Two endpoints are always unauthenticated: `GET /health/ready` (database reachability, runtime role,
+worker heartbeats) and `GET /health/metrics`. Readiness reports `productionCertified:false` and
+`realProviderOperationsVerified:false` on purpose: it answers "can this process serve traffic", not
+"is this release certified".
+
+PostgreSQL integration cases switch on with `MARKETING_DB_INTEGRATION=1`, which needs `DATABASE_URL`
+for migrations and `MARKETING_INTEGRATION_RUNTIME_DATABASE_URL` for a restricted login; the service
+tests reject a superuser, `BYPASSRLS` or `CREATEROLE` role. Connector tokens are documented in
 [docs/launch/LIVE_CONNECTORS.md](docs/launch/LIVE_CONNECTORS.md).
 
 ## 4. What is deliberately not built
