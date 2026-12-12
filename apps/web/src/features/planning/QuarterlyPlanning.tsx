@@ -39,7 +39,7 @@ export default function QuarterlyPlanning({session,onChanged}:{session:Workspace
   <header className="ui-page-head"><h2>{tr("Quarterly planning")}</h2><div className="ui-actions">
    {create&&<button type="button" className="ui-btn" onClick={()=>setCreating(!creating)}>{creating?tr("Close form"):tr("New quarterly objective")}</button>}
    {edit&&budget&&<button type="button" disabled={busy||!data?.objectives.some(o=>o.status==="ACTIVE")} className="ui-btn ui-btn-primary" onClick={()=>void save<{period:string;objectivesCreated:number;linesCreated:number}>("objectives/quarterly/rollover",{period}).then(result=>{
-    if(result){setPeriod(result.period);setMessage(`${result.objectivesCreated} objective drafts and ${result.linesCreated} plan drafts created for review.`);}
+    if(result){setPeriod(result.period);setMessage(tr("{objectives} objective drafts and {lines} plan drafts created for review.").replace("{objectives}",String(result.objectivesCreated)).replace("{lines}",String(result.linesCreated)));}
    })}>{tr("Start next quarter")}</button>}</div></header>
   {!create&&<p className="ui-hint">{tr("A marketing director or organization administrator can create a quarterly objective.")}</p>}
   <label>{tr("Planning quarter")}<input value={period} pattern="[0-9]{4}-Q[1-4]" maxLength={7} placeholder="YYYY-Qn" onChange={e=>setPeriod(e.target.value.toUpperCase())}/></label>
@@ -47,40 +47,40 @@ export default function QuarterlyPlanning({session,onChanged}:{session:Workspace
   {create&&creating&&<form className="ui-card ui-form-grid" onSubmit={e=>{e.preventDefault();const body=Object.fromEntries(new FormData(e.currentTarget));
    void save("objectives",{...body,period}).then(result=>{if(result){setCreating(false);setMessage(tr("Objective draft created. Next: Submit objective → a second person approves it → then create campaigns."));}});}}>
    <label>{tr("Objective name")}<span aria-hidden="true"> *</span><input name="name" required minLength={3} maxLength={160}/></label>
-   <label>{tr("Owner")}<span aria-hidden="true"> *</span><select name="ownerUserId" required><option value="">Choose an owner</option>{data?.users.map(u=><option key={u.id} value={u.id}>{u.name}</option>)}</select></label>
+   <label>{tr("Owner")}<span aria-hidden="true"> *</span><select name="ownerUserId" required><option value="">{tr("Choose an owner")}</option>{data?.users.map(u=><option key={u.id} value={u.id}>{u.name}</option>)}</select></label>
    <label>{tr("Target")}<input name="target" required maxLength={400}/></label>
    <label>{tr("Description")}<span aria-hidden="true"> *</span><textarea name="description" required maxLength={4000}/></label>
-   <div className="ui-form-end"><button className="ui-btn ui-btn-primary" disabled={busy||!data}>Save objective draft</button></div>
+   <div className="ui-form-end"><button className="ui-btn ui-btn-primary" disabled={busy||!data}>{tr("Save objective draft")}</button></div>
   </form>}
   {!data&&!error&&/^\d{4}-Q[1-4]$/.test(period)&&<div className="ui-skeleton-list" aria-busy="true"><div/><div/></div>}
   {data&&!data.objectives.length&&<p className="ui-empty">{tr("No objectives for this quarter.")}</p>}
   {data?.objectives.map(row=><article className="ui-card" key={row.id}>
-   <h3>{row.name}</h3><p>{humanize(row.status)} · {owner(row.ownerUserId)}</p><p>{row.description}</p><p>Target · {row.target??"—"}</p>
+   <h3>{row.name}</h3><p>{humanize(row.status)} · {owner(row.ownerUserId)}</p><p>{row.description}</p><p>{tr("Target")} · {row.target??"—"}</p>
    {(()=>{const steps=objectiveNextStep(row,session.userId,data.users.find(u=>u.id===row.createdBy)?.name??tr("The requester"),tr);
     return steps.length>0&&<p className="ui-hint" role="note">{steps.join(" ")}{row.status==="ACTIVE"&&<> <a href={CAMPAIGNS_LINK}>{tr("Create a campaign")}</a></>}</p>;})()}
    {row.budget.map(b=><div key={b.currency} className="ui-stats">
-    <div className="ui-stat"><span>Approved plan</span><strong>{formatMoney(b.plannedMinor,b.currency)}</strong></div>
-    <div className="ui-stat"><span>Committed</span><strong>{formatMoney(b.committedMinor,b.currency)}</strong></div>
-    <div className="ui-stat"><span>Actual spend</span><strong>{formatMoney(b.actualMinor,b.currency)}</strong></div>
+    <div className="ui-stat"><span>{tr("Approved plan")}</span><strong>{formatMoney(b.plannedMinor,b.currency)}</strong></div>
+    <div className="ui-stat"><span>{tr("Committed")}</span><strong>{formatMoney(b.committedMinor,b.currency)}</strong></div>
+    <div className="ui-stat"><span>{tr("Actual spend")}</span><strong>{formatMoney(b.actualMinor,b.currency)}</strong></div>
    </div>)}
-   <h4>Reviewed results</h4><p>{row.leads===null?"No reviewed lead result":row.leads+" reported leads"}</p>
-   {row.results.map(r=><p key={r.currency}>{r.currency} · {formatMicros(r.spendMicros,r.currency)} reported spend · {formatMicros(r.revenueMicros,r.currency)} reported revenue</p>)}
-   {row.lines.length>0&&<div className="ui-table-wrap"><table><thead><tr><th>{tr("Plan line")}</th><th>Status</th><th>Planned</th><th>Committed</th><th>Actual</th><th>Review</th></tr></thead><tbody>{row.lines.map(line=><tr key={line.id}>
+   <h4>{tr("Reviewed results")}</h4><p>{row.leads===null?tr("No reviewed lead result"):tr("{leads} reported leads").replace("{leads}",row.leads)}</p>
+   {row.results.map(r=><p key={r.currency}>{r.currency} · {formatMicros(r.spendMicros,r.currency)} {tr("reported spend")} · {formatMicros(r.revenueMicros,r.currency)} {tr("reported revenue")}</p>)}
+   {row.lines.length>0&&<div className="ui-table-wrap"><table><thead><tr><th>{tr("Plan line")}</th><th>{tr("Status")}</th><th>{tr("Planned")}</th><th>{tr("Committed")}</th><th>{tr("Actual")}</th><th>{tr("Review")}</th></tr></thead><tbody>{row.lines.map(line=><tr key={line.id}>
     <td>{line.tactic}</td><td>{humanize(line.status)}</td><td>{formatMoney(line.plannedMinor,line.currency)}</td><td>{formatMoney(line.committedMinor,line.currency)}</td><td>{formatMoney(line.actualMinor,line.currency)}</td>
-    <td>{budget&&line.status==="DRAFT"&&line.createdBy===session.userId&&<button type="button" disabled={busy} onClick={()=>void save("plans/lines/"+line.id+"/submit",{expectedVersion:line.version})}>Submit plan line</button>}
-     {budget&&line.status==="IN_REVIEW"&&line.createdBy!==session.userId&&<>{reasonField(line.id)}{["APPROVED","REJECTED"].map(decision=><button key={decision} type="button" disabled={busy||activeReason(line.id).length<3} onClick={()=>void save("plans/lines/"+line.id+"/decide",{expectedVersion:line.version,decision,rationale:activeReason(line.id)})}>{decision==="APPROVED"?"Approve line":"Reject line"}</button>)}</>}</td>
+    <td>{budget&&line.status==="DRAFT"&&line.createdBy===session.userId&&<button type="button" disabled={busy} onClick={()=>void save("plans/lines/"+line.id+"/submit",{expectedVersion:line.version})}>{tr("Submit plan line")}</button>}
+     {budget&&line.status==="IN_REVIEW"&&line.createdBy!==session.userId&&<>{reasonField(line.id)}{["APPROVED","REJECTED"].map(decision=><button key={decision} type="button" disabled={busy||activeReason(line.id).length<3} onClick={()=>void save("plans/lines/"+line.id+"/decide",{expectedVersion:line.version,decision,rationale:activeReason(line.id)})}>{decision==="APPROVED"?tr("Approve line"):tr("Reject line")}</button>)}</>}</td>
    </tr>)}</tbody></table></div>}
    {edit&&row.status==="DRAFT"&&row.createdBy===session.userId&&<details className="ui-fieldset"><summary>{tr("Edit objective draft")}</summary>
     <form className="ui-form-grid" onSubmit={e=>{e.preventDefault();void save("objectives/"+row.id+"/review",{action:"UPDATE",...Object.fromEntries(new FormData(e.currentTarget))});}}>
-     <label>Objective name<input name="name" required minLength={3} maxLength={160} defaultValue={row.name}/></label>
-     <label>Owner<select name="ownerUserId" required defaultValue={row.ownerUserId??""}><option value="">Choose an owner</option>{data.users.map(u=><option key={u.id} value={u.id}>{u.name}</option>)}</select></label>
+     <label>{tr("Objective name")}<input name="name" required minLength={3} maxLength={160} defaultValue={row.name}/></label>
+     <label>{tr("Owner")}<select name="ownerUserId" required defaultValue={row.ownerUserId??""}><option value="">{tr("Choose an owner")}</option>{data.users.map(u=><option key={u.id} value={u.id}>{u.name}</option>)}</select></label>
      <label>{tr("Target")}<input name="target" required maxLength={400} defaultValue={row.target??""}/></label>
-     <label>Description<textarea name="description" required maxLength={4000} defaultValue={row.description}/></label>
-     <button className="ui-btn" disabled={busy}>Save changes</button>
+     <label>{tr("Description")}<textarea name="description" required maxLength={4000} defaultValue={row.description}/></label>
+     <button className="ui-btn" disabled={busy}>{tr("Save changes")}</button>
     </form></details>}
    <div className="ui-actions">
     {edit&&row.status==="DRAFT"&&row.createdBy===session.userId&&<button type="button" className="ui-btn" disabled={busy} onClick={()=>void save("objectives/"+row.id+"/review",{action:"SUBMIT"})}>{tr("Submit objective")}</button>}
-    {approve&&row.status==="IN_REVIEW"&&row.createdBy!==session.userId&&<>{reasonField(row.id)}{["APPROVED","REJECTED"].map(action=><button key={action} type="button" className="ui-btn" disabled={busy||activeReason(row.id).length<3} onClick={()=>void save("objectives/"+row.id+"/review",{action,rationale:activeReason(row.id)})}>{action==="APPROVED"?"Approve objective":"Reject objective"}</button>)}</>}
+    {approve&&row.status==="IN_REVIEW"&&row.createdBy!==session.userId&&<>{reasonField(row.id)}{["APPROVED","REJECTED"].map(action=><button key={action} type="button" className="ui-btn" disabled={busy||activeReason(row.id).length<3} onClick={()=>void save("objectives/"+row.id+"/review",{action,rationale:activeReason(row.id)})}>{action==="APPROVED"?tr("Approve objective"):tr("Reject objective")}</button>)}</>}
     {edit&&row.status==="ACTIVE"&&(row.ownerUserId===session.userId||row.createdBy===session.userId)&&<>{reasonField(row.id)}<button type="button" className="ui-btn" disabled={busy||activeReason(row.id).length<3} onClick={()=>void save("objectives/"+row.id+"/review",{action:"COMPLETE",rationale:activeReason(row.id)})}>{tr("Mark complete")}</button></>}
    </div>
   </article>)}
