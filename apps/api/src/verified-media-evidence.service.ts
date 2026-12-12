@@ -3,6 +3,7 @@ import {Prisma} from '@prisma/client';
 import {createHash,randomUUID} from 'node:crypto';
 import {PrismaService,withSerializableRetry} from './prisma.service.js';
 import {isOfflineWebm} from './offline-webm.js';
+import {readPersistedVideoBytes,type VideoReadbackSource} from './video-byte-readback.js';
 
 /** Trusted back-end interface, never constructed from HTTP or LLM input.
  * A production adapter must authenticate to a versioned immutable object store
@@ -12,10 +13,21 @@ export interface VersionedMediaReader {
  readVersion(input:{organizationId:string;sourceRef:string}):Promise<{
   sourceRef:string;objectVersion:string;bytes:Uint8Array;
   malwareScan?:{status:'CLEAN';scannerId:string};
+  /** E14 offline video only: how the bytes were read back and what the persisted text hashed to. */
+  sizeBytes?:number;readbackSource?:VideoReadbackSource;storedDigest?:string;
  }>;
 }
 const MAX_BYTES=24*1024*1024;
 const digest=(bytes:Uint8Array)=>'sha256:'+createHash('sha256').update(bytes).digest('hex');
+/** E14: offline video evidence is written only for a readback that proved byte identity against the persisted bytes. */
+function videoReadbackProvenance(object:{bytes:Uint8Array;sizeBytes?:number;readbackSource?:VideoReadbackSource;storedDigest?:string}){
+ if(object.sizeBytes!==object.bytes.length||
+    (object.readbackSource!=='DB_BASE64'&&object.readbackSource!=='DURABLE_BYTES')||
+    typeof object.storedDigest!=='string'||!/^sha256:[a-f0-9]{64}$/.test(object.storedDigest))
+  throw new BadRequestException('Byte-identical video readback provenance required');
+ return{readbackSource:object.readbackSource,storedDigest:object.storedDigest,
+  readbackSizeBytes:object.sizeBytes,byteIdentical:true as const};
+}
 export function identify(bytes:Uint8Array):'image/png'|'image/jpeg'|'image/webp'|null {
  if(bytes.length>=8&&[137,80,78,71,13,10,26,10].every((b,i)=>bytes[i]===b))
   return 'image/png';
@@ -95,9 +107,12 @@ export class VerifiedMediaEvidenceService{
  async verifyOfflineMotionVideo(organizationId:string,revisionIdInput:unknown){
   const revisionId=ident(revisionIdInput,'revision');
   return this.verifyReadbackWithOrigin(organizationId,'offline-dam-video-verifier',revisionId,{readVersion:async input=>{
-   const row=await this.scoped(input.organizationId,tx=>tx.creativeAssetRevision.findFirst({where:{organizationId:input.organizationId,id:revisionId},select:{sourceRef:true,offlineMotionVideoBase64:true}}));
+   const row=await this.scoped(input.organizationId,tx=>tx.creativeAssetRevision.findFirst({where:{organizationId:input.organizationId,id:revisionId},select:{sourceRef:true,renditionDigest:true,offlineMotionVideoBase64:true}}));
    if(!row?.offlineMotionVideoBase64||row.sourceRef!==input.sourceRef||!row.sourceRef.startsWith('internal:creative-source/motion/'))throw new BadRequestException('Only authoritative offline video bytes can be read back');
-   return{sourceRef:row.sourceRef,objectVersion:'offline-db-video-v1',bytes:Buffer.from(row.offlineMotionVideoBase64,'base64')};
+   // E14: canonical persisted text, container, digest and (when configured) the durable byte copy all have to agree.
+   const readBack=await readPersistedVideoBytes(row.offlineMotionVideoBase64,{digest:row.renditionDigest});
+   return{sourceRef:row.sourceRef,objectVersion:readBack.objectVersion,bytes:readBack.bytes,
+    sizeBytes:readBack.sizeBytes,readbackSource:readBack.readbackSource,storedDigest:readBack.storedDigest};
   }},'OFFLINE_DB_VIDEO');
  }
  async verifyReadback(organizationId:string,verifierId:string,revisionIdInput:unknown,
@@ -125,6 +140,7 @@ export class VerifiedMediaEvidenceService{
   if(revision.sourceRef.startsWith('internal:creative-source/motion/')&&evidenceOrigin!=='OFFLINE_DB_VIDEO')throw new BadRequestException('Offline video cannot claim remote storage provenance');
   const detectedMime=evidenceOrigin==='OFFLINE_DB_VIDEO'?(isOfflineWebm(object.bytes)?'video/webm':null):identify(object.bytes);
   if(!detectedMime)throw new BadRequestException('Unsupported or unrecognized media signature');
+  const videoReadback=evidenceOrigin==='OFFLINE_DB_VIDEO'?videoReadbackProvenance(object):null;
   if(evidenceOrigin!=='VERSIONED_OBJECT_STORE'&&object.malwareScan)
    throw new BadRequestException('Synthetic raster cannot claim independent malware scan');
   const scan=object.malwareScan;
@@ -168,11 +184,13 @@ export class VerifiedMediaEvidenceService{
     after:{sha256Digest:actualDigest,sizeBytes:created.sizeBytes,
      objectVersion:created.objectVersion,detectedMime,
      malwareScanStatus,scannerId,evidenceOrigin,
+     ...(videoReadback??{}),
      syntheticOnly:evidenceOrigin!=='VERSIONED_OBJECT_STORE',
      signatureOnly:true,fullMediaDecodeValidated:false,
      externalEffectsAuthorized:false}}});
    return{evidenceId:created.id,status:created.status,replayed:false,
     sha256Digest:actualDigest,malwareScanStatus,evidenceOrigin,
+    ...(videoReadback??{}),
     externalEffectsAuthorized:false};
   });
  }

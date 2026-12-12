@@ -5,6 +5,7 @@ import {renderOfflineLayeredSpec,resolveLayeredImages,layeredImageRefs} from './
 import {rasterizeSvg} from './media-render.js';
 import {inspectLayeredDraftQuality} from './layered-draft-quality.js';
 import {offlineWebmBytes} from './offline-webm.js';
+import {persistVideoBytes} from './video-byte-readback.js';
 import {BadRequestException,ConflictException,ForbiddenException,Injectable,NotFoundException} from '@nestjs/common';
 import {Prisma,type CreativeAssetRevision,type CreativeTemplate} from '@prisma/client';
 import type {VerifiedIdentity} from './oidc-identity.js';
@@ -324,6 +325,8 @@ export class CreativeAssetService{
   const sourceDigest=clean(v.sourceDigest,'source digest',71),expiry=date(v.rightsExpiresAt,'review expiry',730),expected=v.expectedVersion;
   if(!/^sha256:[a-f0-9]{64}$/.test(sourceDigest)||!Number.isSafeInteger(expected)||Number(expected)<1)throw new BadRequestException('Current exact motion source required');
   const bytes=offlineWebmBytes(v.videoBase64),renditionDigest='sha256:'+createHash('sha256').update(bytes).digest('hex');
+  // E14: when a durable byte directory is configured, write the bytes once and verify the write by reading them back.
+  const durableBytesHex=await persistVideoBytes(bytes);
   const commandId='offline-motion-'+requestKey,requestDigest='sha256:'+createHash('sha256').update(JSON.stringify([org,actor,assetId,parentId,expected,sourceDigest,renditionDigest,expiry.toISOString()])).digest('hex');
   return this.scoped(org,async tx=>{
    const prior=await tx.commandReceipt.findUnique({where:{organizationId_commandId:{organizationId:org,commandId}}});
@@ -339,7 +342,7 @@ export class CreativeAssetService{
    if((await tx.creativeAsset.updateMany({where:{organizationId:org,id:assetId,version:Number(expected),status:'ACTIVE'},data:{version:{increment:1}}})).count!==1)throw new ConflictException('Concurrent motion revision');
    const revisionId=randomUUID();
    await tx.creativeAssetRevision.create({data:{id:revisionId,organizationId:org,assetId,version:Number(expected)+1,sourceKind:'FLATTENED_EXPORT',sourceRef:'internal:creative-source/motion/'+revisionId,renditionDigest,offlineMotionVideoBase64:v.videoBase64 as string,offlineRenditionParentRevisionId:parentId,offlineRenditionSourceDigest:sourceDigest,rightsExpiresAt:expiry,createdBy:actor}});
-   const receipt={assetId,revisionId,version:Number(expected)+1,parentRevisionId:parentId,sourceDigest,renditionDigest,requestDigest,offlineOnly:true,videoEncodingVerified:false,releaseAuthorized:false,externalEffectsAuthorized:false};
+   const receipt={assetId,revisionId,version:Number(expected)+1,parentRevisionId:parentId,sourceDigest,renditionDigest,requestDigest,offlineOnly:true,videoEncodingVerified:false,releaseAuthorized:false,durableBytesStored:durableBytesHex!==null,externalEffectsAuthorized:false};
    await tx.commandReceipt.create({data:{organizationId:org,commandId,commandType:'SaveOfflineMotionVideo',correlationId:revisionId,status:'COMPLETED',response:receipt}});
    await tx.auditEvent.create({data:{organizationId:org,actorType:'HUMAN',actorId:actor,action:'OFFLINE_MOTION_VIDEO_SAVED',objectType:'CreativeAssetRevision',objectId:revisionId,correlationId:revisionId,after:receipt}});
    return{...receipt,replayed:false};
