@@ -1,3 +1,4 @@
+import {seedVerifiedSource,withFixtureSource} from './source-authority.test-helper.js';
 import {integrationRuntime} from './integration-runtime.test-helper.js';
 import type {PrismaService} from './prisma.service.js';
 import {OFFLINE_CAMPAIGN_STAGE_KEYS} from '@medsol/contracts';
@@ -65,6 +66,7 @@ describe.skipIf(!enabled)('R3-O full actual-PostgreSQL offline campaign journey 
     {id:org,name:'Offline integrated campaign'},
     {id:other,name:'Other simulated organization'}
    ]});
+   await seedVerifiedSource(db,org);await seedVerifiedSource(db,other);
    await db.user.createMany({data:[
     {id:creator,organizationId:org,email:creator+'@example.invalid',
      name:'Separate creative author',role:'MARKETING_MANAGER'},
@@ -94,7 +96,7 @@ describe.skipIf(!enabled)('R3-O full actual-PostgreSQL offline campaign journey 
    const approval=new ApprovalService(integrationRuntime,workflows);
    const reads=new MarketingReadService(integrationRuntime);
    const learning=new MarketingLearningService(integrationRuntime);
-   const performance=new MarketingPerformanceService(integrationRuntime);
+   const performance=withFixtureSource(new MarketingPerformanceService(integrationRuntime));
    const ledger=new BrainRunLedgerService(integrationRuntime);
    const brainExecutor=new BrainRunExecutorService(integrationRuntime,agents,ledger,
     learning,reads,new BrandMasterService(integrationRuntime),performance);

@@ -1,3 +1,4 @@
+import {seedVerifiedSource,withFixtureSource} from './source-authority.test-helper.js';
 import {integrationRuntime} from './integration-runtime.test-helper.js';
 import {describe,expect,it} from 'vitest';
 import {PrismaClient} from '@prisma/client';
@@ -14,11 +15,12 @@ describe.skipIf(!enabled)('PostgreSQL authoritative campaign KPI evidence',()=>{
    await db.$connect();
    await db.organization.createMany({data:[
     {id:organizationId,name:'Metrics A'},{id:otherOrganization,name:'Metrics B'}]});
+   await seedVerifiedSource(db,organizationId);await seedVerifiedSource(db,otherOrganization);
    const objectiveA=await db.marketingObjective.create({data:{organizationId,name:'Awareness A',description:'Market evidence test'}});
    const objectiveB=await db.marketingObjective.create({data:{organizationId:otherOrganization,name:'Awareness B',description:'Other tenant'}});
    const campaignA=await db.campaign.create({data:{organizationId,objectiveId:objectiveA.id,code:'PERF_A',name:'Genomics A'}});
    const campaignB=await db.campaign.create({data:{organizationId:otherOrganization,objectiveId:objectiveB.id,code:'PERF_B',name:'Genomics B'}});
-   const metrics=new MarketingPerformanceService(integrationRuntime);
+   const metrics=withFixtureSource(new MarketingPerformanceService(integrationRuntime));
    const observedAt=new Date(Date.now()-120000).toISOString();
    for(const [metricKey,value] of [['impressions',1000],['clicks',50],['leads',5]] as const){
     const added=await metrics.ingest(organizationId,'submitter',{
@@ -104,6 +106,7 @@ describe.skipIf(!enabled)('PostgreSQL authoritative campaign KPI evidence',()=>{
    }})).rejects.toThrow();
   }finally{
    await db.auditEvent.deleteMany({where:{organizationId:{in:[organizationId,otherOrganization]}}});
+   await db.approval.deleteMany({where:{organizationId:{in:[organizationId,otherOrganization]}}});
    await withMarketingTenant(db,organizationId,tx=>
     tx.marketingMetricObservation.deleteMany({where:{organizationId}}));
    await db.campaign.deleteMany({where:{organizationId:{in:[organizationId,otherOrganization]}}});
