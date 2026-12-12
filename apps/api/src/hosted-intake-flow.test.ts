@@ -81,6 +81,16 @@ describe('WF32 hosted intake orchestration',()=>{
   expect(calls.some(c=>c.model==='lead')).toBe(false);
  });
 
+ it('keeps the rate limit on the unauthenticated write',async()=>{
+  const{service}=harness();
+  const codes:string[]=[];
+  for(let i=0;i<4;i++){
+   try{await service.hostedIntake('AbCdEf123456',body,'same-client');}
+   catch(e){(e as {getStatus?:()=>number}).getStatus&&codes.push(String((e as {getStatus:()=>number}).getStatus()));}
+  }
+  expect(codes).toEqual(['429']);
+ });
+
  it('serves the hosted page from the approved revision with the consent text and its digest',async()=>{
   const{service}=harness();
   expect(await service.hostedForm('AbCdEf123456')).toMatchObject({available:true,companyName:'Medsol',

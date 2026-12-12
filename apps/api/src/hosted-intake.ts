@@ -37,6 +37,19 @@ export function parseHostedIntake(raw:unknown):ParsedHostedIntake{
   email:normalizeRealEmail(body.email),consentDigest:body.consentDigest,formDigest:body.formDigest}};
 }
 
+export type LeadEntryPoint='PUBLIC_INTAKE'|'PUBLIC_LINK'|'EVENT'|'INTERNAL';
+/** Where a lead record entered the system, derived from data already stored on it, so a stranger's
+ * form fill is distinguishable from a colleague's entry everywhere a human reads the lead. */
+export function leadEntryPoint(source:unknown,createdBy:unknown):LeadEntryPoint{
+ if(createdBy===HOSTED_INTAKE_ACTOR||(typeof source==='string'&&source.startsWith('FORM:')))return'PUBLIC_INTAKE';
+ if(typeof source==='string'&&source.startsWith('LINK:'))return'PUBLIC_LINK';
+ if(typeof source==='string'&&source.startsWith('EVENT:'))return'EVENT';
+ return'INTERNAL';
+}
+/** Human-readable label for the entry point, so a public intake is never read as an internal entry. */
+export const LEAD_ENTRY_LABEL:Readonly<Record<LeadEntryPoint,string>>={
+ PUBLIC_INTAKE:'Public hosted form',PUBLIC_LINK:'Public tracking link',EVENT:'Event registration',INTERNAL:'Internal entry'};
+
 /** The consent text the page showed has to be the text the tenant publishes now. */
 export function requireExactConsentText(intake:HostedIntake,publishedConsentText:unknown):{text:string;digest:string}{
  const text=typeof publishedConsentText==='string'?publishedConsentText.trim():'';

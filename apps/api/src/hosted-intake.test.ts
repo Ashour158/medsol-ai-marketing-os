@@ -1,7 +1,7 @@
 // Blueprint: WF32
 import {describe,expect,it} from 'vitest';
 import {consentDigest} from './lead-capture.js';
-import {HOSTED_INTAKE_FIELDS,parseHostedIntake,requireExactConsentText,requireExactFormRevision} from './hosted-intake.js';
+import {HOSTED_INTAKE_FIELDS,LEAD_ENTRY_LABEL,leadEntryPoint,parseHostedIntake,requireExactConsentText,requireExactFormRevision} from './hosted-intake.js';
 
 const formDigest='sha256:'+'1'.repeat(64);
 const publishedConsent='I agree to be contacted about my enquiry.';
@@ -49,6 +49,17 @@ describe('WF32 public hosted intake',()=>{
  it('answers a honeypot submission as accepted and stores nothing',()=>{
   expect(parseHostedIntake(body({website:'https://spam.example'}))).toEqual({kind:'BOT'});
   expect(parseHostedIntake(body({website:'   '}))).toMatchObject({kind:'INTAKE'});
+ });
+
+ it('marks a lead from the public intake as public wherever a human reads it, whatever its source string',()=>{
+  expect(leadEntryPoint('FORM:form-1','public-hosted-form-intake')).toBe('PUBLIC_INTAKE');
+  expect(leadEntryPoint('FORM:form-1','some-other-actor')).toBe('PUBLIC_INTAKE');
+  expect(leadEntryPoint('LINK:link-1','public-lead-page')).toBe('PUBLIC_LINK');
+  expect(leadEntryPoint('EVENT:event-1','user-1')).toBe('EVENT');
+  expect(leadEntryPoint('MANUAL','user-1')).toBe('INTERNAL');
+  expect(leadEntryPoint(undefined,undefined)).toBe('INTERNAL');
+  expect(LEAD_ENTRY_LABEL.PUBLIC_INTAKE).toBe('Public hosted form');
+  expect(LEAD_ENTRY_LABEL.INTERNAL).toBe('Internal entry');
  });
 
  it('requires the exact published consent text and the exact approved form revision',()=>{
