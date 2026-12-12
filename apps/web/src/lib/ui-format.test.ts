@@ -14,6 +14,15 @@ describe("shared display helpers",()=>{
   expect(moneyInputValue(-120,"EGP")).toBe("-1.20");
   expect(formatMoney(55,"JPY")).toMatch(/55/);
   expect(formatMoney(1,"EGP","en",6)).toContain("0.000001");
+  // Arabic money must be Western digits with Latin separators. Asserted at the
+  // codepoint level, because ar-EG's own separators (U+066B, U+066C) survive any
+  // digit-only translation and produce a number in neither numeral system.
+  for(const amount of [48000000,1,1234567]){
+   const ar=formatMoney(amount,"EGP","ar");
+   expect(ar).not.toMatch(/[\u0660-\u0669\u066B\u066C]/);
+   expect(ar).toMatch(/[0-9]/);
+  }
+  expect(formatMoney(48000000,"EGP","ar")).toContain("ج.م");
   for(const invalid of ["", "1e3", "12.345", "1,000", "9007199254740992","NaN"]){
    expect(parseMoneyToMinor(invalid,"EGP")).toBeNull();
   }

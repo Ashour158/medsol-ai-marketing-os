@@ -24,13 +24,17 @@ export function moneyInputValue(minor:number,currency:string,precision=currencyP
 }
 
 export function formatMoney(minor:number,currency="EGP",language:"en"|"ar"="en",precision=currencyPrecision(currency)){
- const locale=language==="ar"?"ar-EG":"en-GB";
+ // The Arabic locale with the Latin numbering system: Western digits and Latin
+ // separators from Intl in one pass, with the Arabic currency abbreviation kept.
+ // Post-processing ar-EG's output would leave U+066B and U+066C behind, which
+ // produces a number in neither numeral system.
+ const locale=language==="ar"?"ar-EG-u-nu-latn":"en-GB";
  if(!Number.isFinite(minor))return "—";
  const amount=minor/10**precision;
  try{
-  return localizeDigits(new Intl.NumberFormat(locale,{
+  return new Intl.NumberFormat(locale,{
    style:"currency",currency,minimumFractionDigits:Math.min(precision,currencyPrecision(currency)),maximumFractionDigits:precision,
-  }).format(amount));
+  }).format(amount);
  }catch{return amount.toFixed(precision)+" "+currency;}
 }
 
