@@ -32,26 +32,26 @@ describe("the shell explains a failed sign-in",()=>{
  it("shows the reason the auth callback carried",async()=>{
   vi.stubGlobal("fetch",answering(401));
   render(<WorkspaceShell hub={hub} authError="invalid_callback"/>);
-  expect(await screen.findByText(SIGN_IN_REASONS.en.invalid_callback)).toBeTruthy();
+  expect(await screen.findByText(SIGN_IN_REASONS.en.invalid_callback!)).toBeTruthy();
  });
  it("shows the other callback reason differently",async()=>{
   vi.stubGlobal("fetch",answering(401));
   render(<WorkspaceShell hub={hub} authError="authentication_failed"/>);
-  expect(await screen.findByText(SIGN_IN_REASONS.en.authentication_failed)).toBeTruthy();
-  expect(screen.queryByText(SIGN_IN_REASONS.en.invalid_callback)).toBeNull();
+  expect(await screen.findByText(SIGN_IN_REASONS.en.authentication_failed!)).toBeTruthy();
+  expect(screen.queryByText(SIGN_IN_REASONS.en.invalid_callback!)).toBeNull();
  });
  it("says something for a code it has never seen, and never prints the code",async()=>{
   vi.stubGlobal("fetch",answering(401));
   render(<WorkspaceShell hub={hub} authError="some_future_reason"/>);
-  expect(await screen.findByText(SIGN_IN_REASONS.en.unknown)).toBeTruthy();
+  expect(await screen.findByText(SIGN_IN_REASONS.en.unknown!)).toBeTruthy();
   expect(screen.queryByText(/some_future_reason/)).toBeNull();
  });
  it("shows no failure sentence when there was no failure",async()=>{
   vi.stubGlobal("fetch",answering(401));
   render(<WorkspaceShell hub={hub}/>);
   expect(await screen.findByText(SHELL_MESSAGES.en.signIn)).toBeTruthy();
-  expect(screen.queryByText(SIGN_IN_REASONS.en.invalid_callback)).toBeNull();
-  expect(screen.queryByText(SIGN_IN_REASONS.en.unknown)).toBeNull();
+  expect(screen.queryByText(SIGN_IN_REASONS.en.invalid_callback!)).toBeNull();
+  expect(screen.queryByText(SIGN_IN_REASONS.en.unknown!)).toBeNull();
  });
 });
 
