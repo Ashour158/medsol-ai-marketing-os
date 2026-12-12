@@ -7,8 +7,9 @@ docker pull "$node_base" >/dev/null
 docker pull ubuntu:24.04 >/dev/null
 runtime="$(docker image inspect ubuntu:24.04 --format '{{index .RepoDigests 0}}')"
 rev="$(git rev-parse --short HEAD)"
+sha="$(git rev-parse HEAD)"
 for target in api web; do
-  docker build --file infra/staging/Dockerfile --build-arg "NODE_IMAGE=$node_base" --build-arg "RUNTIME_IMAGE=$runtime" \
+  docker build --file infra/staging/Dockerfile --build-arg "NODE_IMAGE=$node_base" --build-arg "RUNTIME_IMAGE=$runtime" --build-arg "GIT_SHA=$sha" \
     --target "$target" --tag "marketing-os-pilot-$target:$rev" --tag "marketing-os-pilot-$target:local" .
   test "$(docker image inspect "marketing-os-pilot-$target:local" --format '{{.Config.User}}')" = "65532:65532"
 done
