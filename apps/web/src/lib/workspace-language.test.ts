@@ -1,6 +1,9 @@
 import {describe,expect,it} from "vitest";
 import {WORKSPACE_TABS} from "@medsol/contracts";
 import {shellPreferences,SHELL_MESSAGES,SIGN_IN_REASONS,signInReason,type ShellLanguage} from "./workspace-language";
+/** An Arabic letter (U+0600-U+06FF). A string filed under "ar" without one is English text
+ * wearing an Arabic key, which reads as a translation and is not one. */
+const ARABIC_LETTER=/[\u0600-\u06ff]/;
 describe("workspace language",()=>{
  it("selects Arabic from the verified preference and keeps English as the fallback",()=>{
   expect(shellPreferences({locale:"ar",helpEnabled:false,usageEnabled:true})).toEqual({language:"ar",helpEnabled:false,usageEnabled:true});
@@ -8,6 +11,7 @@ describe("workspace language",()=>{
   expect(SHELL_MESSAGES.ar.menu).toBe("القائمة");
  });
  it("provides Arabic labels and context-specific help for every tab",()=>{
+  expect(WORKSPACE_TABS.filter(tab=>!ARABIC_LETTER.test(tab.labelAr)).map(tab=>tab.id+" labelAr="+tab.labelAr)).toEqual([]);
   expect(WORKSPACE_TABS.every(tab=>tab.labelAr.length>0&&tab.helpHref.endsWith("from="+tab.id))).toBe(true);
  });
  it("gives every shell state a label in both languages",()=>{
@@ -18,6 +22,10 @@ describe("workspace language",()=>{
     expect(value.trim(),key+" is empty in "+language).not.toBe("");
   for(const key of ["busyTitle","busyBody","retry","signIn","signInSso","sessionUnverified","serviceUnavailable","signInAgain","forbiddenBody","requires","disabledBody","notFound","backHome"] as const)
    expect(SHELL_MESSAGES.en[key]).toBeTruthy();
+ });
+ it("writes the Arabic shell copy in Arabic letters",()=>{
+  const arabic=[...Object.entries(SHELL_MESSAGES.ar),...Object.entries(SIGN_IN_REASONS.ar)];
+  expect(arabic.filter(([,value])=>!ARABIC_LETTER.test(value)).map(([key])=>key)).toEqual([]);
  });
  it("turns a sign-in failure code into a sentence, in the reader's language",()=>{
   expect(signInReason("invalid_callback","en")).toMatch(/expired|incomplete/i);

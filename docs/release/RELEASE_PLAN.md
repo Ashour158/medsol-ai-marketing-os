@@ -27,6 +27,25 @@ No item stays PARTIAL without a named next step. `TARGET_BLUEPRINT_VERSION` move
 | **R5d–R5h Daily-use completion** | Codex (`docs/closeout/codex/CODEX_ROUND5_PROMPT.md`) | Approvals inbox "waiting for me", brand-restricted users, quarterly loop, rules for every approval type, Arabic and step-up UX | Same exit criteria |
 | **R5 Release** | Owner | Go/no-go on the pilot | Checklist below all true |
 
+## Before you trust a red, and before you trust a silence
+
+A failed run and a run that was never created look the same from a pull request page and need
+opposite responses, so check which one you have before investigating anything.
+
+1. Look for a run object with your commit's sha in the Actions tab. **No run object at all** means
+   the scheduler never started it. **A run object with status queued** means it is waiting for
+   capacity. **A run object with a conclusion** means it ran; now read the job.
+2. If there is no run object within ten minutes of a push, treat it as a scheduling fault, not as a
+   failure, and do not re-push hoping for a different result: on 12 Dec 2026 a commit received no run
+   from a push, a close-and-reopen of its pull request, or a fresh pull request from the same branch,
+   while a new pull request elsewhere in the same repository triggered in 35 seconds.
+3. Start the run by hand. `gh workflow run ci.yml --ref <branch>` is a different event path from a
+   push, and it was verified on 12 Dec 2026 during exactly that incident: the dispatch created a run
+   immediately while the commit in question still had none.
+4. Record what you saw: "no run created" and "run failed" are different facts, and the next person
+   will otherwise assume the second.
+
+A green run on a commit that is not the commit you are deploying proves nothing. Match the sha.
 ## Owner decisions (gates)
 
 **30 Nov 2026:** decisions 2–6 and every external dependency are **deferred for the pilot**. Each feature they unlock stays simulated, the pilot uses non-personal data, and the legal drafts stay unpublished (notes in `LAUNCH_DECISIONS`). Decision 1, ratify Part XII, was approved on 30 Nov 2026, and the blueprint is now v2.6.

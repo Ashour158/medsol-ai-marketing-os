@@ -4,6 +4,7 @@ import {useMemo,useState} from "react";
 import OfflineDagGraphEditor from "./offline-dag-graph-editor";
 import {readOfflineEditorManifest} from "../lib/offline-dag-graph";
 import {prepareOfflineWorkflowDraft} from "../lib/blueprint-offline-handoff";
+import {usePilotMessages} from "../lib/pilot-messages";
 
 const EXAMPLE=JSON.stringify({
  id:"campaign-creative-review",version:1,nodes:[
@@ -45,6 +46,7 @@ const button={background:"var(--brand)",color:"white",border:0,borderRadius:8,
 export function BlueprintVirtualStudio({onPrepareOfflineWorkflow}:{
  onPrepareOfflineWorkflow?:(json:string)=>void
 }){
+ const tr=usePilotMessages();
  const [draft,setDraft]=useState(EXAMPLE);
  const [requestKey,setRequestKey]=useState("");
  const [result,setResult]=useState<Result|null>(null);
@@ -57,7 +59,7 @@ export function BlueprintVirtualStudio({onPrepareOfflineWorkflow}:{
   setBusy(true);setError("");
   try{
    let data:unknown;
-   try{data=JSON.parse(draft);}catch{throw new Error("Please provide valid workflow JSON");}
+   try{data=JSON.parse(draft);}catch{throw new Error(tr("Please provide valid workflow JSON"));}
    const key=requestKey||crypto.randomUUID();
    if(!requestKey)setRequestKey(key);
    const response=await fetch("/api/marketing/architecture/blueprint/simulate",{
@@ -73,31 +75,28 @@ export function BlueprintVirtualStudio({onPrepareOfflineWorkflow}:{
     throw new Error(msg);
    }
    setResult(parsed as Result);
-  }catch(e){setError(e instanceof Error?e.message:"Unable to simulate workflow");}
+  }catch(e){setError(e instanceof Error?e.message:tr("Unable to simulate workflow"));}
   finally{setBusy(false);}
  }
- return <section aria-label="R3 Blueprint and Workflow virtual studio"
+ return <section aria-label={tr("R3 Blueprint and Workflow virtual studio")}
   style={{marginTop:18,padding:16,border:"1px solid var(--line-2)",
    borderRadius:12,background:"var(--surface-2)"}}>
-  <h4 style={{marginTop:0}}>R3 · Blueprint & Workflow Simulation Studio</h4>
+  <h4 style={{marginTop:0}}>{tr("R3 · Blueprint & Workflow Simulation Studio")}</h4>
   <p style={{fontSize:13,color:"var(--muted)"}}>
-   Author a versioned DAG using canonical agents. Preview execution order,
-   parallel handoffs, human approval and schedule boundaries. The plan is
-   persisted to the existing workflow ledger, but <strong>nothing is deployed,
-   no AI model is called, and no provider is contacted.</strong>
+   {tr("Author a versioned DAG using canonical agents. Preview execution order, parallel handoffs, human approval and schedule boundaries. The plan is persisted to the existing workflow ledger, but")}<strong>{tr("nothing is deployed, no AI model is called, and no provider is contacted.")}</strong>
   </p>
   <div className="alpha-notice">
-   <strong>Visual authoring</strong><p>Start with a bounded offline draft to edit nodes and connections. Advanced virtual-only definitions stay intact; they are never silently converted.</p>
-   <button type="button" disabled={busy} onClick={()=>handleChange(BOUNDED_EXAMPLE)}>Start bounded visual blueprint</button>
+   <strong>{tr("Visual authoring")}</strong><p>{tr("Start with a bounded offline draft to edit nodes and connections. Advanced virtual-only definitions stay intact; they are never silently converted.")}</p>
+   <button type="button" disabled={busy} onClick={()=>handleChange(BOUNDED_EXAMPLE)}>{tr("Start bounded visual blueprint")}</button>
   </div>
   {editableManifest&&<fieldset disabled={busy} style={{border:0,padding:0,margin:0}}><OfflineDagGraphEditor json={editableManifest} onChange={next=>handleChange(JSON.stringify(readOfflineEditorManifest(next).draft,null,2))}/></fieldset>}
-  <StructuredJson label="Versioned workflow definition" value={draft} onChange={handleChange} disabled={busy} file/>
+  <StructuredJson label={tr("Versioned workflow definition")} value={draft} onChange={handleChange} disabled={busy} file/>
   <div style={{display:"flex",gap:10,flexWrap:"wrap",marginTop:10}}>
    <button style={button} disabled={busy} onClick={()=>void run()}>
-    {busy?"Validating…":"Simulate blueprint · No execution"}
+    {busy?tr("Validating…"):tr("Simulate blueprint · No execution")}
    </button>
    <button style={{...button,background:"#475569"}} disabled={busy}
-    onClick={()=>handleChange(EXAMPLE)}>Load safe example</button>
+    onClick={()=>handleChange(EXAMPLE)}>{tr("Load safe example")}</button>
   </div>
   {error&&<p role="alert" style={{color:"var(--danger)",fontSize:13}}>{error}</p>}
   {handoffNotice&&<p role="status" style={{fontSize:13,color:"var(--brand)"}}>{handoffNotice}</p>}
@@ -111,22 +110,15 @@ export function BlueprintVirtualStudio({onPrepareOfflineWorkflow}:{
       setError("");
       setHandoffNotice("Prepared a bounded offline workflow draft in Workflow Studio. It is NOT signed, approved, activated or executable until the canonical server release process authorizes it.");
      }catch(e){setHandoffNotice("");
-      setError(e instanceof Error?e.message:"Offline handoff not permitted");}
+      setError(e instanceof Error?e.message:tr("Offline handoff not permitted"));}
     }}>
-    Prepare for signed offline Workflow Studio
-   </button>}
+    {tr("Prepare for signed offline Workflow Studio")}</button>}
   {result&&<div style={{marginTop:14}}>
    <p role="status" style={{fontSize:13}}>
-    Result: <strong>{result.status}</strong> ·
-    Durable workflow ID: <strong>{result.workflowExecutionId??"Not saved"}</strong> ·
-    Replay: <strong>{result.replayed?"yes":"no"}</strong>
+    {tr("Result:")}{" "}<strong>{result.status}</strong> {tr("· Durable workflow ID:")}{" "}<strong>{result.workflowExecutionId??tr("Not saved")}</strong> {tr("· Replay:")}{" "}<strong>{result.replayed?tr("yes"):tr("no")}</strong>
    </p>
    <p style={{color:"var(--muted)",fontSize:12}}>
-    Virtual agent tasks: {result.preview.virtualAgentTasks} ·
-    Human gates: {result.preview.humanDecisionNodes} ·
-    Scheduled/event waits: {result.preview.virtualWaitNodes} ·
-    Real model, MCP, A2A and provider calls: <strong>0</strong>.
-    External effect permission: <strong>DENIED</strong>.
+    {tr("Virtual agent tasks:")}{result.preview.virtualAgentTasks} {tr("· Human gates:")}{result.preview.humanDecisionNodes} {tr("· Scheduled/event waits:")}{result.preview.virtualWaitNodes} {tr("· Real model, MCP, A2A and provider calls:")}{" "}<strong>0</strong>{tr(". External effect permission:")}{" "}<strong>{tr("DENIED")}</strong>.
    </p>
    {result.preview.issues.length>0&&<ul style={{color:"var(--danger)",fontSize:12}}>
     {result.preview.issues.map((issue,i)=><li key={i}>
@@ -135,8 +127,8 @@ export function BlueprintVirtualStudio({onPrepareOfflineWorkflow}:{
    </ul>}
    {result.preview.steps.length>0&&<div style={{overflowX:"auto"}}>
     <table style={{width:"100%",borderCollapse:"collapse",fontSize:12}}>
-     <thead><tr><th align="left">Order</th><th align="left">Node</th>
-      <th align="left">Virtual action</th><th align="left">Prerequisites</th></tr></thead>
+     <thead><tr><th align="left">{tr("Order")}</th><th align="left">{tr("Node")}</th>
+      <th align="left">{tr("Virtual action")}</th><th align="left">{tr("Prerequisites")}</th></tr></thead>
      <tbody>{result.preview.steps.map(step=><tr key={step.nodeId}>
       <td style={{padding:"6px 8px",borderTop:"1px solid var(--line-2)"}}>{step.order}</td>
       <td style={{padding:"6px 8px",borderTop:"1px solid var(--line-2)"}}>

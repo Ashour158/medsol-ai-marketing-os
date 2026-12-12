@@ -91,12 +91,9 @@ export default function SyntheticEmailStudio({identity}:{identity:Identity|null}
  }
  return <details className="ui-card" aria-label={tr("R2 synthetic audience consent and email simulation")}>
   <summary>
-   <span className="ui-badge ui-badge-sim">{tr("Simulation")}</span> R2 · Audience, Consent & Email Simulation
-  </summary>
+   <span className="ui-badge ui-badge-sim">{tr("Simulation")}</span> {tr("R2 · Audience, Consent & Email Simulation")}</summary>
   <p className="ui-lead">
-   Test permissioned audience snapshots, withdrawals, complaints and email
-   eligibility without live contacts, mailboxes or ESP credentials.
-   All recipients are synthetic references; <strong>{tr("zero messages are sent.")}</strong>
+   {tr("Test permissioned audience snapshots, withdrawals, complaints and email eligibility without live contacts, mailboxes or ESP credentials. All recipients are synthetic references;")}<strong>{tr("zero messages are sent.")}</strong>
    {tr("These simulated opt-ins are not legal proof of consent.")}
   </p>
   {!enabled?<p>{tr("Verified tenant ADMIN access is required for the synthetic lab.")}</p>:<>
@@ -120,7 +117,7 @@ export default function SyntheticEmailStudio({identity}:{identity:Identity|null}
    {(brands.error||campaigns.error)&&<p role="alert">{brands.error||campaigns.error}</p>}
   </div>
   <label className="ui-hint">{tr("Consent and rehearsal channel")}<select className="ui-select" disabled={busy} value={channel} onChange={e=>{setChannel(e.target.value);setSelected([]);setContacts([]);setSelectedContact("");setConsentKey("");setMailKey("");setResult(null);setMessageResult(null);}}>{["EMAIL","WHATSAPP","SMS"].map(x=><option key={x}>{x}</option>)}</select></label>
-  <p className="ui-hint">Channel-specific synthetic consent only; refresh the audience after changing channel. No phone numbers or provider accounts.</p>
+  <p className="ui-hint">{tr("Channel-specific synthetic consent only; refresh the audience after changing channel. No phone numbers or provider accounts.")}</p>
   <div className="ui-actions">
    <button type="button" className="ui-btn ui-btn-primary" disabled={busy||!brandId.trim()} onClick={()=>void run(async()=>{
     await call("audience/synthetic-contacts",{brandId});
@@ -130,8 +127,7 @@ export default function SyntheticEmailStudio({identity}:{identity:Identity|null}
     onClick={()=>void run(refresh)}>{tr("Refresh synthetic audience")}</button>
   </div>
   <p className="ui-hint">
-   {tr("Synthetic contacts available:")} {contacts.length}. No recipient email addresses are stored.
-  </p>
+   {tr("Synthetic contacts available:")} {contacts.length}{tr(". No recipient email addresses are stored.")}</p>
   {contacts.length>0&&<>
    <label className="ui-hint">{tr("Recipient for mock consent")}
     <select className="ui-select" value={selectedContact} onChange={e=>{
@@ -148,8 +144,8 @@ export default function SyntheticEmailStudio({identity}:{identity:Identity|null}
     }}>
      <option value="SIMULATED_OPT_IN">{tr("Simulated opt-in")}</option>
      <option value="SIMULATED_WITHDRAWAL">{tr("Simulated withdrawal")}</option>
-     <option value="SIMULATED_COMPLAINT">Simulated complaint (irreversible)</option>
-     <option value="SIMULATED_HARD_BOUNCE">Simulated hard bounce (irreversible)</option>
+     <option value="SIMULATED_COMPLAINT">{tr("Simulated complaint (irreversible)")}</option>
+     <option value="SIMULATED_HARD_BOUNCE">{tr("Simulated hard bounce (irreversible)")}</option>
     </select>
    </label>
    <button type="button" className="ui-btn ui-btn-primary"
@@ -186,7 +182,7 @@ export default function SyntheticEmailStudio({identity}:{identity:Identity|null}
         provider,event,fixtureEventId:fixtureId,
         ...(provider==="SENDGRID"&&event==="bounce"?{bounceType:"HARD"}:{})
        }}) as {action:string;replayed:boolean;verifiedProviderReceipt:false};
-      if(response.verifiedProviderReceipt!==false)throw Error("Unexpected provider receipt assertion");
+      if(response.verifiedProviderReceipt!==false)throw Error(tr("Unexpected provider receipt assertion"));
       setResult(null);setMailKey("");
       setFeedbackNotice(response.action+(response.replayed?" · replayed":" · recorded")+
        " · no real provider receipt");
@@ -210,8 +206,7 @@ export default function SyntheticEmailStudio({identity}:{identity:Identity|null}
    </fieldset>
   </>}
   <label>
-   Draft message text (simulation only)
-   <textarea value={content} onChange={e=>{
+   {tr("Draft message text (simulation only)")}<textarea value={content} onChange={e=>{
     setContent(e.target.value);setMailKey("");setResult(null);
    }} className="ui-select" rows={4}/>
   </label>
@@ -264,21 +259,17 @@ export default function SyntheticEmailStudio({identity}:{identity:Identity|null}
   {pendingEmailKey&&pendingEmailKey===mailKey&&<p role="status" className="ui-feedback">{tr("Email approval requested. After independent review, resume it under Previous approval requests.")}</p>}
   {result&&<section className="ui-card" aria-label={tr("Simulation result")}>
    <p><span className="ui-badge ui-badge-sim">{tr("Simulation")}</span> {tr("No email was sent.")}</p>
-   <p><strong>{result.status}</strong> · Audience: {result.results.syntheticRecipients} ·
-    Synthetic eligible: {result.results.syntheticEligible}</p>
-   <p>{tr("Withdrawn:")} {result.results.withdrawn} ·
-    Complaint-suppressed: {result.results.complaintSuppressed} ·
-    Hard-bounce suppressed: {result.results.hardBounceSuppressed??0} ·
-    Missing opt-in: {result.results.missingConsent}</p>
-   {result.results.senderDomainPreflight&&<p>{tr("Domain fixture:")} {result.results.senderDomainPreflight.scenario} · {result.results.senderDomainPreflight.fixtureEligible?tr("Mock gate passed"):tr("Mock gate blocked")} · blocked eligible {result.results.domainBlockedEligible??0} · real domain not verified.</p>}
-   <p>{tr("Actual emails sent:")} <strong>0</strong> · Verified external receipts: <strong>0</strong></p>
+   <p><strong>{result.status}</strong>  {tr("· Audience:")} {result.results.syntheticRecipients} {tr("· Synthetic eligible:")}{result.results.syntheticEligible}</p>
+   <p>{tr("Withdrawn:")} {result.results.withdrawn} {tr("· Complaint-suppressed:")}{result.results.complaintSuppressed} {tr("· Hard-bounce suppressed:")}{result.results.hardBounceSuppressed??0} {tr("· Missing opt-in:")}{result.results.missingConsent}</p>
+   {result.results.senderDomainPreflight&&<p>{tr("Domain fixture:")} {result.results.senderDomainPreflight.scenario} · {result.results.senderDomainPreflight.fixtureEligible?tr("Mock gate passed"):tr("Mock gate blocked")}  {tr("· blocked eligible")} {result.results.domainBlockedEligible??0}  {tr("· real domain not verified.")}</p>}
+   <p>{tr("Actual emails sent:")} <strong>0</strong>  {tr("· Verified external receipts:")} <strong>0</strong></p>
    <button type="button" className="ui-btn"
     disabled={busy||!enabled}
     onClick={()=>{
      try{saveOfflineCsv(emailSimulationCsv(result),
       "medsol-email-simulation-evidence.csv");setError("");}
      catch(e){setError(e instanceof Error?e.message:tr("Synthetic email export denied"));}
-    }}>Export synthetic email evidence (unsigned CSV)</button>
+    }}>{tr("Export synthetic email evidence (unsigned CSV)")}</button>
    {result.results.syntheticJourneyPlan&&<details open>
     <summary>{tr("Virtual journey schedule · Fresh consent required at execution")}</summary>
     <table>
@@ -303,22 +294,22 @@ export default function SyntheticEmailStudio({identity}:{identity:Identity|null}
     const data=await call("audience/message-rehearsals",{campaignId,brandId,contactIds:selected,contentDigest,requestKey,channel,purpose,scenario:messageScenario,fixtureOnly:true});
     setMessageResult(data as NonNullable<typeof messageResult>);
    })}>{tr("Record channel rehearsal — no send")}</button>
-   {messageResult&&<p role="status">{messageResult.status} · eligible {messageResult.syntheticEligible} · virtual accepted {messageResult.virtualAccepted} · unknown {messageResult.virtualOutcomeUnknown} · actual sent {messageResult.actualMessagesSent}</p>}
+   {messageResult&&<p role="status">{messageResult.status}  {tr("· eligible")} {messageResult.syntheticEligible}  {tr("· virtual accepted")} {messageResult.virtualAccepted}  {tr("· unknown")} {messageResult.virtualOutcomeUnknown}  {tr("· actual sent")} {messageResult.actualMessagesSent}</p>}
   </section>}
   </>}
   <section className="ui-card">
    <h4>{tr("Fictional loyalty account — independently approved points")}</h4>
    <p>{tr("Choose an anonymous synthetic contact in the audience above. No cash value, real points, discounts or customer rewards.")}</p>
-   <label>{tr("Entry type")}<select className="ui-select" value={rewardKind} disabled={busy} onChange={e=>setRewardKind(e.target.value)}><option>EARN</option><option>REDEEM</option></select></label>
+   <label>{tr("Entry type")}<select className="ui-select" value={rewardKind} disabled={busy} onChange={e=>setRewardKind(e.target.value)}><option value="EARN">{tr("EARN")}</option><option value="REDEEM">{tr("REDEEM")}</option></select></label>
    <label>{tr("Fictional points")}<input type="number" min={1} max={100000} className="ui-select" value={rewardPoints} onChange={e=>setRewardPoints(e.target.value)}/></label>
-   <label>{tr("Unique fictional source event key")}<input className="ui-select" value={rewardEvent} placeholder="fixture-event-unique-key" onChange={e=>setRewardEvent(e.target.value)}/></label>
+   <label>{tr("Unique fictional source event key")}<input className="ui-select" value={rewardEvent} placeholder={"fixture-event-unique-key"} onChange={e=>setRewardEvent(e.target.value)}/></label>
    <label>{tr("Request expiry")}<input type="date" className="ui-select" value={rewardExpiry} onChange={e=>setRewardExpiry(e.target.value)}/></label>
-   <label><input type="checkbox" checked={rewardConfirmed} onChange={e=>setRewardConfirmed(e.target.checked)}/> Fictional only; no monetary entitlement.</label>
+   <label><input type="checkbox" checked={rewardConfirmed} onChange={e=>setRewardConfirmed(e.target.checked)}/>  {tr("Fictional only; no monetary entitlement.")}</label>
    <p><button type="button" className="ui-btn ui-btn-primary" disabled={busy||!selectedContact||!rewardConfirmed||!rewardEvent||!rewardExpiry||!campaignId||!brandId} onClick={()=>void run(async()=>{
     await call("audience/loyalty",{contactId:selectedContact,brandId,campaignId,sourceEventKey:rewardEvent,kind:rewardKind,points:Number(rewardPoints),expiresAt:new Date(rewardExpiry+"T23:59:59Z").toISOString(),fixtureOnly:true});
     setRewardResult(await call("audience/loyalty/"+encodeURIComponent(selectedContact)) as NonNullable<typeof rewardResult>);
    })}>{tr("Request independent reward review")}</button>{" "}<button type="button" className="ui-btn ui-btn-primary" disabled={busy||!selectedContact} onClick={()=>void run(async()=>setRewardResult(await call("audience/loyalty/"+encodeURIComponent(selectedContact)) as NonNullable<typeof rewardResult>))}>{tr("Read fictional balance")}</button></p>
-   {rewardResult?.contactId===selectedContact&&<><p role="status">{tr("Approved fictional balance:")} {rewardResult.balance} points.</p><ul>{rewardResult.entries.map(e=><li key={e.approvalId}>{e.kind} {e.points} · {e.sourceEventKey}</li>)}</ul><p>{tr("Pending reviews")}</p><ul>{rewardResult.pending.map(e=><li key={e.approvalId}>{e.input.kind} {e.input.points} · {e.expired?"expired":"pending"} · {e.approvalId}</li>)}</ul></>}
+   {rewardResult?.contactId===selectedContact&&<><p role="status">{tr("Approved fictional balance:")} {rewardResult.balance}  {tr("points.")}</p><ul>{rewardResult.entries.map(e=><li key={e.approvalId}>{e.kind} {e.points} · {e.sourceEventKey}</li>)}</ul><p>{tr("Pending reviews")}</p><ul>{rewardResult.pending.map(e=><li key={e.approvalId}>{e.input.kind} {e.input.points} · {e.expired?tr("expired"):tr("pending")} · {e.approvalId}</li>)}</ul></>}
   </section>
  </details>;
 }

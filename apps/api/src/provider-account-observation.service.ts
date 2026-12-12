@@ -1,4 +1,5 @@
 import {BadRequestException,ConflictException,Injectable,NotFoundException} from '@nestjs/common';
+import { credentialExpiredAt } from './credential-expiry.js';
 import {createHash,randomUUID} from 'node:crypto';
 import {Prisma} from '@prisma/client';
 import {PrismaService,withSerializableRetry} from './prisma.service.js';
@@ -55,7 +56,7 @@ export class ProviderAccountObservationService {
     organizationId_integrationConnectionId:{
      organizationId:org,integrationConnectionId:connectionId}}});
    if(!cred||cred.providerKey!==adapter.providerKey||
-      cred.status!=='PENDING_ATTESTATION'||cred.tokenExpiresAt.getTime()<=Date.now()+60000)
+      cred.status!=='PENDING_ATTESTATION'||credentialExpiredAt(cred.tokenExpiresAt,new Date(),60000))
     throw new ConflictException('Fresh pending encrypted credential required');
    const previous=await tx.providerAccountObservation.findUnique({where:{
     organizationId_providerCredentialId:{organizationId:org,providerCredentialId:cred.id}}});
@@ -86,9 +87,9 @@ export class ProviderAccountObservationService {
      new Set(capabilities).size!==capabilities.length)
    throw new ConflictException('Unapproved scopes or reported capabilities');
   const observedAt=new Date();
-  if(source.tokenExpiresAt.getTime()<=observedAt.getTime()+60000)
+  if(credentialExpiredAt(source.tokenExpiresAt,observedAt,60000))
    throw new ConflictException('Token expired during provider readback');
-  const expiresAt=new Date(Math.min(source.tokenExpiresAt.getTime(),observedAt.getTime()+600000));
+  const expiresAt=new Date(Math.min(source.tokenExpiresAt?.getTime()??observedAt.getTime()+600000,observedAt.getTime()+600000));
   const observedScopes=[...scopes].sort(),observedCapabilities=[...capabilities].sort();
   const evidenceDigest=digest(['medsol-account-observation-v1',org,connectionId,
    source.credentialId,adapter.providerKey,accountRef,requestId,

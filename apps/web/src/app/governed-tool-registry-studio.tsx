@@ -3,6 +3,7 @@
 import {useConfirmDialog} from "../features/shared/ConfirmDialog";
 import StructuredJson from "../features/shared/StructuredJson";
 import {useState} from "react";
+import {usePilotMessages} from "../lib/pilot-messages";
 
 type Identity={userId:string;organizationId:string;email:string;role:string}|null;
 type ToolRow={id:string;kind:string;serverKey:string;name:string;
@@ -21,6 +22,7 @@ const field={width:"100%",boxSizing:"border-box" as const,
 const button={padding:"9px 13px",background:"var(--brand)",color:"white",
  border:0,borderRadius:8,cursor:"pointer"};
 export default function GovernedToolRegistryStudio({identity}:{identity:Identity}){
+ const tr=usePilotMessages();
  const {confirm}=useConfirmDialog();
  const [rows,setRows]=useState<ToolRow[]>([]);
  const [manifest,setManifest]=useState(sample);
@@ -38,58 +40,49 @@ export default function GovernedToolRegistryStudio({identity}:{identity:Identity
    ...(body===undefined?{}:{body:JSON.stringify(body)}),cache:"no-store"
   });
   const result=await response.json();
-  if(!response.ok)throw new Error(result.message??"Tool registry request denied");
+  if(!response.ok)throw new Error(result.message??tr("Tool registry request denied"));
   return result;
  }
  async function perform(action:()=>Promise<void>){
   setBusy(true);setError("");
-  try{await action();}catch(e){setError(e instanceof Error?e.message:"Request failed");}
+  try{await action();}catch(e){setError(e instanceof Error?e.message:tr("Request failed"));}
   finally{setBusy(false);}
  }
  async function refresh(){setRows(await call("registrations") as ToolRow[]);}
  if(!admin)return null;
  return <section style={{background:"white",padding:24,borderRadius:14,marginTop:24}}>
-  <h2 style={{marginTop:0}}>MCP & A2A Governance Studio</h2>
+  <h2 style={{marginTop:0}}>{tr("MCP & A2A Governance Studio")}</h2>
   <p style={{color:"var(--muted)",fontSize:13}}>
-   Signed tool metadata, independent human approval and permanent revocation.
-   <strong> No tool or peer can be called from this studio.</strong>
-   Real network execution is locked, even for approved registrations.
-  </p>
+   {tr("Signed tool metadata, independent human approval and permanent revocation.")}<strong>  {tr("No tool or peer can be called from this studio.")}</strong>
+   {tr("Real network execution is locked, even for approved registrations.")}</p>
   <button style={button} disabled={busy} onClick={()=>perform(refresh)}>
-   Refresh tenant tool registry</button>
+   {tr("Refresh tenant tool registry")}</button>
   <details style={{marginTop:14}}>
-   <summary>Register a signed manifest (quarantined only)</summary>
-    <StructuredJson label="Tool manifest package" value={manifest} onChange={(value)=>{setManifest(value);setSignature("");}} disabled={busy} file/>
-   <label style={{display:"block",marginTop:12}}>Trusted signer key ID
-    <input style={field} value={signerKeyId}
+   <summary>{tr("Register a signed manifest (quarantined only)")}</summary>
+    <StructuredJson label={tr("Tool manifest package")} value={manifest} onChange={(value)=>{setManifest(value);setSignature("");}} disabled={busy} file/>
+   <label style={{display:"block",marginTop:12}}>{tr("Trusted signer key ID")}<input style={field} value={signerKeyId}
      onChange={e=>setSignerKeyId(e.target.value)}
-     placeholder="Server-configured signer key ID"/>
+     placeholder={tr("Server-configured signer key ID")}/>
    </label>
-   <label style={{display:"block",marginTop:12}}>Ed25519 detached signature (base64url)
-    <textarea style={{...field,minHeight:68}} value={signature}
+   <label style={{display:"block",marginTop:12}}>{tr("Ed25519 detached signature (base64url)")}<textarea style={{...field,minHeight:68}} value={signature}
      onChange={e=>setSignature(e.target.value)}/>
    </label>
    <button style={{...button,marginTop:12}} disabled={busy||!signature||!signerKeyId}
     onClick={()=>perform(async()=>{
      await call("registrations",{manifest:JSON.parse(manifest),signature,signerKeyId});
      await refresh();
-    })}>Quarantine signed manifest</button>
+    })}>{tr("Quarantine signed manifest")}</button>
   </details>
   {rows.length===0?<p style={{fontSize:13,color:"var(--muted)"}}>
-   No registrations loaded. A trusted Ed25519 signer must be configured by the platform operator
-   before independent approval can succeed.</p>:rows.map(row=>
+   {tr("No registrations loaded. A trusted Ed25519 signer must be configured by the platform operator before independent approval can succeed.")}</p>:rows.map(row=>
    <div key={row.id} style={{border:"1px solid var(--line-2)",padding:16,
     borderRadius:10,marginTop:12}}>
     <strong>{row.name}</strong> · {row.kind} · {row.trustTier}
-    <p style={{fontSize:13}}>Status: <strong>{row.status}</strong> ·
-     Trusted signature: {row.signatureTrusted?"verified":"unverified"} ·
-     Version {row.version}</p>
+    <p style={{fontSize:13}}>{tr("Status:")} <strong>{row.status}</strong> {tr("· Trusted signature:")} {row.signatureTrusted?tr("verified"):tr("unverified")} {tr("· Version")} {row.version}</p>
     <p style={{fontSize:12,overflowWrap:"anywhere"}}>
-     Manifest: {row.manifestDigest}</p>
-    <p style={{fontSize:12}}>Declared tools: {row.manifest.toolKeys.join(", ")} ·
-     scopes: {row.manifest.declaredScopes.join(", ")}</p>
-    <p style={{fontSize:12}}>Actual calls: {row.actualToolCalls} ·
-     remote execution: disabled</p>
+     {tr("Manifest:")}{row.manifestDigest}</p>
+    <p style={{fontSize:12}}>{tr("Declared tools:")} {row.manifest.toolKeys.join(", ")} {tr("· scopes:")}{row.manifest.declaredScopes.join(", ")}</p>
+    <p style={{fontSize:12}}>{tr("Actual calls:")} {row.actualToolCalls} {tr("· remote execution: disabled")}</p>
     <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
      {row.status==="QUARANTINED"&&
       <button style={button} disabled={busy||!row.signatureTrusted}
@@ -97,28 +90,27 @@ export default function GovernedToolRegistryStudio({identity}:{identity:Identity
         await call("registrations/"+encodeURIComponent(row.id)+"/approve",
          {expectedVersion:row.version});
         await refresh();
-       })}>Independent approval</button>}
+       })}>{tr("Independent approval")}</button>}
      {row.status!=="REVOKED"&&
       <button style={{...button,background:"var(--danger)"}} disabled={busy||reason.trim().length<12}
        onClick={()=>perform(async()=>{
-        if(!await confirm("Permanently revoke this tool manifest?"))return;
+        if(!await confirm(tr("Permanently revoke this tool manifest?")))return;
         await call("registrations/"+encodeURIComponent(row.id)+"/revoke",
          {expectedVersion:row.version,reason});
         await refresh();setReason("");
-       })}>Permanently revoke</button>}
+       })}>{tr("Permanently revoke")}</button>}
      <button style={button} disabled={busy} onClick={()=>perform(async()=>{
       setInspection(await call("registrations/"+encodeURIComponent(row.id)+"/inspect",{
        toolKey:row.manifest.toolKeys[0],requestedScope:row.manifest.declaredScopes[0]
       }));
-     })}>Inspect no-egress policy</button>
+     })}>{tr("Inspect no-egress policy")}</button>
     </div>
    </div>
   )}
-  <label style={{display:"block",marginTop:12}}>Revocation rationale (12+ characters)
-   <input style={field} value={reason} onChange={e=>setReason(e.target.value)}/>
+  <label style={{display:"block",marginTop:12}}>{tr("Revocation rationale (12+ characters)")}<input style={field} value={reason} onChange={e=>setReason(e.target.value)}/>
   </label>
   {inspection!==null&&<details open style={{marginTop:12}}>
-   <summary>Tool policy inspection — zero calls</summary>
+   <summary>{tr("Tool policy inspection — zero calls")}</summary>
    <pre style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>
     {JSON.stringify(inspection,null,2)}</pre>
   </details>}
