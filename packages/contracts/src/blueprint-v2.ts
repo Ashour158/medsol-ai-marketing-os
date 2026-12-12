@@ -1722,6 +1722,42 @@ export function assertRegistryStates():void{
  if(problems.length)throw new Error('Registry state rules violated - '+problems.join('; '));
 }
 export const TARGET_COUNTS = {engines:52,workflows:102,studios:13,brains:10,personas:13} as const;
+
+/** Defects in the tree the register must hold so they are not rediscovered from scratch. A row here is a declaration
+ * with no reader, or a reference with no constraint: the two shapes that produce most of the defects this repository
+ * makes. Each row names the file and line a reviewer can open, and the gate the defect actually blocks, because a row
+ * that overstates its urgency is discounted along with the ones that do not. */
+export type TargetDefectGate='PILOT'|'FIRST_REAL_SEND'|'GENERAL_AVAILABILITY';
+export type TargetDefect={id:string;title:string;evidence:readonly string[];reasoning:string;blocker:string;gate:TargetDefectGate;owner:string};
+export const TARGET_DEFECTS:readonly TargetDefect[]=[
+ {id:'D01',title:'AgentConversationMessage has no relation to AgentConversation',
+  evidence:['prisma/schema.prisma'],
+  reasoning:'threadId is a plain String on AgentConversationMessage, so nothing stops a message pointing at a thread that does not exist and deleting a thread does not reach its messages. AgentConversationParticipant carries the relation on the same column, which is the proof it was meant to be there and was omitted on one table only.',
+  blocker:'Add the thread relation and the foreign key on AgentConversationMessage; a migration that backfills or rejects orphan threadIds, and a test that a delete of a thread reaches its messages.',
+  gate:'GENERAL_AVAILABILITY',owner:'MarketingOsSchema'},
+ {id:'D02',title:'WorkflowExecution carries workflowType as a string, not a draft id',
+  evidence:['prisma/schema.prisma'],
+  reasoning:'No run can be traced to the draft that produced it, so which version ran is unanswerable from the schema. That makes acceptance evidence unable to name the version that was accepted, which is the field that makes an acceptance record worth anything.',
+  blocker:'Bind a run to the exact draft and version it executed, and surface that version on the acceptance record; a test that two versions of one workflow produce distinguishable runs.',
+  gate:'PILOT',owner:'MarketingOsWorkflow'},
+ {id:'D03',title:'LiveEmailSender trusts eligibleContactIds instead of reading consent, and is never constructed',
+  evidence:['apps/api/src/connectors/email-live-send.ts'],
+  reasoning:'The only person-directed email path takes eligibility as an argument rather than reading the consent ledger, and it is never constructed outside its own file, so the path is dead code. It does not block the pilot, because nothing reaches a real person today: no live email source exists and the effects flag is off. It blocks the first commit that wires a real send.',
+  blocker:'Read eligibility from the consent ledger inside the sender rather than accepting it as an argument, construct it from a live source, and prove a send refuses an ineligible contact.',
+  gate:'FIRST_REAL_SEND',owner:'MarketingOsEmail'},
+ {id:'D04',title:'reply.meta reaches a real person in a direct message with no consent concept',
+  evidence:['apps/api/src/social-inbox.service.ts'],
+  reasoning:'The reply path is wired and reaches a person, and it has no consent or suppression concept at all. It does not block the pilot because external effects are off by default, and it blocks the first commit that enables a real reply.',
+  blocker:'Consult the consent ledger on the reply path before addressing a person, with a refusal test; reuse the ledger rather than adding a second suppression list.',
+  gate:'FIRST_REAL_SEND',owner:'MarketingOsSocial'},
+ {id:'D05',title:'campaign-publication declares a block reason nothing produces',
+  evidence:['apps/api/src/campaign-publication.service.ts'],
+  reasoning:'The reason audience_consent_and_suppression_not_verified is declared and nothing produces it, which is the declared-with-no-producer shape: a control that reads as present and is not. It does not block the pilot because no publication reaches a real channel today.',
+  blocker:'Produce the reason from the consent ledger on the publication path, or delete the declaration; a test that a publication without verified consent returns that exact reason.',
+  gate:'FIRST_REAL_SEND',owner:'MarketingOsPublish'},
+];
+/** Defects the register holds, by the gate they block. */
+export function defectsAtGate(gate:TargetDefectGate):readonly TargetDefect[]{return TARGET_DEFECTS.filter(d=>d.gate===gate);}
 export const RELEASE_GATES = {
  R0:['Migration dry-run on existing data','Multi-process staging fault injection','Provider billing discrepancy governance','High vulnerability review','Restore drill'],
  R1:['Two tenants and agency grant isolation','PostgreSQL RLS on tenant tables','Scoped IAM/ABAC and entitlement checks','Exact content/audience approval binding','Versioned asset rights'],
