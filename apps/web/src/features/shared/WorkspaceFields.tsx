@@ -9,7 +9,9 @@ import {RefusedNote} from "../../components/sanctuary/FeedbackStates";
  * stylesheet does not load. */
 export function LoadingList({label}:{label?:string}){
  const tr=usePilotMessages();
- return <div role="status" className="ui-skeleton-list">
+ // Both: aria-label gives the live region an accessible name, which a role="status" does not take
+ // from its contents, and the sr-only span gives the state a word for anyone reading the screen.
+ return <div role="status" aria-label={label??tr("Loading workspace")} className="ui-skeleton-list">
   <span className="sr-only">{label??tr("Loading workspace")}</span>
   <div aria-hidden="true"/><div aria-hidden="true"/><div aria-hidden="true"/>
  </div>;
