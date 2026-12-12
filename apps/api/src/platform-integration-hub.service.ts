@@ -1,4 +1,5 @@
 import {X6ChannelOperations} from './x6-channel-operations.js';
+import { credentialExpiredAt } from './credential-expiry.js';
 import {BadRequestException,ConflictException,Injectable,NotFoundException} from '@nestjs/common';
 import {Prisma} from '@prisma/client';
 import {randomUUID} from 'node:crypto';
@@ -143,7 +144,7 @@ export class PlatformIntegrationHubService{
    const accountReadbackFresh=conn.status==='PENDING_VERIFICATION'&&
     cred?.status==='PENDING_ATTESTATION'&&!!observation&&
     observation.status==='OBSERVED'&&observation.expiresAt>new Date()&&
-    cred.tokenExpiresAt>new Date();
+    !credentialExpiredAt(cred.tokenExpiresAt,new Date());
    return{connectionId,brandId:conn.brandId,providerKey:conn.providerKey,
     connectionStatus:conn.status,
     tokenReceived:cred?.status==='PENDING_ATTESTATION',
