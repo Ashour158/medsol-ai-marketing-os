@@ -110,7 +110,7 @@ function StateCard({state,onRetry,language}:{state:NonReadyState;onRetry:(()=>vo
   {state.name==="failed"&&<>
    <h2 className={styles.stateTitle!}>{tr("Could not load this record")}</h2>
    <p className={styles.stateBody!}>{state.message||tr("The record did not load. Nothing is missing from the record itself.")}</p>
-   {offersRetry(state)&&<div className={styles.stateActions!}><button type="button" className="ui-btn ui-btn-primary" onClick={()=>onRetry?.()}>{tr("Try again")}</button></div>}
+   {offersRetry(state)&&<div className={styles.stateActions!}><button type="button" className={"ui-btn "+(styles.dangerInline!)} onClick={()=>onRetry?.()}>{tr("Try again")}</button></div>}
   </>}
   {state.name==="refused"&&<>
    <h2 className={styles.stateTitle!}>{tr("You cannot read this record")}</h2>

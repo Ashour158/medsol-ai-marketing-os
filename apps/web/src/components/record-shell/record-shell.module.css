@@ -40,13 +40,22 @@ body[dir="rtl"] .kicker { letter-spacing: 0; }
   .rail { min-width: 0; max-width: none; justify-self: stretch; }
 }
 
-/* A verb that destroys something stays recognisable as one when it is
-   unavailable: the existing danger colour on the existing button, dimmed. */
-.dangerOff { color: var(--danger-ink); border-color: color-mix(in srgb, var(--danger) 32%, transparent); background: var(--surface); }
-/* button:disabled dims to 0.55 opacity, which turned a dangerous verb into a
-   pastel outline. Keep the unavailability, restore the weight: this selector
-   is specific enough to win over the base disabled rule without !important. */
-.dangerOff:disabled { opacity: 1; color: var(--danger-ink); background: var(--danger-50); border: 1.5px solid color-mix(in srgb, var(--danger) 55%, transparent); }
+/* A destructive verb that is available carries the fill, so it is the loudest
+   thing in the row and unmistakably dangerous. */
+.dangerFill { background: var(--danger-ink); border-color: var(--danger-ink); color: #fff; font-weight: 650; }
+.dangerFill:hover:not(:disabled) { background: var(--danger); border-color: var(--danger); }
+
+/* Unavailable, it drops to an outline: still dangerous, visibly not available.
+   button:disabled dims to 0.55 opacity, which turned it pastel, so opacity is
+   restored here; .dangerOutline:disabled outranks the base rule on specificity
+   without an important. */
+.dangerOutline { color: var(--danger-ink); border-color: color-mix(in srgb, var(--danger) 55%, transparent); background: transparent; }
+.dangerOutline:disabled { opacity: 1; color: var(--danger-ink); background: transparent; border: 1.5px solid color-mix(in srgb, var(--danger) 55%, transparent); }
+
+/* The retry inside a failed card: an inline action in the danger treatment, not
+   a filled brand-green button sitting in a red card. */
+.dangerInline { background: transparent; border-color: color-mix(in srgb, var(--danger-ink) 45%, transparent); color: var(--danger-ink); font-weight: 650; }
+.dangerInline:hover { background: color-mix(in srgb, var(--danger) 10%, transparent); }
 
 .region {
   background: var(--surface);

@@ -13,9 +13,9 @@ export function ActionsRegion({actions,onAction}:{actions:readonly RecordAction[
    :<>
     <div className={styles.actions!}>
      {enabled.map(a=><button key={a.id} type="button" disabled={false}
-       className={"ui-btn "+(a.intent==="primary"?"ui-btn-primary":a.intent==="danger"?"ui-btn-danger":"ui-btn-ghost")}
+       className={"ui-btn "+(a.intent==="primary"?"ui-btn-primary":a.intent==="danger"?styles.dangerFill!:"ui-btn-ghost")}
        onClick={()=>onAction?.(a.id)}>{tr(a.label)}{a.needsApproval&&<span className="ui-badge ui-badge-approval" style={{marginInlineStart:8}}>{tr("Needs approval")}</span>}</button>)}
-     {disabled.map(a=><button key={a.id} type="button" disabled className={"ui-btn "+(a.intent==="danger"?"ui-btn-danger "+styles.dangerOff!:"ui-btn-ghost")}>{tr(a.label)}</button>)}
+     {disabled.map(a=><button key={a.id} type="button" disabled className={"ui-btn "+(a.intent==="danger"?styles.dangerOutline!:"ui-btn-ghost")}>{tr(a.label)}</button>)}
     </div>
     {disabled.length>0&&<ul className={styles.reasonList!}>
      {disabled.map(a=><li key={a.id}>{tr(a.label)}: {tr(a.reason??"")}</li>)}
