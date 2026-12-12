@@ -172,9 +172,9 @@ const FIXTURES:readonly ScreenFixture[]=[
  {
   component:"DataTable (apps/web/src/components/sanctuary/DataTable.tsx:95)",
   states:{
-   empty:()=><DataTable<CampaignRow> columns={CAMPAIGNS} rows={[]} rowKey={row=>row.name}/>,
+   empty:()=><DataTable<CampaignRow> status="ready" columns={CAMPAIGNS} rows={[]} rowKey={row=>row.name}/>,
   },
-  content:()=><DataTable<CampaignRow> columns={CAMPAIGNS} rows={ONE_CAMPAIGN} rowKey={row=>row.name}/>,
+  content:()=><DataTable<CampaignRow> status="ready" columns={CAMPAIGNS} rows={ONE_CAMPAIGN} rowKey={row=>row.name}/>,
   missing:{
    loading:"no loading branch: while rows are in flight the table renders its empty surface, so a loading table is indistinguishable from a genuinely empty one",
    error:"no error branch: a failed load reaches the table as an empty array and renders 'No records yet'",
