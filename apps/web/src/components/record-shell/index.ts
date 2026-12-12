@@ -167,21 +167,31 @@ export function railBeforeMain(placement: RailPlacement): boolean {
 /**
  * The role a state region takes, and the rule behind it.
  *
- * A state that replaces the surface's content must be announced, so it is
- * `status` (polite): a screen-reader user is told what happened without being
- * interrupted. A state the user must act on now, which in this shell means a
- * failed load, is `alert` (assertive).
- *
- * `note` is wrong for a state that replaces content: it is not announced, and
- * the user meets silence where a sighted user meets a message. That applies
- * inside a shell too, because the shell renders no regions at all in these
+ * A state that replaces the surface's content is `status` (polite): the user is
+ * told what happened without being interrupted. A state the user must act on
+ * now is `alert` (assertive), which in this shell means a failed load only.
+ * `note` is wrong for a state that replaces content: it is not announced at
+ * all, and the user meets silence where a sighted user meets a message. That
+ * holds inside a shell too, because the shell renders no regions in these
  * states, so the state card is the only thing on the surface.
  *
- * Colour is never the role's job. The global alert paint in design-system.css
- * excludes `section`, which is why the state card renders as a section: the
- * calm surface is a property of the element, not of the role, so choosing
- * `status` cannot bring the red banner back and choosing `alert` cannot be
- * used to style anything.
+ * Colour is not the role's job, and this component's own history is the
+ * evidence. design-system.css paints
+ * `[role=alert]:not(a,button,.ui-feedback,.alpha-card,.ui-card,section)` in the
+ * danger palette at specificity 0-2-0 (the attribute, plus `:not()` which takes
+ * the specificity of its most specific argument, a class). A component class at
+ * 0-1-0 loses to that. In the first version of this file the state card was a
+ * `div` with `role="alert"`, so the rule matched and painted all four states
+ * red. What stopped it was the element: the card became a `section`, which the
+ * exclusion list names, so the rule no longer matches at all. Changing the
+ * roles was right for a different reason, and crediting it with the colour
+ * would be wrong.
+ *
+ * So: a component that owns its painted surface says so with its element, and
+ * the role only decides how loud it is. The exclusion list is an allowlist of
+ * names, which means every new surface inherits alarm paint until someone adds
+ * it there. Inverting that, so the danger palette is opt-in on a class of its
+ * own, is the change the design system actually needs.
  */
 export function stateRole(state: RecordState): "alert" | "status" {
   return state.name === "failed" ? "alert" : "status";
