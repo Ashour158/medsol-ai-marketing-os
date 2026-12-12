@@ -526,7 +526,7 @@ export const TARGET_WORKFLOWS = [
     "name": "Campaign plan and calendar",
     "release": "R2",
     "owner": "CampaignService",
-    "state": "PARTIAL",
+    "state": "BUILT_AWAITING_ACCEPTANCE",
     "goal": "Approved campaign editorial coordination, timing constraints and version-bound publication schedule; v2.4: tactics, shared calendar and channel collision/frequency checks; launch dependencies; v2.5: advertising media plan and department kit coordination",
     "blocker": "Canonical approved schedule calendar and conflict-aware advisory suggestions exist; changing exact schedule requires new approval Next step: independent acceptance. R7b verified the campaign board already presents the phase, required checks and next action using the scoped portfolio response."
   },
@@ -1408,7 +1408,7 @@ export const TARGET_STUDIOS = [
     "name": "Executive Command Center",
     "release": "R1",
     "owner": "MarketingCommandCenterService",
-    "state": "PARTIAL",
+    "state": "BUILT_AWAITING_ACCEPTANCE",
     "goal": "Executive Command Center; v2.5: director chat, department decisions, workforce/capacity and ad executive view",
     "blocker": "Executive views deliver on the existing owners; next step: independent acceptance. Round 11a (9 Dec 2026): the Insights and Home hub navigation opens the existing studio sections and forwards legacy workspace links."
   },
@@ -1426,7 +1426,7 @@ export const TARGET_STUDIOS = [
     "name": "Campaign & Journey Studio",
     "release": "R2",
     "owner": "CampaignService",
-    "state": "PARTIAL",
+    "state": "BUILT_AWAITING_ACCEPTANCE",
     "goal": "Campaign & Journey Studio; v2.5: advertising campaign planning, approval and governed execution",
     "blocker": "Next step: independent acceptance. Round 11a (9 Dec 2026): the Plan hub navigation opens the existing studio sections and forwards legacy workspace links."
   },
