@@ -168,7 +168,13 @@ export class VerifiedMediaEvidenceService{
       existing.evidenceOrigin!==evidenceOrigin||
       existing.malwareScanStatus!==malwareScanStatus||existing.scannerId!==scannerId)
      throw new ConflictException('Media evidence differs from original immutable object version');
+    // A replay re-read and re-checked the same bytes, so it returns the same evidence record rather than a
+    // thinner one: a caller that asserts CLEAN on a fresh readback has to be able to assert it on a replay too.
     return{evidenceId:existing.id,status:existing.status,replayed:true,
+     sha256Digest:existing.sha256Digest,sizeBytes:existing.sizeBytes,detectedMime:existing.detectedMime,
+     objectVersion:existing.objectVersion,malwareScanStatus:existing.malwareScanStatus,
+     scannerId:existing.scannerId,evidenceOrigin:existing.evidenceOrigin,
+     ...(videoReadback??{}),
      externalEffectsAuthorized:false};
    }
    const created=await tx.verifiedMediaEvidence.create({data:{
