@@ -1777,6 +1777,16 @@ export const TARGET_DEFECTS:readonly TargetDefect[]=[
   reasoning:'75 tables carry either an explicit DELETE or a FOR ALL policy and 110 carry neither. The census counts policies and reports all 185 covered, which is why nobody has noticed. The gate this implies fails nothing today, so it is a documentation gate that forces a written reason for 110 tables, not a fix. Its prospective value is real: one of the 110 is User, and a staff-account erasure written tomorrow would silently no-op.',
   blocker:'Make every table declare its delete intent, in the shape ProviderCredential_no_delete already uses (an explicit USING false deny), and have the census fail on a table that declares neither a policy nor a reasoned refusal.',
   gate:'GENERAL_AVAILABILITY',owner:'MarketingOsSchema'},
+ {id:'D09',title:'Two existing fetch call sites bypass any authorisation record',
+  evidence:['apps/api/src/scientific-literature.connector.ts','apps/api/src/connectors/live-connector-transport.ts'],
+  reasoning:'Neither takes a user-supplied URL, so neither is a defect today: both fetch addresses fixed in code. It is recorded because a governed egress path now exists (governed-web-acquisition.ts) and these two do not use it, so "one egress path" is a claim the code does not yet support. Making them use it is a behaviour change behind a review, not a refactor to slip into another branch.',
+  blocker:'Decide whether every outbound fetch must pass the governed path. If yes, move both call sites with tests that prove the fixed addresses still resolve and that a refusal is recorded rather than thrown away.',
+  gate:'GENERAL_AVAILABILITY',owner:'MarketingOsApi'},
+ {id:'D10',title:'E01 cannot close on code alone: source authority needs a recorded owner decision',
+  evidence:['packages/contracts/src/blueprint-v2.ts'],
+  reasoning:'E01 blockers name two remaining halves. Authorised website extraction is work and now has a governed primitive. Source authority verification is a decision: the blocker itself records profileAuthoritative:false, and no amount of code makes a source authoritative. Recording it here as work would put a decision in the pile a developer can empty.',
+  blocker:'The owner records which sources are authoritative for the business profile and on what evidence, so profileAuthoritative can be set true with a reason; until then E01 stays open whatever the code does.',
+  gate:'GENERAL_AVAILABILITY',owner:'OwnerDecision'},
 ];
 /** Defects the register holds, by the gate they block. */
 export function defectsAtGate(gate:TargetDefectGate):readonly TargetDefect[]{return TARGET_DEFECTS.filter(d=>d.gate===gate);}
