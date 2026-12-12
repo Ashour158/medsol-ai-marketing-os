@@ -12,6 +12,7 @@ import {retryAbortedSyntheticConversion} from './synthetic-submission-transactio
 import {SourceAuthorityService} from './source-authority.service.js';
 import {sourceIdOf} from './source-authority.js';
 import {summarizeReviewedCommercialMetrics,reconcileReviewedFunnelCohorts,reconcileReviewedMonetaryCohorts,monetaryKeys,COHORT_ROW_LIMIT,reviewedCommercialEvidenceManifest} from './commercial-metric-calculation.js';
+import {ledgerAttributionReadout} from './attribution-model.js';
 
 const METRICS=new Set(['impressions','clicks','engagements','leads','qualified_leads',...monetaryKeys]);
 const SOURCE_SYSTEMS=new Set(['MANUAL_EXPORT','APPROVED_CONNECTOR_EXPORT']);
@@ -198,6 +199,7 @@ export class MarketingPerformanceService{
   const monetaryReconciliation=reconcileReviewedMonetaryCohorts(cohortRows);
   const evidenceManifest=reviewedCommercialEvidenceManifest(organizationId,campaignId,cohortRows);
   return{organizationId,campaign,...metrics,sourceRecordReconciliation:reconcileReviewedFunnelCohorts(cohortRows),
+   attributionReadout:ledgerAttributionReadout(campaignId,cohortRows),
    monetaryReconciliation,evidenceManifest:{...evidenceManifest,organizationId,campaignId},combinedCommercialReconciliation:combinedReviewedCommercial(evidenceManifest),
    independentlyVerified:false,spendUnit:'micro currency units'};
   },{isolationLevel:Prisma.TransactionIsolationLevel.RepeatableRead});

@@ -94,6 +94,19 @@ describe('governed marketing performance evidence',()=>{
   expect(result.attributionValidated).toBe(false);
   expect(result.pendingReviewCount).toBe(2);
  });
+ it('publishes lead totals as counts, never as attributed conversions',async()=>{
+  const{db,service}=setup();
+  db.marketingMetricObservation.findMany.mockResolvedValue([
+   {sourceSystem:'MANUAL_EXPORT',sourceRecordId:'audit-1',sourceReference:'internal:export-1',observedAt:new Date(now),metricKey:'leads',value:5n,currency:null},
+   {sourceSystem:'MANUAL_EXPORT',sourceRecordId:'audit-1',sourceReference:'internal:export-1',observedAt:new Date(now),metricKey:'reported_revenue_micros',value:120000000n,currency:'EGP'}
+  ]);
+  const result=await service.summary('tenant','campaign-1');
+  expect(result.attributionReadout).toMatchObject({status:'COUNTS_ONLY',leadCount:'5',conversionCount:null,
+   attributionValidated:false,revenueVerified:false,bounded:true});
+  expect(result.attributionReadout.revenue).toEqual([{currency:'EGP',value:'120000000',claim:'REPORTED'}]);
+  expect(result.attributionReadout.cannotClaim.join(' ')).toContain('association, not causation');
+  expect(result.attributionValidated).toBe(false);
+ });
  it('denies cross-tenant campaign evidence and requires approver privileges',async()=>{
   const{db,service}=setup();db.campaign.findFirst.mockResolvedValueOnce(null);
   await expect(service.ingest('other','submitter',input)).rejects.toThrow('not found in tenant');
