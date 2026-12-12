@@ -3,7 +3,7 @@ import {isStepUpDenial,STEP_UP_HEADER} from "../../../../lib/step-up";
 import { NextRequest, NextResponse } from "next/server";
 import { SESSION_COOKIE, sameOrigin, unseal, type Session } from "../../../../lib/marketing-auth";
 
-const routes = new Set(["automation", "motion", "renders", "custom-fields", "kpis", "studio", "collateral", "ugc", "work", "plans", "goals", "launches", "company", "brand-voice", "compliance", "trends", "competitors", "quality", "dashboards", "admin", "agents", "requests", "workflows", "approvals", "overview", "campaigns", "objectives", "products", "me", "brain", "operations", "learning", "brand", "command-center", "performance", "architecture", "tenancy", "assets", "publications", "integrations", "media", "audience", "email", "tools", "journeys", "social", "calendar", "workspace", "notifications", "reports", "ai", "brief", "drafts", "events", "field", "engagements", "creators", "internal-comms", "earned-media", "support", "workforce", "knowledge", "connections", "ai-providers", "leads", "web", "ads", "education", "repurposing", "localization", "templates", "copy-variants", "loyalty", "growth", "copilot", "production", "customer", "rule-packs"]);
+const routes = new Set(["automation", "motion", "renders", "custom-fields", "kpis", "studio", "collateral", "ugc", "work", "plans", "goals", "launches", "company", "brand-voice", "compliance", "trends", "competitors", "quality", "dashboards", "admin", "agents", "requests", "workflows", "approvals", "overview", "campaigns", "objectives", "products", "me", "brain", "operations", "learning", "brand", "command-center", "performance", "architecture", "tenancy", "assets", "publications", "integrations", "media", "audience", "email", "tools", "journeys", "social", "calendar", "workspace", "notifications", "reports", "ai", "brief", "drafts", "events", "field", "engagements", "creators", "internal-comms", "earned-media", "support", "workforce", "knowledge", "connections", "ai-providers", "leads", "web", "ads", "education", "repurposing", "localization", "templates", "copy-variants", "loyalty", "growth", "copilot", "production", "customer", "rule-packs", "source-authority"]);
 /** Build-24 K6 resources: exact method and path shapes only (ids are pre-validated segments). */
 const K6_RESOURCES=new Set(["company","brand-voice","compliance","trends","competitors","quality"]);
 function k6RouteAllowed(method:string,path:readonly string[]):boolean{
@@ -249,6 +249,14 @@ function y2RouteAllowed(method:string,path:readonly string[]){return (
 const X4_RESOURCES=new Set(['support']);
 /** R5b (WF01, WF22, E25, E47, WF85): organization structure, approval cover, invitations, sessions, agent SLA, agency clients. */
 /** Part XIII growth loop (WF92 ads launch and budget rules, WF93 social inbox, WF94 links and leads, WF95 revenue brief). */
+/** E09/E20: list the source authority records, request or withdraw one. The decision itself is an approval. */
+function sourceAuthorityRouteAllowed(method:string,path:readonly string[]){
+ if(path[0]!=="source-authority")return false;
+ if(method==="GET")return path.length===1;
+ // Segment shape only; the service owns the exact provider:<key> / finance:<key> rule.
+ return method==="POST"&&path.length===3&&/^[A-Za-z0-9:_-]{1,128}$/.test(path[1]??"")&&
+  (path[2]==="request"||path[2]==="withdraw");
+}
 function copilotRouteAllowed(method:string,path:readonly string[]){
  const [,a,b,c]=path;
  if(method==="GET")return (path.length===2&&(a==="status"||a==="conversations"))||(path.length===3&&a==="conversations"&&!!b);
@@ -454,6 +462,8 @@ async function forward(request: NextRequest, context: { params: Promise<{ path: 
 (resource==="growth"&&!growthRouteAllowed(request.method,path)) ||
 (resource==="copilot"&&!copilotRouteAllowed(request.method,path)) ||
 (resource==="production"&&!(request.method==="GET"&&path.length===2&&path[1]==="coordination")) ||
+// E09/E20 source authority: one record per provider or finance source, decided in the approvals inbox.
+(resource==="source-authority"&&!sourceAuthorityRouteAllowed(request.method,path)) ||
 (resource==="studio"&&!k9RouteAllowed(request.method,path)&&!z7bRouteAllowed(request.method,path)) ||
 ((resource==="custom-fields"||resource==="kpis")&&!k10RouteAllowed(request.method,path)) ||
 (X3_RESOURCES.has(resource)&&!x3RouteAllowed(request.method,path)&&!y6RouteAllowed(request.method,path)&&!z6bRouteAllowed(request.method,path)) ||

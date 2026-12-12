@@ -71,6 +71,8 @@ const DIRECT:Record<string,InboxTypeRule>={
  SyntheticExperimentPlan:inbox('performance',['approvals:decide']),
  SyntheticLoyaltyEntry:inbox('email',['approvals:decide']),
  SyntheticLeadQualification:inbox('leads',['approvals:decide'],{source:src('marketingConversionSubmission',undefined)}),
+ // E09/E20 source authority: the record is the approval row itself, so the title is its own scope label.
+ SourceAuthority:inbox('integrations',['integrations:manage'],{scopeTitle:['label']}),
  MarketingConversionForm:inbox('leads',['approvals:decide'],{source:src('marketingConversionForm',['headline'])}),
  SocialCommunityCaseSpecialist:inbox('community',['approvals:decide'],{source:src('socialCommunityCase',undefined,['createdBy','assignedTo'])}),
  OfflineSubscriptionRevision:inbox('settings',['approvals:decide'],{alsoLegacy:['MANAGE_TENANT']}),

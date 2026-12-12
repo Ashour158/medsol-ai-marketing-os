@@ -489,6 +489,9 @@ export function permissionForMarketingRoute(method: string, path: string): Marke
    return 'MANAGE_TENANT';
   if(method==='GET'&&['/marketing/integrations/trials/catalog','/marketing/integrations/trials/history'].includes(path))return 'READ_TENANCY';
   if(method==='GET'&&path==='/marketing/integrations/live-connectors')return 'READ_TENANCY';
+  // E09/E20 source authority: the coarse floor; the service enforces integrations:view / integrations:manage.
+  if(method==='GET'&&path==='/marketing/source-authority')return 'READ_TENANCY';
+  if(method==='POST'&&/^\/marketing\/source-authority\/[^/]+\/(request|withdraw)$/.test(path))return 'MANAGE_TENANT';
   if(method==='POST'&&path==='/marketing/integrations/trials/run')return 'MANAGE_TENANT';
   if(method==='GET'&&(
     path==='/marketing/integrations/catalog'||

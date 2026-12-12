@@ -9,7 +9,10 @@ import {randomUUID} from 'node:crypto';
 import {PrismaService,withMarketingTenant} from './prisma.service.js';
 import {combinedReviewedCommercial} from '@medsol/contracts';
 import {retryAbortedSyntheticConversion} from './synthetic-submission-transaction.js';
+import {SourceAuthorityService} from './source-authority.service.js';
+import {sourceIdOf} from './source-authority.js';
 import {summarizeReviewedCommercialMetrics,reconcileReviewedFunnelCohorts,reconcileReviewedMonetaryCohorts,monetaryKeys,COHORT_ROW_LIMIT,reviewedCommercialEvidenceManifest} from './commercial-metric-calculation.js';
+import {ledgerAttributionReadout} from './attribution-model.js';
 
 const METRICS=new Set(['impressions','clicks','engagements','leads','qualified_leads',...monetaryKeys]);
 const SOURCE_SYSTEMS=new Set(['MANUAL_EXPORT','APPROVED_CONNECTOR_EXPORT']);
@@ -74,7 +77,7 @@ export class MarketingPerformanceService{
  }
  async ingest(organizationId:string,actorId:string,raw:{
    campaignId?:unknown;sourceSystem?:unknown;sourceRecordId?:unknown;metricKey?:unknown;
-   value?:unknown;observedAt?:unknown;sourceReference?:unknown;currency?:unknown
+   value?:unknown;observedAt?:unknown;sourceReference?:unknown;currency?:unknown;sourceId?:unknown
  }){
   const campaignId=required(raw?.campaignId,'campaignId',200);
   const sourceSystem=required(raw?.sourceSystem,'sourceSystem',80);
@@ -87,6 +90,8 @@ export class MarketingPerformanceService{
     throw new BadRequestException('Provide an HTTPS or internal evidence reference');
   if(typeof raw.value!=='number'||!Number.isSafeInteger(raw.value)||raw.value<0||raw.value>1_000_000_000_000)
     throw new BadRequestException('Only bounded nonnegative integer observations are accepted');
+  // E20: the caller names the source of record; it must be a verified provider or finance source.
+  const sourceId=sourceIdOf(raw?.sourceId);
   const money=monetaryKeys.some(k=>k===metricKey);
   const currency=raw.currency===undefined||raw.currency===null?null:raw.currency;
   if((currency!==null&&(typeof currency!=='string'||! /^[A-Z]{3}$/.test(currency)))||
@@ -104,6 +109,7 @@ export class MarketingPerformanceService{
      where:{id:campaignId,organizationId},select:{id:true}
     });
     if(!campaign)throw new NotFoundException('Campaign not found in tenant');
+    await SourceAuthorityService.requireVerifiedIn(tx,organizationId,sourceId,'recording '+sourceSystem+' figures');
     const where={organizationId_sourceSystem_sourceRecordId_metricKey:{
      organizationId,sourceSystem,sourceRecordId,metricKey
     }};
@@ -113,13 +119,13 @@ export class MarketingPerformanceService{
         existing.sourceReference!==sourceReference||
         existing.observedAt.getTime()!==observedAt.getTime())
       throw new ConflictException('Source record reused with conflicting observation');
-     return {observationId:existing.id,status:existing.status,replayed:true};
+     return {observationId:existing.id,status:existing.status,replayed:true,sourceId};
     }
     const created=await tx.marketingMetricObservation.create({data:{
      id:randomUUID(),organizationId,campaignId,sourceSystem,sourceRecordId,
      metricKey,value,currency,observedAt,sourceReference,submittedBy:actorId,status:'QUARANTINED'
     }});
-    return {observationId:created.id,status:'QUARANTINED',replayed:false};
+    return {observationId:created.id,status:'QUARANTINED',replayed:false,sourceId};
    },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable});
   }catch(error){
    const code=(error as {code?:string})?.code;
@@ -193,6 +199,7 @@ export class MarketingPerformanceService{
   const monetaryReconciliation=reconcileReviewedMonetaryCohorts(cohortRows);
   const evidenceManifest=reviewedCommercialEvidenceManifest(organizationId,campaignId,cohortRows);
   return{organizationId,campaign,...metrics,sourceRecordReconciliation:reconcileReviewedFunnelCohorts(cohortRows),
+   attributionReadout:ledgerAttributionReadout(campaignId,cohortRows),
    monetaryReconciliation,evidenceManifest:{...evidenceManifest,organizationId,campaignId},combinedCommercialReconciliation:combinedReviewedCommercial(evidenceManifest),
    independentlyVerified:false,spendUnit:'micro currency units'};
   },{isolationLevel:Prisma.TransactionIsolationLevel.RepeatableRead});

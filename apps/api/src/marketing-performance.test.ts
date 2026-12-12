@@ -1,9 +1,23 @@
 import {describe,expect,it,vi} from 'vitest';
 import {MarketingPerformanceService} from './marketing-performance.service.js';
 import {permissionForMarketingRoute} from './marketing-permissions.js';
+import {SOURCE_AUTHORITY_REVIEW,sourceAuthorityDigest,validateSourceAuthorityRequest} from './source-authority.js';
 const now=new Date(Date.now()-60000).toISOString();
 const input={campaignId:'campaign-1',sourceSystem:'MANUAL_EXPORT',sourceRecordId:'audit-123',
- metricKey:'clicks',value:50,observedAt:now,sourceReference:'internal:monthly-approved-dashboard-export'};
+ metricKey:'clicks',value:50,observedAt:now,sourceReference:'internal:monthly-approved-dashboard-export',
+ sourceId:'finance:manual-export'};
+/** A standing verification of the finance source the fixture figures come from. */
+const authority=(over:{decision?:string;validUntil?:string;sourceId?:string}={})=>{
+ const sourceId=over.sourceId??'finance:manual-export';
+ const validUntil=over.validUntil??new Date(Date.now()+86400000).toISOString();
+ // Verified a day before its own expiry, so an expired fixture is still a record that was once valid.
+ const scope=validateSourceAuthorityRequest(sourceId,{label:'Approved monthly finance export',
+  statement:'Spend and lead counts for the pilot are reported from this export',
+  evidence:[{type:'FINANCE_STATEMENT',reference:'monthly-export-2026-11',digest:'sha256:'+'d'.repeat(64)}],
+  covers:['clicks','spend_micros'],validUntil},'maker',new Date(Date.parse(validUntil)-86400000));
+ return{id:'authority-1',objectType:SOURCE_AUTHORITY_REVIEW,objectId:sourceId,requestedBy:'maker',scope,
+  scopeDigest:sourceAuthorityDigest(scope),decision:over.decision??'APPROVED',decidedBy:'verifier',decidedAt:new Date()};
+};
 function setup(){
  const db:any={
   campaign:{findFirst:vi.fn().mockResolvedValue({id:'campaign-1',code:'CMP',name:'Market awareness'})},
@@ -21,6 +35,7 @@ function setup(){
    ]),count:vi.fn().mockResolvedValue(2)
   },
   auditEvent:{create:vi.fn().mockResolvedValue({})},
+  approval:{findMany:vi.fn().mockResolvedValue([authority()])},
   $queryRaw:vi.fn().mockResolvedValue([])
  };
  db.$transaction=vi.fn(async(cb:any)=>cb(db));
@@ -79,11 +94,56 @@ describe('governed marketing performance evidence',()=>{
   expect(result.attributionValidated).toBe(false);
   expect(result.pendingReviewCount).toBe(2);
  });
+ it('publishes lead totals as counts, never as attributed conversions',async()=>{
+  const{db,service}=setup();
+  db.marketingMetricObservation.findMany.mockResolvedValue([
+   {sourceSystem:'MANUAL_EXPORT',sourceRecordId:'audit-1',sourceReference:'internal:export-1',observedAt:new Date(now),metricKey:'leads',value:5n,currency:null},
+   {sourceSystem:'MANUAL_EXPORT',sourceRecordId:'audit-1',sourceReference:'internal:export-1',observedAt:new Date(now),metricKey:'reported_revenue_micros',value:120000000n,currency:'EGP'}
+  ]);
+  const result=await service.summary('tenant','campaign-1');
+  expect(result.attributionReadout).toMatchObject({status:'COUNTS_ONLY',leadCount:'5',conversionCount:null,
+   attributionValidated:false,revenueVerified:false,bounded:true});
+  expect(result.attributionReadout.revenue).toEqual([{currency:'EGP',value:'120000000',claim:'REPORTED'}]);
+  expect(result.attributionReadout.cannotClaim.join(' ')).toContain('association, not causation');
+  expect(result.attributionValidated).toBe(false);
+ });
  it('denies cross-tenant campaign evidence and requires approver privileges',async()=>{
   const{db,service}=setup();db.campaign.findFirst.mockResolvedValueOnce(null);
   await expect(service.ingest('other','submitter',input)).rejects.toThrow('not found in tenant');
   expect(permissionForMarketingRoute('POST','/marketing/performance/review')).toBe('DECIDE_APPROVAL');
   expect(permissionForMarketingRoute('POST','/marketing/performance/ingest')).toBe('SUBMIT_EVIDENCE');
   expect(permissionForMarketingRoute('GET','/marketing/performance/campaigns/campaign-1')).toBe('READ_AUDIT');
+ });
+});
+
+describe('E20: a figure is recorded only from a verified source',()=>{
+ it('refuses a source with no authority record, naming the state reason',async()=>{
+  const{db,service}=setup();
+  db.approval.findMany.mockResolvedValue([]);
+  await expect(service.ingest('tenant','submitter',input))
+   .rejects.toThrow(/finance:manual-export is not a verified source for recording MANUAL_EXPORT figures: no verification record exists/);
+  expect(db.marketingMetricObservation.create).not.toHaveBeenCalled();
+ });
+ it('refuses an expired authority and a rejected request',async()=>{
+  const{db,service}=setup();
+  db.approval.findMany.mockResolvedValue([authority({validUntil:new Date(Date.now()-1000).toISOString()})]);
+  await expect(service.ingest('tenant','submitter',input)).rejects.toThrow(/the authority has expired/);
+  db.approval.findMany.mockResolvedValue([authority({decision:'REJECTED'})]);
+  await expect(service.ingest('tenant','submitter',input)).rejects.toThrow(/verification was rejected/);
+  db.approval.findMany.mockResolvedValue([authority({decision:'PENDING'})]);
+  await expect(service.ingest('tenant','submitter',input)).rejects.toThrow(/awaiting an independent decision/);
+  expect(db.marketingMetricObservation.create).not.toHaveBeenCalled();
+ });
+ it('refuses a source that was verified under a different id, and a caller that names no source',async()=>{
+  const{db,service}=setup();
+  db.approval.findMany.mockResolvedValue([authority({sourceId:'finance:other-ledger'})]);
+  await expect(service.ingest('tenant','submitter',input)).rejects.toThrow(/no verification record exists/);
+  await expect(service.ingest('tenant','submitter',{...input,sourceId:undefined})).rejects.toThrow(/provider or finance source id is required/);
+ });
+ it('records when the source has a standing verification and echoes it',async()=>{
+  const{db,service}=setup();
+  const created=await service.ingest('tenant','submitter',input);
+  expect(created).toMatchObject({status:'QUARANTINED',replayed:false,sourceId:'finance:manual-export'});
+  expect(db.marketingMetricObservation.create).toHaveBeenCalledTimes(1);
  });
 });
