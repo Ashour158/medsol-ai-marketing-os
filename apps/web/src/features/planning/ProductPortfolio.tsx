@@ -1,7 +1,7 @@
 "use client";
 import {usePilotMessages} from "../../lib/pilot-messages";
 import {useState} from "react";
-import {formatMoney} from "../../lib/ui-format";
+import {useMoney} from "../../lib/money";
 import MoneyInput from "../shared/MoneyInput";
 import {can,type WorkspaceSession} from '../../lib/workspace-session';
 import {useX1} from '../../lib/x1-work-planning';
@@ -15,6 +15,7 @@ type Entitlement=Revision&{market:string;availability:string;stockUnits:number;p
 const base='plans/portfolio';
 
 export default function ProductPortfolio({session}:{session:WorkspaceSession}){
+ const money=useMoney();
  const tr=usePilotMessages();
  const allowed=can(session,'budget:view'),manage=can(session,'budget:manage'),review=can(session,'approvals:decide');
  const w=useX1<{products:{id:string;name:string;lifecycle:string}[];portfolio:Portfolio[];entitlements:Entitlement[]}>(base,allowed);
@@ -81,7 +82,7 @@ export default function ProductPortfolio({session}:{session:WorkspaceSession}){
     <Field name="observed" label={tr("Source observation date")} type="date"/><Field name="expiry" label={tr("Entitlement expiry")} type="date"/>
    </Submit>}
    {entitlements.map(row=><div key={row.id}>
-    <p>{row.market} · {row.locale} · {row.availability.toLowerCase()} · {row.stockUnits} units · {formatMoney(row.priceMinor,row.currency)}</p>
+    <p>{row.market} · {row.locale} · {row.availability.toLowerCase()} · {row.stockUnits} units · {money(row.priceMinor,row.currency)}</p>
     <p>{row.status.toLowerCase().replaceAll('_',' ')} · Expires {row.validUntil.slice(0,10)}</p>
     {manage&&review&&row.status==='IN_REVIEW'&&row.createdBy!==session.userId&&
      <Submit busy={w.busy} button={tr("Review market entitlement")} onSubmit={f=>decide(row,'entitlement-review',f)}>{decisionFields()}</Submit>}

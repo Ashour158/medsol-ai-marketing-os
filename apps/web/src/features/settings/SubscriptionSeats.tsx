@@ -3,7 +3,7 @@ import StructuredJson from "../shared/StructuredJson";
 // Close-out Z6b
 import PortableTenantArchive from './PortableTenantArchive';
 import MoneyInput from "../shared/MoneyInput";
-import {formatMoney} from "../../lib/ui-format";
+import {useMoney} from "../../lib/money";
 import {useState} from 'react';
 import {apiJson,can,type WorkspaceSession} from '../../lib/workspace-session';
 import {useX1} from '../../lib/x1-work-planning';
@@ -15,6 +15,7 @@ import {loadErrorMessage} from "../../lib/access-denied";
 type Entitlement={plan:string;seatLimit:number;campaignLimit?:number|null;agentRunMonthlyLimit?:number|null;version:number;features:object};
 type Deletion={id:string;version:number;status:string;notBefore:string;requestedBy:string};
 export default function SubscriptionSeats({session}:{session:WorkspaceSession}){
+ const money=useMoney();
  const view=can(session,'settings:view'),manage=can(session,'settings:manage');
  const x=useX1<{entitlement:Entitlement|null;occupied:number;campaignCount:number}>('admin/subscription',view);
  const invoices=useX1<{invoices:{id:string;reference:string;amountMinor:number;currency:string;plan:string;issuedOn:string}[]}>('admin/subscription/invoices',manage);
@@ -49,7 +50,7 @@ export default function SubscriptionSeats({session}:{session:WorkspaceSession}){
    <MoneyInput key={invoiceCurrency} name="amount" label="Invoice amount" currency={invoiceCurrency} minMinor={1} maxMinor={2147483647}/>
   </Submit>}
   {invoices.data?.invoices.length===0&&<p className="ui-empty">No invoices recorded.</p>}
-  {invoices.data?.invoices.map(invoice=><p key={invoice.id}>{invoice.issuedOn} · {invoice.reference} · {invoice.plan} · {formatMoney(invoice.amountMinor,invoice.currency)}</p>)}
+  {invoices.data?.invoices.map(invoice=><p key={invoice.id}>{invoice.issuedOn} · {invoice.reference} · {invoice.plan} · {money(invoice.amountMinor,invoice.currency)}</p>)}
  </section>}
 
  {manage&&<><button onClick={async()=>{try{

@@ -2,6 +2,7 @@
 import {usePilotLanguage,usePilotMessages} from "../../lib/pilot-messages";
 import {useCallback,useEffect,useRef,useState} from "react";
 import {formatDateTime,humanError} from "../../lib/approvals-ui";
+import {localizeDigits} from "../../lib/ui-format";
 import {apiJson,type WorkspaceSession} from "../../lib/workspace-session";
 import {SEVERITY_STYLE,groupByDay,inAppEnabled,safeAppLink,toggleInApp,type InboxItem,type Prefs} from "../../lib/notifications-reports";
 
@@ -58,7 +59,7 @@ export default function NotificationsInbox({session}:{session:WorkspaceSession})
  }
  return <section className="ui-page" aria-label={tr("Inbox and notifications")}>
   <header className="ui-page-head">
-   <div><h2>{tr("Inbox")}</h2><p className="ui-lead">{data?data.unreadCount.toLocaleString(locale==="ar"?"ar-EG":"en-GB")+" "+tr("unread"):tr("Loading…")} {tr("· updates from approvals, AI runs, incidents, marketing moments and scheduled reports")}</p></div>
+   <div><h2>{tr("Inbox")}</h2><p className="ui-lead">{data?localizeDigits(data.unreadCount.toLocaleString(locale==="ar"?"ar":"en-GB"))+" "+tr("unread"):tr("Loading…")} {tr("· updates from approvals, AI runs, incidents, marketing moments and scheduled reports")}</p></div>
    <div className="ui-actions">
     <label><input type="checkbox" checked={unreadOnly} onChange={e=>setUnreadOnly(e.target.checked)}/> {tr("Unread only")}</label>
     <button type="button" className="ui-btn" disabled={busy||!data?.unreadCount} onClick={()=>void markRead("all")}>{tr("Mark all read")}</button>

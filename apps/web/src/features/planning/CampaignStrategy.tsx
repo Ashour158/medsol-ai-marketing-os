@@ -7,17 +7,18 @@ import {useState} from "react";
 import {MediaFlightSummary} from "./MediaFlights";
 import ResultsProposal from "./ResultsProposal";
 import StrategyForm,{normalizePlan} from "./StrategyForm";
-import {formatMoney} from "../../lib/ui-format";
+import {useMoney} from "../../lib/money";
 import {apiJson,can,type WorkspaceSession} from "../../lib/workspace-session";
 import {CHECK_LABELS,parseStrategyText,strategyTemplate,type StrategyState,type StrategySummary} from "../../lib/campaign-strategy";
 
 /** Close-out round 2 (E06): campaign strategy plan — versioned, checked, and approved by someone other than its author. */
 function Summary({s}:{s:StrategySummary}){
+ const money=useMoney();
  const tr=usePilotMessages();
  return <div>
-  <p><strong>{tr("Planned budget:")}</strong> {formatMoney(s.totalBudgetMinor,s.currency)} · {s.window.start} {tr("to")} {s.window.end}</p>
+  <p><strong>{tr("Planned budget:")}</strong> {money(s.totalBudgetMinor,s.currency)} · {s.window.start} {tr("to")} {s.window.end}</p>
   <table className="alpha-table"><thead><tr><th>{tr("Channel")}</th><th>{tr("Planned")}</th></tr></thead><tbody>
-   {Object.entries(s.mediaPlan).map(([c,v])=><tr key={c}><td>{c}</td><td>{formatMoney(v,s.currency)}</td></tr>)}</tbody></table>
+   {Object.entries(s.mediaPlan).map(([c,v])=><tr key={c}><td>{c}</td><td>{money(v,s.currency)}</td></tr>)}</tbody></table>
   <ul>{s.kpis.map(k=><li key={k.tactic}>{k.tactic}: {k.name} {tr("target")} {k.target} {k.unit}</li>)}</ul>
   <ul className="ui-checklist">{s.checks.map(c=><li key={c.id}>{c.ok?"✓":"✗"} {CHECK_LABELS[c.id]??c.id} <span className="alpha-subtle">— {c.detail}</span></li>)}</ul>
   {s.mediaBreakdown&&<MediaFlightSummary breakdown={s.mediaBreakdown} currency={s.currency}/>}

@@ -6,7 +6,8 @@ import {useX2,val,num,label,type Versioned} from "../../lib/x2-events-field";
 import {Feedback,Form,Field,Area,Select,Review} from "../events/X2Fields";
 import {scenarioRows} from "../../lib/y3-depth";
 import {parseConversionRows,type ConversionPreview} from "../../lib/plan-exchange-rate";
-import {currencyPrecision,formatMoney,shiftCurrencyRate} from "../../lib/ui-format";
+import {currencyPrecision, shiftCurrencyRate} from "../../lib/ui-format";
+import {useMoney} from "../../lib/money";
 import MoneyInput from "../shared/MoneyInput";
 import {localIsoDate} from "../../lib/local-date";
 type Line=Versioned&{program:string;tactic:string;currency:string;plannedMinor:number};
@@ -14,6 +15,7 @@ type Amendment=Versioned&{planLineId:string;beforeMinor:number;afterMinor:number
 type Scenario=Versioned&{title:string;createdBy:string;allocations:{id:string;beforeMinor:number;afterMinor:number;currency:string}[]};
 type ExchangeRate=Versioned&{fromCurrency:string;toCurrency:string;rate:string;effectiveOn:string;sourceReference:string;createdBy:string};
 export default function PlanDepth({session}:{session:WorkspaceSession}){
+ const money=useMoney();
  const tr=usePilotMessages();
  const allowed=can(session,"budget:view"),manage=can(session,"budget:manage"),review=can(session,"approvals:decide");
  const w=useX2<{lines:Line[];amendments:Amendment[];scenarios:Scenario[]}>("plans/finance-depth",allowed);
@@ -39,7 +41,7 @@ export default function PlanDepth({session}:{session:WorkspaceSession}){
   <Area name="reason" title={tr("Reason")}/>
  </Form>}
  {d?.amendments.map(a=><article key={a.id}><p>{d.lines.find(l=>l.id===a.planLineId)?.tactic??tr("Allocation")}:
-  {a.currency?formatMoney(a.beforeMinor,a.currency)+" → "+formatMoney(a.afterMinor,a.currency):tr("Currency unavailable")} · {label(a.status)}</p><p>{a.reason}</p>
+  {a.currency?money(a.beforeMinor,a.currency)+" → "+money(a.afterMinor,a.currency):tr("Currency unavailable")} · {label(a.status)}</p><p>{a.reason}</p>
   {manage&&review&&a.createdBy!==session.userId&&<Review path={"plans/amendments/"+a.id} row={a} post={post} busy={w.busy}/>}
  </article>)}
  {manage&&d&&<Form busy={w.busy} button={tr("Submit scenario")} onSubmit={f=>{
@@ -56,7 +58,7 @@ export default function PlanDepth({session}:{session:WorkspaceSession}){
   {!advanced&&d.lines.map(line=><div key={line.id}>
    <label><input type="checkbox" checked={scenarioIds.includes(line.id)} onChange={event=>
     setScenarioIds(ids=>event.target.checked?[...ids,line.id]:ids.filter(id=>id!==line.id))
-   }/> {line.program} / {line.tactic} · {formatMoney(line.plannedMinor,line.currency)}</label>
+   }/> {line.program} / {line.tactic} · {money(line.plannedMinor,line.currency)}</label>
    {scenarioIds.includes(line.id)&&<MoneyInput name={"scenario-"+line.id} label={tr("Scenario allocation")}
     currency={line.currency} defaultMinor={line.plannedMinor} minMinor={1}/>}
   </div>)}
@@ -65,7 +67,7 @@ export default function PlanDepth({session}:{session:WorkspaceSession}){
    .map(line=>({planLineId:line.id,expectedVersion:line.version,amountMinor:line.plannedMinor})),null,2)}/>}
  </Form>}
  {d?.scenarios.map(s=><article key={s.id}><h4>{s.title}</h4><p>{label(s.status)}</p>
-  {s.allocations.map(a=><p key={a.id}>{formatMoney(a.beforeMinor,a.currency)} → {formatMoney(a.afterMinor,a.currency)}</p>)}
+  {s.allocations.map(a=><p key={a.id}>{money(a.beforeMinor,a.currency)} → {money(a.afterMinor,a.currency)}</p>)}
   {manage&&review&&s.createdBy!==session.userId&&<Review path={"plans/scenarios/"+s.id} row={s} post={post} busy={w.busy}/>}
  </article>)}
  <h3>{tr("Manual exchange rates")}</h3><Feedback {...exchange}/>
@@ -117,9 +119,9 @@ export default function PlanDepth({session}:{session:WorkspaceSession}){
  </Form>
  {error&&<p role="alert">{error}</p>}
  {preview&&<div aria-live="polite">
-  <p>{preview.totalMinor===null?tr("An approved rate is missing."):tr("Total ")+formatMoney(preview.totalMinor,preview.target)}</p>
+  <p>{preview.totalMinor===null?tr("An approved rate is missing."):tr("Total ")+money(preview.totalMinor,preview.target)}</p>
   <ul>{preview.rows.map((row,index)=><li key={index}>
-   {formatMoney(row.minor,row.currency)} → {row.convertedMinor===null?tr("Rate unavailable"):formatMoney(row.convertedMinor,preview.target)}
+   {money(row.minor,row.currency)} → {row.convertedMinor===null?tr("Rate unavailable"):money(row.convertedMinor,preview.target)}
    {row.rateSource&&<> · {row.rateSource}{row.rateDate&&<> · {row.rateDate}</>}</>}
   </li>)}</ul>
  </div>}
