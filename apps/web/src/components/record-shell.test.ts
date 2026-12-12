@@ -58,11 +58,16 @@ describe("record shell states",()=>{
   expect("permission" in s).toBe(false);
  });
 
- it("only a failure is announced as an alert; the other states are notes",()=>{
+ it("announces a state that replaces content, and only a failure interrupts",()=>{
   expect(stateRole({name:"failed",message:"x",retryable:true})).toBe("alert");
-  expect(stateRole({name:"refused",permission:"p",message:"",retryable:false})).toBe("note");
-  expect(stateRole({name:"no-access",message:"",retryable:false})).toBe("note");
-  expect(stateRole({name:"deleted",deletedAt:"2026-12-04T00:00:00Z",retryable:false})).toBe("note");
+  expect(stateRole({name:"refused",permission:"p",message:"",retryable:false})).toBe("status");
+  expect(stateRole({name:"no-access",message:"",retryable:false})).toBe("status");
+  expect(stateRole({name:"deleted",deletedAt:"2026-12-04T00:00:00Z",retryable:false})).toBe("status");
+  // A state that replaces content is never silent.
+  for(const s of [{name:"refused",permission:"p",message:"",retryable:false} as const,
+                  {name:"no-access",message:"",retryable:false} as const,
+                  {name:"deleted",deletedAt:"2026-12-04T00:00:00Z",retryable:false} as const])
+   expect(stateRole(s)).not.toBe("note");
  });
 
  it("a deleted record keeps no status badge in its header",()=>{

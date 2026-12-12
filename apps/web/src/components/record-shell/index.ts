@@ -164,9 +164,27 @@ export function railBeforeMain(placement: RailPlacement): boolean {
   return placement === "under-header";
 }
 
-/** Only a failed load is an alert. The other states are notes, not alarms. */
-export function stateRole(state: RecordState): "alert" | "note" {
-  return state.name === "failed" ? "alert" : "note";
+/**
+ * The role a state region takes, and the rule behind it.
+ *
+ * A state that replaces the surface's content must be announced, so it is
+ * `status` (polite): a screen-reader user is told what happened without being
+ * interrupted. A state the user must act on now, which in this shell means a
+ * failed load, is `alert` (assertive).
+ *
+ * `note` is wrong for a state that replaces content: it is not announced, and
+ * the user meets silence where a sighted user meets a message. That applies
+ * inside a shell too, because the shell renders no regions at all in these
+ * states, so the state card is the only thing on the surface.
+ *
+ * Colour is never the role's job. The global alert paint in design-system.css
+ * excludes `section`, which is why the state card renders as a section: the
+ * calm surface is a property of the element, not of the role, so choosing
+ * `status` cannot bring the red banner back and choosing `alert` cannot be
+ * used to style anything.
+ */
+export function stateRole(state: RecordState): "alert" | "status" {
+  return state.name === "failed" ? "alert" : "status";
 }
 
 /** A deleted record is not waiting on anything, so its header carries no status badge. */
