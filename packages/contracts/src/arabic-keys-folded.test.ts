@@ -24,7 +24,10 @@ const laneEntries:{file:string;english:string;arabic:string}[]=laneFiles.flatMap
 
 describe('copy-lane Arabic keys are folded into the catalogue',()=>{
  it('has no lane file that is not folded yet',()=>{
-  const unfolded=laneEntries.filter(e=>!hasPilotArabic(e.english)).map(e=>e.file+': '+e.english);
+  // A key with no Latin letters outside its placeholders and an identical value needs no entry: the English fallback
+  // renders it the same, so the fold skips it on purpose rather than adding a non-Arabic value.
+  const needsNoEntry=(e:{english:string;arabic:string})=>e.arabic===e.english&&!(e.english.replace(/\{[a-zA-Z0-9_]+\}/g,'').match(/[A-Za-z]/g)??[]).length;
+  const unfolded=laneEntries.filter(e=>!needsNoEntry(e)&&!hasPilotArabic(e.english)).map(e=>e.file+': '+e.english);
   expect(unfolded).toEqual([]);
  });
 
