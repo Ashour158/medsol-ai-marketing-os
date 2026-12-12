@@ -19,7 +19,7 @@ export const SHELL_MESSAGES={
   skipToContent:"Skip to content",jump:"Jump",toggleTheme:"Toggle daylight / dark theme",
   changeLanguage:"Change language in Settings",workspaces:"Workspaces",next:"Next",
   searchPlaceholder:"Search workspaces or journeys…",noMatches:"No matching workspace",
-  languageBadge:"EN",langTag:"en",
+  languageBadge:"EN",
   unverifiedWrongSubjectTitle:"The access check answered about a different account",
   unverifiedNoAnswerTitle:"We could not check your access just now",
   unverifiedWrongSubjectBody:"We stopped rather than show you another account's workspaces. Nothing changed on your account. Please tell your administrator: the sign-in and the access check disagreed about who you are.",
@@ -36,12 +36,18 @@ export const SHELL_MESSAGES={
   skipToContent:"تخطَّ إلى المحتوى",jump:"بحث",toggleTheme:"تبديل المظهر",
   changeLanguage:"تغيير اللغة في الإعدادات",workspaces:"مساحات العمل",next:"التالي",
   searchPlaceholder:"ابحث عن مساحة عمل أو رحلة…",noMatches:"لا توجد نتائج",
-  languageBadge:"AR",langTag:"ar",
+  languageBadge:"ع",
   unverifiedWrongSubjectTitle:"تحقّقنا من الصلاحيات فجاءت عن حساب آخر",
   unverifiedNoAnswerTitle:"تعذّر علينا التحقق من صلاحياتك",
   unverifiedWrongSubjectBody:"توقفنا بدلًا من عرض مساحات عمل ليست لك، ولم يتغيّر شيء في حسابك. أبلغ المسؤول: تسجيل الدخول وفحص الصلاحيات اختلفا في هويتك.",
   unverifiedNoAnswerBody:"لا نعرض أي مساحة عمل بدلًا من تخمينها. هذه ليست قيودًا على حسابك."},
 } as const;
+/** The BCP-47 tag for the shell's own language. Not copy: it is the value of the `lang`
+ * attribute and the locale a number is formatted with, so it must stay a tag ("ar", not
+ * "العربية"). It lived in SHELL_MESSAGES, where every Arabic value is required to contain an
+ * Arabic letter - a rule that is right for sentences and wrong for a tag, and the only way
+ * to satisfy it there would have been to write a tag that is not a tag. */
+export const LANGUAGE_TAG:Readonly<Record<ShellLanguage,string>>={en:"en",ar:"ar"};
 /** A key of the shell message map: what a shell state stores instead of a sentence. */
 export type ShellKey=keyof typeof SHELL_MESSAGES.en;
 /** Why a sign-in did not finish, as a sentence. The callback produces a machine code

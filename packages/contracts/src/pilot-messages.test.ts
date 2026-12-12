@@ -34,10 +34,18 @@ const ARABIC_LETTER=/[\u0600-\u06ff]/;
  * the {role} placeholder, which the caller fills at render time ("a {role}" renders "{role}").
  * Named one by one, never matched by a pattern, so a third untranslated entry cannot inherit the exemption. */
 const NO_LETTER_BY_DESIGN:readonly string[]=["a {role}","an {role}"];
-/** The catalogue as reviewed: 2169 messages. Adding or removing a message is a deliberate change:
- * update this count and the fingerprint below with it, so a deleted message cannot pass as green. */
-const CATALOGUE_SIZE=2169;
-const CATALOGUE_FINGERPRINT="dfcf0685";
+/** The catalogue is read out of the TypeScript source, so a key or value containing a quote arrives with its
+ * escape still on it (\"reviewer must check\") and would never match the runtime key, which holds a real quote.
+ * Unescape the captured text the way the string literal does, or the two quoted entries fall back to English. */
+const unescaped=(raw:string):string=>JSON.parse('"'+raw+'"') as string;
+/** The catalogue as reviewed: 2947 messages. Adding or removing a message is a deliberate change:
+ * update this count and the fingerprint below with it, so a deleted message cannot pass as green.
+ * 2169 + 778: the five lane JSONs folded in by #283 hold 784 entries; four keys appear in two lanes each
+ * (780 unique); two are placeholder-only keys whose Arabic is identical to the English, which the fold
+ * skips on purpose. 780 - 2 = the 778 added here. The fingerprint is over the unescaped keys, so it
+ * changed when the two quoted entries started arriving with a real quote instead of a backslash. */
+const CATALOGUE_SIZE=2947;
+const CATALOGUE_FINGERPRINT="d792636d";
 
 type CatalogueEntry={key:string;value:string};
 
@@ -55,7 +63,7 @@ function arabicCatalogue():{entries:CatalogueEntry[];unread:string[]}{
   const trimmed=line.trim();
   if(trimmed===""||trimmed.startsWith("//")||trimmed.startsWith("/*"))continue;
   const match=/^\s*"((?:[^"\\]|\\.)*)":\s*"((?:[^"\\]|\\.)*)",?$/.exec(line);
-  if(match)entries.push({key:match[1]!,value:match[2]!});
+  if(match)entries.push({key:unescaped(match[1]!),value:unescaped(match[2]!)});
   else unread.push(trimmed);
  }
  return {entries,unread};
