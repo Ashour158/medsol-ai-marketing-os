@@ -43,6 +43,10 @@ body[dir="rtl"] .kicker { letter-spacing: 0; }
 /* A verb that destroys something stays recognisable as one when it is
    unavailable: the existing danger colour on the existing button, dimmed. */
 .dangerOff { color: var(--danger-ink); border-color: color-mix(in srgb, var(--danger) 32%, transparent); background: var(--surface); }
+/* button:disabled dims to 0.55 opacity, which turned a dangerous verb into a
+   pastel outline. Keep the unavailability, restore the weight: this selector
+   is specific enough to win over the base disabled rule without !important. */
+.dangerOff:disabled { opacity: 1; color: var(--danger-ink); background: var(--danger-50); border: 1.5px solid color-mix(in srgb, var(--danger) 55%, transparent); }
 
 .region {
   background: var(--surface);
@@ -96,6 +100,21 @@ body[dir="rtl"] .kicker { letter-spacing: 0; }
 .stateBody { font-size: 13px; color: var(--muted); margin: 0; max-width: 70ch; }
 .stateActions { margin-block-start: 14px; }
 .refusalNote { margin: 12px 0 0; font-size: 12.5px; color: var(--ink-2); }
+
+/* A failed load is an alarm and looks like one: the same danger palette the
+   shared feedback component uses, keyed on the state rather than the role so it
+   cannot be lost by changing a role. */
+.stateFailed { background: var(--danger-50); border-color: color-mix(in srgb, var(--danger) 30%, transparent); border-inline-start: 4px solid var(--danger); }
+.stateFailed .stateTitle { color: var(--danger-ink); }
+.stateFailed .stateBody { color: var(--danger-ink); }
+
+/* A deleted record is gone, not withheld: a quieter, dashed strip rather than a
+   card that reads like a refusal. */
+.stateGone { background: var(--surface-2); border-style: dashed; padding: 16px 18px; }
+.stateGone .stateTitle { font-size: 16px; margin-block-end: 3px; }
+
+/* No access is a statement about the viewer, not an error: neutral edge. */
+.stateRestricted { border-inline-start: 3px solid var(--line-2); }
 
 .skeleton { display: grid; gap: 10px; }
 .skeletonRow { height: 62px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--line); }

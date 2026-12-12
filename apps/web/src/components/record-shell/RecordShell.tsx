@@ -1,6 +1,7 @@
 "use client";
 import {useEffect,useRef,useState} from "react";
 import {usePilotLanguage,usePilotMessages} from "../../lib/pilot-messages";
+import {localizeDigits} from "../../lib/ui-format";
 import {
  headerShowsStatus,
  offersRetry,
@@ -104,7 +105,8 @@ function StateCard({state,onRetry,language}:{state:NonReadyState;onRetry:(()=>vo
  const tr=usePilotMessages();
  // A failure is an alarm; a refusal, a missing permission and a deletion are
  // notes. Only the failure is red, and only the failure offers a retry.
- return <section className={styles.state!} role={stateRole(state)}>
+ const surface=state.name==="failed"?styles.stateFailed:state.name==="deleted"?styles.stateGone:state.name==="no-access"?styles.stateRestricted:"";
+ return <section className={(styles.state!)+" "+(surface??"")} role={stateRole(state)}>
   {state.name==="failed"&&<>
    <h2 className={styles.stateTitle!}>{tr("Could not load this record")}</h2>
    <p className={styles.stateBody!}>{state.message||tr("The record did not load. Nothing is missing from the record itself.")}</p>
@@ -121,7 +123,7 @@ function StateCard({state,onRetry,language}:{state:NonReadyState;onRetry:(()=>vo
   </>}
   {state.name==="deleted"&&<>
    <h2 className={styles.stateTitle!}>{tr("This record no longer exists")}</h2>
-   <p className={styles.stateBody!}>{tr("It was deleted on")} {new Date(state.deletedAt).toLocaleDateString(language==="ar"?"ar-EG":"en-GB",{day:"numeric",month:"long",year:"numeric"})}.</p>
+   <p className={styles.stateBody!}>{tr("It was deleted on")} {localizeDigits(new Date(state.deletedAt).toLocaleDateString(language==="ar"?"ar":"en-GB",{day:"numeric",month:"long",year:"numeric"}))}.</p>
   </>}
  </section>;
 }
