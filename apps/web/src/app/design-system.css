@@ -34,14 +34,14 @@ td{border-bottom:1px solid var(--line)}
 tbody tr:hover td{background:#fafcff}
 details>summary{list-style:none;display:flex;align-items:center;gap:8px;color:var(--ink);padding:4px 0}
 details>summary::-webkit-details-marker{display:none}
-/* The disclosure chevron draws two borders and rotates them. The borders follow the inline
-   axis, but a rotation does not mirror with direction: moving the corner to the other side
-   while keeping the same angle lands the arrow on the block axis instead of the inline one.
-   One token flips the angle's sign, so closed points to the inline end and open points down,
-   in both directions. */
-html[dir="rtl"]{--chevron-flip:-1}
-details>summary::before{content:"";width:8px;height:8px;border-inline-end:2px solid var(--muted);border-block-end:2px solid var(--muted);transform:rotate(calc(-45deg * var(--chevron-flip,1)));transition:transform .15s;flex:none}
-details[open]>summary::before{transform:rotate(calc(45deg * var(--chevron-flip,1)))}
+/* Two directional values have no logical form: a box-shadow offset and a rotation angle. One
+   sign token drives both, so each mirrors with the writing direction. The chevron's borders
+   follow the inline axis on their own, but a rotation does not mirror with direction: moving
+   the corner to the other side while keeping the same angle lands the arrow on the block axis
+   instead of the inline one. */
+html[dir="rtl"]{--inline-flip:-1}
+details>summary::before{content:"";width:8px;height:8px;border-inline-end:2px solid var(--muted);border-block-end:2px solid var(--muted);transform:rotate(calc(-45deg * var(--inline-flip,1)));transition:transform .15s;flex:none}
+details[open]>summary::before{transform:rotate(calc(45deg * var(--inline-flip,1)))}
 
 /* App shell */
 .alpha-shell{max-width:1680px;grid-template-columns:264px minmax(0,1fr);gap:22px;padding:18px 22px}
@@ -55,7 +55,7 @@ details[open]>summary::before{transform:rotate(calc(45deg * var(--chevron-flip,1
 .alpha-sidebar{top:86px;border-radius:var(--radius);padding:12px;background:rgba(255,255,255,.86);backdrop-filter:blur(10px);max-height:calc(100dvh - 104px)}
 .alpha-sidebar a{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:9px;color:var(--ink-2);font-size:.86rem;font-weight:500}
 .alpha-sidebar a:hover{background:var(--surface-2);color:var(--ink)}
-.alpha-sidebar a[aria-current=page],.alpha-sidebar a[aria-current=location]{background:var(--brand-50)!important;color:var(--brand-600)!important;font-weight:650!important;box-shadow:inset 3px 0 0 var(--brand)}
+.alpha-sidebar a[aria-current=page],.alpha-sidebar a[aria-current=location]{background:var(--brand-50)!important;color:var(--brand-600)!important;font-weight:650!important;box-shadow:inset calc(3px * var(--inline-flip,1)) 0 0 var(--brand)}
 .alpha-nav-group{margin:14px 8px 4px;color:var(--faint);font-size:.68rem;letter-spacing:.1em}
 .alpha-pill{background:var(--brand-50);color:var(--brand-600);font-weight:600}
 
@@ -322,8 +322,7 @@ a.alpha-stat:hover{border-color:var(--brand);box-shadow:var(--shadow)}
 .alpha-sidebar{background:var(--sidebar-bg);border-color:var(--line)}
 .alpha-sidebar a{color:var(--ink-2)}
 .alpha-sidebar a:hover{background:var(--hover)}
-.alpha-sidebar a[aria-current]{box-shadow:inset 3px 0 0 var(--brand)}
-html[dir=rtl] .alpha-sidebar a[aria-current]{box-shadow:inset -3px 0 0 var(--brand)}
+.alpha-sidebar a[aria-current]{box-shadow:inset calc(3px * var(--inline-flip,1)) 0 0 var(--brand)}
 .alpha-nav-group{display:flex;align-items:center;gap:6px;color:var(--muted);font-weight:750;text-transform:uppercase;margin:var(--space-4) var(--space-2) var(--space-1)}
 .alpha-environment{color:var(--ink-2)}
 .ui-card+.ui-card{margin-block-start:0}
@@ -832,11 +831,7 @@ html[data-theme="dark"] .alpha-sidebar .sanc-journey .sanc-journey-list a[aria-c
  background:var(--t-soft,var(--brand-50))!important;
  color:var(--t-ink,var(--brand-600))!important;
  font-weight:650!important;
- box-shadow:inset 3px 0 0 var(--t-accent,var(--brand))!important;
-}
-html[dir="rtl"] .alpha-sidebar .sanc-journey .sanc-journey-list a[aria-current="page"],
-html[dir="rtl"] .alpha-sidebar .sanc-journey .sanc-journey-list a[aria-current="location"]{
- box-shadow:inset -3px 0 0 var(--t-accent,var(--brand))!important;
+ box-shadow:inset calc(3px * var(--inline-flip,1)) 0 0 var(--t-accent,var(--brand))!important;
 }
 .alpha-sidebar .sanc-journey .sanc-journey-list a[aria-current="page"] .ui-tag,
 .alpha-sidebar .sanc-journey .sanc-journey-list a[aria-current="location"] .ui-tag{
@@ -910,9 +905,9 @@ a.sanc-kpi{text-decoration:none;color:inherit}
 .sanc-card-collapsible>summary.sanc-card-summary::after{
  content:"";inline-size:8px;block-size:8px;
  border-inline-end:2px solid var(--muted);border-block-end:2px solid var(--muted);
- transform:rotate(45deg);transition:transform .15s;flex:none;
+ transform:rotate(calc(45deg * var(--inline-flip,1)));transition:transform .15s;flex:none;
 }
-.sanc-card-collapsible[open]>summary.sanc-card-summary::after{transform:rotate(-135deg)}
+.sanc-card-collapsible[open]>summary.sanc-card-summary::after{transform:rotate(calc(-135deg * var(--inline-flip,1)))}
 .sanc-card-collapsible>.sanc-card-body{padding:0 20px 18px}
 .sanc-grid-auto{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:16px}
 .sanc-grid-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px}
