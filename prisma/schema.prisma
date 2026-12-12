@@ -251,6 +251,8 @@ model Organization {
   regulatorSubmissions RegulatorSubmission[]
   calendarReschedules CalendarReschedule[]
   workRequestAttachments WorkRequestAttachment[]
+  // Part XVIII pricing: price proposals (pricing.proposeOffer)
+  offers Offer[]
 }
 
 
@@ -352,6 +354,8 @@ model MarketingProduct {
   updatedAt DateTime @updatedAt
   organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
   campaigns Campaign[]
+  // Part XVIII pricing: price proposals for this product
+  offers Offer[]
   // Close-out Z6b
   portfolioRevisions ProductPortfolioRevision[]
   marketEntitlements MarketProductEntitlement[]
@@ -500,6 +504,10 @@ model WorkflowExecution {
   id String @id @default(cuid())
   organizationId String
   workflowType String
+  // Part XVIII: the Workflow Studio draft that produced this run, and its row version at the time the run was created.
+  // Null for runs that no draft produced (legacy runs, drills, non-studio workflows).
+  draftId String?
+  draftVersion Int?
   status WorkflowExecutionStatus @default(RUNNING)
   currentStep String
   correlationId String
@@ -515,11 +523,13 @@ model WorkflowExecution {
   leaseExpiresAt DateTime?
   leaseGeneration Int @default(0)
   organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  draft WorkflowStudioDraft? @relation(fields:[organizationId,draftId],references:[organizationId,id],onDelete:Restrict)
   steps WorkflowStepExecution[]
   approvals Approval[]
   @@unique([organizationId,id])
   @@index([organizationId,status])
   @@index([organizationId,correlationId])
+  @@index([organizationId,draftId])
   @@index([status,leaseExpiresAt])
 }
 model WorkflowStepExecution {
@@ -2419,6 +2429,7 @@ model AgentConversation {
   updatedAt DateTime @updatedAt
   organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
   participants AgentConversationParticipant[]
+  messages AgentConversationMessage[]
   @@unique([organizationId,id])
   @@index([organizationId,updatedAt])
 }
@@ -2435,8 +2446,11 @@ model AgentConversationMessage {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  // Part XVIII: a message belongs to a thread. Same composite reference as AgentConversationParticipant; a thread delete reaches its messages.
+  thread AgentConversation @relation(fields:[organizationId,threadId],references:[organizationId,id],onDelete:Cascade)
   @@unique([organizationId,id])
   @@index([organizationId,updatedAt])
+  @@index([organizationId,threadId,createdAt])
 }
 
 // Build-24 x6-integrations
@@ -2521,6 +2535,7 @@ model WorkflowStudioDraft {
   @@unique([organizationId,id])
   @@unique([organizationId,blueprintId,definitionVersion])
   @@index([organizationId,updatedAt])
+  runs WorkflowExecution[]
 }
 model WorkflowSupervisionAction {
   id String @id @default(cuid())
@@ -4289,4 +4304,36 @@ model RulePackApprovalCycle {
   organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
   @@unique([organizationId,id])
   @@index([organizationId,packId,packVersion])
+}
+
+// Part XVIII pricing (pricing.proposeOffer; events OfferApprovalRequested / OfferApproved): a price proposal is a row of its own
+// instead of only an Approval scope JSON. amountMinor is minor units in currency; approvalId names the Approval that decides it.
+// Nothing here writes an external price or promotion (externalEffectsAuthorized:false).
+model Offer {
+  id String @id @default(cuid())
+  organizationId String
+  productId String?
+  code String
+  title String
+  currency String
+  amountMinor Int
+  billingPeriod String @default("ONE_TIME")
+  segment String?
+  terms Json?
+  scopeDigest String?
+  status String @default("DRAFT")
+  approvalId String?
+  validFrom DateTime?
+  validUntil DateTime?
+  createdBy String
+  version Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  product MarketingProduct? @relation(fields:[organizationId,productId],references:[organizationId,id],onDelete:Restrict)
+  @@unique([organizationId,id])
+  @@unique([organizationId,code])
+  @@index([organizationId,status])
+  @@index([organizationId,productId,status])
+  @@index([organizationId,validUntil])
 }
