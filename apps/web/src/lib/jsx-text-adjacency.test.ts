@@ -32,7 +32,7 @@ export function gluedTranslatedFragment(line:string):boolean{
  if(trimmed.startsWith("//")||trimmed.startsWith("*")||trimmed.startsWith("/*"))return false;
  if(!GLUE.test(line))return false;
  const after=/tr\((?:[^()]|\([^()]*\))*\)\}\{(.{0,12})/.exec(line);
- return !(after&&/^\s*["']\s+["']/.test(after[1]));
+ return !(after&&/^\s*["']\s+["']/.test(after[1] ?? ""));
 }
 
 /**
