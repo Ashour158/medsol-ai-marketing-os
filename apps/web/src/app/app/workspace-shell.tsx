@@ -20,7 +20,7 @@ import {defaultHubSection,hubForSection,visibleWorkspaceHubs,workspaceHubHref,wo
 import HubSections,{HUB_PANEL_ID} from "./hub-sections";
 import {apiJson,can} from "../../lib/workspace-session";
 import {CopilotSlideOver} from "../../features/copilot/CopilotPanel";
-import {shellPreferences,SHELL_MESSAGES,signInReason,type ShellKey,type WorkspacePreferences} from "../../lib/workspace-language";
+import {shellPreferences,SHELL_MESSAGES,LANGUAGE_TAG,signInReason,type ShellKey,type WorkspacePreferences} from "../../lib/workspace-language";
 import {initials} from "../../lib/ui-format";
 
 const MATURITY_HINT={
@@ -237,12 +237,12 @@ export default function WorkspaceShell({hub,section,authError}:{hub:WorkspaceHub
     </button>
     {can(session,"agents:view")&&<PilotMessageProvider language={preferences.language}><CopilotSlideOver session={session}/></PilotMessageProvider>}
     {tabs.some(tab=>tab.id==="inbox")&&<a href={workspaceSectionHref("inbox")} className="sanc-icon-btn" aria-label={words.inbox} aria-describedby={unread?"workspace-inbox-unread":undefined}>
-     {words.inbox}{unread?<span id="workspace-inbox-unread" className="ui-inbox-dot">{unread>99?"99+":new Intl.NumberFormat(words.langTag).format(unread)}</span>:null}
+     {words.inbox}{unread?<span id="workspace-inbox-unread" className="ui-inbox-dot">{unread>99?"99+":new Intl.NumberFormat(LANGUAGE_TAG[preferences.language]).format(unread)}</span>:null}
     </a>}
     <button type="button" className="sanc-icon-btn" onClick={toggleTheme} title={words.toggleTheme} aria-label={words.toggleTheme}>
      {theme==="dark"?<IconSun/>:<IconMoon/>}
     </button>
-    {tabs.some(tab=>tab.id==="settings")&&<a className="sanc-icon-btn" href={workspaceSectionHref("settings")} title={words.changeLanguage} lang={words.langTag}>{words.languageBadge}</a>}
+    {tabs.some(tab=>tab.id==="settings")&&<a className="sanc-icon-btn" href={workspaceSectionHref("settings")} title={words.changeLanguage} lang={LANGUAGE_TAG[preferences.language]}>{words.languageBadge}</a>}
     <div className="ui-user">
      <span className="ui-avatar" aria-hidden="true">{initials(session.email)}</span>
      <span><strong>{session.email.split("@")[0]}</strong><small>{(session.roleKey??session.role).toLowerCase().replace(/_/g," ")}{session.brandScoped?" · scoped":""}</small></span>
