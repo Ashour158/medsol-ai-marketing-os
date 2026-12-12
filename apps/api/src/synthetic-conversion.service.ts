@@ -10,6 +10,11 @@ import type {VerifiedIdentity} from './oidc-identity.js';
 import {SYNTHETIC_LEAD_REVIEW,currentSyntheticLeadTarget,syntheticQualificationScope,matchSyntheticQualification} from './synthetic-lead-qualification.js';
 import {parseCrmFixtureScenario,rehearseSyntheticCrmProtocol} from './synthetic-crm-protocol.js';
 import {retryAbortedSyntheticConversion} from './synthetic-submission-transaction.js';
+import {GrowthRateLimited,withLinkTenant} from './tracking-links.service.js';
+import {LEAD_CONSENT_TEXT_SETTING} from './tracking-links.js';
+import {effectiveSettingsInTransaction} from './settings.service.js';
+import {LEAD_CONSENT_PURPOSE,LINK_CAPTURES_PER_10_MIN,LeadRateLimiter,consentDigest,leadDedupeKey,leadRecordEmail} from './lead-capture.js';
+import {HOSTED_INTAKE_ACCEPTED,HOSTED_INTAKE_ACTOR,parseHostedIntake,requireExactConsentText,requireExactFormRevision} from './hosted-intake.js';
 // Close-out Z4b: any safety fixture stays in the quality owner.
 import {captureSafetyCase} from './safety-intake-routing.js';
 import {detectSafetySignals} from './k6-quality.js';
@@ -47,6 +52,8 @@ type Tx=Prisma.TransactionClient;
 @Injectable()
 export class SyntheticConversionService{
  channelOperations(){return new X6ChannelOperations(this.db);}
+ // WF32 public intake: per-client and per-page token buckets, backed across processes by the capture count below.
+ private readonly intakeLimiter=new LeadRateLimiter();
  constructor(private readonly db:PrismaService){}
  private transaction<T>(org:string,identity:VerifiedIdentity,permission:'READ_AUDIT'|'MANAGE_CAMPAIGN'|'SUBMIT_EVIDENCE',work:(tx:Tx)=>Promise<T>){
   if(!identity||identity.organizationId!==org)throw new ForbiddenException('Verified conversion actor required');
@@ -185,5 +192,73 @@ export class SyntheticConversionService{
    return{...submissionView(row),replayed:false,safetyRouted:safety};
   });}catch(e){if(e instanceof Prisma.PrismaClientKnownRequestError&&['P2002','P2034'].includes(e.code))
    throw new ConflictException('Concurrent submission; refresh before retry');throw e;}
+ }
+ /** The newest form for a campaign whose own approval is exact and independent. */
+ private async publishedForm(tx:Tx,org:string,campaignId:string){
+  const form=await tx.marketingConversionForm.findFirst({where:{organizationId:org,campaignId,
+   approval:{is:{decision:'APPROVED'}}},orderBy:{createdAt:'desc'},include:{approval:true}});
+  if(!form)throw new NotFoundException('No approved form is published for this page');
+  await this.campaign(tx,org,form.campaignId,form.brandId,form.campaignVersion);
+  const a=form.approval;
+  if(a.objectType!=='MarketingConversionForm'||a.objectId!==form.id||a.scopeDigest!==form.contentDigest||
+    a.decision!=='APPROVED'||!a.decidedBy||a.decidedBy===form.createdBy||a.requestedBy!==form.createdBy)
+   throw new ConflictException('Current independently approved exact form required');
+  return form;
+ }
+ /** Public hosted page for the approved form on this page. Tenant and campaign come only from the link code. */
+ async hostedForm(code:unknown){
+  return withLinkTenant(this.db,code,async(tx,link)=>{
+   const org=link.organizationId,form=await this.publishedForm(tx,org,link.campaignId);
+   const settings=await effectiveSettingsInTransaction(tx,org);
+   const raw=settings[LEAD_CONSENT_TEXT_SETTING];
+   const consentText=typeof raw==='string'?raw.trim():'';
+   const displayName=settings['org.displayName'];
+   return{available:!!consentText,companyName:typeof displayName==='string'?displayName:'',
+    formId:form.id,headline:form.headline,cta:form.cta,formDigest:form.contentDigest,
+    consentText:consentText||null,consentDigest:consentText?consentDigest(consentText):null,
+    publicFormHosted:true,consentRequired:true,realConsentVerified:false,consentVerifiedExternally:false,
+    syntheticOnly:false,externalEffectsAuthorized:false};
+  });
+ }
+ /** Public hosted intake. Refuses without asserted consent before it opens a tenant transaction at all. */
+ async hostedIntake(code:unknown,raw:unknown,clientKey:string,now=new Date()){
+  const rate=this.intakeLimiter.take(String(code),clientKey||'unknown');
+  if(!rate.allowed)throw new GrowthRateLimited(rate.retryAfter);
+  const parsed=parseHostedIntake(raw);
+  return withLinkTenant(this.db,code,async(tx,link)=>{
+   if(parsed.kind==='BOT')return HOSTED_INTAKE_ACCEPTED;
+   const intake=parsed.intake,org=link.organizationId;
+   const form=await this.publishedForm(tx,org,link.campaignId);
+   requireExactFormRevision(intake,form.contentDigest);
+   const settings=await effectiveSettingsInTransaction(tx,org);
+   const consent=requireExactConsentText(intake,settings[LEAD_CONSENT_TEXT_SETTING]);
+   const recent=await tx.marketingLeadCapture.count({where:{organizationId:org,linkId:link.id,
+    createdAt:{gte:new Date(now.getTime()-600_000)}}});
+   if(recent>=LINK_CAPTURES_PER_10_MIN)throw new GrowthRateLimited(60);
+   await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${'wf32:'+org}))::text`;
+   const evidence={formDigest:form.contentDigest,consentDigest:consent.digest,
+    realConsentVerified:false,consentVerifiedExternally:false,externalEffectsAuthorized:false};
+   const dedupeKey=leadDedupeKey(org,intake.phone);
+   if(await tx.marketingLeadCapture.findFirst({where:{organizationId:org,dedupeKey},select:{id:true}}))
+    return{...HOSTED_INTAKE_ACCEPTED,...evidence,deduplicated:true};
+   const email=leadRecordEmail(intake.email,dedupeKey);
+   const consentEvidence='Hosted form consent ('+LEAD_CONSENT_PURPOSE+') '+consent.digest+' form '+form.contentDigest+' at '+now.toISOString();
+   const existing=await tx.marketingLeadRecord.findFirst({where:{organizationId:org,email},select:{id:true}});
+   const record=existing??await tx.marketingLeadRecord.create({data:{organizationId:org,name:intake.name,email,company:'',
+    source:'FORM:'+form.id,consentEvidence,ownerId:form.createdBy,dueAt:new Date(now.getTime()+86400000),createdBy:HOSTED_INTAKE_ACTOR}});
+   const capture=await tx.marketingLeadCapture.create({data:{organizationId:org,linkId:link.id,leadRecordId:record.id,dedupeKey,
+    name:intake.name,phone:intake.phone,email:intake.email,consentPurpose:LEAD_CONSENT_PURPOSE,consentText:consent.text,
+    consentTextDigest:consent.digest,consentAt:now,campaignId:link.campaignId,channel:link.channel,
+    publicationId:link.publicationId,adRef:link.adRef,variant:link.variant,origin:'REAL'}});
+   await tx.auditEvent.create({data:{organizationId:org,actorType:'SYSTEM',actorId:HOSTED_INTAKE_ACTOR,
+    action:'WF32_HOSTED_FORM_INTAKE_ACCEPTED',objectType:'MarketingConversionForm',objectId:form.id,correlationId:capture.id,
+    after:{captureId:capture.id,leadRecordId:record.id,linkId:link.id,campaignId:link.campaignId,
+     consentAt:now.toISOString(),newLead:!existing,...evidence}}});
+   await tx.outboxEvent.create({data:{organizationId:org,eventId:randomUUID(),eventType:'conversion.form.intake.accepted',
+    aggregateType:'MarketingLeadCapture',aggregateId:capture.id,
+    payload:{captureId:capture.id,leadRecordId:record.id,formId:form.id,linkId:link.id,campaignId:link.campaignId},
+    correlationId:randomUUID()}});
+   return{...HOSTED_INTAKE_ACCEPTED,...evidence,deduplicated:false,captureId:capture.id,leadRecordId:record.id};
+  });
  }
 }

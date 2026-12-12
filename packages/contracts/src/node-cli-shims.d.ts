@@ -6,6 +6,7 @@ declare module 'node:child_process' {
 }
 declare module 'node:fs' {
  export function mkdtempSync(prefix: string): string;
+ export function existsSync(path: string): boolean;
  export function writeFileSync(file: string, data: string): void;
 }
 declare module 'node:os' {
@@ -14,4 +15,4 @@ declare module 'node:os' {
 declare module 'node:path' {
  export function join(...parts: string[]): string;
 }
-declare const process: {execPath: string};
+declare const process: {execPath: string; cwd(): string};
