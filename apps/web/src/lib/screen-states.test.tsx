@@ -324,8 +324,11 @@ describe("screen states: what it does not cover",()=>{
   const screen=audit("BrainRuns (apps/web/src/features/wiring/BrainRuns.tsx:13)","loading",<BrainRuns/>);
   expect(screen.kind).toBe("loading");
   expect(screen.accessibleName).toContain("Loading agent activity");
-  expect(screen.visibleText).toContain("Agent activity");
-  expect(screen.visibleText.trim(),"the loading area now says what it is doing, which is the defect this suite recorded").not.toBe("Agent activity");
+  // Pinned as it is, not as it should be: BrainRuns' loading area still adds no word of its own, so
+  // the only text on screen is the panel heading. This is deliberately NOT asserting the fixed
+  // behaviour - the fix belongs to BrainRuns, and when it lands this line flips with it. Changing it
+  // before then makes the suite agree with a screen that has not changed.
+  expect(screen.visibleText,"the loading area adds no word of its own; the only text is the panel heading").toBe("Agent activity");
  });
 });
 
