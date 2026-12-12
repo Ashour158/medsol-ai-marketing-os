@@ -39,7 +39,7 @@ export default function GrowthWorkspace({session}:{session:WorkspaceSession}){
     <label>{tr("Variant")}<input name="variant"/></label>
     <label>{tr("Destination (HTTPS)")}<input name="destinationUrl" type="url" required placeholder="https://"/></label>
    </CompactForm>}
-   {!links?<LoadingState/>:<DataTable<TrackingLinkView> rows={links.links} rowKey={l=>l.id} emptyTitle={tr("No tracking links yet")} columns={[
+   {!links?<LoadingState/>:<DataTable<TrackingLinkView> status="ready" rows={links.links} rowKey={l=>l.id} emptyTitle={tr("No tracking links yet")} columns={[
     {key:"source",header:tr("Source"),render:l=>sourceLabel({linkId:l.id,campaignId:l.campaignId,channel:l.channel,publicationId:l.publicationId,adRef:l.adRef,variant:l.variant})},
     {key:"campaign",header:tr("Campaign"),render:l=>l.campaignId},
     {key:"visits",header:tr("Visits"),align:"end",render:l=>l.visits},
@@ -52,7 +52,7 @@ export default function GrowthWorkspace({session}:{session:WorkspaceSession}){
    ]}/>}
   </SanctuaryCard>
   <SanctuaryCard title={tr("Captured leads")} subtitle={tr("Real submissions from the hosted lead page, with purpose-bound consent.")}>
-   {!leads?<LoadingState/>:<DataTable<CapturedLead> rows={leads} rowKey={l=>l.id} emptyTitle={tr("No leads captured yet")} columns={[
+   {!leads?<LoadingState/>:<DataTable<CapturedLead> status="ready" rows={leads} rowKey={l=>l.id} emptyTitle={tr("No leads captured yet")} columns={[
     {key:"name",header:tr("Name"),render:l=>l.erased?tr("Erased"):l.name},
     {key:"contact",header:tr("Contact"),render:l=>[l.phone,l.email].filter(Boolean).join(" · ")||"—"},
     {key:"source",header:tr("Source"),render:l=>sourceLabel(l.source)},

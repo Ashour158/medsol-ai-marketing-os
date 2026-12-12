@@ -19,7 +19,7 @@ export default function RevenueBriefCard({session}:{session:WorkspaceSession}){
   {!brief&&!error&&<LoadingState/>}
   {brief&&totals&&<>
    <p>{totals.visits} {tr("link visits")} · {totals.leads} {tr("leads")} · {totals.qualified} {tr("qualified")} · {totals.customers} {tr("customers")}</p>
-   <DataTable<RevenueRow> rows={brief.rows} rowKey={r=>r.key} emptyTitle={tr("No tracking links yet")} columns={[
+   <DataTable<RevenueRow> status="ready" rows={brief.rows} rowKey={r=>r.key} emptyTitle={tr("No tracking links yet")} columns={[
     {key:"source",header:tr("Campaign or source"),render:r=>r.level==="CAMPAIGN"?<strong>{rowLabel(r)}</strong>:rowLabel(r)},
     {key:"spend",header:tr("Spend"),render:r=>r.level==="CAMPAIGN"||r.spend.length?spendText(r.spend):"—"},
     {key:"visits",header:tr("Visits"),align:"end",render:r=>r.visits},

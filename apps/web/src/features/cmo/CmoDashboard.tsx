@@ -84,7 +84,7 @@ export default function CmoDashboardScreen({session}:{session:WorkspaceSession})
   </SanctuaryCard>
   <SectionGrid columns="2">
    <SanctuaryCard title={tr("Results by channel")} badge={isAvailable(data.channels)?<Badge f={data.channels}/>:null} actions={<a href="/app/growth">{tr("Open tracking & revenue")}</a>}>
-    {isAvailable(data.channels)?<DataTable rows={channels} rowKey={r=>r.channel} emptyTitle={tr("No tracked results yet.")} columns={[
+    {isAvailable(data.channels)?<DataTable status="ready" rows={channels} rowKey={r=>r.channel} emptyTitle={tr("No tracked results yet.")} columns={[
      {key:"c",header:tr("Channel"),render:r=>r.channel},{key:"p",header:tr("Publications"),align:"end",render:r=>r.publications},
      {key:"v",header:tr("Link visits"),align:"end",render:r=>r.visits},{key:"l",header:tr("Leads"),align:"end",render:r=>r.leads+(r.simulatedLeads?" (+"+r.simulatedLeads+" "+tr("simulated")+")":"")},
      {key:"q",header:tr("Qualified"),align:"end",render:r=>r.qualified},{key:"o",header:tr("Opportunities"),align:"end",render:r=>r.opportunities},{key:"w",header:tr("Customers"),align:"end",render:r=>r.customers}]}/>
@@ -98,7 +98,7 @@ export default function CmoDashboardScreen({session}:{session:WorkspaceSession})
     {isAvailable(data.pipeline)&&<p className="ws-muted">{tr("Solid: leads · dashed: qualified, per week")}</p>}
    </SanctuaryCard>
    <SanctuaryCard title={tr("Approvals waiting")} badge={<Badge f={data.approvals}/>} actions={<a href={data.approvals.href}>{tr("Open approvals")}</a>}>
-    <DataTable rows={data.approvals.value} rowKey={r=>r.objectType} emptyTitle={tr("Nothing waiting for approval.")} columns={[
+    <DataTable status="ready" rows={data.approvals.value} rowKey={r=>r.objectType} emptyTitle={tr("Nothing waiting for approval.")} columns={[
      {key:"t",header:tr("Type"),render:r=><a href={approvalHref(r)}>{r.objectType}</a>},
      ...AGE.map(a=>({key:a,header:tr(a),align:"end" as const,render:(r:typeof data.approvals.value[number])=>r.bands[a]??0})),
      {key:"m",header:tr("Mine to decide"),align:"end",render:r=>r.actionableByMe},
@@ -107,7 +107,7 @@ export default function CmoDashboardScreen({session}:{session:WorkspaceSession})
    </SanctuaryCard>
    <StuckProduction session={session}/>
    <SanctuaryCard title={tr("Production status")} actions={<a href={data.production.href}>{tr("Open campaigns")}</a>}>
-    <DataTable rows={data.production.campaignsByPhase.value} rowKey={r=>r.status} emptyTitle={tr("No campaigns yet.")} columns={[
+    <DataTable status="ready" rows={data.production.campaignsByPhase.value} rowKey={r=>r.status} emptyTitle={tr("No campaigns yet.")} columns={[
      {key:"s",header:tr("Campaign phase"),render:r=>r.status},{key:"n",header:tr("Campaigns"),align:"end",render:r=>r.count}]}/>
     <ul>{data.production.awaitingReview.map(r=><li key={r.kind}><a href={r.href}>{tr(REVIEW_LABEL[r.kind]??r.kind)}</a> — {r.value} <Badge f={r}/></li>)}</ul>
    </SanctuaryCard>

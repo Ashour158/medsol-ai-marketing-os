@@ -1,20 +1,25 @@
 "use client";
 import {useCallback,useEffect,useState} from "react";
 import {LoadingList} from "../shared/WorkspaceFields";
+import {AccessDeniedPanel} from "../shared/AccessDenied";
+import {isAccessDenied} from "../../lib/access-denied";
+import {userFacingError} from "../../components/sanctuary/screen-state";
 import {apiJson} from "../../lib/workspace-session";
 import {STAGE_LABELS,STATUS_LABELS,profileLabel,type CompileReport,type Draft} from "../../lib/workflow-studio";
 
 export type Release={id:string;blueprintId:string;revision:number;digest:string;status:string;stepCount:number;signatureTrusted:boolean;createdBy:string;approvedBy:string|null};
 export type Overview={drafts:Draft[];releases:Release[];releasesVisible:boolean;runtime:{offlineDagExecutionEnabled:boolean;trustedSignerConfigured:boolean;signerKeyId:string|null}};
 
-/** Loads GET /marketing/studio with loading and error state. */
+/** Loads GET /marketing/studio with loading and error state. The failure is kept as the thrown value, not as its
+ * message: flattening it to a string destroys the ApiError type, and then no surface can tell a permission refusal
+ * from a transport failure ("TypeError: fetch failed"). The surface decides what to show. */
 export function useStudio(enabled:boolean){
- const [data,setData]=useState<Overview|null>(null),[error,setError]=useState<string|null>(null);
+ const [data,setData]=useState<Overview|null>(null),[error,setError]=useState<unknown>(null);
  const [loading,setLoading]=useState(enabled);
  const reload=useCallback(async()=>{
   setLoading(true);
   try{setData(await apiJson<Overview>("studio"));setError(null);}
-  catch(e){setError((e as Error).message);}
+  catch(e){setError(e);}
   finally{setLoading(false);}
  },[]);
  useEffect(()=>{if(enabled)void reload();},[enabled,reload]);
@@ -45,10 +50,11 @@ export function Message({msg}:{msg:{ok:boolean;text:string}|null}){
  return msg?<p className={"ui-feedback"+(msg.ok?"":" ui-feedback-error")} role={msg.ok?"status":"alert"}>{msg.text}</p>:null;
 }
 
-export function StudioLoading({loading,error,retry}:{loading:boolean;error:string|null;retry:()=>Promise<void>}){
- if(loading)return <LoadingList label="Loading Studio"/>;
+export function StudioLoading({loading,error,retry}:{loading:boolean;error:unknown;retry:()=>Promise<void>}){
+ if(isAccessDenied(error))return <AccessDeniedPanel title="Studio"/>;
  if(error)return <div role="alert" className="ui-feedback ui-feedback-error">
-  {error} <button type="button" className="ui-btn" onClick={()=>void retry()}>Reload</button>
+  {userFacingError(error,"Something went wrong")} <button type="button" className="ui-btn" onClick={()=>void retry()}>Reload</button>
  </div>;
+ if(loading)return <LoadingList label="Loading Studio"/>;
  return <p className="ui-empty">There is no workspace data to show.</p>;
 }

@@ -2,6 +2,7 @@
 import {useState,type FormEvent,type ReactNode} from "react";
 import {usePilotMessages} from "../../lib/pilot-messages";
 import {humanize} from "../../lib/ui-format";
+import {feedbackView} from "../../components/sanctuary/screen-state";
 
 export function LoadingList({label}:{label?:string}){
  const tr=usePilotMessages();
@@ -10,16 +11,20 @@ export function LoadingList({label}:{label?:string}){
  </div>;
 }
 
-export function Feedback({loading,error,notice,retry}:{
- loading:boolean;error:string;notice:string;retry:()=>Promise<void>;
+/** One surface at a time: an error replaces the skeleton, and with nothing to report the caller's sentence is shown
+ * instead of an empty live region that reads as a blank screen. */
+export function Feedback({loading,error,notice,retry,emptyText}:{
+ loading:boolean;error:string;notice:string;retry:()=>Promise<void>;emptyText?:string|undefined;
 }){
  const tr=usePilotMessages();
+ const view=feedbackView({loading,error,notice,emptyText:emptyText??tr("Nothing here")});
  return <div aria-live="polite">
-  {loading&&<LoadingList/>}
-  {error&&<p role="alert" className="ui-feedback ui-feedback-error">
-   <span>{error}</span> <button className="ui-btn ui-btn-ghost" type="button" onClick={()=>void retry()}>{tr("Reload")}</button>
+  {view.kind==="loading"&&<LoadingList/>}
+  {view.kind==="error"&&<p role="alert" className="ui-feedback ui-feedback-error">
+   <span>{view.message}</span> <button className="ui-btn ui-btn-ghost" type="button" onClick={()=>void retry()}>{tr("Reload")}</button>
   </p>}
-  {notice&&<p role="status" className="ui-feedback">{notice}</p>}
+  {view.kind==="notice"&&<p role="status" className="ui-feedback">{view.message}</p>}
+  {view.kind==="empty"&&<p role="status" className="ui-feedback ui-feedback-empty">{view.message}</p>}
  </div>;
 }
 
