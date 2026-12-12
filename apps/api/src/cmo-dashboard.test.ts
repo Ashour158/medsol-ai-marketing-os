@@ -39,7 +39,7 @@ describe('WF97 budget aggregation',()=>{
  });
 });
 describe('WF97 channels, trend and approvals',()=>{
- const row=(o:Partial<RevenueRow>):RevenueRow=>({key:'k',level:'SOURCE',campaignId:'C',channel:'instagram',publicationId:null,adRef:null,visits:0,leads:0,simulatedLeads:0,qualified:0,opportunities:0,customers:0,spend:[],costPerLead:[],nextSpendSuggestion:null,labels:[],...o});
+ const row=(o:Partial<RevenueRow>):RevenueRow=>({key:'k',level:'SOURCE',campaignId:'C',channel:'instagram',publicationId:null,adRef:null,visits:0,leads:0,simulatedLeads:0,qualified:0,opportunities:0,customers:0,spend:[],costPerLead:[],nextSpendSuggestion:null,labels:[],creditAllocation:null,...o});
  it('sums SOURCE rows by channel and ignores CAMPAIGN rows (no double counting)',()=>{
   const out=channelResults([row({level:'CAMPAIGN',channel:null,leads:9}),row({visits:10,leads:3,qualified:2,customers:1}),row({key:'b',visits:5,leads:1}),row({key:'c',channel:'email',leads:0,simulatedLeads:4})],
    [{channel:'instagram'},{channel:null}]);

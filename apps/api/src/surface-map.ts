@@ -26,6 +26,8 @@ const PREFIX_RULES:readonly (readonly [string,RouteSurface])[]=[
  ['/marketing/content','PRODUCE'],['/marketing/creative','PRODUCE'],['/marketing/dam','PRODUCE'],
  // Approve: get the right human to say yes.
  ['/marketing/approvals','APPROVE'],['/marketing/compliance','APPROVE'],['/marketing/quality','APPROVE'],
+ // E09/E20: a source becomes authoritative only through an independent verifier's yes.
+ ['/marketing/source-authority','APPROVE'],
  // Ship: get it out and know it went.
  ['/marketing/publications','SHIP'],['/marketing/social','SHIP'],['/marketing/email','SHIP'],['/marketing/integrations','SHIP'],
  ['/marketing/connections','SHIP'],['/marketing/workflows','SHIP'],['/marketing/automation','SHIP'],['/marketing/ads','SHIP'],

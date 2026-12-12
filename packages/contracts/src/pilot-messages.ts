@@ -4310,6 +4310,7 @@ const AR:Readonly<Record<string,string>>={
  "Waiting on":"بانتظار",
  "You cannot read this record":"لا يمكنك قراءة هذا السجل",
  "Your role":"دورك",
+ "Verified source (provider:… or finance:…)":"المصدر الموثّق (provider:… أو finance:…)",
 };
 /** True when the English operator message has an Arabic entry (used by the web key-coverage test). */
 export function hasPilotArabic(english:string):boolean{return Object.hasOwn(AR,english)&&!!AR[english];}

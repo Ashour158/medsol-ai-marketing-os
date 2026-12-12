@@ -9,6 +9,7 @@ import {assertActorPermissionInTenantTransaction} from './tenant-role-policy.ser
 import type {VerifiedIdentity} from './oidc-identity.js';
 import {SYNTHETIC_LEAD_REVIEW,currentSyntheticLeadTarget,syntheticQualificationScope,matchSyntheticQualification} from './synthetic-lead-qualification.js';
 import {parseCrmFixtureScenario,rehearseSyntheticCrmProtocol} from './synthetic-crm-protocol.js';
+import {leadQualificationProvenance} from './lead-qualification-provenance.js';
 import {retryAbortedSyntheticConversion} from './synthetic-submission-transaction.js';
 import {GrowthRateLimited,withLinkTenant} from './tracking-links.service.js';
 import {LEAD_CONSENT_TEXT_SETTING} from './tracking-links.js';
@@ -127,7 +128,9 @@ export class SyntheticConversionService{
   try{return await this.transaction(org,identity,'SUBMIT_EVIDENCE',async tx=>{
    const target=await currentSyntheticLeadTarget(tx,org,submissionId);
    // Reuse the immutable submission and ApprovalService, never a second lead/CRM authority.
-   const exact=syntheticQualificationScope(target,identity.userId,raw);
+   // E09: the qualification's provenance is built by its owner, which refuses an unverified source.
+   const provenance=await leadQualificationProvenance(tx,org,{sourceReference:'internal:synthetic-submission/'+target.id});
+   const exact=syntheticQualificationScope(target,identity.userId,raw,provenance);
    const prior=await tx.approval.findMany({where:{organizationId:org,objectType:SYNTHETIC_LEAD_REVIEW,objectId:submissionId},take:2});
    if(prior.length){
     const a=prior[0]!;

@@ -1,3 +1,4 @@
+import {seedVerifiedSource,withFixtureSource} from './source-authority.test-helper.js';
 import {integrationRuntime} from './integration-runtime.test-helper.js';
 import type {PrismaService} from './prisma.service.js';
 import {beforeAll,afterAll,describe,it,expect} from 'vitest';
@@ -58,6 +59,7 @@ describe.skipIf(!enabled)('R3-X two-tenant cross-owner PostgreSQL staging accept
   await db.organization.createMany({data:[
    {id:a,name:'R3-X disposable tenant A'},{id:b,name:'R3-X disposable tenant B'}
   ]});
+  await seedVerifiedSource(db,a);await seedVerifiedSource(db,b);
   await db.user.createMany({data:[
    {id:adminId,organizationId:a,name:'R3X simulated admin',
     email:adminId+'@example.invalid',role:'ADMIN',oidcSubject:subject},
@@ -104,7 +106,7 @@ describe.skipIf(!enabled)('R3-X two-tenant cross-owner PostgreSQL staging accept
   }});
   reads=new MarketingReadService(integrationRuntime);
   learning=new MarketingLearningService(integrationRuntime);
-  performance=new MarketingPerformanceService(integrationRuntime);
+  performance=withFixtureSource(new MarketingPerformanceService(integrationRuntime));
   brand=new BrandMasterService(integrationRuntime);
   pub=new CampaignPublicationService(integrationRuntime);
   email=new SyntheticAudienceEmailService(integrationRuntime);

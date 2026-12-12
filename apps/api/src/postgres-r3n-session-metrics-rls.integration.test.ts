@@ -1,3 +1,4 @@
+import {seedVerifiedSource,withFixtureSource} from './source-authority.test-helper.js';
 import {integrationRuntime} from './integration-runtime.test-helper.js';
 import {describe,it,expect} from 'vitest';
 import {PrismaClient} from '@prisma/client';
@@ -12,6 +13,7 @@ const later=()=>Date.now()+600000;
 const when=()=>new Date(Date.now()-120000).toISOString();
 async function campaign(db:PrismaClient,organizationId:string){
  await db.organization.create({data:{id:organizationId,name:'R3N synthetic tenant'}});
+ await seedVerifiedSource(db,organizationId);
  const objective=await db.marketingObjective.create({data:{organizationId,
   name:'Synthetic scientific objective',description:'Offline evidence'}});
  return (await db.campaign.create({data:{organizationId,
@@ -20,6 +22,7 @@ async function campaign(db:PrismaClient,organizationId:string){
 }
 async function cleanMetrics(db:PrismaClient,ids:string[]){
  await db.auditEvent.deleteMany({where:{organizationId:{in:ids}}});
+ await db.approval.deleteMany({where:{organizationId:{in:ids}}});
  for(const id of ids)await withMarketingTenant(db,id,tx=>
   tx.marketingMetricObservation.deleteMany({where:{organizationId:id}}));
  await db.campaign.deleteMany({where:{organizationId:{in:ids}}});
@@ -42,6 +45,7 @@ describe.skipIf(!enabled)('R3-N real PostgreSQL tenant isolation and RLS accepta
   try{
    await db.$connect();
    await db.organization.createMany({data:[{id:a,name:'Auth A'},{id:b,name:'Auth B'}]});
+   await seedVerifiedSource(db,a);await seedVerifiedSource(db,b);
    seeded=true;
    const uA=await db.user.create({data:{organizationId:a,name:'OIDC A',role:'ADMIN',
     email:'a-'+randomUUID()+'@example.invalid',oidcSubject:'sub-'+randomUUID()}});
@@ -81,6 +85,7 @@ describe.skipIf(!enabled)('R3-N real PostgreSQL tenant isolation and RLS accepta
    if(seeded){
     for(const tenant of [a,b])await withMarketingTenant(db,tenant,tx=>
      tx.authSession.deleteMany({where:{organizationId:tenant}}));
+    await db.approval.deleteMany({where:{organizationId:{in:[a,b]}}});
     await db.user.deleteMany({where:{organizationId:{in:[a,b]}}});
     await db.organization.deleteMany({where:{id:{in:[a,b]}}});
    }
@@ -95,7 +100,7 @@ describe.skipIf(!enabled)('R3-N real PostgreSQL tenant isolation and RLS accepta
   try{
    await db.$connect();
    const ca=await campaign(db,a),cb=await campaign(db,b);seeded=true;
-   const metrics=new MarketingPerformanceService(integrationRuntime);
+   const metrics=withFixtureSource(new MarketingPerformanceService(integrationRuntime));
    const oa=await metrics.ingest(a,'author-a',input(ca,'shared-record'));
    const ob=await metrics.ingest(b,'author-b',input(cb,'shared-record'));
    expect(oa.observationId).not.toBe(ob.observationId);
@@ -140,7 +145,7 @@ describe.skipIf(!enabled)('R3-N real PostgreSQL tenant isolation and RLS accepta
   try{
    await db.$connect();
    const ca=await campaign(db,a);seeded=true;
-   const svc=new MarketingPerformanceService(integrationRuntime);
+   const svc=withFixtureSource(new MarketingPerformanceService(integrationRuntime));
    const row=await svc.ingest(a,'author',input(ca,'review-evidence'));
    await expect(withMarketingTenant(db,a,tx=>
     tx.marketingMetricObservation.update({where:{id:row.observationId},
@@ -175,8 +180,8 @@ describe.skipIf(!enabled)('R3-N real PostgreSQL tenant isolation and RLS accepta
   try{
    await db.$connect();
    const ca=await campaign(db,a);seeded=true;
-   const svc1=new MarketingPerformanceService(integrationRuntime);
-   const svc2=new MarketingPerformanceService(integrationRuntime);
+   const svc1=withFixtureSource(new MarketingPerformanceService(integrationRuntime));
+   const svc2=withFixtureSource(new MarketingPerformanceService(integrationRuntime));
    const cmd=input(ca,'race-'+randomUUID());
    const settled=await Promise.allSettled(Array.from({length:8},(_,i)=>
     (i%2?svc1:svc2).ingest(a,'synthetic-submitter',cmd)));

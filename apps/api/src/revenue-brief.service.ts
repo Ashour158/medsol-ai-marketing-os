@@ -4,11 +4,11 @@ import {withMarketingTenant} from './prisma.service.js';
 import type {VerifiedIdentity} from './oidc-identity.js';
 import {authorize} from './x1-work-planning-domain.js';
 import {effectiveSettingsInTransaction} from './settings.service.js';
-import {attributionLabel,attributionRule,buildRevenueRows,type AttributionRule,isSimulatedSource,type NextSpendSuggestionSource,type RevenueRow,type SpendFigure} from './revenue-brief.js';
+import {attributionLabel,attributionRule,buildRevenueRows,creditText,type AttributionSetting,isSimulatedSource,type NextSpendSuggestionSource,type RevenueRow,type SpendFigure} from './revenue-brief.js';
 
 /** v2.7 Part XIII WF95 revenue section of the WF42 daily brief. Read-only, no model call, no writes. */
 const DAY=86400000;
-export interface RevenueBrief{date:string;windowDays:number;attribution:AttributionRule&{label:string;setIn:string};rows:RevenueRow[];bookedCalls:{tracked:false;note:string};customers:{source:string};
+export interface RevenueBrief{date:string;windowDays:number;attribution:AttributionSetting&{label:string;setIn:string};rows:RevenueRow[];bookedCalls:{tracked:false;note:string};customers:{source:string};
  spendSource:string;nextSpend:{available:boolean;note:string};aiGenerated:false;authorizesActions:false;externalEffectsAuthorized:false}
 export class RevenueBriefOperations{
  constructor(private readonly db:PrismaClient,private readonly suggestions?:NextSpendSuggestionSource){}
@@ -43,6 +43,8 @@ export class RevenueBriefOperations{
 export function revenueBriefSection(b:RevenueBrief){
  const camp=b.rows.filter(r=>r.level==='CAMPAIGN');
  return {id:'revenue',title:'Revenue',count:camp.length,items:camp.slice(0,6).map(r=>({label:'Campaign '+r.campaignId,
-  detail:(b.attribution?'('+attributionLabel(b.attribution)+') ':'')+r.visits+' visits · '+r.leads+' leads · '+r.qualified+' qualified · '+r.customers+' customers'+(r.labels.length?' · '+r.labels.join(', ').toLowerCase().replace(/_/g,' '):''),
+  detail:(b.attribution?'('+attributionLabel(b.attribution)+') ':'')+r.visits+' visits · '+r.leads+' leads · '+r.qualified+' qualified · '+r.customers+' customers'
+   +(r.creditAllocation?' · credit allocation '+creditText(r.creditAllocation.leadsMicroCredits)+' leads, '+r.creditAllocation.model+', '+r.creditAllocation.windowDays+'-day window':'')
+   +(r.labels.length?' · '+r.labels.join(', ').toLowerCase().replace(/_/g,' '):''),
   link:'/app/growth',severity:'INFO' as const}))};
 }

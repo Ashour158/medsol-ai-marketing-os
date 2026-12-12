@@ -12,6 +12,7 @@ import {fetchGa4,GA4_CONNECTOR} from './analytics-ga4.js';
 import {fetchHubspot,HUBSPOT_CONNECTOR} from './crm-hubspot.js';
 import {fetchGoogleAds,GOOGLE_ADS_CONNECTOR} from './ads-google.js';
 import {fetchMetaAds,META_ADS_CONNECTOR} from './ads-meta.js';
+import {SourceAuthorityService} from '../source-authority.service.js';
 
 /**
  * E20/WF65 (analytics), E09/E35/WF33 (CRM), WF34 (ads): on-demand, read-only measurement sync.
@@ -24,6 +25,10 @@ import {fetchMetaAds,META_ADS_CONNECTOR} from './ads-meta.js';
  */
 export const MEASUREMENT_CONNECTORS=[GA4_CONNECTOR,HUBSPOT_CONNECTOR,GOOGLE_ADS_CONNECTOR,META_ADS_CONNECTOR] as const;
 export type MeasurementConnectorId=typeof MEASUREMENT_CONNECTORS[number];
+/** E20: the verified source each connector's figures must come from. Nothing is recorded without it. */
+export const MEASUREMENT_SOURCES:Readonly<Record<MeasurementConnectorId,string>>={
+ [GA4_CONNECTOR]:'provider:ga4',[HUBSPOT_CONNECTOR]:'provider:hubspot',
+ [GOOGLE_ADS_CONNECTOR]:'provider:google-ads',[META_ADS_CONNECTOR]:'provider:meta-ads'};
 export interface MeasurementSyncInput{connectorId:MeasurementConnectorId;period:MeasurementPeriod;account:string}
 const SOURCE_SYSTEM='APPROVED_CONNECTOR_EXPORT';
 const DAY=/^\d{4}-\d{2}-\d{2}$/;
@@ -100,6 +105,10 @@ export class MeasurementSyncService{
   const org=identity.organizationId;
   const companySettings=await withMarketingTenant(this.db,org,async tx=>{
    await assertActorPermissionInTenantTransaction(tx,identity,'MANAGE_CAMPAIGN');
+   // E20: a provider figure is recorded only from a source an independent verifier marked verified.
+   // Refused before the provider is called, with the record's own reason.
+   await SourceAuthorityService.requireVerifiedIn(tx,org,MEASUREMENT_SOURCES[input.connectorId],
+    'measurement sync from '+input.connectorId);
    return effectiveSettingsInTransaction(tx,org);
   });
   const base={connectorId:input.connectorId,period:input.period,readOnly:true,adSpendWritesAuthorized:false,externalEffectsAuthorized:false};
