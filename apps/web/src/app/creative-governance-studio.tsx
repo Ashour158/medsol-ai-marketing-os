@@ -20,8 +20,7 @@ const button={padding:"10px 13px",border:0,borderRadius:8,background:"var(--bran
  cursor:"pointer",fontWeight:650 as const};
 const group={display:"grid",gap:12,gridTemplateColumns:"repeat(auto-fit,minmax(190px,1fr))"};
 const hidden=(s:string)=>s.trim().length===0;
-function iso(v:string):string{
- const tr=usePilotMessages();
+function iso(tr:(english:string)=>string,v:string):string{
  const date=new Date(v);
  if(!Number.isFinite(date.getTime()))throw new Error(tr("Choose a valid date and time"));
  return date.toISOString();
@@ -164,7 +163,7 @@ export default function CreativeGovernanceStudio({identity,managed=false}:{ident
      <button style={{...button,marginTop:12}} disabled={!canEdit||busy||!rightsExpiry||digest.length!==71}
        onClick={()=>void run(async()=>{
         const r=await call("assets/"+encodeURIComponent(detail.id)+"/revisions",{
-         sourceKind,sourceRef,renditionDigest:digest,rightsExpiresAt:iso(rightsExpiry),
+         sourceKind,sourceRef,renditionDigest:digest,rightsExpiresAt:iso(tr,rightsExpiry),
          expectedVersion:detail.version}) as {revisionId:string};
         await loadDetail(detail.id);setSelectedRevision(r.revisionId);await load();
         setNotice(tr("Version appended; independent rights review is now required."));
@@ -240,7 +239,7 @@ export default function CreativeGovernanceStudio({identity,managed=false}:{ident
      onClick={()=>void run(async()=>{
       const r=await call("assets/revisions/"+encodeURIComponent(selectedRevision)+"/submit-approval",{
        channel,destinationRef,audienceRef,policyVersion,
-       scheduledAt:iso(scheduledAt),expiresAt:iso(approvalExpiry)}) as {approvalId:string};
+       scheduledAt:iso(tr,scheduledAt),expiresAt:iso(tr,approvalExpiry)}) as {approvalId:string};
       setApprovalId(r.approvalId);
       setNotice(tr("Exact-version approval submitted. Decide through the existing human Approval queue."));
      })}>{tr("Submit for human approval")}</button>

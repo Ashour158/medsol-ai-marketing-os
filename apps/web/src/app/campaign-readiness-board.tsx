@@ -10,8 +10,7 @@ const section={padding:20,borderRadius:14,background:"var(--surface)",marginTop:
  border:"1px solid var(--line-2)"};
 const button={background:"var(--brand)",color:"#fff",fontWeight:650 as const,
  border:0,borderRadius:8,padding:"9px 14px",cursor:"pointer"};
-async function get(path:string):Promise<unknown>{
- const tr=usePilotMessages();
+async function get(tr:(english:string)=>string,path:string):Promise<unknown>{
  const r=await fetch("/api/marketing/"+path,{method:"GET",cache:"no-store",
   credentials:"same-origin"});
  let data:unknown;
@@ -55,7 +54,7 @@ export default function CampaignReadinessBoard({identity,onNavigate,onOpenCampai
     if(pos>=source.length)return;
     const campaign=source[pos]!;
     try{
-     const journey=await get("journeys/"+encodeURIComponent(campaign.id));
+     const journey=await get(tr,"journeys/"+encodeURIComponent(campaign.id));
      if(current!==epoch.current)return;
      results[pos]={kind:"KNOWN",item:campaignReadiness(journey,campaign.id)};
     }catch(e){
@@ -74,7 +73,7 @@ export default function CampaignReadinessBoard({identity,onNavigate,onOpenCampai
   setLoading(true);setError("");setLoaded(false);setRows([]);setCount(0);
   setCampaignList([]);setPage(0);
   try{
-   const list=await get("campaigns");
+   const list=await get(tr,"campaigns");
    if(!Array.isArray(list)||list.length>100||!list.every(isCampaignSummary))
     throw Error(tr("Authoritative tenant campaign listing is malformed or exceeds 100"));
    const ids=new Set(list.map(x=>x.id));

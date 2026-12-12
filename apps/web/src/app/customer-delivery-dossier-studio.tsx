@@ -12,8 +12,7 @@ const btn={padding:"9px 13px",borderRadius:8,background:"var(--brand)",
  color:"#fff",border:0,fontWeight:650 as const,cursor:"pointer"};
 const canAudit=(identity:Identity|null)=>!!identity&&
  ["SUPER_ADMIN","ADMIN","MARKETING_DIRECTOR","CMO"].includes(identity.role.toUpperCase());
-async function get(path:string,signal?:AbortSignal){
- const tr=usePilotMessages();
+async function get(tr:(english:string)=>string,path:string,signal?:AbortSignal){
  const response=await fetch("/api/marketing/"+path,{
   method:"GET",credentials:"same-origin",cache:"no-store",
   ...(signal?{signal}:{})});
@@ -46,7 +45,7 @@ export default function CustomerDeliveryDossierStudio({identity}:{identity:Ident
   serial.current++;setCampaigns([]);setCampaignId("");setDossier(null);
   setError("");setBusy(false);
   if(!canAudit(identity))return()=>controller.abort();
-  void get("campaigns",controller.signal).then(result=>{
+  void get(tr,"campaigns",controller.signal).then(result=>{
    if(controller.signal.aborted)return;
    if(!Array.isArray(result)||result.length>100)throw Error(tr("Campaign listing invalid"));
    setCampaigns((result as Campaign[]).filter(x=>!!x.brandId));
@@ -60,7 +59,7 @@ export default function CustomerDeliveryDossierStudio({identity}:{identity:Ident
   if(!canAudit(identity)||busy)return;
   const current=++serial.current;setBusy(true);setError("");
   try{
-   const result=await get("campaigns");
+   const result=await get(tr,"campaigns");
    if(!Array.isArray(result)||result.length>100)throw Error(tr("Campaign listing invalid"));
    if(current===serial.current)setCampaigns((result as Campaign[]).filter(x=>!!x.brandId));
   }catch(e){
@@ -72,7 +71,7 @@ export default function CustomerDeliveryDossierStudio({identity}:{identity:Ident
   const current=++serial.current;
   setBusy(true);setError("");setDossier(null);
   try{
-   const result=await get("journeys/"+encodeURIComponent(campaignId)+"/dossier");
+   const result=await get(tr,"journeys/"+encodeURIComponent(campaignId)+"/dossier");
    const verified=validateDossierForExport(result as DeliveryDossier);
    if(verified.campaign.id!==campaignId||
       verified.organizationId!==identity.organizationId)
