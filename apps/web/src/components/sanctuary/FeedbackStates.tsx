@@ -24,10 +24,14 @@ export interface LoadingStateProps{
  variant?:"list"|"cards"|"table"|undefined;
 }
 
+/** The words are text inside the live region, not an aria-label on it: a label describes content the region does
+ * not have, so with the stylesheet missing the bars collapse and the region says nothing at all. sr-only text is
+ * invisible while the clip rule applies and shows as plain words when it does not. */
 export function LoadingState({label,count=3,variant="list"}:LoadingStateProps){
  const tr=usePilotMessages();
  const cls=variant==="cards"?"ui-skeleton-grid":variant==="table"?"sanc-skeleton-table":"ui-skeleton-list";
- return <div role="status" aria-label={label??tr("Loading…")} className={cls}>
+ return <div role="status" className={cls}>
+  <span className="sr-only">{label??tr("Loading…")}</span>
   {Array.from({length:Math.max(1,count)},(_,i)=><div key={i} aria-hidden="true"/>)}
  </div>;
 }

@@ -4,9 +4,12 @@ import {usePilotMessages} from "../../lib/pilot-messages";
 import {humanize} from "../../lib/ui-format";
 import {feedbackView} from "../../components/sanctuary/screen-state";
 
+/** Words inside the live region, not an aria-label on it: see LoadingState for why the difference matters when the
+ * stylesheet does not load. */
 export function LoadingList({label}:{label?:string}){
  const tr=usePilotMessages();
- return <div role="status" aria-label={label??tr("Loading workspace")} className="ui-skeleton-list">
+ return <div role="status" className="ui-skeleton-list">
+  <span className="sr-only">{label??tr("Loading workspace")}</span>
   <div aria-hidden="true"/><div aria-hidden="true"/><div aria-hidden="true"/>
  </div>;
 }

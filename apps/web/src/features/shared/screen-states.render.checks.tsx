@@ -13,6 +13,8 @@ import {renderToStaticMarkup} from "react-dom/server";
 import {DataTable,type DataTableColumn} from "../../components/sanctuary/DataTable";
 import {Feedback} from "./WorkspaceFields";
 import {StudioLoading} from "../studio/StudioParts";
+import {LoadingState} from "../../components/sanctuary/FeedbackStates";
+import {LoadingList} from "./WorkspaceFields";
 import {ACCESS_DENIED_TEXT,ApiError} from "../../lib/access-denied";
 
 type Row={id:string;name:string};
@@ -120,5 +122,31 @@ describe("StudioLoading",()=>{
  });
  it("says so when there is no workspace data and no failure",()=>{
   expect(studio({})).toContain("There is no workspace data to show.");
+ });
+});
+
+/** The words a reader without the stylesheet sees: the markup with every tag removed. Attributes are not text. */
+const textOf=(html:string)=>html.replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim();
+
+describe("loading surfaces carry words, not just a label",()=>{
+ it("LoadingState states its label as text in the markup",()=>{
+  const html=renderToStaticMarkup(createElement(LoadingState,{}));
+  expect(textOf(html)).toContain("Loading\u2026");
+  expect(html).not.toContain("aria-label");
+ });
+ it("LoadingState keeps its bars decorative and its words real",()=>{
+  const html=renderToStaticMarkup(createElement(LoadingState,{count:3,variant:"table"}));
+  expect(html).toContain('role="status"');
+  expect(html).toContain('class="sr-only"');
+  expect(html.match(/aria-hidden="true"/g)?.length).toBe(3);
+  expect(html).not.toContain("aria-label");
+ });
+ it("LoadingList states its label as text in the markup",()=>{
+  const html=renderToStaticMarkup(createElement(LoadingList,{label:"Loading Studio"}));
+  expect(textOf(html)).toContain("Loading Studio");
+  expect(html).not.toContain("aria-label");
+ });
+ it("LoadingList has a default sentence of its own",()=>{
+  expect(textOf(renderToStaticMarkup(createElement(LoadingList,{})))).toContain("Loading workspace");
  });
 });
