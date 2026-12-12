@@ -268,7 +268,7 @@ export default function OfflineDagStudio({identity,importedWorkflow}:{
   {runId&&<OfflineDagRunInspector runId={runId} identity={identity}
    refreshKey={runRefreshKey}/>}
   {runId&&<p style={{fontSize:12,overflowWrap:"anywhere"}}>
-   {tr("Run ID:")}<strong>{runId}</strong>{tr(". When waiting, use the existing approval inbox with a different authorized reviewer; then advance again.")}</p>}
+   {tr("Run ID:")}{" "}<strong>{runId}</strong>{tr(". When waiting, use the existing approval inbox with a different authorized reviewer; then advance again.")}</p>}
   {error&&<p role="alert" style={{color:"var(--danger)",fontSize:13}}>{error}</p>}
   {runState!==null&&<details><summary>{tr("Advanced: view workflow data as JSON")}</summary><pre aria-label={tr("Offline workflow run result")}
     style={{fontSize:12,whiteSpace:"pre-wrap",overflowWrap:"anywhere",

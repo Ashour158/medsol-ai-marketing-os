@@ -56,7 +56,7 @@ export default function OfflineRevenueScenarioStudio({summary}:{
   background:"var(--surface)"}}>
   <h4 style={{margin:"0 0 8px"}}>{tr("Conversion & Revenue · Offline scenario workbench")}</h4>
   <p style={{fontSize:12,color:"var(--muted)"}}>
-   {tr("Input baseline:")}<strong>{ready?qualified:tr("No reviewed qualified leads")}</strong> {tr("source-reviewed qualified leads for")}{summary.campaign.name}{tr(". Model hypothetical close rates, contract values and margin without contacting a model, CRM, finance system or publishing provider.")}</p>
+   {tr("Input baseline:")}{" "}<strong>{ready?qualified:tr("No reviewed qualified leads")}</strong> {tr("source-reviewed qualified leads for")}{summary.campaign.name}{tr(". Model hypothetical close rates, contract values and margin without contacting a model, CRM, finance system or publishing provider.")}</p>
   <p style={{fontSize:12,color:"var(--warn)"}}>
    {tr("Neither campaign revenue, deal closure, currency consistency, ROI nor causal attribution has been independently verified. No spend-based ROI is calculated.")}</p>
   <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(150px,1fr))",

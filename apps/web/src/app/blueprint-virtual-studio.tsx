@@ -115,10 +115,10 @@ export function BlueprintVirtualStudio({onPrepareOfflineWorkflow}:{
     {tr("Prepare for signed offline Workflow Studio")}</button>}
   {result&&<div style={{marginTop:14}}>
    <p role="status" style={{fontSize:13}}>
-    {tr("Result:")}<strong>{result.status}</strong> {tr("· Durable workflow ID:")}<strong>{result.workflowExecutionId??tr("Not saved")}</strong> {tr("· Replay:")}<strong>{result.replayed?tr("yes"):tr("no")}</strong>
+    {tr("Result:")}{" "}<strong>{result.status}</strong> {tr("· Durable workflow ID:")}{" "}<strong>{result.workflowExecutionId??tr("Not saved")}</strong> {tr("· Replay:")}{" "}<strong>{result.replayed?tr("yes"):tr("no")}</strong>
    </p>
    <p style={{color:"var(--muted)",fontSize:12}}>
-    {tr("Virtual agent tasks:")}{result.preview.virtualAgentTasks} {tr("· Human gates:")}{result.preview.humanDecisionNodes} {tr("· Scheduled/event waits:")}{result.preview.virtualWaitNodes} {tr("· Real model, MCP, A2A and provider calls:")}<strong>0</strong>{tr(". External effect permission:")}<strong>{tr("DENIED")}</strong>.
+    {tr("Virtual agent tasks:")}{result.preview.virtualAgentTasks} {tr("· Human gates:")}{result.preview.humanDecisionNodes} {tr("· Scheduled/event waits:")}{result.preview.virtualWaitNodes} {tr("· Real model, MCP, A2A and provider calls:")}{" "}<strong>0</strong>{tr(". External effect permission:")}{" "}<strong>{tr("DENIED")}</strong>.
    </p>
    {result.preview.issues.length>0&&<ul style={{color:"var(--danger)",fontSize:12}}>
     {result.preview.issues.map((issue,i)=><li key={i}>

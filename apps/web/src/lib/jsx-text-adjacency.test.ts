@@ -86,6 +86,24 @@ const BASELINE:readonly string[]=[
   "ZmVhdHVyZXMvc3R1ZGlvL1dvcmtmbG93U3R1ZGlvLnRzeCA6OiBvbkNsaWNrPXsoKT0+dm9pZCBtaWdyYXRlKHIseC5pZCl9Pnt0cigiTW92ZSB0byByZXYgIil9e3gucmV2aXNpb259PC9idXR0b24+KX08L2Rpdj59",
 ].map(entry=>Buffer.from(entry,"base64").toString("utf8"));
 
+const COLON_ELEMENT=/tr\("[^"]*:"\)\}<[a-zA-Z]/;
+
+/**
+ * A colon-terminated translated label glued to an element sibling.
+ *
+ * Separate from the rule above because the join is different: here the space belongs between a label
+ * and the element that carries its value, and JSX does not supply it. `{tr("Status:")}<strong>{x}</strong>`
+ * renders "Status:BLOCKED", so the accessible text an e2e locator asks for does not exist.
+ *
+ * A label with no trailing colon is not flagged: `{tr("Provider")}<select>` is a form label followed by
+ * its control, which is a correct and common shape. Only the colon says the sentence continues.
+ */
+export function gluedColonLabel(line:string):boolean{
+ const trimmed=line.trim();
+ if(trimmed.startsWith("//")||trimmed.startsWith("*")||trimmed.startsWith("/*"))return false;
+ return COLON_ELEMENT.test(line);
+}
+
 function gluedSites():string[]{
  const found:string[]=[];
  for(const file of sources(root)){
@@ -102,10 +120,22 @@ describe("a translated fragment is not glued to the next container",()=>{
   expect(gluedTranslatedFragment('<span>{tr("Filter operator state")}{" "}{row.reason}</span>')).toBe(false);
   expect(gluedTranslatedFragment('<div>{tr("Export")} {pillar}</div>')).toBe(false);
   expect(gluedTranslatedFragment('// {tr("a")}{b}')).toBe(false);
+  expect(gluedColonLabel('<p>{tr("Status:")}<strong>{run.status}</strong></p>')).toBe(true);
+  expect(gluedColonLabel('<p>{tr("Status:")}{" "}<strong>{run.status}</strong></p>')).toBe(false);
+  expect(gluedColonLabel('<label>{tr("Provider")}<select/></label>')).toBe(false);
+  expect(gluedColonLabel('// {tr("Status:")}<strong>')).toBe(false);
  });
  it("adds no new glued sentence",()=>{
   const known=new Set(BASELINE);
   expect(gluedSites().filter(site=>!known.has(site))).toEqual([]);
+ });
+ it("does not glue a colon-terminated label to an element sibling",()=>{
+  const sites:string[]=[];
+  for(const file of sources(root)){
+   const rel=file.slice(root.length);
+   for(const line of readFileSync(file,"utf8").split("\n"))if(gluedColonLabel(line))sites.push(rel+" :: "+line.trim());
+  }
+  expect(sites,"a label ending in a colon needs the space before the element that carries its value").toEqual([]);
  });
  it("keeps the baseline honest: every entry is still a real site",()=>{
   const present=new Set(gluedSites());

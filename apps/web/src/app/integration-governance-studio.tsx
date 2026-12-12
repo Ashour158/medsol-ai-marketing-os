@@ -104,15 +104,15 @@ export default function IntegrationGovernanceStudio({identity}:{identity:Identit
     </label>
     {chosen&&<>
      <p style={{fontSize:13,overflowWrap:"anywhere"}}>
-      {tr("Use this immutable reference in a future creative approval:")}<code>{chosen.destinationRef}</code>
+      {tr("Use this immutable reference in a future creative approval:")}{" "}<code>{chosen.destinationRef}</code>
      </p>
      <button style={{...button,marginTop:8}} disabled={busy} onClick={()=>void run(async()=>{
       setConnectionHealth(await call("integrations/"+encodeURIComponent(chosen.id)+"/health"));
      })}>{tr("Inspect OAuth readiness (read-only)")}</button>
      {connectionHealth&&<p role="status" style={{fontSize:13}}>
-      {tr("Encrypted token:")}<strong>{connectionHealth.tokenStatus}</strong> {tr("· Provider account ownership verified:")}<strong>{tr("No")}</strong> {tr("· Provider publishing capabilities verified:")}<strong>{tr("No")}</strong> {tr("· External delivery:")}<strong>{tr("Disabled")}</strong>
+      {tr("Encrypted token:")}{" "}<strong>{connectionHealth.tokenStatus}</strong> {tr("· Provider account ownership verified:")}{" "}<strong>{tr("No")}</strong> {tr("· Provider publishing capabilities verified:")}{" "}<strong>{tr("No")}</strong> {tr("· External delivery:")}{" "}<strong>{tr("Disabled")}</strong>
      </p>}
-     <p style={{fontSize:13}}>{tr("Status:")} <strong>{chosen.status}</strong> {tr("· Credential verification:")}<strong>{tr("NOT CONNECTED")}</strong> {tr("· External delivery authorized:")}<strong>{tr("NO")}</strong>
+     <p style={{fontSize:13}}>{tr("Status:")} <strong>{chosen.status}</strong> {tr("· Credential verification:")}{" "}<strong>{tr("NOT CONNECTED")}</strong> {tr("· External delivery authorized:")}{" "}<strong>{tr("NO")}</strong>
      </p>
      <label>{tr("Human governance reason")}<textarea style={{...field,minHeight:55}} value={reason} maxLength={500}
        onChange={e=>setReason(e.target.value)}/></label>

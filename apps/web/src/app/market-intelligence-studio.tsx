@@ -130,7 +130,7 @@ export default function MarketIntelligenceStudio({identity}:{identity:Identity})
   {error&&<p role="alert" style={{color:"var(--danger)"}}>{error}</p>}
   {visible&&<>
    <p role="status" style={{fontSize:12,color:"var(--muted)"}}>
-    {visible.processed} {tr("reviewed signal records inspected (up to 200) ·")}{visible.topics.length}  {tr("grouped topics · source snapshot")} {visible.asOf}{tr(". Independent verification:")}<strong>{tr("not performed")}</strong>.
+    {visible.processed} {tr("reviewed signal records inspected (up to 200) ·")}{visible.topics.length}  {tr("grouped topics · source snapshot")} {visible.asOf}{tr(". Independent verification:")}{" "}<strong>{tr("not performed")}</strong>.
    </p>
    <p style={{fontSize:12,color:"var(--muted)"}}>
     {tr("Evidence triage:")}{visible.topics.filter(x=>x.freshness==="STALE").length} {tr("stale topic(s) ·")}{visible.topics.filter(x=>x.priority==="RESEARCH_PRIORITY").length}
@@ -201,7 +201,7 @@ export default function MarketIntelligenceStudio({identity}:{identity:Identity})
       border:"1px solid var(--line-2)",borderRadius:9,padding:12}}>
      <strong>{x.topic}</strong> <span style={{color:"var(--muted)"}}>· {x.sector}</span>
      <p style={{margin:"8px 0",fontSize:12}}>
-      {tr("Research signal:")}<strong>{x.priority.replaceAll("_"," ")}</strong> ·
+      {tr("Research signal:")}{" "}<strong>{x.priority.replaceAll("_"," ")}</strong> ·
       {x.evidenceCount}  {tr("reviewed records ·")} {x.recentSignals90Days} {tr("observed within 90 days ·")}{x.distinctSourceHosts} {tr("distinct HTTPS source hosts ·")}{x.freshness==="STALE"?tr("Stale evidence"):tr("Recent observations")}.
      </p>
      <details><summary style={{fontSize:12,cursor:"pointer"}}>

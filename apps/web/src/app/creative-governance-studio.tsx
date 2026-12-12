@@ -251,8 +251,8 @@ export default function CreativeGovernanceStudio({identity,managed=false}:{ident
     <details><summary>{tr("Advanced: look up an earlier approval")}</summary><label>{tr("Approval record ID")}<input style={field} value={approvalId} onChange={e=>setApprovalId(e.target.value)}/></label>
     </details>
     {approval&&<p role="status" style={{fontSize:13}}>
-     {tr("Human decision:")}<strong>{approval.decision}</strong>  {tr("· Exact version current:")} <strong>{String(approval.scopeCurrent)}</strong>
-     {tr("· External publishing authorized:")}<strong>{tr("No")}</strong>
+     {tr("Human decision:")}{" "}<strong>{approval.decision}</strong>  {tr("· Exact version current:")} <strong>{String(approval.scopeCurrent)}</strong>
+     {tr("· External publishing authorized:")}{" "}<strong>{tr("No")}</strong>
     </p>}
    </fieldset>
   </>}

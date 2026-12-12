@@ -193,7 +193,7 @@ export default function SyntheticConversionLab({enabled}:{enabled:boolean}){
      }}>{tr("Export mock handoff CSV")}</button>
    </div>
    {handoff&&<p role="status" style={{fontSize:12}}>
-    {tr("Handoff rehearsal:")}<strong>{handoff.result.status}</strong>.
+    {tr("Handoff rehearsal:")}{" "}<strong>{handoff.result.status}</strong>.
     {handoff.result.blockers.length>0&&" "+tr("Blockers:")+" "+handoff.result.blockers.join(", ")+ "."}
     {" "}{tr("Mock qualified candidates:")} {handoff.result.mockQualifiedCandidates}{tr(". Actual CRM records: 0 · Real consent: unverified · External retries: disabled.")}</p>}
   </fieldset>

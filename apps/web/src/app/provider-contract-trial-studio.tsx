@@ -138,7 +138,7 @@ function TrialWorkspace({identity}:{identity:Identity}){
    <p style={{fontSize:13}}>{tr("Fixture HTTP exchanges:")} {result.mockHttpExchanges} {tr("· fixture readback matched:")}{String(result.fixtureReadbackMatches)} {tr("· callbacks:")}{result.mockCallbacks}  {tr("(deduplicated:")} {result.mockDeduplicatedCallbacks})</p>
    <p style={{fontSize:13}}>{tr("Actual network requests:")} {result.actualProviderRequests} {tr("· posts:")}{result.actualPostsPublished}  {tr("· emails:")} {result.actualEmailsSent} {tr("· AI calls:")}{result.actualModelCalls}  {"· MCP/A2A:"} {result.actualMcpCalls+result.actualA2aCalls} {tr("· verified remote receipts:")}{result.verifiedRemoteReceipts}</p>
    {result.wire&&<p style={{fontSize:13,overflowWrap:"anywhere"}}>
-    {tr("Rehearsed HTTP:")}<code>{result.wire.method} {result.wire.host}{result.wire.path}</code>
+    {tr("Rehearsed HTTP:")}{" "}<code>{result.wire.method} {result.wire.host}{result.wire.path}</code>
     <br/>{tr("Body fields:")} {result.wire.bodyKeys.join(", ")||tr("none")} {tr("· Header names only:")} {result.wire.headerNames.join(", ")}</p>}
    {!!result.protocolSteps?.length&&<details open style={{marginTop:12}}>
     <summary>{tr("Rehearsed protocol steps (")}{result.protocolSteps.length}{tr(") — no network")}</summary>
