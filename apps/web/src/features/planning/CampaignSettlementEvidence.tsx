@@ -1,6 +1,6 @@
 "use client";
 import {useState} from "react";
-import {formatMoney} from "../../lib/ui-format";
+import {useMoney} from "../../lib/money";
 import MoneyInput from "../shared/MoneyInput";
 import {can,type WorkspaceSession} from '../../lib/workspace-session';
 import {useX1} from '../../lib/x1-work-planning';
@@ -13,6 +13,7 @@ type Purchase={id:string;title:string;actualMinor:number;currency:string};
 export default function CampaignSettlementEvidence({session,closeoutId}:{
  session:WorkspaceSession;closeoutId:string;
 }){
+ const money=useMoney();
  const path='plans/closeouts/'+encodeURIComponent(closeoutId)+'/settlement-evidence';
  const allowed=can(session,'budget:view'),manage=can(session,'budget:manage');
  const w=useX1<{closeoutVersion:number;closeoutStatus:string;purchases:Purchase[];evidence:Settlement[]}>(path,allowed);
@@ -30,7 +31,7 @@ export default function CampaignSettlementEvidence({session,closeoutId}:{
    })}>
     <label>Matched purchase<select name="purchase" required value={purchaseId} onChange={event=>setPurchaseId(event.target.value)}>
      <option value="">Select a purchase</option>{w.data.purchases.map(p=>
-      <option key={p.id} value={p.id}>{p.title} · {formatMoney(p.actualMinor,p.currency)}</option>)}
+      <option key={p.id} value={p.id}>{p.title} · {money(p.actualMinor,p.currency)}</option>)}
     </select></label>
     <Field name="reference" label="Unique payment reference"/>
     {purchase&&<MoneyInput key={purchase.id} name="amount" label="Payment amount" currency={purchase.currency} minMinor={1}/> }
@@ -38,7 +39,7 @@ export default function CampaignSettlementEvidence({session,closeoutId}:{
     <Area name="evidence" label="Payment evidence reference"/>
    </Submit>}
   {w.data?.evidence.map(row=><article key={row.id}>
-   <p>{row.reference} · {formatMoney(row.amountMinor,row.currency)} · {row.status.toLowerCase().replaceAll('_',' ')}</p>
+   <p>{row.reference} · {money(row.amountMinor,row.currency)} · {row.status.toLowerCase().replaceAll('_',' ')}</p>
    {manage&&can(session,'approvals:decide')&&row.status==='IN_REVIEW'&&row.createdBy!==session.userId&&
     <Submit busy={w.busy} button="Review settlement evidence" onSubmit={f=>void w.post(path,{
      ...evidenceReview(row,f.get('decision'),f.get('reason')),evidenceId:row.id,

@@ -6,7 +6,8 @@ import {apiJson,can,type WorkspaceSession} from "../../lib/workspace-session";
 import {ActionDrawer,EmptyState,ErrorBanner,PageHero} from "../../components/sanctuary";
 import RecordSummary from "../shared/RecordSummary";
 import {previewLabel} from "../../lib/structured-form";
-import {formatMicros,formatMoney,percentOf,portfolioReturn,type PortfolioResultRow} from "../../lib/ui-format";
+import {formatMicros, percentOf, portfolioReturn, type PortfolioResultRow} from "../../lib/ui-format";
+import {useMoney} from "../../lib/money";
 import {DASHBOARD_VIEWS,approvalHealthPercent,chartRows,executiveSnapshot,phaseFunnel,reorder,sortRows,utilizationBands,validLayout,type Widget,type DashboardValue} from "../../lib/dashboards";
 import {connectorState,STATE_LABEL,type LiveConnectorsResponse} from "../../lib/live-connectors";
 import {formatDuration,onTimeLabel,type AgentSlaRow} from "../../lib/organization";
@@ -255,6 +256,7 @@ function ExecutivePanel({widgets,portfolio,showPortfolio}:{widgets:Record<string
 }
 
 function PortfolioMoneyCard({portfolio}:{portfolio:Portfolio}){
+ const money=useMoney();
  const tr=usePilotMessages();
  const r=portfolioReturn(portfolio.campaigns);
  const budgets=portfolio.budgetsByCurrency??(portfolio.totals?[portfolio.totals]:[]);
@@ -269,9 +271,9 @@ function PortfolioMoneyCard({portfolio}:{portfolio:Portfolio}){
    <div className="alpha-stat"><span>{tr("Reviewed leads")}</span><strong>{r.leads??tr("No data")}</strong></div>
    {budgets.map(total=>{const b=utilizationBands(total.committedMinor,total.actualMinor,total.plannedMinor);return <div key={total.currency} className="alpha-stat" style={{gap:6}}>
     <span>{tr("Approved")} · {total.currency}</span>
-    <strong>{formatMoney(total.plannedMinor,total.currency)}</strong>
+    <strong>{money(total.plannedMinor,total.currency)}</strong>
     <StackedBudgetBar spentPct={b.spentPct} committedExtraPct={b.committedExtraPct} overThreshold={b.overThreshold}/>
-    <small className="alpha-subtle">{tr("Spent")} {formatMoney(total.actualMinor,total.currency)} ({percentOf(total.actualMinor,total.plannedMinor)??0}%)</small>
+    <small className="alpha-subtle">{tr("Spent")} {money(total.actualMinor,total.currency)} ({percentOf(total.actualMinor,total.plannedMinor)??0}%)</small>
    </div>;})}
    {reported.map(total=><div key={"r-"+total.currency} className="alpha-stat">
     <span>{tr("Reported revenue")} · {total.currency}</span>
@@ -295,6 +297,7 @@ function CampaignsFunnelPanel({portfolio}:{portfolio:Portfolio}){
 }
 
 function BudgetFinancePanel({portfolio}:{portfolio:Portfolio|null}){
+ const money=useMoney();
  const tr=usePilotMessages();
  if(!portfolio)return <section className="alpha-card"><p className="alpha-subtle">{tr("Loading…")}</p></section>;
  const budgets=portfolio.budgetsByCurrency??(portfolio.totals?[portfolio.totals]:[]);
@@ -303,9 +306,9 @@ function BudgetFinancePanel({portfolio}:{portfolio:Portfolio|null}){
   <div className="sanc-kpi-grid">
    {budgets.map(total=>{const b=utilizationBands(total.committedMinor,total.actualMinor,total.plannedMinor);return <article key={total.currency} className="sanc-kpi" style={{"--kpi-accent":b.overThreshold?"var(--danger)":"var(--tone-ochre)"} as CSSProperties}>
     <div className="sanc-kpi-top"><span className="sanc-kpi-label">{total.currency} {tr("Approved plan")}</span>{b.overThreshold&&<span className="sanc-step-tag sanc-pill-coral">≥ 90%</span>}</div>
-    <span className="sanc-kpi-value">{formatMoney(total.plannedMinor,total.currency)}</span>
+    <span className="sanc-kpi-value">{money(total.plannedMinor,total.currency)}</span>
     <StackedBudgetBar spentPct={b.spentPct} committedExtraPct={b.committedExtraPct} overThreshold={b.overThreshold}/>
-    <span className="sanc-kpi-sub">{tr("Committed")} {formatMoney(total.committedMinor,total.currency)} · {tr("Spent")} {formatMoney(total.actualMinor,total.currency)}</span>
+    <span className="sanc-kpi-sub">{tr("Committed")} {money(total.committedMinor,total.currency)} · {tr("Spent")} {money(total.actualMinor,total.currency)}</span>
    </article>;})}
    {!budgets.length&&<article className="alpha-card"><p className="alpha-subtle">{tr("No approved budget")}</p></article>}
   </div>
@@ -316,7 +319,7 @@ function BudgetFinancePanel({portfolio}:{portfolio:Portfolio|null}){
    </div>
    {rows.length?<div className="ui-table-wrap"><table><thead><tr><th>{tr("Campaign")}</th><th>{tr("Currency")}</th><th>{tr("Planned")}</th><th>{tr("Committed")}</th><th>{tr("Spent")}</th><th>{tr("Utilization")}</th></tr></thead><tbody>
     {rows.map((c,i)=>{const b=c.budget!;const u=utilizationBands(b.committedMinor,b.actualMinor,b.plannedMinor);return <tr key={c.id??i}>
-     <td><strong>{c.name??c.id??"—"}</strong></td><td>{b.currency}</td><td>{formatMoney(b.plannedMinor,b.currency)}</td><td>{formatMoney(b.committedMinor,b.currency)}</td><td>{formatMoney(b.actualMinor,b.currency)}</td>
+     <td><strong>{c.name??c.id??"—"}</strong></td><td>{b.currency}</td><td>{money(b.plannedMinor,b.currency)}</td><td>{money(b.committedMinor,b.currency)}</td><td>{money(b.actualMinor,b.currency)}</td>
      <td style={{minInlineSize:120}}><StackedBudgetBar spentPct={u.spentPct} committedExtraPct={u.committedExtraPct} overThreshold={u.overThreshold}/></td>
     </tr>;})}
    </tbody></table></div>:<p className="alpha-subtle">{tr("No campaign budget lines yet.")}</p>}

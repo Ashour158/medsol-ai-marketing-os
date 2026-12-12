@@ -1,0 +1,132 @@
+/* Layout only. Colour, type, cards, badges and buttons come from design-system.css. */
+
+.shell { display: block; }
+
+.header {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-inline-start-width: 3px;
+  border-inline-start-style: solid;
+  border-radius: var(--radius-sm);
+  padding: 16px 18px;
+  margin-block-end: 16px;
+}
+
+.kicker {
+  display: flex; align-items: center; gap: 7px;
+  font-size: 11px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase;
+  color: var(--muted);
+}
+body[dir="rtl"] .kicker { letter-spacing: 0; }
+.kickerDot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; flex: none; }
+
+.titleRow { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-block-start: 6px; }
+.title { font-size: 23px; line-height: 1.2; margin: 0; letter-spacing: -.015em; }
+.description { margin: 6px 0 0; font-size: 13px; color: var(--muted); max-width: 78ch; }
+
+/* Two columns only while the rail is beside the record. The rail takes what its
+   content needs and the main column takes the rest; a one-card rail must not
+   cost the record a third of its width. align-items:start stops the rail
+   stretching to the main column's height. */
+.grid { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr) fit-content(340px); align-items: start; }
+.gridNoRail { grid-template-columns: minmax(0, 1fr); }
+.main { display: grid; gap: 16px; min-width: 0; }
+.rail { display: grid; gap: 16px; min-width: 220px; max-width: 340px; justify-self: end; }
+
+@media (max-width: 959.98px) {
+  .grid { grid-template-columns: minmax(0, 1fr); }
+  /* The rail is also first in the DOM at this width (see railBeforeMain), so
+     nothing here has to move it. */
+  .rail { min-width: 0; max-width: none; justify-self: stretch; }
+}
+
+/* A destructive verb that is available carries the fill, so it is the loudest
+   thing in the row and unmistakably dangerous. */
+.dangerFill { background: var(--danger-ink); border-color: var(--danger-ink); color: #fff; font-weight: 650; }
+.dangerFill:hover:not(:disabled) { background: var(--danger); border-color: var(--danger); }
+
+/* Unavailable, it drops to an outline: still dangerous, visibly not available.
+   button:disabled dims to 0.55 opacity, which turned it pastel, so opacity is
+   restored here; .dangerOutline:disabled outranks the base rule on specificity
+   without an important. */
+.dangerOutline { color: var(--danger-ink); border-color: color-mix(in srgb, var(--danger) 55%, transparent); background: transparent; }
+.dangerOutline:disabled { opacity: 1; color: var(--danger-ink); background: transparent; border: 1.5px solid color-mix(in srgb, var(--danger) 55%, transparent); }
+
+/* The retry inside a failed card: an inline action in the danger treatment, not
+   a filled brand-green button sitting in a red card. */
+.dangerInline { background: transparent; border-color: color-mix(in srgb, var(--danger-ink) 45%, transparent); color: var(--danger-ink); font-weight: 650; }
+.dangerInline:hover { background: color-mix(in srgb, var(--danger) 10%, transparent); }
+
+.region {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 15px 17px;
+}
+.regionHead { display: flex; align-items: center; gap: 8px; margin: 0 0 11px; }
+.regionDot { width: 7px; height: 7px; border-radius: 50%; background: var(--brand); flex: none; }
+.regionTitle { font-size: 15px; font-weight: 700; margin: 0; }
+
+.rows { display: grid; gap: 0; margin: 0; }
+.row { display: grid; grid-template-columns: minmax(120px, 34%) minmax(0, 1fr); gap: 12px; padding: 8px 0; border-block-start: 1px solid var(--line); }
+.row:first-child { border-block-start: 0; padding-block-start: 0; }
+.rowLabel { font-size: 12.5px; color: var(--muted); }
+.rowValue { font-size: 12.5px; text-align: end; overflow-wrap: anywhere; }
+.rowHint { grid-column: 2; font-size: 11.5px; color: var(--muted); }
+
+.actions { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+.reason { font-size: 11.5px; color: var(--ochre-ink); margin: 9px 0 0; }
+.reasonList { display: grid; gap: 3px; margin: 9px 0 0; padding: 0; list-style: none; }
+.reasonList li { font-size: 11.5px; color: var(--ochre-ink); }
+
+.group + .group { margin-block-start: 13px; }
+.groupHead { font-size: 12px; font-weight: 700; margin: 0 0 7px; }
+.item { display: flex; align-items: center; gap: 10px; padding: 9px 11px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); }
+.item + .item { margin-block-start: 6px; }
+.itemMain { min-width: 0; flex: 1; }
+.itemLabel { font-size: 12.5px; font-weight: 600; overflow-wrap: anywhere; }
+.itemKind { font-size: 11px; color: var(--muted); }
+.itemEnd { flex: none; }
+
+.timeline { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.event { display: flex; align-items: flex-start; gap: 10px; padding: 9px 11px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); }
+.eventMain { min-width: 0; flex: 1; }
+.eventTitle { font-size: 12.5px; }
+.eventMeta { font-size: 11px; color: var(--muted); }
+.eventTime { flex: none; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+.waiting { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 15px 17px; }
+.waitingItem { border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); padding: 10px 12px; }
+.waitingItem + .waitingItem { margin-block-start: 7px; }
+.waitingTop { display: flex; align-items: baseline; gap: 10px; }
+.waitingLabel { font-size: 12.5px; font-weight: 600; flex: 1; min-width: 0; }
+.waitingDue { flex: none; font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.overdue { color: var(--danger-ink); }
+.waitingDetail { font-size: 11.5px; color: var(--muted); margin: 3px 0 0; }
+
+.state { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 26px 24px; }
+.stateTitle { font-size: 19px; margin: 0 0 6px; }
+.stateBody { font-size: 13px; color: var(--muted); margin: 0; max-width: 70ch; }
+.stateActions { margin-block-start: 14px; }
+.refusalNote { margin: 12px 0 0; font-size: 12.5px; color: var(--ink-2); }
+
+/* A failed load is an alarm and looks like one: the same danger palette the
+   shared feedback component uses, keyed on the state rather than the role so it
+   cannot be lost by changing a role. */
+.stateFailed { background: var(--danger-50); border-color: color-mix(in srgb, var(--danger) 30%, transparent); border-inline-start: 4px solid var(--danger); }
+.stateFailed .stateTitle { color: var(--danger-ink); }
+.stateFailed .stateBody { color: var(--danger-ink); }
+
+/* A deleted record is gone, not withheld: a quieter, dashed strip rather than a
+   card that reads like a refusal. */
+.stateGone { background: var(--surface-2); border-style: dashed; padding: 16px 18px; }
+.stateGone .stateTitle { font-size: 16px; margin-block-end: 3px; }
+
+/* No access is a statement about the viewer, not an error: neutral edge. */
+.stateRestricted { border-inline-start: 3px solid var(--line-2); }
+
+.skeleton { display: grid; gap: 10px; }
+.skeletonRow { height: 62px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--line); }
+.emptyRegion { border: 1px dashed var(--line); border-radius: 8px; padding: 18px 14px; text-align: center; background: var(--surface-2); }
+.emptyTitle { font-size: 12.5px; font-weight: 600; margin: 0; }
+.emptyHint { font-size: 11.5px; color: var(--muted); margin: 4px 0 0; }
