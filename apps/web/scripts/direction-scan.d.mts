@@ -1,0 +1,30 @@
+export type Violation = {
+  file: string;
+  line: number;
+  column: number;
+  token: string;
+  logical: string;
+  kind: 'stylesheet' | 'style-object';
+};
+export type Counts = Record<string, Record<string, number>>;
+export type Baseline = { note?: string; total?: number; files: Counts };
+export type Comparison = {
+  added: { file: string; token: string; count: number; budget: number }[];
+  actual: Counts;
+  allowed: Counts;
+  actualTotal: number;
+  allowedTotal: number;
+  slack: number;
+};
+export declare const CSS_PROPERTY_RULES: Map<string, string>;
+export declare const CAMEL_PROPERTY_RULES: Map<string, string>;
+export declare const CSS_KEYWORD_RULES: Map<string, { left: string; right: string }>;
+export declare const CAMEL_KEYWORD_RULES: Map<string, { left: string; right: string }>;
+export declare const maskComments: (source: string) => string;
+export declare const isScannable: (file: string) => boolean;
+export declare function sourceFiles(root: string): string[];
+export declare function scanSource(file: string, source: string): Violation[];
+export declare function tally(violations: Violation[]): Counts;
+export declare function compareBaseline(violations: Violation[], baseline: Baseline): Comparison;
+export declare function formatViolation(violation: Violation): string;
+export declare function addedLinesFromDiff(diffText: string): Map<string, Set<number>>;

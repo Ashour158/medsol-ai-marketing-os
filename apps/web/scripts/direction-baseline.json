@@ -1,0 +1,66 @@
+{
+  "note": "Physical directional declarations that existed when the rule landed. The gate fails when a file exceeds its count here. Fix one and run --write-baseline in the same change. See README-direction.md.",
+  "total": 51,
+  "files": {
+    "apps/web/src/app/app/tab-management.tsx": {
+      "marginLeft": 2
+    },
+    "apps/web/src/app/design-system.css": {
+      "border-left": 1,
+      "border-right": 1,
+      "margin-left": 7,
+      "margin-right": 3,
+      "padding-left": 2,
+      "padding-right": 1
+    },
+    "apps/web/src/app/editorial-calendar-studio.tsx": {
+      "marginLeft": 1
+    },
+    "apps/web/src/app/globals.css": {
+      "border-left": 1,
+      "text-align:left": 3
+    },
+    "apps/web/src/app/lab/page.tsx": {
+      "marginLeft": 2,
+      "textAlign:\"left\"": 1
+    },
+    "apps/web/src/app/offline-campaign-journey-studio.tsx": {
+      "marginLeft": 4
+    },
+    "apps/web/src/app/offline-dag-graph-editor.tsx": {
+      "marginLeft": 2
+    },
+    "apps/web/src/app/offline-revenue-scenario-studio.tsx": {
+      "textAlign:\"right\"": 4
+    },
+    "apps/web/src/app/operations-console.tsx": {
+      "marginLeft": 4,
+      "textAlign:\"left\"": 1
+    },
+    "apps/web/src/app/performance-console.tsx": {
+      "textAlign:\"right\"": 1
+    },
+    "apps/web/src/app/persistent-layered-design-studio.tsx": {
+      "marginLeft": 3
+    },
+    "apps/web/src/app/provider-contract-trial-studio.tsx": {
+      "paddingLeft": 1
+    },
+    "apps/web/src/app/social-discussion-triage-lab.tsx": {
+      "marginLeft": 1
+    },
+    "apps/web/src/features/compliance/MlrRounds.tsx": {
+      "paddingLeft": 1
+    },
+    "apps/web/src/features/compliance/RegulatedReview.tsx": {
+      "marginLeft": 1,
+      "marginRight": 1
+    },
+    "apps/web/src/features/growth/LeadForm.tsx": {
+      "left": 1
+    },
+    "apps/web/src/features/work/BriefIntake.tsx": {
+      "marginLeft": 1
+    }
+  }
+}
