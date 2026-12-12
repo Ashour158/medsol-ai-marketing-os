@@ -48,7 +48,7 @@ export default function BlueprintStudio({session}:{session:WorkspaceSession}){
    {byBlueprint.size?<table className="alpha-table"><thead><tr><th>{tr("Definition")}</th><th>{tr("Kind")}</th><th>{tr("Versions")}</th><th>{tr("Export")}</th></tr></thead><tbody>
     {[...byBlueprint].map(([bp,list])=><tr key={bp}><td>{list[list.length-1]!.title}<div className="alpha-subtle">{bp}</div></td><td>{list[0]!.kind==="TEAM"?tr("Agent team"):tr("Workflow")}</td>
      <td>{list.map(d=>{const r=released(d.kind==="TEAM"?"team-"+bp.replace(/^team-/,""):bp,d.definitionVersion);
-      return <div key={d.id}>v{d.definitionVersion}: {r?"release "+r.status.toLowerCase():d.status==="COMPILED"?tr("compiled, not released"):tr("draft")}{d.compiledDigest?<code> {d.compiledDigest.slice(7,19)}…</code>:null}</div>;})}</td>
+      return <div key={d.id}>v{d.definitionVersion}: {r?"release "+r.status.toLowerCase():d.status==="COMPILED"?tr("compiled, not released"):tr("draft")} {d.compiledDigest?<code> {d.compiledDigest.slice(7,19)}…</code>:null}</div>;})}</td>
      <td>{list.map(d=><button key={d.id} type="button" onClick={()=>download(d)}>v{d.definitionVersion}</button>)}</td></tr>)}
    </tbody></table>:<p className="ui-empty">{tr("No definitions yet. Design one in the workflow studio or the agent teams section.")}</p>}
   </div>
