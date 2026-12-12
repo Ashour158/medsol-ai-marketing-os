@@ -1722,6 +1722,84 @@ export function assertRegistryStates():void{
  if(problems.length)throw new Error('Registry state rules violated - '+problems.join('; '));
 }
 export const TARGET_COUNTS = {engines:52,workflows:102,studios:13,brains:10,personas:13} as const;
+
+/** One claim was withdrawn before it became a row, and it is recorded here rather than deleted, because the reason it
+ * was wrong is the defect this register keeps finding: a security review reported that the customer erasure path
+ * deleted nothing and issued a signed certificate saying it had. The reviewer's own parser required an explicit FOR
+ * clause on CREATE POLICY and silently dropped every policy written without one, which defaults to FOR ALL and so
+ * includes DELETE. The customer tables have that shape, the deletes work, and the certificate counts are real. A parser
+ * that discards what it cannot parse and reports clean is the same habit as a gate that passes on an empty set.
+ */
+/** Defects in the tree the register must hold so they are not rediscovered from scratch. A row here is a declaration
+ * with no reader, or a reference with no constraint: the two shapes that produce most of the defects this repository
+ * makes. Each row names the file and line a reviewer can open, and the gate the defect actually blocks, because a row
+ * that overstates its urgency is discounted along with the ones that do not. */
+export type TargetDefectGate='PILOT'|'FIRST_REAL_SEND'|'GENERAL_AVAILABILITY';
+export type TargetDefect={id:string;title:string;evidence:readonly string[];reasoning:string;blocker:string;gate:TargetDefectGate;owner:string};
+export const TARGET_DEFECTS:readonly TargetDefect[]=[
+ {id:'D01',title:'AgentConversationMessage has no relation to AgentConversation',
+  evidence:['prisma/schema.prisma'],
+  reasoning:'threadId is a plain String on AgentConversationMessage, so nothing stops a message pointing at a thread that does not exist and deleting a thread does not reach its messages. AgentConversationParticipant carries the relation on the same column, which is the proof it was meant to be there and was omitted on one table only.',
+  blocker:'Add the thread relation and the foreign key on AgentConversationMessage; a migration that backfills or rejects orphan threadIds, and a test that a delete of a thread reaches its messages.',
+  gate:'GENERAL_AVAILABILITY',owner:'MarketingOsSchema'},
+ {id:'D02',title:'WorkflowExecution carries workflowType as a string, not a draft id',
+  evidence:['prisma/schema.prisma'],
+  reasoning:'No run can be traced to the draft that produced it, so which version ran is unanswerable from the schema. That makes acceptance evidence unable to name the version that was accepted, which is the field that makes an acceptance record worth anything.',
+  blocker:'Bind a run to the exact draft and version it executed, and surface that version on the acceptance record; a test that two versions of one workflow produce distinguishable runs.',
+  gate:'PILOT',owner:'MarketingOsWorkflow'},
+ {id:'D03',title:'LiveEmailSender trusts eligibleContactIds instead of reading consent, and is never constructed',
+  evidence:['apps/api/src/connectors/email-live-send.ts'],
+  reasoning:'The only person-directed email path takes eligibility as an argument rather than reading the consent ledger, and it is never constructed outside its own file, so the path is dead code. It does not block the pilot, because nothing reaches a real person today: no live email source exists and the effects flag is off. It blocks the first commit that wires a real send.',
+  blocker:'Read eligibility from the consent ledger inside the sender rather than accepting it as an argument, construct it from a live source, and prove a send refuses an ineligible contact.',
+  gate:'FIRST_REAL_SEND',owner:'MarketingOsEmail'},
+ {id:'D04',title:'reply.meta reaches a real person in a direct message with no consent concept',
+  evidence:['apps/api/src/social-inbox.service.ts'],
+  reasoning:'The reply path is wired and reaches a person, and it has no consent or suppression concept at all. It does not block the pilot because external effects are off by default, and it blocks the first commit that enables a real reply.',
+  blocker:'Consult the consent ledger on the reply path before addressing a person, with a refusal test; reuse the ledger rather than adding a second suppression list.',
+  gate:'FIRST_REAL_SEND',owner:'MarketingOsSocial'},
+ {id:'D05',title:'campaign-publication declares a block reason nothing produces',
+  evidence:['apps/api/src/campaign-publication.service.ts'],
+  reasoning:'audience_consent_and_suppression_not_verified is an entry in SANDBOX_LIMITATIONS rather than a block reason anything emits, which is the declared-with-no-producer shape: a control that reads as present and is not. It does not block the pilot because no publication reaches a real channel today.',
+  blocker:'Produce the reason from the consent ledger on the publication path, or delete the declaration; a test that a publication without verified consent returns that exact reason.',
+  gate:'FIRST_REAL_SEND',owner:'MarketingOsPublish'},
+ {id:'D06',title:'AgentConversation and AgentConversationMessage have no DELETE policy, and nothing deletes them',
+  evidence:['prisma/migrations/20261129160000_x5_ai_workforce/migration.sql'],
+  reasoning:'Both tables carry explicit SELECT, INSERT and UPDATE policies and no DELETE. Nothing deletes them and there is no DELETE route anywhere in the API, so the honest reading is that no delete is intended. The cascade the thread relation adds is therefore a schema invariant with no reachable trigger: it fires only where a delete is permitted, and today none is. This is not a missing policy, and a row that said missing would imply someone should add one.',
+  blocker:'Decide whether a conversation thread may ever be deleted. If it may not, add the declared refusal the codebase already uses elsewhere (ProviderCredential_no_delete with USING false) so the intent is recorded in the schema rather than inferred from an absence.',
+  gate:'GENERAL_AVAILABILITY',owner:'MarketingOsSchema'},
+ {id:'D07',title:'validateErasureCertificate accepts a certificate that removed nothing',
+  evidence:['packages/contracts/src/customer-plane.ts'],
+  reasoning:'rowsRemoved is validated as a non-negative integer, so a certificate reporting zero removals would pass. It cannot be produced today because the deletes work, so this is a missing floor rather than a false certificate: hardening, not a compliance failure.',
+  blocker:'Require a positive floor on the stores a request reached, with a test that a certificate reporting zero removals is rejected, and keep the floor out of the way of a store that legitimately holds nothing for that person.',
+  gate:'GENERAL_AVAILABILITY',owner:'MarketingOsCustomerPlane'},
+ {id:'D08',title:'110 of 185 tables have no delete coverage, and the census passes all 185',
+  evidence:['prisma/schema.prisma'],
+  reasoning:'75 tables carry either an explicit DELETE or a FOR ALL policy and 110 carry neither. The census counts policies and reports all 185 covered, which is why nobody has noticed. The gate this implies fails nothing today, so it is a documentation gate that forces a written reason for 110 tables, not a fix. Its prospective value is real: one of the 110 is User, and a staff-account erasure written tomorrow would silently no-op.',
+  blocker:'Make every table declare its delete intent, in the shape ProviderCredential_no_delete already uses (an explicit USING false deny), and have the census fail on a table that declares neither a policy nor a reasoned refusal.',
+  gate:'GENERAL_AVAILABILITY',owner:'MarketingOsSchema'},
+ {id:'D09',title:'Two existing fetch call sites bypass any authorisation record',
+  evidence:['apps/api/src/scientific-literature.connector.ts','apps/api/src/connectors/live-connector-transport.ts'],
+  reasoning:'Neither takes a user-supplied URL, so neither is a defect today: both fetch addresses fixed in code. It is recorded because a governed egress path now exists (governed-web-acquisition.ts) and these two do not use it, so "one egress path" is a claim the code does not yet support. Making them use it is a behaviour change behind a review, not a refactor to slip into another branch.',
+  blocker:'Decide whether every outbound fetch must pass the governed path. If yes, move both call sites with tests that prove the fixed addresses still resolve and that a refusal is recorded rather than thrown away.',
+  gate:'GENERAL_AVAILABILITY',owner:'MarketingOsApi'},
+ {id:'D10',title:'E01 cannot close on code alone: source authority needs a recorded owner decision',
+  evidence:['packages/contracts/src/blueprint-v2.ts'],
+  reasoning:'E01 blockers name two remaining halves. Authorised website extraction is work and now has a governed primitive. Source authority verification is a decision: the blocker itself records profileAuthoritative:false, and no amount of code makes a source authoritative. Recording it here as work would put a decision in the pile a developer can empty.',
+  blocker:'The owner records which sources are authoritative for the business profile and on what evidence, so profileAuthoritative can be set true with a reason; until then E01 stays open whatever the code does.',
+  gate:'GENERAL_AVAILABILITY',owner:'OwnerDecision'},
+ {id:'D11',title:'The shared simulation badge renders its value and separator with no space between them',
+  evidence:['apps/web/src/features/social/SocialPublishing.tsx'],
+  reasoning:'At the Simulation badge the value and its separator are separate JSX children with a newline between them, and JSX drops a newline-only text node, so the reader sees Simulation: SUCCESSSUCCESS. A copy pass found it and correctly preserved the rendered English byte for byte rather than fixing it inside a translation diff, which is why it is a row and not a silent edit.',
+  blocker:'Render the separator as its own text node or as part of one template string, and add a render test that asserts the visible text of that badge, so the next copy pass cannot preserve the defect again.',
+  gate:'GENERAL_AVAILABILITY',owner:'MarketingOsSocial'},
+ {id:'D12',title:'The defect register has no reader outside its own test',
+  evidence:['packages/contracts/src/blueprint-v2.ts'],
+  reasoning:'TARGET_DEFECTS is exported from the package root but nothing in the product reads it: the only consumer is its own test. A register nobody consults is the same defect it was built to record, a declaration with no reader, and it would rot like the fields it replaced. Recorded rather than quietly fixed, because the fix is a change to the launch gate rather than to this list.',
+  blocker:'Have the go/no-go gate report the open defects that block the gate it is evaluating, so the list is read on every launch check and not only in CI.',
+  gate:'GENERAL_AVAILABILITY',owner:'MarketingOsContracts'},
+];
+/** Defects the register holds, by the gate they block. */
+export function defectsAtGate(gate:TargetDefectGate):readonly TargetDefect[]{return TARGET_DEFECTS.filter(d=>d.gate===gate);}
 export const RELEASE_GATES = {
  R0:['Migration dry-run on existing data','Multi-process staging fault injection','Provider billing discrepancy governance','High vulnerability review','Restore drill'],
  R1:['Two tenants and agency grant isolation','PostgreSQL RLS on tenant tables','Scoped IAM/ABAC and entitlement checks','Exact content/audience approval binding','Versioned asset rights'],
