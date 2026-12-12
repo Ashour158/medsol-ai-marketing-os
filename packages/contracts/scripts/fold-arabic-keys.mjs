@@ -43,6 +43,7 @@ function main(){
  if(!existsSync(lanesDir)){console.log('no lane directory yet: nothing to fold');return 0;}
  const files=readdirSync(lanesDir).filter(name=>name.endsWith('.json')).sort();
  const merged=new Map();
+ const laneEntries=[];
  const found=[];
  for(const file of files){
   let parsed;
@@ -52,6 +53,7 @@ function main(){
   const entries=Object.entries(parsed);
   found.push(...problems(entries,file));
   for(const [english,arabic] of entries){
+   laneEntries.push({file,english,arabic});
    const prior=merged.get(english);
    if(prior!==undefined&&prior!==arabic)
     found.push(file+': "'+english+'" is also given as "'+prior+'" by another lane; two lanes disagree');
@@ -74,9 +76,13 @@ function main(){
   console.error('already in the catalogue with different Arabic: '+conflicting.join(', '));
   return 1;
  }
- if(!missing.length){console.log('every lane key is already folded');return 0;}
+ const unfolded=new Set(laneEntries.filter(e=>!existing.has(e.english)).map(e=>e.file));
+ if(!missing.length){
+  console.log('every lane key is already folded: '+files.length+' lane file(s), '+existing.size+' entries in the catalogue');
+  return 0;
+ }
  if(check){
-  console.error(missing.length+' key(s) not folded yet: '+missing.slice(0,10).map(([e])=>e).join(', ')+(missing.length>10?' and '+(missing.length-10)+' more':''));
+  console.error(missing.length+' key(s) not folded yet, across '+unfolded.size+' of '+files.length+' lane file(s): '+missing.slice(0,10).map(([e])=>e).join(', ')+(missing.length>10?' and '+(missing.length-10)+' more':''));
   return 1;
  }
  missing.sort(([a],[b])=>a.localeCompare(b));
@@ -84,7 +90,8 @@ function main(){
  const close=source.lastIndexOf('};');
  if(close<0){console.error('could not find the end of the AR map in '+catalogue);return 1;}
  writeFileSync(catalogue,source.slice(0,close)+lines+'\n'+source.slice(close));
- console.log('folded '+missing.length+' key(s) from '+files.length+' lane file(s) into the catalogue');
+ const stillOpen=new Set(laneEntries.filter(e=>!existing.has(e.english)&&!missing.some(([k])=>k===e.english)).map(e=>e.file));
+ console.log('folded '+missing.length+' key(s) from '+files.length+' lane file(s); the catalogue now holds '+(existing.size+missing.length)+' entries; '+(files.length-stillOpen.size)+' of '+files.length+' lane file(s) fully folded');
  return 0;
 }
 
