@@ -9,6 +9,7 @@ import {parseMetaInsights} from './ads-meta.js';
 import {parseHubspotPage} from './crm-hubspot.js';
 import {decimalToMicros} from './ads-measurement-rows.js';
 import {MeasurementSyncService,normalizeMeasurementSyncInput,normalizeForPersistence,measurementAccountAllowed} from './measurement-sync.service.js';
+import {SOURCE_AUTHORITY_REVIEW,sourceAuthorityDigest,validateSourceAuthorityRequest} from '../source-authority.js';
 import {assertActorPermissionInTenantTransaction} from '../tenant-role-policy.service.js';
 
 const period={periodStart:'2026-10-01',periodEnd:'2026-10-31'};
@@ -16,7 +17,16 @@ const identity={organizationId:'org1',userId:'u1'} as never;
 const allowedSettings=(id:string)=>({'features.killSwitchExternalEffects':false,'integrations.liveConnectors':[id],
  'integrations.measurementAccounts':['ads.google:1234567890','ads.meta:123456','analytics.ga4:987654','crm.hubspot:utm_campaign']});
 const envFor=(id:string,cred:string,extra:Record<string,string>={})=>({MARKETING_EXTERNAL_EFFECTS_ENABLED:'true',MARKETING_LIVE_CONNECTORS:id,[cred]:'t'.repeat(24),...extra});
-function fakeDb(existing:Record<string,{value:bigint;campaignId:string;currency:string|null}>={}){
+const authority=(sourceId:string,over:{decision?:string;validUntil?:string}={})=>{
+ const validUntil=over.validUntil??new Date(Date.now()+86400000).toISOString();
+ const scope=validateSourceAuthorityRequest(sourceId,{label:'Provider account used for measurement',
+  statement:'Figures for the pilot campaigns are reported from this provider account',
+  evidence:[{type:'PROVIDER_DOCUMENTATION',reference:'provider-account-export',digest:'sha256:'+'e'.repeat(64)}],
+  covers:['impressions','clicks','leads','spend_micros'],validUntil},'maker',new Date(Date.parse(validUntil)-86400000));
+ return{id:'authority-'+sourceId,objectType:SOURCE_AUTHORITY_REVIEW,objectId:sourceId,requestedBy:'maker',scope,
+  scopeDigest:sourceAuthorityDigest(scope),decision:over.decision??'APPROVED',decidedBy:'verifier',decidedAt:new Date()};
+};
+function fakeDb(existing:Record<string,{value:bigint;campaignId:string;currency:string|null}>={},authorities:unknown[]|null=null){
  const created:Record<string,unknown>[]=[],audits:Record<string,unknown>[]=[];
  const tx={
   campaign:{findMany:vi.fn(async({where}:{where:{code:{in:string[]}}})=>[{id:'cA',code:'SPRING-26'},{id:'cB',code:'FALL-26'}].filter(c=>where.code.in.includes(c.code)))},
@@ -24,6 +34,9 @@ function fakeDb(existing:Record<string,{value:bigint;campaignId:string;currency:
    const k=where.organizationId_sourceSystem_sourceRecordId_metricKey;return existing[k.sourceRecordId+'|'+k.metricKey]??null;}),
    create:vi.fn(async({data}:{data:Record<string,unknown>})=>{created.push(data);return data;})},
   auditEvent:{create:vi.fn(async({data}:{data:Record<string,unknown>})=>{audits.push(data);return data;})},
+  // E20 gate: every connector's own verified source, unless a test overrides the records.
+  approval:{findMany:vi.fn(async()=>authorities??[authority('provider:ga4'),authority('provider:hubspot'),
+   authority('provider:google-ads'),authority('provider:meta-ads')])},
   $queryRaw:vi.fn(async()=>[])
  };
  return{db:{$transaction:async(fn:(t:typeof tx)=>unknown)=>fn(tx)} as never,created,audits,tx};
@@ -170,5 +183,48 @@ describe('MeasurementSyncService',()=>{
   s.transport=respond({rowCount:20000,rows:[{dimensionValues:[{value:'SPRING-26'}],metricValues:[{value:'1'},{value:'1'},{value:'0'}]}]});
   expect(await s.sync(identity,{connectorId:'analytics.ga4',...period,account:'987654'})).toMatchObject({status:'TRUNCATED'});
   expect(created).toEqual([]);
+ });
+});
+
+describe('E20: measurement sync records only from a verified provider source',()=>{
+ const sync=(authorities:unknown[])=>{
+  const {db,created,audits}=fakeDb({},authorities);
+  settings=allowedSettings('ads.google');
+  const calls:{url:URL;init:RequestInit}[]=[];
+  const s=new MeasurementSyncService(db);
+  s.env=envFor('ads.google','MARKETING_CONNECTOR_GOOGLE_ADS_TOKEN',{MARKETING_CONNECTOR_GOOGLE_ADS_DEVELOPER_TOKEN:'dev'});
+  s.transport=respond([{results:[{campaign:{name:'SPRING-26'},customer:{currencyCode:'EGP'},
+   metrics:{costMicros:'1000000',impressions:'50',clicks:'5',conversions:'1'}}]}],200,calls);
+  return{s,calls,created,audits};
+ };
+ it('refuses a provider with no authority record before any provider call',async()=>{
+  const {s,calls,created}=sync([]);
+  await expect(s.sync(identity,{connectorId:'ads.google',...period,account:'1234567890'}))
+   .rejects.toThrow(/provider:google-ads is not a verified source for measurement sync from ads.google: no verification record exists/);
+  expect(calls).toEqual([]);
+  expect(created).toEqual([]);
+ });
+ it('refuses an expired or rejected authority',async()=>{
+  const expired=sync([authority('provider:google-ads',{validUntil:new Date(Date.now()-1000).toISOString()})]);
+  await expect(expired.s.sync(identity,{connectorId:'ads.google',...period,account:'1234567890'}))
+   .rejects.toThrow(/the authority has expired/);
+  const rejected=sync([authority('provider:google-ads',{decision:'REJECTED'})]);
+  await expect(rejected.s.sync(identity,{connectorId:'ads.google',...period,account:'1234567890'}))
+   .rejects.toThrow(/verification was rejected/);
+  expect(expired.created).toEqual([]);
+  expect(rejected.created).toEqual([]);
+ });
+ it('refuses a verification recorded for another provider',async()=>{
+  const {s,created}=sync([authority('provider:meta-ads')]);
+  await expect(s.sync(identity,{connectorId:'ads.google',...period,account:'1234567890'}))
+   .rejects.toThrow(/no verification record exists/);
+  expect(created).toEqual([]);
+ });
+ it('records when the provider has a standing verification',async()=>{
+  const {s,calls,created}=sync([authority('provider:google-ads')]);
+  const r=await s.sync(identity,{connectorId:'ads.google',...period,account:'1234567890'});
+  expect(r).toMatchObject({status:'SYNCED',recorded:4});
+  expect(calls).toHaveLength(1);
+  expect(created).toHaveLength(4);
  });
 });
