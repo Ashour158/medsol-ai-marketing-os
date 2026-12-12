@@ -17,9 +17,9 @@ const ARABIC=/[\u0600-\u06FF]/;
 const placeholders=(text:string)=>[...new Set(text.match(/\{[a-zA-Z0-9_]+\}/g)??[])].sort().join(',');
 
 const laneFiles=existsSync(lanesDir)?readdirSync(lanesDir).filter(n=>n.endsWith('.json')).sort():[];
-const laneEntries=laneFiles.flatMap(file=>{
+const laneEntries:{file:string;english:string;arabic:string}[]=laneFiles.flatMap(file=>{
  const parsed=JSON.parse(readFileSync(join(lanesDir,file),'utf8')) as Record<string,string>;
- return Object.entries(parsed).map(([english,arabic])=>({file,english,arabic}));
+ return Object.entries(parsed).map(([english,arabic])=>({file,english,arabic:arabic as string}));
 });
 
 describe('copy-lane Arabic keys are folded into the catalogue',()=>{
@@ -46,7 +46,7 @@ describe('copy-lane Arabic keys are folded into the catalogue',()=>{
    seen.add(e.arabic);
    byKey.set(e.english,seen);
   }
-  expect([...byKey].filter(([,values])=>values.size>1).map(([key])=>key)).toEqual([]);
+  expect([...byKey].filter(([,values]:[string,Set<string>])=>values.size>1).map(([key]:[string,Set<string>])=>key)).toEqual([]);
  });
 
  it('runs the fold script in check mode and expects it to agree',()=>{

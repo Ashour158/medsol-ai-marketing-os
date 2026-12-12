@@ -87,9 +87,22 @@ function main(){
  }
  missing.sort(([a],[b])=>a.localeCompare(b));
  const lines=missing.map(([english,arabic])=>' '+JSON.stringify(english)+':'+JSON.stringify(arabic)+',').join('\n');
- const close=source.lastIndexOf('};');
+ const open=source.indexOf('const AR:Readonly<Record<string,string>>={');
+ if(open<0){console.error('could not find the AR map in '+catalogue);return 1;}
+ const start=source.indexOf('{',open);
+ let depth=0,close=-1;
+ for(let i=start;i<source.length;i++){
+  const ch=source[i];
+  if(ch==='{')depth++;
+  else if(ch==='}'){depth--;if(depth===0){close=i;break;}}
+ }
  if(close<0){console.error('could not find the end of the AR map in '+catalogue);return 1;}
- writeFileSync(catalogue,source.slice(0,close)+lines+'\n'+source.slice(close));
+ const written=source.slice(0,close)+lines+'\n'+source.slice(close);
+ writeFileSync(catalogue,written);
+ // Prove it through the reader the app uses, not by grepping the file: every folded key must now resolve.
+ const after=new Set([...written.matchAll(/^\s*"((?:[^"\\]|\\.)*)":\s*"((?:[^"\\]|\\.)*)",?$/gm)].map(m=>JSON.parse('"'+m[1]+'"')));
+ const lost=missing.filter(([english])=>!after.has(english)).map(([english])=>english);
+ if(lost.length){console.error('folded but not readable in the AR map: '+lost.join(', '));return 1;}
  const stillOpen=new Set(laneEntries.filter(e=>!existing.has(e.english)&&!missing.some(([k])=>k===e.english)).map(e=>e.file));
  console.log('folded '+missing.length+' key(s) from '+files.length+' lane file(s); the catalogue now holds '+(existing.size+missing.length)+' entries; '+(files.length-stillOpen.size)+' of '+files.length+' lane file(s) fully folded');
  return 0;
