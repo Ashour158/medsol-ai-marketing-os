@@ -10,7 +10,6 @@ import WorkflowCanvas from "./WorkflowCanvas";
 import {COMMAND_LABELS,COMMAND_OWNERS,pruneLayout,recoveryTargets,type Layout,withTypeDefaults,NODE_TYPES,allowedControls,edgesToText,linearGraph,nodeTypeLabel,parseEdgesText,runStatusLabel,
  type CompileReport,type Draft,type RunView,type StepSetting,type StudioGraph,type StudioNode} from "../../lib/workflow-studio";
 import {CompileReportView,Message,StudioLoading,useStudio,type Release} from "./StudioParts";
-import {usePilotMessages} from "../../lib/pilot-messages";
 
 type Agent={id:string;name:string};
 const REVIEW_TYPES=new Set(["AGENT_TASK","HUMAN_TASK","APPROVAL"]);
