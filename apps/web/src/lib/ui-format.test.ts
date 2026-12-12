@@ -13,7 +13,7 @@ describe("shared display helpers",()=>{
   expect(parseMoneyToMinor("-1.20","EGP")).toBe(-120);
   expect(moneyInputValue(-120,"EGP")).toBe("-1.20");
   expect(formatMoney(55,"JPY")).toMatch(/55/);
-  expect(formatMoney(1,"EGP","en-GB",6)).toContain("0.000001");
+  expect(formatMoney(1,"EGP","en",6)).toContain("0.000001");
   for(const invalid of ["", "1e3", "12.345", "1,000", "9007199254740992","NaN"]){
    expect(parseMoneyToMinor(invalid,"EGP")).toBeNull();
   }

@@ -29,7 +29,7 @@ const RISK:Record<string,string>={R0:'any risk',R1:'low risk or higher',R2:'medi
 /** Readable rule sentence, e.g. "Campaigns over SAR 10,000.00 need 2 approvals: Marketing director, then line manager." */
 export function ruleSentence(rule:Omit<ApprovalRule,'id'>,opts:{tr:Tr;currency:string;locale?:string;roleName?:(key:string)=>string}){
  const {tr}=opts,w=rule.when,r=rule.require,conditions:string[]=[];
- if(w.budgetAboveMinor!==undefined)conditions.push(fill(tr('over {amount}'),{amount:formatMoney(w.budgetAboveMinor,w.budgetCurrency??opts.currency,opts.locale??'en-GB')}));
+ if(w.budgetAboveMinor!==undefined)conditions.push(fill(tr('over {amount}'),{amount:formatMoney(w.budgetAboveMinor,w.budgetCurrency??opts.currency,opts.locale==='ar'?'ar':'en')}));
  if(w.minRisk&&w.minRisk!=='R0')conditions.push(fill(tr('at {risk}'),{risk:tr(RISK[w.minRisk]??w.minRisk)}));
  if(w.channels?.length)conditions.push(fill(tr('on {channels}'),{channels:w.channels.join(', ')}));
  if(w.countries?.length)conditions.push(fill(tr('in {countries}'),{countries:w.countries.join(', ')}));
@@ -51,7 +51,7 @@ function stepApprovers(rule:ChainRule,tr:Tr,roleName?:(key:string)=>string){
 }
 function conditionText(w:ApprovalRule['when'],tr:Tr,currency:string,locale:string){
  const c:string[]=[];
- if(w.budgetAboveMinor!==undefined)c.push(fill(tr('over {amount}'),{amount:formatMoney(w.budgetAboveMinor,w.budgetCurrency??currency,locale)}));
+ if(w.budgetAboveMinor!==undefined)c.push(fill(tr('over {amount}'),{amount:formatMoney(w.budgetAboveMinor,w.budgetCurrency??currency,locale==='ar'?'ar':'en')}));
  if(w.minRisk&&w.minRisk!=='R0')c.push(fill(tr('at {risk}'),{risk:tr(RISK[w.minRisk]??w.minRisk)}));
  if(w.channels?.length)c.push(fill(tr('on {channels}'),{channels:w.channels.join(', ')}));
  if(w.countries?.length)c.push(fill(tr('in {countries}'),{countries:w.countries.join(', ')}));

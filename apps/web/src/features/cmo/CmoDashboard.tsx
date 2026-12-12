@@ -2,7 +2,7 @@
 "use client";
 import {useCallback,useEffect,useState} from "react";
 import {usePilotMessages} from "../../lib/pilot-messages";
-import {formatMoney} from "../../lib/ui-format";
+import {useMoney} from "../../lib/money";
 import {apiJson,can,type WorkspaceSession} from "../../lib/workspace-session";
 import {MetricStrip,PageHero,SanctuaryCard,SectionGrid,DataTable,HonestStatusBadge,EmptyState,LoadingState,ErrorBanner,FilterBar,type StatItem} from "../../components/sanctuary";
 import {COORDINATION_PATH,HEALTH_LABELS,STAGE_LABELS,type CoordinationPortfolio} from "../../lib/production-pipeline";
@@ -21,7 +21,8 @@ function Bar({label,pct,tone,value}:{label:string;pct:number;tone:string;value:s
  </div>;
 }
 function BudgetCurrency({r}:{r:BudgetRow}){
- const tr=usePilotMessages(),b=budgetBars(r),m=(minor:number)=>formatMoney(minor,r.currency);
+ const money=useMoney();
+ const tr=usePilotMessages(),b=budgetBars(r),m=(minor:number)=>money(minor,r.currency);
  return <SanctuaryCard title={r.currency} subtitle={b.utilisation===null?tr("No approved plan in this currency"):tr("Reviewed spend vs approved plan")+": "+b.utilisation+"%"}
   badge={r.labels.map(l=><span key={l} className="sanc-pill sanc-pill-warn">{tr(l)}</span>)}>
   <Bar label={tr("Approved plan")} pct={b.plan} tone="var(--tone-emerald)" value={m(r.approvedPlanMinor.value)}/>

@@ -1,6 +1,6 @@
 "use client";
 import {usePilotMessages} from "../../lib/pilot-messages";
-import {formatMoney} from "../../lib/ui-format";
+import {useMoney} from "../../lib/money";
 import MoneyInput from "../shared/MoneyInput";
 import {can,type WorkspaceSession} from '../../lib/workspace-session';
 import {useX1} from '../../lib/x1-work-planning';
@@ -12,6 +12,7 @@ type Amendment={id:string;version:number;afterRef:string;afterMinor:number;statu
 export default function PurchaseOrderAmendments({session,purchase,onChanged}:{
  session:WorkspaceSession;purchase:{id:string;poRef:string|null;committedMinor:number;currency:string|null};onChanged:()=>Promise<void>;
 }){
+ const money=useMoney();
  const tr=usePilotMessages();
  const path='plans/purchases/'+encodeURIComponent(purchase.id)+'/order-amendments';
  const w=useX1<{purchaseVersion:number;amendments:Amendment[]}>(path,can(session,'budget:view')&&!!purchase.poRef);
@@ -29,7 +30,7 @@ export default function PurchaseOrderAmendments({session,purchase,onChanged}:{
    <Area name="reason" label={tr("Reason for amendment")}/>
   </Submit>}
   {w.data?.amendments.map(row=><article key={row.id}>
-   <p>{row.afterRef} · {purchase.currency?formatMoney(row.afterMinor,purchase.currency):tr("Currency unavailable")} · {row.status.toLowerCase().replaceAll('_',' ')}</p>
+   <p>{row.afterRef} · {purchase.currency?money(row.afterMinor,purchase.currency):tr("Currency unavailable")} · {row.status.toLowerCase().replaceAll('_',' ')}</p>
    <p>{row.reason}</p>
    {manage&&can(session,'approvals:decide')&&row.status==='IN_REVIEW'&&row.createdBy!==session.userId&&
     <Submit busy={w.busy} button={tr("Record independent decision")} onSubmit={f=>void (async()=>{

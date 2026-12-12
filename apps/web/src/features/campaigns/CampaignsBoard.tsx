@@ -7,7 +7,8 @@ import {apiJson,can,type WorkspaceSession} from "../../lib/workspace-session";
 import CampaignPhase from "./CampaignPhase";
 import ProductionPipelinePanel from "../pipeline/ProductionPipelinePanel";
 import {activeObjectives,campaignObjectiveHint,PLANNING_LINK} from "../../lib/planning-guidance";
-import {CAMPAIGN_STAGES,formatMicros,formatMoney,humanize,percentOf,relativeTime,stageOf} from "../../lib/ui-format";
+import {CAMPAIGN_STAGES, formatMicros, humanize, percentOf, relativeTime, stageOf} from "../../lib/ui-format";
+import {useMoney} from "../../lib/money";
 import type {Phase} from "./CampaignPhase";
 
 type Campaign={id:string;code:string;name:string;status:string;riskLevel:string;version:number;objectiveId:string;updatedAt:string};
@@ -20,6 +21,7 @@ type BudgetTotal={currency:string;plannedMinor:number;committedMinor:number;actu
 type Portfolio={brandRestricted?:boolean;brandOptions?:{id:string;name:string}[];objectiveOptions?:Objective[];campaigns:Row[];budgetsByCurrency?:BudgetTotal[];totals:{currency:string;plannedMinor:number;committedMinor:number;actualMinor:number}|null;mixedBudgetCurrencies:boolean};
 
 function Budget({m}:{m:Money}){
+ const money=useMoney();
  const tr=usePilotMessages();
  if(!m)return <p className="ui-muted">{tr("No approved budget yet")}</p>;
  if(!("plannedMinor" in m))return null;
@@ -27,7 +29,7 @@ function Budget({m}:{m:Money}){
  return <div className="ui-budget">
   <div className="ui-budget-bar" role="img" aria-label={"Spent "+(used??0)+"% and committed "+(committed??0)+"% of budget"}>
    <span className="ui-budget-committed" style={{width:(committed??0)+"%"}}/><span className="ui-budget-spent" style={{width:(used??0)+"%"}}/></div>
-  <p className="ui-muted">{formatMoney(m.actualMinor,m.currency)} {tr("spent ·")} {formatMoney(m.committedMinor,m.currency)} {tr("committed ·")} {formatMoney(m.plannedMinor,m.currency)} {tr("budget")}</p>
+  <p className="ui-muted">{money(m.actualMinor,m.currency)} {tr("spent ·")} {money(m.committedMinor,m.currency)} {tr("committed ·")} {money(m.plannedMinor,m.currency)} {tr("budget")}</p>
  </div>;
 }
 function ResultsLine({r,currencies=[]}:{r:Results;currencies?:CurrencyResult[]}){
@@ -44,6 +46,7 @@ function ResultsLine({r,currencies=[]}:{r:Results;currencies?:CurrencyResult[]})
 
 /** Campaign portfolio as a stage board: see every campaign at a glance, create one, and move it forward. */
 export default function CampaignsBoard({session}:{session:WorkspaceSession}){
+ const money=useMoney();
  const tr=usePilotMessages(),locale=usePilotLanguage();
  const [campaigns,setCampaigns]=useState<Campaign[]|null>(null),[objectives,setObjectives]=useState<Objective[]>([]);
  const [portfolio,setPortfolio]=useState<Portfolio|null>(null),[query,setQuery]=useState(""),[busy,setBusy]=useState(false),[msg,setMsg]=useState<{ok:boolean;text:string}|null>(null);
@@ -77,8 +80,8 @@ export default function CampaignsBoard({session}:{session:WorkspaceSession}){
    <div className="ui-stat"><span>{tr("Live now")}</span><strong>{live}</strong></div>
    <div className="ui-stat"><span>{tr("Waiting for approval")}</span><strong>{waiting}</strong></div>
    {(portfolio?.budgetsByCurrency??(portfolio?.totals?[portfolio.totals]:[])).map(total=><div className="ui-stat" key={total.currency}>
-    <span>{tr("Approved budget")} · {total.currency}</span><strong>{formatMoney(total.plannedMinor,total.currency)}</strong>
-    <small>{tr("Spent")} {formatMoney(total.actualMinor,total.currency)} · {percentOf(total.actualMinor,total.plannedMinor)??0}{tr("% of budget")}</small>
+    <span>{tr("Approved budget")} · {total.currency}</span><strong>{money(total.plannedMinor,total.currency)}</strong>
+    <small>{tr("Spent")} {money(total.actualMinor,total.currency)} · {percentOf(total.actualMinor,total.plannedMinor)??0}{tr("% of budget")}</small>
    </div>)}
   </div>}
   {creating&&edit&&<form className="ui-card ui-form-grid" aria-describedby="campaign-form-hint" onSubmit={e=>{e.preventDefault();void run(()=>apiJson("campaigns",{method:"POST",body:{...ids(),name:form.name.trim(),code:campaignCode(form.name),objectiveId:form.objectiveId,riskLevel:form.riskLevel,...(form.brandId?{brandId:form.brandId}:{})}}),tr("Campaign created.")).then(saved=>{if(saved){setCreating(false);setForm({name:"",objectiveId:"",brandId:"",riskLevel:"R1"});}});}}>

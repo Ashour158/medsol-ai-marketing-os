@@ -23,13 +23,14 @@ export function moneyInputValue(minor:number,currency:string,precision=currencyP
  return minor<0?"-"+value:value;
 }
 
-export function formatMoney(minor:number,currency="EGP",locale="en-GB",precision=currencyPrecision(currency)){
+export function formatMoney(minor:number,currency="EGP",language:"en"|"ar"="en",precision=currencyPrecision(currency)){
+ const locale=language==="ar"?"ar-EG":"en-GB";
  if(!Number.isFinite(minor))return "—";
  const amount=minor/10**precision;
  try{
-  return new Intl.NumberFormat(locale,{
+  return localizeDigits(new Intl.NumberFormat(locale,{
    style:"currency",currency,minimumFractionDigits:Math.min(precision,currencyPrecision(currency)),maximumFractionDigits:precision,
-  }).format(amount);
+  }).format(amount));
  }catch{return amount.toFixed(precision)+" "+currency;}
 }
 
