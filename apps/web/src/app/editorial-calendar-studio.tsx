@@ -25,11 +25,11 @@ export default function EditorialCalendarStudio({organizationId,enabled}:{organi
  async function post(path:string,body:unknown,ok:(v:Record<string,unknown>)=>string){
   setBusy(true);setError("");setNotice("");
   try{const r=await fetch("/api/marketing/publications/"+path,{method:"POST",cache:"no-store",credentials:"same-origin",headers:{"content-type":"application/json"},body:JSON.stringify(body)});
-   const v=await r.json() as Record<string,unknown>&{message?:string};if(!r.ok)throw Error(friendlyApiMessage(r.status,v.message??"Request denied"));setNotice(ok(v));}
+   const v=await r.json() as Record<string,unknown>&{message?:string};if(!r.ok)throw Error(friendlyApiMessage(r.status,v.message??tr("Request denied")));setNotice(ok(v));}
   catch(e){setError(e instanceof Error?e.message:tr("Request failed"));}finally{setBusy(false);}
   await load();
  }
- const move=async(approvalId:string,to:string)=>{const reason=await askReason("Why move this slot?");if(reason)void post("reschedules",{approvalId,scheduledAt:to,reason},
+ const move=async(approvalId:string,to:string)=>{const reason=await askReason(tr("Why move this slot?"));if(reason)void post("reschedules",{approvalId,scheduledAt:to,reason},
   ()=>"Move requested. The slot changes only when another reviewer approves the new time.");};
  const fmt=(s:string)=>new Intl.DateTimeFormat("en-GB",{timeZone:zone,dateStyle:"medium",timeStyle:"short"}).format(new Date(s));
  async function load(){
@@ -38,16 +38,16 @@ export default function EditorialCalendarStudio({organizationId,enabled}:{organi
    const params=new URLSearchParams(window_());
    const r=await fetch("/api/marketing/publications/editorial-calendar?"+params,{cache:"no-store",credentials:"same-origin"});
    const v=await r.json() as Report&{message?:string};
-   if(!r.ok)throw Error(friendlyApiMessage(r.status,v.message??"Calendar request denied"));
+   if(!r.ok)throw Error(friendlyApiMessage(r.status,v.message??tr("Calendar request denied")));
    if(v.organizationId!==organizationId||v.brandId!==brand||v.scheduleChanged!==false||v.externalEffectsAuthorized!==false||
     v.engagementOptimizationVerified!==false||v.providerOptimizationVerified!==false||!Array.isArray(v.entries)||
     !Array.isArray(v.conflicts)||!Array.isArray(v.suggestions)||v.suggestions.some(s=>s.requiresNewExactApproval!==true))
-    throw Error("Unexpected editorial calendar scope");
+    throw Error(tr("Unexpected editorial calendar scope"));
    setReport(v);
   }catch(e){setError(e instanceof Error?e.message:tr("Calendar unavailable"));}finally{setBusy(false);}
  }
  if(!enabled)return null;
- if(isAccessDenied(brands.error))return <AccessDeniedPanel title="Posting schedule"/>;
+ if(isAccessDenied(brands.error))return <AccessDeniedPanel title={tr("Posting schedule")}/>;
  return <section aria-label={tr("Approved-scope editorial calendar")} style={{padding:12,border:"1px solid var(--line-2)",borderRadius:8,marginTop:16}}>
   <h4 style={{marginTop:0}}>{tr("Editorial calendar · existing immutable scopes")}</h4>
   <p style={{fontSize:12}}>{tr("Shows the current approval schedule and same-destination timing conflicts. Suggestions are separate proposals, not changes or engagement forecasts. Any new slot requires a new exact human approval.")}</p>
@@ -67,11 +67,11 @@ export default function EditorialCalendarStudio({organizationId,enabled}:{organi
    <p>{report.entries.length} {tr("schedule entries ·")} {report.conflicts.length} {tr("conflicts ·")} {zone} {tr("display · as of")} {fmt(report.asOf)}</p>
    {report.entries.map(e=><article key={e.approvalId} style={{borderTop:"1px solid var(--line-2)",padding:"8px 0"}}>
     <strong>{fmt(e.scheduledAt)} · {e.channel} · {e.approvalDecision}</strong>
-    <p>{e.assetName??tr("Approved creative")}{e.campaignName&&" · "+e.campaignName} · {e.publicationStatus??"No publication intent"} · {e.current?tr("Current scope"):tr("Stale scope")}</p>
+    <p>{e.assetName??tr("Approved creative")}{e.campaignName&&" · "+e.campaignName} · {e.publicationStatus??tr("No publication intent")} · {e.current?tr("Current scope"):tr("Stale scope")}</p>
     <p>{tr("Destination")} {e.destinationRef}</p>
     {report.suggestions.filter(s=>s.approvalId===e.approvalId).map(s=><p key={s.approvalId}>{tr("Suggested later slot:")} {s.proposedScheduledAt?fmt(s.proposedScheduledAt):tr("No free slot in window")} {tr("· new exact approval required")}
-     {s.proposedScheduledAt&&e.approvalDecision==="APPROVED"&&!report.pendingMoves?.some(m=>m.fromApprovalId===e.approvalId)&&<button type="button" style={{...button,marginLeft:8,padding:"4px 8px"}} disabled={busy} onClick={()=>move(e.approvalId,s.proposedScheduledAt!)}>{tr("Move to this slot")}</button>}</p>)}
-    {report.pendingMoves?.filter(m=>m.fromApprovalId===e.approvalId).map(m=><p key={m.id}><strong>{tr("Move waiting for approval")}</strong> {tr("to")} {fmt(m.toScheduledAt)}{m.source==="CONFLICT_SUGGESTION"?" (proposed to fix a conflict)":""}</p>)}
+     {s.proposedScheduledAt&&e.approvalDecision==="APPROVED"&&!report.pendingMoves?.some(m=>m.fromApprovalId===e.approvalId)&&<button type="button" style={{...button,marginInlineStart:8,padding:"4px 8px"}} disabled={busy} onClick={()=>move(e.approvalId,s.proposedScheduledAt!)}>{tr("Move to this slot")}</button>}</p>)}
+    {report.pendingMoves?.filter(m=>m.fromApprovalId===e.approvalId).map(m=><p key={m.id}><strong>{tr("Move waiting for approval")}</strong> {tr("to")} {fmt(m.toScheduledAt)}{m.source==="CONFLICT_SUGGESTION"?" "+tr("(proposed to fix a conflict)"):""}</p>)}
    </article>)}
    {report.conflicts.map(c=><p key={c.approvalId+":"+c.conflictingApprovalId}>{tr("Conflict ·")} {[c.approvalId,c.conflictingApprovalId].map(id=>{const entry=report.entries.find(row=>row.approvalId===id);return [entry?.campaignName,entry?.assetName].filter(Boolean).join(" · ")||tr("Approved creative");}).join(" / ")} · {c.distanceMinutes} {tr("minutes apart")}</p>)}
    {report.conflicts.length>0&&<button type="button" style={button} disabled={busy} onClick={()=>void post("reschedules/propose",window_(),v=>{const n=(v.results as {outcome:string}[]|undefined)?.filter(r=>r.outcome==="MOVE_REQUESTED").length??0;

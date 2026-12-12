@@ -9,6 +9,7 @@ import OfflineRevenueScenarioStudio from "./offline-revenue-scenario-studio";
 import SyntheticConversionLab from "./synthetic-conversion-lab";
 import SyntheticExperimentStudio from "./synthetic-experiment-studio";
 import SyntheticPricingStudio from "./synthetic-pricing-studio";
+import {usePilotMessages} from "../lib/pilot-messages";
 type Campaign={id:string;name:string;code:string};
 type Observation={currency?:string|null;id:string;campaignId:string;metricKey:string;value:string;status:string;sourceReference:string;submittedBy:string};
 type MonetarySummary={status:string;matchedGroups:number;incompleteGroups:number;currencyConflictGroups:number;unknownCurrencyRows:number;currencies:{currency:string;matchedGroups:number;reportedSpendMicros:string;reportedRevenueMicros:string;grossProfitMatchedGroups:number;reportedGrossProfitMicros:string|null}[]};
@@ -28,6 +29,7 @@ const currencyMetric=(key:string)=>key.endsWith("_micros");
 const metricLabel=(key:string)=>humanize(key.replace(/_micros$/,""));
 const micros=(value:string,currency:string)=>formatMoney(Number(value),currency,"en-GB",6);
 export default function PerformanceConsole({enabled}:{enabled:boolean}){
+ const tr=usePilotMessages();
  const [campaigns,setCampaigns]=useState<Campaign[]>([]);
  const [campaignId,setCampaignId]=useState("");
  const [summary,setSummary]=useState<PerformanceSummary|null>(null);
@@ -47,7 +49,7 @@ export default function PerformanceConsole({enabled}:{enabled:boolean}){
  const call=async(path:string,body?:unknown)=>{
   const response=await fetch("/api/marketing/"+path,{method:body===undefined?"GET":"POST",
    headers:body===undefined?{}:{"content-type":"application/json"},...(body===undefined?{}:{body:JSON.stringify(body)}),cache:"no-store"});
-  const result=await response.json();if(!response.ok)throw new Error(result.message??"Request failed");
+  const result=await response.json();if(!response.ok)throw new Error(result.message??tr("Request failed"));
   return result;
  };
  async function refresh(){
@@ -57,142 +59,130 @@ export default function PerformanceConsole({enabled}:{enabled:boolean}){
  }
  async function act(callback:()=>Promise<void>){
   setBusy(true);setError("");setNotice("");
-  try{await callback();}catch(e){setError(e instanceof Error?e.message:"Unexpected error");}finally{setBusy(false);}
+  try{await callback();}catch(e){setError(e instanceof Error?e.message:tr("Unexpected error"));}finally{setBusy(false);}
  }
  return <div id="performance" style={{border:"1px solid var(--line-2)",borderRadius:12,padding:18,marginTop:16,background:"var(--surface-2)",scrollMarginTop:110}}>
   <div style={{display:"flex",justifyContent:"space-between",gap:10,flexWrap:"wrap"}}>
-   <div><h3 style={{margin:0}}>Measured campaign performance</h3>
-    <p style={{fontSize:12,color:"var(--muted)",marginTop:5}}>Source-backed observations; imports are quarantined until an independent human reviews them.</p></div>
-   <button style={button} disabled={busy||!enabled} onClick={()=>act(refresh)}>Refresh evidence</button>
+   <div><h3 style={{margin:0}}>{tr("Measured campaign performance")}</h3>
+    <p style={{fontSize:12,color:"var(--muted)",marginTop:5}}>{tr("Source-backed observations; imports are quarantined until an independent human reviews them.")}</p></div>
+   <button style={button} disabled={busy||!enabled} onClick={()=>act(refresh)}>{tr("Refresh evidence")}</button>
   </div>
   {enabled&&<div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(270px,1fr))",gap:14,marginTop:15}}>
    <div>
-    <label>Campaign<select style={field} value={campaignId} onChange={e=>{setCampaignId(e.target.value);setSummary(null);}}>
-     <option value="">Choose campaign</option>{campaigns.map(c=><option key={c.id} value={c.id}>{c.code} · {c.name}</option>)}
+    <label>{tr("Campaign")}<select style={field} value={campaignId} onChange={e=>{setCampaignId(e.target.value);setSummary(null);}}>
+     <option value="">{tr("Choose campaign")}</option>{campaigns.map(c=><option key={c.id} value={c.id}>{c.code} · {c.name}</option>)}
     </select></label>
     <button style={{...button,marginTop:10}} disabled={busy||!campaignId} onClick={()=>act(async()=>{
      setSummary(await call("performance/campaigns/"+encodeURIComponent(campaignId)) as PerformanceSummary);
-    })}>Calculate approved-source KPIs</button>
+    })}>{tr("Calculate approved-source KPIs")}</button>
     {summary&&<div style={{marginTop:12,fontSize:13}}>
      <strong>{summary.campaign.name} — {summary.status}</strong>
      <table style={{width:"100%",marginTop:9,borderCollapse:"collapse"}}>
-      <tbody>{Object.entries(summary.totals).filter(([key])=>!currencyMetric(key)).map(([k,v])=><tr key={k}><td style={{padding:"5px 0"}}>{metricLabel(k)}</td><td style={{textAlign:"right"}}>{v}</td></tr>)}</tbody>
+      <tbody>{Object.entries(summary.totals).filter(([key])=>!currencyMetric(key)).map(([k,v])=><tr key={k}><td style={{padding:"5px 0"}}>{metricLabel(k)}</td><td style={{textAlign:"end"}}>{v}</td></tr>)}</tbody>
      </table>
-     <p>CTR: {summary.derived.ctrPercent===null?"Insufficient denominator":summary.derived.ctrPercent+"%"}</p>
-     <p>Click-to-lead: {summary.derived.clickToLeadPercent===null?"Insufficient denominator":summary.derived.clickToLeadPercent+"%"}</p>
+     <p>{tr("CTR:")} {summary.derived.ctrPercent===null?tr("Insufficient denominator"):summary.derived.ctrPercent+"%"}</p>
+     <p>{tr("Click-to-lead:")} {summary.derived.clickToLeadPercent===null?tr("Insufficient denominator"):summary.derived.clickToLeadPercent+"%"}</p>
 
-     <p>Lead qualification: {summary.derived.leadQualificationPercent===null?
-       "Insufficient or inconsistent reviewed funnel":summary.derived.leadQualificationPercent+"%"}</p>
+     <p>{tr("Lead qualification:")} {summary.derived.leadQualificationPercent===null?
+       tr("Insufficient or inconsistent reviewed funnel"):summary.derived.leadQualificationPercent+"%"}</p>
 
-     <p>Pending reviews: {summary.pendingReviewCount}</p>
+     <p>{tr("Pending reviews:")} {summary.pendingReviewCount}</p>
      {summary.warnings.length>0&&<div role="note" style={{
       background:"var(--surface-2)",border:"1px solid var(--line-2)",
       borderRadius:7,padding:9,fontSize:12}}>
-      <strong>Evidence quality restrictions</strong>
+      <strong>{tr("Evidence quality restrictions")}</strong>
       <ul>{summary.warnings.map(w=><li key={w}>{w.replaceAll("_"," ")}</li>)}</ul>
      </div>}
-     {summary.sourceRecordReconciliation&&<section aria-label="Matched source record reconciliation"
+     {summary.sourceRecordReconciliation&&<section aria-label={tr("Matched source record reconciliation")}
       style={{margin:"12px 0",padding:10,border:"1px solid var(--line-2)",borderRadius:7,background:"var(--surface)"}}>
-      <strong>Exact source-record reconciliation</strong>
+      <strong>{tr("Exact source-record reconciliation")}</strong>
       <p>{summary.sourceRecordReconciliation.status.replaceAll("_"," ")}</p>
-      <p>Matched groups: {summary.sourceRecordReconciliation.matchedGroups} ·
-       Incomplete: {summary.sourceRecordReconciliation.incompleteGroups} ·
-       Contradictory: {summary.sourceRecordReconciliation.inconsistentGroups}</p>
+      <p>{tr("Matched groups:")} {summary.sourceRecordReconciliation.matchedGroups} {tr("· Incomplete:")}{summary.sourceRecordReconciliation.incompleteGroups} {tr("· Contradictory:")}{summary.sourceRecordReconciliation.inconsistentGroups}</p>
       {summary.sourceRecordReconciliation.matchedTotals&&<>
-       <p>Matched impressions: {summary.sourceRecordReconciliation.matchedTotals.impressions} ·
-        clicks: {summary.sourceRecordReconciliation.matchedTotals.clicks} ·
-        leads: {summary.sourceRecordReconciliation.matchedTotals.leads} ·
-        qualified: {summary.sourceRecordReconciliation.matchedTotals.qualifiedLeads}</p>
-       <p>Matched CTR: {summary.sourceRecordReconciliation.rates.ctrPercent??"N/A"} ·
-        click-to-lead: {summary.sourceRecordReconciliation.rates.clickToLeadPercent??"N/A"} ·
-        qualification: {summary.sourceRecordReconciliation.rates.leadQualificationPercent??"N/A"} (%)</p>
+       <p>{tr("Matched impressions:")} {summary.sourceRecordReconciliation.matchedTotals.impressions} {tr("· clicks:")}{summary.sourceRecordReconciliation.matchedTotals.clicks} {tr("· leads:")}{summary.sourceRecordReconciliation.matchedTotals.leads} {tr("· qualified:")}{summary.sourceRecordReconciliation.matchedTotals.qualifiedLeads}</p>
+       <p>{tr("Matched CTR:")} {summary.sourceRecordReconciliation.rates.ctrPercent??"N/A"} {tr("· click-to-lead:")}{summary.sourceRecordReconciliation.rates.clickToLeadPercent??"N/A"} {tr("· qualification:")}{summary.sourceRecordReconciliation.rates.leadQualificationPercent??"N/A"} (%)</p>
       </>}
-      <small>Exact record matching is not independent cohort verification. No currency,
-       causal attribution, revenue or ROI is certified.</small>
+      <small>{tr("Exact record matching is not independent cohort verification. No currency, causal attribution, revenue or ROI is certified.")}</small>
      </section>}
-     {summary.monetaryReconciliation&&<section aria-label="Reviewed monetary source reconciliation" style={{margin:"12px 0",padding:10,border:"1px solid var(--line-2)",borderRadius:7,background:"var(--surface)"}}>
-      <strong>Currency-separated reported monetary evidence</strong>
-      <p>{summary.monetaryReconciliation.status.replaceAll("_"," ")} · matched {summary.monetaryReconciliation.matchedGroups} · incomplete {summary.monetaryReconciliation.incompleteGroups} · currency conflicts {summary.monetaryReconciliation.currencyConflictGroups}</p>
-      <p>Unknown-currency rows: {summary.monetaryReconciliation.unknownCurrencyRows}</p>
+     {summary.monetaryReconciliation&&<section aria-label={tr("Reviewed monetary source reconciliation")} style={{margin:"12px 0",padding:10,border:"1px solid var(--line-2)",borderRadius:7,background:"var(--surface)"}}>
+      <strong>{tr("Currency-separated reported monetary evidence")}</strong>
+      <p>{summary.monetaryReconciliation.status.replaceAll("_"," ")}  {tr("· matched")} {summary.monetaryReconciliation.matchedGroups}  {tr("· incomplete")} {summary.monetaryReconciliation.incompleteGroups}  {tr("· currency conflicts")} {summary.monetaryReconciliation.currencyConflictGroups}</p>
+      <p>{tr("Unknown-currency rows:")} {summary.monetaryReconciliation.unknownCurrencyRows}</p>
       {summary.monetaryReconciliation.currencies.map(row=><div key={row.currency} style={{borderTop:"1px solid var(--line-2)",padding:"8px 0"}}>
-       <strong>{row.currency} · {row.matchedGroups} matched source groups</strong>
-       <p>Reported spend: {micros(row.reportedSpendMicros,row.currency)} · reported revenue: {micros(row.reportedRevenueMicros,row.currency)}</p>
-       <p>Reported gross profit: {row.reportedGrossProfitMicros===null?"Not supplied":micros(row.reportedGrossProfitMicros,row.currency)} ({row.grossProfitMatchedGroups} groups)</p>
+       <strong>{row.currency} · {row.matchedGroups}  {tr("matched source groups")}</strong>
+       <p>{tr("Reported spend:")} {micros(row.reportedSpendMicros,row.currency)}  {tr("· reported revenue:")} {micros(row.reportedRevenueMicros,row.currency)}</p>
+       <p>{tr("Reported gross profit:")} {row.reportedGrossProfitMicros===null?tr("Not supplied"):micros(row.reportedGrossProfitMicros,row.currency)} ({row.grossProfitMatchedGroups}  {tr("groups)")}</p>
       </div>)}
-      <small>Human-reviewed source reports only. No cross-currency total, FX, finance verification, attributed revenue or verified ROI.</small>
+      <small>{tr("Human-reviewed source reports only. No cross-currency total, FX, finance verification, attributed revenue or verified ROI.")}</small>
      </section>}
-     {summary.combinedCommercialReconciliation&&<section aria-label="Combined commercial source-record reconciliation" style={{margin:"12px 0",padding:10,border:"1px solid var(--line-2)",borderRadius:7,background:"var(--surface)"}}>
-      <strong>Source-matched funnel and reported returns</strong>
-      <p>{summary.combinedCommercialReconciliation.status.replaceAll("_"," ")} · {summary.combinedCommercialReconciliation.matchedGroups} complete groups · {summary.combinedCommercialReconciliation.excludedGroups} excluded · {summary.combinedCommercialReconciliation.invalidGrossProfitGroups} invalid gross profit</p>
+     {summary.combinedCommercialReconciliation&&<section aria-label={tr("Combined commercial source-record reconciliation")} style={{margin:"12px 0",padding:10,border:"1px solid var(--line-2)",borderRadius:7,background:"var(--surface)"}}>
+      <strong>{tr("Source-matched funnel and reported returns")}</strong>
+      <p>{summary.combinedCommercialReconciliation.status.replaceAll("_"," ")} · {summary.combinedCommercialReconciliation.matchedGroups}  {tr("complete groups ·")} {summary.combinedCommercialReconciliation.excludedGroups}  {tr("excluded ·")} {summary.combinedCommercialReconciliation.invalidGrossProfitGroups}  {tr("invalid gross profit")}</p>
       {summary.combinedCommercialReconciliation.currencies.map(row=><div key={row.currency} style={{borderTop:"1px solid var(--line-2)",padding:"8px 0"}}>
-       <strong>{row.currency} · {row.matchedGroups} complete source records</strong>
-       <p>Impressions {row.impressions} · clicks {row.clicks} · leads {row.leads} · qualified {row.qualifiedLeads}</p>
-       <p>Reported spend {micros(row.reportedSpendMicros,row.currency)} · revenue {micros(row.reportedRevenueMicros,row.currency)} · gross profit {row.reportedGrossProfitMicros===null?"Incomplete evidence":micros(row.reportedGrossProfitMicros,row.currency)}</p>
-       <p>Spend per lead {row.spendMicrosPerLead===null?"Undefined":micros(row.spendMicrosPerLead,row.currency)} · per qualified lead {row.spendMicrosPerQualifiedLead===null?"Undefined":micros(row.spendMicrosPerQualifiedLead,row.currency)}</p>
-       <p>Reported revenue / spend {row.reportedRevenueToSpendRatio??"Undefined"} ×</p>
+       <strong>{row.currency} · {row.matchedGroups}  {tr("complete source records")}</strong>
+       <p>{tr("Impressions")} {row.impressions}  {tr("· clicks")} {row.clicks}  {tr("· leads")} {row.leads}  {tr("· qualified")} {row.qualifiedLeads}</p>
+       <p>{tr("Reported spend")} {micros(row.reportedSpendMicros,row.currency)}  {tr("· revenue")} {micros(row.reportedRevenueMicros,row.currency)}  {tr("· gross profit")} {row.reportedGrossProfitMicros===null?tr("Incomplete evidence"):micros(row.reportedGrossProfitMicros,row.currency)}</p>
+       <p>{tr("Spend per lead")} {row.spendMicrosPerLead===null?tr("Undefined"):micros(row.spendMicrosPerLead,row.currency)}  {tr("· per qualified lead")} {row.spendMicrosPerQualifiedLead===null?tr("Undefined"):micros(row.spendMicrosPerQualifiedLead,row.currency)}</p>
+       <p>{tr("Reported revenue / spend")} {row.reportedRevenueToSpendRatio??tr("Undefined")} ×</p>
       </div>)}
-      <small>Same-record, same-currency evidence only. Ratios and unit costs are shown to the precision of the reviewed source data. No causal attribution, actual ROI, FX or finance certification.</small>
+      <small>{tr("Same-record, same-currency evidence only. Ratios and unit costs are shown to the precision of the reviewed source data. No causal attribution, actual ROI, FX or finance certification.")}</small>
      </section>}
      {summary.evidenceManifest&&<div style={{marginTop:12}}>
-      <p>Reviewed evidence rows: {summary.evidenceManifest.rowCount??"Bound exceeded"} · unsigned source fingerprint only</p>
+      <p>{tr("Reviewed evidence rows:")} {summary.evidenceManifest.rowCount??tr("Bound exceeded")}  {tr("· unsigned source fingerprint only")}</p>
       <button type="button" style={button} disabled={busy||!enabled||summary.evidenceManifest.status!=="BOUNDED_REVIEWED_SOURCE_MANIFEST"} onClick={()=>void act(async()=>{
        const fresh=await call("performance/campaigns/"+encodeURIComponent(campaignId)) as PerformanceSummary;
        if(fresh.organizationId!==summary.organizationId||fresh.campaign.id!==campaignId||!fresh.evidenceManifest)
-        throw Error("Commercial source scope changed");
+        throw Error(tr("Commercial source scope changed"));
        if(fresh.evidenceManifest.sourceDigest!==summary.evidenceManifest?.sourceDigest){
-        setSummary(fresh);throw Error("Reviewed evidence changed; review refreshed data before exporting");
+        setSummary(fresh);throw Error(tr("Reviewed evidence changed; review refreshed data before exporting"));
        }
        saveOfflineCsv(reviewedCommercialEvidenceCsv({...fresh,evidenceManifest:fresh.evidenceManifest},summary.organizationId,campaignId),
         "medsol-reviewed-commercial-evidence.csv");
-       setNotice("Exported current bounded reviewed source evidence; not a verified finance report.");
-      })}>Export reviewed commercial evidence (unsigned CSV)</button>
+       setNotice(tr("Exported current bounded reviewed source evidence; not a verified finance report."));
+      })}>{tr("Export reviewed commercial evidence (unsigned CSV)")}</button>
      </div>}
-     <small>Rates describe separately reviewed observations; a matched cohort,
-      reliable currency, revenue/ROI and multi-touch attribution have not been verified.
-      Never treat a modeled return as measured commercial revenue.</small>
+     <small>{tr("Rates describe separately reviewed observations; a matched cohort, reliable currency, revenue/ROI and multi-touch attribution have not been verified. Never treat a modeled return as measured commercial revenue.")}</small>
     </div>}
     {summary&&<OfflineRevenueScenarioStudio key={summary.campaign.id} summary={summary}/>}
    </div>
    <div>
-    <h4 style={{margin:"0 0 10px"}}>Import source observation</h4>
-    <label>Metric<select style={field} value={metricKey} onChange={e=>{setMetricKey(e.target.value);setMoneyValue(null);}}>
+    <h4 style={{margin:"0 0 10px"}}>{tr("Import source observation")}</h4>
+    <label>{tr("Metric")}<select style={field} value={metricKey} onChange={e=>{setMetricKey(e.target.value);setMoneyValue(null);}}>
      {["impressions","clicks","engagements","leads","qualified_leads","spend_micros","reported_revenue_micros","reported_gross_profit_micros"]
       .map(k=><option key={k} value={k}>{metricLabel(k)}</option>)}
     </select></label>
     {currencyMetric(metricKey)?<>
-     <label>Currency code<input style={field} value={currency} maxLength={3} placeholder="USD, EGP, EUR"
+     <label>{tr("Currency code")}<input style={field} value={currency} maxLength={3} placeholder={tr("USD, EGP, EUR")}
       onChange={e=>{setCurrency(e.target.value.toUpperCase());setMoneyValue(null);}}/></label>
-     <MoneyInput key={metricKey+currency} label="Amount" currency={currency} precision={6}
+     <MoneyInput key={metricKey+currency} label={tr("Amount")} currency={currency} precision={6}
       disabled={!/^[A-Z]{3}$/.test(currency)} onMinorChange={setMoneyValue}/>
-    </>:<label>Value<input style={field} inputMode="numeric" value={value} onChange={e=>setValue(e.target.value)}/></label>}
-    <label style={{display:"block",marginTop:8}}>Source record ID<input style={field} value={sourceRecordId} onChange={e=>setSourceRecordId(e.target.value)} placeholder="export-20261118-row-5"/></label>
-    <label style={{display:"block",marginTop:8}}>Evidence reference<input style={field} value={sourceReference} onChange={e=>setSourceReference(e.target.value)} placeholder="internal:approved-analytics-export"/></label>
-    <label style={{display:"block",marginTop:8}}>Source observation timestamp (UTC ISO)
-     <input style={field} value={observedAt} onChange={e=>setObservedAt(e.target.value)}
-      placeholder="2026-11-24T10:00:00.000Z" maxLength={40}/>
+    </>:<label>{tr("Value")}<input style={field} inputMode="numeric" value={value} onChange={e=>setValue(e.target.value)}/></label>}
+    <label style={{display:"block",marginTop:8}}>{tr("Source record ID")}<input style={field} value={sourceRecordId} onChange={e=>setSourceRecordId(e.target.value)} placeholder={tr("export-20261118-row-5")}/></label>
+    <label style={{display:"block",marginTop:8}}>{tr("Evidence reference")}<input style={field} value={sourceReference} onChange={e=>setSourceReference(e.target.value)} placeholder={tr("internal:approved-analytics-export")}/></label>
+    <label style={{display:"block",marginTop:8}}>{tr("Source observation timestamp (UTC ISO)")}<input style={field} value={observedAt} onChange={e=>setObservedAt(e.target.value)}
+      placeholder={tr("2026-11-24T10:00:00.000Z")} maxLength={40}/>
     </label>
-    <small>Use the original identical source timestamp for each metric of the same record.
-     Leave blank for a separate current-time observation.</small>
+    <small>{tr("Use the original identical source timestamp for each metric of the same record. Leave blank for a separate current-time observation.")}</small>
     <button style={{...button,marginTop:10}} disabled={busy||!campaignId||(currencyMetric(metricKey)?moneyValue===null:!/^\d+$/.test(value))||!sourceRecordId.trim()||!sourceReference.trim()}
      onClick={()=>act(async()=>{
       await call("performance/ingest",{campaignId,metricKey,value:currencyMetric(metricKey)?moneyValue:Number(value),sourceSystem:"MANUAL_EXPORT",sourceRecordId:sourceRecordId.trim(),
        sourceReference:sourceReference.trim(),observedAt:observedAt.trim()||new Date().toISOString(),
        ...(currencyMetric(metricKey)?{currency}:{})});
-      setNotice("Observation quarantined for independent review.");await refresh();
-     })}>Submit evidence for review</button>
+      setNotice(tr("Observation quarantined for independent review."));await refresh();
+     })}>{tr("Submit evidence for review")}</button>
    </div>
    <div>
-    <h4 style={{margin:"0 0 10px"}}>Independent performance review</h4>
-    <label>Pending observation<select style={field} value={reviewId} onChange={e=>setReviewId(e.target.value)}>
-     <option value="">Choose quarantined source</option>{observations.filter(x=>x.status==="QUARANTINED").map(x=>
-      <option key={x.id} value={x.id}>{metricLabel(x.metricKey)} · {currencyMetric(x.metricKey)?(x.currency?micros(x.value,x.currency):"Currency unavailable"):x.value} · {x.campaignId.slice(0,9)} · {x.submittedBy.slice(0,9)}</option>)}
+    <h4 style={{margin:"0 0 10px"}}>{tr("Independent performance review")}</h4>
+    <label>{tr("Pending observation")}<select style={field} value={reviewId} onChange={e=>setReviewId(e.target.value)}>
+     <option value="">{tr("Choose quarantined source")}</option>{observations.filter(x=>x.status==="QUARANTINED").map(x=>
+      <option key={x.id} value={x.id}>{metricLabel(x.metricKey)} · {currencyMetric(x.metricKey)?(x.currency?micros(x.value,x.currency):tr("Currency unavailable")):x.value} · {x.campaignId.slice(0,9)} · {x.submittedBy.slice(0,9)}</option>)}
     </select></label>
-    <label style={{display:"block",marginTop:8}}>Evidence review rationale<textarea style={field} value={rationale} onChange={e=>setRationale(e.target.value)} rows={3}/></label>
+    <label style={{display:"block",marginTop:8}}>{tr("Evidence review rationale")}<textarea style={field} value={rationale} onChange={e=>setRationale(e.target.value)} rows={3}/></label>
     <button style={{...button,marginTop:10}} disabled={busy||!reviewId||rationale.trim().length<12}
      onClick={()=>act(async()=>{
       await call("performance/review",{observationId:reviewId,rationale:rationale.trim()});
-      setNotice("Independent human review recorded. No external analytics claims verified.");setReviewId("");setRationale("");await refresh();
-     })}>Review performance evidence</button>
+      setNotice(tr("Independent human review recorded. No external analytics claims verified."));setReviewId("");setRationale("");await refresh();
+     })}>{tr("Review performance evidence")}</button>
    </div>
   </div>}
   <SyntheticPricingStudio enabled={enabled}/>
