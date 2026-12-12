@@ -324,11 +324,13 @@ describe("screen states: what it does not cover",()=>{
   const screen=audit("BrainRuns (apps/web/src/features/wiring/BrainRuns.tsx:13)","loading",<BrainRuns/>);
   expect(screen.kind).toBe("loading");
   expect(screen.accessibleName).toContain("Loading agent activity");
-  // Pinned as it is, not as it should be: BrainRuns' loading area still adds no word of its own, so
-  // the only text on screen is the panel heading. This is deliberately NOT asserting the fixed
-  // behaviour - the fix belongs to BrainRuns, and when it lands this line flips with it. Changing it
-  // before then makes the suite agree with a screen that has not changed.
-  expect(screen.visibleText,"the loading area adds no word of its own; the only text is the panel heading").toBe("Agent activity");
+  // The fix landed in this branch: the loading area names what it is waiting for, and the region
+  // carries that name as an accessible name rather than only as hidden text. Asserted as a property
+  // rather than as exact text, because the panel heading and the loading word are both on screen and
+  // pinning their concatenation would fail the next time either one is reworded.
+  expect(screen.accessibleName,"the loading region names what it is waiting for").toContain("Loading agent activity");
+  expect(screen.visibleText,"the panel heading stays").toContain("Agent activity");
+  expect(screen.visibleText,"and the loading area now says its word").toContain("Loading agent activity");
  });
 });
 
