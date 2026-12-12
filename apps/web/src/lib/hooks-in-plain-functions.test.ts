@@ -42,7 +42,7 @@ function hookCallsInPlainFunctions(source:string):string[]{
    owner=start[1]??null;
    ownerDepth=depth;
   }
-  if(owner&&owner[0]===owner[0].toLowerCase()&&!owner.startsWith("use")){
+  if(owner!==null&&owner.charAt(0)===owner.charAt(0).toLowerCase()&&!owner.startsWith("use")){
    for(const match of stripped.matchAll(HOOK)){
     // The declaration of a hook is not a call from a plain function.
     if(match[1]===owner)continue;
