@@ -1,6 +1,7 @@
 "use client";
 import type {ReactNode} from "react";
 import {usePilotMessages} from "../../lib/pilot-messages";
+import {ACCESS_DENIED_TEXT} from "../../lib/access-denied";
 import type {JourneyTone} from "../../lib/workspace-journey";
 
 export interface EmptyStateProps{
@@ -33,6 +34,21 @@ export function LoadingState({label,count=3,variant="list"}:LoadingStateProps){
  return <div role="status" className={cls}>
   <span className="sr-only">{label??tr("Loading…")}</span>
   {Array.from({length:Math.max(1,count)},(_,i)=><div key={i} aria-hidden="true"/>)}
+ </div>;
+}
+
+export interface RefusedNoteProps{
+ title?:string|undefined;
+}
+
+/** A permission refusal is not a failure: no alert, no retry, and the sentence comes from the catalogue rather than
+ * from the API, so it is the same words in every language. Calm, but not fine print: the subject is a heading and
+ * the sentence is body text, because this is the one state the user has to understand and act on. */
+export function RefusedNote({title}:RefusedNoteProps){
+ const tr=usePilotMessages();
+ return <div className="sanc-empty" role="note">
+  <h3>{tr(title??"Not available")}</h3>
+  <p>{tr(ACCESS_DENIED_TEXT)}</p>
  </div>;
 }
 

@@ -1,9 +1,10 @@
 /** The honest states a data surface can be in, decided once so a component cannot paint two of them at the same time. */
-import {ApiError,friendlyApiMessage} from "../../lib/access-denied";
+import {ApiError,friendlyApiMessage,isAccessDenied} from "../../lib/access-denied";
 
 /** Exactly one of these reaches the user; never a combination. */
 export type FeedbackView=
  |{kind:"loading"}
+ |{kind:"refused"}
  |{kind:"error";message:string}
  |{kind:"notice";message:string}
  |{kind:"empty";message:string};
@@ -19,7 +20,7 @@ export interface FeedbackInput{
  * alert), a skeleton outranks a notice, and with nothing to report the caller's honest sentence is shown instead
  * of an empty live region. */
 export function feedbackView({loading,error,notice,emptyText}:FeedbackInput):FeedbackView{
- if(error)return {kind:"error",message:error};
+ if(error)return isAccessDenied(error)?{kind:"refused"}:{kind:"error",message:error};
  if(loading)return {kind:"loading"};
  if(notice)return {kind:"notice",message:notice};
  return {kind:"empty",message:emptyText};

@@ -4,6 +4,7 @@ import {LoadingList} from "../shared/WorkspaceFields";
 import {AccessDeniedPanel} from "../shared/AccessDenied";
 import {isAccessDenied} from "../../lib/access-denied";
 import {userFacingError} from "../../components/sanctuary/screen-state";
+import {usePilotMessages} from "../../lib/pilot-messages";
 import {apiJson} from "../../lib/workspace-session";
 import {STAGE_LABELS,STATUS_LABELS,profileLabel,type CompileReport,type Draft} from "../../lib/workflow-studio";
 
@@ -51,9 +52,10 @@ export function Message({msg}:{msg:{ok:boolean;text:string}|null}){
 }
 
 export function StudioLoading({loading,error,retry}:{loading:boolean;error:unknown;retry:()=>Promise<void>}){
+ const tr=usePilotMessages();
  if(isAccessDenied(error))return <AccessDeniedPanel title="Studio"/>;
  if(error)return <div role="alert" className="ui-feedback ui-feedback-error">
-  {userFacingError(error,"Something went wrong")} <button type="button" className="ui-btn" onClick={()=>void retry()}>Reload</button>
+  {tr(userFacingError(error,"Something went wrong"))} <button type="button" className="ui-btn" onClick={()=>void retry()}>{tr("Reload")}</button>
  </div>;
  if(loading)return <LoadingList label="Loading Studio"/>;
  return <p className="ui-empty">There is no workspace data to show.</p>;

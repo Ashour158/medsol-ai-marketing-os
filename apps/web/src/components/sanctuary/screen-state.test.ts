@@ -12,6 +12,11 @@ describe("feedbackView",()=>{
   expect(feedbackView({...base,loading:true})).toEqual({kind:"loading"});
   expect(feedbackView({...base,loading:true,notice:"Saved"})).toEqual({kind:"loading"});
  });
+ it("treats a permission refusal as a refusal, not as an error",()=>{
+  expect(feedbackView({...base,error:"Marketing permission denied: workflow:view"})).toEqual({kind:"refused"});
+  expect(feedbackView({...base,error:"You don't have access to this information. Ask your organization administrator if you need it."})).toEqual({kind:"refused"});
+  expect(feedbackView({...base,error:"Maker cannot approve their own submission"})).toEqual({kind:"error",message:"Maker cannot approve their own submission"});
+ });
  it("shows a notice",()=>{
   expect(feedbackView({...base,notice:"Saved"})).toEqual({kind:"notice",message:"Saved"});
  });
@@ -21,7 +26,7 @@ describe("feedbackView",()=>{
  it("returns exactly one state for every combination of its inputs",()=>{
   for(const loading of [false,true])for(const error of ["","Boom"])for(const notice of ["","Saved"]){
    const view=feedbackView({...base,loading,error,notice});
-   expect(["loading","error","notice","empty"]).toContain(view.kind);
+   expect(["loading","refused","error","notice","empty"]).toContain(view.kind);
   }
  });
 });

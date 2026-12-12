@@ -16,6 +16,7 @@ import {StudioLoading} from "../studio/StudioParts";
 import {LoadingState} from "../../components/sanctuary/FeedbackStates";
 import {LoadingList} from "./WorkspaceFields";
 import {ACCESS_DENIED_TEXT,ApiError} from "../../lib/access-denied";
+import {PilotMessageProvider} from "../../lib/pilot-messages";
 
 type Row={id:string;name:string};
 const columns:readonly DataTableColumn<Row>[]=[{key:"name",header:"Name",render:r=>r.name}];
@@ -148,5 +149,76 @@ describe("loading surfaces carry words, not just a label",()=>{
  });
  it("LoadingList has a default sentence of its own",()=>{
   expect(textOf(renderToStaticMarkup(createElement(LoadingList,{})))).toContain("Loading workspace");
+ });
+});
+
+/** Render the same element inside the Arabic pilot provider, the way an Arabic page does. */
+const arabic=(el:unknown)=>renderToStaticMarkup(createElement(PilotMessageProvider as never,{language:"ar"},el as never));
+
+describe("a refusal is not the failed surface with different words",()=>{
+ it("Feedback: refused is a calm note, failed is an alert with a retry",()=>{
+  const refused=feedback({error:"Marketing permission denied: workflow:view"});
+  const failed=feedback({error:"Maker cannot approve their own submission"});
+  expect(refused).toContain('role="note"');
+  expect(refused).toContain("sanc-empty");
+  expect(refused).not.toContain('role="alert"');
+  expect(refused).not.toContain("ui-feedback-error");
+  expect(refused).not.toContain("Reload");
+  expect(failed).toContain('role="alert"');
+  expect(failed).toContain("ui-feedback-error");
+  expect(failed).toContain("Reload");
+  expect(refused).not.toBe(failed);
+ });
+ it("DataTable: refused is a calm note, failed is an error banner",()=>{
+  const refused=table({status:"refused",what:"Results by channel"});
+  const failed=table({status:"failed",error:new ApiError("Maker cannot approve their own submission",409),onRetry:()=>{}});
+  expect(refused).toContain('role="note"');
+  expect(refused).not.toContain('role="alert"');
+  expect(refused).not.toContain("Try again");
+  expect(failed).toContain('role="alert"');
+  expect(failed).toContain("sanc-error-banner");
+  expect(refused).not.toBe(failed);
+ });
+ it("DataTable: a refusal that arrives as a failed load is still a refusal",()=>{
+  const html=table({status:"failed",error:new ApiError("Marketing permission denied: growth:view",403)});
+  expect(html).toContain('role="note"');
+  expect(html).not.toContain('role="alert"');
+  expect(html).not.toContain("Try again");
+  expect(textOf(html)).toContain("have access to this information");
+ });
+ it("DataTable: the subject and the refusal sentence are separate elements, in body text",()=>{
+  const html=table({status:"refused",what:"Results by channel"});
+  expect(html).toContain("<h3>Results by channel</h3>");
+  expect(html).toContain("<p>You don");
+  expect(html).not.toContain("Results by channel You don");
+  expect(html).not.toContain("ui-hint");
+ });
+ it("DataTable: the loading region says what it is doing, not what it is",()=>{
+  const html=table({status:"loading",caption:"Results by channel"});
+  expect(textOf(html)).toContain("Loading results");
+  expect(textOf(html)).not.toContain("Results by channel");
+ });
+});
+
+describe("the words come from the catalogue, so Arabic mode gets Arabic",()=>{
+ it("DataTable's refusal sentence",()=>{
+  const html=arabic(createElement(DataTable as never,{columns,rowKey,status:"refused",what:"النتائج"} as never));
+  expect(textOf(html)).toContain("ليست لديك صلاحية الوصول إلى هذه المعلومات");
+  expect(textOf(html)).not.toContain("You don");
+ });
+ it("DataTable's loading sentence",()=>{
+  const html=arabic(createElement(DataTable as never,{columns,rowKey,status:"loading"} as never));
+  expect(textOf(html)).toContain("جارٍ تحميل النتائج");
+ });
+ it("Feedback's refusal sentence",()=>{
+  const html=arabic(createElement(Feedback as never,{loading:false,error:"Marketing permission denied: workflow:view",notice:"",retry:async()=>{}} as never));
+  expect(textOf(html)).toContain("ليست لديك صلاحية الوصول إلى هذه المعلومات");
+  expect(textOf(html)).not.toContain("You don");
+ });
+ it("StudioLoading's failure message and its button",()=>{
+  const html=arabic(createElement(StudioLoading as never,{loading:false,error:new TypeError("fetch failed"),retry:async()=>{}} as never));
+  expect(textOf(html)).toContain("حدث خطأ ما");
+  expect(textOf(html)).toContain("إعادة التحميل");
+  expect(textOf(html)).not.toContain("Something went wrong");
  });
 });

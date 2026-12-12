@@ -3,6 +3,7 @@ import {useState,type FormEvent,type ReactNode} from "react";
 import {usePilotMessages} from "../../lib/pilot-messages";
 import {humanize} from "../../lib/ui-format";
 import {feedbackView} from "../../components/sanctuary/screen-state";
+import {RefusedNote} from "../../components/sanctuary/FeedbackStates";
 
 /** Words inside the live region, not an aria-label on it: see LoadingState for why the difference matters when the
  * stylesheet does not load. */
@@ -16,13 +17,14 @@ export function LoadingList({label}:{label?:string}){
 
 /** One surface at a time: an error replaces the skeleton, and with nothing to report the caller's sentence is shown
  * instead of an empty live region that reads as a blank screen. */
-export function Feedback({loading,error,notice,retry,emptyText}:{
- loading:boolean;error:string;notice:string;retry:()=>Promise<void>;emptyText?:string|undefined;
+export function Feedback({loading,error,notice,retry,emptyText,refusedTitle}:{
+ loading:boolean;error:string;notice:string;retry:()=>Promise<void>;emptyText?:string|undefined;refusedTitle?:string|undefined;
 }){
  const tr=usePilotMessages();
  const view=feedbackView({loading,error,notice,emptyText:emptyText??tr("Nothing here")});
  return <div aria-live="polite">
   {view.kind==="loading"&&<LoadingList/>}
+  {view.kind==="refused"&&<RefusedNote title={refusedTitle}/>}
   {view.kind==="error"&&<p role="alert" className="ui-feedback ui-feedback-error">
    <span>{view.message}</span> <button className="ui-btn ui-btn-ghost" type="button" onClick={()=>void retry()}>{tr("Reload")}</button>
   </p>}
