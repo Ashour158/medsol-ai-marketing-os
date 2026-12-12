@@ -18,6 +18,7 @@ import {assertCampaignTransition} from '@medsol/domain';
 import {randomUUID} from 'node:crypto';
 import {approvalInboxPage} from './approval-inbox.js';
 import {SYNTHETIC_LEAD_REVIEW,currentSyntheticLeadTarget,matchSyntheticQualification} from './synthetic-lead-qualification.js';
+import {SOURCE_AUTHORITY_REVIEW,readSourceAuthorityScope} from './source-authority.js';
 import {SYNTHETIC_EXPERIMENT,readSyntheticExperiment,validateSyntheticExperimentApproval} from './synthetic-experiment.js';
 import {SYNTHETIC_PRICING,readPriceProposal,validatePriceProposalApproval} from './synthetic-price-proposal.js';
 import {SYNTHETIC_CAMPAIGN_PLAN,readChannelPlan,validateChannelPlanApproval} from './synthetic-campaign-channel-plan.js';
@@ -246,6 +247,21 @@ import {EXACT_APPROVAL_EXECUTION_GRACE_MS,exactCreativeScopeHash,isExactCreative
    if(a.objectType==='Campaign' && cmd.decision==='APPROVED'){
     const history=await tx.auditEvent.findMany({where:{organizationId:cmd.organizationId,objectType:'Campaign',objectId:a.objectId,action:{in:['CAMPAIGN_CREATED','CAMPAIGN_STATUS_CHANGED']}},select:{actorType:true,actorId:true,action:true}});
     assertIndependentCampaignReviewer(cmd.approverUserId,history);
+   }
+   // E09/E20: verifying a provider or finance source is an independent tenant-level decision on
+   // the exact evidence pinned in the request; the record is this approval row and nothing else.
+   if(a.objectType===SOURCE_AUTHORITY_REVIEW){
+    const scope=readSourceAuthorityScope(a);
+    if(!scope)throw new ConflictException('Stored source authority record no longer matches the evidence it was approved on');
+    if(cmd.approverUserId===scope.requestedBy||!reviewer.oidcSubject)
+     throw new ForbiddenException('Independent OIDC source authority verifier required');
+    const actor={organizationId:cmd.organizationId,userId:reviewer.id,email:reviewer.email,role:reviewer.role,subject:reviewer.oidcSubject};
+    await assertActorPermissionInTenantTransaction(tx,actor,'MANAGE_TENANT');
+    await assertActorPermissionInTenantTransaction(tx,actor,'DECIDE_APPROVAL');
+    if(cmd.decision==='APPROVED'&&!scope.revoked&&!scope.evidence.length)
+     throw new ConflictException('A verified source authority needs the evidence it was verified on');
+    if(cmd.decision==='APPROVED'&&!scope.revoked&&(!scope.validUntil||Date.parse(scope.validUntil)<=Date.now()))
+     throw new ConflictException('The authority expired before it was verified; request it again');
    }
    if(a.objectType===SYNTHETIC_LEAD_REVIEW){
     const target=cmd.decision==='APPROVED'?await currentSyntheticLeadTarget(tx,cmd.organizationId,a.objectId):

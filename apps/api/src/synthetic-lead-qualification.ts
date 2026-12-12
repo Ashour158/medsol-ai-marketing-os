@@ -3,6 +3,8 @@ import {CAMPAIGN_EXECUTABLE_STATUSES} from '@medsol/domain';
 import {type Prisma,type Approval} from '@prisma/client';
 import {createHash} from 'node:crypto';
 import {reviewLeadQualification} from '@medsol/agent-runtime';
+import {assertLeadProvenanceUsable,internalLeadProvenance,leadProvenanceVerified,parseLeadProvenance,type LeadQualificationProvenance}
+ from './lead-qualification-provenance.js';
 export const SYNTHETIC_LEAD_REVIEW='SyntheticLeadQualification';
 const bantKeys=['budget','authority','need','timeline'] as const;
 const icpKeys=['industry','companySize','role','geography'] as const;
@@ -58,25 +60,29 @@ export async function currentSyntheticLeadTarget(tx:Prisma.TransactionClient,org
 type Target=Awaited<ReturnType<typeof currentSyntheticLeadTarget>>;
 type ScopeTarget=Pick<Target,'id'|'organizationId'|'formId'|'payloadDigest'|'consentEventId'|'createdBy'|'outcome'> &
  {form:Pick<Target['form'],'brandId'|'campaignId'|'campaignVersion'|'contentDigest'>};
-export function syntheticQualificationScope(target:ScopeTarget,requester:string,raw:unknown){
+export function syntheticQualificationScope(target:ScopeTarget,requester:string,raw:unknown,
+ provenance:LeadQualificationProvenance=internalLeadProvenance('internal:synthetic-submission/'+target.id)){
  const r=record(raw);
  if(Object.keys(r).some(k=>!['bant','icp'].includes(k)))throw new BadRequestException('Only anonymous numeric grades are permitted');
  const bant=grades(r.bant,bantKeys,1,5),icp=grades(r.icp,icpKeys,0,2);
+ // E09: the provenance is pinned, not asserted. An unverified provider or finance source cannot
+ // appear here, and the internal synthetic submission never becomes a verified real lead.
+ const pinned=assertLeadProvenanceUsable(parseLeadProvenance(provenance),'internal:synthetic-submission/'+target.id);
  const assessment=reviewLeadQualification(target.organizationId,{organizationId:target.organizationId,
-  brandId:target.form.brandId,sourceReference:'internal:synthetic-submission/'+target.id,
-  sourceReviewed:true,purposeAllowed:true,bant,icp});
+  brandId:target.form.brandId,sourceReference:pinned.sourceReference,
+  sourceReviewed:pinned.sourceFamily==='INTERNAL_SYNTHETIC'||leadProvenanceVerified(pinned),purposeAllowed:true,bant,icp});
  const scope={policy:'SYNTHETIC_QUALIFICATION_V1',organizationId:target.organizationId,submissionId:target.id,
   formId:target.formId,brandId:target.form.brandId,campaignId:target.form.campaignId,campaignVersion:target.form.campaignVersion,
   formDigest:target.form.contentDigest,submissionDigest:target.payloadDigest,consentEventId:target.consentEventId,
-  submissionCreatedBy:target.createdBy,requestedBy:requester,priorMockOutcome:target.outcome,bant,icp,assessment,
-  syntheticOnly:true as const,realLeadVerified:false as const,externalEffectsAuthorized:false as const};
+  submissionCreatedBy:target.createdBy,requestedBy:requester,priorMockOutcome:target.outcome,bant,icp,assessment,provenance:pinned,
+  syntheticOnly:true as const,realLeadVerified:pinned.realLeadVerified,externalEffectsAuthorized:false as const};
  return{scope,scopeDigest:digest(scope)};
 }
 export function matchSyntheticQualification(target:ScopeTarget,a:Approval){
  try{
   if(a.objectType!==SYNTHETIC_LEAD_REVIEW||a.organizationId!==target.organizationId||a.objectId!==target.id||
      !a.requestedBy||a.requiredAuthority!=='HUMAN_MARKETING_AUTHORITY'||!a.scopeDigest)return null;
-  const r=record(a.scope),expected=syntheticQualificationScope(target,a.requestedBy,{bant:r.bant,icp:r.icp});
+  const r=record(a.scope),expected=syntheticQualificationScope(target,a.requestedBy,{bant:r.bant,icp:r.icp},r.provenance as LeadQualificationProvenance);
   if(expected.scopeDigest!==a.scopeDigest||digest(r)!==a.scopeDigest)return null;
   return expected;
  }catch{return null;}
