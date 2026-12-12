@@ -40,3 +40,4 @@ export * from './rule-packs.js';
 export * from './rule-packs/index.js';
 export * from './generation-providers.js';
 export * from './generation-reservation.js';
+export * from './provider-attestation.js';

@@ -1179,11 +1179,25 @@ model ProviderCredential {
   organizationId String
   integrationConnectionId String
   providerKey String
+  /// OAUTH for a broker-issued token, API_KEY for a key the customer pasted. The two differ in what can
+  /// be known about them: an OAuth token has scopes and an expiry, a pasted key has neither.
+  kind String @default("OAUTH")
   encryptedAccessToken String
   encryptedRefreshToken String?
-  tokenExpiresAt DateTime
+  /// Null for API_KEY. A pasted key has no expiry, and a far-future date would be a field that something
+  /// enforces later against a value nobody chose.
+  tokenExpiresAt DateTime?
   grantedScopes Json
+  /// PENDING_ATTESTATION until a real call to the provider succeeds with this key; REJECTED when the
+  /// provider refused it, with its own error kept in attestationError.
   status String @default("PENDING_ATTESTATION")
+  /// sha256 of the key material the last attestation was run against. When it differs from the digest of
+  /// the key in the row, the credential is unattested again, so a rotated key cannot inherit the old
+  /// key's attestation.
+  attestedKeyDigest String?
+  attestedAt DateTime?
+  /// The provider's own words when a test call failed, so a customer reads why rather than a generic refusal.
+  attestationError String?
   version Int @default(1)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
