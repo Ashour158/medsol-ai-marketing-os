@@ -161,7 +161,7 @@ describe("a refusal is not the failed surface with different words",()=>{
  it("Feedback: refused is a calm note, failed is an alert with a retry",()=>{
   const refused=feedback({error:"Marketing permission denied: workflow:view"});
   const failed=feedback({error:"Maker cannot approve their own submission"});
-  expect(refused).toContain('role="note"');
+  expect(refused).toContain('role="status"');
   expect(refused).toContain("sanc-refused");
   expect(refused).not.toContain('role="alert"');
   expect(refused).not.toContain("ui-feedback-error");
@@ -174,7 +174,7 @@ describe("a refusal is not the failed surface with different words",()=>{
  it("DataTable: refused is a calm note, failed is an error banner",()=>{
   const refused=table({status:"refused"});
   const failed=table({status:"failed",error:new ApiError("Maker cannot approve their own submission",409),onRetry:()=>{}});
-  expect(refused).toContain('role="note"');
+  expect(refused).toContain('role="status"');
   expect(refused).not.toContain('role="alert"');
   expect(refused).not.toContain("Try again");
   expect(failed).toContain('role="alert"');
@@ -183,7 +183,7 @@ describe("a refusal is not the failed surface with different words",()=>{
  });
  it("DataTable: a refusal that arrives as a failed load is still a refusal",()=>{
   const html=table({status:"failed",error:new ApiError("Marketing permission denied: growth:view",403)});
-  expect(html).toContain('role="note"');
+  expect(html).toContain('role="status"');
   expect(html).not.toContain('role="alert"');
   expect(html).not.toContain("Try again");
   expect(textOf(html)).toContain("have access to this information");

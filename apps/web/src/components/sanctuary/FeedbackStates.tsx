@@ -38,12 +38,14 @@ export function LoadingState({label,count=3,variant="list"}:LoadingStateProps){
 }
 
 /** A permission refusal is not a failure and not an absence: no alert, no retry, no red, and the sentence comes from
- * the catalogue rather than from the API, so it is the same words in every language. It carries a word, not a glyph,
+ * the catalogue rather than from the API, so it is the same words in every language. It is a polite live region, not
+ * a note: when a refusal replaces a table it has to be announced, and role="status" announces it without the urgency
+ * of an alert. It carries a word, not a glyph,
  * so the marker survives a missing stylesheet and reads the same in both languages. It has no heading: the card
  * around it already names the subject, and repeating that name is what made a refusal look like an empty state. */
 export function RefusedNote(){
  const tr=usePilotMessages();
- return <div className="sanc-refused" role="note">
+ return <div className="sanc-refused" role="status">
   <div className="sanc-refused-state"><span className="sanc-refused-chip">{tr("Restricted")}</span></div>
   <p>{tr(ACCESS_DENIED_TEXT)}</p>
  </div>;
