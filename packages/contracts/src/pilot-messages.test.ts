@@ -44,8 +44,8 @@ const unescaped=(raw:string):string=>JSON.parse('"'+raw+'"') as string;
  * (780 unique); two are placeholder-only keys whose Arabic is identical to the English, which the fold
  * skips on purpose. 780 - 2 = the 778 added here. The fingerprint is over the unescaped keys, so it
  * changed when the two quoted entries started arriving with a real quote instead of a backslash. */
-const CATALOGUE_SIZE=2956;
-const CATALOGUE_FINGERPRINT="84cce650";
+const CATALOGUE_SIZE=2958;
+const CATALOGUE_FINGERPRINT="105ec289";
 
 type CatalogueEntry={key:string;value:string};
 

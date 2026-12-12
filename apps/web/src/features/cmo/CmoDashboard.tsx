@@ -5,6 +5,7 @@ import {usePilotMessages} from "../../lib/pilot-messages";
 import {formatMoney} from "../../lib/ui-format";
 import {apiJson,can,type WorkspaceSession} from "../../lib/workspace-session";
 import {MetricStrip,PageHero,SanctuaryCard,SectionGrid,DataTable,HonestStatusBadge,EmptyState,LoadingState,ErrorBanner,FilterBar,type StatItem} from "../../components/sanctuary";
+import {tableState} from "../../components/sanctuary/screen-state";
 import {COORDINATION_PATH,HEALTH_LABELS,STAGE_LABELS,type CoordinationPortfolio} from "../../lib/production-pipeline";
 import {AGE,DRAFT_SOURCE_LABELS,approvalHref,pctLabel,ageTone,budgetBars,cmoDashboardPath,figureBadge,formatMicros,isAvailable,trendPoints,type BudgetRow,type CmoDashboard,type Figure} from "../../lib/cmo-dashboard";
 
@@ -56,6 +57,8 @@ export default function CmoDashboardScreen({session}:{session:WorkspaceSession})
  if(!can(session,"dashboard:view"))return <EmptyState title={tr("Dashboard access required.")}/>;
  const hero=<PageHero title={tr("CMO command dashboard")} subtitle={tr("Budget, results, approvals, production and AI cost in one view. Every figure shows its source and review state; simulated figures are labelled.")}/>;
  if(!data)return <>{hero}{error?<ErrorBanner message={error} onRetry={()=>void load()}/>:<LoadingState/>}</>;
+ /** The tables read the same fetch the screen does: busy while it runs, failed when it failed. */
+ const tableSt=tableState({loading:busy,error,data,retry:()=>void load()});
  const approvalsWaiting=data.approvals.value.reduce((s,r)=>s+r.total,0),overdue=data.approvals.value.reduce((s,r)=>s+(r.bands[AGE[2]]??0),0);
  const waitingReview=data.production.awaitingReview.reduce((s,r)=>s+r.value,0);
  const trend=isAvailable(data.pipeline)?data.pipeline.trend.value:[];
@@ -84,7 +87,7 @@ export default function CmoDashboardScreen({session}:{session:WorkspaceSession})
   </SanctuaryCard>
   <SectionGrid columns="2">
    <SanctuaryCard title={tr("Results by channel")} badge={isAvailable(data.channels)?<Badge f={data.channels}/>:null} actions={<a href="/app/growth">{tr("Open tracking & revenue")}</a>}>
-    {isAvailable(data.channels)?<DataTable rows={channels} rowKey={r=>r.channel} emptyTitle={tr("No tracked results yet.")} columns={[
+    {isAvailable(data.channels)?<DataTable {...tableSt} rows={channels} rowKey={r=>r.channel} emptyTitle={tr("No tracked results yet.")} columns={[
      {key:"c",header:tr("Channel"),render:r=>r.channel},{key:"p",header:tr("Publications"),align:"end",render:r=>r.publications},
      {key:"v",header:tr("Link visits"),align:"end",render:r=>r.visits},{key:"l",header:tr("Leads"),align:"end",render:r=>r.leads+(r.simulatedLeads?" (+"+r.simulatedLeads+" "+tr("simulated")+")":"")},
      {key:"q",header:tr("Qualified"),align:"end",render:r=>r.qualified},{key:"o",header:tr("Opportunities"),align:"end",render:r=>r.opportunities},{key:"w",header:tr("Customers"),align:"end",render:r=>r.customers}]}/>
@@ -98,7 +101,7 @@ export default function CmoDashboardScreen({session}:{session:WorkspaceSession})
     {isAvailable(data.pipeline)&&<p className="ws-muted">{tr("Solid: leads · dashed: qualified, per week")}</p>}
    </SanctuaryCard>
    <SanctuaryCard title={tr("Approvals waiting")} badge={<Badge f={data.approvals}/>} actions={<a href={data.approvals.href}>{tr("Open approvals")}</a>}>
-    <DataTable rows={data.approvals.value} rowKey={r=>r.objectType} emptyTitle={tr("Nothing waiting for approval.")} columns={[
+    <DataTable {...tableSt} rows={data.approvals.value} rowKey={r=>r.objectType} emptyTitle={tr("Nothing waiting for approval.")} columns={[
      {key:"t",header:tr("Type"),render:r=><a href={approvalHref(r)}>{r.objectType}</a>},
      ...AGE.map(a=>({key:a,header:tr(a),align:"end" as const,render:(r:typeof data.approvals.value[number])=>r.bands[a]??0})),
      {key:"m",header:tr("Mine to decide"),align:"end",render:r=>r.actionableByMe},
@@ -107,7 +110,7 @@ export default function CmoDashboardScreen({session}:{session:WorkspaceSession})
    </SanctuaryCard>
    <StuckProduction session={session}/>
    <SanctuaryCard title={tr("Production status")} actions={<a href={data.production.href}>{tr("Open campaigns")}</a>}>
-    <DataTable rows={data.production.campaignsByPhase.value} rowKey={r=>r.status} emptyTitle={tr("No campaigns yet.")} columns={[
+    <DataTable {...tableSt} rows={data.production.campaignsByPhase.value} rowKey={r=>r.status} emptyTitle={tr("No campaigns yet.")} columns={[
      {key:"s",header:tr("Campaign phase"),render:r=>r.status},{key:"n",header:tr("Campaigns"),align:"end",render:r=>r.count}]}/>
     <ul>{data.production.awaitingReview.map(r=><li key={r.kind}><a href={r.href}>{tr(REVIEW_LABEL[r.kind]??r.kind)}</a> — {r.value} <Badge f={r}/></li>)}</ul>
    </SanctuaryCard>

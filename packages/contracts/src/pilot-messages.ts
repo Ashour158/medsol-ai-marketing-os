@@ -2967,6 +2967,8 @@ const AR:Readonly<Record<string,string>>={
  "You need workflow:view to open the blueprint studio.":"تحتاج إلى workflow:view لفتح استوديو المخطط.",
  "You need workflow:view to open the workflow studio.":"تحتاج إلى workflow:view لفتح استوديو سير العمل.",
  "You need workflow:view to see agent teams.":"تحتاج إلى workflow:view لعرض فرق الوكلاء.",
+ "Loading results":"جارٍ تحميل النتائج",
+ "Restricted":"مقيّد",
 };
 /** True when the English operator message has an Arabic entry (used by the web key-coverage test). */
 export function hasPilotArabic(english:string):boolean{return Object.hasOwn(AR,english)&&!!AR[english];}
