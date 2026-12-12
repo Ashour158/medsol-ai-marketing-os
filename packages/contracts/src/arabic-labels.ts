@@ -189,8 +189,10 @@ export const TARGET_STATE_AR: ArabicLabels<TargetState> = {
  NOT_IMPLEMENTED: 'غير منفَّذ',
  DRAFT_ONLY: 'مسودة فقط',
  PARTIAL: 'جزئي',
+ BUILT_AWAITING_ACCEPTANCE: 'مبنيّ بانتظار القبول',
  VERIFIED_IMPLEMENTED: 'منفَّذ ومتحقَّق منه',
  DEFERRED: 'مؤجَّل',
+ BLOCKED_EXTERNAL: 'محجوب بعامل خارجي',
 };
 
 /** `TargetRelease` (blueprint-v2.ts:10). No Arabic, and none invented: R0-R7 are release
