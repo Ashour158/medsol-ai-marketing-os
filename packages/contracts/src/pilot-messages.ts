@@ -1,7 +1,16 @@
 /** Operator copy shared by the pilot workspace UI. Data and unknown messages retain their original text. */
 export type PilotLanguage="en"|"ar";
 const AR:Readonly<Record<string,string>>={
+ " Start one below.":" ابدأ واحدًا أدناه.",
+ "Added steps: ":"الخطوات المضافة: ",
+ "Changed steps: ":"الخطوات المتغيرة: ",
+ "Edit ":"تعديل ",
  "Get started":"ابدأ",
+ "Move to rev ":"النقل إلى الإصدار ",
+ "New connections: ":"الاتصالات الجديدة: ",
+ "Removed connections: ":"الاتصالات المحذوفة: ",
+ "Removed steps: ":"الخطوات المحذوفة: ",
+ "Retry “":"إعادة محاولة “",
  "Setup progress":"تقدّم الإعداد",
  "Continue":"متابعة",
  "Company profile":"ملف الشركة",
