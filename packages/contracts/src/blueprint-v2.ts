@@ -1759,7 +1759,7 @@ export const TARGET_DEFECTS:readonly TargetDefect[]=[
   gate:'FIRST_REAL_SEND',owner:'MarketingOsSocial'},
  {id:'D05',title:'campaign-publication declares a block reason nothing produces',
   evidence:['apps/api/src/campaign-publication.service.ts'],
-  reasoning:'The reason audience_consent_and_suppression_not_verified is declared and nothing produces it, which is the declared-with-no-producer shape: a control that reads as present and is not. It does not block the pilot because no publication reaches a real channel today.',
+  reasoning:'audience_consent_and_suppression_not_verified is an entry in SANDBOX_LIMITATIONS rather than a block reason anything emits, which is the declared-with-no-producer shape: a control that reads as present and is not. It does not block the pilot because no publication reaches a real channel today.',
   blocker:'Produce the reason from the consent ledger on the publication path, or delete the declaration; a test that a publication without verified consent returns that exact reason.',
   gate:'FIRST_REAL_SEND',owner:'MarketingOsPublish'},
  {id:'D06',title:'AgentConversation and AgentConversationMessage have no DELETE policy, and nothing deletes them',
@@ -1787,11 +1787,16 @@ export const TARGET_DEFECTS:readonly TargetDefect[]=[
   reasoning:'E01 blockers name two remaining halves. Authorised website extraction is work and now has a governed primitive. Source authority verification is a decision: the blocker itself records profileAuthoritative:false, and no amount of code makes a source authoritative. Recording it here as work would put a decision in the pile a developer can empty.',
   blocker:'The owner records which sources are authoritative for the business profile and on what evidence, so profileAuthoritative can be set true with a reason; until then E01 stays open whatever the code does.',
   gate:'GENERAL_AVAILABILITY',owner:'OwnerDecision'},
- {id:'D11',title:'A translated screen renders "SUCCESS" twice with no separator between them',
+ {id:'D11',title:'The shared simulation badge renders its value and separator with no space between them',
   evidence:['apps/web/src/features/social/SocialPublishing.tsx'],
   reasoning:'At the Simulation badge the value and its separator are separate JSX children with a newline between them, and JSX drops a newline-only text node, so the reader sees Simulation: SUCCESSSUCCESS. A copy pass found it and correctly preserved the rendered English byte for byte rather than fixing it inside a translation diff, which is why it is a row and not a silent edit.',
   blocker:'Render the separator as its own text node or as part of one template string, and add a render test that asserts the visible text of that badge, so the next copy pass cannot preserve the defect again.',
   gate:'GENERAL_AVAILABILITY',owner:'MarketingOsSocial'},
+ {id:'D12',title:'The defect register has no reader outside its own test',
+  evidence:['packages/contracts/src/blueprint-v2.ts'],
+  reasoning:'TARGET_DEFECTS is exported from the package root but nothing in the product reads it: the only consumer is its own test. A register nobody consults is the same defect it was built to record, a declaration with no reader, and it would rot like the fields it replaced. Recorded rather than quietly fixed, because the fix is a change to the launch gate rather than to this list.',
+  blocker:'Have the go/no-go gate report the open defects that block the gate it is evaluating, so the list is read on every launch check and not only in CI.',
+  gate:'GENERAL_AVAILABILITY',owner:'MarketingOsContracts'},
 ];
 /** Defects the register holds, by the gate they block. */
 export function defectsAtGate(gate:TargetDefectGate):readonly TargetDefect[]{return TARGET_DEFECTS.filter(d=>d.gate===gate);}
