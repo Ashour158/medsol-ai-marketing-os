@@ -1,0 +1,16 @@
+// Lane C: the launch loop's hand-off read. One server call answers where a campaign is and what comes next.
+import {Body,Controller,Get,Param,Post,Req} from '@nestjs/common';
+import {PrismaService} from '../prisma.service.js';
+import {CampaignService} from '../campaign.service.js';
+import {LaunchSpineOperations} from '../launch-spine/launch-spine.js';
+import type {MarketingHttpRequest} from '../marketing-http.js';
+
+@Controller()
+export class LaunchSpineController{
+ private readonly spine:LaunchSpineOperations;
+ constructor(db:PrismaService,campaigns:CampaignService){this.spine=new LaunchSpineOperations(db,campaigns);}
+ @Get('marketing/launch-spine/:campaignId/next')
+ next(@Req() req:MarketingHttpRequest,@Param('campaignId') campaignId:string){return this.spine.next(req.identity,campaignId);}
+ @Post('marketing/launch-spine/:campaignId/advance')
+ advance(@Req() req:MarketingHttpRequest,@Param('campaignId') campaignId:string,@Body() b:unknown){return this.spine.advance(req.identity,campaignId,b);}
+}
