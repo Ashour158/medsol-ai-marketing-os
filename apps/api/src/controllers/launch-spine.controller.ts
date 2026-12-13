@@ -13,4 +13,6 @@ export class LaunchSpineController{
  next(@Req() req:MarketingHttpRequest,@Param('campaignId') campaignId:string){return this.spine.next(req.identity,campaignId);}
  @Post('marketing/launch-spine/:campaignId/advance')
  advance(@Req() req:MarketingHttpRequest,@Param('campaignId') campaignId:string,@Body() b:unknown){return this.spine.advance(req.identity,campaignId,b);}
+ @Post('marketing/launch-spine/:campaignId/production')
+ startProduction(@Req() req:MarketingHttpRequest,@Param('campaignId') campaignId:string,@Body() b:unknown){return this.spine.startProduction(req.identity,campaignId,b);}
 }
