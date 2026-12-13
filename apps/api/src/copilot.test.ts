@@ -1,6 +1,6 @@
 import {describe,expect,it} from 'vitest';
 import {strategySummary,validateCampaignStrategy} from './campaign-strategy.js';
-import {ALLOCATION_METHOD} from './budget-allocation.js';
+import {ALLOCATION_METHOD,formatMinorAmount} from './budget-allocation.js';
 import {parseStoryboard} from './motion-storyboard.js';
 import {acceptAnswer,buildDraft,detectSkill,guidedTurn,initialState,nextQuestion,parseModelDraft,parseState,prefillFromContext,redactSecrets,
  splitBudget,toBriefDetails,toCampaignStrategy,toMotionStoryboard,SKILL_QUESTIONS,type BriefDraft,type StoryboardDraft,type StrategyDraft} from './copilot-skills.js';
@@ -67,6 +67,16 @@ describe('WF96 co-pilot skills',()=>{
  });
  it('review intent triggers the review checks',()=>{
   expect(guidedTurn(initialState(),'check this for mistakes').runReview).toBe(true);
+ });
+ it('converts the budget with the currency minor-unit exponent (JPY 0, EGP 2, KWD 3)',()=>{
+  const at=(currency:string)=>(buildDraft('STRATEGY',{objectives:'Grow awareness',audience:'Women 30-50',messages:'Expert care close to home',channels:'SOCIAL',budget:'1000',currency,startDate:'2027-01-01',endDate:'2027-01-31'}) as StrategyDraft).budgetMinor;
+  expect(at('JPY')).toBe(1000);
+  expect(at('EGP')).toBe(100000);
+  expect(at('KWD')).toBe(1000000);
+ });
+ it('formats KWD and BHD with three decimals in reviewer sentences',()=>{
+  expect(formatMinorAmount(1000000,'KWD')).toBe('1,000.000 KWD');
+  expect(formatMinorAmount(1000,'JPY')).toBe('1,000 JPY');
  });
  it('maps a strategy draft to a plan the E06 owner accepts',()=>{
   const d=buildDraft('STRATEGY',{objectives:'Grow awareness',audience:'Women 30-50',messages:'Expert care close to home',channels:'SOCIAL; SEARCH',budget:'1000',currency:'EGP',startDate:'2027-01-01',endDate:'2027-01-31'}) as StrategyDraft;
