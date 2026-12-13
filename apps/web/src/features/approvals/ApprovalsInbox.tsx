@@ -113,7 +113,7 @@ export default function ApprovalsInbox({session}:{session:WorkspaceSession}){
   {confirmation&&<fieldset ref={confirmRef} tabIndex={-1} className="ui-fieldset" role="group">
    <legend>{tr(confirmation.decision==="APPROVED"?"Confirm selected approvals":"Confirm selected rejections")}</legend>
    <p>{tr("You are about to decide on these requests with the reason:")} “{reason.trim()}”</p>
-   <ul>{confirmed.map(row=><li key={row.id}>{title(row)}{row.brandName&&" · "+row.brandName}</li>)}</ul>
+   <ul>{confirmed.map(row=><li key={row.id} ref={node=>{if(node&&new URLSearchParams(window.location.search).get("item")===row.id&&!node.dataset.reached){node.dataset.reached="true";node.scrollIntoView?.({block:"center"});}}}>{title(row)}{row.brandName&&" · "+row.brandName}</li>)}</ul>
    <button type="button" className="ui-btn ui-btn-primary" disabled={confirmed.length!==confirmation.ids.length||confirmed.some(row=>!row.canVote||elapsed(row))||reason.trim().length<3} onClick={()=>void decide(confirmed,confirmation.decision)}>{tr("Confirm")}</button>
    <button type="button" className="ui-btn" onClick={()=>setConfirmation(null)}>{tr("Cancel")}</button>
   </fieldset>}

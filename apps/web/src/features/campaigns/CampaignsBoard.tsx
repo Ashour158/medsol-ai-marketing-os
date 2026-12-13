@@ -1,4 +1,5 @@
 "use client";
+import {loopHref,searchItem} from "../../lib/daily-loop";
 import {friendlyError} from "../../lib/k6";
 import {campaignCode} from "../../lib/organization";
 import {usePilotLanguage,usePilotMessages} from "../../lib/pilot-messages";
@@ -54,11 +55,11 @@ export default function CampaignsBoard({session}:{session:WorkspaceSession}){
  const [form,setForm]=useState({name:"",objectiveId:"",brandId:"",riskLevel:"R1"}),[creating,setCreating]=useState(false);
  const edit=can(session,"campaign:edit");
  const load=useCallback(async()=>{
-  try{const [c,o,p]=await Promise.all([apiJson<Campaign[]>("campaigns"),apiJson<Objective[]>("objectives").catch(()=>[]),apiJson<Portfolio>("campaigns/portfolio").catch(()=>null)]);setCampaigns(c);setObjectives(p?.objectiveOptions??o);setPortfolio(p);}
+  try{const [c,o,p]=await Promise.all([apiJson<Campaign[]>("campaigns"),apiJson<Objective[]>("objectives").catch(()=>[]),apiJson<Portfolio>("campaigns/portfolio").catch(()=>null)]);setCampaigns(c);setQuery(c.find(i=>i.id===searchItem())?.name??"");setObjectives(p?.objectiveOptions??o);setPortfolio(p);}
   catch(e){setMsg({ok:false,text:friendlyError(e)});setCampaigns([]);}
  },[]);
  useEffect(()=>{void load();},[load]);
- const run=async(fn:()=>Promise<unknown>,ok:string)=>{setBusy(true);setMsg(null);try{await fn();await load();setMsg({ok:true,text:ok});return true;}catch(e){setMsg({ok:false,text:friendlyError(e)});return false;}finally{setBusy(false);}};
+ const run=async(fn:()=>Promise<unknown>,ok:string)=>{setBusy(true);setMsg(null);try{await fn();await load();window.dispatchEvent(new Event("loop-change"));setMsg({ok:true,text:ok});return true;}catch(e){setMsg({ok:false,text:friendlyError(e)});return false;}finally{setBusy(false);}};
  const ids=()=>({commandId:crypto.randomUUID(),correlationId:crypto.randomUUID(),organizationId:session.organizationId});
  const filtered=useMemo(()=>(campaigns??[]).filter(c=>(c.name+" "+c.code).toLowerCase().includes(query.toLowerCase())),[campaigns,query]);
  const row=(id:string)=>portfolio?.campaigns.find(r=>r.campaignId===id);
@@ -106,7 +107,7 @@ export default function CampaignsBoard({session}:{session:WorkspaceSession}){
      <div className="ui-column-head"><span>{tr(stage.label)}</span><span className="ui-count">{items.length}</span></div>
      {items.map(c=>{const item=row(c.id);return <article key={c.id} className="ui-tile">
       <div className="ui-tile-top"><span className={"ui-badge ui-badge-"+c.status.toLowerCase()}>{tr(humanize(c.status))}</span><span className="ui-muted">{c.riskLevel}</span></div>
-      <h4>{c.name}</h4>
+      <h4><a href={loopHref("campaigns",c.id)}>{c.name}</a></h4>
       <p className="ui-muted">{objectiveName(c.objectiveId)} {tr("· updated")} {relativeTime(c.updatedAt,new Date(),locale)}</p>
       {item&&<>
        {item.budgetsByCurrency?.length?item.budgetsByCurrency.map(budget=><Budget key={budget.currency} m={budget}/>):<Budget m={item.money}/>}

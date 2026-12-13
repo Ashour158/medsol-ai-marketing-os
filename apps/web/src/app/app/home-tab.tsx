@@ -4,6 +4,7 @@ import {useEffect,useState,type CSSProperties} from "react";
 import {legacyRoleTemplate,visibleTabs,type ObservanceOccurrence,type TabLayout} from "@medsol/contracts";
 import {safeAppLink} from "../../lib/notifications-reports";
 import type {ResolvedSession} from "../../lib/workspace-shell";
+import Priorities from "./priorities";
 import RevenueBriefCard from "../../features/growth/RevenueBriefCard";
 import SetupChecklist from "../../features/setup/SetupChecklist";
 import {homeFlow} from "../../lib/workspace-experience";
@@ -25,7 +26,8 @@ export default function HomeTab({session,layout}:{session:ResolvedSession;layout
    .then(setBrief).catch(e=>setBriefError(e instanceof Error?e.message:tr("Brief unavailable")));
  },[session.organizationId]);
 
- const canCalendar=session.permissions.includes("calendar:view");
+ const manager=session.roleKey==="marketing-manager"||session.roleKey==="marketing-director";
+ const canCalendar=!manager&&session.permissions.includes("calendar:manage");
  useEffect(()=>{
   if(!canCalendar)return;
   const from=iso(new Date()),to=iso(new Date(Date.now()+21*86400000));
@@ -38,7 +40,7 @@ export default function HomeTab({session,layout}:{session:ResolvedSession;layout
  const visible=visibleTabs(session.permissions,layout,session.roleKey,session.brandScoped===true);
  const visibleIds=new Set(visible.map(t=>t.id));
  const flow=homeFlow(session.roleKey??legacyRoleTemplate(session.role).key,visible);
- const activeSections=brief?brief.sections.filter(s=>s.count>0):[];
+ const activeSections=brief?brief.sections.filter(s=>!["moments-this-week","prep-opening"].includes(s.id)).map(s=>({...s,items:s.items.filter(i=>priorityHref(i.link))})).map(s=>({...s,count:s.items.length})).filter(s=>s.count>0):[];
  const shownSections=priorityFilter==="all"?activeSections:activeSections.filter(s=>s.id===priorityFilter);
  const totalAttention=activeSections.reduce((sum,s)=>sum+s.count,0);
  function priorityHref(link:string|null){
@@ -54,6 +56,7 @@ export default function HomeTab({session,layout}:{session:ResolvedSession;layout
 
  return <div className="ui-page">
   <SetupChecklist session={session}/>
+  {manager&&<Priorities session={session} visible={visibleIds}/>}
   <section className="sanc-hero ws-desk-hero">
    <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-end",gap:16,flexWrap:"wrap"}}>
     <div>
@@ -70,7 +73,7 @@ export default function HomeTab({session,layout}:{session:ResolvedSession;layout
     {flow.actions.slice(1).map(tab=><a key={tab.id} className="ui-btn" href={workspaceSectionHref(tab.id)}>{ar?tab.labelAr:tab.label}</a>)}
    </div>
    <div className="sanc-kpi-grid" style={{marginBlockStart:18}}>
-    {visibleIds.has("inbox")&&<a href="/app/inbox" className="sanc-kpi">
+    {!manager&&visibleIds.has("inbox")&&<a href="/app/inbox" className="sanc-kpi">
      <span className="sanc-kpi-label">{tr("Needs attention")}</span>
      <span className="sanc-kpi-value">{brief?totalAttention:"—"}</span>
     </a>}
@@ -123,6 +126,6 @@ export default function HomeTab({session,layout}:{session:ResolvedSession;layout
     </li>)}</ul>}
    </section>}
   </div>
-  {(visibleIds.has("growth")||visibleIds.has("cmo"))&&<RevenueBriefCard session={session}/>}
+  {!manager&&(visibleIds.has("growth")||visibleIds.has("cmo"))&&<RevenueBriefCard session={session}/>}
  </div>;
 }
