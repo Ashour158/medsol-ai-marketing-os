@@ -464,7 +464,7 @@ async function forward(request: NextRequest, context: { params: Promise<{ path: 
 (resource==="production"&&!(request.method==="GET"&&path.length===2&&path[1]==="coordination")) ||
 // E09/E20 source authority: one record per provider or finance source, decided in the approvals inbox.
 (resource==="source-authority"&&!sourceAuthorityRouteAllowed(request.method,path)) ||
- (resource==="launch-spine"&&!(request.method==="GET"&&path.length===3&&path[2]==="next")) ||
+ (resource==="launch-spine"&&!((request.method==="GET"&&path.length===3&&path[2]==="next")||(request.method==="POST"&&path.length===3&&path[2]==="advance"))) ||
 (resource==="studio"&&!k9RouteAllowed(request.method,path)&&!z7bRouteAllowed(request.method,path)) ||
 ((resource==="custom-fields"||resource==="kpis")&&!k10RouteAllowed(request.method,path)) ||
 (X3_RESOURCES.has(resource)&&!x3RouteAllowed(request.method,path)&&!y6RouteAllowed(request.method,path)&&!z6bRouteAllowed(request.method,path)) ||

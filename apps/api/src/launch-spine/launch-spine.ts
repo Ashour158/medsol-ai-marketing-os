@@ -5,7 +5,9 @@
 // campaign-phase.ts, and the campaign's own Approval row. Nothing here decides anything, moves anything or
 // re-implements a gate: the approval engine stays the only thing that decides an approval, and
 // CampaignService.transition stays the only thing that moves a campaign.
-import {ForbiddenException, Injectable, NotFoundException} from '@nestjs/common';
+import {BadRequestException, ForbiddenException, Injectable, NotFoundException} from '@nestjs/common';
+import {TransitionCampaignCommandSchema} from '@medsol/contracts';
+import {CampaignService} from '../campaign.service.js';
 import type {VerifiedIdentity} from '../oidc-identity.js';
 import {PrismaService, withMarketingTenant} from '../prisma.service.js';
 import {NEXT_ACTION, statusLabel} from '../campaign-phase.js';
@@ -99,7 +101,7 @@ export function loopState(row: {
 
 @Injectable()
 export class LaunchSpineOperations {
-  constructor(private readonly db: PrismaService) {}
+  constructor(private readonly db: PrismaService, private readonly campaigns: CampaignService) {}
 
   /**
    * Where this campaign sits in the launch loop, and what the next action is. One tenant transaction, two
@@ -122,5 +124,29 @@ export class LaunchSpineOperations {
       });
       return loopState({...campaign, approval: approval ?? null});
     });
+  }
+
+  /**
+   * The write half of the hand-off: move a campaign one stage along the loop.
+   *
+   * This method does not decide anything. It parses the command, passes the caller's identity straight through
+   * to CampaignService.transition, and returns where the campaign now sits. Whether this person may make this
+   * move, whether the gates are satisfied, whether the version is stale, whether the maker may also be the
+   * checker: all of that is the service's answer, not this method's. If a line ever appears here that reads a
+   * role or compares a user id, the spine has started becoming an approval engine and that line is wrong.
+   */
+  async advance(identity: VerifiedIdentity | undefined, campaignId: string, raw: unknown): Promise<LoopState> {
+    if (!identity || !identity.organizationId || !identity.userId) throw new ForbiddenException('Verified tenant user required');
+    if (typeof campaignId !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(campaignId)) throw new NotFoundException('Campaign not found');
+    const body = raw !== null && typeof raw === 'object' && !Array.isArray(raw) ? raw as Record<string, unknown> : {};
+    const parsed = TransitionCampaignCommandSchema.safeParse({
+      ...body,
+      campaignId,
+      organizationId: identity.organizationId,
+      correlationId: typeof body.correlationId === 'string' && body.correlationId !== '' ? body.correlationId : body.commandId,
+    });
+    if (!parsed.success) throw new BadRequestException('A move needs a commandId and the stage to move to');
+    await this.campaigns.transition(parsed.data, identity.userId);
+    return this.next(identity, campaignId);
   }
 }

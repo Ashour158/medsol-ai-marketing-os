@@ -43,6 +43,7 @@ export function permissionForMarketingRoute(method: string, path: string): Marke
   if(method==='POST'&&path==='/marketing/tenancy/onboarding')return null;
   // Lane C: the launch loop hand-off read (where a campaign is and what comes next).
   if(method==='GET'&&/^\/marketing\/launch-spine\/[A-Za-z0-9_-]+\/next$/.test(path))return 'READ_PORTFOLIO';
+  if(method==='POST'&&/^\/marketing\/launch-spine\/[A-Za-z0-9_-]+\/advance$/.test(path))return 'MANAGE_CAMPAIGN';
   // E31: session-less signed provider webhooks; BootstrapAuthGuard exempts them and the handler verifies the signature.
   if(method==='POST'&&/^\/webhooks\/email\/(sendgrid|mailgun)\/[^/]+$/.test(path))return null;
   if(method==='GET'&&path==='/marketing/workspace/preferences')return null;

@@ -104,4 +104,8 @@ describe('the route this read serves carries a permission', () => {
   it('maps the loop hand-off read onto a portfolio read', () => {
     expect(permissionForMarketingRoute('GET','/marketing/launch-spine/cmp-1/next')).toBe('READ_PORTFOLIO');
   });
+
+  it('maps the loop hand-off move onto the campaign manage permission', () => {
+    expect(permissionForMarketingRoute('POST','/marketing/launch-spine/cmp-1/advance')).toBe('MANAGE_CAMPAIGN');
+  });
 });
