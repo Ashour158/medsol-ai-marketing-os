@@ -89,5 +89,6 @@
   "Choose a report and date range, then run it. Simulated results are labelled.": "اختر تقريرًا ونطاقًا زمنيًا ثم شغّله. تُميَّز نتائج المحاكاة بوضوح.",
   "Get help": "الحصول على المساعدة",
   "Loading setup…": "جارٍ تحميل الإعداد…",
-  "An independent reviewer must decide.": "يجب أن يتخذ مراجع مستقل القرار."
+  "An independent reviewer must decide.": "يجب أن يتخذ مراجع مستقل القرار.",
+  "Spent {spent}% and committed {committed}% of budget": "تم إنفاق {spent}٪ والالتزام بنسبة {committed}٪ من الميزانية"
 }

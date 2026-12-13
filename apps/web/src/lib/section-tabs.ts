@@ -17,3 +17,13 @@ export function resolveActiveSection(sections:readonly SectionSpec[],requested:s
 export function markVisited(visited:readonly string[],id:string):string[]{
  return id===""||visited.includes(id)?[...visited]:[...visited,id];
 }
+
+/** Move focus in visual order without activating a new workspace route. */
+export function tabFocusIndex(key:string,index:number,count:number,rtl:boolean){
+ if(count<1||index<0||index>=count)return null;
+ if(key==="Home")return 0;
+ if(key==="End")return count-1;
+ if(key!=="ArrowLeft"&&key!=="ArrowRight")return null;
+ const direction=(key==="ArrowLeft")===rtl?1:-1;
+ return (index+direction+count)%count;
+}

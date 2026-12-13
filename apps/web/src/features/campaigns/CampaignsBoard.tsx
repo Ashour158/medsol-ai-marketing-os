@@ -29,7 +29,7 @@ function Budget({m}:{m:Money}){
  if(!("plannedMinor" in m))return null;
  const used=percentOf(m.actualMinor,m.plannedMinor),committed=percentOf(m.committedMinor,m.plannedMinor);
  return <div className="ui-budget">
-  <div className="ui-budget-bar" role="img" aria-label={"Spent "+(used??0)+"% and committed "+(committed??0)+"% of budget"}>
+  <div className="ui-budget-bar" role="img" aria-label={tr("Spent {spent}% and committed {committed}% of budget").replace("{spent}",String(used??0)).replace("{committed}",String(committed??0))}>
    <span className="ui-budget-committed" style={{width:(committed??0)+"%"}}/><span className="ui-budget-spent" style={{width:(used??0)+"%"}}/></div>
   <p className="ui-muted">{money(m.actualMinor,m.currency)} {tr("spent ·")} {money(m.committedMinor,m.currency)} {tr("committed ·")} {money(m.plannedMinor,m.currency)} {tr("budget")}</p>
  </div>;
@@ -108,7 +108,7 @@ export default function CampaignsBoard({session}:{session:WorkspaceSession}){
      <div className="ui-column-head"><span>{tr(stage.label)}</span><span className="ui-count">{items.length}</span></div>
      {items.map(c=>{const item=row(c.id);return <article key={c.id} className="ui-tile">
       <div className="ui-tile-top"><span className={"ui-badge ui-badge-"+c.status.toLowerCase()}>{tr(humanize(c.status))}</span><span className="ui-muted">{c.riskLevel}</span></div>
-      <h4><a href={loopHref("campaigns",c.id)}>{c.name}</a></h4>
+      <h3><a href={loopHref("campaigns",c.id)}>{c.name}</a></h3>
       <p className="ui-muted">{objectiveName(c.objectiveId)} {tr("· updated")} {relativeTime(c.updatedAt,new Date(),locale)}</p>
       {item&&<>
        {item.budgetsByCurrency?.length?item.budgetsByCurrency.map(budget=><Budget key={budget.currency} m={budget}/>):<Budget m={item.money}/>}

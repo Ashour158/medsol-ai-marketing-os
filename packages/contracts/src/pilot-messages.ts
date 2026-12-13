@@ -4402,6 +4402,7 @@ const AR:Readonly<Record<string,string>>={
  "Submit an objective for another person to approve before creating a campaign.":"أرسل هدفًا ليعتمده شخص آخر قبل إنشاء الحملة.",
  "To do":"مطلوب",
  "Waiting for review":"بانتظار المراجعة",
+ "Spent {spent}% and committed {committed}% of budget":"تم إنفاق {spent}٪ والالتزام بنسبة {committed}٪ من الميزانية",
 };
 /** True when the English operator message has an Arabic entry (used by the web key-coverage test). */
 export function hasPilotArabic(english:string):boolean{return Object.hasOwn(AR,english)&&!!AR[english];}
