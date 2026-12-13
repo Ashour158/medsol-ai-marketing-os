@@ -7,6 +7,7 @@ import type {ResolvedSession} from "../../lib/workspace-shell";
 import {loopError} from "../../lib/desk";
 import CreatorDesk from "./creator-desk";
 import ApprovalsInbox from "../../features/approvals/ApprovalsInbox";
+import {briefCopy} from "../../lib/brief-copy";
 import Priorities from "./priorities";
 import RevenueBriefCard from "../../features/growth/RevenueBriefCard";
 import SetupChecklist from "../../features/setup/SetupChecklist";
@@ -99,19 +100,19 @@ export default function HomeTab({session,layout}:{session:ResolvedSession;layout
     </div>
     {activeSections.length>1&&<div className="ui-chips" style={{marginBlockEnd:10}}>
      <button type="button" className={"ui-chip"+(priorityFilter==="all"?" ui-chip-on":"")} onClick={()=>setPriorityFilter("all")}>{tr("All")}</button>
-     {activeSections.map(s=><button key={s.id} type="button" className={"ui-chip"+(priorityFilter===s.id?" ui-chip-on":"")} onClick={()=>setPriorityFilter(s.id)}>{s.title} <span className="ui-count">{s.count}</span></button>)}
+     {activeSections.map(s=><button key={s.id} type="button" className={"ui-chip"+(priorityFilter===s.id?" ui-chip-on":"")} onClick={()=>setPriorityFilter(s.id)}><bdi>{briefCopy(s.title,tr)}</bdi> <span className="ui-count">{s.count}</span></button>)}
     </div>}
     {!brief&&!briefError&&<p role="status">{tr("Preparing your daily brief…")}</p>}
     {shownSections.length>0?<div style={{display:"grid",gap:10}}>
      {shownSections.map(s=><div key={s.id} className="alpha-stage" style={{borderBlockStartColor:"var(--tone-coral)"}}>
       <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8}}>
-       <strong>{s.title}</strong>
+       <strong><bdi>{briefCopy(s.title,tr)}</bdi></strong>
        <span className="sanc-step-tag sanc-pill-coral">{s.count}</span>
       </div>
       <ul style={{listStyle:"none",padding:0,margin:"8px 0 0",display:"grid",gap:5,fontSize:".84rem"}}>
        {s.items.slice(0,5).map((i,n)=>{const href=priorityHref(i.link);return <li key={n} style={{display:"flex",justifyContent:"space-between",gap:10,flexWrap:"wrap"}}>
-        {href?<a href={href} style={{fontWeight:600}}>{i.label}</a>:<span>{i.label}</span>}
-        <span className="alpha-subtle">{i.detail}</span>
+        {href?<a href={href} style={{fontWeight:600}}><bdi>{briefCopy(i.label,tr)}</bdi></a>:<span><bdi>{briefCopy(i.label,tr)}</bdi></span>}
+        <span className="alpha-subtle"><bdi>{briefCopy(i.detail,tr)}</bdi></span>
        </li>;})}
       </ul>
      </div>)}
