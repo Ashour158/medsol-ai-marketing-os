@@ -120,6 +120,10 @@ describe('the route this read serves carries a permission', () => {
   it('maps the schedule boundary onto the campaign manage permission', () => {
     expect(permissionForMarketingRoute('POST','/marketing/launch-spine/cmp-1/schedule')).toBe('MANAGE_CAMPAIGN');
   });
+
+  it('maps the report boundary onto the campaign manage permission', () => {
+    expect(permissionForMarketingRoute('POST','/marketing/launch-spine/cmp-1/report')).toBe('MANAGE_CAMPAIGN');
+  });
 });
 
 describe('the production boundary walks the statuses between an approved plan and content in production', () => {
@@ -223,6 +227,26 @@ describe('the schedule boundary stops at READY and says it sends nothing', () =>
       const state = loopState(row(status), NOW);
       expect(state.simulated, status).toBe(true);
       expect(state.simulatedNote, status).toContain('sends nothing');
+    }
+  });
+});
+
+describe('the report boundary takes scheduled work live, where results are read', () => {
+  it('takes a scheduled campaign live', () => {
+    expect(stagePath('READY','LIVE')).toEqual(['LIVE']);
+  });
+
+  it('walks reviewed work the rest of the way when nothing is in the way', () => {
+    expect(stagePath('REVIEW','LIVE')).toEqual(['READY','LIVE']);
+  });
+
+  it('has nothing to do for work already live', () => {
+    expect(stagePath('LIVE','LIVE')).toEqual([]);
+  });
+
+  it('never walks a campaign into a status the loop does not own', () => {
+    for (const status of ['IDEA','PROPOSED','APPROVAL_PENDING','ARCHIVED']) {
+      expect(stagePath(status,'LIVE'), status).toEqual([]);
     }
   });
 });
