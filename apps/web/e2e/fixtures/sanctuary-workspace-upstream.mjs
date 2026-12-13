@@ -6,8 +6,8 @@
  *     /marketing/* routes hit by all 52 workspace tabs + /onboarding, plus
  *     /__health, /readyz, /__reset, /__state.
  *   - --https-proxy mode: Ephemeral self-signed HTTPS loopback proxy on
- *     https://127.0.0.1:3453 -> http://127.0.0.1:3110 with optional pilot CSP
- *     header from infra/pilot/Caddyfile (MARKETING_K5_PILOT_CSP=1).
+ *     https://127.0.0.1:3453 -> http://127.0.0.1:3110 passing the web app's own CSP
+ *     header through unchanged.
  *
  * Strictly offline/loopback simulation only. Never touches real providers.
  */
@@ -30,15 +30,7 @@ import {
 if (process.argv.includes('--https-proxy')) {
   const httpsPort = Number(process.env.SANCTUARY_HTTPS_PORT || 3453);
   const nextPort = Number(process.env.SANCTUARY_NEXT_PORT || 3110);
-  const usePilotCsp = process.env.MARKETING_K5_PILOT_CSP === '1';
-  const pilotCsp = usePilotCsp
-    ? readFileSync(new URL('../../../../infra/pilot/Caddyfile', import.meta.url), 'utf8').match(
-        /^\s*Content-Security-Policy "([^"\r\n]+)"\s*$/m,
-      )?.[1] ?? null
-    : null;
-  if (usePilotCsp && !pilotCsp) {
-    throw new Error('Pilot Caddyfile has no usable Content-Security-Policy');
-  }
+  // The web app owns the document CSP (nonce); pass the upstream header through.
 
   const certDir = mkdtempSync(join(tmpdir(), 'medsol-sanctuary-https-'));
   const keyPath = join(certDir, 'key.pem');
@@ -81,10 +73,7 @@ if (process.argv.includes('--https-proxy')) {
           },
         },
         (upstream) => {
-          const headers = pilotCsp
-            ? { ...upstream.headers, 'content-security-policy': pilotCsp }
-            : upstream.headers;
-          res.writeHead(upstream.statusCode ?? 502, headers);
+          res.writeHead(upstream.statusCode ?? 502, upstream.headers);
           upstream.pipe(res);
         },
       );
