@@ -257,6 +257,7 @@ export class LaunchSpineOperations {
     const before = await this.next(identity, campaignId);
     const path = stagePath(before.status, target);
     if (path.length === 0) return before;
+    let moved = 0;
     for (const [index, to] of path.entries()) {
       // One command id per hop, derived from the caller's: a replay of the same request cannot move a campaign
       // that has already moved, and two different hops cannot collide on one receipt.
@@ -265,7 +266,24 @@ export class LaunchSpineOperations {
         organizationId: identity.organizationId,
       });
       if (!parsed.success) throw new BadRequestException('Could not form the move to ' + to);
-      await this.campaigns.transition(parsed.data, identity.userId);
+      try {
+        await this.campaigns.transition(parsed.data, identity.userId);
+        moved += 1;
+      } catch (error) {
+        // The hops cannot be made atomic from here: transition owns its own transaction, so a walk that fails part
+        // way has already moved the campaign, and the hop that landed has published its own audit row and outbox
+        // event. Saying "failed" about a campaign that moved would be a lie, and walking it back would invent a
+        // reversal the domain does not have. So the refusal carries where it actually stopped, as fields a caller
+        // can act on rather than a sentence it has to parse.
+        const stopped = await this.next(identity, campaignId).catch(() => before);
+        const reason = error instanceof Error ? error.message : 'the move was refused';
+        throw new BadRequestException({
+          message: 'Moved ' + moved + ' of ' + path.length + ' step(s) to ' + target + '; the campaign is now ' +
+            stopped.status + ' and the next step to ' + to + ' was refused: ' + reason,
+          campaignId, target, movedSteps: moved, totalSteps: path.length,
+          currentStatus: stopped.status, refusedStep: to, reason,
+        });
+      }
     }
     return this.next(identity, campaignId);
   }
