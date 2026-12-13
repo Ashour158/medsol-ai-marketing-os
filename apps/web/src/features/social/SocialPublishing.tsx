@@ -1,4 +1,5 @@
 "use client";
+import {loopError} from "../../lib/desk";
 import {usePilotMessages} from "../../lib/pilot-messages";
 import WorkflowApprovalRecovery from "../approvals/WorkflowApprovalRecovery";
 import {useConfirmDialog} from "../shared/ConfirmDialog";
@@ -76,6 +77,7 @@ export function CampaignPublicationStudio({identity,session}:{identity:Identity|
  const [simulationReport,setSimulationReport]=useState<SimulationReport|null>(null);
  const [holdReason,setHoldReason]=useState("");
  const [holdKey,setHoldKey]=useState("");
+ const [initial,setInitial]=useState(true);
  const [error,setError]=useState(""),[notice,setNotice]=useState(""),[busy,setBusy]=useState(false);
  const call=<T=unknown,>(path:string,body?:unknown)=>apiJson<T>(path,body===undefined?{}:{method:"POST",body});
  async function inventory(){
@@ -107,7 +109,7 @@ export function CampaignPublicationStudio({identity,session}:{identity:Identity|
  useEffect(()=>{
   setCampaigns([]);setPublications([]);setSelectedId("");setDetail(null);setReport(null);setReconciliation(null);setRelease(null);setPreauth(null);setSimulationKey("");setSimulationReport(null);setHoldReason("");setHoldKey("");setPreauthReason("");setPreauthKey("");
   if(!identity)return;
-  void inventory().catch(e=>setError(e instanceof Error?e.message:tr("Unable to load publications")));
+  void inventory().catch(e=>setError(e instanceof Error?e.message:tr("Unable to load publications"))).finally(()=>setInitial(false));
  // eslint-disable-next-line react-hooks/exhaustive-deps
  },[identity?.organizationId,identity?.userId]);
  const canPlan=session?can(session,"campaign:edit"):!!identity&&["ADMIN","SUPER_ADMIN","CMO","MARKETING_DIRECTOR"].includes(identity.role.toUpperCase());
@@ -119,7 +121,7 @@ export function CampaignPublicationStudio({identity,session}:{identity:Identity|
   <summary>{tr("Social publishing · Campaign-to-Publication Sandbox")}</summary>
   <p className="ui-lead"><span className="ui-badge ui-badge-sim">{tr("Simulation")}</span>{" "}{tr("Approved publication queue — nothing sent externally.")}</p>
   {!identity?<p>{tr("Sign in to inspect publication evidence.")}</p>:<>
-   {error&&<p role="alert" className="ui-feedback ui-feedback-error">{error}</p>}
+   {initial&&<p role="status">{tr("Loading…")}</p>}{error&&<p role="alert" className="ui-feedback ui-feedback-error">{tr(loopError(error))} <button className="ui-btn" onClick={()=>window.location.reload()}>{tr("Try again")}</button></p>}
    {notice&&<p role="status" className="ui-feedback">{notice}</p>}
    <ol className="ui-actions" aria-label={tr("Publishing steps")}>{JOURNEY_STEPS.map((step,i)=>{
     const current=journeyStep(detail?.status,detail?.attempts.length??0);
@@ -148,6 +150,7 @@ export function CampaignPublicationStudio({identity,session}:{identity:Identity|
        {campaigns.filter(c=>c.status==="APPROVED"&&c.brandId).map(c=><option value={c.id} key={c.id}>{c.name}</option>)}
       </select>
      </label>
+     {!initial&&!error&&!campaigns.length&&<p>{tr("No campaigns yet. Ask a manager to create one.")}</p>}
      {campaigns.length>0&&!campaigns.some(c=>c.status==="APPROVED"&&c.brandId)&&<p className="ui-empty">{tr("No approved campaign with a brand yet. Submit a campaign for approval in Campaigns, then return here.")}</p>}
      {campaignId&&<label>{tr("Approved creative")}
       <select className="ui-select" value={approvalId} required onChange={e=>setApprovalId(e.target.value)}>

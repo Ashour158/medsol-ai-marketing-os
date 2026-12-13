@@ -1,4 +1,5 @@
 "use client";
+import {loopError} from "../../lib/desk";
 import {usePilotMessages} from "../../lib/pilot-messages";
 import WorkspaceUsageReport from "./WorkspaceUsageReport";
 import ReportTemplates from "./ReportTemplates";
@@ -16,6 +17,7 @@ const field={padding:7,border:"1px solid var(--line)",borderRadius:7,width:"100%
 export default function ReportsCenter({session}:{session:WorkspaceSession}){
  const tr=usePilotMessages();
  const defaults={from:iso(new Date(Date.now()-29*86400000)),to:iso(new Date())};
+ const [loaded,setLoaded]=useState(false);
  const [catalog,setCatalog]=useState<Def[]>([]);
  const [q,setQ]=useState<ReportQuery>({report:"",from:defaults.from,to:defaults.to,countries:"",industries:"",status:""});
  const [result,setResult]=useState<Result|null>(null);
@@ -33,7 +35,7 @@ export default function ReportsCenter({session}:{session:WorkspaceSession}){
  useEffect(()=>{
   apiJson<{organizationId:string;reports:Def[]}>("reports").then(v=>{
    if(v.organizationId!==session.organizationId)throw Error("Unexpected catalog scope");
-   setCatalog(v.reports);
+   setCatalog(v.reports);setLoaded(true);
    const fromLink=reportQueryFromSearch(window.location.search,defaults);
    const first=fromLink&&v.reports.some(r=>r.id===fromLink.report)?fromLink:v.reports[0]?{...q,report:v.reports[0].id}:null;
    if(first){setQ(first);if(fromLink)void run(first);}
@@ -64,7 +66,8 @@ export default function ReportsCenter({session}:{session:WorkspaceSession}){
  return <section className="alpha-card" aria-label="Reports">
   <h2>Reports</h2>
   <p className="alpha-subtle">Read-only reports from the system of record. Download as CSV, print to PDF, or schedule delivery to your inbox.</p>
-  {!catalog.length&&!error&&<p role="status">Loading reports…</p>}
+  {loaded&&!catalog.length&&<p>{tr("No reports available. Ask an administrator about report access.")}</p>}
+  {!loaded&&!error&&<p role="status">Loading reports…</p>}
   {catalog.length>0&&<div className="ws-report-controls" style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(170px,1fr))",gap:10}}>
    <label>Report<select style={field} value={q.report} onChange={e=>{setQ({...q,report:e.target.value});setResult(null);}}>{catalog.map(d=><option key={d.id} value={d.id}>{d.title}</option>)}</select></label>
    <label>From<input type="date" style={field} value={q.from} onChange={e=>setQ({...q,from:e.target.value})}/></label>
@@ -80,7 +83,7 @@ export default function ReportsCenter({session}:{session:WorkspaceSession}){
    {can(session,"reports:manage")&&<><select aria-label="Schedule cadence" value={cadence} onChange={e=>setCadence(e.target.value)}><option value="DAILY">Daily</option><option value="WEEKLY">Weekly</option><option value="MONTHLY">Monthly</option></select>
     <button type="button" disabled={busy||!q.report} onClick={()=>void schedule()}>Schedule to my inbox</button></>}
   </div>
-  <div aria-live="polite">{error&&<p role="alert" style={{color:"var(--danger)"}}>{error}</p>}{message&&<p>{message}</p>}</div>
+  <div aria-live="polite">{error&&<p role="alert" style={{color:"var(--danger)"}}>{tr(loopError(error))} <button className="ui-btn" onClick={()=>window.location.reload()}>{tr("Try again")}</button></p>}{message&&<p>{message}</p>}</div>
   {result&&<div className="ws-print-area">
    <h3 style={{marginBottom:4}}>{result.title}{result.simulated&&<span className="alpha-pill" style={{marginInlineStart:8}}>{tr("Simulation")}</span>}</h3>
    <p className="alpha-subtle">{result.from} to {result.to} · generated {new Date(result.generatedAt).toLocaleString()}{result.truncated?" · truncated":""}</p>
@@ -90,7 +93,7 @@ export default function ReportsCenter({session}:{session:WorkspaceSession}){
     <thead><tr>{result.columns.map(c=><th key={c.key} align="left" style={{borderBottom:"2px solid var(--line)",padding:6}}>{c.label}</th>)}</tr></thead>
     <tbody>{result.rows.slice(0,500).map((r,i)=><tr key={i}>{result.columns.map(c=><td key={c.key} style={{borderBottom:"1px solid var(--line)",padding:6}}>{r[c.key]??"—"}</td>)}</tr>)}</tbody>
    </table></div>
-   {result.rows.length===0&&<p className="alpha-subtle">No rows for this period.</p>}
+   {result.rows.length===0&&<p className="alpha-subtle">{tr("No rows for this period. Try another date range.")}</p>}
    {result.rows.length>500&&<p className="alpha-subtle">Showing 500 of {result.rows.length} rows; download CSV for all.</p>}
   </div>}
   {schedules.length>0&&<div className="ws-no-print" style={{marginTop:18}}>

@@ -2,6 +2,8 @@
 import {usePilotLanguage,usePilotMessages} from "../../lib/pilot-messages";
 import {useCallback,useEffect,useRef,useState} from "react";
 import {apiJson,type WorkspaceSession} from "../../lib/workspace-session";
+import {loopHref} from "../../lib/daily-loop";
+import {deadline,byDeadline,loopError} from "../../lib/desk";
 import {approvalKind, relativeTime} from "../../lib/ui-format";
 import {useMoney} from "../../lib/money";
 import {decisionWorkspace,formatDateTime,humanError,riskLabel,summarizeOutcomes,validReason} from "../../lib/approvals-ui";
@@ -34,7 +36,7 @@ export default function ApprovalsInbox({session}:{session:WorkspaceSession}){
    if(cursor)query.set("cursor",cursor);
    const next=await apiJson<Page>("approvals/pending?"+query);
    if(sequence===request.current)setPage(previous=>({...next,items:cursor?[...(previous?.items??[]),...next.items]:next.items}));
-  }catch(e){if(sequence===request.current)setError(tr(humanError(e)));}
+  }catch(e){if(sequence===request.current)setError(tr(loopError(e)));}
   finally{if(sequence===request.current)setLoading(false);}
  },[filters,session.organizationId,session.userId]);
  useEffect(()=>{setSelected([]);setConfirmation(null);setPage(null);void load();return()=>{request.current++;};},[load]);
@@ -60,7 +62,7 @@ export default function ApprovalsInbox({session}:{session:WorkspaceSession}){
       commandId:crypto.randomUUID(),correlationId:crypto.randomUUID(),organizationId:session.organizationId,
       approvalId:row.id,approverUserId:session.userId,decision,rationale}});
      outcome={id:row.id,title:title(row),result:result.decision};
-    }catch(e){outcome={id:row.id,title:title(row),result:"ERROR",error:tr(humanError(e))};}
+    }catch(e){outcome={id:row.id,title:title(row),result:"ERROR",error:tr(loopError(e))};}
     setOutcomes(previous=>[...previous,outcome]);
    }
    setSelected([]);setItemReasons(previous=>Object.fromEntries(Object.entries(previous).filter(([id])=>!rows.some(row=>row.id===id))));await load();
@@ -119,7 +121,7 @@ export default function ApprovalsInbox({session}:{session:WorkspaceSession}){
   </fieldset>}
   {!page&&loading?<div className="ui-skeleton-list" aria-busy="true"><div/><div/><div/></div>:
   !page?.items.length&&!error?<div className="ui-empty"><h3>{tr("You're all caught up")}</h3><p>{tr("Nothing is waiting for a decision.")}</p>{filters.view==="mine"&&<p><a href="/app/campaigns">{tr("Go to campaigns")}</a></p>}</div>:
-  <ul className="ui-list">{page?.items.map(row=>{const kind=approvalKind(row.objectType),expired=elapsed(row),workspace=decisionWorkspace(row.workspacePath,locale);
+  <ul className="ui-list">{byDeadline(page?.items??[]).map(row=>{const kind=approvalKind(row.objectType),expired=elapsed(row),workspace=decisionWorkspace(row.workspacePath,locale);
    return <li key={row.id} className="ui-list-item">
     <div className="ui-list-main">
      <div className="ui-tile-top"><span className="ui-badge">{tr(kind.label)}</span><span className="ui-badge">{tr("Risk")} {row.riskLevel} · {tr(riskLabel(row.riskLevel))}</span>{expired&&<span className="ui-badge">{tr("Expired")}</span>}</div>
@@ -129,7 +131,7 @@ export default function ApprovalsInbox({session}:{session:WorkspaceSession}){
      {row.brandName&&<p>{tr("Brand")} · {row.brandName}</p>}
      {!!row.amounts?.length&&<p>{tr("Amount")} · {row.amounts.map(amount=>money(amount.amountMinor,amount.currency)).join(" · ")}</p>}
      {row.objectType==="Campaign"&&noStrategy.has(row.objectId)&&<p className="ui-hint ui-warn">{tr("No approved strategy plan for this campaign.")} <a href="/app/strategy">{tr("Check the plan")}</a></p>}
-     <p className="ui-muted">{tr("Requested")} {relativeTime(row.createdAt,new Date(now),locale)}{row.scopeExpiresAt&&<> · {expired?tr("Expired"):tr("Expires")} <time dateTime={row.scopeExpiresAt} title={formatDateTime(row.scopeExpiresAt,locale)}>{relativeTime(row.scopeExpiresAt,new Date(now),locale)}</time></>}</p>
+     <p className="ui-muted"><span className="ui-badge">{tr(deadline(row.scopeExpiresAt,now))}</span> {tr("Requested")} {relativeTime(row.createdAt,new Date(now),locale)}{row.scopeExpiresAt&&<> · {expired?tr("Expired"):tr("Expires")} <time dateTime={row.scopeExpiresAt} title={formatDateTime(row.scopeExpiresAt,locale)}>{relativeTime(row.scopeExpiresAt,new Date(now),locale)}</time></>}</p>
      {expired&&row.objectType==="Campaign"&&<p className="ui-hint"><a href="/app/campaigns">{tr("Move the campaign back to Proposed and submit it again.")}</a></p>}
      {row.openLevel!==null&&<p>{tr("Open level")} {row.openLevel}</p>}
      {row.steps.length>0&&<ul>{row.steps.map((step,index)=><li key={index}>{step.name} · {tr("Level")} {step.level} · {step.votes}/{step.required} {tr("votes")}</li>)}</ul>}
@@ -150,7 +152,7 @@ export default function ApprovalsInbox({session}:{session:WorkspaceSession}){
        <label><input type="checkbox" checked={selected.includes(row.id)} onChange={e=>setSelected(e.target.checked?[...selected,row.id]:selected.filter(id=>id!==row.id))}/>{tr("Select for decision")}</label>
       </fieldset>:
       row.canDecideInWorkspace&&!expired?<>
-       <a className="ui-btn ui-btn-primary" href={workspace.href}>{tr("Decide in")} {workspace.label}</a>
+       <a className="ui-btn ui-btn-primary" href={row.objectType==="Governed:CopyVariant"?loopHref("content","",row.objectId):workspace.href}>{tr("Decide in")} {workspace.label}</a>
        <span className="ui-hint">{tr("This decision also updates the item, so it is made in its workspace.")}</span>
       </>:
       null}

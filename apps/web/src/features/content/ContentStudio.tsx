@@ -1,4 +1,5 @@
 "use client";
+import {loopError} from "../../lib/desk";
 import {usePilotMessages} from "../../lib/pilot-messages";
 import {useCallback,useEffect,useState} from "react";
 import {useConfirmDialog} from "../shared/ConfirmDialog";
@@ -36,6 +37,7 @@ const tr=usePilotMessages();
  const [brief,setBrief]=useState(""),[audience,setAudience]=useState(""),[tone,setTone]=useState("");
  const [plan,setPlan]=useState<{observanceId:string;observanceDate:string}|null>(null),[planChannels,setPlanChannels]=useState<string[]>(["LINKEDIN","INSTAGRAM"]);
  const [active,setActive]=useState<Draft|null>(null),[edit,setEdit]=useState<Draft["content"]|null>(null);
+ const [initial,setInitial]=useState(true);
  const [busy,setBusy]=useState(false),[error,setError]=useState(""),[message,setMessage]=useState("");
  const canDraft=can(session,"agents:run");
  const reload=useCallback(async()=>{
@@ -45,7 +47,7 @@ const tr=usePilotMessages();
  },[session.organizationId]);
  useEffect(()=>{
   apiJson<Status>("ai/status").then(setStatus).catch(()=>setStatus(null));
-  reload().catch(e=>setError(e instanceof Error?e.message:tr("Drafts unavailable")));
+  reload().catch(e=>setError(e instanceof Error?e.message:tr("Drafts unavailable"))).finally(()=>setInitial(false));
   setPlan(planFromSearch(window.location.search));
  },[reload]);
  function open(d:Draft){setActive(d);setEdit(structuredClone(d.content));setMessage("");}
@@ -113,11 +115,11 @@ const tr=usePilotMessages();
    </div>
    <button type="button" className="ui-btn ui-btn-primary" disabled={busy||status?.brandRestricted===true&&!brandId||(!plan&&brief.trim().length<10)||(!!plan&&planChannels.length===0)} onClick={()=>void generate()}>{busy?tr("Drafting…"):plan?tr("Draft content plan"):tr("Draft")}</button>
   </div>}
-  {!canDraft&&<p className="alpha-notice">{tr("You can read drafts. Drafting needs the agents:run permission.")}</p>}
-  <div aria-live="polite">{error&&<p role="alert" className="ui-feedback ui-feedback-error">{error}</p>}{message&&<p role="status" className="ui-feedback">{message}</p>}</div>
+  {!canDraft&&<p className="alpha-notice">{tr("You can read drafts. Ask an administrator for drafting access.")}</p>}
+  <div aria-live="polite">{initial&&<p role="status">{tr("Loading…")}</p>}{error&&<p role="alert" className="ui-feedback ui-feedback-error">{tr(loopError(error))} <button className="ui-btn" onClick={()=>window.location.reload()}>{tr("Try again")}</button></p>}{message&&<p role="status" className="ui-feedback">{message}</p>}</div>
   <div className="ws-content-grid">
    <div><h3>2. {tr("Review drafts")}</h3>
-    {drafts.length===0&&<p className="ui-empty">{tr("No drafts yet.")}{" "}{tr("Describe what you need above and select Draft.")}</p>}
+    {!initial&&!error&&drafts.length===0&&<p className="ui-empty">{tr("No drafts yet.")}{" "}{canDraft?tr("Describe what you need above and select Draft."):tr("Check back after a creator saves a draft.")}</p>}
     <ul className="ui-list">{drafts.map(d=><li key={d.id}><button type="button" onClick={()=>open(d)} aria-pressed={active?.id===d.id}
      className={active?.id===d.id?"ui-chip ui-chip-on":"ui-chip"}>
      <strong>{d.title}</strong>
