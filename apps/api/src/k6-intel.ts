@@ -36,7 +36,7 @@ export function validateObservation(raw:unknown,now=new Date()):Observation{
 }
 const SENSITIVE=/\b(death|died|killed|war|attack|disaster|earthquake|flood|tragedy|shooting|outbreak|funeral|crash|scandal|lawsuit)\b|وفاة|حرب|كارثة/i;
 const words=(t:string)=>t.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(w=>w.length>2);
-/** Trend cards: velocity (last 7 days vs prior 7), relevance to the approved context, brand safety, window to act. */
+/** Trend cards: velocity (last 7 days vs prior 7; with no prior week there is no baseline, so the card is NEW and never RISING, and opens no window), relevance to the approved context, brand safety, window to act. */
 export function trendCards(obs:readonly Observation[],ctx:MarketingContext|null,now=new Date()){
  const DAY=86400000,cut1=now.getTime()-7*DAY,cut2=now.getTime()-14*DAY;
  const bySubject=new Map<string,Observation[]>();
@@ -48,15 +48,16 @@ export function trendCards(obs:readonly Observation[],ctx:MarketingContext|null,
   const subject=list[0]!.subject;
   const sum=(from:number,to:number)=>list.filter(o=>o.observedAt.getTime()>from&&o.observedAt.getTime()<=to).reduce((a,o)=>a+(o.metrics.mentions??o.metrics.searchInterest??0),0);
   const recent=sum(cut1,now.getTime()),prior=sum(cut2,cut1);
-  const velocityPct=prior>0?Math.round((recent-prior)/prior*100):recent>0?100:0;
+  const hasBaseline=prior>0,velocityPct=hasBaseline?Math.round((recent-prior)/prior*100):0;
   const overlap=words(subject+' '+list.map(o=>o.notes??'').join(' ')).filter(w=>vocab.has(w));
   const relevance=ctx?Math.min(100,overlap.length*25):null;
   const flags:string[]=[];
   if(SENSITIVE.test(subject+' '+list.map(o=>o.notes??'').join(' ')))flags.push('SENSITIVE_TOPIC: do not use for promotion; consider respectful or no response.');
   for(const t of sensitiveTopics)if(subject.toLowerCase().includes(t))flags.push('REGULATED_CLAIM_TOPIC: "'+t+'" needs claims review before any content.');
-  const windowDays=velocityPct>=50?3:velocityPct>0?7:null;
+  const windowDays=!hasBaseline?null:velocityPct>=50?3:velocityPct>0?7:null;
   return{subject,observations:list.length,recentVolume:recent,priorVolume:prior,velocityPct,
-   status:velocityPct>=50?'RISING_FAST':velocityPct>0?'RISING':velocityPct<0?'COOLING':'STEADY',
+   hasBaseline,
+   status:!hasBaseline?(recent>0?'NEW':'STEADY'):velocityPct>=50?'RISING_FAST':velocityPct>0?'RISING':velocityPct<0?'COOLING':'STEADY',
    relevance,relevanceTerms:[...new Set(overlap)].slice(0,8),safetyFlags:flags,
    actBy:windowDays&&!flags.some(f=>f.startsWith('SENSITIVE'))?new Date(now.getTime()+windowDays*DAY).toISOString().slice(0,10):null,
    sources:[...new Set(list.map(o=>o.sourceLabel))],basis:'RECORDED_OBSERVATIONS' as const};
