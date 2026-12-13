@@ -98,12 +98,14 @@ Backups go to `infra/pilot/backups/`. The last 14 are kept, each with a SHA-256 
 
 It never touches the live database.
 
+**Backups are encrypted at rest** (AES-256) with `/etc/marketing-backup.key`, created by `setup-backups.sh`. Keep a copy of that key in a password manager, never beside the backups: without it they cannot be restored, and `backup.sh` refuses to run without it or with the key inside `backups/`.
+
 **Real restore (disaster):**
 ```bash
 ./pilot.sh stop api web
 ./pilot.sh exec -T postgres dropdb -U marketing_owner marketing_os
 ./pilot.sh exec -T postgres createdb -U marketing_owner marketing_os
-./pilot.sh exec -T postgres pg_restore -U marketing_owner -d marketing_os --no-owner --exit-on-error < backups/<file>.dump
+./pilot.sh exec -T postgres pg_restore -U marketing_owner -d marketing_os --no-owner --exit-on-error < <(openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass file:/etc/marketing-backup.key < backups/<file>.dump.enc)
 ./pilot.sh up -d db-roles
 ./pilot.sh up -d
 ```
