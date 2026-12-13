@@ -19,7 +19,11 @@ describe.skipIf(!enabled)('A4 Organization is FORCE RLS (review C1/F-02)',()=>{
    await expect(withMarketingTenant(integrationRuntime,a,tx=>tx.organization.create({data:{id:'a4-'+randomUUID(),name:'forged'}}))).rejects.toThrow();
    const swept=(await listTenantIds(integrationRuntime,null,1000)).map(r=>r.id);
    expect(swept).toEqual(expect.arrayContaining([a,b]));
-   expect(swept).toEqual([...swept].sort());
+   // Paging by cursor visits every tenant exactly once, in the database's own order.
+   const paged:string[]=[];let after:string|null=null;
+   for(;;){const page=await listTenantIds(integrationRuntime,after,7);paged.push(...page.map(r=>r.id));if(page.length<7)break;after=page[page.length-1]!.id;}
+   expect(paged).toEqual(swept);
+   expect(new Set(paged).size).toBe(paged.length);
    const exists=await integrationRuntime.$queryRaw<{x:boolean}[]>`SELECT marketing_organization_exists(${b}) AS x`;
    expect(exists[0]?.x).toBe(true);
    const names=await withMarketingTenant(integrationRuntime,a,tx=>tx.$queryRaw<{id:string}[]>`SELECT id FROM marketing_agency_client_names(${[b]}::text[])`);
