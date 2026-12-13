@@ -25,7 +25,7 @@ is asked is the difference between a demo and a pitch.
 
 ## 1. Where the campaign is (two minutes)
 
-Show `PILOT-APPROVED` and read its state.
+Call `next` on `PILOT-APPROVED` and read its state out loud, field by field.
 
 > "This is one call. It tells us the campaign is approved and waiting to be scheduled, what the next
 > action is in the product's own words, and where that happens."
@@ -61,7 +61,7 @@ POST /marketing/launch-spine/{campaignId}/review
 > and get it. The loop cannot approve anything on your behalf."
 
 If asked who approves: the approval service decides, and the person who requested the work is never the
-person who approves it. Show `PILOT-RETURNED` here if you want it concrete.
+person who approves it. Call `next` on `PILOT-RETURNED` here if you want it concrete.
 
 ## 4. Schedule (two minutes)
 
@@ -84,12 +84,12 @@ POST /marketing/launch-spine/{campaignId}/report
 
 ## 6. The two states demos usually skip (three minutes)
 
-Open `PILOT-RETURNED`.
+Call `next` on `PILOT-RETURNED` and read its state.
 
 > "The reviewer sent this back. The campaign is being reworked, and the loop reports it as returned
 > rather than as healthy."
 
-Open `PILOT-STUCK`.
+Call `next` on `PILOT-STUCK` and read its state.
 
 > "And this one has stopped. An approval was requested six days ago, it is still pending, and its
 > validity window has passed. Nothing is broken in the data; the loop simply stopped moving, and the
@@ -104,9 +104,13 @@ Open `PILOT-STUCK`.
 - **A move is refused.** Read the refusal out loud. It names how many steps landed, where the campaign
   actually is, and which step was refused. That is the product being honest about a partial move, and it
   is a better moment than a clean run.
-- **You are told you cannot make a move.** You are signed in as someone without campaign management
-  permission. That is the role system working; switch to the manager.
-- **An approval cannot be decided.** The requester cannot approve their own work. Switch to Karim.
+- **You are told you cannot make a move.** The identity you are calling with does not have campaign
+  management permission. That is the role system working. There is no persona switcher in the workspace
+  yet, so for a demo the session has to belong to the manager's seeded user (`pilot-manager`); if you
+  cannot get one, skip the move and say why, rather than calling it with the wrong identity.
+- **An approval cannot be decided.** The requester cannot approve their own work. The approval has to
+  come from the reviewer's seeded user (`pilot-reviewer`), for the same reason: no persona switcher
+  exists yet, so the identity is a property of the session, not a toggle on the screen.
 
 ## What not to claim
 
