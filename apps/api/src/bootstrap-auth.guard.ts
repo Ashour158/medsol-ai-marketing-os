@@ -3,7 +3,7 @@ import {assertRecentSignIn,stepUpSignInTime} from './c1-access-guards.js';
 import {effectiveSettingsInTransaction} from './settings.service.js';
 import {RequestRateLimiter,limitsFrom,onboardingLimitsFrom} from './request-rate-limit.js';
 import {SharedRequestRateLimiter} from './postgres-rate-limit.js';
-import {verifiedRequestTenant} from './request-telemetry.js';
+import {verifiedRequestTenant,verifiedRequestUser} from './request-telemetry.js';
 import { CanActivate, ExecutionContext, Injectable, ForbiddenException, HttpException, Optional, UnauthorizedException } from '@nestjs/common';
 import {marketingTenantResolutionMode} from '@medsol/contracts';
 import { verifyBootstrapRequest } from './bootstrap-auth.js';
@@ -93,6 +93,7 @@ export class BootstrapAuthGuard implements CanActivate {
        throw new ForbiddenException('Cross-tenant access denied');
       req.identity = identity;
       verifiedRequestTenant(identity.organizationId);
+      verifiedRequestUser(identity.userId);
       // Rate limit as soon as the caller is known, before session and permission lookups cost database work.
       await this.limit(req,this.sharedLimiter??this.rateLimiter,organizationId,identity.userId);
       const route = req.url?.split('?')[0];

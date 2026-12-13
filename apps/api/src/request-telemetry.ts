@@ -4,10 +4,13 @@ import type {IncomingMessage,ServerResponse} from 'node:http';
 import {requestMetrics} from './request-metrics.js';
 import type {LoggerService} from '@nestjs/common';
 
-type Context={requestId:string;tenantId:string|null};
-type Event=Context&{event:string;level:string;time:string;method?:string;status?:number;durationMs?:number;source?:string;message?:string;errorName?:string;stack?:string};
+type Context={requestId:string;tenantId:string|null;userId?:string};
+type Event=Context&{event:string;level:string;time:string;method?:string;status?:number;durationMs?:number;route?:string;client?:string;outcome?:string;source?:string;message?:string;errorName?:string;stack?:string};
 type Sink=(event:Event)=>void;
 type Request=IncomingMessage&{route?:{path:unknown}};
+/** Security-relevant outcomes (review F-04): who was refused, on which route and from where, never the request body or query. */
+export const deniedOutcome=(status:number)=>status===401?'DENIED_AUTHENTICATION':status===403?'DENIED_AUTHORIZATION':status===429?'RATE_LIMITED':undefined;
+const clientOf=(req:IncomingMessage)=>{const v=req.headers?.['x-real-ip'];const a=typeof v==='string'?v.trim():'';return /^[0-9a-fA-F:.]{3,45}$/.test(a)?a:undefined;};
 const scope=new AsyncLocalStorage<Context>();
 const methods=new Set(['GET','POST','PUT','PATCH','DELETE','HEAD','OPTIONS']);
 const jsonSink:Sink=event=>process.stdout.write(JSON.stringify(event)+'\n');
@@ -15,6 +18,11 @@ const jsonSink:Sink=event=>process.stdout.write(JSON.stringify(event)+'\n');
 export function verifiedRequestTenant(tenantId:string){
  const context=scope.getStore();
  if(context)context.tenantId=tenantId;
+}
+
+export function verifiedRequestUser(userId:string){
+ const context=scope.getStore();
+ if(context&&/^[A-Za-z0-9_.:@-]{1,128}$/.test(userId))context.userId=userId;
 }
 
 export function requestTelemetry(sink:Sink=jsonSink){
@@ -30,8 +38,10 @@ export function requestTelemetry(sink:Sink=jsonSink){
     const durationMs=Math.round(performance.now()-start);
     const method=methods.has(req.method??'')?req.method!:'OTHER';
     if(context.tenantId)requestMetrics.observe(context.tenantId,method,req.route?.path,durationMs);
+    const route=typeof req.route?.path==='string'?req.route.path.slice(0,120):undefined;
+    const client=clientOf(req),outcome=deniedOutcome(status);
     sink({...context,event,level:status>=500?'error':status>=400?'warn':'info',time:new Date().toISOString(),
-     method,status,durationMs});
+     method,status,durationMs,...(route?{route}:{}),...(client?{client}:{}),...(outcome?{outcome}:{})});
    };
    const finish=()=>report('request_completed'),close=()=>report('request_closed');
    res.once('finish',finish);
