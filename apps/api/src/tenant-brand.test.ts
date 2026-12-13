@@ -5,11 +5,10 @@ import {permissionForMarketingRoute,hasMarketingPermission} from './marketing-pe
 const future=()=>new Date(Date.now()+7*86400_000).toISOString();
 function setup(){
  const tx:any={
-  $queryRaw:vi.fn().mockResolvedValue([]),
+  $queryRaw:vi.fn().mockResolvedValue([{x:true}]),
   brand:{create:vi.fn().mockImplementation(async({data}:any)=>data),
    findFirst:vi.fn().mockResolvedValue({id:'brand-1'})},
-  organization:{findUnique:vi.fn().mockResolvedValue({id:'agency-b'})},
-  agencyGrant:{findUnique:vi.fn().mockResolvedValue(null),
+    agencyGrant:{findUnique:vi.fn().mockResolvedValue(null),
    create:vi.fn().mockImplementation(async({data}:any)=>data),
    findFirst:vi.fn().mockResolvedValue({id:'grant-1',clientOrganizationId:'tenant-a',
     status:'ACTIVE',version:1}),
