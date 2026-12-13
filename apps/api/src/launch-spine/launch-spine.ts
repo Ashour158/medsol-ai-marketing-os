@@ -237,6 +237,17 @@ export class LaunchSpineOperations {
     return this.walkToStage(identity, campaignId, raw, 'READY');
   }
 
+  /**
+   * The report boundary: scheduled work to LIVE, which is where results are read.
+   *
+   * Going live is a status change and nothing else: no channel is contacted, no post is published. The state
+   * comes back with `simulated: true` like every other boundary, and its next action is the product's own
+   * sentence for LIVE, which asks for results to be imported and reviewed.
+   */
+  async report(identity: VerifiedIdentity | undefined, campaignId: string, raw: unknown): Promise<LoopState> {
+    return this.walkToStage(identity, campaignId, raw, 'LIVE');
+  }
+
   /** Walk a campaign to a stage of the loop, one hop per call to the service that owns the move. */
   private async walkToStage(identity: VerifiedIdentity | undefined, campaignId: string, raw: unknown, target: string): Promise<LoopState> {
     if (!identity || !identity.organizationId || !identity.userId) throw new ForbiddenException('Verified tenant user required');
