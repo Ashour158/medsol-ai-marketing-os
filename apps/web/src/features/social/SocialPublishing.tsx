@@ -54,7 +54,8 @@ type Reconciliation={correlationState:string;publicationStatus:string;
  reasons:string[];lastSignedWebhookAt:string|null};
 /** All controls operate on offline evidence and simulation only. */
 export default function SocialPublishing({session}:{session:WorkspaceSession}){
- return <CampaignPublicationStudio identity={session} session={session}/>;
+ const tr=usePilotMessages();
+ return <section><h2>{tr("Social publishing")}</h2><CampaignPublicationStudio identity={session} session={session}/></section>;
 }
 
 export function CampaignPublicationStudio({identity,session}:{identity:Identity|null;session?:WorkspaceSession}){

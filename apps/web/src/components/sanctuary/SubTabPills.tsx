@@ -1,5 +1,6 @@
 "use client";
-import {useEffect,useRef,type KeyboardEvent} from "react";
+import {tabFocusIndex} from "../../lib/section-tabs";
+import {useEffect,useRef,useState,type KeyboardEvent} from "react";
 import type {JourneyTone} from "../../lib/workspace-journey";
 
 export interface SubTabOption{
@@ -21,6 +22,7 @@ export interface SubTabPillsProps{
 }
 
 export function SubTabPills({items,activeId,onChange,ariaLabel,hashPrefix,panelId}:SubTabPillsProps){
+ const [focused,setFocused]=useState<string>();
  const hasActive=items.some(item=>item.id===activeId);
  const btnRefs=useRef<Array<HTMLButtonElement|null>>([]);
 
@@ -47,24 +49,18 @@ export function SubTabPills({items,activeId,onChange,ariaLabel,hashPrefix,panelI
  }
 
  function onKeyDown(e:KeyboardEvent<HTMLButtonElement>,index:number){
-  if(!items.length)return;
-  const rtl=typeof document!=="undefined"&&document.documentElement.dir==="rtl";
-  const nextKey=rtl?"ArrowLeft":"ArrowRight";
-  const prevKey=rtl?"ArrowRight":"ArrowLeft";
-  let nextIdx=-1;
-  if(e.key===nextKey)nextIdx=(index+1)%items.length;
-  else if(e.key===prevKey)nextIdx=(index-1+items.length)%items.length;
-  else if(e.key==="Home")nextIdx=0;
-  else if(e.key==="End")nextIdx=items.length-1;
-  else return;
+  const nextIdx=tabFocusIndex(e.key,index,items.length,document.documentElement.dir==="rtl");
+  if(nextIdx===null)return;
   const target=items[nextIdx];
   if(!target)return;
   e.preventDefault();
-  select(target.id);
+  if(panelId)setFocused(target.id);
+  else select(target.id);
   btnRefs.current[nextIdx]?.focus();
  }
 
- return <div className="sanc-subtabs" role="tablist" aria-label={ariaLabel}>
+ return <div className="sanc-subtabs" role="tablist" aria-label={ariaLabel}
+  onBlur={event=>{if(!event.currentTarget.contains(event.relatedTarget))setFocused(undefined);}}>
   {items.map((item,idx)=>{
    const active=item.id===activeId;
    return <button
@@ -75,10 +71,10 @@ export function SubTabPills({items,activeId,onChange,ariaLabel,hashPrefix,panelI
     role="tab"
     aria-selected={active}
     aria-controls={active?panelId:undefined}
-    tabIndex={active||!hasActive&&idx===0?0:-1}
+    tabIndex={(focused?focused===item.id:active||!hasActive&&idx===0)?0:-1}
     data-tone={item.tone}
     className="sanc-subtab"
-    onClick={()=>select(item.id)}
+    onClick={()=>{setFocused(undefined);select(item.id);}}
     onKeyDown={e=>onKeyDown(e,idx)}
    >
     {item.tone&&<span className={"sanc-journey-dot sanc-tone-"+item.tone} aria-hidden="true"/>}

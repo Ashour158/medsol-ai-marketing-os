@@ -238,7 +238,7 @@ export default function WorkspaceShell({hub,section,authError}:{hub:WorkspaceHub
      <IconSearch/><span>{words.jump}</span><kbd aria-hidden="true" className="sanc-kbd">⌘K</kbd>
     </button>
     {can(session,"agents:view")&&<PilotMessageProvider language={preferences.language}><CopilotSlideOver session={session}/></PilotMessageProvider>}
-    {tabs.some(tab=>tab.id==="inbox")&&<a href={workspaceSectionHref("inbox")} className="sanc-icon-btn" aria-label={words.inbox} aria-describedby={unread?"workspace-inbox-unread":undefined}>
+    {tabs.some(tab=>tab.id==="inbox")&&<a href={workspaceSectionHref("inbox")} className="sanc-icon-btn" >
      {words.inbox}{unread?<span id="workspace-inbox-unread" className="ui-inbox-dot">{unread>99?"99+":new Intl.NumberFormat(LANGUAGE_TAG[preferences.language]).format(unread)}</span>:null}
     </a>}
     <button type="button" className="sanc-icon-btn" onClick={toggleTheme} title={words.toggleTheme} aria-label={words.toggleTheme}>
@@ -284,7 +284,7 @@ export default function WorkspaceShell({hub,section,authError}:{hub:WorkspaceHub
    </div>}
 
    {(inAutomation||content)&&<PilotMessageProvider language={preferences.language}>
-    <div role="tabpanel" id={HUB_PANEL_ID} aria-labelledby={HUB_PANEL_ID+"-tab-"+effectiveId} tabIndex={0}>
+    <div role="tabpanel" id={HUB_PANEL_ID} aria-labelledby={HUB_PANEL_ID+"-tab-"+effectiveId} tabIndex={-1}>
      {current&&loopIndex(current.id)>=0&&<DailyLoop key={session.organizationId+":"+session.userId+":"+current.id} id={current.id} visible={new Set(tabs.map(t=>t.id))}/>}
      {current&&(hub.id==="settings"||loopIndex(current.id)>=0)&&current.maturity!=="LIVE"&&<p className="ws-settings-status">
       <span className={"ui-tag ui-tag-"+current.maturity.toLowerCase()} title={hint[current.maturity]}>{maturity[current.maturity]}</span>
@@ -309,7 +309,7 @@ export default function WorkspaceShell({hub,section,authError}:{hub:WorkspaceHub
     <div className="sanc-cmd-head">
      <IconSearch/>
      <input
-      ref={cmdInput}
+      ref={cmdInput} aria-label={words.find} role="combobox" aria-controls="workspace-search-results" aria-expanded="true" aria-autocomplete="list"
       type="search"
       value={cmdQuery}
       onChange={e=>{setCmdQuery(e.target.value);setCmdIndex(0);}}
@@ -341,7 +341,7 @@ export default function WorkspaceShell({hub,section,authError}:{hub:WorkspaceHub
       <span>{title(item)}</span>
      </button>)}
     </div>}
-    <div className="sanc-cmd-list" role="listbox" aria-label={words.jump+" · "+words.find}>
+    <div id="workspace-search-results" className="sanc-cmd-list" role="listbox" aria-label={words.jump+" · "+words.find}>
      {cmdMatches.map((t,idx)=>{
       const j=journeyForTab(t.id);
       const sg=subGroupForTab(t.id);

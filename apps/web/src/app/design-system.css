@@ -1133,3 +1133,21 @@ html:root body .ui-btn.ui-btn-primary:hover:not(:disabled) {
  .daily-loop .loop-hint { font-size:.82rem; }
  .daily-loop .daily-actions .ui-btn-primary { border-radius:.6rem; }
 }
+
+/* Keep the loop usable when the browser zooms to a narrow layout. */
+.alpha-shell:has(.daily-loop) :is(a,button,input,textarea,select,summary,[tabindex]):focus-visible {
+ outline:3px solid var(--ink)!important;
+ outline-offset:2px;
+ box-shadow:0 0 0 2px var(--surface)!important;
+ scroll-margin-block:5rem;
+}
+.daily-loop ~ .ui-page .ui-column-empty { color:var(--ink-2); }
+.alpha-shell:has(.daily-loop) :is(.ui-tile,.ui-list-main) h3 { font-size:1rem; margin-block:.4rem; overflow-wrap:anywhere; }
+@media (max-width:40rem) {
+ .alpha-shell:has(.daily-loop) .sanc-section-tabs>.sanc-subtabs { position:static; max-inline-size:100%; flex-wrap:wrap; }
+ .alpha-shell:has(.daily-loop) :is(.ui-actions,.ui-filters,.ui-list-side,.ui-tile-top,.sanc-cmd-head) { min-inline-size:0; flex-wrap:wrap; }
+ .alpha-shell:has(.daily-loop) :is(.ui-actions,.ui-filters,.sanc-cmd-head)>* { min-inline-size:0; max-inline-size:100%; }
+ .alpha-shell:has(.daily-loop) :is(button,summary,.sanc-subtab) { min-block-size:2.75rem; white-space:normal; overflow-wrap:anywhere; }
+ .daily-loop ~ * :is(.ui-form-grid,.ui-stats,.ui-fieldset,.alpha-grid) { grid-template-columns:minmax(0,1fr); }
+ .daily-loop ~ * { overflow-wrap:anywhere; }
+}

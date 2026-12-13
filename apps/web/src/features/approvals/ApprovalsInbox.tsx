@@ -122,10 +122,10 @@ export default function ApprovalsInbox({session}:{session:WorkspaceSession}){
   {!page&&loading?<div className="ui-skeleton-list" aria-busy="true"><div/><div/><div/></div>:
   !page?.items.length&&!error?<div className="ui-empty"><h3>{tr("You're all caught up")}</h3><p>{tr("Nothing is waiting for a decision.")}</p>{filters.view==="mine"&&<p><a href="/app/campaigns">{tr("Go to campaigns")}</a></p>}</div>:
   <ul className="ui-list">{byDeadline(page?.items??[]).map(row=>{const kind=approvalKind(row.objectType),expired=elapsed(row),workspace=decisionWorkspace(row.workspacePath,locale);
-   return <li key={row.id} className="ui-list-item">
+   return <li key={row.id} className="ui-list-item" aria-labelledby={"decision-title-"+row.id}>
     <div className="ui-list-main">
      <div className="ui-tile-top"><span className="ui-badge">{tr(kind.label)}</span><span className="ui-badge">{tr("Risk")} {row.riskLevel} · {tr(riskLabel(row.riskLevel))}</span>{expired&&<span className="ui-badge">{tr("Expired")}</span>}</div>
-     <h4>{title(row)}</h4>
+     <h3 id={"decision-title-"+row.id}>{title(row)}</h3>
      {row.requesterName&&<p>{tr("Requested by")} {row.requesterName}</p>}
      {row.campaignName&&row.campaignName!==row.title&&<p>{tr("Campaign")} · {row.campaignName}</p>}
      {row.brandName&&<p>{tr("Brand")} · {row.brandName}</p>}
