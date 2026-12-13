@@ -4,6 +4,9 @@ import {useEffect,useState,type CSSProperties} from "react";
 import {legacyRoleTemplate,visibleTabs,type ObservanceOccurrence,type TabLayout} from "@medsol/contracts";
 import {safeAppLink} from "../../lib/notifications-reports";
 import type {ResolvedSession} from "../../lib/workspace-shell";
+import {loopError} from "../../lib/desk";
+import CreatorDesk from "./creator-desk";
+import ApprovalsInbox from "../../features/approvals/ApprovalsInbox";
 import Priorities from "./priorities";
 import RevenueBriefCard from "../../features/growth/RevenueBriefCard";
 import SetupChecklist from "../../features/setup/SetupChecklist";
@@ -23,18 +26,19 @@ export default function HomeTab({session,layout}:{session:ResolvedSession;layout
  useEffect(()=>{
   fetch("/api/marketing/brief/daily",{cache:"no-store",credentials:"same-origin"})
    .then(async r=>{const v=await r.json();if(!r.ok||v.organizationId!==session.organizationId)throw Error(v.message??"Brief unavailable");return v as Brief;})
-   .then(setBrief).catch(e=>setBriefError(e instanceof Error?e.message:tr("Brief unavailable")));
+   .then(setBrief).catch(e=>setBriefError(tr(loopError(e))));
  },[session.organizationId]);
 
+ const creator=session.roleKey==="content-creator",reviewer=session.roleKey==="claims-reviewer";
  const manager=session.roleKey==="marketing-manager"||session.roleKey==="marketing-director";
- const canCalendar=!manager&&session.permissions.includes("calendar:manage");
+ const canCalendar=!creator&&!reviewer&&!manager&&session.permissions.includes("calendar:manage");
  useEffect(()=>{
   if(!canCalendar)return;
   const from=iso(new Date()),to=iso(new Date(Date.now()+21*86400000));
   fetch("/api/marketing/calendar/observances?"+new URLSearchParams({from,to,excludeSomber:"false"}),{cache:"no-store",credentials:"same-origin"})
    .then(async r=>{const v=await r.json();if(!r.ok||v.organizationId!==session.organizationId)throw Error(v.message??"Calendar unavailable");return v;})
    .then(v=>setMoments(Array.isArray(v.occurrences)?v.occurrences.slice(0,6):[]))
-   .catch(e=>setError(e instanceof Error?e.message:tr("Calendar unavailable")));
+   .catch(e=>setError(tr(loopError(e))));
  },[canCalendar,session.organizationId]);
 
  const visible=visibleTabs(session.permissions,layout,session.roleKey,session.brandScoped===true);
@@ -56,6 +60,8 @@ export default function HomeTab({session,layout}:{session:ResolvedSession;layout
 
  return <div className="ui-page">
   <SetupChecklist session={session}/>
+  {creator&&visibleIds.has("content")&&session.permissions.includes("creative:view")&&<CreatorDesk session={session}/>}
+  {reviewer&&visibleIds.has("approvals")&&<ApprovalsInbox session={session}/>}
   {manager&&<Priorities session={session} visible={visibleIds}/>}
   <section className="sanc-hero ws-desk-hero">
    <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-end",gap:16,flexWrap:"wrap"}}>
@@ -63,7 +69,7 @@ export default function HomeTab({session,layout}:{session:ResolvedSession;layout
      <div className="alpha-kicker">{greeting}, {firstName}</div>
      <h2 className="sanc-display">{tr(flow.title)}</h2>
      <p className="ui-lead">{tr(flow.description)}</p>
-     {briefError&&<p role="alert" className="alpha-subtle" style={{marginBlockStart:8}}>{briefError}</p>}
+     {briefError&&<p role="alert" className="alpha-subtle" style={{marginBlockStart:8}}>{briefError} <button className="ui-btn" onClick={()=>window.location.reload()}>{tr("Try again")}</button></p>}
     </div>
     {flow.actions[0]&&<a className="ui-btn ui-btn-primary" href={workspaceSectionHref(flow.actions[0].id)}>
      {ar?flow.actions[0].labelAr:flow.actions[0].label}
@@ -73,7 +79,7 @@ export default function HomeTab({session,layout}:{session:ResolvedSession;layout
     {flow.actions.slice(1).map(tab=><a key={tab.id} className="ui-btn" href={workspaceSectionHref(tab.id)}>{ar?tab.labelAr:tab.label}</a>)}
    </div>
    <div className="sanc-kpi-grid" style={{marginBlockStart:18}}>
-    {!manager&&visibleIds.has("inbox")&&<a href="/app/inbox" className="sanc-kpi">
+    {!creator&&!reviewer&&!manager&&visibleIds.has("inbox")&&<a href="/app/inbox" className="sanc-kpi">
      <span className="sanc-kpi-label">{tr("Needs attention")}</span>
      <span className="sanc-kpi-value">{brief?totalAttention:"—"}</span>
     </a>}
@@ -126,6 +132,6 @@ export default function HomeTab({session,layout}:{session:ResolvedSession;layout
     </li>)}</ul>}
    </section>}
   </div>
-  {!manager&&(visibleIds.has("growth")||visibleIds.has("cmo"))&&<RevenueBriefCard session={session}/>}
+  {!creator&&!reviewer&&!manager&&(visibleIds.has("growth")||visibleIds.has("cmo"))&&<RevenueBriefCard session={session}/>}
  </div>;
 }

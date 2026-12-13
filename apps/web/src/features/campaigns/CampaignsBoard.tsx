@@ -1,6 +1,7 @@
 "use client";
 import {loopHref,searchItem} from "../../lib/daily-loop";
-import {friendlyError} from "../../lib/k6";
+import {loopError} from "../../lib/desk";
+
 import {campaignCode} from "../../lib/organization";
 import {usePilotLanguage,usePilotMessages} from "../../lib/pilot-messages";
 import {useCallback,useEffect,useMemo,useState} from "react";
@@ -56,10 +57,10 @@ export default function CampaignsBoard({session}:{session:WorkspaceSession}){
  const edit=can(session,"campaign:edit");
  const load=useCallback(async()=>{
   try{const [c,o,p]=await Promise.all([apiJson<Campaign[]>("campaigns"),apiJson<Objective[]>("objectives").catch(()=>[]),apiJson<Portfolio>("campaigns/portfolio").catch(()=>null)]);setCampaigns(c);setQuery(c.find(i=>i.id===searchItem())?.name??"");setObjectives(p?.objectiveOptions??o);setPortfolio(p);}
-  catch(e){setMsg({ok:false,text:friendlyError(e)});setCampaigns([]);}
+  catch(e){setMsg({ok:false,text:tr(loopError(e))});setCampaigns([]);}
  },[]);
  useEffect(()=>{void load();},[load]);
- const run=async(fn:()=>Promise<unknown>,ok:string)=>{setBusy(true);setMsg(null);try{await fn();await load();window.dispatchEvent(new Event("loop-change"));setMsg({ok:true,text:ok});return true;}catch(e){setMsg({ok:false,text:friendlyError(e)});return false;}finally{setBusy(false);}};
+ const run=async(fn:()=>Promise<unknown>,ok:string)=>{setBusy(true);setMsg(null);try{await fn();await load();window.dispatchEvent(new Event("loop-change"));setMsg({ok:true,text:ok});return true;}catch(e){setMsg({ok:false,text:tr(loopError(e))});return false;}finally{setBusy(false);}};
  const ids=()=>({commandId:crypto.randomUUID(),correlationId:crypto.randomUUID(),organizationId:session.organizationId});
  const filtered=useMemo(()=>(campaigns??[]).filter(c=>(c.name+" "+c.code).toLowerCase().includes(query.toLowerCase())),[campaigns,query]);
  const row=(id:string)=>portfolio?.campaigns.find(r=>r.campaignId===id);
@@ -100,7 +101,7 @@ export default function CampaignsBoard({session}:{session:WorkspaceSession}){
     {!choosable.length&&!objectiveHint&&<span className="ui-hint">{session.brandScoped?tr("Ask an organization administrator or marketing director to create and approve the first objective."): <a href={PLANNING_LINK}>{tr("Open quarterly planning")}</a>}</span>}</div>
   </form>}
   {campaigns===null?<div className="ui-skeleton-grid" aria-busy="true"><div/><div/><div/></div>:
-  !campaigns.length?<div className="ui-empty"><h3>{tr("No campaigns yet")}</h3><p>{tr("Create your first campaign to start planning, approvals and the calendar.")}</p>{edit&&!creating&&<button type="button" className="ui-btn ui-btn-primary" onClick={()=>setCreating(true)}>{tr("New campaign")}</button>}</div>:
+  !campaigns.length&&msg&&!msg.ok?<button className="ui-btn" onClick={()=>{setMsg(null);setCampaigns(null);void load();}}>{tr("Try again")}</button>:!campaigns.length?<div className="ui-empty"><h3>{tr("No campaigns yet")}</h3><p>{tr("Create your first campaign to start planning, approvals and the calendar.")}</p>{edit&&!creating&&<button type="button" className="ui-btn ui-btn-primary" onClick={()=>setCreating(true)}>{tr("New campaign")}</button>}</div>:
   <div className="ui-board" role="list">
    {CAMPAIGN_STAGES.map(stage=>{const items=filtered.filter(c=>stageOf(c.status)===stage.id);
     return <div key={stage.id} className="ui-column" role="listitem" aria-label={tr(stage.label)}>
