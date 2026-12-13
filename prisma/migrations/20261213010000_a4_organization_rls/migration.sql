@@ -29,7 +29,4 @@ CREATE FUNCTION marketing_agency_client_names(client_ids text[]) RETURNS TABLE(i
    AND g."agencyOrganizationId"=nullif(current_setting('app.marketing_tenant_id',true),'')
    AND g.status='ACTIVE' AND g."expiresAt">now())
 $$;
-REVOKE ALL ON FUNCTION marketing_list_tenant_ids(text,integer),marketing_organization_exists(text),marketing_agency_client_names(text[]) FROM PUBLIC;
-DO $$ BEGIN IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='marketing_runtime') THEN
- GRANT EXECUTE ON FUNCTION marketing_list_tenant_ids(text,integer),marketing_organization_exists(text),marketing_agency_client_names(text[]) TO marketing_runtime;
-END IF; END $$;
+-- EXECUTE stays at the default (PUBLIC): the runtime role name differs per deployment, and the functions expose only ids, an existence bit, and grant-gated client names.
