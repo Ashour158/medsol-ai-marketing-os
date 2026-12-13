@@ -1082,3 +1082,14 @@ html[dir="rtl"] .sanc-dir-icon{transform:scaleX(-1)}
 .ws-hub-sections{min-inline-size:0;margin-block-end:14px}
 .ws-hub-sections .sanc-subtab{min-block-size:44px;overflow-wrap:anywhere}
 .ws-hub-section-toggle[aria-expanded="true"]+div{margin-block-start:8px}
+
+/* WF98. One ordered path, including steps owned by another role. */
+.daily-loop { margin-block: .65rem 1rem; border:1px solid var(--line); border-radius:1rem; padding:.75rem; }
+.daily-loop ol { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); list-style:none; gap:.35rem; margin:0; padding:0; }
+.daily-loop li { border-block-start:3px solid var(--line); font-size:.86rem; }
+.daily-loop li[aria-current] { border-color:currentColor; font-weight:750; background:var(--surface-2); }
+.daily-loop li :is(a,span) { display:block; padding:.45rem; overflow-wrap:anywhere; color:inherit; }
+.daily-actions { display:flex; flex-wrap:wrap; align-items:center; gap:.65rem; padding-block-start:.55rem; overflow-wrap:anywhere; }
+.daily-actions select { min-inline-size:0; max-inline-size:min(100%,22rem); padding:.5rem; background:var(--surface); color:inherit; }
+.daily-actions .ui-btn { margin-inline-start:auto; }
+@media (max-width:760px) { .daily-loop ol { grid-template-columns:repeat(3,minmax(0,1fr)); } }

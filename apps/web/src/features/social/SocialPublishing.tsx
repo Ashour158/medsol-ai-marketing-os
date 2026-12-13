@@ -80,7 +80,9 @@ export function CampaignPublicationStudio({identity,session}:{identity:Identity|
  const call=<T=unknown,>(path:string,body?:unknown)=>apiJson<T>(path,body===undefined?{}:{method:"POST",body});
  async function inventory(){
   const [c,p]=await Promise.all([call("campaigns"),call("publications")]);
-  setCampaigns(c as Campaign[]);setPublications(p as Publication[]);
+  setCampaigns(c as Campaign[]);
+  const selected=new URLSearchParams(window.location.search).get("campaign");
+  if((c as Campaign[]).some(i=>i.id===selected&&i.status==="APPROVED"&&i.brandId))setCampaignId(previous=>previous||selected||"");setPublications(p as Publication[]);
  }
  async function detailFor(id:string){
   const [d,recon,releaseGate,authorization,checks]=await Promise.all([

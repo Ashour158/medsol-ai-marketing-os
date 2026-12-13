@@ -13,6 +13,8 @@ import {
  type ThemeMode,
 } from "../../lib/workspace-journey";
 import {PilotMessageProvider} from "../../lib/pilot-messages";
+import DailyLoop from "./daily-loop";
+import {loopIndex} from "../../lib/daily-loop";
 import TabContent from "./tab-content";
 import SettingsHub from "./settings-hub";
 import {automationLinks} from "../../lib/workspace-experience";
@@ -266,7 +268,7 @@ export default function WorkspaceShell({hub,section,authError}:{hub:WorkspaceHub
     {words.signInAgain}</a></div>}
 
    <HubSections hub={hub} sections={sections} active={effectiveId} ar={ar}/>
-   {current&&currentJourney&&hub.id!=="settings"&&current.id!=="home"&&<div className="sanc-journey-bar ws-no-print">
+   {current&&loopIndex(current.id)<0&&currentJourney&&hub.id!=="settings"&&current.id!=="home"&&<div className="sanc-journey-bar ws-no-print">
     <div className="sanc-crumb">
      <span className={"sanc-step-tag sanc-pill-"+currentJourney.tone}>{currentJourney.step} · {ar?currentJourney.labelAr:currentJourney.label}</span>
      {currentSubGroup&&<span className="sanc-subcrumb">{ar?currentSubGroup.labelAr:currentSubGroup.label}</span>}
@@ -283,7 +285,8 @@ export default function WorkspaceShell({hub,section,authError}:{hub:WorkspaceHub
 
    {(inAutomation||content)&&<PilotMessageProvider language={preferences.language}>
     <div role="tabpanel" id={HUB_PANEL_ID} aria-labelledby={HUB_PANEL_ID+"-tab-"+effectiveId} tabIndex={0}>
-     {current&&hub.id==="settings"&&current.maturity!=="LIVE"&&<p className="ws-settings-status">
+     {current&&loopIndex(current.id)>=0&&<DailyLoop key={session.organizationId+":"+session.userId+":"+current.id} id={current.id} visible={new Set(tabs.map(t=>t.id))}/>}
+     {current&&(hub.id==="settings"||loopIndex(current.id)>=0)&&current.maturity!=="LIVE"&&<p className="ws-settings-status">
       <span className={"ui-tag ui-tag-"+current.maturity.toLowerCase()} title={hint[current.maturity]}>{maturity[current.maturity]}</span>
      </p>}
      {inAutomation?<SettingsHub tabs={tabs} session={session}/>:content}

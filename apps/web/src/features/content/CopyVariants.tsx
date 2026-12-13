@@ -19,7 +19,7 @@ export default function CopyVariants({session}:{session:WorkspaceSession}){
   const invalid=copyDraftError(val(f,"campaign"),tr);if(invalid)throw new Error(invalid);
   void x.post("copy-variants",{
   campaignId:val(f,"campaign"),channel:val(f,"channel"),content:{headline:val(f,"headline"),body:val(f,"body"),cta:val(f,"cta")},
-  expectedVersion:0});}}><label>{tr("Campaign")}<select name="campaign" defaultValue="" aria-describedby="copy-campaign-hint">
+  expectedVersion:0});}}><label>{tr("Campaign")}<select name="campaign" defaultValue={d.campaigns.find(c=>c.id===new URLSearchParams(window.location.search).get("campaign"))?.id??""} aria-describedby="copy-campaign-hint">
   <option value="">{tr("Choose a campaign…")}</option>{d.campaigns.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select>
   <span id="copy-campaign-hint" className="ui-hint">{tr("Required. Choose the campaign this copy is for.")}</span></label>
  <Select name="channel" title="Channel" options={["SOCIAL","EMAIL","WEB","PRINT","INTERNAL"]}/>
