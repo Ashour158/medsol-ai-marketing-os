@@ -17,4 +17,6 @@ export class LaunchSpineController{
  startProduction(@Req() req:MarketingHttpRequest,@Param('campaignId') campaignId:string,@Body() b:unknown){return this.spine.startProduction(req.identity,campaignId,b);}
  @Post('marketing/launch-spine/:campaignId/review')
  submitForReview(@Req() req:MarketingHttpRequest,@Param('campaignId') campaignId:string,@Body() b:unknown){return this.spine.submitForReview(req.identity,campaignId,b);}
+ @Post('marketing/launch-spine/:campaignId/schedule')
+ schedule(@Req() req:MarketingHttpRequest,@Param('campaignId') campaignId:string,@Body() b:unknown){return this.spine.schedule(req.identity,campaignId,b);}
 }

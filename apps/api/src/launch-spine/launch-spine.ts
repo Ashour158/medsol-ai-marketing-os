@@ -58,6 +58,13 @@ export type LoopState = {
   readonly approval: {readonly id: string; readonly decision: string} | null;
   /** Set when the state cannot be described honestly from what is stored; never silently treated as healthy. */
   readonly degraded: string | null;
+  /**
+   * Always true, and it is the one field a reader of this response must not have to infer: the launch spine
+   * schedules nothing. The schedule boundary moves a campaign to READY; no channel, recipient or external call
+   * is involved anywhere in this file.
+   */
+  readonly simulated: true;
+  readonly simulatedNote: string;
 };
 
 /**
@@ -97,6 +104,8 @@ export function loopState(row: {
     stuck: lapsed,
     approval,
     degraded,
+    simulated: true,
+    simulatedNote: 'Scheduling here moves the campaign to READY and sends nothing: no channel, no recipient, no external call.',
   };
 }
 
@@ -215,6 +224,17 @@ export class LaunchSpineOperations {
    */
   async submitForReview(identity: VerifiedIdentity | undefined, campaignId: string, raw: unknown): Promise<LoopState> {
     return this.walkToStage(identity, campaignId, raw, 'REVIEW');
+  }
+
+  /**
+   * The schedule boundary: reviewed content to READY, which is as far as a pilot schedule goes.
+   *
+   * Nothing is sent. The move to READY is a status change through CampaignService.transition like every other
+   * boundary, and the state it returns says so in `simulated` and `simulatedNote` rather than leaving a reader to
+   * work out whether a post went out.
+   */
+  async schedule(identity: VerifiedIdentity | undefined, campaignId: string, raw: unknown): Promise<LoopState> {
+    return this.walkToStage(identity, campaignId, raw, 'READY');
   }
 
   /** Walk a campaign to a stage of the loop, one hop per call to the service that owns the move. */
