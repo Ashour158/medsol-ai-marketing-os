@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { attestationVerdict, credentialNeedsAttestation, providerAttestationRequest } from '@medsol/contracts';
 import { ProviderSecretEnvelope } from './provider-secret-envelope.js';
-import type { PrismaClient } from '@prisma/client';
+import { withMarketingTenant, type PrismaService } from './prisma.service.js';
 
 /**
  * Verify a tenant's stored provider key by calling the provider.
@@ -14,6 +14,11 @@ import type { PrismaClient } from '@prisma/client';
  *    the previous key's verdict;
  *  - it keeps the provider's own words when the call fails, because "invalid api key" tells a customer what
  *    to do and "verification failed" does not.
+ *
+ * Both database steps run in a tenant transaction (ProviderCredential is FORCE ROW LEVEL SECURITY), the network call
+ * runs between them and never inside one, and every status change writes its AuditEvent in the same transaction.
+ * What is stored and audited is the provider's explanation with the key itself, and anything shaped like a key,
+ * removed: a provider that echoes the credential back must not leave it in the table.
  *
  * The key is decrypted with the tenant and connection bound into the envelope's associated data, so a
  * ciphertext lifted from one connection cannot be replayed against another.
@@ -32,9 +37,17 @@ export interface AttestationResult {
 
 export const ATTESTATION_KEY_PURPOSE = 'provider-api-key';
 
+const KEY_SHAPED = /\b(?:sk|pk|rk)-[-_A-Za-z0-9]{10,}|\bAIza[-_A-Za-z0-9]{20,}|\bxox[abp]-[-A-Za-z0-9]{10,}|\b[A-Za-z0-9_-]{32,}\b/g;
+/** The provider's words with the credential (and anything key-shaped) replaced; capped so a long body cannot fill the column. */
+export function redactProviderText(text: string, apiKey: string): string {
+  let out = apiKey === '' ? text : text.split(apiKey).join('[redacted]');
+  out = out.replace(KEY_SHAPED, '[redacted]');
+  return out.length > 300 ? `${out.slice(0, 300)}…` : out;
+}
+
 export class ProviderAttestationService {
   constructor(
-    private readonly db: PrismaClient,
+    private readonly db: PrismaService,
     private readonly envelope: ProviderSecretEnvelope,
     private readonly fetchImpl: AttestationFetch,
     private readonly now: () => Date = () => new Date(),
@@ -57,16 +70,18 @@ export class ProviderAttestationService {
     return text.slice(0, 500);
   }
 
-  async attest(input: { readonly organizationId: string; readonly integrationConnectionId: string }): Promise<AttestationResult> {
-    const row = await this.db.providerCredential.findUnique({
-      where: {
-        organizationId_integrationConnectionId: {
-          organizationId: input.organizationId,
-          integrationConnectionId: input.integrationConnectionId,
+  async attest(input: { readonly organizationId: string; readonly integrationConnectionId: string; readonly actorId: string }): Promise<AttestationResult> {
+    const row = await withMarketingTenant(this.db, input.organizationId, tx =>
+      tx.providerCredential.findUnique({
+        where: {
+          organizationId_integrationConnectionId: {
+            organizationId: input.organizationId,
+            integrationConnectionId: input.integrationConnectionId,
+          },
         },
-      },
-      select: { id: true, providerKey: true, status: true, encryptedAccessToken: true, attestedKeyDigest: true },
-    });
+        select: { id: true, providerKey: true, status: true, encryptedAccessToken: true, attestedKeyDigest: true },
+      }),
+    );
     if (!row) throw new Error('No provider credential is stored for that connection');
     if (row.status === 'REVOKED') throw new Error(`The ${row.providerKey} key was revoked and cannot be verified; reconnect it instead`);
 
@@ -94,18 +109,32 @@ export class ProviderAttestationService {
     }
 
     const verdict = attestationVerdict({ httpStatus, providerError });
-    if (verdict.status === 'ATTESTED') {
-      await this.db.providerCredential.update({
-        where: { organizationId_id: { organizationId: input.organizationId, id: row.id } },
-        data: { status: 'ATTESTED', attestedAt: this.now(), attestedKeyDigest: keyDigest, attestationError: null, version: { increment: 1 } },
+    const record = (data: Record<string, unknown>, status: 'ATTESTED' | 'REJECTED', error: string | null) =>
+      withMarketingTenant(this.db, input.organizationId, async tx => {
+        await tx.providerCredential.update({
+          where: { organizationId_id: { organizationId: input.organizationId, id: row.id } },
+          data: { ...data, version: { increment: 1 } },
+        });
+        await tx.auditEvent.create({
+          data: {
+            organizationId: input.organizationId,
+            actorType: 'HUMAN',
+            actorId: input.actorId,
+            action: status === 'ATTESTED' ? 'provider.credential.attested' : 'provider.credential.rejected',
+            objectType: 'ProviderCredential',
+            objectId: row.id,
+            correlationId: row.id,
+            after: { providerKey: row.providerKey, status, keyDigest, attestationError: error, externalEffectsAuthorized: false },
+          },
+        });
       });
+    if (verdict.status === 'ATTESTED') {
+      await record({ status: 'ATTESTED', attestedAt: this.now(), attestedKeyDigest: keyDigest, attestationError: null }, 'ATTESTED', null);
       return { credentialId: row.id, status: 'ATTESTED', message: `The ${row.providerKey} key works: the provider accepted it and listed its models.`, attestationError: null };
     }
 
-    await this.db.providerCredential.update({
-      where: { organizationId_id: { organizationId: input.organizationId, id: row.id } },
-      data: { status: 'REJECTED', attestedAt: null, attestedKeyDigest: null, attestationError: verdict.error, version: { increment: 1 } },
-    });
-    return { credentialId: row.id, status: 'REJECTED', message: `The ${row.providerKey} key was refused: ${verdict.error}`, attestationError: verdict.error };
+    const safeError = redactProviderText(verdict.error, apiKey);
+    await record({ status: 'REJECTED', attestedAt: null, attestedKeyDigest: null, attestationError: safeError }, 'REJECTED', safeError);
+    return { credentialId: row.id, status: 'REJECTED', message: `The ${row.providerKey} key was refused: ${safeError}`, attestationError: safeError };
   }
 }
