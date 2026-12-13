@@ -4387,6 +4387,21 @@ const AR:Readonly<Record<string,string>>={
  "Waiting {count} days":"قيد الانتظار منذ {count} يوم",
  "Waiting {count} hours":"قيد الانتظار منذ {count} ساعة",
  "Your submissions awaiting decision":"طلباتك التي تنتظر قرارًا",
+ "An independent reviewer must decide.":"يجب أن يتخذ مراجع مستقل القرار.",
+ "Approve an objective":"اعتماد هدف",
+ "Choose a campaign in Copy variants, save the draft and submit it for review.":"اختر حملة في نسخ النص واحفظ المسودة وأرسلها للمراجعة.",
+ "Choose a report and date range, then run it. Simulated results are labelled.":"اختر تقريرًا ونطاقًا زمنيًا ثم شغّله. تُميَّز نتائج المحاكاة بوضوح.",
+ "Choose an approved objective, then save a campaign and review its strategy.":"اختر هدفًا معتمدًا، ثم احفظ حملة وراجع استراتيجيتها.",
+ "Daily work guide":"دليل العمل اليومي",
+ "Get help":"الحصول على المساعدة",
+ "Loading setup…":"جارٍ تحميل الإعداد…",
+ "Open the earliest deadline and give a reason for your decision. A different person must review your own submissions.":"افتح الطلب الأقرب موعدًا واذكر سبب قرارك. يجب أن يراجع شخص آخر طلباتك.",
+ "Prepare an approved campaign and creative in the sandbox. Check the posting schedule. Nothing is sent or published.":"جهّز الحملة والمادة الإبداعية المعتمدتين في بيئة المحاكاة. تحقق من مواعيد النشر. لا يتم إرسال أو نشر أي شيء.",
+ "Setup status unavailable. Try again or ask an administrator.":"حالة الإعداد غير متاحة. حاول مجددًا أو تواصل مع المسؤول.",
+ "Start with the highest priority item you can act on. Choose a campaign to continue its work.":"ابدأ بأعلى أولوية يمكنك العمل عليها. اختر حملة لمتابعة العمل فيها.",
+ "Submit an objective for another person to approve before creating a campaign.":"أرسل هدفًا ليعتمده شخص آخر قبل إنشاء الحملة.",
+ "To do":"مطلوب",
+ "Waiting for review":"بانتظار المراجعة",
 };
 /** True when the English operator message has an Arabic entry (used by the web key-coverage test). */
 export function hasPilotArabic(english:string):boolean{return Object.hasOwn(AR,english)&&!!AR[english];}

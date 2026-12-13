@@ -1122,3 +1122,14 @@ html:root body .ui-btn.ui-btn-primary:hover:not(:disabled) {
  .daily-loop ~ :is(section,div) .ui-column { min-block-size:0; }
  .daily-loop ~ :is(section,div) .ui-actions { flex-wrap:wrap; }
 }
+.loop-guide { max-inline-size:44rem; margin:clamp(.5rem,4vw,3rem) auto; line-height:1.7; overflow-wrap:anywhere; }
+@media(max-width:600px){
+ .alpha-shell:has(.daily-loop) .alpha-header { padding:.55rem; gap:.4rem; }
+ .alpha-shell:has(.daily-loop) .alpha-header .ui-shell-tools { gap:.3rem; }
+ .alpha-shell:has(.daily-loop) .alpha-header :is(.ui-avatar,.sanc-kbd,.alpha-brand) { display:none; }
+ .daily-loop .daily-actions { gap:.35rem; }
+ .daily-loop .daily-actions .ui-btn-ghost { margin-inline-start:0; inline-size:auto; padding-inline:.35rem; }
+ .daily-loop .daily-actions select { flex:1 1 11rem; }
+ .daily-loop .loop-hint { font-size:.82rem; }
+ .daily-loop .daily-actions .ui-btn-primary { border-radius:.6rem; }
+}
