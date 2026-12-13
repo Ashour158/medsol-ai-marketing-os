@@ -40,7 +40,17 @@ function mergeSettings(scope:SettingScope,raw:unknown){
 }
 export async function effectiveSettingsInTransaction(tx:Prisma.TransactionClient,organizationId:string){
  const row=await tx.settingsDocument.findUnique({where:{organizationId_scope_scopeRef:{organizationId,scope:'ORGANIZATION',scopeRef:''}}});
- return mergeSettings('ORGANIZATION',row?.values);
+ const values=mergeSettings('ORGANIZATION',row?.values);
+ // G1-005: until an administrator chooses a reporting currency, follow the approved company setup (annual budget currency)
+ // instead of the schema default, so an EGP company is not silently reported in USD. An explicit choice always wins.
+ const chosen=object(row?.values)&&Object.hasOwn(row.values,'org.currency');
+ if(!chosen){
+  const profile=await tx.governedProfile.findFirst({where:{organizationId,kind:'MARKETING_CONTEXT',scopeKey:'org',status:'APPROVED'},orderBy:{version:'desc'},select:{content:true}});
+  const budget=object(profile?.content)?(profile.content as Record<string,unknown>).annualBudget:null;
+  const code=object(budget)?(budget as Record<string,unknown>).currency:null;
+  if(typeof code==='string'&&/^[A-Z]{3}$/.test(code))values['org.currency']=code;
+ }
+ return values;
 }
 export function externalEffectsDenied(values:Record<string,unknown>,existingDenied:boolean){return existingDenied||values['features.killSwitchExternalEffects']!==false;}
 @Injectable()
