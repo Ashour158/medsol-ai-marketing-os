@@ -156,7 +156,7 @@ const tr=usePilotMessages();
      {canDraft&&<button type="button" className="ui-btn ui-btn-danger" disabled={busy} onClick={()=>void archive()}>{tr("Archive")}</button>}
     </div>
     <p className="alpha-subtle">{tr("To publish, move the approved text into the Creative studio for exact-version approval. Drafts here are never posted or sent.")}</p>
-   </div>:<p className="ui-empty">{tr("Select or create a draft.")}</p>}</div>
+   </div>:<p className="ui-empty">{canDraft?tr("Select or create a draft."):tr("Select a draft to read it.")}</p>}</div>
   </div>
  </section>;
 }

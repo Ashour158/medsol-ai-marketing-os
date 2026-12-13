@@ -137,6 +137,7 @@ export function CampaignPublicationStudio({identity,session}:{identity:Identity|
      const result=output as {publicationId?:string};
      if(result.publicationId)void run(async()=>{await inventory();await detailFor(result.publicationId!);});
     }}/>}
+    {!canPlan?<p className="ui-hint">{tr("You can inspect existing simulated schedules. A campaign manager can prepare one after independent approval.")}</p>:
     <Submit button={tr("Prepare internal publication intent")} busy={!canPlan||busy||!campaignId||!approvalId} onSubmit={()=>void run(async()=>{
      const key=crypto.randomUUID();
      const output=await call<{publicationId:string|null;status:string}>("publications",{campaignId,approvalId,requestKey:key});
@@ -162,10 +163,11 @@ export function CampaignPublicationStudio({identity,session}:{identity:Identity|
      {campaignId&&!creatives.data&&!creatives.error&&<LoadingList label={tr("Loading approved creative")}/>}
      {creatives.error&&<p role="alert" className="ui-feedback ui-feedback-error">{tr("Approved creative could not be loaded. Try Refresh workflow.")}</p>}
      {creatives.data?.length===0&&<p className="ui-empty">{tr("No approved creative for this campaign. Submit copy or creative for review first.")}</p>}
-    </Submit>
+    </Submit>}
    </section>
    <section className="ui-card">
     <h3>2. {tr("Inspect controls and dry-run")}</h3>
+    {!initial&&!error&&!publications.length&&<p className="ui-empty">{tr("There are no simulated schedules yet. A campaign manager must first prepare an approved campaign and creative.")}</p>}
     <label>{tr("Publication plan")}
      <select className="ui-select" value={selectedId} onChange={e=>void run(async()=>{
       if(!e.target.value){setSelectedId("");setDetail(null);setReconciliation(null);setRelease(null);return;}
@@ -353,7 +355,7 @@ export function CampaignPublicationStudio({identity,session}:{identity:Identity|
         })}>{tr("Close expired escrow · No send")}</button>}
      </section>
      <h4>{tr("Internal attempt evidence")} <span className="ui-badge ui-badge-sim">{tr("Simulation")}</span></h4>
-     {detail.attempts.length===0?<p className="ui-empty">{tr("No simulation attempt recorded.")}{" "}{tr("Run Execute local sandbox (no publish) above to record a simulated receipt.")}</p>:
+     {detail.attempts.length===0?<p className="ui-empty">{tr("No simulation attempt recorded.")}{" "}{canSimulate?tr("Run Execute local sandbox (no publish) above to record a simulated receipt."):tr("You can inspect the simulation history. Ask a marketing manager with scheduling access to run a simulation.")}</p>:
       <ul>{detail.attempts.map(a=><li key={a.id}>
        {a.outcome} · {a.evidenceRef} · {formatWithZone(a.recordedAt)}
       </li>)}</ul>}

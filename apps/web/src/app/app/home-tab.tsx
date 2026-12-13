@@ -116,7 +116,7 @@ export default function HomeTab({session,layout}:{session:ResolvedSession;layout
        </li>;})}
       </ul>
      </div>)}
-    </div>:brief&&<p className="alpha-subtle" style={{margin:0}}>{tr("All caught up.")}</p>}
+    </div>:brief&&<p className="alpha-subtle" style={{margin:0}}>{tr("Your brief is clear. Choose a workspace available to you above to continue.")}</p>}
    </section>
 
    {canCalendar&&<section className="alpha-card" style={{margin:0}}>

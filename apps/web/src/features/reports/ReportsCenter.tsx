@@ -69,6 +69,7 @@ export default function ReportsCenter({session}:{session:WorkspaceSession}){
   <p className="alpha-subtle">{tr("Read-only reports from the system of record. Download as CSV, print to PDF, or schedule delivery to your inbox.")}</p>
   {loaded&&!catalog.length&&<p>{tr("No reports available. Ask an administrator about report access.")}</p>}
   {!loaded&&!error&&<p role="status">{tr("Loading reports…")}</p>}
+  {catalog.length>0&&!result&&!error&&!busy&&<p className="ui-hint">{tr("Select a report and date range to see results.")} {!can(session,"reports:manage")&&tr("You can run and download available reports. A marketing manager can schedule reports.")}</p>}
   {catalog.length>0&&<div className="ws-report-controls" style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(170px,1fr))",gap:10}}>
    <label>{tr("Report")}<select style={field} value={q.report} onChange={e=>{setQ({...q,report:e.target.value});setResult(null);}}>{catalog.map(d=><option key={d.id} value={d.id}>{tr(d.title)}</option>)}</select></label>
    <label>{tr("From")}<input type="date" style={field} value={q.from} onChange={e=>setQ({...q,from:e.target.value})}/></label>

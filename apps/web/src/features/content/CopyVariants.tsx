@@ -39,7 +39,7 @@ export default function CopyVariants({session}:{session:WorkspaceSession}){
  const revise=focus&&focus.createdBy===session.userId&&["REJECTED","DRAFT","REVIEW_REQUIRED"].includes(focus.status)?focus:null;
  const channels=["SOCIAL","EMAIL","WEB","PRINT","INTERNAL"];
  return <section><h2>{tr("Campaign copy variants")}</h2><p>{tr("Internal variant approval never authorizes publication.")}</p>
-  <p className="ui-hint">{tr("Steps: save a draft, submit it for review, a different person approves it, then bind it in Social publishing.")}</p>
+  {edit&&<p className="ui-hint">{tr("Steps: save a draft, submit it for review, a different person approves it, then bind it in Social publishing.")}</p>}
   {(x.loading||x.error||x.notice)&&<Feedback {...x} notice={tr(x.notice)} error={x.error?tr(loopError(x.error)):""}/>}
   {d&&edit&&!d.campaigns.length&&<p>{tr("Copy variants belong to a campaign, and there are no campaigns yet.")} <a href={loopHref("campaigns")}>{tr("Create a campaign")}</a></p>}
   {d&&edit&&d.campaigns.length>0&&!focus?.status.includes("IN_REVIEW")&&<Form key={revise?.id??"new"} busy={x.busy} button={tr("Save draft")} onSubmit={f=>{
@@ -55,7 +55,7 @@ export default function CopyVariants({session}:{session:WorkspaceSession}){
    {revise?<Area value={revise.content.body} name="body" title={tr("Body")}/>:<label>{tr("Body")}<textarea name="body" required maxLength={4000} value={body} onChange={e=>setBody(e.target.value)}/></label>}
    <Field value={revise?.content.cta??""} name="cta" title={tr("Call to action")}/>
   </Form>}
-  {d&&!items.length&&<p className="ui-empty">{edit?tr("No copy variants. Choose a campaign to create a draft."):tr("No copy to review. Check back after a creator submits a draft.")}</p>}
+  {d&&!items.length&&<p className="ui-empty">{edit?tr("No copy variants. Choose a campaign to create a draft."):approve?tr("You can review submitted copy. Ask a content creator to submit a draft."):tr("You can read campaign copy. A content creator can save a draft and send it for review.")}</p>}
   {items.slice().sort((a,b)=>Number(b.id===item)-Number(a.id===item)).map(i=><article className="ui-card" key={i.id}>
    <h3 dir="auto">{i.content.headline}</h3><p dir="auto">{i.content.body}</p><p dir="auto">{i.content.cta}</p>
    <p>{d?.campaigns.find(c=>c.id===i.campaignId)?.name??tr("Historical campaign")} · {tr(humanize(i.status))} · {tr(humanize(i.channel))}</p>
