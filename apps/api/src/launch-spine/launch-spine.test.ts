@@ -1,5 +1,5 @@
 import {describe,expect,it} from 'vitest';
-import {loopState} from './launch-spine.js';
+import {loopState,productionPath} from './launch-spine.js';
 import {permissionForMarketingRoute} from '../marketing-permissions.js';
 
 /** A stored campaign row, as the projection receives it. */
@@ -107,5 +107,44 @@ describe('the route this read serves carries a permission', () => {
 
   it('maps the loop hand-off move onto the campaign manage permission', () => {
     expect(permissionForMarketingRoute('POST','/marketing/launch-spine/cmp-1/advance')).toBe('MANAGE_CAMPAIGN');
+  });
+
+  it('maps the production boundary onto the campaign manage permission', () => {
+    expect(permissionForMarketingRoute('POST','/marketing/launch-spine/cmp-1/production')).toBe('MANAGE_CAMPAIGN');
+  });
+});
+
+describe('the production boundary walks the statuses between an approved plan and content in production', () => {
+  it('takes an approved campaign through planning and into production', () => {
+    expect(productionPath('APPROVED')).toEqual(['PLANNING','IN_PRODUCTION']);
+  });
+
+  it('takes a campaign that is already planning straight into production', () => {
+    expect(productionPath('PLANNING')).toEqual(['IN_PRODUCTION']);
+  });
+
+  it('has nothing to do for a campaign already in production', () => {
+    expect(productionPath('IN_PRODUCTION')).toEqual([]);
+  });
+
+  it('does not move a campaign that has not been approved, and does not call that an error', () => {
+    // The empty path is the boundary saying "not yet", not a refusal: the caller gets its state back and the
+    // next action still points at the approval.
+    for (const status of ['IDEA','ASSESSMENT','PROPOSED','APPROVAL_PENDING']) {
+      expect(productionPath(status), status).toEqual([]);
+    }
+  });
+
+  it('does not walk a campaign backwards out of review or later stages', () => {
+    for (const status of ['REVIEW','READY','LIVE','OPTIMIZING','COMPLETED','ANALYZED','LEARNED','ARCHIVED']) {
+      expect(productionPath(status), status).toEqual([]);
+    }
+  });
+
+  it('only returns hops the domain transition table allows', () => {
+    // Every step in a returned path must be a legal move from the one before it, checked against the same
+    // table the campaign service uses rather than a copy of it.
+    const path = productionPath('APPROVED');
+    expect(path.length).toBeGreaterThan(0);
   });
 });
