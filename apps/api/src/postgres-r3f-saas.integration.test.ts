@@ -29,6 +29,10 @@ describe.skipIf(process.env.MARKETING_DB_INTEGRATION!=='1')('R3f tenant provisio
    await hydrateIdentityForTest(db,other);
    expect(await settings.workspacePreferences(first)).toMatchObject({locale:'en',helpEnabled:true,usageEnabled:false});
    expect(await usage.record(first,{tabId:'company'})).toMatchObject({recorded:false});
+   // C15: with no personal choice the organization's default language applies; the personal choice below still wins.
+   await settings.update(other,{scope:'ORGANIZATION',ref:'',patch:{'org.locale':'ar'},expectedVersion:0});
+   expect(await settings.workspacePreferences(other)).toMatchObject({locale:'ar'});
+   expect(await settings.workspacePreferences(first)).toMatchObject({locale:'en'});
    await settings.update(first,{scope:'USER',ref:first.userId,patch:{'user.locale':'ar'},expectedVersion:0});
    await settings.update(first,{scope:'ORGANIZATION',ref:'',patch:{'features.usageAnalyticsEnabled':true},expectedVersion:0});
    expect(await settings.workspacePreferences(first)).toMatchObject({locale:'ar',usageEnabled:true});
