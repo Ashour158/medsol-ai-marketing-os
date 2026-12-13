@@ -50,8 +50,8 @@ describe.skipIf(!enabled)('R3-L offline cross-tenant multi-worker resilience acc
    const testTenants=[...organizations].sort();
    const dispatcherDb:any={
     $transaction:integrationRuntime.$transaction.bind(integrationRuntime),
-    organization:{findMany:async({where,take}:any)=>testTenants.filter(id=>
-     !where?.id?.gt||id>where.id).slice(0,take).map(id=>({id}))}
+    $queryRaw:async(_s:any,after:any,take:any)=>testTenants.filter(id=>
+     !after||id>after).slice(0,take).map(id=>({marketing_list_tenant_ids:id}))
    };
    const publisherA=new OutboxPublisherService(dispatcherDb);
    const publisherB=new OutboxPublisherService(dispatcherDb);

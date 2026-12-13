@@ -16,9 +16,10 @@ import {StudioModule} from './modules/studio.module.js';
 import {CopilotModule} from './modules/copilot.module.js';
 import {CustomerPlaneModule} from './modules/customer-plane.module.js';
 import {RulePackModule} from './modules/rule-pack.module.js';
+import {LaunchSpineModule} from './modules/launch-spine.module.js';
 
 @Module({
- imports:[MarketingProvidersModule,OperationsModule,GovernanceModule,ChannelsModule,WorkforceModule,PerformanceModule,PlanningModule,StudioModule,GrowthAdsModule,GrowthInboxModule,CopilotModule,CustomerPlaneModule,RulePackModule],
+ imports:[MarketingProvidersModule,OperationsModule,GovernanceModule,ChannelsModule,WorkforceModule,PerformanceModule,PlanningModule,StudioModule,GrowthAdsModule,GrowthInboxModule,CopilotModule,CustomerPlaneModule,RulePackModule,LaunchSpineModule],
  providers:[SharedRequestRateLimiter,{provide:APP_GUARD,useClass:BootstrapAuthGuard},{provide:APP_FILTER,useClass:HttpExceptionMappingFilter}],
 })
 export class AppModule {}

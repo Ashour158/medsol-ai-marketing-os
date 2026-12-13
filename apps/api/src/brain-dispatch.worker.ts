@@ -1,6 +1,6 @@
 import {workerLoop} from './worker-supervision.js';
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit, Optional } from '@nestjs/common';
-import { PrismaService,withMarketingTenant } from './prisma.service.js';
+import { PrismaService,withMarketingTenant,listTenantIds} from './prisma.service.js';
 import { BrainRunExecutorService } from './brain-run-executor.service.js';
 import { OutboxPublisherService,type PublishedEvent } from './outbox-publisher.service.js';
 import { BrainHandoffConsumer, BRAIN_INTERNAL_EVENTS } from './brain-handoff-consumer.service.js';
@@ -127,8 +127,7 @@ export class BrainDispatchWorker implements OnModuleInit, OnModuleDestroy {
   this.watchBusy=true;
   let evaluated=0,paused=0,failed=0;
   try{
-   const tenants=await this.db.organization.findMany({where:this.watchTenantCursor?{id:{gt:this.watchTenantCursor}}:{},
-    orderBy:{id:'asc'},take:10,select:{id:true}});
+   const tenants=await listTenantIds(this.db,this.watchTenantCursor,10);
    if(!tenants.length)this.watchTenantCursor=null;
    for(const tenant of tenants){
     this.watchTenantCursor=tenant.id;
@@ -144,8 +143,7 @@ export class BrainDispatchWorker implements OnModuleInit, OnModuleDestroy {
   this.crisisBusy=true;
   let escalated=0,failed=0;
   try{
-   const tenants=await this.db.organization.findMany({where:this.crisisCursor?{id:{gt:this.crisisCursor}}:{},
-    orderBy:{id:'asc'},take:10,select:{id:true}});
+   const tenants=await listTenantIds(this.db,this.crisisCursor,10);
    if(!tenants.length)this.crisisCursor=null;
    for(const tenant of tenants){
     this.crisisCursor=tenant.id;
@@ -161,7 +159,7 @@ export class BrainDispatchWorker implements OnModuleInit, OnModuleDestroy {
   try{
    // Close-out Z8: the due-check per tenant is one cheap query, so visit more tenants per tick; with only five,
    // a scheduled batch waited O(tenants/5) ticks and stalled on deployments with many organizations.
-   const tenants=await this.db.organization.findMany({where:this.specialistCursor?{id:{gt:this.specialistCursor}}:{},orderBy:{id:'asc'},take:TENANTS_PER_PULSE,select:{id:true}});
+   const tenants=await listTenantIds(this.db,this.specialistCursor,TENANTS_PER_PULSE);
    if(!tenants.length)this.specialistCursor=null;
    for(const tenant of tenants){this.specialistCursor=tenant.id;try{const result=await this.agents.runDueSpecialistSchedule(tenant.id);observed++;if(result.status==='NEEDS_INTERVENTION')failed++;}catch{failed++;}}
    return{status:'OBSERVED',observed,failed};
@@ -172,7 +170,7 @@ export class BrainDispatchWorker implements OnModuleInit, OnModuleDestroy {
   this.recurringBusy=true;
   let observed=0,failed=0;
   try{
-   const tenants=await this.db.organization.findMany({where:this.recurringCursor?{id:{gt:this.recurringCursor}}:{},orderBy:{id:'asc'},take:TENANTS_PER_PULSE,select:{id:true}});
+   const tenants=await listTenantIds(this.db,this.recurringCursor,TENANTS_PER_PULSE);
    if(!tenants.length)this.recurringCursor=null;
    for(const tenant of tenants){
     this.recurringCursor=tenant.id;
@@ -207,10 +205,7 @@ export class BrainDispatchWorker implements OnModuleInit, OnModuleDestroy {
    // A dedicated scheduler deployment can poll reviewed specialist grants
    // without claiming general brain work. Default behavior is unchanged.
    if(process.env.MARKETING_BRAIN_RUN_DISPATCH_ENABLED==='false')return{claimed:false,status:'SPECIALIST_OR_MAINTENANCE_ONLY'};
-   const tenants=await this.db.organization.findMany({
-    where:this.tenantScanCursor?{id:{gt:this.tenantScanCursor}}:{},
-    orderBy:{id:'asc'},take:50,select:{id:true}
-   });
+   const tenants=await listTenantIds(this.db,this.tenantScanCursor,50);
    if(!tenants.length)this.tenantScanCursor=null;
    let run:{id:string;organizationId:string}|null=null;
    for(const tenant of tenants){

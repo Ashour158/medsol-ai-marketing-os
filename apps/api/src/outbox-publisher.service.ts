@@ -1,5 +1,5 @@
 import {Injectable} from '@nestjs/common';
-import {PrismaService,withMarketingTenant} from './prisma.service.js';
+import {PrismaService,withMarketingTenant,listTenantIds} from './prisma.service.js';
 
 export type PublishedEvent = {
   eventId: string;
@@ -82,10 +82,7 @@ export class OutboxPublisherService{
   const start=this.tenantCursor;
   let wrapped=false;
   for(let page=0;page<100;page++){
-   const tenants=await this.db.organization.findMany({
-    where:this.tenantCursor?{id:{gt:this.tenantCursor}}:{},
-    orderBy:{id:'asc'},take:50,select:{id:true}
-   });
+   const tenants=await listTenantIds(this.db,this.tenantCursor,50);
    if(!tenants.length){
     if(wrapped||start===null)return null;
     this.tenantCursor=null;

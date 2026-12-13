@@ -45,6 +45,10 @@ services:
   api:
     image: ${PILOT_API_IMAGE:-marketing-os-pilot-api:local}
     <<: *hardening
+    # Review F-03/F-13: bound what one request or one runaway process can take from the host. The DOCX pre-scan is the
+    # first gate on extraction memory; this limit is the second.
+    mem_limit: 2g
+    pids_limit: 512
     # Video trims (ffmpeg, up to 200 MB input plus output) stage in /tmp, so the api gets a larger tmpfs.
     tmpfs: ["/tmp:noexec,nosuid,size=512m"]
     env_file: [pilot.env]
@@ -81,6 +85,8 @@ services:
   web:
     image: ${PILOT_WEB_IMAGE:-marketing-os-pilot-web:local}
     <<: *hardening
+    mem_limit: 1g
+    pids_limit: 256
     env_file: [pilot.env]
     environment:
       NODE_ENV: production

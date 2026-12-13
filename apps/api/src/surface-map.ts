@@ -14,7 +14,9 @@ export type RouteSurface='PLAN'|'PRODUCE'|'APPROVE'|'SHIP'|'PROVE'|'CORE_ADMIN';
 /** Longest prefix wins. Order in this list does not matter; the lookup sorts by length. */
 const PREFIX_RULES:readonly (readonly [string,RouteSurface])[]=[
  // Plan: decide what to do and what it costs.
- ['/marketing/plans','PLAN'],['/marketing/campaigns','PLAN'],['/marketing/objectives','PLAN'],['/marketing/goals','PLAN'],
+ ['/marketing/plans','PLAN'],['/marketing/campaigns','PLAN'],
+ // Lane C: the launch loop hand-off read sits with the campaign it describes.
+ ['/marketing/launch-spine','PLAN'],['/marketing/objectives','PLAN'],['/marketing/goals','PLAN'],
  ['/marketing/kpis','PLAN'],['/marketing/audience','PLAN'],['/marketing/calendar','PLAN'],['/marketing/media','PLAN'],
  ['/marketing/trends','PLAN'],['/marketing/competitors','PLAN'],['/marketing/products','PLAN'],['/marketing/company','PLAN'],
  ['/marketing/brand','PLAN'],['/marketing/brand-voice','PLAN'],['/marketing/brief','PLAN'],['/marketing/copilot','PLAN'],

@@ -13,8 +13,7 @@ function fixture(attempts = 0) {
     count: vi.fn().mockResolvedValue(1),
     findMany: vi.fn().mockResolvedValue([])
   } };
-  db.organization={findMany:vi.fn().mockResolvedValue([{id:'tenant'}])};
-  db.$queryRaw=vi.fn().mockResolvedValue([]);
+  db.$queryRaw=vi.fn(async(q:any)=>String(q?.[0]??'').includes('marketing_list_tenant_ids')?[{marketing_list_tenant_ids:'tenant'}]:[]);
   db.$transaction = vi.fn(async (fn: (tx: any) => Promise<any>) => fn(db));
   return { db, publisher: new OutboxPublisherService(db), monitor: new DeliveryOperationsService(db) };
 }
