@@ -234,8 +234,8 @@ export default function WorkspaceShell({hub,section,authError}:{hub:WorkspaceHub
 
    <div className="ui-shell-tools">
     <button type="button" className="ws-menu-button" aria-expanded={navOpen} aria-controls="ws-nav" onClick={()=>setNavOpen(o=>!o)}>{words.menu}</button>
-    <button type="button" className="sanc-cmd-trigger" onClick={()=>{setCmdOpen(true);setCmdQuery("");setCmdIndex(0);}} aria-label={words.find}>
-     <IconSearch/><span>{words.jump}</span><kbd className="sanc-kbd">⌘K</kbd>
+    <button type="button" className="sanc-cmd-trigger" onClick={()=>{setCmdOpen(true);setCmdQuery("");setCmdIndex(0);}} aria-label={words.jump+" · "+words.find}>
+     <IconSearch/><span>{words.jump}</span><kbd aria-hidden="true" className="sanc-kbd">⌘K</kbd>
     </button>
     {can(session,"agents:view")&&<PilotMessageProvider language={preferences.language}><CopilotSlideOver session={session}/></PilotMessageProvider>}
     {tabs.some(tab=>tab.id==="inbox")&&<a href={workspaceSectionHref("inbox")} className="sanc-icon-btn" aria-label={words.inbox} aria-describedby={unread?"workspace-inbox-unread":undefined}>
@@ -341,7 +341,7 @@ export default function WorkspaceShell({hub,section,authError}:{hub:WorkspaceHub
       <span>{title(item)}</span>
      </button>)}
     </div>}
-    <div className="sanc-cmd-list" role="listbox" aria-label={words.find}>
+    <div className="sanc-cmd-list" role="listbox" aria-label={words.jump+" · "+words.find}>
      {cmdMatches.map((t,idx)=>{
       const j=journeyForTab(t.id);
       const sg=subGroupForTab(t.id);
