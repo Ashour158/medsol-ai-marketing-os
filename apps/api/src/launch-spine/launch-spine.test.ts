@@ -1,5 +1,5 @@
 import {describe,expect,it} from 'vitest';
-import {loopState,productionPath} from './launch-spine.js';
+import {loopState,productionPath,stagePath} from './launch-spine.js';
 import {permissionForMarketingRoute} from '../marketing-permissions.js';
 
 /** A stored campaign row, as the projection receives it. */
@@ -112,6 +112,10 @@ describe('the route this read serves carries a permission', () => {
   it('maps the production boundary onto the campaign manage permission', () => {
     expect(permissionForMarketingRoute('POST','/marketing/launch-spine/cmp-1/production')).toBe('MANAGE_CAMPAIGN');
   });
+
+  it('maps the review boundary onto the campaign manage permission', () => {
+    expect(permissionForMarketingRoute('POST','/marketing/launch-spine/cmp-1/review')).toBe('MANAGE_CAMPAIGN');
+  });
 });
 
 describe('the production boundary walks the statuses between an approved plan and content in production', () => {
@@ -146,5 +150,39 @@ describe('the production boundary walks the statuses between an approved plan an
     // table the campaign service uses rather than a copy of it.
     const path = productionPath('APPROVED');
     expect(path.length).toBeGreaterThan(0);
+  });
+});
+
+describe('the review boundary stops at review and never walks an approval', () => {
+  it('takes content in production to review', () => {
+    expect(stagePath('IN_PRODUCTION','REVIEW')).toEqual(['REVIEW']);
+  });
+
+  it('walks an approved campaign all the way to review when nothing is in the way', () => {
+    expect(stagePath('APPROVED','REVIEW')).toEqual(['PLANNING','IN_PRODUCTION','REVIEW']);
+  });
+
+  it('has nothing to do once the work is already in review', () => {
+    expect(stagePath('REVIEW','REVIEW')).toEqual([]);
+  });
+
+  it('never walks a campaign into an approval status', () => {
+    // Getting from PROPOSED to review means passing APPROVAL_PENDING and APPROVED, which are the approval
+    // service's to grant. The spine returns nothing and the caller is sent to the decision instead.
+    expect(stagePath('PROPOSED','REVIEW')).toEqual([]);
+    expect(stagePath('IDEA','REVIEW')).toEqual([]);
+    expect(stagePath('ASSESSMENT','REVIEW')).toEqual([]);
+  });
+
+  it('does not walk backwards out of review or later stages', () => {
+    for (const status of ['READY','LIVE','OPTIMIZING','COMPLETED','ANALYZED','LEARNED','ARCHIVED']) {
+      expect(stagePath(status,'REVIEW'), status).toEqual([]);
+    }
+  });
+
+  it('keeps the production path and the general path in agreement', () => {
+    for (const status of ['APPROVED','PLANNING','IN_PRODUCTION','REVIEW','IDEA']) {
+      expect(productionPath(status), status).toEqual(stagePath(status,'IN_PRODUCTION'));
+    }
   });
 });

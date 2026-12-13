@@ -101,7 +101,36 @@ export function loopState(row: {
 }
 
 /** The statuses the loop walks through between an approved plan and content in production. */
-const PRODUCTION_ORDER:readonly string[]=['APPROVED','PLANNING','IN_PRODUCTION'];
+const LOOP_ORDER:readonly string[]=['IDEA','ASSESSMENT','PROPOSED','APPROVAL_PENDING','APPROVED','PLANNING','IN_PRODUCTION','REVIEW','READY','LIVE'];
+
+/**
+ * The two statuses the spine must never walk a campaign into.
+ *
+ * APPROVAL_PENDING and APPROVED are the approval service's to grant, and CampaignService.transition refuses
+ * APPROVED outright for exactly that reason. A path that would pass through either of them is not a path this
+ * spine may take, so it returns nothing and the caller is told to go and get the decision instead.
+ */
+const APPROVAL_HOPS:ReadonlySet<string>=new Set(['APPROVAL_PENDING','APPROVED']);
+
+/**
+ * The statuses to pass through to reach a stage from where the campaign is now.
+ *
+ * Empty means this boundary has nothing to do, and that is never an error: work that has not been approved yet
+ * is not late, and work that has already arrived has already arrived. Every hop is checked against the domain's
+ * own transition table, so a returned path is one the service will accept.
+ */
+export function stagePath(from:string,target:string):readonly string[]{
+  const start=LOOP_ORDER.indexOf(from),end=LOOP_ORDER.indexOf(target);
+  if(start<0||end<0||end<=start)return [];
+  const steps=LOOP_ORDER.slice(start+1,end+1);
+  if(steps.some(step=>APPROVAL_HOPS.has(step)))return [];
+  let current=from;
+  for(const step of steps){
+    if(!canTransitionCampaign(current,step))return [];
+    current=step;
+  }
+  return steps;
+}
 
 /**
  * The statuses to pass through to reach production from where the campaign is now.
@@ -111,15 +140,7 @@ const PRODUCTION_ORDER:readonly string[]=['APPROVED','PLANNING','IN_PRODUCTION']
  * domain's own transition table, so a path this function returns is a path the service will accept.
  */
 export function productionPath(from:string):readonly string[]{
-  const at=PRODUCTION_ORDER.indexOf(from);
-  if(at<0)return [];
-  const steps=PRODUCTION_ORDER.slice(at+1);
-  let current=from;
-  for(const step of steps){
-    if(!canTransitionCampaign(current,step))return [];
-    current=step;
-  }
-  return steps;
+  return stagePath(from,'IN_PRODUCTION');
 }
 
 @Injectable()
@@ -182,12 +203,28 @@ export class LaunchSpineOperations {
    * the loop is, it does not scold the caller for arriving early.
    */
   async startProduction(identity: VerifiedIdentity | undefined, campaignId: string, raw: unknown): Promise<LoopState> {
+    return this.walkToStage(identity, campaignId, raw, 'IN_PRODUCTION');
+  }
+
+  /**
+   * The review boundary: content in production to content in review.
+   *
+   * Same shape as production, and the same rule: every hop is a call to CampaignService.transition, so the
+   * gates that decide whether the content is ready for a reviewer stay the service's. A campaign that has not
+   * been through production yet walks the whole way, and one that is already in review comes back unchanged.
+   */
+  async submitForReview(identity: VerifiedIdentity | undefined, campaignId: string, raw: unknown): Promise<LoopState> {
+    return this.walkToStage(identity, campaignId, raw, 'REVIEW');
+  }
+
+  /** Walk a campaign to a stage of the loop, one hop per call to the service that owns the move. */
+  private async walkToStage(identity: VerifiedIdentity | undefined, campaignId: string, raw: unknown, target: string): Promise<LoopState> {
     if (!identity || !identity.organizationId || !identity.userId) throw new ForbiddenException('Verified tenant user required');
     const body = raw !== null && typeof raw === 'object' && !Array.isArray(raw) ? raw as Record<string, unknown> : {};
     const commandId = typeof body.commandId === 'string' && body.commandId !== '' ? body.commandId : '';
-    if (commandId === '') throw new BadRequestException('Starting production needs a commandId, so a retry cannot move the campaign twice');
+    if (commandId === '') throw new BadRequestException('This move needs a commandId, so a retry cannot move the campaign twice');
     const before = await this.next(identity, campaignId);
-    const path = productionPath(before.status);
+    const path = stagePath(before.status, target);
     if (path.length === 0) return before;
     for (const [index, to] of path.entries()) {
       // One command id per hop, derived from the caller's: a replay of the same request cannot move a campaign
