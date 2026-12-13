@@ -12,6 +12,7 @@ import {
  subGroupForTab,
  type ThemeMode,
 } from "../../lib/workspace-journey";
+import {pilotMessage} from "@medsol/contracts";
 import {PilotMessageProvider} from "../../lib/pilot-messages";
 import DailyLoop from "./daily-loop";
 import {loopIndex} from "../../lib/daily-loop";
@@ -285,7 +286,7 @@ export default function WorkspaceShell({hub,section,authError}:{hub:WorkspaceHub
 
    {(inAutomation||content)&&<PilotMessageProvider language={preferences.language}>
     <div role="tabpanel" id={HUB_PANEL_ID} aria-labelledby={HUB_PANEL_ID+"-tab-"+effectiveId} tabIndex={-1}>
-     {current&&loopIndex(current.id)>=0&&<DailyLoop key={session.organizationId+":"+session.userId+":"+current.id} id={current.id} visible={new Set(tabs.map(t=>t.id))}/>}
+     {current&&loopIndex(current.id)>=0&&<DailyLoop key={session.organizationId+":"+session.userId+":"+current.id} id={current.id} permissions={session.permissions} visible={new Set(tabs.map(t=>t.id))}/>}
      {current&&(hub.id==="settings"||loopIndex(current.id)>=0)&&current.maturity!=="LIVE"&&<p className="ws-settings-status">
       <span className={"ui-tag ui-tag-"+current.maturity.toLowerCase()} title={hint[current.maturity]}>{maturity[current.maturity]}</span>
      </p>}
@@ -293,7 +294,12 @@ export default function WorkspaceShell({hub,section,authError}:{hub:WorkspaceHub
     </div>
    </PilotMessageProvider>}
    {access.state==="FORBIDDEN"&&<section className="alpha-card" role="alert"><h2>{ar?localizedTabLabel(effectiveId)??access.label:access.label}</h2>
-    <p className="alpha-subtle">{words.forbiddenBody} {words.requires} <code>{access.permission}</code>.</p></section>}
+    <p className="alpha-subtle">{words.forbiddenBody}</p>
+    <p>{pilotMessage(preferences.language,tabs.length?"Ask your administrator for access. You can still open these workspaces.":"Ask your administrator to assign a workspace to your account.")}</p>
+    <div className="ui-actions">{tabs.slice(0,3).map(tab=><a className="ui-btn" key={tab.id} href={workspaceSectionHref(tab.id)}>{title(tab)}</a>)}</div>
+    <details><summary>{pilotMessage(preferences.language,"Access details for your administrator")}</summary>
+     {words.requires} <code dir="ltr">{access.permission}</code>
+    </details></section>}
    {access.state==="DISABLED"&&<section className="alpha-card" role="alert"><h2>{ar?localizedTabLabel(effectiveId)??access.label:access.label}</h2><p className="alpha-subtle">{words.disabledBody}</p></section>}
    {access.state==="UNKNOWN"&&!inAutomation&&<section className="alpha-card" role="alert"><h2>{words.notFound}</h2><p><a href="/app/home">{words.backHome}</a></p></section>}
   </div>

@@ -2,6 +2,7 @@
 import {usePilotLanguage,usePilotMessages} from "../../lib/pilot-messages";
 import {useCallback,useEffect,useRef,useState} from "react";
 import {apiJson,type WorkspaceSession} from "../../lib/workspace-session";
+import {reviewHint} from "../../lib/loop-access";
 import {loopHref} from "../../lib/daily-loop";
 import {deadline,byDeadline,loopError} from "../../lib/desk";
 import {approvalKind, relativeTime} from "../../lib/ui-format";
@@ -120,7 +121,8 @@ export default function ApprovalsInbox({session}:{session:WorkspaceSession}){
    <button type="button" className="ui-btn" onClick={()=>setConfirmation(null)}>{tr("Cancel")}</button>
   </fieldset>}
   {!page&&loading?<div className="ui-skeleton-list" aria-busy="true"><div/><div/><div/></div>:
-  !page?.items.length&&!error?<div className="ui-empty"><h3>{tr("You're all caught up")}</h3><p>{tr("Nothing is waiting for a decision.")}</p>{filters.view==="mine"&&<p><a href="/app/campaigns">{tr("Go to campaigns")}</a></p>}</div>:
+  !page?.items.length&&!error?<div className="ui-empty"><h3>{tr("You're all caught up")}</h3><p>{tr("Nothing is waiting for a decision.")}</p><p>{tr(reviewHint(session.permissions))}</p>
+   {filters.view==="mine"&&<button type="button" className="ui-btn" onClick={()=>setFilters({...filters,view:"all"})}>{tr("All pending")}</button>}</div>:
   <ul className="ui-list">{byDeadline(page?.items??[]).map(row=>{const kind=approvalKind(row.objectType),expired=elapsed(row),workspace=decisionWorkspace(row.workspacePath,locale);
    return <li key={row.id} className="ui-list-item" aria-labelledby={"decision-title-"+row.id}>
     <div className="ui-list-main">

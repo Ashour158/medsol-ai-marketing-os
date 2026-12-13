@@ -3,11 +3,13 @@ import {useEffect,useState} from "react";
 import {loopHref,loopIndex,nextStage,progress,searchItem,stages} from "../../lib/daily-loop";
 import {apiJson} from "../../lib/workspace-session";
 import {pipelinePath,STAGE_LABELS,STATE_LABELS,type PipelineView} from "../../lib/production-pipeline";
+import type {PermissionId} from "@medsol/contracts";
+import {actionLabel} from "../../lib/loop-access";
 import {guideHref} from "../../lib/loop-help";
 import {usePilotLanguage,usePilotMessages} from "../../lib/pilot-messages";
 
 type Choice={id:string;name:string};
-export default function DailyLoop({id,visible}:{id:string;visible:Set<string>}){
+export default function DailyLoop({id,visible,permissions}:{id:string;visible:Set<string>;permissions:readonly PermissionId[]}){
  const language=usePilotLanguage();
  const tr=usePilotMessages(),index=loopIndex(id);
  const [choices,setChoices]=useState<Choice[]>([]),[campaign,setCampaign]=useState(""),[view,setView]=useState<PipelineView>();
@@ -49,7 +51,7 @@ export default function DailyLoop({id,visible}:{id:string;visible:Set<string>}){
    </select>}
    {status==="loading"?<span role="status">{tr("Loading…")}</span>:status==="error"?<button className="ui-btn" onClick={()=>retry(n=>n+1)}>{tr("Campaign progress unavailable. Try again.")}</button>:
     <>{stage?<strong>{tr(STAGE_LABELS[stage.stage])} · {tr(STATE_LABELS[stage.state])}</strong>:!!choices.length&&!campaign&&<span className="loop-hint">{tr("Select a campaign to see progress.")}</span>}
-    {next&&<a className="ui-btn ui-btn-primary" href={loopHref(next[0],campaign)}>{tr(next[2])}</a>}</>}
+    {next&&<a className="ui-btn ui-btn-primary" href={loopHref(next[0],campaign)}>{tr(actionLabel(next,permissions))}</a>}</>}
   </div>
  </nav>;
 }
