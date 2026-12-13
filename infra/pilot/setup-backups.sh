@@ -6,6 +6,9 @@ set -euo pipefail
 cd "$(dirname "$0")"
 [ "$(id -u)" = 0 ] || { echo "Run as root: sudo bash $0"; exit 1; }
 dir="$(pwd)"; log=/var/log/marketing-backup.log
+keyfile="${PILOT_BACKUP_KEY_FILE:-/etc/marketing-backup.key}"
+if [ ! -s "$keyfile" ]; then ( umask 077; openssl rand -base64 48 >"$keyfile" ); echo "Created backup key $keyfile. Copy it to a password manager NOW, separately from the backups: without it they cannot be restored."; fi
+chmod 600 "$keyfile"
 ( crontab -l 2>/dev/null | grep -v "$dir/backup.sh" | grep -v "$dir/restore-verify.sh"
   echo "15 2 * * * $dir/backup.sh >> $log 2>&1"
   echo "45 2 * * 0 $dir/restore-verify.sh >> $log 2>&1" ) | crontab -
