@@ -11,7 +11,9 @@ import {SYNTHETIC_PRICING,normalizePriceProposal,priceProposalId,readPricePropos
 import { PrismaService,withMarketingTenant } from './prisma.service.js';
 // Close-out Z5b
 import {authorize,identifier,str,user} from './x1-work-planning-domain.js';
+import {legacyRoleTemplate} from '@medsol/contracts';
 
+const OBJECTIVE_TEMPLATES=new Set(['org-admin','marketing-director','marketing-manager']);
 @Injectable()
 export class MarketingCatalogService {
   coopOperations(){return new X2CoopOperations(this.db);}
@@ -58,8 +60,10 @@ export class MarketingCatalogService {
   rollQuarter(actor:VerifiedIdentity,body:unknown){return withMarketingTenant(this.db,actor.organizationId,tx=>nextQuarterDraft(tx,actor,body));}
   reviewQuarter(actor:VerifiedIdentity,id:string,body:unknown){return withMarketingTenant(this.db,actor.organizationId,tx=>reviewQuarterObjective(tx,actor,id,body));}
   async createObjective(organizationId: string, actor: { userId: string; role: string } | undefined, input: { name: string; description: string; period?:unknown;ownerUserId?:unknown;target?:unknown }) {
-    if (!actor || !['ADMIN', 'SUPER_ADMIN', 'MARKETING_DIRECTOR', 'CMO'].includes(actor.role.toUpperCase()))
-      throw new ForbiddenException('Verified marketing manager role required to create objectives');
+    // Review R12 (marketing F3): the role list that lived here refused marketing managers, whose template plans campaigns
+    // and objectives (a specialist drafts content and does not set strategy). The templates are the one owner of that.
+    if (!actor || !OBJECTIVE_TEMPLATES.has(legacyRoleTemplate(actor.role).key))
+      throw new ForbiddenException('Verified marketing manager role required to create objectives: ask a marketing manager, director or administrator');
     const name = input.name?.trim(), description = input.description?.trim();
     if (!name || name.length < 3 || name.length > 160 || !description || description.length > 4000)
       throw new BadRequestException('Objective name (3–160) and description (1–4000) required');

@@ -70,7 +70,10 @@ export class SettingsService{
     where:{organizationId_scope_scopeRef:{organizationId,scope:'USER',scopeRef:actor.userId}},select:{values:true},
    });
    const organization=await effectiveSettingsInTransaction(tx,organizationId);
-   return {locale:mergeSettings('USER',user?.values)['user.locale'],
+   // Review R12 (marketing F5): a person who never chose a language gets the organization default, not a hard-coded 'en'.
+   const chosen=user?.values&&typeof user.values==='object'&&!Array.isArray(user.values)?(user.values as Record<string,unknown>)['user.locale']:undefined;
+   const locale=typeof chosen==='string'&&chosen!==''?mergeSettings('USER',user?.values)['user.locale']:organization['org.locale']??mergeSettings('USER',user?.values)['user.locale'];
+   return {locale,
     helpEnabled:organization['features.contextualHelpEnabled']===true,
     usageEnabled:organization['features.usageAnalyticsEnabled']===true,externalEffectsAuthorized:false};
   });
