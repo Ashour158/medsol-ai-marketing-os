@@ -219,6 +219,36 @@ export async function trimVideo(input:Buffer,recipe:VideoRecipe,opts:{maxBytes?:
  }finally{await rm(dir,{recursive:true,force:true});}
 }
 
+/**
+ * Close-out review F-03: a DOCX is a ZIP, and the upload cap bounds only its compressed size (a 714 KB file expanded to
+ * 700 MB of XML in the review). Read the ZIP's own directory, which is cheap and decompresses nothing, and refuse an archive
+ * whose declared contents are too many or too large, or whose directory is malformed, ZIP64 or truncated.
+ * The sizes are the archive's own claims, so this is the first gate and the container memory limit is the second.
+ */
+export const DOCX_LIMITS={entries:1_000,totalUncompressedBytes:50*1024*1024,entryUncompressedBytes:30*1024*1024} as const;
+export function docxArchiveIssues(bytes:Buffer):string[]{
+ const bad=(m:string)=>[m];
+ const min=Math.max(0,bytes.length-65_557);
+ let eocd=-1;
+ for(let i=bytes.length-22;i>=min;i--)if(bytes.readUInt32LE(i)===0x06054b50){eocd=i;break;}
+ if(eocd<0)return bad('The Word file is not a valid archive');
+ const total=bytes.readUInt16LE(eocd+10),dirSize=bytes.readUInt32LE(eocd+12),dirAt=bytes.readUInt32LE(eocd+16);
+ if(total===0xffff||dirSize===0xffffffff||dirAt===0xffffffff)return bad('Large (ZIP64) Word files are not supported; split the document');
+ if(total>DOCX_LIMITS.entries)return bad('The Word file holds more than '+DOCX_LIMITS.entries+' parts');
+ if(dirAt+dirSize>bytes.length)return bad('The Word file archive directory is damaged');
+ let at=dirAt,sum=0;
+ for(let n=0;n<total;n++){
+  if(at+46>bytes.length||bytes.readUInt32LE(at)!==0x02014b50)return bad('The Word file archive directory is damaged');
+  const compressed=bytes.readUInt32LE(at+20),size=bytes.readUInt32LE(at+24);
+  if(compressed>bytes.length)return bad('The Word file archive directory is damaged');
+  if(size>DOCX_LIMITS.entryUncompressedBytes)return bad('A part of the Word file expands to more than '+DOCX_LIMITS.entryUncompressedBytes/1024/1024+' MB');
+  sum+=size;
+  if(sum>DOCX_LIMITS.totalUncompressedBytes)return bad('The Word file expands to more than '+DOCX_LIMITS.totalUncompressedBytes/1024/1024+' MB');
+  at+=46+bytes.readUInt16LE(at+28)+bytes.readUInt16LE(at+30)+bytes.readUInt16LE(at+32);
+ }
+ return[];
+}
+
 /** WF71: text extraction for stored PDF and DOCX documents (bounded pages and length). */
 export const DOCX_MIME='application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 export async function extractDocumentText(bytes:Buffer,mime:string,maxPages=200):Promise<{text:string;pages:number|null}>{
@@ -244,6 +274,8 @@ export async function extractDocumentText(bytes:Buffer,mime:string,maxPages=200)
   }finally{await doc.destroy();}
  }
  if(mime===DOCX_MIME){
+  const issues=docxArchiveIssues(bytes);
+  if(issues.length)throw new BadRequestException(issues[0]);
   const mammoth=(await import('mammoth')).default;
   const r=await mammoth.extractRawText({buffer:bytes});
   return{text:r.value.trim(),pages:null};
