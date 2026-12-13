@@ -1093,3 +1093,32 @@ html[dir="rtl"] .sanc-dir-icon{transform:scaleX(-1)}
 .daily-actions select { min-inline-size:0; max-inline-size:min(100%,22rem); padding:.5rem; background:var(--surface); color:inherit; }
 .daily-actions .ui-btn { margin-inline-start:auto; }
 @media (max-width:760px) { .daily-loop ol { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+
+/* Keep foreground and background together across explicit and system themes. */
+:root,html[data-theme="light"] { --loop-action:#155345; --loop-on-action:#ffffff; --loop-hover:#104437; }
+html[data-theme="dark"] { --loop-action:#7eceb6; --loop-on-action:#101a17; --loop-hover:#9bdec9; }
+@media(prefers-color-scheme:dark){
+ html:not([data-theme="light"]) { --loop-action:#7eceb6; --loop-on-action:#101a17; --loop-hover:#9bdec9; }
+}
+html:root body .ui-btn.ui-btn-primary,
+html:root body .ws-form button[type="submit"] {
+ background:var(--loop-action)!important; color:var(--loop-on-action)!important; border-color:var(--loop-action)!important;
+}
+html:root body .ui-btn.ui-btn-primary:hover:not(:disabled) {
+ background:var(--loop-hover)!important; color:var(--loop-on-action)!important;
+}
+.daily-loop li[aria-current] { box-shadow:inset 0 0 0 1px var(--line); }
+.daily-loop li a { text-decoration:underline; text-underline-offset:.2em; }
+.daily-loop li a:hover { background:var(--hover); }
+.daily-actions time { unicode-bidi:isolate; }
+.daily-actions strong { flex:1 1 12rem; }
+@media (max-width:600px) {
+ .daily-loop { padding:.5rem; }
+ .daily-loop li :is(a,span) { padding:.45rem .25rem; }
+ .daily-actions :is(.ui-btn,select) { inline-size:100%; max-inline-size:100%; }
+ .daily-loop ~ :is(section,div) :is(.ui-card,.ui-list-item,.ui-tile,.ui-column,.ui-form-stack,label,fieldset,select,input,textarea) { min-inline-size:0; max-inline-size:100%; overflow-wrap:anywhere; }
+ .daily-loop ~ :is(section,div) :is(.ui-btn,button) { white-space:normal; min-block-size:2.75rem; overflow-wrap:anywhere; }
+ .daily-loop ~ :is(section,div) .ui-board { grid-template-columns:minmax(0,1fr); }
+ .daily-loop ~ :is(section,div) .ui-column { min-block-size:0; }
+ .daily-loop ~ :is(section,div) .ui-actions { flex-wrap:wrap; }
+}
