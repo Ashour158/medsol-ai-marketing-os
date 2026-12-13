@@ -24,8 +24,8 @@ function tenantOnlyProxy(db:PrismaClient,ids:string[]){
  // Only override organizational discovery; real PostgreSQL transactions
  // still execute through the canonical Prisma client and FORCE RLS.
  return {$transaction:db.$transaction.bind(db),
-  organization:{findMany:vi.fn(async ({where}:any)=>sorted.filter(id=>
-   !where?.id?.gt||id>where.id).map(id=>({id})))}} as any;
+  $queryRaw:vi.fn(async (_s:any,after:any)=>sorted.filter(id=>
+   !after||id>after).map(id=>({marketing_list_tenant_ids:id})))} as any;
 }
 describe.skipIf(!enabled)('R3-T real PostgreSQL complete tenant FORCE RLS and scoped durable outbox dispatcher',()=>{
  it('T01-016 non-BYPASSRLS outbox denies unset context, foreign reads/writes and deletion',async()=>{

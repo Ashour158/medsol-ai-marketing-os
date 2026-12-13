@@ -1,6 +1,6 @@
 import {workerLoop} from './worker-supervision.js';
 import {Injectable,Logger,Optional,type OnModuleDestroy,type OnModuleInit} from '@nestjs/common';
-import {PrismaService} from './prisma.service.js';
+import {PrismaService,listTenantIds} from './prisma.service.js';
 import {MarketingWorkerHealthService} from './marketing-worker-health.service.js';
 import {MotionStudioService} from './motion-studio.service.js';
 
@@ -46,7 +46,7 @@ export class MotionRenderWorker implements OnModuleInit,OnModuleDestroy{
   this.busy=true;
   let rendered=0,failed=0;
   try{
-   const tenants=await this.db.organization.findMany({where:this.cursor?{id:{gt:this.cursor}}:{},orderBy:{id:'asc'},take:5,select:{id:true}});
+   const tenants=await listTenantIds(this.db,this.cursor,5);
    if(!tenants.length)this.cursor=null;
    for(const t of tenants){
     this.cursor=t.id;

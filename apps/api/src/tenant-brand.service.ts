@@ -176,7 +176,7 @@ export class TenantBrandService{
     await tx.$queryRaw`SELECT set_config('app.marketing_tenant_id', ${organizationId}, true)`;
     const [brand,agency,existing]=await Promise.all([
      tx.brand.findFirst({where:{id:brandId,organizationId,status:'ACTIVE'},select:{id:true}}),
-     tx.organization.findUnique({where:{id:agencyOrganizationId},select:{id:true}}),
+     tx.$queryRaw<{x:boolean}[]>`SELECT marketing_organization_exists(${agencyOrganizationId}) AS x`.then(r=>r[0]?.x?{id:agencyOrganizationId}:null),
      tx.agencyGrant.findFirst({where:{clientOrganizationId:organizationId,agencyOrganizationId,brandId,status:'ACTIVE'},
       orderBy:{createdAt:'desc'}})
     ]);
@@ -215,7 +215,7 @@ export class TenantBrandService{
    if(e.brandScope!=='ALL'||!e.permissions.includes('campaign:view'))throw new ForbiddenException('Marketing permission denied: campaign:view');
    const grants=await tx.agencyGrant.findMany({where:{agencyOrganizationId:org,status:'ACTIVE',expiresAt:{gt:new Date()}},
     select:{id:true,clientOrganizationId:true,brandId:true,actions:true,expiresAt:true,acceptance:{select:{acceptedAt:true}}},orderBy:{expiresAt:'asc'},take:200});
-   const names=new Map((await tx.organization.findMany({where:{id:{in:[...new Set(grants.map(g=>g.clientOrganizationId))]}},select:{id:true,name:true}})).map(o=>[o.id,o.name]));
+   const names=new Map((await tx.$queryRaw<{id:string;name:string}[]>`SELECT id,name FROM marketing_agency_client_names(${[...new Set(grants.map(g=>g.clientOrganizationId))]}::text[])`).map(o=>[o.id,o.name]));
    const brandNames=new Map<string,string>();
    for(const client of names.keys()){
     await tx.$queryRaw`SELECT set_config('app.marketing_tenant_id', ${client}, true)`;

@@ -12,7 +12,7 @@ import {materializeContentSeries} from './content-reuse-plans.js';
 import {evergreenSweep,expireDueRights} from './rights-clearance.js';
 import {Prisma} from '@prisma/client';
 import {NOTIFICATION_EVENT_TYPES,effectiveChannels,notificationEventType,searchObservances,type NotificationChannel,type PermissionId} from '@medsol/contracts';
-import {PrismaService,withMarketingTenant} from './prisma.service.js';
+import {PrismaService,withMarketingTenant,listTenantIds} from './prisma.service.js';
 import {assignedRole,fallbackFinePermissions,resolveEffectivePermissions} from './effective-permissions.js';
 import {nextRunAt,reportDefinition,scheduledPeriod,type Cadence} from './report-catalog.js';
 import type {VerifiedIdentity} from './oidc-identity.js';
@@ -61,7 +61,7 @@ export class NotificationService implements OnModuleInit,OnModuleDestroy{
  async *tenants(pageSize=500){
   let cursor:string|null=null;
   for(;;){
-   const page:{id:string}[]=await this.db.organization.findMany({where:cursor?{id:{gt:cursor}}:{},orderBy:{id:'asc'},take:pageSize,select:{id:true}});
+   const page:{id:string}[]=await listTenantIds(this.db,cursor,pageSize);
    yield* page;
    if(page.length<pageSize)return;
    cursor=page[page.length-1]!.id;

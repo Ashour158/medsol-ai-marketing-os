@@ -81,3 +81,9 @@ export class PrismaService extends PrismaClient implements OnModuleInit,OnModule
  }
  async onModuleDestroy(){await this.$disconnect()}
 }
+
+/** Cross-tenant sweep: tenant ids after a cursor, via the narrow definer function (Organization is FORCE RLS). */
+export async function listTenantIds(db:PrismaClient|Prisma.TransactionClient,after:string|null,take:number):Promise<{id:string}[]>{
+ const rows=await db.$queryRaw<{marketing_list_tenant_ids:string}[]>`SELECT marketing_list_tenant_ids(${after},${take}::integer)`;
+ return rows.map(r=>({id:r.marketing_list_tenant_ids}));
+}
