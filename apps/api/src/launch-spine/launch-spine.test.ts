@@ -116,6 +116,10 @@ describe('the route this read serves carries a permission', () => {
   it('maps the review boundary onto the campaign manage permission', () => {
     expect(permissionForMarketingRoute('POST','/marketing/launch-spine/cmp-1/review')).toBe('MANAGE_CAMPAIGN');
   });
+
+  it('maps the schedule boundary onto the campaign manage permission', () => {
+    expect(permissionForMarketingRoute('POST','/marketing/launch-spine/cmp-1/schedule')).toBe('MANAGE_CAMPAIGN');
+  });
 });
 
 describe('the production boundary walks the statuses between an approved plan and content in production', () => {
@@ -183,6 +187,42 @@ describe('the review boundary stops at review and never walks an approval', () =
   it('keeps the production path and the general path in agreement', () => {
     for (const status of ['APPROVED','PLANNING','IN_PRODUCTION','REVIEW','IDEA']) {
       expect(productionPath(status), status).toEqual(stagePath(status,'IN_PRODUCTION'));
+    }
+  });
+});
+
+describe('the schedule boundary stops at READY and says it sends nothing', () => {
+  it('takes reviewed content to READY', () => {
+    expect(stagePath('REVIEW','READY')).toEqual(['READY']);
+  });
+
+  it('walks content still in production through review and on to READY', () => {
+    expect(stagePath('IN_PRODUCTION','READY')).toEqual(['REVIEW','READY']);
+  });
+
+  it('has nothing to do for a campaign already scheduled', () => {
+    expect(stagePath('READY','READY')).toEqual([]);
+  });
+
+  it('does not schedule work that has not been approved', () => {
+    // Approved work may walk to READY, because every hop is the service's to allow and its gates decide whether
+    // the content is really ready. What cannot happen is a walk through the approval itself.
+    for (const status of ['IDEA','ASSESSMENT','PROPOSED','APPROVAL_PENDING']) {
+      expect(stagePath(status,'READY'), status).toEqual([]);
+    }
+  });
+
+  it('walks approved work to READY, leaving each gate to the service', () => {
+    expect(stagePath('APPROVED','READY')).toEqual(['PLANNING','IN_PRODUCTION','REVIEW','READY']);
+    expect(stagePath('PLANNING','READY')).toEqual(['IN_PRODUCTION','REVIEW','READY']);
+  });
+
+  it('never reports a state without saying that it is simulated', () => {
+    // The one thing a reader of this response must not have to infer: no post went out.
+    for (const status of ['IDEA','REVIEW','READY','LIVE','ARCHIVED']) {
+      const state = loopState(row(status), NOW);
+      expect(state.simulated, status).toBe(true);
+      expect(state.simulatedNote, status).toContain('sends nothing');
     }
   });
 });
