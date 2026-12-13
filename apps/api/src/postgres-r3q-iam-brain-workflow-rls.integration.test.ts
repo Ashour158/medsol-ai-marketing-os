@@ -125,12 +125,12 @@ describe.skipIf(!enabled)('R3-Q real PostgreSQL guarded IAM, agents, workflows a
    let call=0;
    const observedClient:any={
     $transaction:integrationRuntime.$transaction.bind(integrationRuntime),
-    organization:{findMany:vi.fn(async()=>{
+    $queryRaw:vi.fn(async()=>{
      call++;
-     if(call===1)return[{id:a},{id:b}];
-     if(call===2)return[{id:a},{id:b}];
+     if(call===1)return[{marketing_list_tenant_ids:a},{marketing_list_tenant_ids:b}];
+     if(call===2)return[{marketing_list_tenant_ids:a},{marketing_list_tenant_ids:b}];
      return[];
-    })}
+    })
    };
    const worker=new BrainDispatchWorker(observedClient,executor);
    const first=await worker.tick(),second=await worker.tick();

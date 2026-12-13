@@ -61,6 +61,13 @@ describe('submitting an image job', () => {
     const budget = await withMarketingTenant(db, org, tx => tx.modelBudget.findUniqueOrThrow({ where: { organizationId: org } }));
     expect(budget.spentMicros).toBe(80_000n);
     expect(budget.reservedMicros).toBe(0n);
+
+    // AGENTS.md rule 5: every job state change is audited in the same transaction as the change.
+    const audits = await withMarketingTenant(db, org, tx =>
+      tx.auditEvent.findMany({ where: { organizationId: org, objectType: 'GenerationJob', objectId: result.jobId }, orderBy: { occurredAt: 'asc' } }),
+    );
+    expect(audits.map(a => a.action)).toEqual(['generation.job.queued', 'generation.job.dispatched', 'generation.job.settled']);
+    expect(audits.every(a => (a.after as { externalEffectsAuthorized?: boolean }).externalEffectsAuthorized === false)).toBe(true);
   });
 
   it('replays a duplicate submit against the same job rather than reserving twice', async () => {

@@ -4,7 +4,7 @@ import {describe,expect,it} from 'vitest';
 import {requiredWorkers} from './operations-readiness.js';
 import {RequestRateLimiter,onboardingLimitsFrom} from './request-rate-limit.js';
 import {RequestMetrics} from './request-metrics.js';
-import {redactLogText,requestTelemetry,SafeJsonLogger,verifiedRequestTenant} from './request-telemetry.js';
+import {deniedOutcome,redactLogText,requestTelemetry,SafeJsonLogger,verifiedRequestTenant,verifiedRequestUser} from './request-telemetry.js';
 
 describe('R3e API operations',()=>{
  it('limits requests per verified user and tenant without consuming the other bucket on rejection',()=>{
@@ -67,6 +67,22 @@ describe('R3e API operations',()=>{
   expect(events[1]).toMatchObject({tenantId:'verified-tenant',method:'GET',status:200,event:'request_completed'});
   expect(JSON.stringify(events)).not.toContain('never-log');
   expect(events[0]).toMatchObject({source:'DeliveryService',message:'Retrying with token=[redacted] for [email]'});
+ });
+ it('records who was refused, on which route and from where, without the query or body (review F-04)',()=>{
+  const events:Record<string,unknown>[]=[];
+  const response=Object.assign(new EventEmitter(),{statusCode:403,setHeader:()=>undefined}) as unknown as ServerResponse;
+  const request={method:'POST',url:'/marketing/approvals/decide?secret=never-log',route:{path:'/marketing/approvals/decide'},headers:{'x-real-ip':'203.0.113.9',authorization:'never-log'}} as unknown as IncomingMessage;
+  requestTelemetry(e=>events.push(e))(request,response,()=>{verifiedRequestTenant('t-1');verifiedRequestUser('user-7');response.emit('finish');});
+  expect(events[0]).toMatchObject({tenantId:'t-1',userId:'user-7',route:'/marketing/approvals/decide',client:'203.0.113.9',status:403,outcome:'DENIED_AUTHORIZATION',level:'warn'});
+  expect(JSON.stringify(events)).not.toContain('never-log');
+  expect([200,401,403,429,500].map(deniedOutcome)).toEqual([undefined,'DENIED_AUTHENTICATION','DENIED_AUTHORIZATION','RATE_LIMITED',undefined]);
+ });
+ it('drops a client address that is not an address',()=>{
+  const events:Record<string,unknown>[]=[];
+  const response=Object.assign(new EventEmitter(),{statusCode:200,setHeader:()=>undefined}) as unknown as ServerResponse;
+  const request={method:'GET',url:'/x',headers:{'x-real-ip':'<script>alert(1)</script>'}} as unknown as IncomingMessage;
+  requestTelemetry(e=>events.push(e))(request,response,()=>{response.emit('finish');});
+  expect(events[0]).not.toHaveProperty('client');
  });
  it('keeps error class and a redacted, bounded stack so failures can be diagnosed',()=>{
   const events:Record<string,unknown>[]=[];
