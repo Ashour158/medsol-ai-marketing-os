@@ -48,8 +48,7 @@ describe('filtered outbox delivery reuses standard retry and dead letter policy'
   const tx:any={$queryRaw:vi.fn().mockResolvedValue([]),
    outboxEvent:{findFirst:vi.fn().mockResolvedValue(null),updateMany:vi.fn().mockResolvedValue({count:0})}};
   const db:any={
-   organization:{findMany:vi.fn(async ({where}:any)=>
-    where?.id?.gt?[]:[{id:'tenant'}])},
+   $queryRaw:vi.fn(async (_s:any,after:any)=>after?[]:[{marketing_list_tenant_ids:'tenant'}]),
    $transaction:vi.fn((callback:any)=>callback(tx))
   };
   const publisher=new OutboxPublisherService(db);

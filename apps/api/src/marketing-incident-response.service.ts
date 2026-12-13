@@ -3,7 +3,7 @@ import {X4AdminOperations} from './x4-admin-operations.js';
 import {BadRequestException,ConflictException,Injectable,NotFoundException} from '@nestjs/common';
 import {createHash} from 'node:crypto';
 import {Prisma} from '@prisma/client';
-import {PrismaService,withMarketingTenant} from './prisma.service.js';
+import {PrismaService,withMarketingTenant,listTenantIds} from './prisma.service.js';
 import type {PublishedEvent} from './outbox-publisher.service.js';
 
 export const INCIDENT_KINDS=['BRAIN_STALE','BRAIN_NEEDS_INTERVENTION','OUTBOX_DEAD_LETTER'] as const;
@@ -195,10 +195,7 @@ export class MarketingIncidentResponseService{
   // never by bypassing protected BrainRun rows. Bounded batches rotate across
   // tenants; explicit scoped scans are also used by operator integration tests.
   if(!organizationId){
-   const tenants=await this.db.organization.findMany({
-    where:this.tenantScanCursor?{id:{gt:this.tenantScanCursor}}:{},
-    orderBy:{id:'asc'},take:25,select:{id:true}
-   });
+   const tenants=await listTenantIds(this.db,this.tenantScanCursor,25);
    if(!tenants.length)this.tenantScanCursor=null;
    let inspected=0,queued=0,conflicts=0;
    for(const tenant of tenants){
