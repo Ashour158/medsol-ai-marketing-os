@@ -90,35 +90,35 @@ export class GenerationService {
    * what the decision layer already refused.
    */
   async approve(input: ApproveGenerationInput): Promise<{ jobId: string; state: GenerationJobState }> {
-    const job = await this.db.generationJob.findFirst({
-      where: { id: input.jobId, organizationId: input.organizationId },
-      select: { id: true, state: true, createdBy: true, scopeDigest: true },
-    });
-    if (!job) throw new GenerationApprovalRefused(['no job with that id in this tenant']);
-
-    const approval = await this.db.approval.findFirst({
-      where: { id: input.approvalId, organizationId: input.organizationId },
-      select: { id: true, decision: true, decidedBy: true, requestedBy: true, scopeDigest: true, creativeAssetRevisionId: true },
-    });
-
-    const issues = generationApprovalIssues({
-      jobState: job.state,
-      jobCreatedBy: job.createdBy,
-      jobScopeDigest: job.scopeDigest,
-      approvedBy: input.approvedBy,
-      approvalId: input.approvalId,
-      approvalDecision: approval?.decision ?? null,
-      approvalDecidedBy: approval?.decidedBy ?? null,
-      approvalRequestedBy: approval?.requestedBy ?? null,
-      approvalScopeDigest: approval?.scopeDigest ?? null,
-      approvalRevisionId: approval?.creativeAssetRevisionId ?? null,
-      assetRevisionId: input.assetRevisionId,
-      assetDigest: input.assetDigest,
-    });
-    if (issues.length) throw new GenerationApprovalRefused(issues);
-
-    assertGenerationJobTransition(job.state as GenerationJobState, 'APPROVED');
     return withMarketingTenant(this.db, input.organizationId, async tx => {
+      const job = await tx.generationJob.findFirst({
+        where: { id: input.jobId, organizationId: input.organizationId },
+        select: { id: true, state: true, createdBy: true, scopeDigest: true },
+      });
+      if (!job) throw new GenerationApprovalRefused(['no job with that id in this tenant']);
+
+      const approval = await tx.approval.findFirst({
+        where: { id: input.approvalId, organizationId: input.organizationId },
+        select: { id: true, decision: true, decidedBy: true, requestedBy: true, scopeDigest: true, creativeAssetRevisionId: true },
+      });
+
+      const issues = generationApprovalIssues({
+        jobState: job.state,
+        jobCreatedBy: job.createdBy,
+        jobScopeDigest: job.scopeDigest,
+        approvedBy: input.approvedBy,
+        approvalId: input.approvalId,
+        approvalDecision: approval?.decision ?? null,
+        approvalDecidedBy: approval?.decidedBy ?? null,
+        approvalRequestedBy: approval?.requestedBy ?? null,
+        approvalScopeDigest: approval?.scopeDigest ?? null,
+        approvalRevisionId: approval?.creativeAssetRevisionId ?? null,
+        assetRevisionId: input.assetRevisionId,
+        assetDigest: input.assetDigest,
+      });
+      if (issues.length) throw new GenerationApprovalRefused(issues);
+
+      assertGenerationJobTransition(job.state as GenerationJobState, 'APPROVED');
       await tx.generationJob.update({
         where: { id: job.id },
         data: {
@@ -129,11 +129,13 @@ export class GenerationService {
           completedAt: new Date(),
         },
       });
+      await auditJob(tx, input.organizationId, { type: 'HUMAN', id: input.approvedBy }, 'generation.job.approved', job.id, {
+        from: job.state, to: 'APPROVED', approvalId: input.approvalId, assetRevisionId: input.assetRevisionId, assetDigest: input.assetDigest,
+      });
       return { jobId: job.id, state: 'APPROVED' as GenerationJobState };
     });
   }
 
-  /** The cap setting, in minor units, for this tenant right now. One setting, no second mechanism. */
   async capMinor(organizationId: string): Promise<number> {
     const settings = await withMarketingTenant(this.db, organizationId, tx => effectiveSettingsInTransaction(tx, organizationId));
     const value = settings['org.generationCapMinor'];
@@ -211,6 +213,7 @@ export class GenerationService {
             },
             select: { id: true },
           });
+          await auditJob(tx, input.organizationId, { type: 'HUMAN', id: input.createdBy }, 'generation.job.refused', refused.id, { to: 'FAILED', refusal: refusal.refusal, refusalLevel: refusal.refusalLevel }, input.correlationId);
           return { kind: 'REFUSED' as const, jobId: refused.id, refusal: refusal.refusal, refusalLevel: refusal.refusalLevel, refusalDetail: refusal.refusalDetail };
         }
 
@@ -221,6 +224,7 @@ export class GenerationService {
           select: { id: true },
         });
         const job = await tx.generationJob.create({ data: { ...base, state: 'QUEUED', modelUsageId: usage.id }, select: { id: true } });
+        await auditJob(tx, input.organizationId, { type: 'HUMAN', id: input.createdBy }, 'generation.job.queued', job.id, { to: 'QUEUED', reservedMicros: String(reservedMicros), modelUsageId: usage.id }, input.correlationId);
         return { kind: 'JOB' as const, jobId: job.id, modelUsageId: usage.id };
       },
       { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
@@ -253,9 +257,10 @@ export class GenerationService {
   ): Promise<SubmitGenerationResult> {
     // Phase 0: claim the job. A throw here is before dispatch, so nothing can have been billed.
     try {
-      await withMarketingTenant(this.db, input.organizationId, tx =>
-        tx.generationJob.updateMany({ where: { id: jobId, state: 'QUEUED' }, data: { state: 'RUNNING' } }),
-      );
+      await withMarketingTenant(this.db, input.organizationId, async tx => {
+        const claimed = await tx.generationJob.updateMany({ where: { id: jobId, state: 'QUEUED' }, data: { state: 'RUNNING' } });
+        if (claimed.count > 0) await auditJob(tx, input.organizationId, SYSTEM_ACTOR, 'generation.job.dispatched', jobId, { from: 'QUEUED', to: 'RUNNING' }, input.correlationId);
+      });
     } catch (error) {
       await this.releaseAndFail(input.organizationId, jobId, modelUsageId, error, 'CLAIM');
       throw error;
@@ -293,6 +298,9 @@ export class GenerationService {
           where: { id: jobId },
           data: { state: 'AWAITING_APPROVAL', providerKey: dispatched.result.providerKey, actualCostMicros: BigInt(dispatched.settlement.actualCostMicros) },
         });
+        await auditJob(tx, input.organizationId, SYSTEM_ACTOR, 'generation.job.settled', jobId, {
+          from: job.state, to: 'AWAITING_APPROVAL', providerKey: dispatched.result.providerKey, actualCostMicros: String(dispatched.settlement.actualCostMicros),
+        }, input.correlationId);
       });
     } catch (error) {
       await this.markOutcomeUnknown(input.organizationId, jobId, error, dispatched, 'SETTLE');
@@ -310,6 +318,7 @@ export class GenerationService {
           where: { id: jobId },
           data: { state: 'FAILED', refusalDetail: { detail: detailOf(error), stage }, completedAt: new Date() },
         });
+        await auditJob(tx, organizationId, SYSTEM_ACTOR, 'generation.job.failed', jobId, { to: 'FAILED', stage, reservationReleased: true });
       });
     } catch {
       // The job stays QUEUED and the reservation stays held; the stale sweep releases it after an hour.
@@ -343,6 +352,7 @@ export class GenerationService {
             refusalDetail: { detail: detailOf(error), stage, reconciliation: 'PROVIDER_MAY_HAVE_BILLED' },
           },
         });
+        await auditJob(tx, organizationId, SYSTEM_ACTOR, 'generation.job.outcome_unknown', jobId, { from: job.state, to: 'OUTCOME_UNKNOWN', stage, reservationHeld: true });
       });
     } catch {
       // Residual, and it is named rather than hidden: the job stays RUNNING and the reservation stays held,
@@ -351,6 +361,32 @@ export class GenerationService {
     }
   }
 }
+
+/** One AuditEvent per job state change, written in the same transaction as the change (AGENTS.md rule 5). No provider call is implied: `externalEffectsAuthorized` stays false in the record. */
+async function auditJob(
+  tx: Prisma.TransactionClient,
+  organizationId: string,
+  actor: { readonly type: 'HUMAN' | 'SYSTEM'; readonly id: string },
+  action: string,
+  jobId: string,
+  after: Record<string, unknown>,
+  correlationId: string = jobId,
+): Promise<void> {
+  await tx.auditEvent.create({
+    data: {
+      organizationId,
+      actorType: actor.type,
+      actorId: actor.id,
+      action,
+      objectType: 'GenerationJob',
+      objectId: jobId,
+      correlationId,
+      after: { ...after, externalEffectsAuthorized: false } as Prisma.InputJsonValue,
+    },
+  });
+}
+
+const SYSTEM_ACTOR = { type: 'SYSTEM', id: 'generation-service' } as const;
 
 function detailOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
