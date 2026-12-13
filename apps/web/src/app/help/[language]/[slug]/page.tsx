@@ -5,12 +5,7 @@ import {pilotMessage} from "@medsol/contracts";
 import {guides} from "../../../../lib/loop-help";
 import {stages} from "../../../../lib/daily-loop";
 
-// Build only public, fixed guide slugs. Never read a request-supplied file or render raw HTML.
-export const dynamicParams=false;
-export const dynamic="force-static";
-export function generateStaticParams(){
- return ["en","ar"].flatMap(language=>guides.map(([slug])=>({language,slug})));
-}
+// Only resolve a guide from the fixed slug list below.
 export default async function Guide({params}:{params:Promise<{language:string;slug:string}>}){
  const {language,slug}=await params;
  const index=guides.findIndex(([name])=>name===slug);
