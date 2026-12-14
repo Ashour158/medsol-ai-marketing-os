@@ -42,7 +42,9 @@ const daily=new Set([
 ]);
 const segment='[A-Za-z0-9_-]{1,128}';
 const dailyRecords=new RegExp(`^(?:GET /marketing/campaigns/${segment}(?:/phase)?|GET /marketing/drafts/${segment}|POST /marketing/drafts/${segment}/(?:revise|archive)|POST /marketing/copy-variants/${segment}/action)$`);
+// WF98. LaunchSpineOperations filters the read and passes the same grant to every transition.
+const campaignHandoffs=new RegExp(`^(?:GET /marketing/launch-spine/${segment}/next|POST /marketing/launch-spine/${segment}/(?:advance|production|review|schedule|report))$`);
 export function isBrandAwareRoute(method:string,path:string){
  const route=method+' '+path;
- return daily.has(route)||dailyRecords.test(route);
+ return daily.has(route)||dailyRecords.test(route)||campaignHandoffs.test(route);
 }

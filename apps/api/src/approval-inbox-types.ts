@@ -198,3 +198,9 @@ export async function inboxSubjects(tx:Prisma.TransactionClient,organizationId:s
  }
  return {title:(type:string,id:string)=>titles.get(key(type,id))??null,makers:(type:string,id:string)=>makers.get(key(type,id))??[]};
 }
+
+/** G1-006: a person-readable name for an approval object type ("Governed:ProfileCampaignStrategy" becomes "campaign strategy"). */
+export const approvalObjectLabel=(objectType:string):string=>{
+ const bare=objectType.startsWith(GOVERNED_PREFIX)?objectType.slice(GOVERNED_PREFIX.length).replace(/^Profile(?=[A-Z])/,''):objectType;
+ return bare.replace(/([a-z0-9])([A-Z])/g,'$1 $2').replace(/[_:]+/g,' ').trim().toLowerCase()||'item';
+};

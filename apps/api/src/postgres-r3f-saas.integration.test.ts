@@ -32,6 +32,14 @@ describe.skipIf(process.env.MARKETING_DB_INTEGRATION!=='1')('R3f tenant provisio
    // C15: with no personal choice the organization's default language applies; the personal choice below still wins.
    await settings.update(other,{scope:'ORGANIZATION',ref:'',patch:{'org.locale':'ar'},expectedVersion:0});
    expect(await settings.workspacePreferences(other)).toMatchObject({locale:'ar'});
+   expect((await settings.get(other,'USER',other.userId)).values['user.locale']).toBe('ar');
+   const personal=await settings.update(other,{scope:'USER',ref:other.userId,patch:{'user.emailDigest':true},expectedVersion:0});
+   expect(personal.values['user.locale']).toBe('ar');
+   expect(await settings.workspacePreferences(other)).toMatchObject({locale:'ar'});
+   const english=await settings.update(other,{scope:'USER',ref:other.userId,patch:{'user.locale':'en'},expectedVersion:personal.version});
+   expect(english.values).toMatchObject({'user.locale':'en','user.emailDigest':true});
+   expect(await settings.workspacePreferences(other)).toMatchObject({locale:'en'});
+   await expect(settings.update(other,{scope:'USER',ref:other.userId,patch:{'user.locale':'ar'},expectedVersion:personal.version})).rejects.toMatchObject({status:409});
    expect(await settings.workspacePreferences(first)).toMatchObject({locale:'en'});
    await settings.update(first,{scope:'USER',ref:first.userId,patch:{'user.locale':'ar'},expectedVersion:0});
    await settings.update(first,{scope:'ORGANIZATION',ref:'',patch:{'features.usageAnalyticsEnabled':true},expectedVersion:0});
