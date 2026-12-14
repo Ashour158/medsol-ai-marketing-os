@@ -1,5 +1,6 @@
 import {describe,expect,it} from 'vitest';
 import {loopState,productionPath,stagePath} from './launch-spine.js';
+import {isBrandAwareRoute} from '../brand-access.js';
 import {permissionForMarketingRoute} from '../marketing-permissions.js';
 
 /** A stored campaign row, as the projection receives it. */
@@ -249,4 +250,17 @@ describe('the report boundary takes scheduled work live, where results are read'
       expect(stagePath(status,'LIVE'), status).toEqual([]);
     }
   });
+});
+
+it('admits only the governed handoff methods for brand-scoped accounts',()=>{
+ for(const step of ['next','advance','production','review','schedule','report']){
+  const path='/marketing/launch-spine/brand-campaign_1/'+step;
+  expect(isBrandAwareRoute('GET',path)).toBe(step==='next');
+  expect(isBrandAwareRoute('POST',path)).toBe(step!=='next');
+  expect(isBrandAwareRoute('DELETE',path)).toBe(false);
+ }
+ for(const segment of ['','other/id','..','a'.repeat(129)]){
+  expect(isBrandAwareRoute('GET','/marketing/launch-spine/'+segment+'/next')).toBe(false);
+ }
+ expect(isBrandAwareRoute('POST','/marketing/launch-spine/campaign/approve')).toBe(false);
 });

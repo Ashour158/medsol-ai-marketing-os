@@ -1,5 +1,6 @@
 "use client";
 import {loopHref,searchItem} from "../../lib/daily-loop";
+import {canAddObjective,objectiveError} from "../../lib/launch-preferences";
 import {loopError} from "../../lib/desk";
 
 import {campaignCode} from "../../lib/organization";
@@ -55,6 +56,25 @@ export default function CampaignsBoard({session}:{session:WorkspaceSession}){
  const [pipelineFor,setPipelineFor]=useState<string|null>(null),[tenantBrands,setTenantBrands]=useState<{id:string;name:string}[]>([]),[newBrand,setNewBrand]=useState("");
  const [form,setForm]=useState({name:"",objectiveId:"",brandId:"",riskLevel:"R1"}),[creating,setCreating]=useState(false);
  const edit=can(session,"campaign:edit");
+ const [adding,setAdding]=useState(false),[goal,setGoal]=useState({name:"",description:""});
+ const [objectiveMessage,setObjectiveMessage]=useState("");
+ const mayAdd=canAddObjective(session);
+ async function createObjective(){
+  if(!mayAdd||busy)return;
+  const name=goal.name.trim(),description=goal.description.trim();
+  setObjectiveMessage("");
+  if(name.length<3||!description){setObjectiveMessage("Use 3–160 characters for the objective name and 1–4,000 for its description.");return;}
+  setBusy(true);
+  try{
+   const created=await apiJson<Objective>("objectives",{method:"POST",body:{name,description}});
+   if(!created.id||!created.name||!created.status)throw Error();
+   setObjectives(list=>[...list.filter(row=>row.id!==created.id),created]);
+   if(created.status==="ACTIVE")setForm(previous=>({...previous,objectiveId:created.id}));
+   setGoal({name:"",description:""});setAdding(false);
+   setMsg({ok:true,text:tr(created.status==="ACTIVE"?"Objective created and selected.":"Objective saved. It must be approved before use.")});
+  }catch(error){setObjectiveMessage(objectiveError(error));}
+  finally{setBusy(false);}
+ }
  const load=useCallback(async()=>{
   try{const [c,o,p]=await Promise.all([apiJson<Campaign[]>("campaigns"),apiJson<Objective[]>("objectives").catch(()=>[]),apiJson<Portfolio>("campaigns/portfolio").catch(()=>null)]);setCampaigns(c);setQuery(c.find(i=>i.id===searchItem())?.name??"");setObjectives(p?.objectiveOptions??o);setPortfolio(p);}
   catch(e){setMsg({ok:false,text:tr(loopError(e))});setCampaigns([]);}
@@ -92,11 +112,21 @@ export default function CampaignsBoard({session}:{session:WorkspaceSession}){
     <small>{tr("Spent")} {money(total.actualMinor,total.currency)} · {percentOf(total.actualMinor,total.plannedMinor)??0}{tr("% of budget")}</small>
    </div>)}
   </div>}
-  {creating&&edit&&<form className="ui-card ui-form-grid" aria-describedby="campaign-form-hint" onSubmit={e=>{e.preventDefault();void run(()=>apiJson("campaigns",{method:"POST",body:{...ids(),name:form.name.trim(),code:campaignCode(form.name),objectiveId:form.objectiveId,riskLevel:form.riskLevel,...(form.brandId?{brandId:form.brandId}:{})}}),tr("Campaign created.")).then(saved=>{if(saved){setCreating(false);setForm({name:"",objectiveId:"",brandId:"",riskLevel:"R1"});}});}}>
+  {creating&&edit&&<form className="ui-card ui-form-grid" aria-describedby="campaign-form-hint" onSubmit={e=>{e.preventDefault();if(busy||adding&&mayAdd)return;void run(()=>apiJson("campaigns",{method:"POST",body:{...ids(),name:form.name.trim(),code:campaignCode(form.name),objectiveId:form.objectiveId,riskLevel:form.riskLevel,...(form.brandId?{brandId:form.brandId}:{})}}),tr("Campaign created.")).then(saved=>{if(saved){setCreating(false);setForm({name:"",objectiveId:"",brandId:"",riskLevel:"R1"});}});}}>
    <p id="campaign-form-hint" className="ui-hint">{tr("Fields marked * are required. Budget and currency are set later in Plans & budget.")}</p>
    <label>{tr("Campaign name")}<span aria-hidden="true"> *</span><input required minLength={2} value={form.name} onChange={e=>setForm({...form,name:e.target.value})} placeholder={tr("e.g. Spring physio push")}/></label>
    <label>{tr("Business objective")}<span aria-hidden="true"> *</span><select required value={form.objectiveId} onChange={e=>setForm({...form,objectiveId:e.target.value})}>
     <option value="">{tr("Choose an objective…")}</option>{choosable.map(o=><option key={o.id} value={o.id}>{o.name}</option>)}</select></label>
+   {mayAdd&&(adding?<fieldset className="ui-fieldset ui-wide" disabled={busy}>
+    <legend>{tr("New objective")}</legend>
+    <label>{tr("Objective name")}<input autoFocus maxLength={160} value={goal.name} onChange={e=>setGoal({...goal,name:e.target.value})}/></label>
+    <label>{tr("Objective description")}<textarea maxLength={4000} value={goal.description} onChange={e=>setGoal({...goal,description:e.target.value})}/></label>
+    {objectiveMessage&&<p role="alert">{tr(objectiveMessage)}</p>}
+    <div className="ui-actions">
+     <button className="ui-btn ui-btn-primary" type="button" onClick={()=>void createObjective()}>{tr("Save objective")}</button>
+     <button className="ui-btn" type="button" onClick={()=>{setAdding(false);setObjectiveMessage("");setGoal({name:"",description:""});}}>{tr("Cancel")}</button>
+    </div>
+   </fieldset>:<button className="ui-btn" type="button" disabled={busy} onClick={()=>setAdding(true)}>{tr("New objective")}</button>)}
    {objectiveHint&&<p className="ui-hint ui-wide" role="note">{objectiveHint} <a href={PLANNING_LINK}>{tr("Open quarterly planning")}</a></p>}
    {!portfolio?.brandRestricted&&tenantBrands.length>0&&<label>{tr("Brand")}<select value={form.brandId} onChange={e=>setForm({...form,brandId:e.target.value})}>
     <option value="">{tr("No brand yet")}</option>{tenantBrands.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}
@@ -108,7 +138,7 @@ export default function CampaignsBoard({session}:{session:WorkspaceSession}){
    </select></label>}
    <label>{tr("Risk level")}<select value={form.riskLevel} onChange={e=>setForm({...form,riskLevel:e.target.value})}>
     {[["R0",tr("Very low")],["R1",tr("Low")],["R2",tr("Medium")],["R3",tr("High (regulated)")],["R4",tr("Very high")]].map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></label>
-   <div className="ui-form-end"><button type="submit" className="ui-btn ui-btn-primary" disabled={busy||!form.objectiveId||portfolio?.brandRestricted===true&&!form.brandId}>{tr("Create campaign")}</button>
+   <div className="ui-form-end"><button type="submit" className="ui-btn ui-btn-primary" disabled={busy||adding&&mayAdd||!form.objectiveId||portfolio?.brandRestricted===true&&!form.brandId}>{tr("Create campaign")}</button>
     {!choosable.length&&!objectiveHint&&<span className="ui-hint">{session.brandScoped?tr("Ask an organization administrator or marketing director to create and approve the first objective."): <a href={PLANNING_LINK}>{tr("Open quarterly planning")}</a>}</span>}</div>
   </form>}
   {campaigns===null?<div className="ui-skeleton-grid" aria-busy="true"><div/><div/><div/></div>:
