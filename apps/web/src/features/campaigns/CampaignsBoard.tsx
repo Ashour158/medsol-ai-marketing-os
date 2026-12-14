@@ -53,7 +53,7 @@ export default function CampaignsBoard({session}:{session:WorkspaceSession}){
  const tr=usePilotMessages(),locale=usePilotLanguage();
  const [campaigns,setCampaigns]=useState<Campaign[]|null>(null),[objectives,setObjectives]=useState<Objective[]>([]);
  const [portfolio,setPortfolio]=useState<Portfolio|null>(null),[query,setQuery]=useState(""),[busy,setBusy]=useState(false),[msg,setMsg]=useState<{ok:boolean;text:string}|null>(null);
- const [pipelineFor,setPipelineFor]=useState<string|null>(null);
+ const [pipelineFor,setPipelineFor]=useState<string|null>(null),[tenantBrands,setTenantBrands]=useState<{id:string;name:string}[]>([]),[newBrand,setNewBrand]=useState("");
  const [form,setForm]=useState({name:"",objectiveId:"",brandId:"",riskLevel:"R1"}),[creating,setCreating]=useState(false);
  const edit=can(session,"campaign:edit");
  const [adding,setAdding]=useState(false),[goal,setGoal]=useState({name:"",description:""});
@@ -85,6 +85,7 @@ export default function CampaignsBoard({session}:{session:WorkspaceSession}){
   window.addEventListener("campaign-handoff",refresh);
   return()=>window.removeEventListener("campaign-handoff",refresh);
  },[load]);
+ useEffect(()=>{if(creating)void apiJson<{id:string;name:string}[]>("tenancy/brands").then(setTenantBrands).catch(()=>setTenantBrands([]));},[creating]);
  const run=async(fn:()=>Promise<unknown>,ok:string)=>{setBusy(true);setMsg(null);try{await fn();await load();window.dispatchEvent(new Event("loop-change"));setMsg({ok:true,text:ok});return true;}catch(e){setMsg({ok:false,text:tr(loopError(e))});return false;}finally{setBusy(false);}};
  const ids=()=>({commandId:crypto.randomUUID(),correlationId:crypto.randomUUID(),organizationId:session.organizationId});
  const filtered=useMemo(()=>(campaigns??[]).filter(c=>(c.name+" "+c.code).toLowerCase().includes(query.toLowerCase())),[campaigns,query]);
@@ -127,6 +128,11 @@ export default function CampaignsBoard({session}:{session:WorkspaceSession}){
     </div>
    </fieldset>:<button className="ui-btn" type="button" disabled={busy} onClick={()=>setAdding(true)}>{tr("New objective")}</button>)}
    {objectiveHint&&<p className="ui-hint ui-wide" role="note">{objectiveHint} <a href={PLANNING_LINK}>{tr("Open quarterly planning")}</a></p>}
+   {!portfolio?.brandRestricted&&tenantBrands.length>0&&<label>{tr("Brand")}<select value={form.brandId} onChange={e=>setForm({...form,brandId:e.target.value})}>
+    <option value="">{tr("No brand yet")}</option>{tenantBrands.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}
+   </select><small className="ui-hint">{tr("A campaign needs a brand before it can be scheduled.")}</small></label>}
+   {!portfolio?.brandRestricted&&can(session,"settings:manage")&&<div className="ui-wide"><label>{tr("Register a brand")}<input value={newBrand} onChange={e=>setNewBrand(e.target.value)} placeholder={tr("Brand name")}/></label>
+    <button type="button" className="ui-btn" disabled={busy||newBrand.trim().length<2} onClick={()=>void run(async()=>{const name=newBrand.trim(),slug=name.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,60)||"brand";const b=await apiJson<{id:string;name:string}>("tenancy/brands",{method:"POST",body:{name,slug}});setTenantBrands(l=>[b,...l]);setForm(f=>({...f,brandId:b.id}));setNewBrand("");},tr("Brand registered."))}>{tr("Register brand")}</button></div>}
    {portfolio?.brandRestricted&&<label>{tr("Brand")}<span aria-hidden="true"> *</span><select required value={form.brandId} onChange={e=>setForm({...form,brandId:e.target.value})}>
     <option value="">{tr("Choose a brand")}</option>{portfolio.brandOptions?.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}
    </select></label>}

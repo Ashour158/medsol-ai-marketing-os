@@ -4465,6 +4465,12 @@ const AR:Readonly<Record<string,string>>={
  "Save objective":"حفظ الهدف",
  "Use 3–160 characters for the objective name and 1–4,000 for its description.":"استخدم من ٣ إلى ١٦٠ حرفًا لاسم الهدف ومن حرف واحد إلى ٤٠٠٠ حرف لوصفه.",
  "Your preferences changed. Select your language again.":"تغيّرت تفضيلاتك. اختر لغتك مرة أخرى.",
+ "A campaign needs a brand before it can be scheduled.":"تحتاج الحملة إلى علامة تجارية قبل جدولتها.",
+ "Brand name":"اسم العلامة التجارية",
+ "Brand registered.":"تم تسجيل العلامة التجارية.",
+ "No brand yet":"لا توجد علامة تجارية بعد",
+ "Register a brand":"تسجيل علامة تجارية",
+ "Register brand":"تسجيل العلامة",
 };
 /** True when the English operator message has an Arabic entry (used by the web key-coverage test). */
 export function hasPilotArabic(english:string):boolean{return Object.hasOwn(AR,english)&&!!AR[english];}
