@@ -74,6 +74,8 @@ describe.skipIf(!enabled)('X1 work and commercial operating ledger',()=>{
    const corrective=await c.acceptCorrective(maker,kpi.id,{expectedVersion:observed.version,assignee:maker.userId,estimateMinutes:60});expect(corrective.task.title).toContain('Qualified leads');
    await expect(c.observeKpi(foreign,kpi.id,{expectedVersion:observed.version,actual:100,evidence:'Other tenant'})).rejects.toThrow('not found');
    const campaign=await withMarketingTenant(db,org,tx=>tx.campaign.create({data:{organizationId:org,code:'CLOSEOUT-PHASE',name:'Closeout phase regression',objectiveId:goal.id,status:'COMPLETED',riskLevel:'R1'}}));
+   const idle=await withMarketingTenant(db,org,tx=>tx.campaign.create({data:{organizationId:org,code:'CLOSEOUT-IDEA',name:'Never ran',objectiveId:goal.id,status:'IDEA',riskLevel:'R1'}}));
+   await expect(c.saveCloseout(maker,{campaignId:idle.id,expectedVersion:0,lessons:[{text:'Invented lesson',tags:[]}],obligations:''})).rejects.toThrow(/gone live or completed/);
    const closeout=await c.saveCloseout(maker,{campaignId:campaign.id,expectedVersion:0,lessons:[{text:'Keep the reviewed spend evidence',tags:['finance']}],obligations:''});
    const submittedCloseout=await c.closeoutReview(maker,closeout.id,{expectedVersion:closeout.version});
    const lateResult=await withMarketingTenant(db,org,tx=>tx.marketingMetricObservation.create({data:{organizationId:org,campaignId:campaign.id,
