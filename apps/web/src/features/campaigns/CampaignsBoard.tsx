@@ -59,7 +59,12 @@ export default function CampaignsBoard({session}:{session:WorkspaceSession}){
   try{const [c,o,p]=await Promise.all([apiJson<Campaign[]>("campaigns"),apiJson<Objective[]>("objectives").catch(()=>[]),apiJson<Portfolio>("campaigns/portfolio").catch(()=>null)]);setCampaigns(c);setQuery(c.find(i=>i.id===searchItem())?.name??"");setObjectives(p?.objectiveOptions??o);setPortfolio(p);}
   catch(e){setMsg({ok:false,text:tr(loopError(e))});setCampaigns([]);}
  },[]);
- useEffect(()=>{void load();},[load]);
+ useEffect(()=>{
+  const refresh=()=>void load();
+  refresh();
+  window.addEventListener("campaign-handoff",refresh);
+  return()=>window.removeEventListener("campaign-handoff",refresh);
+ },[load]);
  useEffect(()=>{if(creating)void apiJson<{id:string;name:string}[]>("tenancy/brands").then(setTenantBrands).catch(()=>setTenantBrands([]));},[creating]);
  const run=async(fn:()=>Promise<unknown>,ok:string)=>{setBusy(true);setMsg(null);try{await fn();await load();window.dispatchEvent(new Event("loop-change"));setMsg({ok:true,text:ok});return true;}catch(e){setMsg({ok:false,text:tr(loopError(e))});return false;}finally{setBusy(false);}};
  const ids=()=>({commandId:crypto.randomUUID(),correlationId:crypto.randomUUID(),organizationId:session.organizationId});
