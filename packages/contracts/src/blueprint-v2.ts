@@ -1363,7 +1363,7 @@ export const TARGET_WORKFLOWS = [
     "release": "R2",
     "owner": "Experience",
     "state": "PARTIAL",
-    "blocker": "Approved Part XVI (v3.0) amendment (9 Dec 2026). C11a (9 Dec 2026): / redirects to the workspace and the legacy offline lab moved to /lab; administrators see a resumable setup checklist (company profile, brand voice, invite people, approval routing, first campaign) computed from the existing owners, never claiming a step they cannot read. Remaining: campaign journey bar and role empty states (Codex R11c), operator-only access to /lab, and independent acceptance."
+    "blocker": "Approved Part XVI (v3.0) amendment (9 Dec 2026). C11a (9 Dec 2026): / redirects to the workspace and the legacy offline lab moved to /lab; administrators see a resumable setup checklist (company profile, brand voice, invite people, approval routing, first campaign) computed from the existing owners, never claiming a step they cannot read. The campaign journey bar reads the launch-spine state and offers brand-scoped, simulated handoffs and partial-progress recovery. Remaining: independent end-to-end acceptance and operator-only access to /lab."
   },
   {
     "id": "WF99",
