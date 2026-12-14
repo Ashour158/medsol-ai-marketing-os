@@ -108,7 +108,11 @@ export class BootstrapAuthGuard implements CanActivate {
         // WF22 step-up: administrative changes need a recent sign-in (security.stepUpMinutes, default 30).
         // Includes organization/brand settings changes (security keys live there) and arranging approval cover,
         // but never a user's own USER-scope settings update (see requiresStepUp).
-        if(requiresStepUp(req.method??'',route??'',permissionForMarketingRoute('POST',route??''),req.body)){
+        // permissionForMarketingRoute throws for routes it doesn't own (their authorization lives elsewhere);
+        // that just means this lookup has nothing to say about step-up, not that the request is forbidden.
+        let routePermission:string|null=null;
+        try{routePermission=permissionForMarketingRoute('POST',route??'');}catch{/* not this registry's route */}
+        if(requiresStepUp(req.method??'',route??'',routePermission,req.body)){
           // The older of the session and the actual sign-in: a new session from an old token is not a fresh sign-in.
           assertRecentSignIn(stepUpSignInTime(identity,session),(await withMarketingTenant(this.db,organizationId,tx=>effectiveSettingsInTransaction(tx,organizationId)))['security.stepUpMinutes']);
         }
