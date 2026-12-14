@@ -518,7 +518,7 @@ export const TARGET_WORKFLOWS = [
     "release": "R2",
     "owner": "MarketingWorkflowService",
     "state": "PARTIAL",
-    "blocker": "Canonical strategy brain and campaign workflow; complete strategic planning acceptance remains.",
+    "blocker": "Canonical strategy brain and campaign workflow. Built-in marketing managers can create standalone campaign objectives without budget authority. Complete strategic planning acceptance remains.",
     "goal": "Marketing strategy; v2.4: approved objectives/programs and capacity-bound scenarios; v2.5: scenario planning, approved objective and decision record"
   },
   {
