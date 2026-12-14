@@ -22,6 +22,7 @@
 | XV | v2.9: R8 hardening and brain depth (approved 7 December 2026) | none (extends existing owners) |
 | XVI | v3.0: workspace experience rebuild (approved 9 December 2026) | WF98–WF99 |
 | XVII | v3.1: scale, self-serve and customer plane (**proposed**, 10 December 2026) | E51–E53, WF100–WF109 (proposed; registered by the tranche that delivers their code) |
+| XVIII | v3.2 proposal: operating-system vision — role surfaces, brand core, studios and the yearly cycle (**proposed**, 14 December 2026) | E54–E55, WF110–WF115 (proposed; registered only after owner approval) |
 
 
 **Document date:** 18 November 2026  
