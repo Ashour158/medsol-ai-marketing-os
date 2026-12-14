@@ -2855,3 +2855,75 @@ Registration starts with only an email address. A verified recipient supplies th
 Use a salted, versioned memory-hard password hash and bounded verification concurrency. Rate-limit by account and source before expensive work. Give the same response for invalid, disabled and unknown accounts. Protect session creation against cross-site requests, rotate session identifiers and keep credentials out of browser storage. The API verifies local session evidence independently of browser claims. Preserve OIDC issuer, audience and signature checks on the federated path.
 
 Before enabling on a pilot tenant, exercise enrollment, sign-in, an authorized workspace read, logout and recovery with a restricted PostgreSQL runtime. Test expired, replayed and concurrently redeemed links, disabled or revoked members, cross-tenant email collisions, required MFA, administrative step-up, throttling and unchanged Microsoft login. Verify both languages on phone and desktop. Record independent acceptance separately.
+
+# Part XVIII — Operating-system vision: roles, brand core, studios and the yearly cycle (v3.2 proposal)
+
+**Status: owner requirements recorded 14 December 2026; registry amendment proposed, not yet applied.** Only lane A edits `packages/contracts/src/blueprint-v2.ts`. Until the owner approves this Part, the IDs below (E54, E55, WF110–WF115) are proposals. Nothing here relaxes Part XVII.0: no external effects, maker is never checker, tenant isolation and audit hold for every item.
+
+## XVIII.1 What the owner asked for
+
+1. **Every marketing role has its own surface.** Access, workspace, dashboards and activities per role (media buyer, social manager, community manager, event planner, creator, claims reviewer, analyst, director, administrator). Extends XVI.2 and the eight roles in XVII.14.
+2. **Built-in studios for anything a person creates** (image, video, document, email, ad). Work is done by connected AI agents or by an internal studio. Either way the output enters the existing review and approval path.
+3. **First sign-up builds the brand.** The first administrator is walked through brand kit (colours, palette, logo, type), brand voice and tone, industry, and what the company works on. This is the single source for everything created later.
+4. **Agents read the core.** Any agent producing an image, video or text reads the approved brand, the strategy, the campaign objective and the campaign itself before it writes.
+5. **A yearly operating cycle.**
+   - Close the old year: review the brand and plan, archive results and lessons.
+   - The CMO enters the new year's strategies and goals.
+   - AI drafts the business or marketing plan and the budget.
+   - The CMO reviews the plan against the budget and sees where the money goes.
+   - On approval the system distributes work to roles with volume targets (for example two monthly online campaigns, ten Facebook posts a day, fifty LinkedIn posts a month).
+   - Each role holder sees exactly their own job.
+   - The agent drafts the content directly, but release waits on that role holder's own approvals. The agent never approves on the role holder's behalf.
+
+## XVIII.2 Built, partial, missing (code-checked 14 December 2026, origin/main 37ac2817)
+
+| Requirement | State | Evidence and gap |
+|---|---|---|
+| Eight hubs and role workspaces | PARTIAL | `WORKSPACE_HUBS` and `ROLE_TEMPLATES` (eight templates) exist. No per-role home queue or per-role dashboard is defined in `workspace-tabs.ts`; role home is the same hub list filtered by permission. |
+| Specialist roles (media buyer, social, community, events) | PARTIAL | Proposal merged in XVII.14. Templates and governance mapping not implemented. |
+| First-run setup | PARTIAL | `SetupChecklist.tsx`, WF44 company setup, WF50 brand voice, WF98 checklist. It is a checklist, not a guided brand-building flow. |
+| Brand kit | PARTIAL | `BrandMasterRevision.rules` holds voice, one `primaryColor`, prohibited claims and disclaimers only. A fuller foundation (palette, typography, logo brief) exists in `k6-context.ts` as advisory output but is not part of the approved master and has no asset storage for logo or fonts. |
+| Industry packs | BUILT (earlier tranche) | Platform is industry-neutral. Not tied to first sign-up. |
+| Agents read brand, strategy, objective, campaign | PARTIAL | `campaign-context.ts` loads the approved brand master. The k6 foundation, strategy and objective reach agents only through separate hooks. There is no single context contract that every generation call must pass through. |
+| Studios | PARTIAL | Motion Studio (storyboard, templates, local renderer), creative assets and DAM, collateral, media rendering. No provider-backed image or video generation (the external call rule forbids it until the owner authorizes a provider). Creation is storyboard and template based. |
+| Annual plan object | MISSING | `quarterBounds` accepts `YYYY-Q[1-4]` only. No annual plan, fiscal year or year close in code. G4 and O03 in this blueprint describe it. |
+| AI-drafted business or marketing plan and budget | MISSING | Budget allocation and plan lines exist per quarter. No draft-plan generation. |
+| Plan approval distributes tasks with volume targets | MISSING | No volume targets (posts per day or month, campaigns per month) in the schema. Plan approval does not create role-owned tasks. |
+| Agent creates content under the role holder's approvals | PARTIAL | Approvals and maker≠checker exist. Nothing links an approved plan target to an agent run owned by one role. |
+| Year close and carry-over | MISSING | Closeout archive and lessons exist per campaign only. |
+
+Overall answer to "does the system work this way today": **not end to end.** The parts exist (governed approvals, quarterly plan, budget, brand voice, studios, agent runtime). The connecting spine (brand core as one contract, annual plan with targets, plan-to-role distribution, agent runs bound to role approvals) is not built.
+
+## XVIII.3 Proposed engines and workflows
+
+- **E54 Annual Operating Cycle** (extends E38, E06). Owns the annual plan object (year, goals, strategies, budget envelope), its quarterly slices, year close and carry-over. Reuses the one approval engine and `MarketingPlanLine`; no second planner.
+- **E55 Brand Core** (extends E02, E01). One approved brand-core contract: kit (palette, typography, logo asset references), voice and tone, industry, offerings, claims policy. Versioned and approved through the existing `BrandMasterRevision` path.
+- **WF110 Brand core onboarding.** First administrator completes kit, voice, industry and offerings. Output is a proposed brand core revision that a second person (or the administrator's designated approver) approves. Replaces the checklist step in WF98.
+- **WF111 Year close.** Archive plan, results, lessons and brand review; open the next year in draft.
+- **WF112 Annual plan and budget draft.** CMO enters strategies and goals. A drafting agent proposes plan and budget from the brand core and last year's results. Labelled as AI draft. No provider call without owner authorization; the deterministic template path ships first.
+- **WF113 Plan review and approval.** CMO sees budget against plan and spend by channel and campaign. Approval is independent of the drafter.
+- **WF114 Role distribution.** An approved plan creates role-owned work items with volume targets and cadence. Uses the existing work management (E37) and cadence (WF42). Each role sees only its own.
+- **WF115 Governed agent production.** For a distributed target, an agent run reads the brand core, strategy, objective and campaign through one context contract, drafts the asset in the right studio, and submits it to the role holder's own approval. The agent cannot approve or publish.
+
+## XVIII.4 Additions that would make the product stronger
+
+1. **Role dashboards with targets versus actuals** (posts planned, drafted, approved, published, per day and month) so each role sees its own gap.
+2. **Brand consistency check** on every generated asset against the brand core, shown as a visible score before review (colour, tone, banned words, required disclaimers).
+3. **Budget drift alerts** when spend by channel departs from the approved plan, routed to the CMO through the existing notification outbox.
+4. **Mid-year re-plan** as an amendment (`PlanAmendment` exists) with the same approval path, not a rewrite.
+5. **Capacity check** before distribution: warn when a role's volume target exceeds its available seats or hours.
+6. **Prior-year learning** fed into the next draft (what performed, what was cut).
+7. **Template and example library per role** so first-day users start with a working example.
+8. **Plain-language first week**: a short guided tour per role after sign-in, in English and Arabic.
+
+## XVIII.5 Delivery order and acceptance
+
+Order: E55 brand core and WF110 (everything depends on it) → the single agent context contract (WF115 foundation) → E54 annual plan object and WF112/WF113 → WF114 distribution with volume targets → role dashboards (XVIII.4.1) → WF111 year close.
+
+Acceptance (all with synthetic data in a disposable environment):
+1. A new tenant reaches a published, approved brand core in the guided flow, in English and Arabic.
+2. Every agent generation call logs the brand core version, strategy, objective and campaign it read. A call without them is refused.
+3. A CMO enters goals, receives an AI-labelled draft, approves it, and the approver differs from the drafter.
+4. Approval creates role-owned items with targets. A second role cannot see or edit another role's items. The ledger shows target, drafted, approved and published counts.
+5. An agent draft can reach publication readiness only through that role holder's own approval. Self-approval is refused.
+6. No acceptance is recorded without an independent human signature. All new rows carry FORCE RLS, audit events and routes appear in the permission map, BFF allowlist and route tests.
