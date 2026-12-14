@@ -91,6 +91,15 @@ export default function WorkspaceShell({hub,section,authError}:{hub:WorkspaceHub
   document.documentElement.lang=language;
   document.documentElement.dir=language==="ar"?"rtl":"ltr";
  };
+ // G1-010b: people without the Settings tab (for example a marketing manager) still choose their own language.
+ async function switchLanguage(){
+  const next=preferences.language==="ar"?"en":"ar";
+  try{
+   const doc=await apiJson<{version:number}>("admin/settings?scope=USER&ref="+encodeURIComponent(session.userId));
+   await apiJson("admin/settings/update",{method:"POST",body:{scope:"USER",ref:session.userId,patch:{"user.locale":next},expectedVersion:doc.version}});
+   window.dispatchEvent(new Event("workspace-preferences-changed"));
+  }catch{/* keep the current language; the badge stays as it was */}
+ }
  function toggleTheme(){
   const systemDark=typeof window!=="undefined"&&window.matchMedia("(prefers-color-scheme: dark)").matches;
   const currentlyDark=theme==="dark"||(theme==="system"&&systemDark);
@@ -246,6 +255,7 @@ export default function WorkspaceShell({hub,section,authError}:{hub:WorkspaceHub
      {theme==="dark"?<IconSun/>:<IconMoon/>}
     </button>
     {tabs.some(tab=>tab.id==="settings")&&<a className="sanc-icon-btn" href={workspaceSectionHref("settings")} title={words.changeLanguage} lang={LANGUAGE_TAG[preferences.language]}>{words.languageBadge}</a>}
+    {!tabs.some(tab=>tab.id==="settings")&&can(session,"notifications:view")&&<button type="button" className="sanc-icon-btn" onClick={()=>void switchLanguage()} title={words.switchLanguage} aria-label={words.switchLanguage} lang={LANGUAGE_TAG[preferences.language]}>{words.languageBadge}</button>}
     <div className="ui-user">
      <span className="ui-avatar" aria-hidden="true">{initials(session.email)}</span>
      <span><strong>{session.email.split("@")[0]}</strong><small>{(session.roleKey??session.role).toLowerCase().replace(/_/g," ")}{session.brandScoped?" · scoped":""}</small></span>

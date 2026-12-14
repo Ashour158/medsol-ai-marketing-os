@@ -53,7 +53,7 @@ export default function CampaignStrategy({session,campaigns}:{session:WorkspaceS
     {w.status==="DRAFT"&&state.canEdit&&<button type="button" disabled={busy||!state.workingSummary.readyForReview} onClick={()=>void act(()=>apiJson(base+"/"+w.id+"/submit",{method:"POST"}),tr("Sent for approval."))}>{tr("Submit for approval")}</button>}
     {w.status==="IN_REVIEW"&&state.canDecide&&(w.submittedBy===session.userId?<p className="alpha-subtle">{tr("Another approver must decide your plan.")}</p>:<>
      <button type="button" disabled={busy} onClick={()=>void act(()=>apiJson(base+"/"+w.id+"/decide",{method:"POST",body:{decision:"APPROVED"}}),tr("Plan approved."))}>{tr("Approve plan")}</button>
-     <button type="button" disabled={busy} onClick={async()=>{const r=await askReason("What needs to change?");if(r)void act(()=>apiJson(base+"/"+w.id+"/decide",{method:"POST",body:{decision:"REJECTED",rationale:r}}),tr("Sent back."));}}>{tr("Send back")}</button></>)}
+     <button type="button" disabled={busy} onClick={async()=>{const r=await askReason("What needs to change?");if(r)void act(()=>apiJson(base+"/"+w.id+"/decide",{method:"POST",body:{decision:"REJECTED",rationale:r}}),tr("Returned to the author."));}}>{tr("Return to author with a reason")}</button></>)}
    </details>}
    {state.canEdit&&<div className="ws-form">
     {!advanced?<StrategyForm value={plan} onChange={setPlan}/>
