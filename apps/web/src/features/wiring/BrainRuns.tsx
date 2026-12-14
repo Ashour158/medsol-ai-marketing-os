@@ -6,13 +6,20 @@ import {humanize,relativeTime} from "../../lib/ui-format";
 import {LoadingList} from "../shared/WorkspaceFields";
 import {AccessDeniedNote} from "../shared/AccessDenied";
 import {isAccessDenied,loadErrorMessage} from "../../lib/access-denied";
+import {stepLabel,type RunStep} from "../../lib/brain-run-steps";
 
 type Run={id:string;status:string;createdAt?:string;updatedAt?:string};
-type Detail=Run&{steps?:{id?:string;name?:string;status?:string}[]};
+type Detail=Run&{steps?:RunStep[]};
 
 export default function BrainRuns(){
  const [runs,setRuns]=useState<Run[]|null>(null),[selected,setSelected]=useState("");
  const [detail,setDetail]=useState<Detail|null>(null),[error,setError]=useState(""),[denied,setDenied]=useState(false);
+ const [agentNames,setAgentNames]=useState<Record<string,string>>({});
+ useEffect(()=>{
+  let live=true;
+  void apiJson<{id:string;name:string}[]>("agents").then(list=>{if(live)setAgentNames(Object.fromEntries(list.map(a=>[a.id,a.name])));}).catch(()=>{});
+  return()=>{live=false;};
+ },[]);
  useEffect(()=>{
   const query=new URLSearchParams(window.location.search).get("run");
   if(query&&/^[a-zA-Z0-9_-]{1,128}$/.test(query))setSelected(query);
@@ -42,7 +49,7 @@ export default function BrainRuns(){
   </select></label>}
   {selected&&!detail&&!error&&<LoadingList label="Loading run details"/>}
   {detail&&<div><p>Status <strong>{humanize(detail.status)}</strong></p>
-   {detail.steps?.length?<ol>{detail.steps.map((step,index)=><li key={step.id??index}>{step.name??"Step "+(index+1)} · {humanize(step.status)}</li>)}</ol>:null}
+   {detail.steps?.length?<ol>{detail.steps.map((step,index)=><li key={step.id??index}>{stepLabel(step,index,agentNames)} · {humanize(step.status)}</li>)}</ol>:null}
    <a href="/app/operations">Open operations and recovery</a>
   </div>}
  </section>;
