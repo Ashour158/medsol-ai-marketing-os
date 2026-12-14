@@ -42,6 +42,12 @@ const DELIVERED_PARTIAL:readonly string[]=[
  'WF85', // Close-out Z7
  'E37','WF47','WF64','WF66','WF69', // Close-out Z4b
 ];
+it("records personal language inheritance without declaring acceptance",()=>{
+ expect(TARGET_WORKFLOWS.find(row=>row.id==="WF87")).toMatchObject({
+  state:"PARTIAL",blocker:expect.stringContaining("Personal language overrides")
+ });
+});
+
 describe('Master Blueprint v2.5 complete declarative coverage',()=>{
  it('records Y3 depth without claiming verified operation',()=>{
   for(const id of ["E37","E38","WF51","WF54","WF55","WF56","WF65"]){
