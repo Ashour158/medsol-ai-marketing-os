@@ -276,3 +276,11 @@ it("keeps WF98 partial pending independent handoff acceptance",()=>{
   state:"PARTIAL",blocker:expect.stringMatching(/simulated handoffs.*six scoped handoff/)
  });
 });
+
+it('records optional email access without claiming production acceptance',()=>{
+ for(const id of ['E47','WF22','WF86']){
+  expect([...TARGET_ENGINES,...TARGET_WORKFLOWS].find(row=>row.id===id)).toMatchObject({
+   state:'PARTIAL',blocker:expect.stringContaining('Part XVII.15: opt-in verified email access')
+  });
+ }
+});

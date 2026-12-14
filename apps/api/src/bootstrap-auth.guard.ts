@@ -1,3 +1,4 @@
+import {emailIdentity} from './email-membership.js';
 import {isBrandAwareRoute} from './brand-access.js';
 import {assertRecentSignIn,requiresStepUp,stepUpSignInTime} from './c1-access-guards.js';
 import {effectiveSettingsInTransaction} from './settings.service.js';
@@ -61,6 +62,12 @@ export class BootstrapAuthGuard implements CanActivate {
       throw new Error('MARKETING_BOOTSTRAP_ORGANIZATION_ID must be configured');
     if(tenantMode==='SIGNED_OIDC_CLAIM'&&fixedOrganizationId)
       throw new Error('Signed organization mode cannot use a fixed organization');
+    const path=req.url?.split('?')[0];
+    // Dedicated public credential exchange. Only the controller can issue a session.
+    if(req.method==='POST'&&path==='/marketing/sessions/email'){
+      if(authMode!=='oidc')throw new UnauthorizedException();
+      return true;
+    }
     const bodyTenant=req.body?.organizationId;
     const headerTenant=req.headers['x-organization-id'];
     const requested=bodyTenant??headerTenant;
@@ -68,7 +75,10 @@ export class BootstrapAuthGuard implements CanActivate {
     // never from the request header/body. Both are optional consistency checks.
     let organizationId=fixedOrganizationId??'';
     if (authMode === 'oidc') {
-      const identity = await verifyOidcIdentity(req.headers.authorization, organizationId, {
+      const auth=req.headers.authorization;
+      const local=typeof auth==='string'&&auth.startsWith('Bearer local:');
+      if(local&&req.method==='POST'&&path==='/marketing/sessions')throw new UnauthorizedException();
+      const identity = local?await emailIdentity(this.db,auth.slice(7),req.headers['x-marketing-session-id']):await verifyOidcIdentity(req.headers.authorization, organizationId, {
         issuer: process.env.MARKETING_OIDC_ISSUER ?? '',
         audience: process.env.MARKETING_OIDC_AUDIENCE ?? '',
         jwksUrl: process.env.MARKETING_OIDC_JWKS_URL ?? ''
@@ -102,7 +112,7 @@ export class BootstrapAuthGuard implements CanActivate {
         if (typeof sessionId !== 'string' || !/^[0-9a-f-]{36}$/i.test(sessionId)) throw new UnauthorizedException('Active server session required');
         const session = await withMarketingTenant(this.db,organizationId,tx=>
           tx.authSession.findFirst({where:{id:sessionId,organizationId,
-           userId:identity.userId,revokedAt:null,expiresAt:{gt:new Date()}}}));
+           userId:identity.userId,...(local?{}:{passwordTokenDigest:null}),revokedAt:null,expiresAt:{gt:new Date()}}}));
         if (!session) throw new UnauthorizedException('Session expired or revoked');
         markVerifiedSession(identity,session.createdAt);
         // WF22 step-up: administrative changes need a recent sign-in (security.stepUpMinutes, default 30).
@@ -119,7 +129,7 @@ export class BootstrapAuthGuard implements CanActivate {
       }
       const effective=await withMarketingTenant(this.db,organizationId,tx=>resolveEffectivePermissions(tx,identity));
       // Routes remain closed until their owners enforce a brand scope.
-      if(effective.brandScope!=='ALL'&&!['/marketing/me','/marketing/me/permissions','/marketing/sessions','/marketing/sessions/revoke','/marketing/me/sessions'].includes(route??'')&&!/^\/marketing\/me\/sessions\/[A-Za-z0-9_-]{1,128}\/revoke$/.test(route??'')&&!isBrandAwareRoute(req.method??'',route??''))throw new ForbiddenException('Brand-scoped access requires a brand-aware route');
+      if(effective.brandScope!=='ALL'&&!['/marketing/me','/marketing/me/permissions','/marketing/sessions','/marketing/sessions/revoke','/marketing/me/sessions','/marketing/me/email-access'].includes(route??'')&&!/^\/marketing\/me\/sessions\/[A-Za-z0-9_-]{1,128}\/revoke$/.test(route??'')&&!isBrandAwareRoute(req.method??'',route??''))throw new ForbiddenException('Brand-scoped access requires a brand-aware route');
     } else if (authMode === 'bootstrap') {
       // Shared bootstrap tokens remain restricted to one explicitly configured org.
       if ((bodyTenant!==undefined&&bodyTenant!==organizationId)||

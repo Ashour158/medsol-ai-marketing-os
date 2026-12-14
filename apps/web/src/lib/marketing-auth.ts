@@ -21,6 +21,8 @@ function secrets() {
     return new Uint8Array(bytes);
   });
 }
+/** Verify cookie encryption before consuming a single-use email proof. */
+export function assertSessionKeys(){secrets();}
 export function randomToken() { return randomBytes(32).toString("base64url"); }
 export function challenge(verifier: string) { return createHash("sha256").update(verifier).digest("base64url"); }
 export function entraTenant() {

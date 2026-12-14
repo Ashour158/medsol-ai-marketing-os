@@ -1,3 +1,4 @@
+import {assertEnabled,sign} from '../email-access.js';
 import {SettingsService} from '../settings.service.js';
 import {requestBrandScope} from '../effective-permissions.js';
 import {AutomationRulesService} from '../automation-rules.service.js';
@@ -26,6 +27,22 @@ export class GovernanceHttpController {
   private readonly automation:AutomationRulesService,
  ){}
 
+ @Post('marketing/sessions/email')
+ exchange(@Body() body:unknown,@Req() req:MarketingHttpRequest){
+  req.res.setHeader('Cache-Control','no-store');
+  return this.sessions.exchange(this.tenantBrands,body);
+ }
+ @Get('marketing/me/email-access')
+ emailWorkspace(@Req() req:MarketingHttpRequest){
+  if(!req.identity)throw new ForbiddenException();
+  assertEnabled(req.identity.organizationId);
+  return {workspace:sign('workspace',req.identity.organizationId)};
+ }
+ @Post('marketing/me/email-access')
+ enroll(@Body() body:{password?:unknown},@Req() req:MarketingHttpRequest){
+  if(!req.identity)throw new ForbiddenException();
+  return this.sessions.enroll(req.identity,body?.password,req.headers['x-marketing-session-id']);
+ }
  @Post('marketing/sessions')
  createSession(@Body() b:{expiresAt:number},@Req() req:MarketingHttpRequest){if(!req.identity)throw new ForbiddenException('OIDC required');return this.sessions.register(req.identity.organizationId,req.identity.userId,b?.expiresAt,req.identity.mfa,{authTime:req.identity.authTime,issuedAt:req.identity.issuedAt})}
 

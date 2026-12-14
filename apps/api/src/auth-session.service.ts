@@ -3,17 +3,12 @@ import {effectiveSettingsInTransaction} from './settings.service.js';
 import type {VerifiedIdentity} from './oidc-identity.js';
 import {resolveEffectivePermissions} from './effective-permissions.js';
 import { PrismaService,withMarketingTenant } from './prisma.service.js';
-import type {Prisma} from '@prisma/client';
+import {revokeUserSessionsInTransaction} from './session-revocation.js';
+import {emailAccess,selfPassword} from './email-membership.js';
+import type {TenantBrandService} from './tenant-brand.service.js';
 import { randomUUID } from 'node:crypto';
 
-/** Revokes the users' sessions. With signOutEverywhere it also records a watermark so a still-valid identity-provider
- * token issued before now cannot open a new session (see register). A role change only revokes (the next sign-in or
- * token may open a session with the new role, which is read from the database on every request). */
-export async function revokeUserSessionsInTransaction(tx:Prisma.TransactionClient,organizationId:string,userIds:string[],opts:{signOutEverywhere?:boolean}={}){
- const now=new Date();
- if(opts.signOutEverywhere)await tx.user.updateMany({where:{organizationId,id:{in:userIds}},data:{sessionsRevokedAt:now}});
- return tx.authSession.updateMany({where:{organizationId,userId:{in:userIds},revokedAt:null},data:{revokedAt:now}});
-}
+export {revokeUserSessionsInTransaction} from './session-revocation.js';
 /** A token minted this recently at registration came from the sign-in that is creating the session. */
 export const FRESH_TOKEN_SIGN_IN_MS=5*60_000;
 export function sessionSignInEvidence(t:{authTime?:Date|undefined;issuedAt?:Date|undefined},now=Date.now()):Date|null{
@@ -24,6 +19,8 @@ export function sessionSignInEvidence(t:{authTime?:Date|undefined;issuedAt?:Date
 @Injectable()
 export class AuthSessionService {
   constructor(private readonly db: PrismaService) {}
+  exchange(tenants:TenantBrandService,body:unknown){return emailAccess(this.db,tenants,body);}
+  enroll(identity:VerifiedIdentity,password:unknown,sessionId:string|undefined){return selfPassword(this.db,identity,password,sessionId);}
   async register(organizationId: string, userId: string, requestedExpiresAt: number, mfa?: boolean, times:{authTime?:Date|undefined;issuedAt?:Date|undefined}={}) {
     if (!Number.isSafeInteger(requestedExpiresAt) || requestedExpiresAt <= Date.now() + 10000 || requestedExpiresAt > Date.now() + 3600000) throw new BadRequestException('Invalid session expiry');
     const id = randomUUID();
