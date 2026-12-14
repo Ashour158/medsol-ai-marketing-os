@@ -59,6 +59,7 @@ export default function CopyVariants({session}:{session:WorkspaceSession}){
   {items.slice().sort((a,b)=>Number(b.id===item)-Number(a.id===item)).map(i=><article className="ui-card" key={i.id}>
    <h3 dir="auto">{i.content.headline}</h3><p dir="auto">{i.content.body}</p><p dir="auto">{i.content.cta}</p>
    <p>{d?.campaigns.find(c=>c.id===i.campaignId)?.name??tr("Historical campaign")} · {tr(humanize(i.status))} · {tr(humanize(i.channel))}</p>
+   {i.reviewerDecision?.rationale&&<p role="note"><strong>{i.reviewerDecision.decision==="REJECTED"?tr("Returned with this note"):tr("Reviewer note")}:</strong> {i.reviewerDecision.rationale}</p>}
    {edit&&i.createdBy===session.userId&&["DRAFT","REVIEW_REQUIRED","REJECTED"].includes(i.status)&&<>
     <a className="ui-btn" href={loopHref("content",i.campaignId,i.id)}>{tr("Edit draft")}</a>
     <button type="button" className="ui-btn ui-btn-primary" disabled={x.busy} onClick={()=>void x.post("copy-variants/"+i.id+"/action",{expectedVersion:i.version,action:"SUBMIT",reason:"Request review"})}>{tr("Submit for review")}</button>

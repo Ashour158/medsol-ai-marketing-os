@@ -168,8 +168,14 @@ it.skipIf(!enabled)('enforces same-tenant brand grants on reads and transitions'
   const denied=await identityFor(userId,organizationId);
   await expect(spine().next(denied,campaignId)).rejects.toThrow();
   await expect(spine().advance(denied,campaignId,{commandId:randomUUID(),to:'ASSESSMENT'})).rejects.toThrow();
+  await expect(spine().startProduction(denied,campaignId,{commandId:randomUUID()})).rejects.toThrow();
   expect(await auditRows(db,organizationId,campaignId)).toBe(0);
+  expect(await outboxRows(db,organizationId,campaignId)).toBe(0);
   await db.user.update({where:{id:userId},data:{brandIds:[brandId]}});
-  expect((await spine().next(await identityFor(userId,organizationId),campaignId)).status).toBe('IDEA');
+  const allowed=await identityFor(userId,organizationId);
+  expect((await spine().next(allowed,campaignId)).status).toBe('IDEA');
+  expect((await spine().advance(allowed,campaignId,{commandId:randomUUID(),to:'ASSESSMENT'})).status).toBe('ASSESSMENT');
+  expect(await auditRows(db,organizationId,campaignId)).toBe(1);
+  expect(await outboxRows(db,organizationId,campaignId)).toBe(1);
  }finally{await db.$disconnect();}
 },60_000);

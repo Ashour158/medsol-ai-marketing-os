@@ -9,6 +9,8 @@ export function byDeadline<T extends {scopeExpiresAt:string|null}>(items:T[]){
 export interface Copy {
  id:string;campaignId:string;createdBy:string;version:number;status:string;channel:string;
  content:{headline:string;body:string;cta:string};
+ /** G1-006: the reviewer's decision and note, once one was recorded. */
+ reviewerDecision?:{decision:string;rationale:string|null;decidedAt:string|null};
 }
 export function personalCopies(items:Copy[],me:string){
  const mine=items.filter(item=>item.createdBy===me);

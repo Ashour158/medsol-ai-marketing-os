@@ -1,4 +1,5 @@
 import {SettingsService} from '../settings.service.js';
+import {requestBrandScope} from '../effective-permissions.js';
 import {AutomationRulesService} from '../automation-rules.service.js';
 import {AppManagementService} from '../app-management.service.js';
 import {WorkspaceLayoutService} from '../workspace-layout.service.js';
@@ -159,7 +160,11 @@ export class GovernanceHttpController {
  requestActivationReview(@Req() req:MarketingHttpRequest,@Body() b:MarketingHttpBody){return this.tenantBrands.requestActivationReview(req.identity.organizationId,req.identity,b)}
 
  @Get('marketing/tenancy/brands')
- listTenantBrands(@Req() req:MarketingHttpRequest){return this.tenantBrands.listBrands(req.identity.organizationId)}
+ async listTenantBrands(@Req() req:MarketingHttpRequest){
+  // G1-002: administrators see every brand; everyone else sees only the brands their grants allow.
+  const brands=await this.tenantBrands.listBrands(req.identity.organizationId),scope=requestBrandScope(req.identity);
+  return scope==='ALL'?brands:brands.filter(b=>scope.includes(b.id));
+ }
 
  @Post('marketing/tenancy/brands')
  createTenantBrand(@Req() req:MarketingHttpRequest,@Body() b:MarketingHttpBody){return this.tenantBrands.createBrand(req.identity.organizationId,req.identity.userId,b)}

@@ -1,0 +1,4 @@
+{
+  "Must start with internal:creative-source/ and use only letters, digits and : / _ -": "يجب أن يبدأ بـ internal:creative-source/ وألا يحتوي إلا على حروف وأرقام والرموز : / _ -",
+  "Exactly sha256: followed by 64 hexadecimal characters (71 characters in all)": "يجب أن يكون sha256: متبوعًا بـ 64 رمزًا سداسيًا عشريًا (71 حرفًا في المجموع)"
+}

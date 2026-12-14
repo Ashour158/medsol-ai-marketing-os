@@ -1264,7 +1264,7 @@ export const TARGET_WORKFLOWS = [
     "release": "R1",
     "owner": "SettingsService",
     "state": "PARTIAL",
-    "blocker": "Approved Part XII (v2.6) SaaS amendment. Close-out R3F: delivered English and Arabic shell navigation, per-tab help and settings-owned tenant flags. R4d adds a shared Arabic message catalog and bilingual guides for the eight pilot tabs. Remaining: pilot review of inherited content and independent Arabic acceptance. R5h localizes organization structure, approvals cover, sessions, invitations, service levels and agency clients. Independent Arabic acceptance remains. R6f adds Arabic catalog coverage on additional planning, administration, content and publishing screens."
+    "blocker": "Personal language overrides persist independently of other preferences. Approved Part XII (v2.6) SaaS amendment. Close-out R3F: delivered English and Arabic shell navigation, per-tab help and settings-owned tenant flags. R4d adds a shared Arabic message catalog and bilingual guides for the eight pilot tabs. Remaining: pilot review of inherited content and independent Arabic acceptance. R5h localizes organization structure, approvals cover, sessions, invitations, service levels and agency clients. Independent Arabic acceptance remains. R6f adds Arabic catalog coverage on additional planning, administration, content and publishing screens."
   },
   {
     "id": "WF88",
@@ -1363,7 +1363,7 @@ export const TARGET_WORKFLOWS = [
     "release": "R2",
     "owner": "Experience",
     "state": "PARTIAL",
-    "blocker": "Approved Part XVI (v3.0) amendment (9 Dec 2026). C11a (9 Dec 2026): / redirects to the workspace and the legacy offline lab moved to /lab; administrators see a resumable setup checklist (company profile, brand voice, invite people, approval routing, first campaign) computed from the existing owners, never claiming a step they cannot read. The campaign journey bar reads the launch-spine state and offers brand-scoped, simulated handoffs and partial-progress recovery. Remaining: independent end-to-end acceptance and operator-only access to /lab."
+    "blocker": "Approved Part XVI (v3.0) amendment (9 Dec 2026). C11a (9 Dec 2026): / redirects to the workspace and the legacy offline lab moved to /lab; administrators see a resumable setup checklist (company profile, brand voice, invite people, approval routing, first campaign) computed from the existing owners, never claiming a step they cannot read. The campaign journey bar reads the launch-spine state and offers brand-scoped, simulated handoffs and partial-progress recovery. The brand guard admits only the six scoped handoff method/path pairs. Remaining: independent end-to-end acceptance and operator-only access to /lab."
   },
   {
     "id": "WF99",
