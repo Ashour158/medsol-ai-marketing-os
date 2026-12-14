@@ -3,7 +3,7 @@
 export const ACCESS_DENIED_TEXT="You don't have access to this information. Ask your organization administrator if you need it.";
 const RAW_DENIAL=/marketing permission denied|permission required\b|^forbidden$/i;
 /** Error carrying the HTTP status of an API answer. */
-export class ApiError extends Error{constructor(message:string,readonly status:number){super(message);this.name="ApiError";}}
+export class ApiError extends Error{constructor(message:string,readonly status:number,readonly details?:unknown){super(message);this.name="ApiError";}}
 /** Maps a raw permission refusal to the standard sentence; keeps every other message (maker≠checker, conflicts…) as the API wrote it. */
 export function friendlyApiMessage(status:number,message:string):string{
  return status===403&&RAW_DENIAL.test(message)?ACCESS_DENIED_TEXT:message;

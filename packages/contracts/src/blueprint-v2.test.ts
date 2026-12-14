@@ -206,6 +206,12 @@ describe('Master Blueprint v2.5 complete declarative coverage',()=>{
  });
 });
 
+it("records the WF04 standalone objective boundary",()=>{
+ expect(TARGET_WORKFLOWS.find(row=>row.id==="WF04")).toMatchObject({
+  state:"PARTIAL",blocker:expect.stringContaining("without budget authority")
+ });
+});
+
 describe('Part XVII XVII.12 the DEFERRED registry state',()=>{
  const row=(over:Partial<TargetDomain>={}):TargetDomain=>({id:'E99',name:'Example engine',owner:'Canonical',release:'R2',state:'PARTIAL',...over});
  it('accepts DEFERRED only with a reason and a future review date',()=>{
@@ -256,5 +262,11 @@ describe('Part XVII XVII.12 the DEFERRED registry state',()=>{
    expect(['NOT_IMPLEMENTED','DRAFT_ONLY','PARTIAL','BUILT_AWAITING_ACCEPTANCE','VERIFIED_IMPLEMENTED','BLOCKED_EXTERNAL']).toContain(x.state);
    expect(x.owner.length).toBeGreaterThan(0);
   }
+ });
+});
+
+it("keeps WF98 partial pending independent handoff acceptance",()=>{
+ expect(TARGET_WORKFLOWS.find(row=>row.id==="WF98")).toMatchObject({
+  state:"PARTIAL",blocker:expect.stringContaining("simulated handoffs")
  });
 });
