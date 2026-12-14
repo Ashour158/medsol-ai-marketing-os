@@ -603,6 +603,7 @@ export function permissionForMarketingRoute(method: string, path: string): Marke
   if(method==='GET'&&(path==='/marketing/brand/active'||path==='/marketing/brand/revisions'))return 'READ_AUDIT';
   if(method==='POST'&&(path==='/marketing/brand/propose'||path==='/marketing/brand/decide'))return 'DECIDE_APPROVAL';
   if (method === 'GET' && ['/marketing/me','/marketing/me/permissions'].includes(path)) return null;
+  if((method==='POST'&&path==='/marketing/sessions/email')||((method==='POST'||method==='GET')&&path==='/marketing/me/email-access'))return null;
   // R5b (WF22): your own sessions.
   if(method==='GET'&&path==='/marketing/me/sessions')return null;
   if(method==='POST'&&/^\/marketing\/me\/sessions\/[A-Za-z0-9_-]{1,128}\/revoke$/.test(path))return null;

@@ -50,6 +50,7 @@ describe('C1 safety guards',()=>{
  });
  it('WF22 step-up excludes a user\'s own settings but still gates organization/brand ones and delegations',()=>{
   const route='/marketing/admin/settings/update';
+  expect(requiresStepUp('POST','/marketing/me/email-access',null,{})).toBe(true);
   expect(requiresStepUp('POST',route,undefined,{scope:'USER',ref:'u1',patch:{},expectedVersion:0})).toBe(false);
   expect(requiresStepUp('POST',route,undefined,{scope:'ORGANIZATION',ref:'',patch:{},expectedVersion:0})).toBe(true);
   expect(requiresStepUp('POST',route,undefined,{scope:'BRAND',ref:'b1',patch:{},expectedVersion:0})).toBe(true);

@@ -32,5 +32,5 @@ export function requiresStepUp(method:string,route:string,permission:string|null
  if(method!=='POST')return false;
  const isSettingsUpdate=route==='/marketing/admin/settings/update';
  if(isSettingsUpdate&&(body as {scope?:unknown}|null)?.scope==='USER')return false;
- return permission==='MANAGE_TENANT'||isSettingsUpdate||route.startsWith('/marketing/approvals/delegations');
+ return permission==='MANAGE_TENANT'||route==='/marketing/me/email-access'||isSettingsUpdate||route.startsWith('/marketing/approvals/delegations');
 }

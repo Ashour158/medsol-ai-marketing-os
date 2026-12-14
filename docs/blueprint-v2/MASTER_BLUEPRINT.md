@@ -2835,3 +2835,23 @@ Use the same permission definitions for the UI and API. For every method and rou
 2. Show that self-approval, stale-version approval and simulated-to-live escalation are refused. Retain the independent reviewer and audit trail for permitted changes.
 3. Compare existing users' effective permissions before and after rollout. Require an explicit grant for any increase. Preserve the existing combined creator role for compatibility.
 4. Verify that English and Arabic role descriptions and navigation agree with the server on desktop and phone. Record omissions and denials separately. Keep acceptance open until an independent reviewer supplies the required evidence.
+
+## XVII.15 Verified email registration and sign-in (E47, WF86, WF22)
+
+**Owner approved 14 December 2026.** A signed, single-use mailbox proof may authorize creation of a new isolated organization and its first administrator through the WF86 provisioning transaction. This extends the Part XII provisioning authority only for explicitly enabled email registration in multi-tenant mode. Existing OIDC checks, fixed tenant boundaries and E25 approval requirements remain in force.
+
+Registration starts with only an email address. A verified recipient supplies the company name and may choose a password. A company link routes the request to one workspace. Only a current invitation can establish a new membership there, with its assigned role and brand scope. A matching email domain grants no access. Members may use a fresh mailbox link without ever creating a password. No Microsoft identity is required from email users.
+
+### User journey
+
+1. An organization explicitly enables local sign-in for eligible existing members. Microsoft sign-in stays available. Tenants requiring federated sign-in keep that requirement.
+2. Members with a fresh verified session can enroll themselves. For a locked-out member, the identity service sends a short-lived, single-use enrollment link to the registered mailbox. Bind it to one active membership, store only its digest and consume it atomically. The member may set their own password. Only the intended member receives the link. No default password or account creation from an email address.
+3. Show the email and password option on the English and Arabic sign-in screen when configured. Resolve the tenant from a trusted server-side binding. Refuse ambiguous identities. After authentication return to the requested workspace page using the existing safe return-path rules.
+4. Reuse server sessions, current membership, brand access, revocation, idle expiry, administrative step-up and independent approval rules. Preserve the authenticated method. A password alone never meets an MFA requirement. Direct members to the verified provider where stronger evidence is required.
+5. Recovery follows the same identity checks as enrollment. Revoke all affected sessions and outstanding recovery links on reset. Audit enrollment, recovery, successful login and denial without recording credentials, links or tokens.
+
+### Implementation and acceptance
+
+Use a salted, versioned memory-hard password hash and bounded verification concurrency. Rate-limit by account and source before expensive work. Give the same response for invalid, disabled and unknown accounts. Protect session creation against cross-site requests, rotate session identifiers and keep credentials out of browser storage. The API verifies local session evidence independently of browser claims. Preserve OIDC issuer, audience and signature checks on the federated path.
+
+Before enabling on a pilot tenant, exercise enrollment, sign-in, an authorized workspace read, logout and recovery with a restricted PostgreSQL runtime. Test expired, replayed and concurrently redeemed links, disabled or revoked members, cross-tenant email collisions, required MFA, administrative step-up, throttling and unchanged Microsoft login. Verify both languages on phone and desktop. Record independent acceptance separately.

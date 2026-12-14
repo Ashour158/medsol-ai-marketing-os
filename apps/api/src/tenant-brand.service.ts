@@ -115,13 +115,18 @@ export class TenantBrandService{
   });
  }
  async provisionFirstAdministrator(authority:TenantProvisioner,name:unknown){
+  return this.provisionAdministratorInTransaction(authority,name,async(_tx,firstAdministratorId)=>({
+   organizationId:authority.organizationId,firstAdministratorId,externalEffectsAuthorized:false
+  }));
+ }
+ async provisionAdministratorInTransaction<T>(authority:TenantProvisioner,name:unknown,finish:(tx:Prisma.TransactionClient,id:string)=>Promise<T>){
   if(typeof name!=='string'||name.trim().length<2||name.length>120)throw new BadRequestException('Enter a company name of 2 to 120 characters');
   const organizationId=authority.organizationId;
   return withMarketingTenant(this.db,organizationId,async tx=>{
    await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${'tenant-provision:'+organizationId}))::text`;
    if(await tx.organization.findUnique({where:{id:organizationId}}))
     throw new ConflictException('This tenant already exists. Ask its administrator to invite you.');
-   const organization=await tx.organization.create({data:{id:organizationId,name:name.trim()}});
+   await tx.organization.create({data:{id:organizationId,name:name.trim()}});
    const admin=await tx.user.create({data:{
     organizationId,email:authority.email,name:authority.email.split('@')[0]!,role:'ADMIN',oidcSubject:authority.subject,
    }});
@@ -129,7 +134,7 @@ export class TenantBrandService{
     organizationId,actorType:'HUMAN',actorId:admin.id,action:'TENANT_FIRST_ADMIN_PROVISIONED',
     objectType:'Organization',objectId:organizationId,correlationId:organizationId,after:{role:'ADMIN'},
    }});
-   return {organizationId:organization.id,firstAdministratorId:admin.id,externalEffectsAuthorized:false};
+   return finish(tx,admin.id);
   });
  }
 

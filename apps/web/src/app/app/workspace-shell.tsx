@@ -1,4 +1,5 @@
 "use client";
+import EmailAccess,{EmailStepUp} from "../email/EmailAccess";
 import {sessionOutcome} from "../../lib/session-outcome";
 import {isBusy,withBusyRetry} from "../../lib/busy-retry";
 import {useCallback,useEffect,useMemo,useRef,useState} from "react";
@@ -201,7 +202,8 @@ export default function WorkspaceShell({hub,section,authError}:{hub:WorkspaceHub
     <div className="alpha-kicker">MedSol Marketing OS</div>
     <h1 className="sanc-display">{words.signIn}</h1>
     {reason&&<p role="alert">{reason}</p>}
-    <a href="/api/auth/login" className="ui-btn ui-btn-primary">{words.signInSso}</a>
+    <EmailAccess language={preferences.language} onLanguage={language=>{setLocale(language);setPreferences(current=>({...current,language}));}}/>
+    <a href="/api/auth/login" className="ui-btn ui-btn-primary email-sso">{words.signInSso}</a>
    </section>
   </main>;
  }
@@ -274,7 +276,7 @@ export default function WorkspaceShell({hub,section,authError}:{hub:WorkspaceHub
   <div className="alpha-content" id="workspace-content" tabIndex={-1}>
    {stepUp&&<div className="ui-feedback" role="alert"><a ref={signInAgain} className="ui-btn ui-btn-primary"
     href={"/api/auth/login?returnTo="+encodeURIComponent(workspaceReturnPath(requestedPath)??"/app")}>
-    {words.signInAgain}</a></div>}
+    {words.signInAgain}</a><EmailStepUp language={preferences.language}/></div>}
 
    <HubSections hub={hub} sections={sections} active={effectiveId} ar={ar}/>
    {current&&loopIndex(current.id)<0&&currentJourney&&hub.id!=="settings"&&current.id!=="home"&&<div className="sanc-journey-bar ws-no-print">

@@ -97,6 +97,7 @@ model Organization {
   updatedAt DateTime @updatedAt
   users User[]
   authSessions AuthSession[]
+  passwordCredentials PasswordCredential[]
   modelBudgets ModelBudget[]
   modelUsage ModelUsage[]
   agents Agent[]
@@ -257,6 +258,7 @@ model Organization {
 
 
 model User {
+  passwordCredential PasswordCredential?
   id String @id @default(cuid())
   organizationId String
   email String
@@ -550,6 +552,7 @@ model WorkflowStepExecution {
   @@index([organizationId,status])
 }
 model AuthSession {
+  passwordTokenDigest String?
   id String @id
   organizationId String
   userId String
@@ -4350,4 +4353,17 @@ model Offer {
   @@index([organizationId,status])
   @@index([organizationId,productId,status])
   @@index([organizationId,validUntil])
+}
+
+// WF22. The credential id is the verified membership id. Keep secrets off User reads.
+model PasswordCredential {
+  id String @id
+  organizationId String
+  binding String
+  passwordHash String?
+  enrollmentDigest String?
+  enrollmentExpiresAt DateTime?
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  user User @relation(fields:[organizationId,id],references:[organizationId,id],onDelete:Cascade)
+  @@unique([organizationId,id])
 }
