@@ -2813,6 +2813,9 @@ The invitation and role editors should offer the following assignments. Each rol
 | Graphic designer | Read the brief, edit creative assets and submit a version for review | Cannot certify rights, approve the version or publish it |
 | Copywriter | Read approved campaign context, prepare copy variants, revise returned work and resubmit | Cannot approve claims, decide the review or schedule publication |
 | Analyst (existing template) | Read allowed performance observations and run scoped reports | Cannot read security audit records, edit source data or manage integrations |
+| Media buyer | Read approved campaign and budget context, prepare ad-set and audience proposals within the approved cap, and submit them for review | Cannot raise a budget cap, launch or pause spend, or approve their own plan. No ad platform is contacted until the separate launch authority exists. |
+| Social media manager | Plan the content calendar, draft posts, revise returned drafts and schedule approved posts as simulated entries | Cannot approve claims, decide the review or publish. Publishing stays outside this role until live channels are authorised. |
+| Event planner | Create and update event plans, vendor shortlists and run-of-show drafts for assigned campaigns | Cannot commit spend, sign vendors or approve their own event budget. Vendor scoring changes follow the independent review rule. |
 
 ### Delegation and independent decisions
 
@@ -2828,7 +2831,7 @@ Use the same permission definitions for the UI and API. For every method and rou
 
 ### Acceptance evidence
 
-1. Exercise allowed and denied actions for all five assignments through signed sessions and the real API. Include wrong tenant, unassigned brand, revoked membership, disabled template and restrictive custom-role cases. Denied writes must have no business effect.
+1. Exercise allowed and denied actions for all eight assignments through signed sessions and the real API. Include wrong tenant, unassigned brand, revoked membership, disabled template and restrictive custom-role cases. Denied writes must have no business effect.
 2. Show that self-approval, stale-version approval and simulated-to-live escalation are refused. Retain the independent reviewer and audit trail for permitted changes.
 3. Compare existing users' effective permissions before and after rollout. Require an explicit grant for any increase. Preserve the existing combined creator role for compatibility.
 4. Verify that English and Arabic role descriptions and navigation agree with the server on desktop and phone. Record omissions and denials separately. Keep acceptance open until an independent reviewer supplies the required evidence.
