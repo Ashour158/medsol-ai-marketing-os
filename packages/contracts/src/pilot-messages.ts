@@ -4423,6 +4423,8 @@ const AR:Readonly<Record<string,string>>={
  "You can review submitted copy. Ask a content creator to submit a draft.":"يمكنك مراجعة النصوص المرسلة. اطلب من منشئ المحتوى إرسال مسودة.",
  "You can run and download available reports. A marketing manager can schedule reports.":"يمكنك تشغيل التقارير المتاحة وتنزيلها. يستطيع مدير التسويق جدولة التقارير.",
  "Your brief is clear. Choose a workspace available to you above to continue.":"لا توجد أولويات في موجزك الآن. اختر مساحة عمل متاحة لك للمتابعة.",
+ "Returned with this note":"أُعيد مع هذه الملاحظة",
+ "Reviewer note":"ملاحظة المراجع",
 };
 /** True when the English operator message has an Arabic entry (used by the web key-coverage test). */
 export function hasPilotArabic(english:string):boolean{return Object.hasOwn(AR,english)&&!!AR[english];}

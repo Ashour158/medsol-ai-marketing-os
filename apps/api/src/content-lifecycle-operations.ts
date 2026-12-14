@@ -367,8 +367,12 @@ export class ContentLifecycleOperations{
   return withMarketingTenant(this.db,a.organizationId,async tx=>{
    const scope=await authorizeBranded(tx,a,'creative:view');
    const campaigns=await tx.campaign.findMany({where:{organizationId:a.organizationId,...brandWhere(scope)},select:{id:true,name:true},take:200});
-   return {campaigns,items:await tx.copyVariant.findMany({where:{organizationId:a.organizationId,...(scope==='ALL'?{}:{campaignId:{in:campaigns.map(c=>c.id)}})},
-    take:200,orderBy:{updatedAt:'desc'}}),...offline};
+   const items=await tx.copyVariant.findMany({where:{organizationId:a.organizationId,...(scope==='ALL'?{}:{campaignId:{in:campaigns.map(c=>c.id)}})},
+    take:200,orderBy:{updatedAt:'desc'}});
+   // G1-006: a returned or approved copy variant carries its reviewer's note, so the author sees why.
+   const ids=items.map(i=>i.approvalId).filter((x):x is string=>!!x);
+   const notes=new Map((ids.length?await tx.approval.findMany({where:{organizationId:a.organizationId,id:{in:ids},decision:{not:'PENDING'}},select:{id:true,decision:true,rationale:true,decidedAt:true}}):[]).map(r=>[r.id,r]));
+   return {campaigns,items:items.map(i=>{const n=i.approvalId?notes.get(i.approvalId):undefined;return n?{...i,reviewerDecision:{decision:n.decision,rationale:n.rationale,decidedAt:n.decidedAt}}:i;}),...offline};
   });
  }
  async saveCopy(a:Actor,raw:unknown){
