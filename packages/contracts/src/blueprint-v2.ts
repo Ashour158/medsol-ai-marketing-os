@@ -464,7 +464,7 @@ export const TARGET_ENGINES = [
     "release": "R1",
     "owner": "Platform Operations",
     "state": "PARTIAL",
-    "blocker": "Approved Part XII (v2.6) operations amendment. Delivered (R3e, merged PR #227; R4a): JSON request logs with request and verified tenant id and redacted messages, error class and stack; per-process tenant/user rate limits applied before session and permission lookups plus a capped onboarding bucket; readiness covering database role and required workers (production refuses to start without MARKETING_REQUIRED_WORKERS); request metrics; separate worker process mode; HA/PITR and release runbook. R4c adds tenant-fenced shared PostgreSQL buckets, trusted-proxy address buckets, replica-labelled metrics and worker-age alerts. Restore evidence is collected in CI and locally. Remaining: owner deployment and tracing decisions and independent deployment acceptance."
+    "blocker": "A8: tenant-qualified record keys and a 187-table FORCE RLS minimum. Approved Part XII (v2.6) operations amendment. Delivered (R3e, merged PR #227; R4a): JSON request logs with request and verified tenant id and redacted messages, error class and stack; per-process tenant/user rate limits applied before session and permission lookups plus a capped onboarding bucket; readiness covering database role and required workers (production refuses to start without MARKETING_REQUIRED_WORKERS); request metrics; separate worker process mode; HA/PITR and release runbook. R4c adds tenant-fenced shared PostgreSQL buckets, trusted-proxy address buckets, replica-labelled metrics and worker-age alerts. Restore evidence is collected in CI and locally. Remaining: owner deployment and tracing decisions and independent deployment acceptance."
   },
   {
     "id": "E51",

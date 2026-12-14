@@ -1,3 +1,4 @@
+import {RLS_BASELINE_TENANT_TABLES as floor} from './rls-census-baseline.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {assertDisposableStaging} from './r3x-staging-preflight.mjs';
@@ -10,21 +11,21 @@ const census=()=>({
  schema:'medsol-r3n-postgresql-tenant-rls-inventory-v1',
  runId:'123456',releaseVerdict:'NOT_CERTIFIED',
  status:'DISPOSABLE_CI_INVENTORY_PASSED',
- uncoveredTenantTableCount:0,tenantTableCount:50,forceRlsTenantTableCount:50
+ uncoveredTenantTableCount:0,tenantTableCount:floor,forceRlsTenantTableCount:floor
 });
 test('R3X permits only disposable offline CI and emits no secrets or signoff',()=>{
  const manifest=assertDisposableStaging(base(),census());
  assert.equal(manifest.productionReady,false);
  assert.equal(manifest.externalProviderCredentialsPresent,false);
- assert.equal(manifest.database.forceRlsTables,50);
+ assert.equal(manifest.database.forceRlsTables,floor);
  assert.equal(JSON.stringify(manifest).includes('secret'),false);
 });
 test('R3X accepts added tenant tables only when every one is FORCE RLS',()=>{
- const grown={...census(),tenantTableCount:53,forceRlsTenantTableCount:53};
- assert.equal(assertDisposableStaging(base(),grown).database.forceRlsTables,53);
- assert.throws(()=>assertDisposableStaging(base(),{...grown,forceRlsTenantTableCount:52}),/census/);
+ const grown={...census(),tenantTableCount:floor+3,forceRlsTenantTableCount:floor+3};
+ assert.equal(assertDisposableStaging(base(),grown).database.forceRlsTables,floor+3);
+ assert.throws(()=>assertDisposableStaging(base(),{...grown,forceRlsTenantTableCount:floor+2}),/census/);
  assert.throws(()=>assertDisposableStaging(base(),{...grown,uncoveredTenantTableCount:1}),/census/);
- assert.throws(()=>assertDisposableStaging(base(),{...census(),tenantTableCount:49,forceRlsTenantTableCount:49}),/census/);
+ assert.throws(()=>assertDisposableStaging(base(),{...census(),tenantTableCount:floor-1,forceRlsTenantTableCount:floor-1}),/census/);
 });
 test('R3X rejects customer and public network database URLs',()=>{
  for(const bad of [

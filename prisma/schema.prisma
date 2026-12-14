@@ -438,6 +438,7 @@ model AuditEvent {
   @@index([organizationId,objectType,objectId])
   // E06/WF65: phase-change notifications read status changes by action.
   @@index([organizationId,action,occurredAt])
+  @@unique([organizationId,id])
 }
 model CommandReceipt {
   id String @id @default(cuid())
@@ -451,6 +452,7 @@ model CommandReceipt {
   updatedAt DateTime @updatedAt
   organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
   @@unique([organizationId,commandId])
+  @@unique([organizationId,id])
 }
 model InboxEvent {
   id String @id @default(cuid())
@@ -465,6 +467,7 @@ model InboxEvent {
   organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
   @@unique([organizationId,consumerName,eventId])
   @@index([organizationId,status,receivedAt])
+  @@unique([organizationId,id])
 }
 
 model OutboxEvent {
@@ -490,6 +493,7 @@ model OutboxEvent {
   @@index([organizationId,publishedAt,publishingAt,occurredAt], map:"OutboxEvent_organizationId_publishedAt_publishingAt_occurredAt_")
   @@index([organizationId,publishedAt,occurredAt])
   @@index([publishedAt,deadLetteredAt,nextAttemptAt,occurredAt], map:"OutboxEvent_delivery_schedule_idx")
+  @@unique([organizationId,id])
 }
 
 enum WorkflowExecutionStatus {
@@ -548,6 +552,7 @@ model WorkflowStepExecution {
   organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
   @@unique([workflowExecutionId,stepKey])
   @@index([organizationId,status])
+  @@unique([organizationId,id])
 }
 model AuthSession {
   id String @id
@@ -561,6 +566,7 @@ model AuthSession {
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   user User @relation(fields:[organizationId,userId],references:[organizationId,id],onDelete:Restrict)
   @@index([organizationId,userId,revokedAt,expiresAt])
+  @@unique([organizationId,id])
 }
 
 model ModelBudget {
@@ -759,6 +765,7 @@ model BrainRunStep {
   @@unique([runId,agentId])
   @@unique([runId,ordinal])
   @@index([organizationId,runId,status])
+  @@unique([organizationId,id])
 }
 
 model BrandMasterRevision {
@@ -775,6 +782,7 @@ model BrandMasterRevision {
   organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
   @@unique([organizationId,version])
   @@index([organizationId,status,version])
+  @@unique([organizationId,id])
 }
 
 model MarketingMetricObservation {
@@ -797,6 +805,7 @@ model MarketingMetricObservation {
   campaign Campaign @relation(fields:[organizationId,campaignId],references:[organizationId,id],onDelete:Restrict)
   @@unique([organizationId,sourceSystem,sourceRecordId,metricKey], map:"MarketingMetricObservation_organizationId_sourceSystem_sourceRe")
   @@index([organizationId,campaignId,status,observedAt], map:"MarketingMetricObservation_organizationId_campaignId_status_obs")
+  @@unique([organizationId,id])
 }
 
 /**
@@ -819,6 +828,7 @@ model IncidentResponse {
   organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
   @@unique([organizationId,kind,sourceId])
   @@index([organizationId,kind,acknowledgedAt])
+  @@unique([organizationId,id])
 }
 
 /** Infrastructure heartbeat only: no user / tenant data, no task ownership. */
@@ -1084,6 +1094,7 @@ model PublicationAttempt {
   @@unique([organizationId,publicationId,sequence])
   @@index([organizationId,publicationId,createdAt])
   @@index([organizationId,integrationConnectionId,createdAt],map:"PublicationAttempt_org_conn_time_idx")
+  @@unique([organizationId,id])
 }
 
 /** R2B provider-neutral destination registration, NOT credential storage.
