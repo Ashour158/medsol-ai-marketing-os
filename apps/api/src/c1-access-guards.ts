@@ -25,3 +25,12 @@ export function assertRecentSignIn(createdAt:Date,minutes:unknown,now=new Date()
  const m=Number(minutes??30),window=(Number.isInteger(m)&&m>=5&&m<=60?m:30)*60_000;
  if(now.getTime()-createdAt.getTime()>window)throw new ForbiddenException('Re-authentication required: sign in again to confirm this administrative change.');
 }
+/** WF22 step-up applies to organization/brand administrative changes, never to a user's own USER-scope settings
+ * (language, timezone, email digest): those are a personal preference, not an administrative change, even though
+ * they share the settings/update route. */
+export function requiresStepUp(method:string,route:string,permission:string|null|undefined,body:unknown):boolean{
+ if(method!=='POST')return false;
+ const isSettingsUpdate=route==='/marketing/admin/settings/update';
+ if(isSettingsUpdate&&(body as {scope?:unknown}|null)?.scope==='USER')return false;
+ return permission==='MANAGE_TENANT'||isSettingsUpdate||route.startsWith('/marketing/approvals/delegations');
+}

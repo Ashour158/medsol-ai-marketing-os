@@ -2,7 +2,7 @@ import {describe,it,expect,vi} from 'vitest';
 import type {Prisma} from '@prisma/client';
 import {LOCKOUT_GUARD_PERMISSIONS,requiredApprovalSteps,type ApprovalStep} from '@medsol/contracts';
 import {resolveEffectivePermissions,projectFinePermissions,fallbackFinePermissions,holdsFine} from './effective-permissions.js';
-import {assertNoLockout,assertSelfProtection,assertFreshGrant} from './c1-access-guards.js';
+import {assertNoLockout,assertSelfProtection,assertFreshGrant,requiresStepUp} from './c1-access-guards.js';
 import {countApprovalVote} from './c1-approval-steps.js';
 import {validateApprovalRuleInput} from './c1-rule-validation.js';
 const actor=(role:string)=>({userId:'test-user',organizationId:'tenant-a',email:'test@example.invalid',role,subject:'verified-subject'});
@@ -47,6 +47,17 @@ describe('C1 safety guards',()=>{
   expect(()=>assertFreshGrant(risky,null,now)).toThrow('Re-authentication required');
   expect(()=>assertFreshGrant(risky,new Date(now.getTime()+1),now)).toThrow();
   expect(()=>assertFreshGrant(['campaign:view'],null,now)).not.toThrow();
+ });
+ it('WF22 step-up excludes a user\'s own settings but still gates organization/brand ones and delegations',()=>{
+  const route='/marketing/admin/settings/update';
+  expect(requiresStepUp('POST',route,undefined,{scope:'USER',ref:'u1',patch:{},expectedVersion:0})).toBe(false);
+  expect(requiresStepUp('POST',route,undefined,{scope:'ORGANIZATION',ref:'',patch:{},expectedVersion:0})).toBe(true);
+  expect(requiresStepUp('POST',route,undefined,{scope:'BRAND',ref:'b1',patch:{},expectedVersion:0})).toBe(true);
+  expect(requiresStepUp('POST',route,undefined,undefined)).toBe(true);
+  expect(requiresStepUp('GET',route,undefined,{scope:'ORGANIZATION'})).toBe(false);
+  expect(requiresStepUp('POST','/marketing/approvals/delegations',undefined,{})).toBe(true);
+  expect(requiresStepUp('POST','/marketing/admin/users/u1/role','MANAGE_TENANT',{})).toBe(true);
+  expect(requiresStepUp('POST','/marketing/campaigns','campaign:edit',{})).toBe(false);
  });
 });
 describe('C1 rule and approval evidence',()=>{
