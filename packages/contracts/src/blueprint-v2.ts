@@ -1264,7 +1264,7 @@ export const TARGET_WORKFLOWS = [
     "release": "R1",
     "owner": "SettingsService",
     "state": "PARTIAL",
-    "blocker": "Approved Part XII (v2.6) SaaS amendment. Close-out R3F: delivered English and Arabic shell navigation, per-tab help and settings-owned tenant flags. R4d adds a shared Arabic message catalog and bilingual guides for the eight pilot tabs. Remaining: pilot review of inherited content and independent Arabic acceptance. R5h localizes organization structure, approvals cover, sessions, invitations, service levels and agency clients. Independent Arabic acceptance remains. R6f adds Arabic catalog coverage on additional planning, administration, content and publishing screens."
+    "blocker": "Personal language overrides persist independently of other preferences. Approved Part XII (v2.6) SaaS amendment. Close-out R3F: delivered English and Arabic shell navigation, per-tab help and settings-owned tenant flags. R4d adds a shared Arabic message catalog and bilingual guides for the eight pilot tabs. Remaining: pilot review of inherited content and independent Arabic acceptance. R5h localizes organization structure, approvals cover, sessions, invitations, service levels and agency clients. Independent Arabic acceptance remains. R6f adds Arabic catalog coverage on additional planning, administration, content and publishing screens."
   },
   {
     "id": "WF88",
