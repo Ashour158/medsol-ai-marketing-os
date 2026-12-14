@@ -5,6 +5,8 @@ import {apiJson,can,type WorkspaceSession} from "../../lib/workspace-session";
 import {MOTION_STEPS,actionError,motionStep} from "../../lib/publish-journey";
 import {dataUrl,fileSize} from "../../lib/y6-rendering";
 import {renderRequestError} from "../../lib/governed-actions-ui";
+import {canRegisterBrand} from "../../lib/brand-registration";
+import BrandRegistrar from "../brands/BrandRegistrar";
 import {LOCALE_CODE,audioMime,audioUploadProblem,cleanStoryboard,issueSummary,jobActive,jobStatusLabel,linesToList,moveShot,newShot,newStoryboard,projectStatusLabel,
  retemplate,setTranslation,totalSeconds,translatedValue,translationTargets,type Issue,type Shot,type Storyboard,type TemplateDef} from "../../lib/motion-studio";
 
@@ -81,6 +83,7 @@ export default function MotionStudio({session}:{session:WorkspaceSession}){
    {sel&&<span>{projectStatusLabel(sel.status)} · version {sel.version}</span>}
   </div>
 
+  {!ov.brands.length&&<BrandRegistrar canRegister={canRegisterBrand(session.role)} onRegistered={()=>void load()}/>}
   <fieldset className="ui-fieldset" disabled={!edit||locked}>
    <legend>1. Storyboard · {totalSeconds(sb)}s</legend>
    <div className="ui-actions">

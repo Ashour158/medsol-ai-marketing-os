@@ -6,6 +6,8 @@ import {useEffect,useState} from "react";
 import {apiJson,type WorkspaceSession} from '../lib/workspace-session';
 import OwnerRecordFields from '../features/configuration-k10/OwnerRecordFields';
 import {usePilotMessages} from "../lib/pilot-messages";
+import {canRegisterBrand} from "../lib/brand-registration";
+import BrandRegistrar from "../features/brands/BrandRegistrar";
 
 type Identity={userId:string;organizationId:string;email:string;role:string};
 type Asset={id:string;brandId:string;title:string;version:number;status:string};
@@ -122,6 +124,7 @@ export default function CreativeGovernanceStudio({identity,managed=false}:{ident
    {notice&&<p role="status" style={{color:"var(--ok)"}}>{notice}</p>}
    <fieldset style={{marginTop:18,border:"1px solid var(--line-2)",borderRadius:10,padding:16}}>
     <legend style={{fontWeight:700}}>{tr("Create tenant-owned creative record")}</legend>
+    {managed&&!brands.length&&<BrandRegistrar canRegister={canRegisterBrand(identity?.role)} onRegistered={load}/>}
     <div style={group}>
      <label>{managed?tr("Brand"):tr("Brand identifier")}
       {brands.length||managed?<select style={field} value={brandId} onChange={e=>setBrandId(e.target.value)}>
