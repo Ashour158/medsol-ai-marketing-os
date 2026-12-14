@@ -3,7 +3,7 @@ import {BadRequestException,ConflictException,ForbiddenException,NotFoundExcepti
 import {Prisma,type MarketingPlanLine,type MarketingPurchase,type MarketingKpiTarget,type MarketingLaunchReadiness,type MarketingCampaignCloseout} from '@prisma/client';
 import {PrismaService,withMarketingTenant} from './prisma.service.js';
 import type {VerifiedIdentity} from './oidc-identity.js';
-import {effectiveSettingsInTransaction} from './settings.service.js';
+import {effectiveSettingsWithCompanyCurrency} from './settings.service.js';
 // Close-out Z6b
 import {assertLaunchSourcePins} from './product-portfolio.js';
 import {createStandaloneTask} from './x1-work-operations.js';
@@ -79,7 +79,7 @@ async function closeoutSnapshot(tx:Prisma.TransactionClient,org:string,campaignI
 export class X1CommercialOperations{
  constructor(private readonly db:PrismaService){}
  async plans(actor:VerifiedIdentity){return withMarketingTenant(this.db,actor.organizationId,async tx=>{await authorize(tx,actor,'budget:view');const org=actor.organizationId;
-  const p=await planProjection(tx,org),settings=await effectiveSettingsInTransaction(tx,org);
+  const p=await planProjection(tx,org),settings=await effectiveSettingsWithCompanyCurrency(tx,org);
   const refs=await Promise.all([tx.campaign.findMany({where:{organizationId:org},select:{id:true,name:true},take:200}),tx.brand.findMany({where:{organizationId:org,status:'ACTIVE'},select:{id:true,name:true},take:200}),tx.marketingProduct.findMany({where:{organizationId:org},select:{id:true,name:true},take:200}),tx.user.findMany({where:{organizationId:org,disabledAt:null},select:{id:true,name:true},take:200})]);
   const allocations=new Map<string,{currency:string;quarter:number;channel:string;productId:string|null;plannedMinor:number;committedMinor:number;actualMinor:number}>();
   for(const l of p.lines.filter(l=>l.status==='APPROVED')){const key=JSON.stringify([l.currency,l.quarter,l.channel,l.productId]);const a=allocations.get(key)??{currency:l.currency,quarter:l.quarter,channel:l.channel,productId:l.productId,plannedMinor:0,committedMinor:0,actualMinor:0};a.plannedMinor+=l.plannedMinor;a.committedMinor+=l.committedMinor;a.actualMinor+=l.actualMinor;allocations.set(key,a);}
@@ -98,7 +98,7 @@ export class X1CommercialOperations{
    }
    if((prior?.version??0)!==integer(b.expectedVersion,0))throw new ConflictException('Plan version changed');
    if(prior&&prior.status!=='DRAFT')throw new ConflictException('Only draft allocations can be edited; approved amendments need a new plan line');
-   const settings=await effectiveSettingsInTransaction(tx,org),currency=str(settings['org.currency'],3);
+   const settings=await effectiveSettingsWithCompanyCurrency(tx,org),currency=str(settings['org.currency'],3);
    if(!/^[A-Z]{3}$/.test(currency))throw new BadRequestException('Organization currency required');
    const row=prior?await tx.marketingPlanLine.update({where:{id:prior.id},data:{...data,currency,version:{increment:1}}}):await tx.marketingPlanLine.create({data:{organizationId:org,createdBy:actor.userId,currency,...data}});
    await audit(tx,actor,'PLAN_SAVED','MarketingPlanLine',row.id,{version:row.version,plannedMinor:row.plannedMinor,currency});return{...row,...offline};
