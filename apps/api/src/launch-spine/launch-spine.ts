@@ -5,9 +5,11 @@
 // campaign-phase.ts, and the campaign's own Approval row. Nothing here decides anything, moves anything or
 // re-implements a gate: the approval engine stays the only thing that decides an approval, and
 // CampaignService.transition stays the only thing that moves a campaign.
-import {BadRequestException, ForbiddenException, Injectable, NotFoundException} from '@nestjs/common';
+import {HttpException, BadRequestException, ForbiddenException, Injectable, NotFoundException} from '@nestjs/common';
 import {TransitionCampaignCommandSchema} from '@medsol/contracts';
 import {canTransitionCampaign} from '@medsol/domain';
+import {brandWhere} from '../brand-access.js';
+import {requestBrandScope} from '../effective-permissions.js';
 import {CampaignService} from '../campaign.service.js';
 import type {VerifiedIdentity} from '../oidc-identity.js';
 import {PrismaService, withMarketingTenant} from '../prisma.service.js';
@@ -166,7 +168,7 @@ export class LaunchSpineOperations {
     const organizationId = identity.organizationId;
     return withMarketingTenant(this.db, organizationId, async (tx) => {
       const campaign = await tx.campaign.findFirst({
-        where: {id: campaignId, organizationId},
+        where: {id: campaignId, organizationId, ...brandWhere(requestBrandScope(identity))},
         select: {id: true, code: true, name: true, status: true},
       });
       if (!campaign) throw new NotFoundException('Campaign not found');
@@ -199,7 +201,7 @@ export class LaunchSpineOperations {
       correlationId: typeof body.correlationId === 'string' && body.correlationId !== '' ? body.correlationId : body.commandId,
     });
     if (!parsed.success) throw new BadRequestException('A move needs a commandId and the stage to move to');
-    await this.campaigns.transition(parsed.data, identity.userId);
+    await this.campaigns.transition(parsed.data, identity.userId, requestBrandScope(identity));
     return this.next(identity, campaignId);
   }
 
@@ -258,16 +260,16 @@ export class LaunchSpineOperations {
     const path = stagePath(before.status, target);
     if (path.length === 0) return before;
     let moved = 0;
-    for (const [index, to] of path.entries()) {
-      // One command id per hop, derived from the caller's: a replay of the same request cannot move a campaign
-      // that has already moved, and two different hops cannot collide on one receipt.
+    for (const to of path) {
+      // Use the destination, since after partial progress the remaining path restarts at index zero.
+
       const parsed = TransitionCampaignCommandSchema.safeParse({
-        commandId: commandId + ':' + index, correlationId: commandId, campaignId, to,
+        commandId: commandId + ':' + to, correlationId: commandId, campaignId, to,
         organizationId: identity.organizationId,
       });
       if (!parsed.success) throw new BadRequestException('Could not form the move to ' + to);
       try {
-        await this.campaigns.transition(parsed.data, identity.userId);
+        await this.campaigns.transition(parsed.data, identity.userId, requestBrandScope(identity));
         moved += 1;
       } catch (error) {
         // The hops cannot be made atomic from here: transition owns its own transaction, so a walk that fails part
@@ -276,7 +278,8 @@ export class LaunchSpineOperations {
         // reversal the domain does not have. So the refusal carries where it actually stopped, as fields a caller
         // can act on rather than a sentence it has to parse.
         const stopped = await this.next(identity, campaignId).catch(() => before);
-        const reason = error instanceof Error ? error.message : 'the move was refused';
+        if (!(error instanceof HttpException) || error.getStatus() >= 500) throw error;
+        const reason = error.message;
         throw new BadRequestException({
           message: 'Moved ' + moved + ' of ' + path.length + ' step(s) to ' + target + '; the campaign is now ' +
             stopped.status + ' and the next step to ' + to + ' was refused: ' + reason,

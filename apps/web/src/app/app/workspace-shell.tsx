@@ -1,4 +1,5 @@
 "use client";
+import {sessionOutcome} from "../../lib/session-outcome";
 import {isBusy,withBusyRetry} from "../../lib/busy-retry";
 import {useCallback,useEffect,useMemo,useRef,useState} from "react";
 import {defaultTabLayout,visibleTabs,WORKSPACE_TABS,type TabLayout,type WorkspaceHub} from "@medsol/contracts";
@@ -14,6 +15,7 @@ import {
 } from "../../lib/workspace-journey";
 import {pilotMessage} from "@medsol/contracts";
 import {PilotMessageProvider} from "../../lib/pilot-messages";
+import LanguagePicker from "./language-picker";
 import DailyLoop from "./daily-loop";
 import {loopIndex} from "../../lib/daily-loop";
 import TabContent from "./tab-content";
@@ -45,7 +47,7 @@ const HUB_ICONS:Record<WorkspaceHub["icon"],string>={
  settings:"M4 7h16M4 12h16M4 17h16M8 5v4m8 1v4m-6 1v4",
 };
 
-type Load={state:"loading"}|{state:"busy"}|{state:"unverified";reason:"NO_ANSWER"|"WRONG_SUBJECT"}|{state:"signed-out";message?:ShellKey}|{state:"ready";session:ResolvedSession;layout:TabLayout;version:number};
+type Load={state:"loading"}|{state:"busy"}|{state:"unavailable"}|{state:"unverified";reason:"NO_ANSWER"|"WRONG_SUBJECT"}|{state:"signed-out";message?:ShellKey}|{state:"ready";session:ResolvedSession;layout:TabLayout;version:number};
 
 /** `authError` is the reason code the OIDC callback appended (`/?auth_error=…`), already validated by the page. */
 export default function WorkspaceShell({hub,section,authError}:{hub:WorkspaceHub;section?:string|undefined;authError?:string|null}){
@@ -103,8 +105,11 @@ export default function WorkspaceShell({hub,section,authError}:{hub:WorkspaceHub
  const refresh=useCallback(async()=>{
   try{
    const meRes=await withBusyRetry(()=>fetch("/api/marketing/me",{cache:"no-store",credentials:"same-origin"}));
-   if(meRes.status===401||meRes.status===403){setLoad({state:"signed-out"});return;}
-   if(isBusy(meRes.status)){setLoad({state:"busy"});return;}
+   const outcome=sessionOutcome(meRes.status);
+   if(outcome==="SIGN_IN"){setLoad({state:"signed-out"});return;}
+   if(outcome==="BUSY"){setLoad({state:"busy"});return;}
+   // G1-007: a server error is an outage, not a sign-in problem.
+   if(outcome==="UNAVAILABLE"){setLoad({state:"unavailable"});return;}
    const me=await meRes.json() as unknown;
    if(!meRes.ok||!isMe(me)){setLoad({state:"signed-out",message:"sessionUnverified"});return;}
    const get=(path:string)=>withBusyRetry(()=>fetch("/api/marketing/"+path,{cache:"no-store",credentials:"same-origin"})).catch(()=>null);
@@ -123,7 +128,7 @@ export default function WorkspaceShell({hub,section,authError}:{hub:WorkspaceHub
    setLocale(prefs.language);
    setPreferences(prefs);
    setLoad({state:"ready",session,layout:parsed.layout,version:parsed.version});
-  }catch{setLoad({state:"signed-out",message:"serviceUnavailable"});}
+  }catch{setLoad({state:"unavailable"});}
  },[]);
 
  useEffect(()=>()=>{document.documentElement.lang="en";document.documentElement.dir="ltr";},[]);
@@ -171,6 +176,9 @@ export default function WorkspaceShell({hub,section,authError}:{hub:WorkspaceHub
  },[load]);
 
  if(load.state==="loading")return <main className="alpha-shell"><p role="status">{words.loading}</p></main>;
+ if(load.state==="unavailable")return <main className="alpha-shell" style={{gridTemplateColumns:"minmax(0,1fr)"}}><section className="alpha-card" role="alert">
+  <h2>{words.serviceUnavailable}</h2>
+  <button type="button" className="ui-btn ui-btn-primary" onClick={()=>{setLoad({state:"loading"});void refresh();}}>{words.retry}</button></section></main>;
  if(load.state==="busy")return <main className="alpha-shell" style={{gridTemplateColumns:"minmax(0,1fr)"}}><section className="alpha-card" role="alert">
   <h2>{words.busyTitle}</h2><p className="alpha-subtle">{words.busyBody}</p>
   <button type="button" className="ui-btn ui-btn-primary" onClick={()=>{setLoad({state:"loading"});void refresh();}}>{words.retry}</button></section></main>;
@@ -245,7 +253,7 @@ export default function WorkspaceShell({hub,section,authError}:{hub:WorkspaceHub
     <button type="button" className="sanc-icon-btn" onClick={toggleTheme} title={words.toggleTheme} aria-label={words.toggleTheme}>
      {theme==="dark"?<IconSun/>:<IconMoon/>}
     </button>
-    {tabs.some(tab=>tab.id==="settings")&&<a className="sanc-icon-btn" href={workspaceSectionHref("settings")} title={words.changeLanguage} lang={LANGUAGE_TAG[preferences.language]}>{words.languageBadge}</a>}
+    {!session.brandScoped&&can(session,"notifications:view")&&<PilotMessageProvider language={preferences.language}><LanguagePicker key={session.organizationId+":"+session.userId} session={session} language={preferences.language}/></PilotMessageProvider>}
     <div className="ui-user">
      <span className="ui-avatar" aria-hidden="true">{initials(session.email)}</span>
      <span><strong>{session.email.split("@")[0]}</strong><small>{(session.roleKey??session.role).toLowerCase().replace(/_/g," ")}{session.brandScoped?" · scoped":""}</small></span>
