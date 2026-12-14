@@ -8,5 +8,7 @@
   "Could not register the brand.": "تعذّر تسجيل العلامة التجارية.",
   "Enter a brand name.": "أدخل اسم العلامة التجارية.",
   "Brand names can have up to 150 characters.": "يمكن أن يصل اسم العلامة التجارية إلى 150 حرفًا.",
-  "Use at least one Latin letter or digit in the brand name so it can be given a web ID.": "استخدم حرفًا لاتينيًا واحدًا أو رقمًا واحدًا على الأقل في اسم العلامة التجارية ليُمنح معرّفًا على الويب."
+  "Use at least one Latin letter or digit in the brand name so it can be given a web ID.": "استخدم حرفًا لاتينيًا واحدًا أو رقمًا واحدًا على الأقل في اسم العلامة التجارية ليُمنح معرّفًا على الويب.",
+  "Register your brand": "سجّل علامتك التجارية",
+  "Studios, the calendar and publishing all need a registered brand. Add the first one.": "تحتاج الاستوديوهات والتقويم والنشر إلى علامة تجارية مسجّلة. أضف العلامة الأولى."
 }

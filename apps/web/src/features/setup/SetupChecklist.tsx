@@ -25,7 +25,8 @@ export default function SetupChecklist({session}:{session:Pick<WorkspaceSession,
    optional(apiJson<{enabled:boolean}[]>("admin/rules").then(rules=>rules.filter(r=>r.enabled))),
    optional(apiJson<SetupFacts["objectives"]>("objectives")),
    optional(apiJson<unknown[]>("campaigns")),
-  ]).then(([company,brand,users,rules,objectives,campaigns])=>{if(live)setSteps(setupSteps({company,brand,users,rules,objectives,campaigns}));});
+   optional(apiJson<unknown[]>("tenancy/brands")),
+  ]).then(([company,brand,users,rules,objectives,campaigns,brands])=>{if(live)setSteps(setupSteps({company,brand,users,rules,objectives,campaigns,brands}));});
   return()=>{live=false;};
  },[admin,attempt]);
  if(!admin)return null;
