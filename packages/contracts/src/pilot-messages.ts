@@ -4423,6 +4423,8 @@ const AR:Readonly<Record<string,string>>={
  "You can review submitted copy. Ask a content creator to submit a draft.":"يمكنك مراجعة النصوص المرسلة. اطلب من منشئ المحتوى إرسال مسودة.",
  "You can run and download available reports. A marketing manager can schedule reports.":"يمكنك تشغيل التقارير المتاحة وتنزيلها. يستطيع مدير التسويق جدولة التقارير.",
  "Your brief is clear. Choose a workspace available to you above to continue.":"لا توجد أولويات في موجزك الآن. اختر مساحة عمل متاحة لك للمتابعة.",
+ "Exactly sha256: followed by 64 hexadecimal characters (71 characters in all)":"يجب أن يكون sha256: متبوعًا بـ 64 رمزًا سداسيًا عشريًا (71 حرفًا في المجموع)",
+ "Must start with internal:creative-source/ and use only letters, digits and : / _ -":"يجب أن يبدأ بـ internal:creative-source/ وألا يحتوي إلا على حروف وأرقام والرموز : / _ -",
  "Creative reference (provider creative id, not checked against the creative library)":"مرجع المحتوى الإبداعي (معرّف المحتوى لدى المزوّد، لا يُتحقق منه مقابل مكتبة المحتوى)",
  "Returned with this note":"أُعيد مع هذه الملاحظة",
  "Reviewer note":"ملاحظة المراجع",
