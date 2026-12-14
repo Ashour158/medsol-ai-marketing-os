@@ -79,3 +79,13 @@ describe('universal approvals inbox type registry',()=>{
   expect(ownerGatesAllow(null,as('ADMIN'),'ALL',{})).toBe(false);
  });
 });
+
+import {approvalObjectLabel} from './approval-inbox-types.js';
+describe('G1-006 approval object labels',()=>{
+ it('turns internal object types into plain words',()=>{
+  expect(approvalObjectLabel('Governed:CopyVariant')).toBe('copy variant');
+  expect(approvalObjectLabel('Governed:ProfileCampaignStrategy')).toBe('campaign strategy');
+  expect(approvalObjectLabel('Governed:MarketingPlanLine')).toBe('marketing plan line');
+  expect(approvalObjectLabel('Campaign')).toBe('campaign');
+ });
+});

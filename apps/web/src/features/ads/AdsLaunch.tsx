@@ -40,7 +40,7 @@ export default function AdsLaunch({session}:{session:WorkspaceSession}){
     <Field name="headline" title={tr("Headline")}/>
     <Area name="body" title={tr("Ad text")}/>
     <Select name="cta" title={tr("Call to action")} options={["LEARN_MORE","SIGN_UP","CONTACT_US","BOOK_NOW","GET_QUOTE"]}/>
-    <Field name="creative" title={tr("Approved creative reference")}/>
+    <Field name="creative" title={tr("Creative reference (provider creative id, not checked against the creative library)")}/>
     <Field name="countries" title={tr("Countries (comma separated)")} value="EG"/>
     <Field name="ageMin" title={tr("Minimum age")} type="number" min={18} max={65} value={25}/>
     <Field name="ageMax" title={tr("Maximum age")} type="number" min={18} max={65} value={55}/>

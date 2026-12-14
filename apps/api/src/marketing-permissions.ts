@@ -586,8 +586,9 @@ export function permissionForMarketingRoute(method: string, path: string): Marke
   if(method==='GET'&&
    /^\/marketing\/tenancy\/clients\/[A-Za-z0-9_-]+\/brands\/[A-Za-z0-9_-]+\/campaigns(?:\/[A-Za-z0-9_-]+)?$/.test(path))
    return 'READ_PORTFOLIO';
-  if(method==='GET'&&(path==='/marketing/tenancy/brands'||path==='/marketing/tenancy/agency-grants'))
-   return 'READ_TENANCY';
+  // G1-002: the brand list is read-level; the controller narrows it to the caller's authorized brands.
+  if(method==='GET'&&path==='/marketing/tenancy/brands')return 'READ_PORTFOLIO';
+  if(method==='GET'&&path==='/marketing/tenancy/agency-grants')return 'READ_TENANCY';
   if(method==='POST'&&(path==='/marketing/tenancy/brands'||
       path==='/marketing/tenancy/agency-grants'||
       /^\/marketing\/tenancy\/agency-grants\/[^/]+\/revoke$/.test(path)))

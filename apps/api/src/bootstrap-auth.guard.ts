@@ -142,7 +142,11 @@ export class BootstrapAuthGuard implements CanActivate {
         if(!req.identity||!holdsFine(req.identity,fine))throw new ForbiddenException('Marketing permission denied: '+fine);
       }else{
       assertMarketingPermission(req.identity, permission);
-      await this.roles.assertActorPermission(req.identity!,permission);
+      const standalone=req.method==='POST'&&req.url?.split('?')[0]==='/marketing/objectives'&&
+       req.body&&typeof req.body==='object'&&!Array.isArray(req.body)&&
+       !('period' in req.body||'target' in req.body||'ownerUserId' in req.body);
+      if(standalone)await this.roles.assertActorPermission(req.identity!,permission,'createCampaignObjective');
+      else await this.roles.assertActorPermission(req.identity!,permission);
       }
     }
     if (req.body && 'organizationId' in req.body) req.body.organizationId = organizationId;
