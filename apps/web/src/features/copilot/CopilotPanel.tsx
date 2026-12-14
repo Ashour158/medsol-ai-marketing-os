@@ -1,6 +1,7 @@
 // Blueprint: WF96
 "use client";
 import {useCallback,useEffect,useState,type FormEvent} from "react";
+import {createPortal} from "react-dom";
 import {usePilotMessages} from "../../lib/pilot-messages";
 import {apiJson,can,type WorkspaceSession} from "../../lib/workspace-session";
 import {SanctuaryCard,HonestStatusBadge,StatusPill,EmptyState,ErrorBanner,InlineNotice,LoadingState} from "../../components/sanctuary";
@@ -137,12 +138,18 @@ export function CopilotSlideOver({session}:{session:WorkspaceSession}){
  const tr=usePilotMessages();
  const [openPanel,setOpen]=useState(false);
  if(!can(session,"agents:view"))return null;
- return <>
-  <button type="button" className="ui-btn" aria-expanded={openPanel} onClick={()=>setOpen(o=>!o)}>{tr("Co-pilot")}</button>
-  {openPanel&&<aside role="dialog" aria-label={tr("Marketing co-pilot")} style={{position:"fixed",insetBlock:0,insetInlineEnd:0,width:"min(480px,100vw)",overflowY:"auto",zIndex:50,
+ // The launcher button lives inside the sticky header's toolbar. A position:fixed panel rendered inline there is
+ // constrained to the header's own box in this browser (its fixed-position stretch does not reach the viewport),
+ // collapsing the panel to a sliver. Portal it to the document body so position:fixed resolves against the
+ // viewport as intended.
+ const panel=openPanel&&typeof document!=="undefined"&&createPortal(
+  <aside role="dialog" aria-label={tr("Marketing co-pilot")} style={{position:"fixed",insetBlock:0,insetInlineEnd:0,width:"min(480px,100vw)",overflowY:"auto",zIndex:50,
    background:"var(--surface, #fff)",boxShadow:"0 0 24px rgba(0,0,0,.2)",padding:"16px"}}>
    <p><button type="button" className="ui-btn ui-btn-ghost" onClick={()=>setOpen(false)}>{tr("Close")}</button></p>
    <CopilotPanel session={session} compact/>
-  </aside>}
+  </aside>,document.body);
+ return <>
+  <button type="button" className="ui-btn" aria-expanded={openPanel} onClick={()=>setOpen(o=>!o)}>{tr("Co-pilot")}</button>
+  {panel}
  </>;
 }
