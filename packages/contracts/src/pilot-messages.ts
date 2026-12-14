@@ -4423,6 +4423,8 @@ const AR:Readonly<Record<string,string>>={
  "You can review submitted copy. Ask a content creator to submit a draft.":"يمكنك مراجعة النصوص المرسلة. اطلب من منشئ المحتوى إرسال مسودة.",
  "You can run and download available reports. A marketing manager can schedule reports.":"يمكنك تشغيل التقارير المتاحة وتنزيلها. يستطيع مدير التسويق جدولة التقارير.",
  "Your brief is clear. Choose a workspace available to you above to continue.":"لا توجد أولويات في موجزك الآن. اختر مساحة عمل متاحة لك للمتابعة.",
+ "Returned with this note":"أُعيد مع هذه الملاحظة",
+ "Reviewer note":"ملاحظة المراجع",
  "Add budget lines and KPI targets, then start production.":"أضف بنود الميزانية ومستهدفات مؤشرات الأداء ثم ابدأ الإنتاج.",
  "Adjust, then return to live or complete.":"عدّل الحملة ثم عد إلى مرحلة التشغيل أو أكملها.",
  "Archive when the lessons are shared.":"أرشف الحملة بعد مشاركة الدروس المستفادة.",

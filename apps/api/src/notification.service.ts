@@ -5,6 +5,7 @@ import {ModelBudgetService} from './model-budget.service.js';
 import {NEXT_ACTION,statusLabel} from './campaign-phase.js';
 import {effectiveSettingsInTransaction} from './settings.service.js';
 import {approvalDeadlineStage} from './approval-deadlines.js';
+import {approvalObjectLabel} from './approval-inbox-types.js';
 import {portfolioCoordination} from './production-pipeline.service.js';
 import {BadRequestException,ConflictException,ForbiddenException,Injectable,Logger,type OnModuleDestroy,type OnModuleInit} from '@nestjs/common';
 // Close-out Z6b
@@ -153,8 +154,10 @@ export class NotificationService implements OnModuleInit,OnModuleDestroy{
       link:'/app/approvals',sourceType:'Approval',sourceId:a.id,dedupeKey:'approval.expiring:'+a.id,audience:{permission:approver},exclude:a.requestedBy?[a.requestedBy]:[]});
    }
    for(const a of await tx.approval.findMany({where:{organizationId,decision:{not:'PENDING'},decidedAt:{gte:since},requestedBy:{not:null}},take:500,
-    select:{id:true,objectType:true,decision:true,requestedBy:true}}))
-    drafts.push({type:'approval.decided',title:'Your '+a.objectType+' was '+a.decision.toLowerCase().replace(/_/g,' '),body:'An independent reviewer recorded a decision.',
+    select:{id:true,objectType:true,decision:true,requestedBy:true,rationale:true}}))
+    // G1-006: say what was decided in plain words and carry the reviewer's reason to the author.
+    drafts.push({type:'approval.decided',title:'Your '+approvalObjectLabel(a.objectType)+' was '+(a.decision==='REJECTED'?'returned':a.decision.toLowerCase().replace(/_/g,' ')),
+     body:a.rationale?.trim()?'Reviewer note: '+a.rationale.trim().slice(0,400):'An independent reviewer recorded a decision.',
      link:'/app/approvals',sourceType:'Approval',sourceId:a.id,dedupeKey:'approval.decided:'+a.id,audience:{userIds:[a.requestedBy!]}});
    for(const r of await tx.brainRun.findMany({where:{organizationId,status:{in:['FAILED','QUARANTINED','NEEDS_INTERVENTION']},updatedAt:{gte:since}},take:200,
     select:{id:true,status:true,currentAgentId:true}}))
