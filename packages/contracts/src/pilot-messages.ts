@@ -4423,6 +4423,7 @@ const AR:Readonly<Record<string,string>>={
  "You can review submitted copy. Ask a content creator to submit a draft.":"يمكنك مراجعة النصوص المرسلة. اطلب من منشئ المحتوى إرسال مسودة.",
  "You can run and download available reports. A marketing manager can schedule reports.":"يمكنك تشغيل التقارير المتاحة وتنزيلها. يستطيع مدير التسويق جدولة التقارير.",
  "Your brief is clear. Choose a workspace available to you above to continue.":"لا توجد أولويات في موجزك الآن. اختر مساحة عمل متاحة لك للمتابعة.",
+ "Return to author with a reason":"إعادة إلى المُعِدّ مع ذكر السبب",
  "A setup version is waiting for approval by someone who can manage the company setup, usually an Organization administrator.":"هناك نسخة من إعداد الشركة بانتظار الموافقة من شخص يملك صلاحية إدارة إعداد الشركة، وهو عادةً مدير المؤسسة.",
  "Daily budget (in the currency below)":"الميزانية اليومية (بالعملة المحددة أدناه)",
  "Hard spend cap per period (in the currency above)":"سقف الإنفاق الصارم لكل فترة (بالعملة المحددة أعلاه)",

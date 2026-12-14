@@ -253,7 +253,7 @@ export default function WorkspaceShell({hub,section,authError}:{hub:WorkspaceHub
     <button type="button" className="sanc-icon-btn" onClick={toggleTheme} title={words.toggleTheme} aria-label={words.toggleTheme}>
      {theme==="dark"?<IconSun/>:<IconMoon/>}
     </button>
-    {!session.brandScoped&&can(session,"notifications:view")&&<PilotMessageProvider language={preferences.language}><LanguagePicker key={session.organizationId+":"+session.userId} session={session} language={preferences.language}/></PilotMessageProvider>}
+    {can(session,"notifications:view")&&<PilotMessageProvider language={preferences.language}><LanguagePicker key={session.organizationId+":"+session.userId} session={session} language={preferences.language}/></PilotMessageProvider>}
     <div className="ui-user">
      <span className="ui-avatar" aria-hidden="true">{initials(session.email)}</span>
      <span><strong>{session.email.split("@")[0]}</strong><small>{(session.roleKey??session.role).toLowerCase().replace(/_/g," ")}{session.brandScoped?" · scoped":""}</small></span>

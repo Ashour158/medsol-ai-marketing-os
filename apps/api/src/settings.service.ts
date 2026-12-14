@@ -73,7 +73,8 @@ export class SettingsService{
  async effectiveSettings(organizationId:string){return withMarketingTenant(this.db,organizationId,tx=>effectiveSettingsWithCompanyCurrency(tx,organizationId));}
  private async allowed(tx:Prisma.TransactionClient,actor:VerifiedIdentity,scope:SettingScope,ref:string,permission:string){
   const effective=await resolveEffectivePermissions(tx,actor);
-  if(!effective.permissions.includes(permission)||effective.brandScope!=='ALL')throw new ForbiddenException('Marketing permission denied: '+permission);
+  // Own preferences (language, notifications) are not brand data, so a brand-restricted person may change their own.
+  if(!effective.permissions.includes(permission)||scope!=='USER'&&effective.brandScope!=='ALL')throw new ForbiddenException('Marketing permission denied: '+permission);
   if(scope==='BRAND'&&!await tx.brand.findFirst({where:{organizationId:actor.organizationId,id:ref,status:'ACTIVE'},select:{id:true}}))throw new BadRequestException('Unknown active tenant brand');
   return effective.permissions;
  }
@@ -128,7 +129,7 @@ export async function applySettingsIn(tx:Prisma.TransactionClient,actor:Verified
  const organizationId=actor.organizationId;
  const permission=scope==='USER'?'notifications:view':'settings:view';
  const effective=await resolveEffectivePermissions(tx,actor);
- if(effective.brandScope!=='ALL'||!effective.permissions.includes(permission))
+ if(scope!=='USER'&&effective.brandScope!=='ALL'||!effective.permissions.includes(permission))
   throw new ForbiddenException('Marketing permission denied: '+permission);
  if(scope==='BRAND'&&!await tx.brand.findFirst({
   where:{organizationId,id:scopeRef,status:'ACTIVE'},select:{id:true}
