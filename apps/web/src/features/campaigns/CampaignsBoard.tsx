@@ -5,7 +5,7 @@ import {loopError} from "../../lib/desk";
 
 import {campaignCode} from "../../lib/organization";
 import {usePilotLanguage,usePilotMessages} from "../../lib/pilot-messages";
-import {useCallback,useEffect,useMemo,useState} from "react";
+import {useCallback,useEffect,useMemo,useRef,useState} from "react";
 import {apiJson,can,type WorkspaceSession} from "../../lib/workspace-session";
 import CampaignPhase from "./CampaignPhase";
 import ProductionPipelinePanel from "../pipeline/ProductionPipelinePanel";
@@ -55,6 +55,8 @@ export default function CampaignsBoard({session}:{session:WorkspaceSession}){
  const [portfolio,setPortfolio]=useState<Portfolio|null>(null),[query,setQuery]=useState(""),[busy,setBusy]=useState(false),[msg,setMsg]=useState<{ok:boolean;text:string}|null>(null);
  const [pipelineFor,setPipelineFor]=useState<string|null>(null),[tenantBrands,setTenantBrands]=useState<{id:string;name:string}[]>([]),[newBrand,setNewBrand]=useState("");
  const [form,setForm]=useState({name:"",objectiveId:"",brandId:"",riskLevel:"R1"}),[creating,setCreating]=useState(false);
+ const nameRef=useRef<HTMLInputElement>(null);
+ useEffect(()=>{if(creating)nameRef.current?.focus();},[creating]);
  const edit=can(session,"campaign:edit");
  const [adding,setAdding]=useState(false),[goal,setGoal]=useState({name:"",description:""});
  const [objectiveMessage,setObjectiveMessage]=useState("");
@@ -114,7 +116,7 @@ export default function CampaignsBoard({session}:{session:WorkspaceSession}){
   </div>}
   {creating&&edit&&<form className="ui-card ui-form-grid" aria-describedby="campaign-form-hint" onSubmit={e=>{e.preventDefault();if(busy||adding&&mayAdd)return;void run(()=>apiJson("campaigns",{method:"POST",body:{...ids(),name:form.name.trim(),code:campaignCode(form.name),objectiveId:form.objectiveId,riskLevel:form.riskLevel,...(form.brandId?{brandId:form.brandId}:{})}}),tr("Campaign created.")).then(saved=>{if(saved){setCreating(false);setForm({name:"",objectiveId:"",brandId:"",riskLevel:"R1"});}});}}>
    <p id="campaign-form-hint" className="ui-hint">{tr("Fields marked * are required. Budget and currency are set later in Plans & budget.")}</p>
-   <label>{tr("Campaign name")}<span aria-hidden="true"> *</span><input required minLength={2} value={form.name} onChange={e=>setForm({...form,name:e.target.value})} placeholder={tr("e.g. Spring physio push")}/></label>
+   <label>{tr("Campaign name")}<span aria-hidden="true"> *</span><input ref={nameRef} required minLength={2} value={form.name} onChange={e=>setForm({...form,name:e.target.value})} placeholder={tr("e.g. Spring physio push")}/></label>
    <label>{tr("Business objective")}<span aria-hidden="true"> *</span><select required value={form.objectiveId} onChange={e=>setForm({...form,objectiveId:e.target.value})}>
     <option value="">{tr("Choose an objective…")}</option>{choosable.map(o=><option key={o.id} value={o.id}>{o.name}</option>)}</select></label>
    {mayAdd&&(adding?<fieldset className="ui-fieldset ui-wide" disabled={busy}>
@@ -161,7 +163,7 @@ export default function CampaignsBoard({session}:{session:WorkspaceSession}){
       <button type="button" className="ui-btn" aria-expanded={pipelineFor===c.id} onClick={()=>setPipelineFor(p=>p===c.id?null:c.id)}>{pipelineFor===c.id?tr("Hide production pipeline"):tr("Show production pipeline")}</button>
       {pipelineFor===c.id&&<ProductionPipelinePanel session={session} campaignId={c.id}/>}
      </article>;})}
-     {!items.length&&<p className="ui-column-empty">{tr("Nothing here")}</p>}
+     {!items.length&&<p className="ui-column-empty">{tr("No campaigns in this stage")}</p>}
     </div>;})}
   </div>}
  </section>;

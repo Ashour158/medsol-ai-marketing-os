@@ -4463,6 +4463,7 @@ const AR:Readonly<Record<string,string>>={
  "Write the close-out report and get it accepted.":"اكتب تقرير الإغلاق واحصل على الموافقة عليه.",
  "Write the proposal and its strategy plan.":"اكتب المقترح وخطته الاستراتيجية.",
  "You cannot move this campaign. Ask a campaign manager.":"لا يمكنك تغيير مرحلة هذه الحملة. تواصل مع مدير الحملة.",
+ "No campaigns in this stage":"لا توجد حملات في هذه المرحلة",
  "Ask a marketing manager, director or administrator to create the objective.":"اطلب من مدير التسويق أو مدير الإدارة أو المسؤول إنشاء الهدف.",
  "Could not confirm the new objective. Check the objective list before trying again.":"تعذّر تأكيد إنشاء الهدف. تحقّق من قائمة الأهداف قبل إعادة المحاولة.",
  "Could not save your language. Please try again.":"تعذّر حفظ لغتك. حاول مرة أخرى.",
