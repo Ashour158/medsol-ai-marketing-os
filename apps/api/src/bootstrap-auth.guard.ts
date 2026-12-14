@@ -1,5 +1,5 @@
 import {isBrandAwareRoute} from './brand-access.js';
-import {assertRecentSignIn,stepUpSignInTime} from './c1-access-guards.js';
+import {assertRecentSignIn,requiresStepUp,stepUpSignInTime} from './c1-access-guards.js';
 import {effectiveSettingsInTransaction} from './settings.service.js';
 import {RequestRateLimiter,limitsFrom,onboardingLimitsFrom} from './request-rate-limit.js';
 import {SharedRequestRateLimiter} from './postgres-rate-limit.js';
@@ -106,8 +106,9 @@ export class BootstrapAuthGuard implements CanActivate {
         if (!session) throw new UnauthorizedException('Session expired or revoked');
         markVerifiedSession(identity,session.createdAt);
         // WF22 step-up: administrative changes need a recent sign-in (security.stepUpMinutes, default 30).
-        // Includes settings changes (security keys live there) and arranging approval cover.
-        if(req.method==='POST'&&(permissionForMarketingRoute('POST',route??'')==='MANAGE_TENANT'||route==='/marketing/admin/settings/update'||(route??'').startsWith('/marketing/approvals/delegations'))){
+        // Includes organization/brand settings changes (security keys live there) and arranging approval cover,
+        // but never a user's own USER-scope settings update (see requiresStepUp).
+        if(requiresStepUp(req.method??'',route??'',permissionForMarketingRoute('POST',route??''),req.body)){
           // The older of the session and the actual sign-in: a new session from an old token is not a fresh sign-in.
           assertRecentSignIn(stepUpSignInTime(identity,session),(await withMarketingTenant(this.db,organizationId,tx=>effectiveSettingsInTransaction(tx,organizationId)))['security.stepUpMinutes']);
         }
