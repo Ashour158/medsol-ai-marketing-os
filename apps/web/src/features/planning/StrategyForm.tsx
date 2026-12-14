@@ -2,7 +2,7 @@
 import {usePilotMessages} from "../../lib/pilot-messages";
 import {moneyInputValue,parseMoneyToMinor} from "../../lib/ui-format";
 import {MediaFlightEditor} from "./MediaFlights";
-import type {MediaFlight} from "../../lib/campaign-strategy";
+import {strategyChannelLabel,type MediaFlight} from "../../lib/campaign-strategy";
 import {localIsoDate} from "../../lib/local-date";
 /** Close-out round 2 (usability): the campaign strategy as a form instead of raw JSON. Budgets are typed in normal currency. */
 type Plan=Record<string,unknown>&{program:string;positioning:string;currency:string;budgetCapMinor:number|null;audiences:{name:string;insight:string}[];
@@ -45,7 +45,7 @@ export default function StrategyForm({value,onChange}:{value:Plan;onChange:(p:Pl
    blank={{id:"",name:"",channel:"SOCIAL",objective:"",startDate:"",endDate:"",budgetMinor:0,kpi:{name:"",target:0,unit:""}}}
    render={(t,s)=><div className="ui-subgrid">
     <input aria-label={tr("Tactic name")} placeholder={tr("Tactic")} value={t.name} onChange={e=>s({...t,name:e.target.value,id:slug(e.target.value,0)})}/>
-    <select aria-label={tr("Channel")} value={t.channel} onChange={e=>s({...t,channel:e.target.value})}>{CHANNELS.map(c=><option key={c} value={c}>{c.charAt(0)+c.slice(1).toLowerCase()}</option>)}</select>
+    <select aria-label={tr("Channel")} value={t.channel} onChange={e=>s({...t,channel:e.target.value})}>{CHANNELS.map(c=><option key={c} value={c}>{strategyChannelLabel(c)}</option>)}</select>
     <input aria-label={tr("Objective")} placeholder={tr("Objective")} value={t.objective} onChange={e=>s({...t,objective:e.target.value})}/>
     <input aria-label={tr("Start date")} type="date" value={t.startDate} onChange={e=>s({...t,startDate:e.target.value})}/>
     <input aria-label={tr("End date")} type="date" value={t.endDate} onChange={e=>s({...t,endDate:e.target.value})}/>

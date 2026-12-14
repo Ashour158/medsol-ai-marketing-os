@@ -2797,3 +2797,41 @@ The eight hubs from XVI.1 stay exactly as built. What changes is the order they 
 | E16 five-condition gate | SUPERSEDED by XVII.5 | Certification replaces a global switch | now |
 | E04 real contact authority | MOVED to E51 | One owner per capability | now |
 | `industry-packs.ts` constants | SEED DATA for E53 | Pack becomes a signed data format | now |
+
+## XVII.14 Marketing specialist access (A7 proposal for owner review)
+
+**Status** Proposed, 13 December 2026. This section grants no permissions. Review the limits below before merging or changing access. It refines existing E25, WF07 and WF89. The tenant role service and the shared access catalogue remain the owners of role assignment and permission definitions.
+
+### Roles and limits
+
+The invitation and role editors should offer the following assignments. Each role should have an English and Arabic explanation of what the person can do and which actions require another person. Keep existing template keys and custom assignments intact. An administrator must explicitly opt an existing user into a different role.
+
+| Assignment | Work the person can complete within their assigned scope | Limits |
+|---|---|---|
+| Community manager | Read assigned conversations, draft a response, request review and escalate complaints | Cannot release a reply, export contacts or change channels |
+| Search specialist (SEO) | Review approved site and search evidence, propose metadata and prepare a content brief | Cannot publish site changes, connect accounts or authorize collection |
+| Graphic designer | Read the brief, edit creative assets and submit a version for review | Cannot certify rights, approve the version or publish it |
+| Copywriter | Read approved campaign context, prepare copy variants, revise returned work and resubmit | Cannot approve claims, decide the review or schedule publication |
+| Analyst (existing template) | Read allowed performance observations and run scoped reports | Cannot read security audit records, edit source data or manage integrations |
+| Media buyer | Read approved campaign and budget context, prepare ad-set and audience proposals within the approved cap, and submit them for review | Cannot raise a budget cap, launch or pause spend, or approve their own plan. No ad platform is contacted until the separate launch authority exists. |
+| Social media manager | Plan the content calendar, draft posts, revise returned drafts and schedule approved posts as simulated entries | Cannot approve claims, decide the review or publish. Publishing stays outside this role until live channels are authorised. |
+| Event planner | Create and update event plans, vendor shortlists and run-of-show drafts for assigned campaigns | Cannot commit spend, sign vendors or approve their own event budget. Vendor scoring changes follow the independent review rule. |
+
+### Delegation and independent decisions
+
+Use the same permission definitions for the UI and API. For every method and route, record the required permission and the service that also checks record scope. The existing role ceiling and tenant policy still apply. If a task requires a new permission or a change to a ceiling, bring the proposed change to the owner separately before enabling that action.
+
+| Task | Proposed authority | Required constraint |
+|---|---|---|
+| Prepare company context or create a brand | company:manage or brand:manage respectively | Preserve administrator control of tenant membership, grants and settings. A submitter cannot decide their own submission. |
+| Prepare rulebooks, claims or regulator submissions | compliance:manage | Keep independent qualified review, jurisdiction checks and evidence requirements. No external filing. |
+| Review a claim or a campaign | Existing object-specific review or approval grant | Check the exact version, reviewer eligibility, assignment, expiry and maker identity. A general editing grant never authorizes a decision. |
+| Maintain automation rules | rules:manage | Disallow changes that grant permissions, remove required review or authorize external effects. |
+| Inspect performance observations | analytics:view | Limit results to permitted business records. Audit access remains separate. |
+
+### Acceptance evidence
+
+1. Exercise allowed and denied actions for all eight assignments through signed sessions and the real API. Include wrong tenant, unassigned brand, revoked membership, disabled template and restrictive custom-role cases. Denied writes must have no business effect.
+2. Show that self-approval, stale-version approval and simulated-to-live escalation are refused. Retain the independent reviewer and audit trail for permitted changes.
+3. Compare existing users' effective permissions before and after rollout. Require an explicit grant for any increase. Preserve the existing combined creator role for compatibility.
+4. Verify that English and Arabic role descriptions and navigation agree with the server on desktop and phone. Record omissions and denials separately. Keep acceptance open until an independent reviewer supplies the required evidence.

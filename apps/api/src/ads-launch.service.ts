@@ -42,7 +42,8 @@ const ruleOf=(r:AdBudgetRule):BudgetRuleSpec=>({name:r.name,provider:r.provider 
  windowHours:r.windowHours,minSpendMinor:r.minSpendMinor,minImpressions:r.minImpressions,maxShareBps:r.maxShareBps,spendCapMinor:r.spendCapMinor,
  periodDays:r.periodDays,minDailyBudgetMinor:r.minDailyBudgetMinor,launchIds:r.launchIds as string[]});
 const moveDigest=(ruleId:string,m:Pick<ProposedMove,'kind'|'budgets'>,currency:string)=>digestOf(['WF92_MOVE',ruleId,m.kind,m.budgets,currency]);
-const labelled=<T extends object>(row:T,mode:string|null)=>({...row,simulated:mode!==LIVE,externalEffectsAuthorized:mode===LIVE});
+// G1-009: the creative reference is the provider-side creative id typed by the author; nothing here checks it against the creative library.
+const labelled=<T extends object>(row:T,mode:string|null)=>({...row,simulated:mode!==LIVE,externalEffectsAuthorized:mode===LIVE,creativeReferenceVerified:false});
 
 export interface GateView{connectorId:string;allowed:boolean;blocks:string[];reasons:string[]}
 

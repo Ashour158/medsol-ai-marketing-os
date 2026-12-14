@@ -33,7 +33,7 @@ export async function apiJson<T>(path:string,init?:{method?:"GET"|"POST";body?:u
  try{value=text?JSON.parse(text):null;}catch{value={message:text.slice(0,200)};}
  if(!res.ok){
   if(res.status===403&&res.headers.get(STEP_UP_HEADER)==="1"&&typeof window!=="undefined")window.dispatchEvent(new Event(STEP_UP_EVENT));
-  const m=(value as {message?:string|string[]}|null)?.message;throw new ApiError(friendlyApiMessage(res.status,Array.isArray(m)?m.join("; "):m??("Request failed ("+res.status+")")),res.status);
+  const m=(value as {message?:string|string[]}|null)?.message;throw new ApiError(friendlyApiMessage(res.status,Array.isArray(m)?m.join("; "):m??("Request failed ("+res.status+")")),res.status,path.startsWith("launch-spine/")?value:undefined);
  }
  return value as T;
 }

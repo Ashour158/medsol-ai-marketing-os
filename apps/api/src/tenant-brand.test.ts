@@ -107,6 +107,10 @@ describe('R1 authoritative brand and revocable agency scope',()=>{
    where:expect.objectContaining({agencyOrganizationId:'agency-b',
     clientOrganizationId:'tenant-a',brandId:'brand-1',status:'ACTIVE'})}));
  });
+ it('lets any portfolio reader list brands (the controller narrows it to their grants) but keeps grants admin-only',()=>{
+  expect(permissionForMarketingRoute('GET','/marketing/tenancy/brands')).toBe('READ_PORTFOLIO');
+  expect(permissionForMarketingRoute('GET','/marketing/tenancy/agency-grants')).toBe('READ_TENANCY');
+ });
  it('permits only tenant admins to manage tenant/agency scopes',()=>{
   expect(permissionForMarketingRoute('POST','/marketing/tenancy/brands')).toBe('MANAGE_TENANT');
   expect(permissionForMarketingRoute('POST','/marketing/tenancy/agency-grants/grant-1/revoke'))
