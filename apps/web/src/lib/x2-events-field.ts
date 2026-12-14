@@ -8,6 +8,8 @@ export const num=(f:FormData,k:string)=>Number(val(f,k));
 export const split=(s:string)=>s.split(/[,\n]/).map(x=>x.trim()).filter(Boolean);
 export const utc=(s:string)=>new Date(s).toISOString();
 export const dayStart=(s:string)=>s+"T00:00:00.000Z";
+/** A person types 100 for EGP 100; the API wants whole minor units (G1-026). Rounds to the currency's own decimals. */
+export function toMinor(amount:number,currency:string){return Math.round(amount*10**currencyMinorDigits(currency));}
 export function money(amount:number,currency:string){try{const d=currencyMinorDigits(currency);const div=10**d;return currency+" "+Math.floor(amount/div).toLocaleString()+(d?"."+String(amount%div).padStart(d,"0"):"");}catch{return currency+" "+amount+" minor units";}}
 export function useX2<T>(path:string,allowed:boolean){
  const [data,setData]=useState<T|null>(null),[loading,setLoading]=useState(allowed),[busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
