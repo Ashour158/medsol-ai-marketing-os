@@ -1,4 +1,5 @@
 import {mediaBreakdown,validateMediaFlights,type MediaFlight} from './media-flight-planning.js';
+import {formatMinorAmount} from './budget-allocation.js';
 import {BadRequestException} from '@nestjs/common';
 /**
  * Close-out round 2 (E06): the full campaign strategy plan, a versioned and independently approved document per campaign.
@@ -81,7 +82,7 @@ export function strategySummary(s:CampaignStrategy,asOf=new Date()){
  const window={start:s.tactics.map(t=>t.startDate).sort()[0]!,end:s.tactics.map(t=>t.endDate).sort().at(-1)!};
  const unset=s.tactics.filter(t=>t.kpi.target<=0),unplannable=s.method?.source==='DETERMINISTIC'&&s.method.allocation==='UNPLANNABLE';
  const checks=[
-  {id:'BUDGET_WITHIN_CAP',ok:s.budgetCapMinor===null||total<=s.budgetCapMinor,detail:s.budgetCapMinor===null?'No cap set':'Planned '+total+' of '+s.budgetCapMinor+' '+s.currency+' minor units'},
+  {id:'BUDGET_WITHIN_CAP',ok:s.budgetCapMinor===null||total<=s.budgetCapMinor,detail:s.budgetCapMinor===null?'No cap set':'Planned '+formatMinorAmount(total,s.currency)+' of '+formatMinorAmount(s.budgetCapMinor,s.currency)},
   {id:'MESSAGES_HAVE_PROOF',ok:s.keyMessages.every(m=>m.proofPoint!==null),detail:s.keyMessages.filter(m=>m.proofPoint===null).length+' message(s) without a proof point'},
   {id:'DOWNSIDE_CONSIDERED',ok:s.scenarios.some(x=>x.kind==='DOWNSIDE'),detail:'A downside scenario makes the risk explicit'},
   {id:'KEY_DECISIONS_RECORDED',ok:s.decisions.length>0,detail:s.decisions.length+' decision(s) in the register'},

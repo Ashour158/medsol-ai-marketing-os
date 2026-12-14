@@ -32,7 +32,7 @@ export async function invitationExpiryDaysIn(tx:Prisma.TransactionClient,organiz
  const v=Number((await effectiveSettingsInTransaction(tx,organizationId))['security.invitationExpiryDays']??14);
  return Number.isInteger(v)&&v>=1&&v<=90?v:14;
 }
-export async function assertActorPermissionInTenantTransaction(tx:Prisma.TransactionClient,actor:VerifiedIdentity,permission:MarketingPermission):Promise<void>{
+export async function assertActorPermissionInTenantTransaction(tx:Prisma.TransactionClient,actor:VerifiedIdentity,permission:MarketingPermission,operation?:"createCampaignObjective"):Promise<void>{
  if(!hasMarketingPermission(actor,permission))
   throw new ForbiddenException('Marketing permission denied: '+permission);
  // Recheck current User state on every authorized API call rather than
@@ -46,6 +46,11 @@ export async function assertActorPermissionInTenantTransaction(tx:Prisma.Transac
   if(process.env.MARKETING_REQUIRE_TENANT_ROLE==='true'&&
      !user.templateKey&&!['ADMIN','SUPER_ADMIN'].includes(user.role.toUpperCase()))
    throw new ForbiddenException('Explicit tenant role assignment required');
+  // WF04. The built-in manager can plan campaigns without controlling budget allocations.
+  // This exception is confined to creating a standalone objective. Custom roles follow their stored grants below.
+  if(operation==="createCampaignObjective"&&permission==="MANAGE_OBJECTIVE"&&
+     user.templateKey==="marketing-manager"&&user.role.toUpperCase()==="MARKETING_MANAGER"&&
+     projectFinePermissions(actor,assignedRole(user)).includes("campaign:edit"))return;
   if(user.templateKey&&!projectFinePermissions(actor,assignedRole(user)).some(p=>permissionDefinition(p).legacy===permission))throw new ForbiddenException('Tenant role policy denies: '+permission);
   return;
  }
@@ -347,9 +352,9 @@ export class TenantRolePolicyService{
    return saved;
   });
  }
- async assertActorPermission(actor:VerifiedIdentity,permission:MarketingPermission):Promise<void>{
+ async assertActorPermission(actor:VerifiedIdentity,permission:MarketingPermission,operation?:"createCampaignObjective"):Promise<void>{
   if(!hasMarketingPermission(actor,permission))
    throw new ForbiddenException('Marketing permission denied: '+permission);
-  await this.transaction(actor.organizationId,tx=>assertActorPermissionInTenantTransaction(tx,actor,permission));
+  await this.transaction(actor.organizationId,tx=>assertActorPermissionInTenantTransaction(tx,actor,permission,operation));
  }
 }
