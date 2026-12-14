@@ -47,3 +47,13 @@ export const RESULTS_STATUS_LABELS:Record<ResultsProposal["status"],string>={PRO
  NO_CHANGE:"Results support the approved plan",NO_APPROVED_STRATEGY:"No approved plan yet"};
 /** Can this proposal be saved as a draft now? Pure. */
 export const canDraftProposal=(p:ResultsProposal|null,canEdit:boolean)=>!!p&&canEdit&&p.status==="PROPOSED"&&!p.workingDraftExists;
+
+/** Readable channel name for the plan: PR stays "PR", the rest are title-cased (G1-015). */
+export const strategyChannelLabel=(key:string)=>key==="PR"?"PR":key.charAt(0)+key.slice(1).toLowerCase();
+const PLAN_SECTIONS:Record<string,string>={scenarios:"Scenario",tactics:"Tactic",decisions:"Decision",audiences:"Audience",messages:"Message"};
+/** Turns an API field path such as "decisions[0].options: 2-6 items" into words a planner can act on (G1-015). */
+export function plainStrategyError(message:string):string{
+ return message
+  .replace(/\b(strategy\.)?(\w+)\[(\d+)\]\.(\w+)\b/g,(_,__,section:string,index:string,field:string)=>(PLAN_SECTIONS[section]??section)+" "+(Number(index)+1)+", "+field)
+  .replace(/\bstrategy\.(\w+)/g,(_,section:string)=>(PLAN_SECTIONS[section]?PLAN_SECTIONS[section]+"s":section));
+}

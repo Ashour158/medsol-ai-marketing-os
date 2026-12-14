@@ -3,7 +3,7 @@
 import {usePilotMessages} from "../../lib/pilot-messages";
 import {useMoney} from "../../lib/money";
 import {type WorkspaceSession} from "../../lib/workspace-session";
-import {useX2,val,num} from "../../lib/x2-events-field";
+import {useX2,val,num,toMinor} from "../../lib/x2-events-field";
 import {useWorkspaceOptions} from "../../lib/workspace-options";
 import {Feedback,Form,Field,Area,Select} from "../events/X2Fields";
 import {SanctuaryCard,HonestStatusBadge,StatusPill,EmptyState} from "../../components/sanctuary";
@@ -32,7 +32,7 @@ export default function AdsLaunch({session}:{session:WorkspaceSession}){
    <Form busy={w.busy} button={tr("Submit for approval")} onSubmit={f=>void w.post("growth/ads/launches",{provider:val(f,"provider"),accountRef:val(f,"account"),
     ...(val(f,"page")?{identityRef:val(f,"page")}:{}),campaignId:val(f,"campaign"),headline:val(f,"headline"),body:val(f,"body"),cta:val(f,"cta"),creativeRef:val(f,"creative"),
     audience:{countries:val(f,"countries").split(",").map(c=>c.trim().toUpperCase()).filter(Boolean),ageMin:num(f,"ageMin"),ageMax:num(f,"ageMax")},
-    dailyBudgetMinor:num(f,"budget"),currency:val(f,"currency").toUpperCase(),startsAt:new Date(val(f,"starts")).toISOString(),endsAt:new Date(val(f,"ends")).toISOString(),destinationUrl:val(f,"url")})}>
+    dailyBudgetMinor:toMinor(num(f,"budget"),val(f,"currency").toUpperCase()),currency:val(f,"currency").toUpperCase(),startsAt:new Date(val(f,"starts")).toISOString(),endsAt:new Date(val(f,"ends")).toISOString(),destinationUrl:val(f,"url")})}>
     <Select name="provider" title={tr("Ad platform")} options={["META","GOOGLE"]}/>
     <Field name="account" title={tr("Ad account id")}/>
     <Field name="page" title={tr("Facebook Page id (Meta only)")} required={false}/>
@@ -44,7 +44,7 @@ export default function AdsLaunch({session}:{session:WorkspaceSession}){
     <Field name="countries" title={tr("Countries (comma separated)")} value="EG"/>
     <Field name="ageMin" title={tr("Minimum age")} type="number" min={18} max={65} value={25}/>
     <Field name="ageMax" title={tr("Maximum age")} type="number" min={18} max={65} value={55}/>
-    <Field name="budget" title={tr("Daily budget (minor units)")} type="number" min={1} value={10000}/>
+    <Field name="budget" title={tr("Daily budget (in the currency below)")} type="number" min={0.01} step="0.01" value={100}/>
     <Field name="currency" title={tr("Currency")} value="EGP"/>
     <Field name="starts" title={tr("Starts")} type="datetime-local"/>
     <Field name="ends" title={tr("Ends")} type="datetime-local"/>
@@ -60,18 +60,18 @@ export default function AdsLaunch({session}:{session:WorkspaceSession}){
   </SanctuaryCard>
   {budget&&<SanctuaryCard title={tr("Create a budget rule")} subtitle={tr("The rule itself needs an independent approval before it can move money.")} collapsible>
    <Form busy={w.busy} button={tr("Submit rule for approval")} onSubmit={f=>{const provider=val(f,"provider"),account=val(f,"account"),currency=val(f,"currency").toUpperCase();
-    void w.post("growth/ads/rules",{name:val(f,"name"),provider,accountRef:account,currency,metric:val(f,"metric"),windowHours:num(f,"window"),minSpendMinor:num(f,"minSpend"),
-     minImpressions:num(f,"minImpressions"),maxSharePercent:num(f,"share"),spendCapMinor:num(f,"cap"),periodDays:num(f,"period"),launchIds:ruleCandidates(d?.launches??[],provider,account,currency).map(l=>l.id)});}}>
+    void w.post("growth/ads/rules",{name:val(f,"name"),provider,accountRef:account,currency,metric:val(f,"metric"),windowHours:num(f,"window"),minSpendMinor:toMinor(num(f,"minSpend"),currency),
+     minImpressions:num(f,"minImpressions"),maxSharePercent:num(f,"share"),spendCapMinor:toMinor(num(f,"cap"),currency),periodDays:num(f,"period"),launchIds:ruleCandidates(d?.launches??[],provider,account,currency).map(l=>l.id)});}}>
     <Field name="name" title={tr("Rule name")}/>
     <Select name="provider" title={tr("Ad platform")} options={["META","GOOGLE"]}/>
     <Field name="account" title={tr("Ad account id")}/>
     <Field name="currency" title={tr("Currency")} value="EGP"/>
     <Select name="metric" title={tr("Metric")} options={["COST_PER_LEAD","ROAS","CTR"]}/>
     <Field name="window" title={tr("Evaluation window (hours)")} type="number" min={24} max={336} value={48}/>
-    <Field name="minSpend" title={tr("Minimum spend per ad (minor units)")} type="number" min={0} value={0}/>
+    <Field name="minSpend" title={tr("Minimum spend per ad (in the currency above)")} type="number" min={0} step="0.01" value={0}/>
     <Field name="minImpressions" title={tr("Minimum impressions per ad")} type="number" min={0} value={1000}/>
     <Field name="share" title={tr("Maximum share moved per evaluation (%)")} type="number" min={1} max={50} value={30}/>
-    <Field name="cap" title={tr("Hard spend cap per period (minor units)")} type="number" min={1}/>
+    <Field name="cap" title={tr("Hard spend cap per period (in the currency above)")} type="number" min={0.01} step="0.01"/>
     <Field name="period" title={tr("Period (days)")} type="number" min={1} max={31} value={30}/>
    </Form><p>{tr("The rule covers every launched ad in the same platform, account and currency.")}</p></SanctuaryCard>}
   <SanctuaryCard title={tr("Budget rules")}>
