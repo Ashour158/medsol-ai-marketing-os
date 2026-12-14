@@ -56,6 +56,15 @@ export async function effectiveSettingsWithCompanyCurrency(tx:Prisma.Transaction
  }
  return values;
 }
+// WF87: an absent personal choice inherits the organization language, even after other preferences change.
+function hasLocale(raw:unknown){
+ return object(raw)&&typeof raw['user.locale']==='string'&&raw['user.locale']!=='';
+}
+async function displayedSettings(tx:Prisma.TransactionClient,org:string,scope:SettingScope,raw:unknown){
+ const values=mergeSettings(scope,raw);
+ if(scope==='USER'&&!hasLocale(raw))values['user.locale']=(await effectiveSettingsInTransaction(tx,org))['org.locale']??values['user.locale'];
+ return values;
+}
 export function externalEffectsDenied(values:Record<string,unknown>,existingDenied:boolean){return existingDenied||values['features.killSwitchExternalEffects']!==false;}
 @Injectable()
 export class SettingsService{
@@ -73,7 +82,7 @@ export class SettingsService{
   return withMarketingTenant(this.db,organizationId,async tx=>{
    await this.allowed(tx,actor,scope,scopeRef,scope==='USER'?'notifications:view':'settings:view');
    const row=await tx.settingsDocument.findUnique({where:{organizationId_scope_scopeRef:{organizationId,scope,scopeRef}}});
-   return{organizationId,scope,scopeRef,values:mergeSettings(scope,row?.values),version:row?.version??0,updatedBy:row?.updatedBy??null,updatedAt:row?.updatedAt??null};
+   return{organizationId,scope,scopeRef,values:await displayedSettings(tx,organizationId,scope,row?.values),version:row?.version??0,updatedBy:row?.updatedBy??null,updatedAt:row?.updatedAt??null};
   });
  }
  async workspacePreferences(actor:VerifiedIdentity){
@@ -85,8 +94,7 @@ export class SettingsService{
    });
    const organization=await effectiveSettingsInTransaction(tx,organizationId);
    // Review R12 (marketing F5): a person who never chose a language gets the organization default, not a hard-coded 'en'.
-   const chosen=user?.values&&typeof user.values==='object'&&!Array.isArray(user.values)?(user.values as Record<string,unknown>)['user.locale']:undefined;
-   const locale=typeof chosen==='string'&&chosen!==''?mergeSettings('USER',user?.values)['user.locale']:organization['org.locale']??mergeSettings('USER',user?.values)['user.locale'];
+   const locale=hasLocale(user?.values)?mergeSettings('USER',user?.values)['user.locale']:organization['org.locale'];
    return {locale,
     helpEnabled:organization['features.contextualHelpEnabled']===true,
     usageEnabled:organization['features.usageAnalyticsEnabled']===true,externalEffectsAuthorized:false};
@@ -130,11 +138,17 @@ export async function applySettingsIn(tx:Prisma.TransactionClient,actor:Verified
    await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${'settings:'+organizationId+':'+scope+':'+scopeRef}))::text`;
    const prior=await tx.settingsDocument.findUnique({where:{organizationId_scope_scopeRef:{organizationId,scope,scopeRef}}});
    if((prior?.version??0)!==raw.expectedVersion)throw new ConflictException('Settings version changed');
-   const current=mergeSettings(scope,prior?.values),before:Record<string,unknown>={},after:Record<string,unknown>={};
-   for(const [k,v] of Object.entries(patch))if(JSON.stringify(current[k])!==JSON.stringify(v)){before[k]=current[k];after[k]=v;}
+   const current=await displayedSettings(tx,organizationId,scope,prior?.values),before:Record<string,unknown>={},after:Record<string,unknown>={};
+   const inherited=scope==='USER'&&!hasLocale(prior?.values);
+   for(const [k,v] of Object.entries(patch)){
+    const choosing=inherited&&k==='user.locale';
+    if(choosing||JSON.stringify(current[k])!==JSON.stringify(v)){before[k]=choosing?null:current[k];after[k]=v;}
+   }
    if(!Object.keys(after).length)return{organizationId,scope,scopeRef,values:current,version:prior?.version??0,updatedBy:prior?.updatedBy??null,updatedAt:prior?.updatedAt??null};
-   const values={...current,...after} as Prisma.InputJsonValue;
+   const stored={...current,...after};
+   if(inherited&&!Object.hasOwn(after,'user.locale'))delete stored['user.locale'];
+   const values=stored as Prisma.InputJsonValue;
    const row=prior?await tx.settingsDocument.update({where:{id:prior.id},data:{values,version:{increment:1},updatedBy:actor.userId}}):await tx.settingsDocument.create({data:{organizationId,scope,scopeRef,values,updatedBy:actor.userId}});
    await tx.auditEvent.create({data:{organizationId,actorType:'HUMAN',actorId:actor.userId,action:'SETTINGS_UPDATED',objectType:'SettingsDocument',objectId:row.id,correlationId:randomUUID(),before:before as Prisma.InputJsonValue,after:after as Prisma.InputJsonValue}});
-   return{organizationId,scope,scopeRef,values:row.values,version:row.version,updatedBy:row.updatedBy,updatedAt:row.updatedAt};
+   return{organizationId,scope,scopeRef,values:{...current,...after},version:row.version,updatedBy:row.updatedBy,updatedAt:row.updatedAt};
 }

@@ -248,6 +248,9 @@ export class X1CommercialOperations{
  async saveCloseout(actor:VerifiedIdentity,raw:unknown){
   const b=exact(raw,['campaignId','lessons','obligations','expectedVersion']),org=actor.organizationId,campaignId=identifier(b.campaignId),lessons=list(b.lessons,x=>{const l=exact(x,['text','tags']);return{text:str(l.text,2000),tags:list(l.tags,t=>str(t,40),10)};},20),obligations=str(b.obligations,3000,0);
   return withMarketingTenant(this.db,org,async tx=>{await authorize(tx,actor,'budget:manage');await lock(tx,org,'planning');const snapshot=await closeoutSnapshot(tx,org,campaignId);
+   // G1-008: lessons describe what happened, so the campaign must have run.
+   const ran=await tx.campaign.findFirst({where:{organizationId:org,id:campaignId,status:{in:['LIVE','OPTIMIZING','COMPLETED','ANALYZED','LEARNED','ARCHIVED']}},select:{id:true}});
+   if(!ran)throw new ConflictException('Closeout lessons can be captured only for a campaign that has gone live or completed');
    const prior=await tx.marketingCampaignCloseout.findUnique({where:{organizationId_campaignId:{organizationId:org,campaignId}}});
    if((prior?.version??0)!==integer(b.expectedVersion,0))throw new ConflictException('Closeout version changed');if(prior&&prior.status!=='DRAFT')throw new ConflictException('Closeout already submitted');
    const data={snapshot:json(snapshot),lessons:json(lessons),obligations};const row=prior?await tx.marketingCampaignCloseout.update({where:{id:prior.id},data:{...data,version:{increment:1}}}):await tx.marketingCampaignCloseout.create({data:{organizationId:org,campaignId,createdBy:actor.userId,...data}});

@@ -63,7 +63,8 @@ export async function enforceBrandClaimPolicy(
  const rules=parsePolicy(policy.content).rules;
  const text=[...contentText(content),...additionalText].join(' ').normalize('NFKC').toLowerCase();
  const contains=(value:string)=>text.includes(value.normalize('NFKC').toLowerCase());
- if(rules.prohibitedClaims.some(contains))throw new ConflictException('Brand policy prohibits a claim in this content');
+ const hit=rules.prohibitedClaims.find(contains);
+ if(hit)throw new ConflictException('Brand policy prohibits the claim "'+hit+'" in this content: remove or reword it');
  if(rules.requiredDisclaimers.some(disclaimer=>!contains(disclaimer)))throw new ConflictException('Brand policy requires a disclaimer in this content');
  if(claims.length&&(ids.length!==claims.length||refs.length!==new Set(ids).size||refs.some(ref=>ref.brandId!==brandId)))
   throw new ConflictException('Brand policy requires approved brand-specific claim lineage');
