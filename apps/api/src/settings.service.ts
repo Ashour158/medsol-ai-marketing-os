@@ -42,6 +42,20 @@ export async function effectiveSettingsInTransaction(tx:Prisma.TransactionClient
  const row=await tx.settingsDocument.findUnique({where:{organizationId_scope_scopeRef:{organizationId,scope:'ORGANIZATION',scopeRef:''}}});
  return mergeSettings('ORGANIZATION',row?.values);
 }
+// G1-005: until an administrator chooses a reporting currency, follow the approved company setup (annual budget currency)
+// instead of the schema default, so an EGP company is not silently reported in USD. An explicit choice always wins.
+// Kept apart from effectiveSettingsInTransaction so security and delivery paths do not read company setup.
+export async function effectiveSettingsWithCompanyCurrency(tx:Prisma.TransactionClient,organizationId:string){
+ const row=await tx.settingsDocument.findUnique({where:{organizationId_scope_scopeRef:{organizationId,scope:'ORGANIZATION',scopeRef:''}}});
+ const values=mergeSettings('ORGANIZATION',row?.values);
+ if(!(object(row?.values)&&Object.hasOwn(row.values,'org.currency'))){
+  const profile=await tx.governedProfile.findFirst({where:{organizationId,kind:'MARKETING_CONTEXT',scopeKey:'org',status:'APPROVED'},orderBy:{version:'desc'},select:{content:true}});
+  const budget=object(profile?.content)?(profile.content as Record<string,unknown>).annualBudget:null;
+  const code=object(budget)?(budget as Record<string,unknown>).currency:null;
+  if(typeof code==='string'&&/^[A-Z]{3}$/.test(code))values['org.currency']=code;
+ }
+ return values;
+}
 // WF87: an absent personal choice inherits the organization language, even after other preferences change.
 function hasLocale(raw:unknown){
  return object(raw)&&typeof raw['user.locale']==='string'&&raw['user.locale']!=='';
@@ -56,7 +70,7 @@ export function externalEffectsDenied(values:Record<string,unknown>,existingDeni
 export class SettingsService{
  configurationOperations(){return new X4AdminOperations(this.db);}
  constructor(private readonly db:PrismaService){}
- async effectiveSettings(organizationId:string){return withMarketingTenant(this.db,organizationId,tx=>effectiveSettingsInTransaction(tx,organizationId));}
+ async effectiveSettings(organizationId:string){return withMarketingTenant(this.db,organizationId,tx=>effectiveSettingsWithCompanyCurrency(tx,organizationId));}
  private async allowed(tx:Prisma.TransactionClient,actor:VerifiedIdentity,scope:SettingScope,ref:string,permission:string){
   const effective=await resolveEffectivePermissions(tx,actor);
   if(!effective.permissions.includes(permission)||effective.brandScope!=='ALL')throw new ForbiddenException('Marketing permission denied: '+permission);
