@@ -141,5 +141,16 @@
   "Review the measured results.": "راجع النتائج المقاسة.",
   "Write the close-out report and get it accepted.": "اكتب تقرير الإغلاق واحصل على الموافقة عليه.",
   "Archive when the lessons are shared.": "أرشف الحملة بعد مشاركة الدروس المستفادة.",
-  "Nothing left to do.": "لا توجد خطوات أخرى."
+  "Nothing left to do.": "لا توجد خطوات أخرى.",
+  "New objective": "هدف جديد",
+  "Objective description": "وصف الهدف",
+  "Save objective": "حفظ الهدف",
+  "Objective created and selected.": "تم إنشاء الهدف واختياره.",
+  "Objective saved. It must be approved before use.": "تم حفظ الهدف. يجب اعتماده قبل استخدامه.",
+  "Ask a marketing manager, director or administrator to create the objective.": "اطلب من مدير التسويق أو مدير الإدارة أو المسؤول إنشاء الهدف.",
+  "Use 3–160 characters for the objective name and 1–4,000 for its description.": "استخدم من ٣ إلى ١٦٠ حرفًا لاسم الهدف ومن حرف واحد إلى ٤٠٠٠ حرف لوصفه.",
+  "Could not confirm the new objective. Check the objective list before trying again.": "تعذّر تأكيد إنشاء الهدف. تحقّق من قائمة الأهداف قبل إعادة المحاولة.",
+  "My language": "لغتي",
+  "Your preferences changed. Select your language again.": "تغيّرت تفضيلاتك. اختر لغتك مرة أخرى.",
+  "Could not save your language. Please try again.": "تعذّر حفظ لغتك. حاول مرة أخرى."
 }
