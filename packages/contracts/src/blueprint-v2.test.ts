@@ -267,6 +267,6 @@ describe('Part XVII XVII.12 the DEFERRED registry state',()=>{
 
 it("keeps WF98 partial pending independent handoff acceptance",()=>{
  expect(TARGET_WORKFLOWS.find(row=>row.id==="WF98")).toMatchObject({
-  state:"PARTIAL",blocker:expect.stringContaining("simulated handoffs")
+  state:"PARTIAL",blocker:expect.stringMatching(/simulated handoffs.*six scoped handoff/)
  });
 });
