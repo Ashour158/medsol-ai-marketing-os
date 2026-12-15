@@ -1,5 +1,6 @@
 import { createRemoteJWKSet, jwtVerify } from 'jose';
-import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
+import { ForbiddenException, Logger, UnauthorizedException } from '@nestjs/common';
+const signInLog=new Logger('SignInEvidence');
 import {marketingTenantResolutionMode,resolveMarketingOrganizationId,
  disposableOidcCiAllowed,marketingIdentityProvider,pinnedStagingIssuer,
  stagingOidcSubject,hasOidcScope} from '@medsol/contracts';
@@ -105,16 +106,18 @@ export function freshSignInFromClaims(payload:{auth_time?:unknown;iat?:unknown},
  * as audience) and accepted only for the same subject as the access token. Any failure just means "no evidence".
  */
 export async function idTokenSignInTime(idToken:unknown,subject:string,env:NodeJS.ProcessEnv=process.env,now=Date.now()):Promise<Date|undefined>{
- if(typeof idToken!=='string'||idToken.length<20||idToken.length>8192)return undefined;
+ if(typeof idToken!=='string'||idToken.length<20||idToken.length>8192){signInLog.warn('no usable ID token header on session registration');return undefined;}
  const issuer=env.MARKETING_OIDC_ISSUER,audience=env.MARKETING_OIDC_CLIENT_ID,jwks=env.MARKETING_OIDC_JWKS_URL;
- if(!issuer||!audience||!jwks||marketingIdentityProvider(env.MARKETING_IDENTITY_PROVIDER)==='STAGING_OIDC')return undefined;
+ if(!issuer||!audience||!jwks||marketingIdentityProvider(env.MARKETING_IDENTITY_PROVIDER)==='STAGING_OIDC'){signInLog.warn('ID token sign-in evidence not configured (issuer, client id or JWKS missing)');return undefined;}
  try{
   const url=new URL(jwks);
   if(url.protocol!=='https:')return undefined;
   let keys=keySets.get(url.href);
   if(!keys){keys=createRemoteJWKSet(url);keySets.set(url.href,keys);}
   const {payload}=await jwtVerify(idToken,keys,{issuer,audience,algorithms:['RS256','ES256']});
-  if(entraSubject(payload,entraTenantId())!==subject)return undefined;
-  return freshSignInFromClaims(payload,now);
- }catch{return undefined;}
+  if(entraSubject(payload,entraTenantId())!==subject){signInLog.warn('ID token subject differs from the access token subject');return undefined;}
+  const t=freshSignInFromClaims(payload,now);
+  if(!t)signInLog.warn('ID token has no recent auth_time or iat (auth_time '+String(payload.auth_time)+', iat '+String(payload.iat)+')');
+  return t;
+ }catch(e){signInLog.warn('ID token rejected: '+(e instanceof Error?e.name+': '+e.message:'unknown error'));return undefined;}
 }
