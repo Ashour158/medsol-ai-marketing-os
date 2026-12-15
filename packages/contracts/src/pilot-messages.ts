@@ -4545,6 +4545,8 @@ const AR:Readonly<Record<string,string>>={
  "Year":"السنة",
  "Yearly budget":"الميزانية السنوية",
  "Yearly plan":"الخطة السنوية",
+ "Register your brand":"سجّل علامتك التجارية",
+ "Studios, the calendar and publishing all need a registered brand. Add the first one.":"تحتاج الاستوديوهات والتقويم والنشر إلى علامة تجارية مسجّلة. أضف العلامة الأولى.",
 };
 /** True when the English operator message has an Arabic entry (used by the web key-coverage test). */
 export function hasPilotArabic(english:string):boolean{return Object.hasOwn(AR,english)&&!!AR[english];}
