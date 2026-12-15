@@ -7,14 +7,14 @@ const strategy={program:'Spring',positioning:'Trusted local care',currency:'EGP'
  audiences:[{name:'Parents',insight:'Want fast appointments'}],keyMessages:[{message:'Book a same-day visit',proofPoint:null}],
  tactics:[{id:'social',name:'Social push',channel:'SOCIAL',objective:'Drive bookings',startDate:'2027-01-01',endDate:'2027-01-31',budgetMinor:300000,kpi:{name:'Leads',target:100,unit:'leads'}}],
  scenarios:[{kind:'BASE',assumptions:['x'],expectedOutcome:'ok',probability:0.6}],decisions:[],risks:[]};
-function fakeTx(o:{strategy?:unknown;master?:unknown;voice?:unknown;claims?:string[];campaign?:unknown}){
+function fakeTx(o:{strategy?:unknown;master?:unknown;voice?:unknown;company?:unknown;claims?:string[];campaign?:unknown}){
  const calls:unknown[]=[];
  const tx={
   $queryRaw:vi.fn(async()=>[]),
   campaign:{findFirst:vi.fn(async(q:unknown)=>{calls.push(q);return o.campaign===undefined?{id:'c1',name:'Spring launch',brandId:'b1',objective:{name:'Grow bookings',description:'More visits'}}:o.campaign;})},
   governedProfile:{findFirst:vi.fn(async({where}:{where:{kind:string;status:string}})=>{
    expect(where.status).toBe('APPROVED');
-   const content=where.kind==='CAMPAIGN_STRATEGY'?o.strategy:o.voice;
+   const content=where.kind==='CAMPAIGN_STRATEGY'?o.strategy:where.kind==='MARKETING_CONTEXT'?o.company:o.voice;
    return content?{id:'p',kind:where.kind,scopeKey:'x',version:3,status:'APPROVED',content,digest:'d',submittedBy:'u',approvalId:null,decidedBy:null,decidedAt:null,createdAt:new Date()}:null;})},
   brandMasterRevision:{findFirst:vi.fn(async({where}:{where:{status:string}})=>{expect(where.status).toBe('APPROVED');return o.master??null;})},
   claimReference:{findMany:vi.fn(async({where}:{where:{status:string;organizationId:string}})=>{expect(where).toMatchObject({status:'ACTIVE',organizationId:'org-1'});return (o.claims??[]).map(claimText=>({claimText}));})},
@@ -56,5 +56,21 @@ describe('Part XIV approved campaign context',()=>{
   expect(b).toContain('strategy NOT approved');
   expect(b).toContain('Missing approvals: approved campaign strategy');
   expect(b.length).toBeLessThan(400);
+ });
+});
+describe('E55 brand core reaches the agent context',()=>{
+ const foundation={positioning:'Trusted care',values:['care'],personality:['caring'],palette:[{name:'Teal',hex:'#0E7490',use:'Primary'}],
+  typography:{heading:'Inter',body:'Inter',arabic:'Noto Naskh Arabic'},logoBrief:'A calm mark',guidelinesOutline:[]};
+ it('adds industry, offerings, palette and fonts from the approved company context and voice foundation',async()=>{
+  const {tx}=fakeTx({strategy,voice:{personality:'warm',preferredWords:[],bannedWords:['cheap'],foundation},
+   company:{industries:['DENTAL_CARE'],products:[{name:'Implants'}],audiences:[]}});
+  const ctx=await loadApprovedCampaignContext(tx as never,identity,'c1');
+  expect(ctx.brand?.rules).toEqual(expect.arrayContaining(['Industry: DENTAL CARE','Offerings: Implants','Brand colours: Primary Teal #0E7490']));
+  expect(contextPromptBlock(ctx)).toContain('Fonts: heading Inter, body Inter, Arabic Noto Naskh Arabic');
+ });
+ it('adds nothing when the company context or foundation is not approved',async()=>{
+  const {tx}=fakeTx({strategy,voice:{personality:'warm',preferredWords:[],bannedWords:[],foundation:null}});
+  const ctx=await loadApprovedCampaignContext(tx as never,identity,'c1');
+  expect((ctx.brand?.rules??[]).some(x=>x.startsWith('Industry')||x.startsWith('Brand colours'))).toBe(false);
  });
 });
