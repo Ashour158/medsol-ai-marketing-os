@@ -8,6 +8,7 @@ import {NotificationService} from '../notification.service.js';
 import {TenantBrandService} from '../tenant-brand.service.js';
 import {TenantRolePolicyService} from '../tenant-role-policy.service.js';
 import {AuthSessionService} from '../auth-session.service.js';
+import {idTokenSignInTime} from '../oidc-identity.js';
 import {Body,Controller,Get,Post,Param,Query,Req,ForbiddenException} from '@nestjs/common';
 import {ApproveObjectCommandSchema} from '@medsol/contracts';
 import {ApprovalService} from '../approval.service.js';
@@ -44,7 +45,7 @@ export class GovernanceHttpController {
   return this.sessions.enroll(req.identity,body?.password,req.headers['x-marketing-session-id']);
  }
  @Post('marketing/sessions')
- createSession(@Body() b:{expiresAt:number},@Req() req:MarketingHttpRequest){if(!req.identity)throw new ForbiddenException('OIDC required');return this.sessions.register(req.identity.organizationId,req.identity.userId,b?.expiresAt,req.identity.mfa,{authTime:req.identity.authTime,issuedAt:req.identity.issuedAt})}
+ async createSession(@Body() b:{expiresAt:number},@Req() req:MarketingHttpRequest){if(!req.identity)throw new ForbiddenException('OIDC required');const idTime=req.identity.authTime?undefined:await idTokenSignInTime(req.headers['x-marketing-id-token'],req.identity.subject);return this.sessions.register(req.identity.organizationId,req.identity.userId,b?.expiresAt,req.identity.mfa,{authTime:req.identity.authTime??idTime,issuedAt:req.identity.issuedAt})}
 
  @Post('marketing/sessions/revoke')
  revokeSession(@Req() req:MarketingHttpRequest){if(!req.identity)throw new ForbiddenException('OIDC required');return this.sessions.revoke(req.identity.organizationId,req.identity.userId,req.headers['x-marketing-session-id']!)}
