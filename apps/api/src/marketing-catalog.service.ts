@@ -1,5 +1,5 @@
 // Blueprint: WF24/AG-PRICE
-import {annualPlanView,reviewAnnualPlan,saveAnnualPlanDraft} from './annual-planning.js';
+import {annualPlanMyTargets,annualPlanView,reviewAnnualPlan,saveAnnualPlanDraft} from './annual-planning.js';
 import {nextQuarterDraft,quarterBounds,quarterlyView,reviewQuarterObjective} from './quarterly-planning.js';
 import {comparableBudget} from './configured-approval-gates.js';
 import {snapshotApprovalSteps} from './c1-approval-steps.js';
@@ -58,6 +58,7 @@ export class MarketingCatalogService {
     });
   }
   annualPlan(actor:VerifiedIdentity,year:unknown){return withMarketingTenant(this.db,actor.organizationId,tx=>annualPlanView(tx,actor,year));}
+  annualPlanMyTargets(actor:VerifiedIdentity,year:unknown){return withMarketingTenant(this.db,actor.organizationId,tx=>annualPlanMyTargets(tx,actor,year));}
   saveAnnualPlan(actor:VerifiedIdentity,body:unknown){return withMarketingTenant(this.db,actor.organizationId,tx=>saveAnnualPlanDraft(tx,actor,body));}
   reviewAnnualPlan(actor:VerifiedIdentity,id:string,body:unknown){return withMarketingTenant(this.db,actor.organizationId,tx=>reviewAnnualPlan(tx,actor,id,body));}
   quarter(actor:VerifiedIdentity,period:unknown){return withMarketingTenant(this.db,actor.organizationId,tx=>quarterlyView(tx,actor,period));}

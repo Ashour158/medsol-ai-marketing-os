@@ -1,5 +1,5 @@
 import {describe,expect,it} from 'vitest';
-import {draftAnnualPlanTargets,parsePlanInput,parsePlanTargets,summarizePlan,targetsPerYear} from './annual-plan.js';
+import {draftAnnualPlanTargets,parsePlanInput,parsePlanTargets,summarizePlan,targetsPerYear,periodBounds,targetProgress,targetsForRole,type PlanTarget} from './annual-plan.js';
 const base={year:2027,budgetMinor:1_000_001,currency:'EGP',goals:[{text:'Grow leads',metric:'leads',target:'+30%'}],strategies:[{title:'Local first',detail:'Win nearby'}],channels:['FACEBOOK','LINKEDIN','PAID_ADS'] as const};
 describe('E54 annual plan contract',()=>{
  it('drafts one target per chosen channel and spends the whole budget',()=>{
@@ -26,5 +26,35 @@ describe('E54 annual plan contract',()=>{
   const t=draftAnnualPlanTargets({budgetMinor:1000,channels:['FACEBOOK','PAID_ADS']});
   const s=summarizePlan(1000,t);expect(s.allocatedMinor).toBe(1000);expect(s.overBudget).toBe(false);expect(s.byRole.map(r=>r.roleKey)).toEqual(['media-buyer','social-manager']);
   expect(summarizePlan(500,t).overBudget).toBe(true);
+ });
+});
+
+describe('role targets (WF114)',()=>{
+ const t=(over:Partial<PlanTarget>={}):PlanTarget=>({roleKey:'social-manager',channel:'FACEBOOK',deliverable:'POST',cadence:'DAY',count:10,budgetMinor:0,...over});
+ it('finds the period that contains now (UTC; weeks start Monday)',()=>{
+  const now=new Date('2027-03-17T12:00:00Z');// Wednesday
+  expect(periodBounds('DAY',now).start.toISOString()).toBe('2027-03-17T00:00:00.000Z');
+  expect(periodBounds('WEEK',now).start.toISOString()).toBe('2027-03-15T00:00:00.000Z');
+  expect(periodBounds('WEEK',now).end.toISOString()).toBe('2027-03-22T00:00:00.000Z');
+  expect(periodBounds('MONTH',now).end.toISOString()).toBe('2027-04-01T00:00:00.000Z');
+  expect(periodBounds('QUARTER',now).start.toISOString()).toBe('2027-01-01T00:00:00.000Z');
+  expect(periodBounds('YEAR',now).end.toISOString()).toBe('2028-01-01T00:00:00.000Z');
+  expect(periodBounds('WEEK',new Date('2027-03-21T23:00:00Z')).start.toISOString()).toBe('2027-03-15T00:00:00.000Z');
+ });
+ it('measures pace and remaining work from approved drafts',()=>{
+  const p=targetProgress(t(),{drafted:6,approved:2},new Date('2027-03-17T12:00:00Z'));
+  expect(p).toMatchObject({measured:true,required:10,paceNeeded:5,remaining:8,onTrack:true});
+  expect(targetProgress(t(),{drafted:3,approved:3},new Date('2027-03-17T12:00:00Z')).onTrack).toBe(false);
+  expect(targetProgress(t(),{drafted:0,approved:0},new Date('2027-03-17T00:00:00Z')).onTrack).toBe(true);
+ });
+ it('never invents progress for channels with no measurable output',()=>{
+  expect(targetProgress(t({channel:'EVENTS'}),{drafted:4,approved:4},new Date('2027-03-17T12:00:00Z'))).toMatchObject({measured:false,drafted:null,approved:null,remaining:null,onTrack:null});
+  expect(targetProgress(t(),null,new Date('2027-03-17T12:00:00Z')).measured).toBe(false);
+ });
+ it('shows a role only its own targets, unless the viewer sees the whole plan',()=>{
+  const all=[t(),t({roleKey:'media-buyer',channel:'PAID_ADS'})];
+  expect(targetsForRole(all,'social-manager',false)).toHaveLength(1);
+  expect(targetsForRole(all,null,false)).toHaveLength(0);
+  expect(targetsForRole(all,null,true)).toHaveLength(2);
  });
 });

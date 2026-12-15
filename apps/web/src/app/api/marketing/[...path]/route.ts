@@ -624,7 +624,7 @@ async function forward(request: NextRequest, context: { params: Promise<{ path: 
        (path.length===2&&id==="quarterly"&&request.method==="GET")||
        (path.length===3&&request.method==="POST"&&((id==="quarterly"&&path[2]==="rollover")||path[2]==="review")))) ||
       // Part XVIII E54 annual plan: read a year, save a draft, submit and decide
-      (resource === "annual-plan" && !((path.length===1&&request.method==="GET")||(path.length===2&&path[1]==="draft"&&request.method==="POST")||
+      (resource === "annual-plan" && !((path.length===1&&request.method==="GET")||(path.length===2&&path[1]==="draft"&&request.method==="POST")||(path.length===2&&path[1]==="my-targets"&&request.method==="GET")||
        (path.length===3&&path[2]==="review"&&request.method==="POST"))) ||
       (resource === "products" && !((path.length===1&&request.method==="GET")||(path.length===2&&id==="synthetic-price-proposals"&&["GET","POST"].includes(request.method)))) ||
       (resource === "campaigns" && !(
