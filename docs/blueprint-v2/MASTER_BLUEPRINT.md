@@ -22,7 +22,7 @@
 | XV | v2.9: R8 hardening and brain depth (approved 7 December 2026) | none (extends existing owners) |
 | XVI | v3.0: workspace experience rebuild (approved 9 December 2026) | WF98–WF99 |
 | XVII | v3.1: scale, self-serve and customer plane (**proposed**, 10 December 2026) | E51–E53, WF100–WF109 (proposed; registered by the tranche that delivers their code) |
-| XVIII | v3.2 proposal: operating-system vision — role surfaces, brand core, studios and the yearly cycle (**proposed**, 14 December 2026) | E54–E55, WF110–WF115 (proposed; registered only after owner approval) |
+| XVIII | v3.2: operating-system vision — role surfaces, brand core, studios and the yearly cycle (**approved by the owner, 15 December 2026**) | E54–E55, WF110–WF121 (approved; registered by lane A, built by the tranches that deliver their code) |
 
 
 **Document date:** 18 November 2026  
@@ -2857,9 +2857,9 @@ Use a salted, versioned memory-hard password hash and bounded verification concu
 
 Before enabling on a pilot tenant, exercise enrollment, sign-in, an authorized workspace read, logout and recovery with a restricted PostgreSQL runtime. Test expired, replayed and concurrently redeemed links, disabled or revoked members, cross-tenant email collisions, required MFA, administrative step-up, throttling and unchanged Microsoft login. Verify both languages on phone and desktop. Record independent acceptance separately.
 
-# Part XVIII — Operating-system vision: roles, brand core, studios and the yearly cycle (v3.2 proposal)
+# Part XVIII — Operating-system vision: roles, brand core, studios and the yearly cycle (v3.2, approved 15 December 2026)
 
-**Status: owner requirements recorded 14 December 2026; registry amendment proposed, not yet applied.** Only lane A edits `packages/contracts/src/blueprint-v2.ts`. Until the owner approves this Part, the IDs below (E54, E55, WF110–WF115) are proposals. Nothing here relaxes Part XVII.0: no external effects, maker is never checker, tenant isolation and audit hold for every item.
+**Status: approved by the owner on 15 December 2026.** The owner approved E54, E55 and WF110–WF115, asked for more automation (XVIII.6, WF116–WF121), decided that the first AI plan draft is template-based with no model call until a provider is authorized, and asked for the specialist roles (media buyer, social manager, community manager, event planner) to be built with the rest. Only lane A edits `packages/contracts/src/blueprint-v2.ts`: lane A registers the IDs; this Part is the scope they cite. Nothing here relaxes Part XVII.0: no external effects, maker is never checker, tenant isolation and audit hold for every item.
 
 ## XVIII.1 What the owner asked for
 
@@ -2928,3 +2928,18 @@ Acceptance (all with synthetic data in a disposable environment):
 4. Approval creates role-owned items with targets. A second role cannot see or edit another role's items. The ledger shows target, drafted, approved and published counts.
 5. An agent draft can reach publication readiness only through that role holder's own approval. Self-approval is refused.
 6. No acceptance is recorded without an independent human signature. All new rows carry FORCE RLS, audit events and routes appear in the permission map, BFF allowlist and route tests.
+
+## XVIII.6 Smart automation (owner asked for more; WF116–WF121)
+
+Rule for all of them: automation prepares, schedules, scores and nudges. It never approves, publishes, spends or contacts a customer. Every automatic step is labelled as automatic, audited and reversible. All run as deterministic, rule-based jobs first; a model-backed version waits for an authorized provider.
+
+- **WF116 Daily production queue.** Each night the distributed targets (WF114) create that day's draft slots per role (for example ten Facebook posts). A drafting agent fills them through WF115. Missed slots roll forward or raise a flag; nothing is silently dropped.
+- **WF117 Brand consistency gate.** Before an asset reaches review, deterministic checks score it against the brand core (palette, banned words, required disclaimers, tone markers). The score and findings are shown to the reviewer. A failed gate blocks submission, never approval.
+- **WF118 Approval nudges and escalation.** Targets waiting on a reviewer past their SLA nudge the reviewer, then the CMO. Reuses the notification outbox and approval deadlines.
+- **WF119 Plan drift watch.** Compares actual spend and output with the approved plan weekly. Over-spend, under-delivery or an idle channel raises an alert to the CMO with a proposed amendment (WF113 path), never an automatic change.
+- **WF120 Learning loop.** Weekly and quarterly, summarize what performed against each target and carry it into the next plan draft as evidence, not as a decision.
+- **WF121 Repurposing and reuse.** An approved asset proposes derived drafts (other channel, length, language) into the owner's queue. Uses the existing content reuse plans.
+
+## XVIII.7 Specialist roles (owner: "build all of them")
+
+The four specialist roles from XVII.14 (media buyer, social manager, community manager, event planner) are built in the same programme, after the brand core and before year close. Each gets a role template in `access-catalog.ts`, a home queue and dashboard (XVIII.4), and its share of the distributed targets (WF114). Their ad-spend and publishing rights stay at the existing approval gates. No role template removes maker≠checker.
