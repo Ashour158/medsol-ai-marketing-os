@@ -65,6 +65,15 @@ export class PlanningHttpController {
  @Post('marketing/objectives')
  createObjective(@Body() b:Parameters<MarketingCatalogService['createObjective']>[2],@Req() req:MarketingHttpRequest){return this.catalog.createObjective(req.headers['x-organization-id'],req.identity,b)}
 
+ @Get('marketing/annual-plan')
+ annualPlan(@Req() req:MarketingHttpRequest,@Query('year') year:unknown){return this.catalog.annualPlan(req.identity,year)}
+
+ @Post('marketing/annual-plan/draft')
+ saveAnnualPlan(@Req() req:MarketingHttpRequest,@Body() b:unknown){return this.catalog.saveAnnualPlan(req.identity,b)}
+
+ @Post('marketing/annual-plan/:id/review')
+ reviewAnnualPlan(@Req() req:MarketingHttpRequest,@Param('id') id:string,@Body() b:unknown){return this.catalog.reviewAnnualPlan(req.identity,id,b)}
+
  @Get('marketing/objectives/quarterly')
  quarter(@Req() req:MarketingHttpRequest,@Query('period') period:unknown){return this.catalog.quarter(req.identity,period)}
 
