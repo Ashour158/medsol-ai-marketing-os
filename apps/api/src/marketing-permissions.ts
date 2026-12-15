@@ -675,6 +675,8 @@ export function permissionForMarketingRoute(method: string, path: string): Marke
   if(method==='POST'&&(path==='/marketing/objectives/quarterly/rollover'||/^\/marketing\/objectives\/[A-Za-z0-9_-]{1,128}\/review$/.test(path)))return 'MANAGE_OBJECTIVE';
   // Part XVIII E54 annual plan: the service enforces budget:view, budget:manage and campaign:approve, and a different decider
   if (method === 'GET' && path === '/marketing/annual-plan') return 'READ_PORTFOLIO';
+  // WF115: producing a draft for a target runs an agent; fine checks (agents:run, target role) are in the service.
+  if (method === 'POST' && /^\/marketing\/annual-plan\/targets\/[A-Za-z0-9_-]{1,128}\/produce$/.test(path)) return 'EXECUTE_WORKFLOW';
   if (method === 'POST' && (path === '/marketing/annual-plan/draft' || /^\/marketing\/annual-plan\/[A-Za-z0-9_-]{1,128}\/review$/.test(path))) return 'MANAGE_OBJECTIVE';
   if (method === 'POST' && path === '/marketing/objectives') return 'MANAGE_OBJECTIVE';
   if (method === 'POST' && path === '/marketing/campaigns') return 'MANAGE_CAMPAIGN';

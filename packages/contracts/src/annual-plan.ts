@@ -88,3 +88,18 @@ export function summarizePlan(budgetMinor:number,targets:readonly PlanTarget[]):
   byRole:PLAN_ROLE_KEYS.filter(k=>roles.has(k)).map(k=>({roleKey:k,...roles.get(k)!})),
   byChannel:targets.map(t=>({channel:t.channel,budgetMinor:t.budgetMinor,sharePct:allocated?Math.round(t.budgetMinor*1000/allocated)/10:0}))};
 }
+
+// WF115 — governed agent production: what one distributed target asks the drafting studio for.
+export type ProductionKind='SOCIAL_POST'|'EMAIL'|'AD_COPY'|'BLOG_OUTLINE';
+export interface ProductionRequest{kind:ProductionKind;channel:string;brief:string}
+const PRODUCTION_MAP:Partial<Record<PlanChannel,{kind:ProductionKind;channel:string}>>={
+ FACEBOOK:{kind:'SOCIAL_POST',channel:'FACEBOOK'},INSTAGRAM:{kind:'SOCIAL_POST',channel:'INSTAGRAM'},LINKEDIN:{kind:'SOCIAL_POST',channel:'LINKEDIN'},
+ X:{kind:'SOCIAL_POST',channel:'X'},TIKTOK:{kind:'SOCIAL_POST',channel:'TIKTOK'},EMAIL:{kind:'EMAIL',channel:'EMAIL'},
+ BLOG:{kind:'BLOG_OUTLINE',channel:'BLOG'},PAID_ADS:{kind:'AD_COPY',channel:'GOOGLE_ADS'}};
+/** The studio request for one target, or null when no studio drafts that channel yet (video, events and community stay human-made). Goals and strategy are context only. */
+export function productionRequestFor(target:Pick<PlanTarget,'channel'|'deliverable'>,goals:readonly PlanGoal[],strategies:readonly PlanStrategy[]):ProductionRequest|null{
+ const m=PRODUCTION_MAP[target.channel];if(!m)return null;
+ const goal=goals[0],strategy=strategies[0];
+ const brief=[target.deliverable,goal?'Goal: '+goal.text+' ('+goal.metric+' '+goal.target+')':'',strategy?'Strategy: '+strategy.title+' — '+strategy.detail:''].filter(Boolean).join('. ').slice(0,1500);
+ return{kind:m.kind,channel:m.channel,brief};
+}

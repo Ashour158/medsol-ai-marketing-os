@@ -3,11 +3,12 @@ import {SyntheticConversionService} from '../synthetic-conversion.service.js';
 import {buildCustomerDeliveryDossier} from '../customer-delivery-dossier.js';
 import {DailyBriefService} from '../daily-brief.service.js';
 import {MarketingPerformanceService} from '../marketing-performance.service.js';
+import {ContentDraftingService} from '../content-drafting.service.js';
 import {BrandMasterService} from '../brand-master.service.js';
 import {MarketingLearningService} from '../marketing-learning.service.js';
 import {MarketingCatalogService} from '../marketing-catalog.service.js';
 import {MarketingReadService} from '../marketing-read.service.js';
-import {Body,Controller,Get,Post,Param,Query,Req} from '@nestjs/common';
+import {BadRequestException,Body,Controller,Get,Post,Param,Query,Req} from '@nestjs/common';
 import {CreateCampaignCommandSchema,TransitionCampaignCommandSchema} from '@medsol/contracts';
 import {CampaignService} from '../campaign.service.js';
 import type {MarketingHttpRequest,MarketingHttpBody} from '../marketing-http.js';
@@ -23,6 +24,7 @@ export class PlanningHttpController {
   private readonly performance:MarketingPerformanceService,
   private readonly conversion:SyntheticConversionService,
   private readonly briefs:DailyBriefService,
+  private readonly drafting:ContentDraftingService,
  ){}
 
  @Get('marketing/journeys/:id')
@@ -73,6 +75,17 @@ export class PlanningHttpController {
 
  @Post('marketing/annual-plan/:id/review')
  reviewAnnualPlan(@Req() req:MarketingHttpRequest,@Param('id') id:string,@Body() b:unknown){return this.catalog.reviewAnnualPlan(req.identity,id,b)}
+
+ /** WF115: a template-only draft for one target, owned by the requester. It cannot approve or publish; review stays with the role holder. */
+ @Post('marketing/annual-plan/targets/:targetId/produce')
+ async produceTarget(@Req() req:MarketingHttpRequest,@Param('targetId') targetId:string,@Body() b:unknown){
+  const body=(b??{}) as Record<string,unknown>;
+  const extra=Object.keys(body).filter(k=>k!=='campaignId');if(extra.length)throw new BadRequestException('Unknown field: '+extra[0]);
+  const {planId,request}=await this.catalog.productionRequest(req.identity,targetId);
+  const draft=await this.drafting.generate(req.identity,{...request,...(body.campaignId?{campaignId:body.campaignId}:{})},{templateOnly:true});
+  await this.catalog.recordProduction(req.identity,planId,targetId,draft.id);
+  return{draft,targetId,modelCall:false as const,externalEffectsAuthorized:false as const,requiresHumanReview:true as const};
+ }
 
  @Get('marketing/objectives/quarterly')
  quarter(@Req() req:MarketingHttpRequest,@Query('period') period:unknown){return this.catalog.quarter(req.identity,period)}

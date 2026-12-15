@@ -52,9 +52,9 @@ export default function AnnualPlan({session}:{session:WorkspaceSession}){
   </div>}
   {plan&&<>
    <h3>{tr("Who delivers what")}</h3>
-   <table className="ui-table"><thead><tr><th>{tr("Role")}</th><th>{tr("Channel")}</th><th>{tr("Target")}</th><th>{tr("Budget")}</th></tr></thead><tbody>
+   <table className="ui-table"><thead><tr><th>{tr("Role")}</th><th>{tr("Channel")}</th><th>{tr("Target")}</th><th>{tr("Budget")}</th>{plan?.status==="APPROVED"&&<th/>}</tr></thead><tbody>
     {targets.map((t,i)=><tr key={t.roleKey+t.channel+t.deliverable}><td>{tr(ROLE_LABEL[t.roleKey])}</td><td>{t.channel.replace(/_/g," ")}</td>
-     <td>{editable?<><input aria-label={tr("Count")} type="number" min={1} max={1000} value={t.count} style={{width:"5rem"}} onChange={e=>setTargets(setTargetCount(targets,i,Number(e.target.value)))}/> {tr(CADENCE_LABEL[t.cadence])}</>:describeTarget(t)}</td><td>{money(t.budgetMinor)}</td></tr>)}
+     <td>{editable?<><input aria-label={tr("Count")} type="number" min={1} max={1000} value={t.count} style={{width:"5rem"}} onChange={e=>setTargets(setTargetCount(targets,i,Number(e.target.value)))}/> {tr(CADENCE_LABEL[t.cadence])}</>:describeTarget(t)}</td><td>{money(t.budgetMinor)}</td>{plan?.status==="APPROVED"&&<td>{(t as PlanTarget&{id?:string}).id&&<button className="ui-btn" disabled={busy} onClick={()=>void act(()=>apiJson("annual-plan/targets/"+(t as PlanTarget&{id:string}).id+"/produce",{method:"POST",body:{}}),"A template draft is ready in Content for your review. Nothing is published.")}>{tr("Draft one")}</button>}</td>}</tr>)}
    </tbody></table>
    {editable&&<button className="ui-btn" disabled={busy} onClick={()=>save(true)}>{tr("Save my changes")}</button>}
    <h3>{tr("Where the money goes")}</h3>

@@ -4545,6 +4545,8 @@ const AR:Readonly<Record<string,string>>={
  "Year":"السنة",
  "Yearly budget":"الميزانية السنوية",
  "Yearly plan":"الخطة السنوية",
+ "A template draft is ready in Content for your review. Nothing is published.":"مسودة من قالب جاهزة في المحتوى لمراجعتك. لم يُنشر أي شيء.",
+ "Draft one":"صِغ مسودة",
 };
 /** True when the English operator message has an Arabic entry (used by the web key-coverage test). */
 export function hasPilotArabic(english:string):boolean{return Object.hasOwn(AR,english)&&!!AR[english];}
