@@ -4545,6 +4545,8 @@ const AR:Readonly<Record<string,string>>={
  "Year":"السنة",
  "Yearly budget":"الميزانية السنوية",
  "Yearly plan":"الخطة السنوية",
+ "Register your brand":"سجّل علامتك التجارية",
+ "Studios, the calendar and publishing all need a registered brand. Add the first one.":"تحتاج الاستوديوهات والتقويم والنشر إلى علامة تجارية مسجّلة. أضف العلامة الأولى.",
  "A template draft is ready in Content for your review. Nothing is published.":"مسودة من قالب جاهزة في المحتوى لمراجعتك. لم يُنشر أي شيء.",
  "Draft one":"صِغ مسودة",
 };
