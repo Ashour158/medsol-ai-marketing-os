@@ -483,6 +483,24 @@ export const TARGET_ENGINES = [
     "owner": "Compliance Engineering",
     "state": "PARTIAL",
     "blocker": "Approved Part XVII (v3.1, 10 December 2026) as XVII.7, with Ahmed Zayed named as the accountable regulatory owner for all three regional packs. Delivered in the same tranche that registers it: the pack schema and a validator that names the failing field, the four floor checks (consent, exact approval, tenant scope, maker not equal to checker), ed25519 verification against a configured key id, append-only activation that refuses a version that is not newer, staleness evidence for approvals a new version now fails, the pack id and version bound into the digested approval scope, re-affirmation periods copied onto the approval record, an explicit single-approver fact, an append-only rule-change log, and a validation CLI a third party can run without platform source. The three regional packs (Egypt EDA, Saudi SFDA, UAE licence) ship as data with dated sources, unsigned until the release environment signs them. Remaining: the regulatory owner\'s line-by-line sign-off of the rule wording, a managed key service (the deploy environment holds the key today), and independent acceptance."
+  },
+  {
+    "id": "E54",
+    "name": "Annual Operating Cycle",
+    "goal": "E38 · Extend planning and E06 campaign strategy with yearly goals, strategies, a budget envelope, quarterly slices and carry-over.",
+    "release": "R2",
+    "owner": "CampaignService",
+    "state": "PARTIAL",
+    "blocker": "Part XVIII. E38 and E25 already delivered MarketingPlanLine and the shared approval path. Remaining: implement the annual plan, quarterly breakdown, year close and carry-over, then obtain independent acceptance."
+  },
+  {
+    "id": "E55",
+    "name": "Brand Core",
+    "goal": "E02 · Combine the brand kit, voice, tone, industry, offerings and claims policy with E01 business discovery through BrandMasterRevision.",
+    "release": "R1",
+    "owner": "BrandMasterRevision",
+    "state": "PARTIAL",
+    "blocker": "Part XVIII. Claude delivered a read model and guided view in tranche 1 (PR #373) using existing data without a new table. Remaining: unify the approved revision, expose claims to reviewers and obtain independent acceptance."
   }
 ] as const satisfies readonly TargetDomain[];
 export const TARGET_WORKFLOWS = [
@@ -1400,6 +1418,114 @@ export const TARGET_WORKFLOWS = [
     "owner": "Compliance Engineering",
     "state": "PARTIAL",
     "blocker": "Approved Part XVII (v3.1, 10 December 2026) as XVII.7. Delivered: schema validation with named field errors, floor rejection naming the floor, ed25519 verification against the configured key id, append-only activation that refuses a version that is not newer and supersedes the previous one, staleness evidence for approvals the new version now fails, re-affirmation periods and the single-approver fact on the approval record, and a CLI that validates a third-party pack without platform source. Remaining: the regulatory owner\'s wording sign-off, the managed key service, and independent acceptance."
+  },
+  {
+    "id": "WF110",
+    "name": "Brand core onboarding",
+    "goal": "E02 · Guide the first administrator through kit, voice, industry and offerings and propose a revision for independent approval.",
+    "release": "R1",
+    "owner": "BrandMasterRevision",
+    "state": "PARTIAL",
+    "blocker": "Part XVIII. Tranche 1 (PR #373) delivered the guided brand view. Remaining: add the first-run redirect from WF98, submit revisions for independent approval and obtain acceptance."
+  },
+  {
+    "id": "WF111",
+    "name": "Year close",
+    "goal": "E38 · Archive the plan, results, lessons and brand review and open the next year in draft.",
+    "release": "R2",
+    "owner": "CampaignService",
+    "state": "NOT_IMPLEMENTED",
+    "blocker": "Part XVIII. The E54 year-end archive and controlled carry-over to the next draft are missing."
+  },
+  {
+    "id": "WF112",
+    "name": "Annual plan and budget draft",
+    "goal": "E38 · Use CMO goals and strategies, E55 brand context and prior results to propose a plan and budget.",
+    "release": "R2",
+    "owner": "CampaignService",
+    "state": "NOT_IMPLEMENTED",
+    "blocker": "Part XVIII. Build the deterministic template first and label the AI draft and its template basis. No provider calls without owner authorization."
+  },
+  {
+    "id": "WF113",
+    "name": "Plan review and approval",
+    "goal": "E25 · Show the CMO plan, budget and spend by channel and campaign before an independent decision.",
+    "release": "R1",
+    "owner": "ApprovalService",
+    "state": "NOT_IMPLEMENTED",
+    "blocker": "Part XVIII. The annual comparison and approval handoff are missing. The drafter cannot approve the plan."
+  },
+  {
+    "id": "WF114",
+    "name": "Role distribution",
+    "goal": "E37 · Distribute an approved plan into role-owned work with volume targets and WF42 cadence.",
+    "release": "R1",
+    "owner": "MarketingWorkflowService",
+    "state": "NOT_IMPLEMENTED",
+    "blocker": "Part XVIII. Plan allocation, role-specific visibility and target scheduling are missing."
+  },
+  {
+    "id": "WF115",
+    "name": "Governed agent production",
+    "goal": "E27 · Combine brand core, strategy, objective and campaign for a distributed target and route the studio draft to its role holder for review.",
+    "release": "R3",
+    "owner": "GovernedModelService",
+    "state": "NOT_IMPLEMENTED",
+    "blocker": "Part XVIII. The shared context and target-to-studio handoff are missing. The drafting agent cannot approve or publish."
+  },
+  {
+    "id": "WF116",
+    "name": "Daily production queue",
+    "goal": "E37 · Create daily draft slots nightly from WF114 role targets and fill them through WF115.",
+    "release": "R1",
+    "owner": "MarketingWorkflowService",
+    "state": "NOT_IMPLEMENTED",
+    "blocker": "Part XVIII. Slot creation and explicit rollover or flagging of missed work are missing."
+  },
+  {
+    "id": "WF117",
+    "name": "Brand consistency gate",
+    "goal": "E13 · Score palette, banned words, disclaimers and tone against E55 before review. Show findings to the reviewer.",
+    "release": "R2",
+    "owner": "BrandMasterService",
+    "state": "NOT_IMPLEMENTED",
+    "blocker": "Part XVIII. Build deterministic scoring and block failed submissions. The gate must never decide approval."
+  },
+  {
+    "id": "WF118",
+    "name": "Approval nudges and escalation",
+    "goal": "E25 · Use existing approval deadlines and the notification outbox to remind the reviewer and then escalate to the CMO.",
+    "release": "R1",
+    "owner": "ApprovalService",
+    "state": "NOT_IMPLEMENTED",
+    "blocker": "Part XVIII. Overdue target reminders and the escalation sequence are missing."
+  },
+  {
+    "id": "WF119",
+    "name": "Plan drift watch",
+    "goal": "E38 · Compare weekly spend and output against approved targets and alert the CMO to overspend, under-delivery or idle channels.",
+    "release": "R2",
+    "owner": "CampaignService",
+    "state": "NOT_IMPLEMENTED",
+    "blocker": "Part XVIII. Build the weekly comparison and proposed amendment through WF113. Never change the approved plan automatically."
+  },
+  {
+    "id": "WF120",
+    "name": "Learning loop",
+    "goal": "E23 · Summarize performance against each target weekly and quarterly for the next plan draft.",
+    "release": "R3",
+    "owner": "MarketingLearningService",
+    "state": "NOT_IMPLEMENTED",
+    "blocker": "Part XVIII. The target summaries and evidence handoff to WF112 are missing. Evidence cannot decide the plan."
+  },
+  {
+    "id": "WF121",
+    "name": "Repurposing and reuse",
+    "goal": "E11 · Use WF60 content reuse plans to propose channel, length and language variants of an approved asset.",
+    "release": "R2",
+    "owner": "Creative & DAM",
+    "state": "NOT_IMPLEMENTED",
+    "blocker": "Part XVIII. The approved asset trigger and routing of derived drafts to the owner’s queue are missing."
   }
 ] as const satisfies readonly TargetDomain[];
 export const TARGET_STUDIOS = [
@@ -1663,7 +1789,7 @@ export const TARGET_PERSONAS = [
 ] as const satisfies readonly TargetAlias[];
 export const TARGET_BLUEPRINT_VERSION='3.0' as const;
 /** The date this registry revision records, used to check that a deferred review date is in the future. */
-export const TARGET_AS_OF_DATE='2026-12-10' as const;
+export const TARGET_AS_OF_DATE='2026-12-15' as const;
 /** The lifecycle order of the states, for reports and for reading the rules table. */
 export const TARGET_STATES:readonly TargetState[]=['NOT_IMPLEMENTED','DRAFT_ONLY','PARTIAL','BUILT_AWAITING_ACCEPTANCE','VERIFIED_IMPLEMENTED','DEFERRED','BLOCKED_EXTERNAL'];
 /** Every state change has a stated entry condition. VERIFIED_IMPLEMENTED is reachable only from PARTIAL, and only
@@ -1721,7 +1847,7 @@ export function assertRegistryStates():void{
  const problems=registryStateProblems([TARGET_ENGINES,TARGET_WORKFLOWS,TARGET_STUDIOS]);
  if(problems.length)throw new Error('Registry state rules violated - '+problems.join('; '));
 }
-export const TARGET_COUNTS = {engines:52,workflows:102,studios:13,brains:10,personas:13} as const;
+export const TARGET_COUNTS = {engines:54,workflows:114,studios:13,brains:10,personas:13} as const;
 
 /** One claim was withdrawn before it became a row, and it is recorded here rather than deleted, because the reason it
  * was wrong is the defect this register keeps finding: a security review reported that the customer erasure path
