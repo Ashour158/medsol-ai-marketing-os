@@ -104,6 +104,16 @@ export interface TabLayout{version:number;entries:readonly TabLayoutEntry[];
  /** Optional per-role defaults: role key → tab ids pinned first. */
  rolePins?:Readonly<Record<string,readonly string[]>>}
 
+/** Part XVIII.4 default pinned tabs per role, used when the organization layout sets no pins for that role (max 8, org layout always wins). */
+export const ROLE_DEFAULT_PINS:Readonly<Record<string,readonly string[]>>={
+ 'media-buyer':['ads','budget','performance','leads','reports'],
+ 'social-manager':['social','calendar','content','creative','social-inbox','trends'],
+ 'community-manager':['community','social-inbox','ugc','leads','trends'],
+ 'event-planner':['events','field','engagements','collateral','tasks','budget'],
+ 'marketing-director':['cmo','budget','approvals','goals'],
+ 'marketing-manager':['campaigns','tasks','calendar','approvals'],
+ 'content-creator':['content','creative','tasks']
+};
 export function defaultTabLayout():TabLayout{
  return{version:1,entries:WORKSPACE_TABS.map(x=>({tabId:x.id,enabled:x.defaultEnabled,order:x.defaultOrder}))};
 }
@@ -132,7 +142,7 @@ export interface VisibleTab extends WorkspaceTab{label:string;order:number;pinne
 export const BRAND_SCOPED_TAB_IDS=['campaigns','content','approvals','inbox'] as const;
 export function visibleTabs(granted:readonly PermissionId[],layout:TabLayout=defaultTabLayout(),roleKey?:string,brandScoped=false):VisibleTab[]{
  const byId=new Map(layout.entries.map(e=>[e.tabId,e]));
- const pins=roleKey?layout.rolePins?.[roleKey]??[]:[];
+ const pins=roleKey?layout.rolePins?.[roleKey]??ROLE_DEFAULT_PINS[roleKey]??[]:[];
  return WORKSPACE_TABS.filter(tab=>{
   if(!isPermissionId(tab.requiredPermission)||!granted.includes(tab.requiredPermission))return false;
   if(brandScoped&&!(BRAND_SCOPED_TAB_IDS as readonly string[]).includes(tab.id))return false;
