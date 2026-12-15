@@ -188,4 +188,7 @@ export const CLOSEOUT_REMAINING:readonly RemainingWork[]=[
  {id:'WF101',internal:null,external:[]},
  {id:'E53',internal:null,external:[]},
  {id:'WF106',internal:null,external:[]},
+ {id:'E54',internal:'Annual plan, quarterly slices, year close and carry-over',external:[]},
+ {id:'E55',internal:'Approved brand core revision and claims visibility',external:[]},
+ {id:'WF110',internal:'First-run redirect, revision submission and independent approval handoff',external:[]},
 ];
