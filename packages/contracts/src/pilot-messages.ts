@@ -4492,6 +4492,14 @@ const AR:Readonly<Record<string,string>>={
  "Studios need a brand to work on. Registering a brand does not approve a Brand Master or allow anything to be published.":"تحتاج الاستوديوهات إلى علامة تجارية للعمل عليها. تسجيل العلامة لا يعتمد دليل العلامة الرئيسي ولا يسمح بنشر أي شيء.",
  "Use at least one Latin letter or digit in the brand name so it can be given a web ID.":"استخدم حرفًا لاتينيًا واحدًا أو رقمًا واحدًا على الأقل في اسم العلامة التجارية ليُمنح معرّفًا على الويب.",
  "Web ID":"المعرّف على الويب",
+ "Community manager":"مدير المجتمع",
+ "Event planner":"منظم الفعاليات",
+ "Handles community, user content rights and lead hand-offs. Cannot approve.":"يدير المجتمع وحقوق محتوى المستخدمين وتسليم العملاء المحتملين. لا يملك صلاحية الاعتماد.",
+ "Media buyer":"مشتري الوسائط",
+ "Plans and prepares social posts for approval. Cannot approve or publish unapproved work.":"يخطط لمنشورات التواصل ويعدّها للاعتماد. لا يعتمد ولا ينشر عملًا غير معتمد.",
+ "Plans events, field activity and their materials. Cannot approve spend.":"يخطط للفعاليات والنشاط الميداني ومواده. لا يعتمد الإنفاق.",
+ "Prepares paid-media recommendations and budgets. Never spends or launches.":"يعدّ توصيات الإعلانات المدفوعة وميزانياتها. لا ينفق ولا يطلق أي إعلان.",
+ "Social media manager":"مدير وسائل التواصل الاجتماعي",
 };
 /** True when the English operator message has an Arabic entry (used by the web key-coverage test). */
 export function hasPilotArabic(english:string):boolean{return Object.hasOwn(AR,english)&&!!AR[english];}
