@@ -70,3 +70,18 @@ describe('authoritative revocable session', () => {
     expect(()=>assertRecentSignIn(stepUpSignInTime({authTime:ago(1)},{createdAt:ago(90),signInAt:ago(90)}),30,now)).toThrow(/Re-authentication required/);
   });
 });
+
+import {freshSignInFromClaims} from './oidc-identity.js';
+describe('freshSignInFromClaims',()=>{
+ const now=Date.parse('2026-12-15T12:00:00Z');
+ it('accepts a recent iat and prefers auth_time',()=>{
+  expect(freshSignInFromClaims({iat:now/1000-60},now)?.getTime()).toBe(now-60_000);
+  expect(freshSignInFromClaims({auth_time:now/1000-30,iat:now/1000-200},now)?.getTime()).toBe(now-30_000);
+ });
+ it('rejects old, future or missing times',()=>{
+  expect(freshSignInFromClaims({iat:now/1000-3600},now)).toBeUndefined();
+  expect(freshSignInFromClaims({iat:now/1000+3600},now)).toBeUndefined();
+  expect(freshSignInFromClaims({},now)).toBeUndefined();
+  expect(freshSignInFromClaims({iat:'x'},now)).toBeUndefined();
+ });
+});
