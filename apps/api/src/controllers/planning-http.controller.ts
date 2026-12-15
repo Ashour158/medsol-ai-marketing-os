@@ -70,6 +70,9 @@ export class PlanningHttpController {
  @Get('marketing/annual-plan')
  annualPlan(@Req() req:MarketingHttpRequest,@Query('year') year:unknown){return this.catalog.annualPlan(req.identity,year)}
 
+ @Get('marketing/annual-plan/my-targets')
+ annualPlanMyTargets(@Req() req:MarketingHttpRequest,@Query('year') year:unknown){return this.catalog.annualPlanMyTargets(req.identity,year)}
+
  @Post('marketing/annual-plan/draft')
  saveAnnualPlan(@Req() req:MarketingHttpRequest,@Body() b:unknown){return this.catalog.saveAnnualPlan(req.identity,b)}
 

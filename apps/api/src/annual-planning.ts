@@ -2,7 +2,7 @@
 // Extends the one approval engine and the audit trail; the draft is a deterministic template, never a model call.
 import {BadRequestException,ConflictException,ForbiddenException,NotFoundException} from '@nestjs/common';
 import type {Prisma} from '@prisma/client';
-import {draftAnnualPlanTargets,parsePlanInput,parsePlanTargets,productionRequestFor,summarizePlan,type PlanGoal,type PlanStrategy,type PlanTarget} from '@medsol/contracts';
+import {draftAnnualPlanTargets,parsePlanInput,parsePlanTargets,productionRequestFor,summarizePlan,periodBounds,targetProgress,targetsForRole,MEASURABLE_CHANNELS,type PlanGoal,type PlanStrategy,type PlanTarget} from '@medsol/contracts';
 import {resolveEffectivePermissions} from './effective-permissions.js';
 import {audit,authorize,exact,json,lock,str} from './x1-work-planning-domain.js';
 import {createGovernedApproval,decideGovernedApproval} from './approval.service.js';
@@ -93,4 +93,27 @@ export async function productionRequestForTarget(tx:Prisma.TransactionClient,act
 /** WF115: ties the produced draft to its target in the audit trail. The draft stays DRAFT for the role holder's own review; nothing is approved or published. */
 export async function recordTargetProduction(tx:Prisma.TransactionClient,actor:VerifiedIdentity,planId:string,targetId:string,draftId:string){
  await audit(tx,actor,'ANNUAL_PLAN_TARGET_PRODUCED','AnnualPlanTarget',targetId,{planId,draftId,source:'TEMPLATE'});
+}
+
+/**
+ * WF114: what the caller's role must deliver this period, from the APPROVED plan. Read model: no tasks are created per occurrence.
+ * Progress counts content drafts on the channel in the period (all holders of the role together). Channels with no draft output are shown unmeasured.
+ */
+export async function annualPlanMyTargets(tx:Prisma.TransactionClient,actor:VerifiedIdentity,rawYear:unknown,now:Date=new Date()){
+ const p=await resolveEffectivePermissions(tx,actor);
+ if(!p.permissions.includes('tasks:view'))throw new ForbiddenException('Missing permission tasks:view');
+ const year=yearOf(rawYear===undefined||rawYear===''||rawYear===null?now.getUTCFullYear():rawYear);
+ const plan=await load(tx,actor.organizationId,{year}),seesAll=p.permissions.includes('budget:view');
+ if(!plan||plan.status!=='APPROVED')return{year,roleKey:p.roleKey,planStatus:plan?.status??null,seesAll,targets:[],...offline};
+ const mine=targetsForRole(plan.targets,p.roleKey,seesAll),rows=[];
+ for(const t of mine){
+  let counts:{drafted:number;approved:number}|null=null;
+  if(MEASURABLE_CHANNELS.includes(t.channel)){
+   const{start,end}=periodBounds(t.cadence,now),where={organizationId:actor.organizationId,channel:{in:[t.channel,t.channel.toLowerCase()]},createdAt:{gte:start,lt:end}};
+   const [drafted,approved]=await Promise.all([tx.contentDraft.count({where:{...where,status:{not:'ARCHIVED'}}}),tx.contentDraft.count({where:{...where,status:'APPROVED'}})]);
+   counts={drafted,approved};
+  }
+  rows.push(targetProgress(t,counts,now));
+ }
+ return{year,roleKey:p.roleKey,planStatus:plan.status,seesAll,targets:rows,...offline};
 }
