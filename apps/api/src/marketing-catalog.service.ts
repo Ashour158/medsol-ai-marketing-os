@@ -1,4 +1,5 @@
 // Blueprint: WF24/AG-PRICE
+import {annualPlanView,reviewAnnualPlan,saveAnnualPlanDraft} from './annual-planning.js';
 import {nextQuarterDraft,quarterBounds,quarterlyView,reviewQuarterObjective} from './quarterly-planning.js';
 import {comparableBudget} from './configured-approval-gates.js';
 import {snapshotApprovalSteps} from './c1-approval-steps.js';
@@ -56,6 +57,9 @@ export class MarketingCatalogService {
       ...readPriceProposal(row),expired:!!row.scopeExpiresAt&&row.scopeExpiresAt<=new Date(),historicalOnly:true})),externalEffectsAuthorized:false};
     });
   }
+  annualPlan(actor:VerifiedIdentity,year:unknown){return withMarketingTenant(this.db,actor.organizationId,tx=>annualPlanView(tx,actor,year));}
+  saveAnnualPlan(actor:VerifiedIdentity,body:unknown){return withMarketingTenant(this.db,actor.organizationId,tx=>saveAnnualPlanDraft(tx,actor,body));}
+  reviewAnnualPlan(actor:VerifiedIdentity,id:string,body:unknown){return withMarketingTenant(this.db,actor.organizationId,tx=>reviewAnnualPlan(tx,actor,id,body));}
   quarter(actor:VerifiedIdentity,period:unknown){return withMarketingTenant(this.db,actor.organizationId,tx=>quarterlyView(tx,actor,period));}
   rollQuarter(actor:VerifiedIdentity,body:unknown){return withMarketingTenant(this.db,actor.organizationId,tx=>nextQuarterDraft(tx,actor,body));}
   reviewQuarter(actor:VerifiedIdentity,id:string,body:unknown){return withMarketingTenant(this.db,actor.organizationId,tx=>reviewQuarterObjective(tx,actor,id,body));}
