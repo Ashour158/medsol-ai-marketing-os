@@ -107,7 +107,7 @@ export function approvalKind(objectType:string):{label:string;tab:string|null}{
   CustomKpi:{label:"Custom KPI",tab:"goals"},MarketingConfigPackage:{label:"Configuration package",tab:"configuration"},PlanExchangeRate:{label:"Exchange rate",tab:"budget"},
   PublicationPlan:{label:"Publication plan",tab:"social"},EmailSend:{label:"Email rehearsal",tab:"email"},
   CustomMomentPlan:{label:"Custom moment",tab:"calendar"},SyntheticPricePromotionProposal:{label:"Price proposal",tab:"performance"},
-  QuarterObjective:{label:"Quarterly objective",tab:"goals"},PlanLine:{label:"Plan line",tab:"budget"},
+  AnnualPlan:{label:"Yearly plan",tab:"budget"},QuarterObjective:{label:"Quarterly objective",tab:"goals"},PlanLine:{label:"Plan line",tab:"budget"},
   PlanAmendment:{label:"Plan amendment",tab:"budget"},PlanScenario:{label:"Plan scenario",tab:"budget"},
   PurchaseOrderAmendment:{label:"Purchase order amendment",tab:"budget"},SocialCommunityCase:{label:"Community case",tab:"community"},
   MarketingPlanLine:{label:"Plan line",tab:"budget"},MarketingPurchase:{label:"Purchase request",tab:"budget"},
