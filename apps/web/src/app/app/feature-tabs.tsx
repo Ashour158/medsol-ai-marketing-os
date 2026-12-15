@@ -10,7 +10,7 @@ import CommunityWorkspace from "../../features/campaigns/CommunityWorkspace";
 import {RulesAdmin} from "../../features/admin-access";
 import {DashboardsHome} from "../../features/dashboards";
 import {AuditViewer} from "../../features/settings";
-import BrandVoice from "../../features/brand/BrandVoice";
+import BrandTab from "../../features/brand/BrandTab";
 import RegulatedReview from "../../features/compliance/RegulatedReview";
 import TrendsCompetitors from "../../features/trends/TrendsCompetitors";
 import QualitySafety from "../../features/quality/QualitySafety";
@@ -63,7 +63,7 @@ export const FEATURE_TABS:Readonly<Record<string,ComponentType<{session:Workspac
  settings:SettingsWorkspace,
  audit:AuditViewer,
  company:CompanyWorkspace,
- brand:BrandVoice,
+ brand:BrandTab,
  compliance:RegulatedReview,
  trends:TrendsCompetitors,
  quality:QualitySafety,

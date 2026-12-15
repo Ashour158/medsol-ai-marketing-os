@@ -43,3 +43,4 @@ export * from './provider-credential-usable.js';
 export * from './generation-reservation.js';
 export * from './provider-attestation.js';
 export * from './annual-plan.js';
+export * from './brand-core.js';
