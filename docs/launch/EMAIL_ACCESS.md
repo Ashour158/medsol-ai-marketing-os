@@ -22,3 +22,21 @@ Apply the Prisma migration and deploy matching API and web builds. This feature 
 ## Acceptance and rollback
 
 Test an empty workspace, an invited non-admin, wrong-tenant and expired links, session revocation, password recovery, MFA enforcement and a federated account. Verify restricted runtime RLS and no token exposure in responses or logs. To pause new registrations disable `MARKETING_EMAIL_REGISTRATION`. To disable all email access turn off `MARKETING_EMAIL_ACCESS` on both services and invalidate the proof signing key. Arrange alternate access for email-only members first. Keep the database migration and audit history.
+
+## Pilot host activation helper
+
+Run from the deployed repository on the Docker host using the account that manages the stack. The helper uses Python 3 and Docker Compose. Check the deployment without changing it first.
+
+```sh
+python3 infra/pilot/enable_email.py
+```
+
+The helper checks the running web endpoint, Compose secret isolation, the credential migration, forced row security and runtime grants. It reports the existing tenant mode without printing any secrets. It does not validate the sender with SendGrid or send mail.
+
+Before activation, verify that the running images and local tags match the intended release, and that the organization permits email sign-in. Use a dedicated Mail Send API key and a verified sender. Allow a short service restart. Run the following in an interactive server terminal.
+
+```sh
+python3 infra/pilot/enable_email.py --apply
+```
+
+In fixed mode this opts in the configured company only. In signed multi-company mode it enables both email registration and signed first-administrator onboarding. It never changes tenant resolution or disables Microsoft sign-in. It reuses configured mail credentials or prompts for missing ones locally, generates missing signing material for initial activation, keeps a private rollback copy under `infra/pilot/backups/`, and restarts only the API and web services. It attempts to restore the previous configuration on failure. Protect the backup just like the active secrets. After success back up the **new** directory key separately. Verify delivery to an authorized test mailbox and confirm the existing Microsoft sign-in still works.
