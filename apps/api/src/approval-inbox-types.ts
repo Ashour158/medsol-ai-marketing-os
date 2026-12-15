@@ -88,6 +88,7 @@ const DIRECT:Record<string,InboxTypeRule>={
 
 /** Governed approvals (createGovernedApproval): ApprovalService.approve refuses them; the owner decides. */
 const GOVERNED:Record<string,InboxTypeRule>={
+ AnnualPlan:owned('budget#annual-plan','/marketing/annual-plan/x/review',['campaign:approve'],src('annualPlan',undefined)),
  QuarterObjective:owned('goals#quarterly-objectives','/marketing/objectives/x/review',['campaign:approve'],src('marketingObjective',['name'])),
  CustomKpi:owned('goals','/marketing/kpis/custom/x/decide',['reports:manage'],src('customKpiDefinition',['name'])),
  CopyVariant:owned('content','/marketing/copy-variants/x/action',['creative:approve'],src('copyVariant',undefined,['createdBy'],{jsonTitle:['content','headline']}),{allBrands:false,section:'variants'}),

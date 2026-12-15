@@ -20,7 +20,7 @@ import LocalizationRelease from "../../features/localization/LocalizationRelease
 import TemplateLibrary from "../../features/templates/TemplateLibrary";
 import MotionStudio from "../../features/motion/MotionStudio";
 import WorkHome from "../../features/work/WorkHome";
-import PlansAndBudget from "../../features/planning/PlansAndBudget";
+import PlanningTab from "../../features/planning/PlanningTab";
 import EventsHome from "../../features/events/EventsHome";
 import FieldMarketing from "../../features/field/FieldMarketing";
 import ProfessionalEngagement from "../../features/engagements/ProfessionalEngagement";
@@ -71,7 +71,7 @@ export const FEATURE_TABS:Readonly<Record<string,ComponentType<{session:Workspac
  workflows:WorkflowStudio,
  blueprints:BlueprintStudio,
  tasks:WorkHome,
- budget:PlansAndBudget,
+ budget:PlanningTab,
  goals:GoalsWorkspace,
  events:EventsHome,
  field:FieldMarketing,
