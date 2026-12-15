@@ -78,6 +78,11 @@ describe('freshSignInFromClaims',()=>{
   expect(freshSignInFromClaims({iat:now/1000-60},now)?.getTime()).toBe(now-60_000);
   expect(freshSignInFromClaims({auth_time:now/1000-30,iat:now/1000-200},now)?.getTime()).toBe(now-30_000);
  });
+ it('accepts the five-minute back-dating Entra puts on iat, but not much older',()=>{
+  expect(freshSignInFromClaims({iat:now/1000-300},now)?.getTime()).toBe(now-300_000);
+  expect(freshSignInFromClaims({iat:now/1000-330},now)?.getTime()).toBe(now-330_000);
+  expect(freshSignInFromClaims({iat:now/1000-660},now)).toBeUndefined();
+ });
  it('rejects old, future or missing times',()=>{
   expect(freshSignInFromClaims({iat:now/1000-3600},now)).toBeUndefined();
   expect(freshSignInFromClaims({iat:now/1000+3600},now)).toBeUndefined();
