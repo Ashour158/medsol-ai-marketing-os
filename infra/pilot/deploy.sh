@@ -21,5 +21,7 @@ docker builder prune -af >/dev/null 2>&1 || true
 echo "== 6/6 Start"
 ./pilot.sh up -d
 ./pilot.sh ps
+echo "== Tidy old images (keeps anything used in the last 3 days for a quick rollback)"
+docker image prune -af --filter "until=72h" >/dev/null 2>&1 || true
 echo "Deployed commit: $(git -C "$root" rev-parse --short HEAD). $(free_gb) GB free."
 echo "Check the app: open https://<your-domain>/api/health and confirm the commit matches."
