@@ -56,10 +56,13 @@ export function objectiveFamily(objective:string){
  return OBJECTIVE_FAMILIES.find(f=>f.match.some(m=>t.includes(m)))??null;
 }
 
-const ZERO_DECIMAL=new Set(['JPY','KRW','VND','CLP','ISK','HUF']);
+/** Minor-unit exponent from ISO 4217 via Intl (JPY 0, USD 2, KWD and BHD 3); 2 when the code is unknown. */
+export function currencyMinorExponent(currency:string):number{
+ try{return new Intl.NumberFormat('en',{style:'currency',currency}).resolvedOptions().maximumFractionDigits??2;}catch{return 2;}
+}
 /** Formats minor units for a reviewer-facing sentence. */
 export function formatMinorAmount(minor:number,currency:string):string{
- const d=ZERO_DECIMAL.has(currency)?0:2;
+ const d=currencyMinorExponent(currency);
  return (minor/10**d).toLocaleString('en-GB',{minimumFractionDigits:d,maximumFractionDigits:d})+' '+currency;
 }
 

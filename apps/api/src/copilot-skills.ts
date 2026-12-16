@@ -1,7 +1,7 @@
 // Blueprint: WF96
 import {BadRequestException} from '@nestjs/common';
 import {STRATEGY_CHANNELS,type CampaignStrategy} from './campaign-strategy.js';
-import {ALLOCATION_METHOD,allocateBudget} from './budget-allocation.js';
+import {ALLOCATION_METHOD,allocateBudget,currencyMinorExponent} from './budget-allocation.js';
 
 /**
  * v2.8 Part XIV WF96 — marketing co-pilot skills (pure). The co-pilot only prepares structured drafts;
@@ -137,7 +137,7 @@ export function buildDraft(skill:Exclude<CopilotSkill,'REVIEW'>,a:Answers):Copil
  if(skill==='STRATEGY'){
   const channels=[...new Set(splitList(a.channels??'').map(c=>c.toUpperCase()).filter(c=>(STRATEGY_CHANNELS as readonly string[]).includes(c)))];
   const use=channels.length?channels:['SOCIAL'];
-  const budgetMinor=Math.round(Number(a.budget??0)*100),currency=(a.currency??'EGP').toUpperCase(),objectives=splitList(a.objectives??'');
+  const currency=(a.currency??'EGP').toUpperCase(),budgetMinor=Math.round(Number(a.budget??0)*10**currencyMinorExponent(currency)),objectives=splitList(a.objectives??'');
   // Part XVII (XVII.3): the split comes from the allocator, so the display split and the tactics cannot disagree.
   // splitBudget stays as the equal-split fallback for a plan the allocator cannot place.
   const allocation=allocateBudget({totalMinor:budgetMinor,currency,channels:use,objective:objectives[0]??''});
