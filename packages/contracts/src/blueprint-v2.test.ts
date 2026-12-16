@@ -4,6 +4,12 @@ import {TARGET_ENGINES,TARGET_WORKFLOWS,TARGET_STUDIOS,TARGET_BRAINS,TARGET_PERS
   type TargetDomain} from './blueprint-v2.js';
 
 /** Registry IDs promoted to PARTIAL by delivered tranches. Each tranche APPENDS its own line (merge: keep every line). */
+it('tracks the A8 isolation floor without promoting production readiness',()=>{
+ expect(TARGET_ENGINES.find(row=>row.id==='E50')).toMatchObject({
+  state:'PARTIAL',blocker:expect.stringContaining('187-table FORCE RLS minimum')
+ });
+});
+
 describe('Round 3 capability scope',()=>{
  it('records boundaries for reviewed workflows, dashboards and skill canaries',()=>{
   expect(TARGET_WORKFLOWS.find(row=>row.id==='WF54')).toMatchObject({
