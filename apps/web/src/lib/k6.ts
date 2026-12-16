@@ -11,7 +11,7 @@ export const PRODUCT_TYPE_LABELS:Record<string,string>={RX_DRUG:"Prescription me
 export const STATUS_LABELS:Record<string,string>={DRAFT:"Draft",IN_REVIEW:"In review",APPROVED:"Approved",REJECTED:"Rejected",SUPERSEDED:"Superseded",CHECKS_FAILED:"Checks failed",
  READY_FOR_REVIEW:"Ready for review",REVIEW_REQUIRED:"Re-review required",EXPIRED:"Expired",WITHDRAWN:"Withdrawn",OPEN:"Open",INVESTIGATING:"Investigating",ACTION_PLANNED:"Action planned",
  VERIFYING:"Verifying",CLOSED:"Closed",REPORTED:"Reported",ACKNOWLEDGED:"Acknowledged",FORWARDED:"Forwarded to owner",CLOSED_NOT_SAFETY:"Closed — not a safety case",
- FIXING:"Fixing",RESOLVED:"Resolved",ACCEPTED_RISK:"Risk accepted",RISING_FAST:"Rising fast",RISING:"Rising",STEADY:"Steady",COOLING:"Cooling"};
+ FIXING:"Fixing",RESOLVED:"Resolved",ACCEPTED_RISK:"Risk accepted",RISING_FAST:"Rising fast",NEW:"New, no earlier week to compare",RISING:"Rising",STEADY:"Steady",COOLING:"Cooling"};
 export const label=(map:Record<string,string>,v:string)=>map[v]??v.toLowerCase().replace(/_/g," ").replace(/^\w/,c=>c.toUpperCase());
 export const statusLabel=(v:string)=>label(STATUS_LABELS,v);
 /** Turns API errors into actionable text; names the missing permission. */

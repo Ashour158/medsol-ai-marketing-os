@@ -42,7 +42,7 @@ export default function TrendsCompetitors({session}:{session:WorkspaceSession}){
    {!cards?.length?<p>No trends yet. Record mentions for a topic on two or more dates to see its direction.</p>:
    <div className="alpha-grid">{cards.map(c=><article key={c.subject} className="alpha-stat">
     <strong style={{fontSize:"1rem"}}>{c.subject}</strong>
-    <span>{statusLabel(c.status)} · {c.velocityPct>0?"+":""}{c.velocityPct}% week on week</span>
+    <span>{statusLabel(c.status)}{c.status==="NEW"?"":" · "+(c.velocityPct>0?"+":"")+c.velocityPct+"% week on week"}</span>
     <span>Relevance: {c.relevance===null?"approve company setup to score":c.relevance+"/100"}{c.relevanceTerms.length?" ("+c.relevanceTerms.join(", ")+")":""}</span>
     {c.safetyFlags.map(f=><span key={f} style={{color:"var(--danger)"}}>{f.split(":")[1]?.trim()??f}</span>)}
     {c.actBy&&<span>Act by {c.actBy}</span>}

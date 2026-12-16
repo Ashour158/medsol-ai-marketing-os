@@ -71,6 +71,11 @@ describe('K6b regulated review',()=>{
 describe('K6c trends and competitors',()=>{
  const now=new Date('2027-03-15T00:00:00Z');
  const o=(subject:string,day:string,mentions:number,notes?:string)=>validateObservation({kind:'TREND',subject,sourceLabel:'Manual',observedAt:day,metrics:{mentions},...(notes?{notes}:{})},now);
+ it('does not call a trend rising when there is no earlier week to compare, and opens no window',()=>{
+  const c=validateMarketingContext(ctxRaw);
+  const card=trendCards([o('back pain at work','2027-03-12',3)],c,now).find(x=>x.subject==='back pain at work')!;
+  expect(card).toMatchObject({status:'NEW',hasBaseline:false,velocityPct:0,priorVolume:0,actBy:null});
+ });
  it('ranks by relevance and velocity, flags sensitive topics and closes the fast lane for them',()=>{
   const c=validateMarketingContext(ctxRaw);
   const cards=trendCards([o('back pain at work','2027-03-12',300),o('back pain at work','2027-03-03',100),o('flood relief','2027-03-13',900,'flood disaster')],c,now);
