@@ -28,3 +28,15 @@ describe('E54 annual plan contract',()=>{
   expect(summarizePlan(500,t).overBudget).toBe(true);
  });
 });
+
+describe('productionRequestFor (WF115)',()=>{
+ it('maps drafted channels and leaves the rest to people',async()=>{
+  const {productionRequestFor}=await import('./annual-plan.js');
+  const g=[{text:'Grow leads',metric:'leads',target:'500'}],s=[{title:'Thought leadership',detail:'Weekly expert posts'}];
+  expect(productionRequestFor({channel:'LINKEDIN',deliverable:'Post'},g,s)).toMatchObject({kind:'SOCIAL_POST',channel:'LINKEDIN'});
+  expect(productionRequestFor({channel:'PAID_ADS',deliverable:'Ad'},g,s)).toMatchObject({kind:'AD_COPY',channel:'GOOGLE_ADS'});
+  expect(productionRequestFor({channel:'YOUTUBE',deliverable:'Video'},g,s)).toBeNull();
+  expect(productionRequestFor({channel:'EVENTS',deliverable:'Event'},g,s)).toBeNull();
+  expect(productionRequestFor({channel:'EMAIL',deliverable:'Newsletter'},g,s)?.brief).toContain('Goal: Grow leads');
+ });
+});

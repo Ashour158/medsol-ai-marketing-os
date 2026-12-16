@@ -2,7 +2,8 @@
 // Extends the one approval engine and the audit trail; the draft is a deterministic template, never a model call.
 import {BadRequestException,ConflictException,ForbiddenException,NotFoundException} from '@nestjs/common';
 import type {Prisma} from '@prisma/client';
-import {draftAnnualPlanTargets,parsePlanInput,parsePlanTargets,summarizePlan,type PlanTarget} from '@medsol/contracts';
+import {draftAnnualPlanTargets,parsePlanInput,parsePlanTargets,productionRequestFor,summarizePlan,type PlanGoal,type PlanStrategy,type PlanTarget} from '@medsol/contracts';
+import {resolveEffectivePermissions} from './effective-permissions.js';
 import {audit,authorize,exact,json,lock,str} from './x1-work-planning-domain.js';
 import {createGovernedApproval,decideGovernedApproval} from './approval.service.js';
 import {knowledgeSourceDigest} from './knowledge-retrieval.js';
@@ -75,4 +76,21 @@ export async function reviewAnnualPlan(tx:Prisma.TransactionClient,actor:Verifie
  await audit(tx,actor,'ANNUAL_PLAN_DECIDED','AnnualPlan',id,{status:approved?'APPROVED':'DRAFT',approvalId:approval.id});
  await tx.annualPlan.update({where:{id},data:approved?{status:'APPROVED',approvedBy:actor.userId,approvedAt:new Date()}:{status:'DRAFT',approvalId:null}});
  return annualPlanView(tx,actor,plan.year);
+}
+
+/** WF115: the studio request for one target of an APPROVED plan. The producer must hold the target's role or manage budgets. Reads only. */
+export async function productionRequestForTarget(tx:Prisma.TransactionClient,actor:VerifiedIdentity,targetId:string){
+ if(!/^[A-Za-z0-9_-]{1,128}$/.test(targetId))throw new BadRequestException('Invalid target id');
+ const perms=await resolveEffectivePermissions(tx,actor);
+ const t=await tx.annualPlanTarget.findFirst({where:{organizationId:actor.organizationId,id:targetId},include:{plan:true}});
+ if(!t)throw new NotFoundException('Target not found');
+ if(t.plan.status!=='APPROVED')throw new ConflictException('Production starts only from an approved yearly plan');
+ if(perms.roleKey!==t.roleKey&&!perms.permissions.includes('budget:manage'))throw new ForbiddenException('This target belongs to another role');
+ const req=productionRequestFor({channel:t.channel as PlanTarget["channel"],deliverable:t.deliverable},t.plan.goals as unknown as PlanGoal[],t.plan.strategies as unknown as PlanStrategy[]);
+ if(!req)throw new BadRequestException('No studio drafts '+t.channel.toLowerCase()+' yet; this target is produced by people');
+ return{target:targetOf(t),planId:t.plan.id,year:t.plan.year,request:req};
+}
+/** WF115: ties the produced draft to its target in the audit trail. The draft stays DRAFT for the role holder's own review; nothing is approved or published. */
+export async function recordTargetProduction(tx:Prisma.TransactionClient,actor:VerifiedIdentity,planId:string,targetId:string,draftId:string){
+ await audit(tx,actor,'ANNUAL_PLAN_TARGET_PRODUCED','AnnualPlanTarget',targetId,{planId,draftId,source:'TEMPLATE'});
 }
