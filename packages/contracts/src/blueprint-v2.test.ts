@@ -41,6 +41,7 @@ const DELIVERED_PARTIAL:readonly string[]=[
  'E02','E12','E43','WF12','WF23','WF25','WF48','WF55','WF56','WF60','WF61','WF65','WF67','WF81', // Close-out Z6b
  'WF85', // Close-out Z7
  'E37','WF47','WF64','WF66','WF69', // Close-out Z4b
+ 'E54','E55','WF110', // Part XVIII
 ];
 it("records personal language inheritance without declaring acceptance",()=>{
  expect(TARGET_WORKFLOWS.find(row=>row.id==="WF87")).toMatchObject({
@@ -84,10 +85,11 @@ describe('Master Blueprint v2.5 complete declarative coverage',()=>{
   expectIds(TARGET_PERSONAS,TARGET_COUNTS.personas,/^AG-[A-Z]+$/);
   // E52 belongs to a later part, so Part XVII adds E53 after a contiguous E01-E51 run.
   expect(TARGET_ENGINES.map(x=>x.id)).toEqual([
-   ...Array.from({length:51},(_,i)=>'E'+String(i+1).padStart(2,'0')),'E53']);
+   ...Array.from({length:51},(_,i)=>'E'+String(i+1).padStart(2,'0')),'E53','E54','E55']);
   // Part XVII registers WF100, WF101 and WF106, so the workflow ids run past the two-digit range.
   expect(TARGET_WORKFLOWS.map(x=>x.id)).toEqual([
-   ...Array.from({length:99},(_,i)=>'WF'+String(i+1).padStart(2,'0')),'WF100','WF101','WF106']);
+   ...Array.from({length:99},(_,i)=>'WF'+String(i+1).padStart(2,'0')),'WF100','WF101','WF106',
+   ...Array.from({length:12},(_,i)=>'WF'+(110+i))]);
  });
  it('never represents an unbuilt external effect as implemented or authorized',()=>{
   // The invariant is that none of these is VERIFIED_IMPLEMENTED. Naming the allowed states instead let the new state
@@ -156,7 +158,7 @@ describe('Master Blueprint v2.5 complete declarative coverage',()=>{
   const added:readonly TargetDomain[]=TARGET_WORKFLOWS.filter(x=>x.blocker?.startsWith('Product-owner-requested v2.4 target.'));
   expect(added.map(x=>[x.id,x.owner,x.release])).toEqual(expected);
   expect(added.every(x=>(x.state==='NOT_IMPLEMENTED'||DELIVERED_PARTIAL.includes(x.id)&&(x.state==='PARTIAL'||x.state==='BUILT_AWAITING_ACCEPTANCE'))&&(x.goal?.length??0)>20&&(x.blocker?.length??0)>30)).toBe(true);
-  expect(TARGET_COUNTS).toEqual({engines:52,workflows:102,studios:13,brains:10,personas:13});
+  expect(TARGET_COUNTS).toEqual({engines:54,workflows:114,studios:13,brains:10,personas:13});
   expect(TARGET_WORKFLOWS.find(x=>x.id==='WF34')?.release).toBe('R5');
   expect(TARGET_WORKFLOWS.find(x=>x.id==='WF35')?.release).toBe('R5');
   expect(TARGET_WORKFLOWS.find(x=>x.id==='WF59')?.blocker).toContain('WF34/R5');
@@ -251,8 +253,8 @@ describe('Part XVII XVII.12 the DEFERRED registry state',()=>{
  });
  it('keeps every existing id and owner, and keeps the counts equal to the rows',()=>{
   // Ids, explicitly. The counts below move with the rows, so they cannot catch a renamed id; this can.
-  expect(TARGET_ENGINES.map(e=>e.id)).toEqual(Array.from({length:53},(_,i)=>'E'+String(i+1).padStart(2,'0')).filter(id=>id!=='E52'));
-  expect(TARGET_WORKFLOWS.map(e=>e.id)).toEqual(Array.from({length:106},(_,i)=>'WF'+String(i+1).padStart(2,'0')).filter(id=>!['WF102','WF103','WF104','WF105'].includes(id)));
+  expect(TARGET_ENGINES.map(e=>e.id)).toEqual(Array.from({length:55},(_,i)=>'E'+String(i+1).padStart(2,'0')).filter(id=>id!=='E52'));
+  expect(TARGET_WORKFLOWS.map(e=>e.id)).toEqual(Array.from({length:121},(_,i)=>'WF'+String(i+1).padStart(2,'0')).filter(id=>!['WF102','WF103','WF104','WF105','WF107','WF108','WF109'].includes(id)));
   expect(TARGET_STUDIOS.map(e=>e.id)).toEqual(Array.from({length:13},(_,i)=>'S'+String(i+1).padStart(2,'0')));
   // The counts are checked against the rows rather than against fixed numbers, so a later phase that registers a
   // capability moves both together and this guard still means what it says: this phase adds no row and drops none.
@@ -283,4 +285,25 @@ it('records optional email access without claiming production acceptance',()=>{
    state:'PARTIAL',blocker:expect.stringContaining('Part XVII.15: opt-in verified email access')
   });
  }
+});
+
+describe('Part XVIII operating cycle and brand core',()=>{
+ it('keeps partial work distinct from the eleven unimplemented workflows',()=>{
+  const items=[...TARGET_ENGINES,...TARGET_WORKFLOWS];
+  const get=(id:string)=>items.find(item=>item.id===id)!;
+  expect(get('E54')).toMatchObject({name:'Annual Operating Cycle',state:'PARTIAL',goal:expect.stringContaining('E06')});
+  expect(get('E55')).toMatchObject({name:'Brand Core',state:'PARTIAL',blocker:expect.stringContaining('read model and guided view')});
+  expect(get('WF110')).toMatchObject({state:'PARTIAL',blocker:expect.stringContaining('first-run redirect')});
+  const ownership:Record<string,string>={
+   E54:'E38',E55:'E02',WF110:'E02',WF111:'E38',WF112:'E38',WF113:'E25',WF114:'E37',WF115:'E27',
+   WF116:'E37',WF117:'E13',WF118:'E25',WF119:'E38',WF120:'E23',WF121:'E11',
+  };
+  for(const [id,engine] of Object.entries(ownership)){
+   expect(get(id).owner,id).toEqual(get(engine).owner);
+   expect(get(id).blocker,id).toMatch(/^Part XVIII\. .{30,}/);
+   if(id.startsWith('WF')&&id!=='WF110')expect(get(id).state,id).toBe('NOT_IMPLEMENTED');
+  }
+  expect(get('WF112').blocker).toContain('No provider calls without owner authorization');
+  expect(get('WF115').blocker).toContain('cannot approve or publish');
+ });
 });
