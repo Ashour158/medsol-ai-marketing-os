@@ -138,7 +138,16 @@ export const ROLE_TEMPLATES:readonly RoleTemplate[]=[
   permissions:[...VIEW,'dashboard:manage','reports:manage','budget:view','leads:view','quality:view','trends:manage']},
  {key:'agency-collaborator',name:'Agency collaborator',description:'Drafts within granted brands; no approvals, settings or users.',baseRole:'MARKETING_SPECIALIST',
   permissions:[...VIEW,'campaign:edit','creative:edit','agents:run','collateral:edit','media:edit']},
- {key:'viewer',name:'Viewer',description:'Read-only access.',baseRole:'VIEWER',permissions:VIEW}
+ {key:'viewer',name:'Viewer',description:'Read-only access.',baseRole:'VIEWER',permissions:VIEW},
+ // Part XVIII.7 specialist roles. Appended (indexes above stay stable). Makers only: none holds approve, release, launch or decide permissions.
+ {key:'media-buyer',name:'Media buyer',description:'Prepares paid-media recommendations and budgets. Never spends or launches.',baseRole:'MARKETING_SPECIALIST',
+  permissions:[...VIEW,'campaign:edit','agents:run','ads:manage','budget:view','leads:view','reports:manage']},
+ {key:'social-manager',name:'Social media manager',description:'Plans and prepares social posts for approval. Cannot approve or publish unapproved work.',baseRole:'MARKETING_SPECIALIST',
+  permissions:[...VIEW,'calendar:manage','campaign:edit','creative:edit','social:schedule','agents:run','collateral:edit','media:edit','trends:manage']},
+ {key:'community-manager',name:'Community manager',description:'Handles community, user content rights and lead hand-offs. Cannot approve.',baseRole:'MARKETING_SPECIALIST',
+  permissions:[...VIEW,'agents:run','ugc:manage','leads:view','leads:manage','trends:manage','quality:view']},
+ {key:'event-planner',name:'Event planner',description:'Plans events, field activity and their materials. Cannot approve spend.',baseRole:'MARKETING_SPECIALIST',
+  permissions:[...VIEW,'campaign:edit','agents:run','tasks:manage','events:manage','field:manage','collateral:edit','budget:view','engagements:view']}
 ];
 
 /** Highest-impact permissions that must always remain held by at least one active user (lockout prevention). */
