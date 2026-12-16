@@ -20,13 +20,13 @@ export default function LeadForm({code,consentText,consentDigest,language}:{code
    setState({busy:false,done:false,error:res.status===429?tr("Too many submissions. Try again shortly."):m??tr("Something went wrong. Try again.")});
   }catch{setState({busy:false,done:false,error:tr("Something went wrong. Try again.")});}
  }
- return <form onSubmit={e=>void submit(e)} className="sanc-compact-form" style={{display:"grid",gap:12}}>
-  <label>{tr("Full name")}<input name="name" required minLength={2} maxLength={120} autoComplete="name"/></label>
-  <label>{tr("Phone number")}<input name="phone" required type="tel" inputMode="tel" maxLength={24} autoComplete="tel"/></label>
-  <label>{tr("Email (optional)")}<input name="email" type="email" maxLength={254} autoComplete="email"/></label>
+ return <form onSubmit={e=>void submit(e)} className="sanc-compact-form" style={{display:"grid",gap:14,maxWidth:420}}>
+  <label style={{display:"grid",gap:6}}>{tr("Full name")}<input style={{padding:"10px 12px",font:"inherit"}} name="name" required minLength={2} maxLength={120} autoComplete="name"/></label>
+  <label style={{display:"grid",gap:6}}>{tr("Phone number")}<input style={{padding:"10px 12px",font:"inherit"}} name="phone" required type="tel" inputMode="tel" maxLength={24} autoComplete="tel"/></label>
+  <label style={{display:"grid",gap:6}}>{tr("Email (optional)")}<input style={{padding:"10px 12px",font:"inherit"}} name="email" type="email" maxLength={254} autoComplete="email"/></label>
   <div aria-hidden="true" style={{position:"absolute",left:"-10000px",width:1,height:1,overflow:"hidden"}}><label>Website<input name="website" tabIndex={-1} autoComplete="off"/></label></div>
   <label style={{display:"flex",gap:8,alignItems:"flex-start"}}><input name="consent" type="checkbox" required/><span>{consentText}</span></label>
   {state.error&&<p role="alert">{state.error}</p>}
-  <button type="submit" disabled={state.busy}>{tr("Send request")}</button>
+  <button type="submit" disabled={state.busy} style={{padding:"10px 14px",font:"inherit"}}>{tr("Send request")}</button>
  </form>;
 }

@@ -1158,3 +1158,8 @@ html:root body .ui-btn.ui-btn-primary:hover:not(:disabled) {
 .email-access input { inline-size: 100%; min-inline-size: 0; box-sizing: border-box; padding: .75rem; font-size: 1rem; }
 .email-access .ui-btn { min-block-size: 44px; white-space: normal; }
 .email-sso { display: flex; justify-content: center; inline-size: 100%; box-sizing: border-box; }
+
+/* Approvals list: overflow-wrap:anywhere (daily-loop rule above) lets the text column shrink to one letter wide
+   next to the decision form. Keep a readable minimum and let the decision column wrap underneath instead. */
+.ui-list-item{flex-wrap:wrap}
+.ui-list-main{flex:1 1 260px;min-inline-size:min(260px,100%)}

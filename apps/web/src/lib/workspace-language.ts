@@ -56,11 +56,13 @@ export const SIGN_IN_REASONS:Record<ShellLanguage,Readonly<Record<string,string>
  en:{
   invalid_callback:"Your sign-in link was incomplete or has expired. Start again.",
   authentication_failed:"Sign-in could not be completed. Try again, or ask your administrator if it keeps failing.",
+  account_not_recognised:"Microsoft accepted your sign-in, but this workspace does not recognise the account. Ask your administrator to check that you were invited with this exact email address, and that your Microsoft account has that email set.",
   unknown:"Sign-in could not be completed. Try again.",
  },
  ar:{
   invalid_callback:"رابط تسجيل الدخول غير مكتمل أو منتهي الصلاحية. ابدأ من جديد.",
   authentication_failed:"تعذّر إكمال تسجيل الدخول. أعد المحاولة، أو تواصل مع المسؤول إذا تكرر ذلك.",
+  account_not_recognised:"قبلت مايكروسوفت تسجيل دخولك، لكن مساحة العمل لا تتعرّف على هذا الحساب. اطلب من المسؤول التأكد من دعوتك بنفس عنوان البريد الإلكتروني ومن ضبط هذا البريد في حساب مايكروسوفت.",
   unknown:"تعذّر إكمال تسجيل الدخول. أعد المحاولة.",
  },
 };
