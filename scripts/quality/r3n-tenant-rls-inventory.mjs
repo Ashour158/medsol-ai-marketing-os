@@ -4,6 +4,7 @@
  * Refuses every database except the disposable GitHub Actions test database.
  */
 import {spawnSync} from 'node:child_process';
+import {isForcedTableCount} from './rls-census-baseline.mjs';
 import {writeFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 const u=new URL(process.env.DATABASE_URL||'http://unconfigured.invalid');
@@ -35,7 +36,7 @@ if(proc.error||proc.status!==0)
  throw new Error('R3-N catalog query failed: '+String(proc.error||proc.stderr).slice(0,700));
 const rows=JSON.parse(String(proc.stdout).trim());
 const known=new Set();
-if(!Array.isArray(rows)||rows.length<20)
+if(!Array.isArray(rows)||!isForcedTableCount(rows.length))
  throw new Error('Incomplete PostgreSQL tenant table inventory');
 for(const row of rows){
  if(!row||typeof row.name!=='string'||typeof row.rls!=='boolean'||
