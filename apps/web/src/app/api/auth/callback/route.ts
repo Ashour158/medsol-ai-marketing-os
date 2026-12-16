@@ -73,6 +73,9 @@ export async function GET(request: NextRequest) {
         },pendingTtl),secureCookie(pendingTtl));
         return pending;
       }
+      // Microsoft accepted the login but the app did not recognise the person: most often an invitation that
+      // does not match, or a Microsoft account with no verified email claim.
+      if(registration.status===401||registration.status===403)return redirect("account_not_recognised");
       return response;
     }
     const registered = await registration.json();

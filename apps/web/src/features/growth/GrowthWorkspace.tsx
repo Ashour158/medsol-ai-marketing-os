@@ -13,6 +13,8 @@ export default function GrowthWorkspace({session}:{session:WorkspaceSession}){
  const tr=usePilotMessages(),view=can(session,"leads:view"),manage=can(session,"leads:manage");
  const [links,setLinks]=useState<LinksResponse|null>(null),[leads,setLeads]=useState<CapturedLead[]|null>(null);
  const [error,setError]=useState<string|null>(null),[busy,setBusy]=useState(false),[copied,setCopied]=useState<string|null>(null);
+ const [campaigns,setCampaigns]=useState<{id:string;name:string}[]>([]);
+ useEffect(()=>{if(manage)void apiJson<{id:string;name:string}[]>("campaigns").then(c=>setCampaigns(c),()=>setCampaigns([]));},[manage]);
  /** Two fetches, two failures: one error for both would mark leads failed when only the links call failed. */
  const [linksError,setLinksError]=useState<unknown>(null),[leadsError,setLeadsError]=useState<unknown>(null);
  const load=()=>{setLinksError(null);setLeadsError(null);
@@ -35,7 +37,7 @@ export default function GrowthWorkspace({session}:{session:WorkspaceSession}){
    {links&&!links.allowedDomains.length&&<InlineNotice tone="warn" message={tr("No approved link domains yet. An owner must add them in Settings before links can be created.")}/>}
    {links&&!links.consentTextConfigured&&<InlineNotice tone="warn" message={tr("No lead consent text is set, so lead forms are closed.")}/>}
    {manage&&<CompactForm onSubmit={create} submitLabel={tr("Create link")} busy={busy}>
-    <label>{tr("Campaign ID")}<input name="campaignId" required/></label>
+    <label><span>{tr("Campaign")}</span>{campaigns.length?<select name="campaignId" required defaultValue=""><option value="" disabled>{tr("Choose a campaign…")}</option>{campaigns.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select>:<input name="campaignId" required/>}</label>
     <label>{tr("Channel")}<input name="channel" required placeholder="instagram"/></label>
     <label>{tr("Link for")}<select name="target"><option value="publication">{tr("Publication")}</option><option value="ad">{tr("Ad")}</option></select></label>
     <label>{tr("Publication or ad ID")}<input name="targetId"/></label>
@@ -44,7 +46,7 @@ export default function GrowthWorkspace({session}:{session:WorkspaceSession}){
    </CompactForm>}
    <DataTable<TrackingLinkView> {...tableState({loading:!links&&!linksError,error:linksError,data:links,retry:load})} rows={links?.links??[]} rowKey={l=>l.id} emptyTitle={tr("No tracking links yet")} columns={[
     {key:"source",header:tr("Source"),render:l=>sourceLabel({linkId:l.id,campaignId:l.campaignId,channel:l.channel,publicationId:l.publicationId,adRef:l.adRef,variant:l.variant})},
-    {key:"campaign",header:tr("Campaign"),render:l=>l.campaignId},
+    {key:"campaign",header:tr("Campaign"),render:l=>campaigns.find(c=>c.id===l.campaignId)?.name??l.campaignId},
     {key:"visits",header:tr("Visits"),align:"end",render:l=>l.visits},
     {key:"status",header:tr("Status"),render:l=><StatusPill label={l.status==="ACTIVE"?tr("Active"):tr("Disabled")} tone={l.status==="ACTIVE"?"ok":"neutral"}/>},
     {key:"actions",header:tr("Actions"),render:l=><span style={{display:"flex",gap:6,flexWrap:"wrap"}}>
