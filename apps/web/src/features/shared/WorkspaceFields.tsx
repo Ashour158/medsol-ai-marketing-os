@@ -56,17 +56,17 @@ type Label={name:string;label?:string;title?:string};
 export function Field({name,label,title,type="text",required=true,value,min,max,step}:Label&{
  type?:string;required?:boolean;value?:string|number;min?:number;max?:number;step?:string;
 }){
- return <label>{label??title}<input name={name} type={type} required={required} defaultValue={value??""} min={min} max={max} step={step}/></label>;
+ return <label><span>{label??title}{required&&<span aria-hidden="true"> *</span>}</span><input name={name} type={type} required={required} defaultValue={value??""} min={min} max={max} step={step}/></label>;
 }
 
 export function Area({name,label,title,required=true,value=""}:Label&{required?:boolean;value?:string}){
- return <label>{label??title}<textarea name={name} required={required} defaultValue={value}/></label>;
+ return <label><span>{label??title}{required&&<span aria-hidden="true"> *</span>}</span><textarea name={name} required={required} defaultValue={value}/></label>;
 }
 
 export function Select({name,label,title,options,value="",optional=false}:Label&{
  options:readonly (string|{id:string;name:string})[];value?:string;optional?:boolean;
 }){
- return <label>{label??title}<select name={name} required={!optional} defaultValue={value}>
+ return <label><span>{label??title}{!optional&&<span aria-hidden="true"> *</span>}</span><select name={name} required={!optional} defaultValue={value}>
   <option value="">{optional?"None":"Select…"}</option>
   {options.map(option=>typeof option==="string"
    ?<option key={option} value={option}>{humanize(option)}</option>
