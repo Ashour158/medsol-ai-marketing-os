@@ -103,3 +103,27 @@ export function productionRequestFor(target:Pick<PlanTarget,'channel'|'deliverab
  const brief=[target.deliverable,goal?'Goal: '+goal.text+' ('+goal.metric+' '+goal.target+')':'',strategy?'Strategy: '+strategy.title+' — '+strategy.detail:''].filter(Boolean).join('. ').slice(0,1500);
  return{kind:m.kind,channel:m.channel,brief};
 }
+// WF114: an approved plan's targets become each role holder's "my targets". Read model only: no tasks are created per occurrence.
+/** Channels whose output exists as content drafts today. Other channels are shown without progress rather than with a made-up number. */
+export const MEASURABLE_CHANNELS:readonly PlanChannel[]=['FACEBOOK','INSTAGRAM','LINKEDIN','X','TIKTOK','YOUTUBE','EMAIL','BLOG'];
+/** UTC bounds [start, end) of the period that contains `now`. Weeks start on Monday. */
+export function periodBounds(cadence:PlanCadence,now:Date):{start:Date;end:Date}{
+ const y=now.getUTCFullYear(),m=now.getUTCMonth(),d=now.getUTCDate();
+ if(cadence==='DAY')return{start:new Date(Date.UTC(y,m,d)),end:new Date(Date.UTC(y,m,d+1))};
+ if(cadence==='WEEK'){const back=(now.getUTCDay()+6)%7;return{start:new Date(Date.UTC(y,m,d-back)),end:new Date(Date.UTC(y,m,d-back+7))};}
+ if(cadence==='MONTH')return{start:new Date(Date.UTC(y,m,1)),end:new Date(Date.UTC(y,m+1,1))};
+ if(cadence==='QUARTER'){const q=Math.floor(m/3)*3;return{start:new Date(Date.UTC(y,q,1)),end:new Date(Date.UTC(y,q+3,1))};}
+ return{start:new Date(Date.UTC(y,0,1)),end:new Date(Date.UTC(y+1,0,1))};
+}
+export interface TargetProgress{target:PlanTarget;periodStart:string;periodEnd:string;required:number;measured:boolean;
+ drafted:number|null;approved:number|null;remaining:number|null;paceNeeded:number;onTrack:boolean|null}
+/** Progress of one target in the current period. `counts` is null when the channel has no measurable output. */
+export function targetProgress(target:PlanTarget,counts:{drafted:number;approved:number}|null,now:Date):TargetProgress{
+ const{start,end}=periodBounds(target.cadence,now),elapsed=(now.getTime()-start.getTime())/(end.getTime()-start.getTime());
+ const paceNeeded=Math.min(target.count,Math.ceil(target.count*Math.max(0,Math.min(1,elapsed))));
+ const base={target,periodStart:start.toISOString(),periodEnd:end.toISOString(),required:target.count,paceNeeded};
+ if(!counts||!MEASURABLE_CHANNELS.includes(target.channel))return{...base,measured:false,drafted:null,approved:null,remaining:null,onTrack:null};
+ return{...base,measured:true,drafted:counts.drafted,approved:counts.approved,remaining:Math.max(0,target.count-counts.approved),onTrack:counts.drafted>=paceNeeded};
+}
+/** Targets a role holder sees: their own role's. Managers who see the whole plan pass `all`. */
+export const targetsForRole=(targets:readonly PlanTarget[],roleKey:string|null,all:boolean)=>targets.filter(t=>all||(roleKey!==null&&t.roleKey===roleKey));

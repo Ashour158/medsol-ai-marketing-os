@@ -11,6 +11,7 @@ import {briefCopy} from "../../lib/brief-copy";
 import Priorities from "./priorities";
 import RevenueBriefCard from "../../features/growth/RevenueBriefCard";
 import SetupChecklist from "../../features/setup/SetupChecklist";
+import MyTargets from "../../features/planning/MyTargets";
 import {homeFlow} from "../../lib/workspace-experience";
 import {workspaceSectionHref} from "../../lib/workspace-hubs";
 
@@ -61,6 +62,7 @@ export default function HomeTab({session,layout}:{session:ResolvedSession;layout
 
  return <div className="ui-page">
   <SetupChecklist session={session}/>
+  <MyTargets session={session}/>
   {creator&&visibleIds.has("content")&&session.permissions.includes("creative:view")&&<CreatorDesk session={session}/>}
   {reviewer&&visibleIds.has("approvals")&&<ApprovalsInbox session={session}/>}
   {manager&&<Priorities session={session} visible={visibleIds}/>}
