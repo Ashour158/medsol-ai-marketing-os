@@ -87,7 +87,7 @@ export default function CampaignsBoard({session}:{session:WorkspaceSession}){
   window.addEventListener("campaign-handoff",refresh);
   return()=>window.removeEventListener("campaign-handoff",refresh);
  },[load]);
- useEffect(()=>{if(creating)void apiJson<{id:string;name:string}[]>("tenancy/brands").then(setTenantBrands).catch(()=>setTenantBrands([]));},[creating]);
+ useEffect(()=>{if(creating)void apiJson<{id:string;name:string}[]>("tenancy/brands").then(list=>{setTenantBrands(list);const only=list.length===1?list[0]:undefined;if(only)setForm(f=>f.brandId?f:{...f,brandId:only.id});}).catch(()=>setTenantBrands([]));},[creating]);
  const run=async(fn:()=>Promise<unknown>,ok:string)=>{setBusy(true);setMsg(null);try{await fn();await load();window.dispatchEvent(new Event("loop-change"));setMsg({ok:true,text:ok});return true;}catch(e){setMsg({ok:false,text:tr(loopError(e))});return false;}finally{setBusy(false);}};
  const ids=()=>({commandId:crypto.randomUUID(),correlationId:crypto.randomUUID(),organizationId:session.organizationId});
  const filtered=useMemo(()=>(campaigns??[]).filter(c=>(c.name+" "+c.code).toLowerCase().includes(query.toLowerCase())),[campaigns,query]);
