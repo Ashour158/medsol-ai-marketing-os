@@ -10,7 +10,7 @@ import CommunityWorkspace from "../../features/campaigns/CommunityWorkspace";
 import {RulesAdmin} from "../../features/admin-access";
 import {DashboardsHome} from "../../features/dashboards";
 import {AuditViewer} from "../../features/settings";
-import BrandVoice from "../../features/brand/BrandVoice";
+import BrandTab from "../../features/brand/BrandTab";
 import RegulatedReview from "../../features/compliance/RegulatedReview";
 import TrendsCompetitors from "../../features/trends/TrendsCompetitors";
 import QualitySafety from "../../features/quality/QualitySafety";
@@ -20,7 +20,7 @@ import LocalizationRelease from "../../features/localization/LocalizationRelease
 import TemplateLibrary from "../../features/templates/TemplateLibrary";
 import MotionStudio from "../../features/motion/MotionStudio";
 import WorkHome from "../../features/work/WorkHome";
-import PlansAndBudget from "../../features/planning/PlansAndBudget";
+import PlanningTab from "../../features/planning/PlanningTab";
 import EventsHome from "../../features/events/EventsHome";
 import FieldMarketing from "../../features/field/FieldMarketing";
 import ProfessionalEngagement from "../../features/engagements/ProfessionalEngagement";
@@ -63,7 +63,7 @@ export const FEATURE_TABS:Readonly<Record<string,ComponentType<{session:Workspac
  settings:SettingsWorkspace,
  audit:AuditViewer,
  company:CompanyWorkspace,
- brand:BrandVoice,
+ brand:BrandTab,
  compliance:RegulatedReview,
  trends:TrendsCompetitors,
  quality:QualitySafety,
@@ -71,7 +71,7 @@ export const FEATURE_TABS:Readonly<Record<string,ComponentType<{session:Workspac
  workflows:WorkflowStudio,
  blueprints:BlueprintStudio,
  tasks:WorkHome,
- budget:PlansAndBudget,
+ budget:PlanningTab,
  goals:GoalsWorkspace,
  events:EventsHome,
  field:FieldMarketing,

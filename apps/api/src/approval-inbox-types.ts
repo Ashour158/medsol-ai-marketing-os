@@ -88,6 +88,7 @@ const DIRECT:Record<string,InboxTypeRule>={
 
 /** Governed approvals (createGovernedApproval): ApprovalService.approve refuses them; the owner decides. */
 const GOVERNED:Record<string,InboxTypeRule>={
+ AnnualPlan:owned('budget#annual-plan','/marketing/annual-plan/x/review',['campaign:approve'],src('annualPlan',undefined)),
  QuarterObjective:owned('goals#quarterly-objectives','/marketing/objectives/x/review',['campaign:approve'],src('marketingObjective',['name'])),
  CustomKpi:owned('goals','/marketing/kpis/custom/x/decide',['reports:manage'],src('customKpiDefinition',['name'])),
  CopyVariant:owned('content','/marketing/copy-variants/x/action',['creative:approve'],src('copyVariant',undefined,['createdBy'],{jsonTitle:['content','headline']}),{allBrands:false,section:'variants'}),
@@ -198,3 +199,9 @@ export async function inboxSubjects(tx:Prisma.TransactionClient,organizationId:s
  }
  return {title:(type:string,id:string)=>titles.get(key(type,id))??null,makers:(type:string,id:string)=>makers.get(key(type,id))??[]};
 }
+
+/** G1-006: a person-readable name for an approval object type ("Governed:ProfileCampaignStrategy" becomes "campaign strategy"). */
+export const approvalObjectLabel=(objectType:string):string=>{
+ const bare=objectType.startsWith(GOVERNED_PREFIX)?objectType.slice(GOVERNED_PREFIX.length).replace(/^Profile(?=[A-Z])/,''):objectType;
+ return bare.replace(/([a-z0-9])([A-Z])/g,'$1 $2').replace(/[_:]+/g,' ').trim().toLowerCase()||'item';
+};

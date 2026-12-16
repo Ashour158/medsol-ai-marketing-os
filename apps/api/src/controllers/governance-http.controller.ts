@@ -1,4 +1,6 @@
+import {assertEnabled,sign} from '../email-access.js';
 import {SettingsService} from '../settings.service.js';
+import {requestBrandScope} from '../effective-permissions.js';
 import {AutomationRulesService} from '../automation-rules.service.js';
 import {AppManagementService} from '../app-management.service.js';
 import {WorkspaceLayoutService} from '../workspace-layout.service.js';
@@ -6,6 +8,7 @@ import {NotificationService} from '../notification.service.js';
 import {TenantBrandService} from '../tenant-brand.service.js';
 import {TenantRolePolicyService} from '../tenant-role-policy.service.js';
 import {AuthSessionService} from '../auth-session.service.js';
+import {idTokenSignInTime} from '../oidc-identity.js';
 import {Body,Controller,Get,Post,Param,Query,Req,ForbiddenException} from '@nestjs/common';
 import {ApproveObjectCommandSchema} from '@medsol/contracts';
 import {ApprovalService} from '../approval.service.js';
@@ -25,8 +28,24 @@ export class GovernanceHttpController {
   private readonly automation:AutomationRulesService,
  ){}
 
+ @Post('marketing/sessions/email')
+ exchange(@Body() body:unknown,@Req() req:MarketingHttpRequest){
+  req.res.setHeader('Cache-Control','no-store');
+  return this.sessions.exchange(this.tenantBrands,body);
+ }
+ @Get('marketing/me/email-access')
+ emailWorkspace(@Req() req:MarketingHttpRequest){
+  if(!req.identity)throw new ForbiddenException();
+  assertEnabled(req.identity.organizationId);
+  return {workspace:sign('workspace',req.identity.organizationId)};
+ }
+ @Post('marketing/me/email-access')
+ enroll(@Body() body:{password?:unknown},@Req() req:MarketingHttpRequest){
+  if(!req.identity)throw new ForbiddenException();
+  return this.sessions.enroll(req.identity,body?.password,req.headers['x-marketing-session-id']);
+ }
  @Post('marketing/sessions')
- createSession(@Body() b:{expiresAt:number},@Req() req:MarketingHttpRequest){if(!req.identity)throw new ForbiddenException('OIDC required');return this.sessions.register(req.identity.organizationId,req.identity.userId,b?.expiresAt,req.identity.mfa,{authTime:req.identity.authTime,issuedAt:req.identity.issuedAt})}
+ async createSession(@Body() b:{expiresAt:number},@Req() req:MarketingHttpRequest){if(!req.identity)throw new ForbiddenException('OIDC required');const idTime=req.identity.authTime?undefined:await idTokenSignInTime(req.headers['x-marketing-id-token'],req.identity.subject);return this.sessions.register(req.identity.organizationId,req.identity.userId,b?.expiresAt,req.identity.mfa,{authTime:req.identity.authTime??idTime,issuedAt:req.identity.issuedAt})}
 
  @Post('marketing/sessions/revoke')
  revokeSession(@Req() req:MarketingHttpRequest){if(!req.identity)throw new ForbiddenException('OIDC required');return this.sessions.revoke(req.identity.organizationId,req.identity.userId,req.headers['x-marketing-session-id']!)}
@@ -159,7 +178,11 @@ export class GovernanceHttpController {
  requestActivationReview(@Req() req:MarketingHttpRequest,@Body() b:MarketingHttpBody){return this.tenantBrands.requestActivationReview(req.identity.organizationId,req.identity,b)}
 
  @Get('marketing/tenancy/brands')
- listTenantBrands(@Req() req:MarketingHttpRequest){return this.tenantBrands.listBrands(req.identity.organizationId)}
+ async listTenantBrands(@Req() req:MarketingHttpRequest){
+  // G1-002: administrators see every brand; everyone else sees only the brands their grants allow.
+  const brands=await this.tenantBrands.listBrands(req.identity.organizationId),scope=requestBrandScope(req.identity);
+  return scope==='ALL'?brands:brands.filter(b=>scope.includes(b.id));
+ }
 
  @Post('marketing/tenancy/brands')
  createTenantBrand(@Req() req:MarketingHttpRequest,@Body() b:MarketingHttpBody){return this.tenantBrands.createBrand(req.identity.organizationId,req.identity.userId,b)}

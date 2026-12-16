@@ -1,5 +1,6 @@
 import { createRemoteJWKSet, jwtVerify } from 'jose';
-import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
+import { ForbiddenException, Logger, UnauthorizedException } from '@nestjs/common';
+const signInLog=new Logger('SignInEvidence');
 import {marketingTenantResolutionMode,resolveMarketingOrganizationId,
  disposableOidcCiAllowed,marketingIdentityProvider,pinnedStagingIssuer,
  stagingOidcSubject,hasOidcScope} from '@medsol/contracts';
@@ -90,4 +91,35 @@ export async function verifyOidcIdentity(
   if (!user || user.disabledAt) throw new ForbiddenException('User is not active in this organization');
   if (!user.oidcSubject || user.oidcSubject !== subject) throw new ForbiddenException('OIDC subject is not bound to the provisioned user');
   return { userId: user.id, organizationId:organizationId, email: user.email, role: user.role, subject, mfa:claims.mfa, ...(claims.authTime?{authTime:claims.authTime}:{}), ...(claims.issuedAt?{issuedAt:claims.issuedAt}:{}) };
+}
+
+/** The time of a sign-in that an ID token proves: its auth_time, else its issue time, only while recent. */
+/** Entra back-dates iat by about five minutes, so the live log showed an ID token exactly 300s old at registration. */
+export const ID_TOKEN_SIGN_IN_WINDOW_MS=10*60_000;
+export function freshSignInFromClaims(payload:{auth_time?:unknown;iat?:unknown},now=Date.now(),windowMs=ID_TOKEN_SIGN_IN_WINDOW_MS):Date|undefined{
+ const at=(v:unknown)=>typeof v==='number'&&Number.isFinite(v)&&v>0?v*1000:undefined;
+ const t=at(payload.auth_time)??at(payload.iat);
+ return t!==undefined&&t<=now+60_000&&now-t<=windowMs?new Date(t):undefined;
+}
+/**
+ * Microsoft Entra access tokens carry no auth_time and can be re-issued from a cache with an old iat, so a session minted
+ * right after a real sign-in could end up with no recorded sign-in time and step-up could never succeed. The ID token that
+ * the web callback just received is minted for this sign-in. It is verified here (signature, issuer, the app's own client
+ * as audience) and accepted only for the same subject as the access token. Any failure just means "no evidence".
+ */
+export async function idTokenSignInTime(idToken:unknown,subject:string,env:NodeJS.ProcessEnv=process.env,now=Date.now()):Promise<Date|undefined>{
+ if(typeof idToken!=='string'||idToken.length<20||idToken.length>8192){signInLog.warn('no usable ID token header on session registration');return undefined;}
+ const issuer=env.MARKETING_OIDC_ISSUER,audience=env.MARKETING_OIDC_CLIENT_ID,jwks=env.MARKETING_OIDC_JWKS_URL;
+ if(!issuer||!audience||!jwks||marketingIdentityProvider(env.MARKETING_IDENTITY_PROVIDER)==='STAGING_OIDC'){signInLog.warn('ID token sign-in evidence not configured (issuer, client id or JWKS missing)');return undefined;}
+ try{
+  const url=new URL(jwks);
+  if(url.protocol!=='https:')return undefined;
+  let keys=keySets.get(url.href);
+  if(!keys){keys=createRemoteJWKSet(url);keySets.set(url.href,keys);}
+  const {payload}=await jwtVerify(idToken,keys,{issuer,audience,algorithms:['RS256','ES256']});
+  if(entraSubject(payload,entraTenantId())!==subject){signInLog.warn('ID token subject differs from the access token subject');return undefined;}
+  const t=freshSignInFromClaims(payload,now);
+  if(!t)signInLog.warn('ID token has no recent auth_time or iat (auth_time '+String(payload.auth_time)+', iat '+String(payload.iat)+')');
+  return t;
+ }catch(e){signInLog.warn('ID token rejected: '+(e instanceof Error?e.name+': '+e.message:'unknown error'));return undefined;}
 }

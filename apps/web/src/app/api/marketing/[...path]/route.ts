@@ -3,7 +3,7 @@ import {isStepUpDenial,STEP_UP_HEADER} from "../../../../lib/step-up";
 import { NextRequest, NextResponse } from "next/server";
 import { SESSION_COOKIE, sameOrigin, unseal, type Session } from "../../../../lib/marketing-auth";
 
-const routes = new Set(["automation", "motion", "renders", "custom-fields", "kpis", "studio", "collateral", "ugc", "work", "plans", "goals", "launches", "company", "brand-voice", "compliance", "trends", "competitors", "quality", "dashboards", "admin", "agents", "requests", "workflows", "approvals", "overview", "campaigns", "objectives", "products", "me", "brain", "operations", "learning", "brand", "command-center", "performance", "architecture", "tenancy", "assets", "publications", "integrations", "media", "audience", "email", "tools", "journeys", "social", "calendar", "workspace", "notifications", "reports", "ai", "brief", "drafts", "events", "field", "engagements", "creators", "internal-comms", "earned-media", "support", "workforce", "knowledge", "connections", "ai-providers", "leads", "web", "ads", "education", "repurposing", "localization", "templates", "copy-variants", "loyalty", "growth", "copilot", "production", "customer", "rule-packs", "source-authority", "launch-spine"]);
+const routes = new Set(["annual-plan", "automation", "motion", "renders", "custom-fields", "kpis", "studio", "collateral", "ugc", "work", "plans", "goals", "launches", "company", "brand-voice", "compliance", "trends", "competitors", "quality", "dashboards", "admin", "agents", "requests", "workflows", "approvals", "overview", "campaigns", "objectives", "products", "me", "brain", "operations", "learning", "brand", "command-center", "performance", "architecture", "tenancy", "assets", "publications", "integrations", "media", "audience", "email", "tools", "journeys", "social", "calendar", "workspace", "notifications", "reports", "ai", "brief", "drafts", "events", "field", "engagements", "creators", "internal-comms", "earned-media", "support", "workforce", "knowledge", "connections", "ai-providers", "leads", "web", "ads", "education", "repurposing", "localization", "templates", "copy-variants", "loyalty", "growth", "copilot", "production", "customer", "rule-packs", "source-authority", "launch-spine"]);
 /** Build-24 K6 resources: exact method and path shapes only (ids are pre-validated segments). */
 const K6_RESOURCES=new Set(["company","brand-voice","compliance","trends","competitors","quality"]);
 function k6RouteAllowed(method:string,path:readonly string[]):boolean{
@@ -279,13 +279,14 @@ function r5bRouteAllowed(method:string,path:readonly string[]){
  const ok=(x:string|undefined)=>/^[A-Za-z0-9_-]{1,128}$/.test(x??'');
  const [a,b,c,d,e]=path;
  if(method==='GET')return (path.length===2&&a==='admin'&&b==='org-structure')||(path.length===2&&a==='approvals'&&b==='delegations')||
-  (path.length===2&&a==='me'&&b==='sessions')||(path.length===2&&a==='agents'&&b==='sla')||(path.length===2&&a==='tenancy'&&b==='agency-clients')||
+  (path.length===2&&a==='me'&&(b==='sessions'||b==='email-access'))||(path.length===2&&a==='agents'&&b==='sla')||(path.length===2&&a==='tenancy'&&b==='agency-clients')||
   (path.length===2&&a==='integrations'&&b==='live-connectors');
  if(method!=='POST')return false;
  return (path.length===2&&a==='admin'&&b==='org-units')||(path.length===4&&a==='admin'&&b==='org-units'&&ok(c)&&d==='archive')||
   (path.length===4&&a==='admin'&&b==='users'&&ok(c)&&d==='reporting')||
   (path.length===5&&a==='admin'&&b==='users'&&ok(c)&&((d==='invitation'&&(e==='resend'||e==='revoke'))||(d==='sessions'&&e==='revoke')))||
   (path.length===2&&a==='approvals'&&b==='delegations')||(path.length===4&&a==='approvals'&&b==='delegations'&&ok(c)&&d==='revoke')||
+  (path.length===2&&a==='me'&&b==='email-access')||
   (path.length===4&&a==='me'&&b==='sessions'&&ok(c)&&d==='revoke')||
   (path.length===4&&a==='tenancy'&&b==='agency-clients'&&ok(c)&&d==='accept')||
   // E16 live connectors (off by default)
@@ -622,6 +623,9 @@ async function forward(request: NextRequest, context: { params: Promise<{ path: 
       (resource === "objectives" && !((path.length===1&&["GET","POST"].includes(request.method))||
        (path.length===2&&id==="quarterly"&&request.method==="GET")||
        (path.length===3&&request.method==="POST"&&((id==="quarterly"&&path[2]==="rollover")||path[2]==="review")))) ||
+      // Part XVIII E54 annual plan: read a year, save a draft, submit and decide
+      (resource === "annual-plan" && !((path.length===1&&request.method==="GET")||(path.length===2&&path[1]==="draft"&&request.method==="POST")||
+       (path.length===3&&path[2]==="review"&&request.method==="POST"))) ||
       (resource === "products" && !((path.length===1&&request.method==="GET")||(path.length===2&&id==="synthetic-price-proposals"&&["GET","POST"].includes(request.method)))) ||
       (resource === "campaigns" && !(
         // Part XIV production pipeline

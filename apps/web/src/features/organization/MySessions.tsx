@@ -1,4 +1,5 @@
 "use client";
+import EmailSettings from "./EmailSettings";
 import {humanError} from "../../lib/approvals-ui";
 import {usePilotLanguage,usePilotMessages} from '../../lib/pilot-messages';
 import {useCallback,useEffect,useState} from 'react';
@@ -14,5 +15,6 @@ export default function MySessions(_:{session:WorkspaceSession}){
   <ul>{rows.map(r=><li key={r.id}>{tr("Signed in")} {new Date(r.createdAt).toLocaleString(locale)}, {tr("ends")} {new Date(r.expiresAt).toLocaleTimeString(locale)}{r.current?" "+tr("(this browser)"):""}
    {!r.current&&<> <button type="button" disabled={busy} onClick={()=>{setBusy(true);void apiJson('me/sessions/'+encodeURIComponent(r.id)+'/revoke',{method:'POST'}).then(refresh,e=>setError(tr(humanError(e)))).finally(()=>setBusy(false));}}>{tr("End session")}</button></>}</li>)}</ul>
   {!rows.length&&!error&&<p>{tr("No active sessions.")}</p>}
+  <EmailSettings language={locale}/>
  </section>;
 }

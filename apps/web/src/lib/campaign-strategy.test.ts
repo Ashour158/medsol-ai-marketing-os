@@ -1,5 +1,5 @@
 import {describe,expect,it} from "vitest";
-import {canDraftProposal,formatMinor,parseStrategyText,resultsProposalPath,RESULTS_STATUS_LABELS,strategyTemplate,type ResultsProposal} from "./campaign-strategy";
+import {canDraftProposal,plainStrategyError,strategyChannelLabel,formatMinor,parseStrategyText,resultsProposalPath,RESULTS_STATUS_LABELS,strategyTemplate,type ResultsProposal} from "./campaign-strategy";
 describe("Close-out round 2 E06 strategy editor helpers",()=>{
  it("starts from a complete plan for next quarter",()=>{
   const t=strategyTemplate(new Date("2026-11-30T00:00:00Z"));
@@ -29,5 +29,14 @@ describe("results → strategy proposal (E23/WF11)",()=>{
  it("builds the path and labels every status",()=>{
   expect(resultsProposalPath("c 1")).toBe("campaigns/c%201/strategy/results-proposal");
   expect(Object.keys(RESULTS_STATUS_LABELS).sort()).toEqual(["INSUFFICIENT_EVIDENCE","NO_APPROVED_STRATEGY","NO_CHANGE","PROPOSED"]);
+ });
+});
+
+describe("G1-015 plain strategy wording",()=>{
+ it("keeps PR as PR and title-cases the rest",()=>{expect(strategyChannelLabel("PR")).toBe("PR");expect(strategyChannelLabel("SEARCH")).toBe("Search");});
+ it("turns field paths into words",()=>{
+  expect(plainStrategyError("strategy.scenarios: a BASE scenario is required")).toBe("Scenarios: a BASE scenario is required");
+  expect(plainStrategyError("decisions[0].options: 2-6 items")).toBe("Decision 1, options: 2-6 items");
+  expect(plainStrategyError("Plan is empty")).toBe("Plan is empty");
  });
 });

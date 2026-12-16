@@ -9,7 +9,7 @@ import ResultsProposal from "./ResultsProposal";
 import StrategyForm,{normalizePlan} from "./StrategyForm";
 import {useMoney} from "../../lib/money";
 import {apiJson,can,type WorkspaceSession} from "../../lib/workspace-session";
-import {CHECK_LABELS,parseStrategyText,strategyTemplate,type StrategyState,type StrategySummary} from "../../lib/campaign-strategy";
+import {CHECK_LABELS,plainStrategyError,strategyChannelLabel,parseStrategyText,strategyTemplate,type StrategyState,type StrategySummary} from "../../lib/campaign-strategy";
 
 /** Close-out round 2 (E06): campaign strategy plan — versioned, checked, and approved by someone other than its author. */
 function Summary({s}:{s:StrategySummary}){
@@ -18,7 +18,7 @@ function Summary({s}:{s:StrategySummary}){
  return <div>
   <p><strong>{tr("Planned budget:")}</strong> {money(s.totalBudgetMinor,s.currency)} · {s.window.start} {tr("to")} {s.window.end}</p>
   <table className="alpha-table"><thead><tr><th>{tr("Channel")}</th><th>{tr("Planned")}</th></tr></thead><tbody>
-   {Object.entries(s.mediaPlan).map(([c,v])=><tr key={c}><td>{c}</td><td>{money(v,s.currency)}</td></tr>)}</tbody></table>
+   {Object.entries(s.mediaPlan).map(([c,v])=><tr key={c}><td>{strategyChannelLabel(c)}</td><td>{money(v,s.currency)}</td></tr>)}</tbody></table>
   <ul>{s.kpis.map(k=><li key={k.tactic}>{k.tactic}: {k.name} {tr("target")} {k.target} {k.unit}</li>)}</ul>
   <ul className="ui-checklist">{s.checks.map(c=><li key={c.id}>{c.ok?"✓":"✗"} {CHECK_LABELS[c.id]??c.id} <span className="alpha-subtle">— {c.detail}</span></li>)}</ul>
   {s.mediaBreakdown&&<MediaFlightSummary breakdown={s.mediaBreakdown} currency={s.currency}/>}
@@ -35,8 +35,8 @@ export default function CampaignStrategy({session,campaigns}:{session:WorkspaceS
  const base="campaigns/"+encodeURIComponent(campaignId)+"/strategy";
  async function load(id=campaignId){if(!id)return;setMsg(null);
   try{const s=await apiJson<StrategyState>("campaigns/"+encodeURIComponent(id)+"/strategy");setState(s);
-   const c=(s.working??s.approved)?.content??strategyTemplate();setPlan(normalizePlan(c));setText(JSON.stringify(c,null,2));}catch(e){setMsg({ok:false,text:(e as Error).message});}}
- const act=async(fn:()=>Promise<unknown>,ok:string)=>{setBusy(true);setMsg(null);try{await fn();await load();setMsg({ok:true,text:ok});}catch(e){setMsg({ok:false,text:(e as Error).message});}finally{setBusy(false);}};
+   const c=(s.working??s.approved)?.content??strategyTemplate();setPlan(normalizePlan(c));setText(JSON.stringify(c,null,2));}catch(e){setMsg({ok:false,text:plainStrategyError((e as Error).message)});}}
+ const act=async(fn:()=>Promise<unknown>,ok:string)=>{setBusy(true);setMsg(null);try{await fn();await load();setMsg({ok:true,text:ok});}catch(e){setMsg({ok:false,text:plainStrategyError((e as Error).message)});}finally{setBusy(false);}};
  const latest=Math.max(0,...(state?.history??[]).map(h=>h.version));
  const w=state?.working;
  return <section className="alpha-card"><h3>{tr("Campaign strategy plan")}</h3>
@@ -53,7 +53,7 @@ export default function CampaignStrategy({session,campaigns}:{session:WorkspaceS
     {w.status==="DRAFT"&&state.canEdit&&<button type="button" disabled={busy||!state.workingSummary.readyForReview} onClick={()=>void act(()=>apiJson(base+"/"+w.id+"/submit",{method:"POST"}),tr("Sent for approval."))}>{tr("Submit for approval")}</button>}
     {w.status==="IN_REVIEW"&&state.canDecide&&(w.submittedBy===session.userId?<p className="alpha-subtle">{tr("Another approver must decide your plan.")}</p>:<>
      <button type="button" disabled={busy} onClick={()=>void act(()=>apiJson(base+"/"+w.id+"/decide",{method:"POST",body:{decision:"APPROVED"}}),tr("Plan approved."))}>{tr("Approve plan")}</button>
-     <button type="button" disabled={busy} onClick={async()=>{const r=await askReason("What needs to change?");if(r)void act(()=>apiJson(base+"/"+w.id+"/decide",{method:"POST",body:{decision:"REJECTED",rationale:r}}),tr("Sent back."));}}>{tr("Send back")}</button></>)}
+     <button type="button" disabled={busy} onClick={async()=>{const r=await askReason("What needs to change?");if(r)void act(()=>apiJson(base+"/"+w.id+"/decide",{method:"POST",body:{decision:"REJECTED",rationale:r}}),tr("Returned to the author."));}}>{tr("Return to author with a reason")}</button></>)}
    </details>}
    {state.canEdit&&<div className="ws-form">
     {!advanced?<StrategyForm value={plan} onChange={setPlan}/>

@@ -6,6 +6,8 @@ import {useEffect,useState} from "react";
 import {apiJson,type WorkspaceSession} from '../lib/workspace-session';
 import OwnerRecordFields from '../features/configuration-k10/OwnerRecordFields';
 import {usePilotMessages} from "../lib/pilot-messages";
+import {canRegisterBrand} from "../lib/brand-registration";
+import BrandRegistrar from "../features/brands/BrandRegistrar";
 
 type Identity={userId:string;organizationId:string;email:string;role:string};
 type Asset={id:string;brandId:string;title:string;version:number;status:string};
@@ -14,6 +16,9 @@ type Revision={id:string;version:number;sourceKind:string;renditionDigest:string
 type Detail=Asset&{revisions:Revision[]};
 type Decision={approvalId:string;decision:string;scopeCurrent:boolean;
  humanDecisionValid:boolean;externallyExecutable:false};
+// Same rules as the API (creative-asset.service.ts), so the form explains a refusal before it happens.
+const SOURCE_REF=/^internal:creative-source\/[a-zA-Z0-9:/_-]*$/;
+const SHA_DIGEST=/^sha256:[0-9a-f]{64}$/;
 const field={padding:"9px 11px",border:"1px solid var(--line-2)",borderRadius:8,width:"100%",
  boxSizing:"border-box" as const,background:"var(--surface)",color:"var(--ink)"};
 const button={padding:"10px 13px",border:0,borderRadius:8,background:"var(--brand)",color:"white",
@@ -119,6 +124,7 @@ export default function CreativeGovernanceStudio({identity,managed=false}:{ident
    {notice&&<p role="status" style={{color:"var(--ok)"}}>{notice}</p>}
    <fieldset style={{marginTop:18,border:"1px solid var(--line-2)",borderRadius:10,padding:16}}>
     <legend style={{fontWeight:700}}>{tr("Create tenant-owned creative record")}</legend>
+    {managed&&!brands.length&&<BrandRegistrar canRegister={canRegisterBrand(identity?.role)} onRegistered={load}/>}
     <div style={group}>
      <label>{managed?tr("Brand"):tr("Brand identifier")}
       {brands.length||managed?<select style={field} value={brandId} onChange={e=>setBrandId(e.target.value)}>
@@ -155,12 +161,12 @@ export default function CreativeGovernanceStudio({identity,managed=false}:{ident
         <option value="EDITABLE_SOURCE">{tr("Editable source (declared only)")}</option>
         <option value="FLATTENED_EXPORT">{tr("Flattened export")}</option>
        </select></label>
-      <label>{tr("Internal source reference")}<input style={field} value={sourceRef} onChange={e=>setSourceRef(e.target.value)}/></label>
-      <label>{tr("SHA-256 of exact rendition")}<input style={field} value={digest} onChange={e=>setDigest(e.target.value)}/></label>
+      <label>{tr("Internal source reference")}<input style={field} value={sourceRef} aria-invalid={!SOURCE_REF.test(sourceRef)} aria-describedby="creative-source-hint" placeholder="internal:creative-source/…" onChange={e=>setSourceRef(e.target.value)}/><small id="creative-source-hint">{tr("Must start with internal:creative-source/ and use only letters, digits and : / _ -")}</small></label>
+      <label>{tr("SHA-256 of exact rendition")}<input style={field} value={digest} aria-invalid={!SHA_DIGEST.test(digest)} aria-describedby="creative-digest-hint" placeholder="sha256:…" onChange={e=>setDigest(e.target.value)}/><small id="creative-digest-hint">{tr("Exactly sha256: followed by 64 hexadecimal characters (71 characters in all)")}</small></label>
       <label>{tr("Rights expiry")}<input style={field} type="datetime-local" value={rightsExpiry}
        onChange={e=>setRightsExpiry(e.target.value)}/></label>
      </div>
-     <button style={{...button,marginTop:12}} disabled={!canEdit||busy||!rightsExpiry||digest.length!==71}
+     <button style={{...button,marginTop:12}} disabled={!canEdit||busy||!rightsExpiry||!SHA_DIGEST.test(digest)||!SOURCE_REF.test(sourceRef)}
        onClick={()=>void run(async()=>{
         const r=await call("assets/"+encodeURIComponent(detail.id)+"/revisions",{
          sourceKind,sourceRef,renditionDigest:digest,rightsExpiresAt:iso(tr,rightsExpiry),

@@ -97,6 +97,7 @@ model Organization {
   updatedAt DateTime @updatedAt
   users User[]
   authSessions AuthSession[]
+  passwordCredentials PasswordCredential[]
   modelBudgets ModelBudget[]
   modelUsage ModelUsage[]
   agents Agent[]
@@ -253,10 +254,14 @@ model Organization {
   workRequestAttachments WorkRequestAttachment[]
   // Part XVIII pricing: price proposals (pricing.proposeOffer)
   offers Offer[]
+  // Part XVIII E54 annual operating cycle
+  annualPlans AnnualPlan[]
+  annualPlanTargets AnnualPlanTarget[]
 }
 
 
 model User {
+  passwordCredential PasswordCredential?
   id String @id @default(cuid())
   organizationId String
   email String
@@ -555,6 +560,7 @@ model WorkflowStepExecution {
   @@unique([organizationId,id])
 }
 model AuthSession {
+  passwordTokenDigest String?
   id String @id
   organizationId String
   userId String
@@ -4361,4 +4367,60 @@ model Offer {
   @@index([organizationId,status])
   @@index([organizationId,productId,status])
   @@index([organizationId,validUntil])
+}
+
+// WF22. The credential id is the verified membership id. Keep secrets off User reads.
+model PasswordCredential {
+  id String @id
+  organizationId String
+  binding String
+  passwordHash String?
+  enrollmentDigest String?
+  enrollmentExpiresAt DateTime?
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  user User @relation(fields:[organizationId,id],references:[organizationId,id],onDelete:Cascade)
+  @@unique([organizationId,id])
+}
+
+// ── Part XVIII (v3.2 operating-system vision) / T18-2: E54 annual operating cycle (WF112 draft, WF113 review, WF114 role targets) ──
+// One plan per organization per year. Targets are the per-role volume commitments the CMO approves.
+model AnnualPlan {
+  id String @id @default(cuid())
+  organizationId String
+  year Int
+  status String @default("DRAFT")
+  goals Json
+  strategies Json
+  budgetMinor Int
+  currency String
+  draftSource String @default("TEMPLATE")
+  version Int @default(1)
+  createdBy String
+  approvalId String?
+  approvedBy String?
+  approvedAt DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  targets AnnualPlanTarget[]
+  @@unique([organizationId,id])
+  @@unique([organizationId,year])
+}
+
+model AnnualPlanTarget {
+  id String @id @default(cuid())
+  organizationId String
+  annualPlanId String
+  roleKey String
+  channel String
+  deliverable String
+  cadence String
+  count Int
+  budgetMinor Int
+  createdAt DateTime @default(now())
+  organization Organization @relation(fields:[organizationId],references:[id],onDelete:Restrict)
+  plan AnnualPlan @relation(fields:[organizationId,annualPlanId],references:[organizationId,id],onDelete:Cascade)
+  @@unique([organizationId,id])
+  @@unique([organizationId,annualPlanId,roleKey,channel,deliverable])
+  @@index([organizationId,annualPlanId])
 }

@@ -28,7 +28,7 @@ const ident=(v:unknown,name:string)=>{
 const internalRef=(v:unknown,prefix:string,name:string)=>{
  const s=clean(v,name,240);
  if(!s.startsWith(prefix)||!/^[a-zA-Z0-9:/_-]+$/.test(s))
-  throw new BadRequestException('Approved internal '+name+' reference required');
+  throw new BadRequestException('Approved internal '+name+' reference required: it must start with "'+prefix+'" and use only letters, digits and : / _ -');
  return s;
 };
 const date=(v:unknown,name:string,days=365)=>{

@@ -94,6 +94,9 @@ services:
       MARKETING_API_INTERNAL_URL: http://api:3001
       # Caddy (proxy) writes X-Real-IP; the web app is reachable only through it on the private network.
       MARKETING_TRUSTED_CLIENT_IP_HEADER: x-real-ip
+      MARKETING_EMAIL_ACCESS_SECRET: ""
+      MARKETING_EMAIL_DIRECTORY_KEY: ""
+      MARKETING_AUTH_SENDGRID_KEY: ""
       # The web app needs only the session secret and the Entra client secret; never database or AI credentials.
       PILOT_DB_OWNER_PASSWORD: ""
       PILOT_DB_RUNTIME_PASSWORD: ""

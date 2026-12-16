@@ -59,3 +59,16 @@ describe('R3-G release compiler and cryptographic gates',()=>{
   expect(()=>canaryAllows('tenant','abc','key',0)).toThrow();
  });
 });
+describe('trusted public key normalisation',()=>{
+ it('wraps a bare base64 key and a literal-\\n PEM so signatures verify',async()=>{
+  const {normalizeTrustedPublicKey}=await import('./r3g-offline-dag.js');
+  const {publicKey,privateKey}=generateKeyPairSync('ed25519');
+  const der=publicKey.export({type:'spki',format:'der'}).toString('base64');
+  const pem=publicKey.export({type:'spki',format:'pem'}).toString();
+  const m=valid();const digest=offlineDagDigest(m as never);
+  const sig=sign(null,Buffer.from('medsol-r3g-dag-signature-v1\n'+digest),privateKey).toString('base64url');
+  for(const k of [der,pem.replace(/\n/g,'\\n'),pem])
+   expect(verifyOfflineDagSignature(m as never,sig,'k',{publicKeyPem:normalizeTrustedPublicKey(k),keyId:'k'})).toBe(true);
+  expect(normalizeTrustedPublicKey('')).toBeUndefined();
+ });
+});

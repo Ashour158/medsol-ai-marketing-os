@@ -586,8 +586,9 @@ export function permissionForMarketingRoute(method: string, path: string): Marke
   if(method==='GET'&&
    /^\/marketing\/tenancy\/clients\/[A-Za-z0-9_-]+\/brands\/[A-Za-z0-9_-]+\/campaigns(?:\/[A-Za-z0-9_-]+)?$/.test(path))
    return 'READ_PORTFOLIO';
-  if(method==='GET'&&(path==='/marketing/tenancy/brands'||path==='/marketing/tenancy/agency-grants'))
-   return 'READ_TENANCY';
+  // G1-002: the brand list is read-level; the controller narrows it to the caller's authorized brands.
+  if(method==='GET'&&path==='/marketing/tenancy/brands')return 'READ_PORTFOLIO';
+  if(method==='GET'&&path==='/marketing/tenancy/agency-grants')return 'READ_TENANCY';
   if(method==='POST'&&(path==='/marketing/tenancy/brands'||
       path==='/marketing/tenancy/agency-grants'||
       /^\/marketing\/tenancy\/agency-grants\/[^/]+\/revoke$/.test(path)))
@@ -602,6 +603,7 @@ export function permissionForMarketingRoute(method: string, path: string): Marke
   if(method==='GET'&&(path==='/marketing/brand/active'||path==='/marketing/brand/revisions'))return 'READ_AUDIT';
   if(method==='POST'&&(path==='/marketing/brand/propose'||path==='/marketing/brand/decide'))return 'DECIDE_APPROVAL';
   if (method === 'GET' && ['/marketing/me','/marketing/me/permissions'].includes(path)) return null;
+  if((method==='POST'&&path==='/marketing/sessions/email')||((method==='POST'||method==='GET')&&path==='/marketing/me/email-access'))return null;
   // R5b (WF22): your own sessions.
   if(method==='GET'&&path==='/marketing/me/sessions')return null;
   if(method==='POST'&&/^\/marketing\/me\/sessions\/[A-Za-z0-9_-]{1,128}\/revoke$/.test(path))return null;
@@ -671,6 +673,9 @@ export function permissionForMarketingRoute(method: string, path: string): Marke
   if (method === 'POST' && /^\/marketing\/approvals\/[A-Za-z0-9_-]+\/uncertain$/.test(path)) return 'DECIDE_APPROVAL'; // Close-out round 2 WF80
   if (method === 'GET' && path === '/marketing/objectives/quarterly') return 'READ_PORTFOLIO';
   if(method==='POST'&&(path==='/marketing/objectives/quarterly/rollover'||/^\/marketing\/objectives\/[A-Za-z0-9_-]{1,128}\/review$/.test(path)))return 'MANAGE_OBJECTIVE';
+  // Part XVIII E54 annual plan: the service enforces budget:view, budget:manage and campaign:approve, and a different decider
+  if (method === 'GET' && path === '/marketing/annual-plan') return 'READ_PORTFOLIO';
+  if (method === 'POST' && (path === '/marketing/annual-plan/draft' || /^\/marketing\/annual-plan\/[A-Za-z0-9_-]{1,128}\/review$/.test(path))) return 'MANAGE_OBJECTIVE';
   if (method === 'POST' && path === '/marketing/objectives') return 'MANAGE_OBJECTIVE';
   if (method === 'POST' && path === '/marketing/campaigns') return 'MANAGE_CAMPAIGN';
   if (method === 'POST' && path === '/marketing/campaigns/transition') return 'MANAGE_CAMPAIGN';

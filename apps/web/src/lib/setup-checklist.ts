@@ -1,5 +1,5 @@
 // Blueprint: WF98 (Part XVI.3) first-run setup checklist, computed from existing owners' records; no parallel status store.
-export type SetupStepId='company'|'brand'|'people'|'approvals'|'objective'|'campaign';
+export type SetupStepId='company'|'registry'|'brand'|'people'|'approvals'|'objective'|'campaign';
 export interface SetupFacts{
  company:{approved:unknown|null;working:unknown|null}|null;
  brand:{approved:unknown|null;working:unknown|null}|null;
@@ -7,6 +7,8 @@ export interface SetupFacts{
  rules:readonly unknown[]|null;
  objectives:readonly {status:string}[]|null;
  campaigns:readonly unknown[]|null;
+ /** Registered brands (tenancy/brands). Optional so older callers still compile; absent means unknown. */
+ brands?:readonly unknown[]|null;
 }
 export type SetupStatus='DONE'|'IN_REVIEW'|'TODO'|'UNKNOWN';
 export interface SetupStep{id:SetupStepId;label:string;detail:string;tab:string;status:SetupStatus}
@@ -16,6 +18,7 @@ const list=(v:readonly unknown[]|null,min:number):SetupStatus=>v===null?'UNKNOWN
 export function setupSteps(f:SetupFacts):SetupStep[]{
  return [
   {id:'company',label:'Company profile',detail:'Describe the company, markets and products, then send it for review.',tab:'company',status:profile(f.company)},
+  {id:'registry',label:'Register your brand',detail:'Studios, the calendar and publishing all need a registered brand. Add the first one.',tab:'creative',status:list(f.brands??null,1)},
   {id:'brand',label:'Brand voice',detail:'Set values, tone and terms so drafts sound like you.',tab:'brand',status:profile(f.brand)},
   {id:'people',label:'Invite people',detail:'Invite at least one colleague so someone else can review your work.',tab:'users',status:list(f.users,2)},
   {id:'approvals',label:'Approval routing',detail:'Decide who reviews what, and when overdue work escalates.',tab:'rules',status:list(f.rules,1)},

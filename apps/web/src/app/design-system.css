@@ -1151,3 +1151,10 @@ html:root body .ui-btn.ui-btn-primary:hover:not(:disabled) {
  .daily-loop ~ * :is(.ui-form-grid,.ui-stats,.ui-fieldset,.alpha-grid) { grid-template-columns:minmax(0,1fr); }
  .daily-loop ~ * { overflow-wrap:anywhere; }
 }
+
+.email-card { max-inline-size: 30rem; margin-inline: auto; margin-block: 7vh; padding: 1.5rem; }
+.email-access { display: grid; gap: .85rem; margin-block: 1rem; min-inline-size: 0; }
+.email-access label { display: grid; gap: .4rem; min-inline-size: 0; }
+.email-access input { inline-size: 100%; min-inline-size: 0; box-sizing: border-box; padding: .75rem; font-size: 1rem; }
+.email-access .ui-btn { min-block-size: 44px; white-space: normal; }
+.email-sso { display: flex; justify-content: center; inline-size: 100%; box-sizing: border-box; }

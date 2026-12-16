@@ -173,8 +173,17 @@ export function verifyOfflineDagSignature(raw:unknown,signature:string,
   return verify(null,Buffer.from('medsol-r3g-dag-signature-v1\n'+offlineDagDigest(raw)),key,bytes);
  }catch{return false;}
 }
+/** Env files cannot hold multi-line values, so accept a bare base64 SPKI body or
+ * a PEM written with literal \n and normalise it to a standard PEM. */
+export function normalizeTrustedPublicKey(raw:string|undefined):string|undefined{
+ const v=raw?.trim().replace(/\\n/g,'\n');
+ if(!v)return undefined;
+ if(v.includes('-----BEGIN'))return v;
+ if(!/^[A-Za-z0-9+/]+=*$/.test(v))return v;
+ return '-----BEGIN PUBLIC KEY-----\n'+(v.match(/.{1,64}/g)??[]).join('\n')+'\n-----END PUBLIC KEY-----\n';
+}
 export const offlineDagTrust=()=>({
- publicKeyPem:process.env.MARKETING_DAG_TRUSTED_PUBLIC_KEY_PEM,
+ publicKeyPem:normalizeTrustedPublicKey(process.env.MARKETING_DAG_TRUSTED_PUBLIC_KEY_PEM),
  keyId:process.env.MARKETING_DAG_TRUSTED_KEY_ID
 });
 export function planOfflineDag(raw:unknown):PlannedDagStep[]{
