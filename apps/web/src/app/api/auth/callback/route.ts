@@ -59,7 +59,7 @@ export async function GET(request: NextRequest) {
     const expiresAt = Date.now() + ttl * 1000;
     const apiBase = process.env.MARKETING_API_INTERNAL_URL ?? "http://localhost:3001";
     const registration = await fetch(new URL("/marketing/sessions", apiBase), {
-      method: "POST", headers: { authorization: "Bearer " + tokens.access_token, "x-organization-id": organizationId, "content-type": "application/json" },
+      method: "POST", headers: { authorization: "Bearer " + tokens.access_token, "x-marketing-id-token": tokens.id_token, "x-organization-id": organizationId, "content-type": "application/json" },
       body: JSON.stringify({ expiresAt }), cache: "no-store", signal: AbortSignal.timeout(8000)
     });
     if (!registration.ok) {

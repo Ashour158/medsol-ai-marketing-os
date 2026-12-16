@@ -4547,6 +4547,11 @@ const AR:Readonly<Record<string,string>>={
  "Yearly plan":"الخطة السنوية",
  "Register your brand":"سجّل علامتك التجارية",
  "Studios, the calendar and publishing all need a registered brand. Add the first one.":"تحتاج الاستوديوهات والتقويم والنشر إلى علامة تجارية مسجّلة. أضف العلامة الأولى.",
+ "Handles community, user content rights and lead hand-offs. Cannot approve.":"يدير المجتمع وحقوق محتوى المستخدمين وتسليم العملاء المحتملين. لا يملك صلاحية الاعتماد.",
+ "Plans and prepares social posts for approval. Cannot approve or publish unapproved work.":"يخطط لمنشورات التواصل ويعدّها للاعتماد. لا يعتمد ولا ينشر عملًا غير معتمد.",
+ "Plans events, field activity and their materials. Cannot approve spend.":"يخطط للفعاليات والنشاط الميداني ومواده. لا يعتمد الإنفاق.",
+ "Prepares paid-media recommendations and budgets. Never spends or launches.":"يعدّ توصيات الإعلانات المدفوعة وميزانياتها. لا ينفق ولا يطلق أي إعلان.",
+ "Social media manager":"مدير وسائل التواصل الاجتماعي",
  "A template draft is ready in Content for your review. Nothing is published.":"مسودة من قالب جاهزة في المحتوى لمراجعتك. لم يُنشر أي شيء.",
  "Draft one":"صِغ مسودة",
 };

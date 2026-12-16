@@ -1,3 +1,4 @@
+import {RLS_BASELINE_TENANT_TABLES as floor} from './rls-census-baseline.mjs';
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {verifySprintEvidence} from "./t4b-sprint-engineering-evidence.mjs";
@@ -19,7 +20,7 @@ const entries=()=>{
   [key,{digest:"sha256:"+"b".repeat(64),
    data:{schema,runId:run.id,releaseVerdict:"NOT_CERTIFIED"}}]));
  Object.assign(e.rls.data,{status:"DISPOSABLE_CI_INVENTORY_PASSED",
-  tenantTableCount:50,forceRlsTenantTableCount:50,uncoveredTenantTableCount:0});
+  tenantTableCount:floor,forceRlsTenantTableCount:floor,uncoveredTenantTableCount:0});
  Object.assign(e.staging.data,{verdict:"OFFLINE_DISPOSABLE_TEST_ALLOWED",
   actualExternalPublishAndEmailAllowed:false,productionReady:false});
  const set=(name,field,ids)=>Object.assign(e[name].data,{
