@@ -94,7 +94,9 @@ export async function verifyOidcIdentity(
 }
 
 /** The time of a sign-in that an ID token proves: its auth_time, else its issue time, only while recent. */
-export function freshSignInFromClaims(payload:{auth_time?:unknown;iat?:unknown},now=Date.now(),windowMs=5*60_000):Date|undefined{
+/** Entra back-dates iat by about five minutes, so the live log showed an ID token exactly 300s old at registration. */
+export const ID_TOKEN_SIGN_IN_WINDOW_MS=10*60_000;
+export function freshSignInFromClaims(payload:{auth_time?:unknown;iat?:unknown},now=Date.now(),windowMs=ID_TOKEN_SIGN_IN_WINDOW_MS):Date|undefined{
  const at=(v:unknown)=>typeof v==='number'&&Number.isFinite(v)&&v>0?v*1000:undefined;
  const t=at(payload.auth_time)??at(payload.iat);
  return t!==undefined&&t<=now+60_000&&now-t<=windowMs?new Date(t):undefined;
