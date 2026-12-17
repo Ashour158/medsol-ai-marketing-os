@@ -20,7 +20,7 @@ export class ProviderContractTrialService{
  private scoped<T>(org:string,fn:(tx:Prisma.TransactionClient)=>Promise<T>){
   if(!/^[A-Za-z0-9_-]{3,160}$/.test(org))
    throw new BadRequestException('Valid tenant required');
-  // A serializable abort may safely replay this in-process, no-network
+  // A serializable abort or same-key unique race may safely replay this in-process, no-network
   // rehearsal. NEVER reuse this helper for a real OAuth exchange or send.
   return (async()=>{
    for(let attempt=0;attempt<4;attempt++){
@@ -28,7 +28,13 @@ export class ProviderContractTrialService{
      await tx.$queryRaw`SELECT set_config('app.marketing_tenant_id', ${org}, true)`;
      return fn(tx);
     },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable});}
-    catch(e){if((e as {code?:string})?.code!=='P2034'||attempt===3)throw e;}
+    catch(e){
+     // Serializable abort (P2034), or a same-key twin that committed after this
+     // snapshot began and so surfaces as a unique violation (P2002): replaying
+     // lets the second attempt see the prior receipt and answer as a replay.
+     const code=(e as {code?:string})?.code;
+     if((code!=='P2034'&&code!=='P2002')||attempt===3)throw e;
+    }
    }
    throw new Error('Trial transaction retry exhausted');
   })();
