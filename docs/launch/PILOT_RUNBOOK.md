@@ -35,7 +35,8 @@ The sections below explain each step for manual setups.
    - **Grant admin consent**.
 5. **Manifest:** set `"accessTokenAcceptedVersion": 2`, so tokens use the `.../v2.0` issuer and the client ID as audience.
 6. Note the **Directory (tenant) ID** and **Application (client) ID**.
-7. For each pilot user, copy their **Object ID** (Entra → Users → user → Overview) into `pilot-tenants.json`.
+7. **Token claims (needed for invited users to sign in):** under **Token configuration → Add optional claim**, add `email` and `xms_edov` to both the **ID** and **Access** tokens. Every user you invite must also have the **Email** property set in Entra (Users → user → Edit properties). Without both, sign-in for an invited person fails with "account not recognised".
+8. For each pilot user, copy their **Object ID** (Entra → Users → user → Overview) into `pilot-tenants.json`.
 
 Verify these screens in your own tenant: Microsoft occasionally renames them.
 
